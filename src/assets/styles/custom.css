@@ -233,11 +233,15 @@
   border: 1px solid #e5e7eb;
 }
 
+/* Make wrapper a positioning context for absolute tab placement */
+.playground-wrapper { position: relative; }
+
 .playground-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0.5rem 1rem;
+  height: 44px;
   background: #1e1e2e;
   color: #cdd6f4;
   font-size: 0.85rem;
@@ -470,4 +474,186 @@
 .playground-wrapper .cm-gutters,
 .playground-wrapper .cm-gutterElement {
   padding-right: 8px !important;
+}
+
+/* Align Sandpack file tabs with header buttons */
+.playground-wrapper .sp-topbar,
+.playground-wrapper .sp-tabs,
+.playground-wrapper .sp-topbar .sp-tabs {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  height: 44px !important; /* match header height */
+  padding: 0 0.5rem !important;
+}
+
+.playground-wrapper .sp-tabs .sp-tab,
+.playground-wrapper .sp-topbar .sp-file {
+  padding: 0.35rem 0.75rem !important;
+  margin-right: 6px !important;
+  border-radius: 6px !important;
+  font-size: 0.9rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 32px !important;
+}
+
+/* Target actual runtime class names used by Sandpack (safe fallbacks) */
+.playground-wrapper .sp-tab-button,
+.playground-wrapper .sp-c-hluGOI .sp-tab-container,
+.playground-wrapper .sp-c-hluGOI,
+.playground-wrapper .sp-c-gGbYbQ,
+.playground-wrapper .sp-c-bxeRRt {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 32px !important;
+  margin-top: 0 !important;
+  padding: 0 0.6rem !important;
+  line-height: normal !important;
+}
+
+/* Specific: first tab often sits too high — normalize its vertical offset */
+.playground-wrapper .sp-tabs .sp-tab-container:first-child,
+.playground-wrapper .sp-c-hluGOI.sp-tab-container:first-child {
+  margin-top: 0 !important;
+}
+
+/* Ensure header buttons are vertically centered */
+.playground-wrapper .playground-header button {
+  margin-top: 0 !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+}
+
+/* If a specific toolbar button appears lower, force its content centering */
+.playground-wrapper .playground-header button span,
+.playground-wrapper .playground-header button svg {
+  vertical-align: middle !important;
+}
+
+/* Make only the tab row horizontally scrollable (avoid per-tab scrollbars) */
+.playground-wrapper .sp-tabs,
+.playground-wrapper .sandpack-tabs {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -ms-overflow-style: auto !important; /* IE/Edge */
+  scrollbar-width: auto !important; /* Firefox */
+  white-space: nowrap !important;
+}
+
+/* Ensure individual tab containers don't create their own scrollbars */
+.playground-wrapper .sp-tab-container,
+.playground-wrapper .sp-topbar .sp-file,
+.playground-wrapper .sp-topbar .sp-file-list {
+  overflow: visible !important;
+}
+
+/* Small horizontal scrollbar styling for WebKit if present (keeps it slim) */
+.playground-wrapper .sp-tabs::-webkit-scrollbar {
+  height: 12px;
+}
+.playground-wrapper .sp-tabs::-webkit-scrollbar-track {
+  background: transparent;
+}
+.playground-wrapper .sp-tabs::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.12);
+  border-radius: 6px;
+}
+
+/* Hide Sandpack vertical scrollbar chevrons/buttons (keep scroll containers) */
+.playground-wrapper [role="scrollbar"][aria-orientation="vertical"],
+.playground-wrapper .sp-scroll-button,
+.playground-wrapper .sp-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Ensure no vertical overflow on tab containers */
+.playground-wrapper .sp-topbar,
+.playground-wrapper .sp-topbar .sp-tabs,
+.playground-wrapper .sp-topbar .sp-tab-container,
+.playground-wrapper .sp-topbar .sp-file-list {
+  overflow-y: hidden !important;
+}
+
+/* Removed broad [class*="scroll"] rules that hid editor elements. If specific
+   scroll-chevrons remain visible, we'll target them individually after
+   inspecting their DOM. */
+
+/* Extra: hide any tiny vertical controls commonly used for scroll indicators */
+.playground-wrapper .sp-scroll-up,
+.playground-wrapper .sp-scroll-down,
+.playground-wrapper .sp-vertical-scroll,
+.playground-wrapper .sp-scroll-controls {
+  display: none !important;
+}
+
+/* Broader selectors for other Sandpack class variants */
+.playground-wrapper .sandpack .sandpack-tabs,
+.playground-wrapper .sandpack-tabs,
+.playground-wrapper .sandpack-tab,
+.playground-wrapper .sp-topbar-left,
+.playground-wrapper .sp-header {
+  display: flex !important;
+  align-items: center !important;
+  height: 44px !important;
+}
+
+/* Keep tabs in the normal flow; align with header using flexbox */
+.playground-wrapper .sp-tabs,
+.playground-wrapper .sandpack-tabs,
+.playground-wrapper [class*="sp-topbar"],
+.playground-wrapper [class*="tabs-scrollable-container"] {
+  position: static !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  padding: 0.25rem 0.75rem !important;
+}
+
+/* Ensure editor/preview are not artificially pushed down */
+.playground-wrapper .sp-wrapper,
+.playground-wrapper .sp-layout,
+.playground-wrapper .sp-code-editor,
+.playground-wrapper .sp-preview {
+  padding-top: 0 !important;
+}
+
+/* Ensure the tabs left edge matches header padding */
+.playground-wrapper .sp-tabs {
+  padding-left: 12px !important;
+}
+
+/* Make header buttons visually aligned with tabs */
+.playground-wrapper .playground-header button,
+.playground-wrapper .playground-header .sp-button,
+.playground-wrapper .playground-header .sp-open-in-codesandbox-button {
+  height: 32px !important;
+  padding: 0 0.6rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.4rem !important;
+}
+
+/* Hide vertical scrollbar on specific runtime scrollable container */
+.playground-wrapper .sp-c-gGbYbQ.sp-tabs-scrollable-container {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -ms-overflow-style: auto !important; /* allow horizontal scrollbar in IE/Edge */
+  scrollbar-width: thin !important; /* show a thin scrollbar in Firefox */
+  white-space: nowrap !important;
+}
+.playground-wrapper .sp-c-gGbYbQ.sp-tabs-scrollable-container::-webkit-scrollbar {
+  height: 12px; /* horizontal scrollbar height */
+}
+.playground-wrapper .sp-c-gGbYbQ.sp-tabs-scrollable-container::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.12);
+  border-radius: 6px;
+}
+
+/* Reduce vertical gaps between editor topbar and header */
+.playground-wrapper .sp-wrapper {
+  margin-top: 0 !important;
 }
