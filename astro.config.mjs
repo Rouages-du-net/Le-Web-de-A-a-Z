@@ -12,9 +12,8 @@ export default defineConfig({
     starlight({
       title: 'Le Web de A à Z',
       description: 'Parcours interactif du développement web — BUT MMI',
-      defaultLocale: 'fr',
       locales: {
-        fr: { label: 'Français', lang: 'fr' },
+        root: { label: 'Français', lang: 'fr' },
       },
       logo: {
         src: './src/assets/logo.svg',
@@ -26,12 +25,7 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Prologue',
-          items: [
-            { label: 'Comment utiliser ce livre', slug: '00-prologue/01-comment-utiliser' },
-            { label: 'Philosophie pédagogique', slug: '00-prologue/02-philosophie-pedagogique' },
-            { label: 'Carte du parcours', slug: '00-prologue/03-carte-du-parcours' },
-            { label: 'Apprendre avec l\'IA', slug: '00-prologue/04-apprendre-avec-ia' },
-          ],
+          autogenerate: { directory: '00-prologue' },
         },
         {
           label: '1. Les fondations',
