@@ -403,3 +403,25 @@
     flex-direction: column !important;
   }
 }
+
+/* Sandpack / CodeMirror specific fixes
+   Scoped to playground-wrapper to avoid global overrides.
+   Ensures editor uses a monospace font and a stable line-height
+   so click/keyboard navigation aligns correctly. */
+.playground-wrapper .sp-wrapper,
+.playground-wrapper .sp-layout,
+.playground-wrapper .sp-code-editor,
+.playground-wrapper .sp-cm,
+.playground-wrapper pre,
+.playground-wrapper code {
+  font-family: 'Fira Code', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, monospace !important;
+  line-height: 1.45 !important;
+  box-sizing: border-box !important;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+}
+
+.playground-wrapper .sp-layout .sp-preview {
+  /* keep preview sizing independent */
+  line-height: normal;
+}

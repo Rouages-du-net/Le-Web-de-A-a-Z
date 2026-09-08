@@ -60,11 +60,13 @@ export default function CodePlayground({
 }: CodePlaygroundProps) {
   const [consoleVisible, setConsoleVisible] = useState(showConsole);
 
-  // Map our templates to Sandpack templates
-  const sandpackTemplate = template === 'vanilla' ? 'vanilla' :
-    template === 'static' ? 'static' :
-    template === 'react' ? 'react' :
-    template === 'vue' ? 'vue3' : 'vanilla';
+  // Auto-detect a better Sandpack template when files contain only HTML/CSS
+  const hasScriptFile = Object.keys(files).some((f) => /\.(js|ts|jsx|tsx|vue)$/.test(f));
+  const resolvedTemplate = template === 'static' || (!hasScriptFile && template === 'vanilla') ? 'static' : template;
+  const sandpackTemplate = resolvedTemplate === 'vanilla' ? 'vanilla' :
+    resolvedTemplate === 'static' ? 'static' :
+    resolvedTemplate === 'react' ? 'react' :
+    resolvedTemplate === 'vue' ? 'vue3' : 'vanilla';
 
   return (
     <div className="playground-wrapper">
