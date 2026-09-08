@@ -1,0 +1,69 @@
+---
+title: RGPD et données personnelles
+description: "Le cadre juridique — ce que tout développeur doit savoir"
+sidebar:
+  order: 10
+  badge:
+    text: R5.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Le RGPD n'est pas qu'un sujet juridique. C'est un **sujet technique** : quelles données vous collectez, où vous les stockez, combien de temps, et comment l'utilisateur peut les supprimer.
+
+## Les 7 principes du RGPD (simplifiés)
+
+1. **Licéité** — Vous avez une base légale pour traiter les données (consentement, contrat, intérêt légitime)
+2. **Finalité** — Les données ne sont collectées que pour un objectif précis et déclaré
+3. **Minimisation** — Ne collectez QUE ce qui est nécessaire
+4. **Exactitude** — Les données doivent être à jour
+5. **Limitation** — Ne conservez pas les données plus longtemps que nécessaire
+6. **Sécurité** — Chiffrement, accès restreint, pseudonymisation
+7. **Responsabilité** — Vous devez prouver votre conformité
+
+<KeyConcept title="Privacy by design">
+  Le RGPD impose de penser à la vie privée **dès la conception**. Concrètement : ne collectez que le minimum, chiffrez au repos et en transit, permettez l'export et la suppression, documentez vos traitements.
+</KeyConcept>
+
+## Checklist développeur
+
+Pour chaque fonctionnalité qui manipule des données personnelles :
+
+- Quelles données personnelles sont collectées ? Pourquoi ?
+- Le consentement est-il explicite (pas de case pré-cochée) ?
+- Les données sont-elles chiffrées au repos et en transit (HTTPS + BDD chiffrée) ?
+- L'utilisateur peut-il exporter ses données (droit à la portabilité) ?
+- L'utilisateur peut-il supprimer son compte et toutes ses données (droit à l'oubli) ?
+- Combien de temps les données sont-elles conservées ?
+- Les sous-traitants (hébergement, analytics) sont-ils conformes RGPD ?
+
+<PredictionQuiz
+  client:load
+  code={`// Votre site utilise :
+// - Google Analytics (serveurs US)
+// - Stripe pour les paiements (conforme RGPD)
+// - Un hébergeur français (OVH)
+// - Un formulaire d'inscription avec nom, email, date de naissance, numéro de téléphone
+// Le site est un blog avec newsletter`}
+  question="Quel est le problème RGPD le plus évident ?"
+  options={[
+    { text: "Google Analytics sur serveurs US (transfert hors UE sans garanties suffisantes)", correct: false },
+    { text: "Collecte de la date de naissance et du téléphone pour un blog/newsletter (données non nécessaires)", correct: true },
+    { text: "Utiliser Stripe", correct: false },
+    { text: "Héberger en France", correct: false }
+  ]}
+  explanation="Un blog avec newsletter a besoin de l'email. Pas de la date de naissance ni du téléphone. C'est une violation du principe de MINIMISATION. Google Analytics est aussi problématique (transfert US), mais la sur-collecte est le problème le plus flagrant et le plus facile à corriger."
+/>
+
+<TeacherNote title="RGPD — dimension juridique pour développeurs">
+
+**L'objectif n'est pas de former des juristes** mais des développeurs qui savent poser les bonnes questions. La checklist ci-dessus est l'essentiel.
+
+**Lien avec R5.02 Management :** Le RGPD est aussi abordé côté gestion de projet. La partie technique (chiffrement, export, suppression) est la contribution du développeur.
+
+**Alternative à Google Analytics :** Plausible, Umami (self-hosted), Matomo — conformes RGPD, open source.
+
+</TeacherNote>

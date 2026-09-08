@@ -1,0 +1,85 @@
+---
+title: OWASP Top 10 en profondeur
+description: "Les 10 failles les plus critiques — audit professionnel"
+sidebar:
+  order: 8
+  badge:
+    text: R5.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+En S4, vous avez couvert les 5 failles les plus courantes. En S5, on vise le **OWASP Top 10 complet** et les audits professionnels.
+
+## Le OWASP Top 10 (2021)
+
+1. **Broken Access Control** — Accéder à des ressources sans autorisation
+2. **Cryptographic Failures** — Données sensibles non chiffrées
+3. **Injection** — SQL, NoSQL, OS, LDAP
+4. **Insecure Design** — Failles de conception, pas juste d'implémentation
+5. **Security Misconfiguration** — Headers manquants, comptes par défaut
+6. **Vulnerable Components** — Dépendances npm avec des failles connues
+7. **Auth Failures** — Identification/session cassée
+8. **Data Integrity Failures** — MAJ logicielle non vérifiée, CI/CD compromise
+9. **Logging Failures** — Pas assez de logs pour détecter une attaque
+10. **SSRF** — Le serveur est utilisé pour attaquer d'autres serveurs internes
+
+<KeyConcept title="La sécurité commence par le design">
+  Le #4 (Insecure Design) est nouveau dans le Top 10 2021. Le message : certaines failles ne peuvent pas être corrigées par du code — elles nécessitent de repenser l'architecture. Exemple : un système de « mot de passe oublié » basé sur des questions secrètes est fondamentalement cassé, peu importe l'implémentation.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={`// API endpoint
+app.get('/api/users/:id/documents', async (req, res) => {
+  const docs = await db.query(
+    'SELECT * FROM documents WHERE user_id = ?',
+    [req.params.id]
+  );
+  res.json(docs);
+});
+
+// L'utilisateur connecté est Alice (id: 42)
+// Elle appelle GET /api/users/99/documents`}
+  question="Quel problème de sécurité ?"
+  options={[
+    { text: "Injection SQL", correct: false },
+    { text: "XSS", correct: false },
+    { text: "Broken Access Control — Alice accède aux documents de l'utilisateur 99", correct: true },
+    { text: "Aucun — la requête est paramétrée", correct: false }
+  ]}
+  explanation="La requête SQL est sûre (paramétrée ✅). Mais il n'y a aucune vérification que l'utilisateur connecté (42) a le droit de voir les documents de l'utilisateur 99. C'est le #1 du OWASP Top 10 : Broken Access Control. Il faut vérifier req.user.id === req.params.id."
+/>
+
+## 🤖 Audit professionnel
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="expert"
+  title="Audit OWASP complet"
+>
+  <p>
+    Auditez votre projet (ou un exemple fourni) avec la checklist OWASP : les accès sont-ils vérifiés sur chaque endpoint ? Les données sensibles sont-elles chiffrées ? Les dépendances sont-elles à jour (`npm audit`) ? Les headers de sécurité sont-ils configurés ? Les logs capturent-ils les tentatives d'accès non autorisé ?
+  </p>
+</LLMActivity>
+
+<CraftPrinciple
+  source="pragmatic"
+  title="Prenez la responsabilité de votre code"
+  number="P29"
+  principle="Donnez des options, pas des excuses."
+>
+  « Le framework avait un bug » n'est pas acceptable. « J'ai identifié le bug, voici le contournement, j'ai ouvert une issue » — c'est la posture professionnelle. En sécurité, cette responsabilité a des conséquences réelles.
+</CraftPrinciple>
+
+<TeacherNote title="OWASP — audit en projet S5">
+
+L'audit de sécurité (même simplifié) devrait être une partie notée du projet intégrateur. Au minimum : `npm audit`, check des headers (securityheaders.com), vérification access control sur 3 endpoints.
+
+</TeacherNote>

@@ -1,0 +1,96 @@
+---
+title: CI/CD pour débutants
+description: "GitHub Actions — automatiser tests et déploiement"
+sidebar:
+  order: 9
+  badge:
+    text: R4.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Le CI/CD automatise ce que vous faisiez à la main : tester, construire, déployer. À chaque push, un robot vérifie que tout fonctionne.
+
+## Le pipeline minimal
+
+```
+Push sur main
+     ↓
+┌─── GitHub Actions ───────────────────┐
+│  1. Installer les dépendances        │
+│  2. Lancer les tests (npm test)      │
+│  3. Construire le projet (npm build) │
+│  4. Déployer (si tout est vert)      │
+└──────────────────────────────────────┘
+```
+
+## En pratique — un workflow GitHub Actions
+
+```yaml
+# .github/workflows/ci.yml
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci           # Installer les deps
+      - run: npm test         # Lancer les tests
+      - run: npm run build    # Construire
+```
+
+C'est tout. 15 lignes. À chaque push ou PR sur `main`, GitHub lance les tests et le build. Si un test échoue, la PR est bloquée.
+
+<KeyConcept title="CI = filet de sécurité automatique">
+  La CI ne remplace pas vos tests locaux. Elle garantit que **personne** ne merge du code cassé dans main — même à 3h du matin, même pressé par une deadline. C'est le gardien impartial du projet.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={`# Situation :
+# Alice push sur main directement (pas de PR)
+# Ses tests passent en local
+# Mais elle a oublié de commiter un fichier (utils.js)
+# Le build échoue sur GitHub Actions`}
+  question="Que se passe-t-il ?"
+  options={[
+    { text: "Le déploiement est bloqué — l'erreur est visible dans l'onglet Actions", correct: true },
+    { text: "Le site est déployé avec le bug", correct: false },
+    { text: "GitHub corrige automatiquement", correct: false },
+    { text: "Rien — la CI ne vérifie que les PR", correct: false }
+  ]}
+  explanation="La CI tourne aussi sur les push directs (on: push). Elle détecte que utils.js est manquant → le build échoue → le déploiement est bloqué. Sans CI, le site aurait été déployé cassé. C'est exactement pour ça que la CI existe."
+/>
+
+<CraftPrinciple
+  source="google"
+  title="Code review comme apprentissage mutuel"
+  number="P21"
+  principle="Le but premier d'une code review n'est pas de trouver des bugs — c'est de diffuser la connaissance."
+>
+  CI + code review = le workflow professionnel standard. PR → review humaine → CI verte → merge. Chaque étape protège la qualité. La review diffuse la connaissance dans l'équipe.
+</CraftPrinciple>
+
+<TeacherNote title="CI/CD — GitHub Actions minimal">
+
+**Objectif S4 :** Chaque étudiant a un pipeline CI fonctionnel dans son projet. Un fichier `.github/workflows/ci.yml` avec test + build suffit.
+
+**NE PAS aborder :** Les matrix builds, les caches avancés, les workflows multi-jobs. Un job unique avec 3 étapes suffit.
+
+**Extension :** Vercel déploie automatiquement sur chaque push — montrer le lien CI + déploiement automatique.
+
+</TeacherNote>

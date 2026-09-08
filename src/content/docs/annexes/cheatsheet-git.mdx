@@ -1,0 +1,170 @@
+---
+title: "Cheatsheet Git"
+description: "Référence rapide Git — commandes essentielles, workflow, .gitignore"
+sidebar:
+  order: 6
+---
+
+## Premier setup
+
+```bash
+# Configurer votre identité (une seule fois)
+git config --global user.name "Prénom Nom"
+git config --global user.email "email@example.com"
+
+# Créer un nouveau dépôt
+git init
+
+# Cloner un dépôt existant
+git clone https://github.com/user/repo.git
+```
+
+## Le workflow quotidien
+
+```bash
+# 1. Voir ce qui a changé
+git status
+
+# 2. Ajouter les fichiers modifiés
+git add .                    # tout ajouter
+git add fichier.js           # un fichier spécifique
+
+# 3. Committer avec un message clair
+git commit -m "feat: ajout du formulaire de contact"
+
+# 4. Pousser vers GitHub
+git push
+
+# 5. Récupérer les changements des autres
+git pull
+```
+
+## Messages de commit — conventions
+
+```bash
+feat: ajout de la recherche en temps réel
+fix: correction du calcul de TVA sur les prix négatifs
+style: reformatage du CSS avec Prettier
+refactor: extraction du composant UserCard
+docs: mise à jour du README avec les instructions d'installation
+test: ajout des tests pour calculerTTC
+chore: mise à jour des dépendances npm
+```
+
+Format : `type: description courte au présent`
+
+## Branches
+
+```bash
+# Créer une branche et y aller
+git checkout -b feat/menu-burger
+
+# Changer de branche
+git checkout main
+
+# Voir toutes les branches
+git branch -a
+
+# Merger une branche dans main
+git checkout main
+git merge feat/menu-burger
+
+# Supprimer une branche (après merge)
+git branch -d feat/menu-burger
+```
+
+## Inspecter l'historique
+
+```bash
+# Voir l'historique
+git log --oneline          # compact
+git log --oneline -10      # les 10 derniers
+
+# Voir ce qui a changé
+git diff                   # modifications non commitées
+git diff HEAD~1            # différences avec l'avant-dernier commit
+
+# Qui a écrit cette ligne ?
+git blame fichier.js
+```
+
+## Annuler des choses
+
+```bash
+# Annuler les modifications d'un fichier (non commitées)
+git checkout -- fichier.js
+
+# Retirer un fichier du staging (après git add)
+git reset fichier.js
+
+# Annuler le dernier commit (garder les modifications)
+git reset --soft HEAD~1
+
+# ⚠️ Annuler le dernier commit (perdre les modifications)
+git reset --hard HEAD~1
+```
+
+## .gitignore — indispensable
+
+```bash
+# Fichier .gitignore à la racine du projet
+
+# Dépendances (des milliers de fichiers !)
+node_modules/
+
+# Variables d'environnement (secrets, clés API)
+.env
+.env.local
+
+# Build
+dist/
+.next/
+.astro/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Éditeur
+.vscode/settings.json
+*.swp
+```
+
+Créer le `.gitignore` AVANT le premier commit. Toujours.
+
+## Résoudre un conflit
+
+```bash
+# Un conflit ressemble à ça dans le fichier :
+<<<<<<< HEAD
+background: #3b82f6;       # votre version
+=======
+background: #10b981;       # la version de l'autre branche
+>>>>>>> feat/nouveau-theme
+
+# Pour résoudre :
+# 1. Choisir la bonne version (ou combiner)
+# 2. Supprimer les marqueurs <<<<, ====, >>>>
+# 3. git add . && git commit
+```
+
+## Structure type d'un projet étudiant
+
+```
+NOM-Prenom_R212_2026/
+├── .gitignore
+├── TD1/
+│   ├── index.html
+│   ├── style.css
+│   └── rapport.md          # points clés + usage IA
+├── TD2/
+│   ├── index.html
+│   ├── style.css
+│   └── rapport.md
+├── TP2/
+│   ├── index.html
+│   ├── style.css
+│   ├── script.js
+│   └── rapport.md
+└── ...
+```

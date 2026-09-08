@@ -1,0 +1,158 @@
+---
+title: "Au-delà de REST"
+description: "Server Components, Server Actions, RPC — le serveur dans le composant"
+sidebar:
+  order: 10
+  badge:
+    text: Avancé
+    variant: danger
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+REST fonctionne. Mais le web évolue. Depuis 2023-2024, une nouvelle
+génération d'outils **brouille la frontière** entre client et serveur.
+Ce n'est pas un remplacement de REST — c'est une couche d'abstraction
+au-dessus.
+
+## React Server Components (RSC)
+
+L'idée révolutionnaire : un composant qui s'exécute **sur le serveur**
+et envoie son HTML au client. Pas de JavaScript côté client pour
+ce composant — juste du HTML.
+
+```jsx
+// Ce composant s'exécute sur le SERVEUR
+// Pas de useState, pas de useEffect — pas de JS côté client
+async function UserList() {
+  const users = await db.query('SELECT * FROM users');
+
+  return (
+    <ul>
+      {users.map(u => <li key={u.id}>{u.name}</li>)}
+    </ul>
+  );
+}
+```
+
+Le composant accède **directement** à la base de données. Pas
+d'API REST, pas de `fetch`, pas de loading state. Le HTML arrive
+prêt au navigateur.
+
+## Server Actions — le RPC en une ligne
+
+Les Server Actions (Next.js, SolidStart) permettent d'appeler
+une fonction serveur **comme si c'était un appel local** :
+
+```jsx
+// Ce fichier est un composant CLIENT
+'use client';
+
+import { createUser } from './actions';
+
+function AddUserForm() {
+  return (
+    <form action={createUser}>
+      <input name="name" required />
+      <button type="submit">Ajouter</button>
+    </form>
+  );
+}
+```
+
+```js
+// actions.js — ce code s'exécute sur le SERVEUR
+'use server';
+
+export async function createUser(formData) {
+  const name = formData.get('name');
+  await db.insert('users', { name });
+  // redirect, revalidate, etc.
+}
+```
+
+`createUser` s'exécute sur le serveur, mais le code client
+l'appelle comme une fonction normale. Le framework gère le
+transport (la requête HTTP) de manière transparente.
+
+<KeyConcept title="RPC = Remote Procedure Call">
+  L'idée du RPC est vieille (années 1970), mais son application au
+  web est nouvelle. Au lieu de concevoir des routes REST manuellement,
+  vous appelez des fonctions — le framework les transforme en
+  requêtes HTTP sous le capot. tRPC, Server Actions, Astro Actions
+  utilisent tous ce pattern.
+</KeyConcept>
+
+## REST vs RPC vs RSC — quand utiliser quoi ?
+
+| Approche | Quand l'utiliser | Complexité |
+|---|---|---|
+| **REST** | API publique, microservices, apps mobiles | Simple conceptuellement |
+| **Server Actions / RPC** | Full-stack dans un seul projet, formulaires | Moins de code, plus de magie |
+| **Server Components** | Contenu dynamique côté serveur, SEO, performance | Repense le modèle mental |
+
+<PredictionQuiz
+  client:load
+  code={`// Avec REST :
+// 1. Créer route POST /api/users dans Express
+// 2. Écrire le handler avec validation
+// 3. Côté client : fetch('/api/users', { method: 'POST', body: ... })
+// 4. Gérer loading, success, error
+
+// Avec Server Actions :
+// 1. Écrire une fonction 'use server'
+// 2. L'appeler dans le formulaire`}
+  question="Quel est le principal avantage des Server Actions sur REST ?"
+  options={[
+    { text: "C'est plus performant", correct: false },
+    { text: "Moins de code et de surface d'erreur (pas de routes manuelles, pas de fetch)", correct: true },
+    { text: "C'est plus sécurisé", correct: false },
+    { text: "Ça remplace complètement REST", correct: false }
+  ]}
+  explanation="Les Server Actions éliminent le boilerplate : pas de route Express, pas de fetch côté client, pas de sérialisation manuelle. Le framework gère le transport. Mais REST reste nécessaire pour les APIs publiques, les apps mobiles, ou les architectures microservices."
+/>
+
+<CommonError title="Comprendre la couche en dessous">
+  Les Server Actions et RSC sont pratiques mais **cachent beaucoup
+  de complexité**. Si vous ne comprenez pas REST et le modèle
+  requête/réponse (chapitre précédent), ces abstractions deviennent
+  de la magie noire. Toujours comprendre ce que l'outil fait
+  en coulisses avant de l'utiliser.
+</CommonError>
+
+## L'écosystème en 2026
+
+| Framework | Server Components | Server Actions / RPC |
+|---|---|---|
+| **Next.js** (React) | ✅ RSC natifs | ✅ Server Actions |
+| **Nuxt** (Vue) | ✅ Server Components | ✅ Server Routes / API |
+| **SvelteKit** | ✅ Load functions | ✅ Form Actions |
+| **Astro** | ✅ Server islands | ✅ Astro Actions |
+| **SolidStart** | ✅ | ✅ Server Functions |
+
+La tendance est claire : le serveur revient dans le composant.
+Mais le modèle REST reste la lingua franca pour les APIs inter-services.
+
+<TeacherNote title="Au-delà de REST — introduction S3, pratique S4-S5">
+
+**En S3 :** Présenter les concepts (RSC, Server Actions) comme
+une perspective. Les étudiants doivent comprendre que REST n'est
+pas la seule approche. Pas de pratique approfondie.
+
+**En S4-S5 :** Pratiquer avec Next.js/Nuxt/SvelteKit. Les Server
+Actions deviennent l'outil de choix pour les formulaires et les
+mutations.
+
+**Point pédagogique fondamental :** Il faut avoir fait REST à la
+main (chapitre précédent) AVANT de voir les abstractions. Sinon
+l'étudiant ne comprend pas ce que le framework fait pour lui.
+
+**Lien avec l'IA :** Les LLM génèrent souvent du code Next.js
+avec des Server Actions. L'étudiant qui comprend REST + RPC peut
+évaluer si le code généré est correct. Celui qui ne comprend
+que la syntaxe est démuni.
+
+</TeacherNote>

@@ -1,0 +1,187 @@
+---
+title: "Props, état, cycle de vie"
+description: "Les 3 concepts universels de tout framework — sans framework"
+sidebar:
+  order: 2
+  badge:
+    text: Agnostic
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+import CodePlayground from '@/components/interactive/CodePlayground';
+
+Avant d'ouvrir la documentation de React, Vue ou Svelte, comprenez
+les **3 concepts** qui existent dans chaque framework. Ils ne
+changent jamais — seule la syntaxe change.
+
+## Props — les données d'entrée
+
+Les **props** (propriétés) sont les paramètres qu'un composant
+reçoit de son parent. Elles sont **en lecture seule** — le
+composant ne les modifie jamais.
+
+```
+// Concept (pseudo-code)
+<UserCard name="Alice" role="étudiante" />
+
+// Le composant UserCard REÇOIT name et role
+// Il les UTILISE pour son rendu
+// Il ne les MODIFIE PAS
+```
+
+En vanilla JS, c'est exactement un argument de fonction :
+
+```js
+// Votre render() du S2 recevait déjà des "props" !
+function renderCard(name, role) {
+  return `<div class="card">
+    <h3>${name}</h3>
+    <p>${role}</p>
+  </div>`;
+}
+```
+
+## État — la mémoire interne
+
+L'**état** est une donnée qui appartient au composant et qui
+**peut changer** au cours du temps. Quand l'état change, le
+composant se re-rend.
+
+```
+Props  = ce qu'on me donne (lecture seule)
+État   = ce que je gère moi-même (peut changer)
+```
+
+Vous connaissez déjà ça du S2 : `let compteur = 0` était un état.
+La différence en framework : le re-rendu est **automatique**.
+
+| Concept | Vanilla JS (S2) | React | Vue | Svelte |
+|---|---|---|---|---|
+| État | `let count = 0` | `useState(0)` | `ref(0)` | `let count = $state(0)` |
+| Modification | `count++; render()` | `setCount(c => c+1)` | `count.value++` | `count++` |
+| Re-rendu | **Manuel** (`render()`) | **Automatique** | **Automatique** | **Automatique** |
+
+<KeyConcept title="Le framework = render() automatique">
+  La seule vraie différence entre votre code vanilla du S2 et un
+  framework, c'est que vous n'appelez plus `render()` vous-même.
+  Le framework détecte les changements d'état et re-rend pour vous.
+  Le modèle mental est strictement identique.
+</KeyConcept>
+
+<CodePlayground
+  client:load
+  title="Props + État en React — UserCard"
+  template="react"
+  difficulty={2}
+  files={{
+    '/App.js': `import { useState } from 'react';
+
+// COMPOSANT avec PROPS (lecture seule)
+function UserCard({ name, role }) {
+  // ÉTAT LOCAL (peut changer)
+  const [likes, setLikes] = useState(0);
+
+  return (
+    <div style={{
+      background: 'white',
+      border: '1px solid #e2e8f0',
+      borderRadius: 8,
+      padding: '1rem',
+      marginBottom: '0.75rem',
+    }}>
+      <strong style={{ color: '#1e40af' }}>{name}</strong>
+      <span style={{ color: '#6b7280' }}> — {role}</span>
+      <div style={{ marginTop: '0.5rem' }}>
+        <button onClick={() => setLikes(likes + 1)}>
+          ❤️ {likes}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// APP — passe des PROPS à chaque UserCard
+export default function App() {
+  return (
+    <div style={{ fontFamily: 'system-ui', padding: '1.5rem', background: '#f8fafc' }}>
+      <h1>L'équipe</h1>
+      <UserCard name="Alice" role="dev front" />
+      <UserCard name="Bob" role="dev back" />
+      <UserCard name="Charlie" role="designer" />
+      <p style={{ color: '#6b7280', fontSize: '0.85rem' }}>
+        Chaque carte a son propre compteur de likes (état local).
+        Le nom et le rôle viennent du parent (props).
+      </p>
+    </div>
+  );
+}`
+  }}
+/>
+
+## Cycle de vie — quand les choses se passent
+
+Un composant a des **moments clés** :
+
+1. **Montage** — le composant apparaît dans la page (fetch initial, setup)
+2. **Mise à jour** — l'état ou les props changent (re-rendu)
+3. **Démontage** — le composant disparaît (nettoyage, unsubscribe)
+
+```
+Montage  →  Mise à jour (×n)  →  Démontage
+ "init"      "l'état change"     "cleanup"
+```
+
+En vanilla JS, vous gériez ça implicitement. En framework, des
+hooks dédiés existent : `useEffect` (React), `onMounted` (Vue),
+`onMount` (Svelte).
+
+<PredictionQuiz
+  client:load
+  code={`// Composant "Timer" (pseudo-code)
+// - Affiche un compteur qui s'incrémente chaque seconde
+// - Se nettoie quand il disparaît
+
+// Montage : démarrer setInterval
+// Mise à jour : re-rendre le compteur
+// Démontage : clearInterval`}
+  question="Que se passe-t-il si on oublie le démontage (clearInterval) ?"
+  options={[
+    { text: "Rien — le navigateur nettoie automatiquement", correct: false },
+    { text: "Le timer continue en arrière-plan, consomme des ressources, peut causer des bugs", correct: true },
+    { text: "Le composant refuse de se démonter", correct: false },
+    { text: "Erreur JavaScript", correct: false }
+  ]}
+  explanation="Un setInterval non nettoyé continue de tourner même quand le composant n'est plus visible. C'est une 'fuite mémoire'. En React : return d'une cleanup dans useEffect. En Vue : onUnmounted. En vanilla : vous deviez y penser vous-même."
+/>
+
+<CraftPrinciple
+  source="philosophy"
+  title="Information hiding — ne montrez que le nécessaire"
+  number="P14"
+  principle="La chose la plus importante pour bien concevoir un système est de décider quoi cacher."
+>
+  L'état local d'un composant est un détail d'implémentation. Le
+  parent n'a pas besoin de savoir *comment* le composant gère son
+  menu déroulant — juste qu'il émet un événement quand une option
+  est sélectionnée. Props = interface publique. État = détail privé.
+</CraftPrinciple>
+
+<TeacherNote title="Props/état/cycle de vie — le chapitre pont">
+
+**Ce chapitre est le pont entre S2 et le framework choisi.**
+L'étudiant doit en sortir en se disant « ah, c'est juste mon
+code du S2, mais automatisé ».
+
+**Le tableau comparatif** (vanilla/React/Vue/Svelte) est l'outil
+pédagogique central. Le projeter et le parcourir colonne par colonne.
+
+**NE PAS commencer par la syntaxe framework.** Commencer par les
+concepts avec du pseudo-code, puis montrer le tableau.
+
+</TeacherNote>

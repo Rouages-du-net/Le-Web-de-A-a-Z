@@ -1,0 +1,110 @@
+---
+title: Performance front-end
+description: "Lighthouse, lazy loading, memoization — des sites rapides"
+sidebar:
+  order: 2
+  badge:
+    text: R4.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+La performance n'est pas un luxe. 53% des visiteurs mobiles quittent une page qui met plus de 3 secondes à charger. Et Google pénalise les sites lents dans son classement.
+
+## Mesurer avant d'optimiser
+
+<KeyConcept title="Lighthouse = votre point de départ">
+  Ouvrez les DevTools, onglet Lighthouse, lancez un audit. Le score et les recommandations concrètes vous disent exactement quoi améliorer. Ne devinez jamais — mesurez.
+</KeyConcept>
+
+### Les Core Web Vitals
+
+Google mesure 3 métriques essentielles :
+
+| Métrique | Mesure | Bon | Mauvais |
+|---|---|---|---|
+| **LCP** (Largest Contentful Paint) | Temps d'affichage du plus gros élément | < 2.5s | > 4s |
+| **INP** (Interaction to Next Paint) | Réactivité aux interactions | < 200ms | > 500ms |
+| **CLS** (Cumulative Layout Shift) | Stabilité visuelle (sauts de layout) | < 0.1 | > 0.25 |
+
+## Les leviers de performance
+
+Par ordre d'impact :
+
+**1. Images** — Le premier coupable, presque toujours.
+
+```html
+<!-- ❌ Image de 4Mo non optimisée -->
+<img src="photo.png">
+
+<!-- ✅ Format moderne, taille adaptée, lazy loading -->
+<img
+  src="photo.webp"
+  width="800" height="600"
+  loading="lazy"
+  alt="Description"
+>
+```
+
+**2. JavaScript** — Moins de JS = plus rapide.
+
+```js
+// ❌ Importer toute la librairie
+import _ from 'lodash';
+
+// ✅ Importer seulement ce qu'on utilise (tree shaking)
+import { debounce } from 'lodash-es';
+```
+
+**3. CSS** — Les animations de layout sont coûteuses.
+
+```css
+/* ❌ Anime le layout (recalcul de toute la page) */
+.card { transition: width 0.3s, margin 0.3s; }
+
+/* ✅ Anime le compositing (GPU) */
+.card { transition: transform 0.3s, opacity 0.3s; }
+```
+
+<PredictionQuiz
+  client:load
+  code={`<!-- Page avec :
+  - 1 image hero de 3Mo (non optimisée, format PNG)
+  - 20 images de galerie chargées au load
+  - Une font Google Fonts (400 Ko)
+  - Un bundle JS de 500 Ko
+
+  Score Lighthouse Performance : 32/100 -->`}
+  question="Quelle optimisation aura le plus grand impact ?"
+  options={[
+    { text: "Réduire le bundle JS de 500 Ko", correct: false },
+    { text: "Optimiser l'image hero (WebP + dimensions) + lazy load les 20 images", correct: true },
+    { text: "Self-host la font Google", correct: false },
+    { text: "Ajouter un service worker", correct: false }
+  ]}
+  explanation="Les images représentent souvent 60-80% du poids d'une page. Convertir l'image hero en WebP (÷5 en taille), ajouter width/height (évite le CLS), et lazy loader les 20 images de galerie transformerait le score. Le JS est le 2e levier."
+/>
+
+<CraftPrinciple
+  source="pragmatic"
+  title="La dette technique est un crédit"
+  number="P23"
+  principle="La dette technique est acceptable si elle est consciente, documentée, et remboursée à terme."
+>
+  Un `// TODO: optimiser cette requête N+1` est de la dette consciente et remboursable. Un composant qui re-rend 200 fois par seconde sans que personne le sache est de la dette inconsciente — un cancer silencieux. Lighthouse rend la dette visible.
+</CraftPrinciple>
+
+<TeacherNote title="Performance — Lighthouse comme outil d'évaluation">
+
+**Exercice recommandé :** Chaque étudiant audite son projet avec Lighthouse et rédige un plan de 3 actions concrètes priorisées. Pas une liste de 20 TODO — 3 actions ordonnées par impact.
+
+**Intégration CI :** Montrer `lighthouse-ci` dans GitHub Actions pour automatiser le suivi du score.
+
+**Barème suggestion :** Lighthouse Performance < 50 = discussion obligatoire. < 30 = malus.
+
+</TeacherNote>

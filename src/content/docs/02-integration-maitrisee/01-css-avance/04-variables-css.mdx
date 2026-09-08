@@ -1,0 +1,230 @@
+---
+title: Variables CSS (custom properties)
+description: Un système de design maintenable avec les variables CSS natives
+sidebar:
+  order: 4
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Vous avez la même couleur `#4f46e5` copiée à 15 endroits dans
+votre CSS. Le client veut la changer. Les variables CSS résolvent
+ça — et posent les bases des design systems professionnels.
+
+## Le problème
+
+```css
+/* ❌ Sans variables — galère à maintenir */
+.button-primary { background: #4f46e5; }
+.link           { color: #4f46e5; }
+.badge          { border: 2px solid #4f46e5; }
+/* Changer cette couleur = chercher dans tout le fichier */
+```
+
+## La solution : `:root` et `var()`
+
+```css
+/* ✅ Avec variables — cohérent et maintenable */
+:root {
+  --color-primary: #4f46e5;
+  --color-text: #1f2937;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+}
+
+.button-primary { background: var(--color-primary); }
+.link           { color: var(--color-primary); }
+.badge          { border: 2px solid var(--color-primary); }
+```
+
+Changer une seule ligne dans `:root` met à jour **toute la page**.
+
+<KeyConcept title="Les variables CSS sont héritées et dynamiques">
+  Contrairement aux variables Sass ($variable, compilées une seule fois),
+  les variables CSS suivent la **cascade et l'héritage**. Vous pouvez
+  les redéfinir dans n'importe quel sélecteur — et les enfants hériteront
+  de la nouvelle valeur. C'est ce qui rend possible le thème sombre.
+</KeyConcept>
+
+<CodePlayground
+  client:load
+  title="Variables CSS — palette et thème sombre"
+  template="vanilla"
+  difficulty={2}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Mon site</h1>
+    <button id="theme-toggle">🌙 Mode sombre</button>
+  </header>
+  <main>
+    <p>Ce site utilise des variables CSS pour son design system.</p>
+    <button class="btn-primary">Action principale</button>
+    <a href="#" class="link">Un lien</a>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>`,
+    '/styles.css': `:root {
+  --color-primary: #4f46e5;
+  --color-primary-dark: #3730a3;
+  --color-bg: #ffffff;
+  --color-text: #1f2937;
+  --color-surface: #f8fafc;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 2rem;
+  --radius: 8px;
+}
+
+/* Thème sombre : redéfinir les variables */
+.dark {
+  --color-bg: #0f172a;
+  --color-text: #e2e8f0;
+  --color-surface: #1e293b;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  padding: var(--space-lg);
+  line-height: 1.6;
+  transition: background 0.3s, color 0.3s;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-lg);
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: white;
+  border: none;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.btn-primary:hover {
+  background: var(--color-primary-dark);
+}
+
+.link { color: var(--color-primary); }
+
+#theme-toggle {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-text);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius);
+  cursor: pointer;
+}`,
+    '/script.js': `const toggle = document.querySelector('#theme-toggle');
+
+toggle.addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+
+  // Mettre à jour le texte du bouton
+  const isDark = document.body.classList.contains('dark');
+  toggle.textContent = isDark ? '☀️ Mode clair' : '🌙 Mode sombre';
+});`
+  }}
+/>
+
+Remarquez : le JavaScript ne touche **aucune couleur**. Il ajoute
+simplement la classe `.dark` au `<body>`, et les variables CSS font
+tout le travail. C'est la séparation des responsabilités en action.
+
+<CommonError title="Ne pas confondre variables CSS et Sass">
+  Les variables Sass (`$primary: blue`) sont compilées → elles
+  disparaissent dans le CSS final. Les variables CSS (`--primary: blue`)
+  sont **dynamiques** → elles existent dans le navigateur et peuvent
+  changer en temps réel (thème sombre, JS, media queries).
+</CommonError>
+
+## Du CSS aux design tokens
+
+Les variables CSS que vous définissez ici sont l'ancêtre des
+**design tokens** que vous utiliserez en S3-S4 :
+
+| Variables CSS (vous) | Tailwind (S3) | MUI/Chakra (S4) |
+|---|---|---|
+| `--color-primary` | `bg-blue-600` | `theme.colors.primary` |
+| `--space-md` | `p-4` | `theme.spacing(2)` |
+| `--radius` | `rounded-lg` | `borderRadius: 'md'` |
+
+Le concept est identique : **centraliser les décisions de design**
+pour qu'un changement se propage partout.
+
+<PredictionQuiz
+  client:load
+  code={`:root {
+  --color-primary: blue;
+}
+
+.card {
+  --color-primary: green;
+  border: 2px solid var(--color-primary);
+}
+
+.card a {
+  color: var(--color-primary);
+}
+
+/* De quelle couleur est le lien à l'intérieur de .card ? */`}
+  question="Quelle couleur prend le lien dans .card ?"
+  options={[
+    { text: "blue (la valeur de :root)", correct: false },
+    { text: "green (la variable est redéfinie dans .card)", correct: true },
+    { text: "Erreur — on ne peut pas redéfinir une variable", correct: false },
+    { text: "La couleur par défaut du navigateur", correct: false }
+  ]}
+  explanation="Les variables CSS sont héritées. .card redéfinit --color-primary à green, et les enfants de .card (dont le lien) héritent de cette nouvelle valeur. C'est ce mécanisme qui rend le thème sombre possible : redéfinir les variables sur .dark change toute la descendance."
+/>
+
+<CraftPrinciple
+  source="pragmatic"
+  title="DRY — Ne vous répétez pas"
+  number="P03"
+  principle="Chaque fragment de connaissance doit avoir une représentation unique, non ambiguë, au sein d'un système."
+>
+  `#4f46e5` copié 15 fois, c'est 15 violations du principe DRY.
+  `var(--color-primary)` défini une seule fois, c'est DRY en action.
+</CraftPrinciple>
+
+<TeacherNote title="Variables CSS — positionnement">
+
+**Au CM :** ~5 min, slide « Variables CSS : mini design system »
+avec avant/après. Message clé : cohérence + maintenance.
+
+**En TD2/TP :** Les étudiants sont encouragés à utiliser des
+variables CSS dès leurs premiers projets. Pas obligatoire en TD2,
+mais valorisé dans la grille d'évaluation TD4 (critère CSS /6).
+
+**Pour aller plus loin (étudiants avancés) :** Créer un mini
+design system complet avec `--spacing-*`, `--font-*`, `--color-*`,
+`--radius-*`. Prépare directement Tailwind en S3.
+
+**Pont vers S3 :** Ce chapitre est stratégique — il pose le
+vocabulaire (tokens, système de design) avant les frameworks.
+
+</TeacherNote>

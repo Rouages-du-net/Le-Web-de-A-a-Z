@@ -1,0 +1,230 @@
+---
+title: "Cheatsheet JavaScript"
+description: "Référence rapide JS — variables, fonctions, DOM, tableaux, fetch"
+sidebar:
+  order: 5
+---
+
+## Variables
+
+```js
+const nom = 'Alice';       // ne change jamais (par défaut)
+let compteur = 0;          // peut changer
+// var → ancien, ne pas utiliser
+
+const fruits = ['pomme', 'banane'];   // tableau
+const user = { nom: 'Alice', age: 21 }; // objet
+```
+
+## Types et conversion
+
+```js
+typeof 'hello'    // 'string'
+typeof 42         // 'number'
+typeof true       // 'boolean'
+typeof undefined  // 'undefined'
+typeof null       // 'object' (bug historique)
+typeof []         // 'object' (utiliser Array.isArray())
+
+Number('42')      // 42
+String(42)        // '42'
+Boolean('')       // false
+Boolean('hello')  // true
+```
+
+## Template literals
+
+```js
+const prenom = 'Alice';
+const message = `Bonjour ${prenom}, vous avez ${2 + 3} messages.`;
+// Multiline automatique avec les backticks
+```
+
+## Fonctions
+
+```js
+// Déclaration classique
+function saluer(prenom) {
+  return `Bonjour ${prenom}`;
+}
+
+// Arrow function
+const saluer = (prenom) => `Bonjour ${prenom}`;
+
+// Valeurs par défaut
+function prix(montant, tva = 0.20) {
+  return montant * (1 + tva);
+}
+```
+
+## Tableaux — les méthodes essentielles
+
+```js
+const items = [1, 2, 3, 4, 5];
+
+// Transformer chaque élément
+items.map(n => n * 2);           // [2, 4, 6, 8, 10]
+
+// Filtrer
+items.filter(n => n > 3);        // [4, 5]
+
+// Réduire à une seule valeur
+items.reduce((sum, n) => sum + n, 0);  // 15
+
+// Trouver
+items.find(n => n > 3);          // 4
+items.includes(3);               // true
+
+// Chaînage
+items
+  .filter(n => n > 2)
+  .map(n => n * 10);             // [30, 40, 50]
+```
+
+## Objets — destructuring et spread
+
+```js
+const user = { nom: 'Alice', age: 21, ville: 'Paris' };
+
+// Destructuring
+const { nom, age } = user;
+
+// Spread — copier et étendre
+const updated = { ...user, age: 22 };
+
+// Tableaux
+const [premier, ...reste] = [1, 2, 3];  // premier=1, reste=[2,3]
+const merged = [...arr1, ...arr2];
+```
+
+## Set, falsy/truthy, opérateurs modernes
+
+```js
+// Set — valeurs uniques
+const uniques = [...new Set(['a', 'b', 'a', 'c'])]; // ['a', 'b', 'c']
+
+// Falsy : false, 0, '', null, undefined, NaN
+// Truthy : tout le reste (y compris [] et {} !)
+
+// || → défaut si falsy (⚠️ 0 et '' comptent comme falsy)
+const port = config.port || 3000;    // 0 → 3000 (bug si 0 est valide)
+
+// ?? → défaut si null/undefined seulement
+const port = config.port ?? 3000;    // 0 → 0 ✅
+
+// ?. → chaînage optionnel (pas d'erreur si null)
+const ville = user?.adresse?.ville;  // undefined si user est null
+
+// Combinaison courante
+const capitale = pays?.capital?.[0] ?? 'Inconnue';
+
+// Ternaire
+const msg = age >= 18 ? 'Majeur' : 'Mineur';
+```
+
+## JSON
+
+```js
+JSON.stringify(objet)    // objet JS → texte JSON
+JSON.parse(texte)        // texte JSON → objet JS
+
+// Différences : JSON = guillemets doubles obligatoires,
+// pas de fonctions, pas de commentaires, pas de trailing comma
+```
+
+## DOM
+
+```js
+// Sélectionner
+const el = document.querySelector('.card');
+const all = document.querySelectorAll('nav a');
+
+// Modifier le contenu
+el.textContent = 'Texte sûr';       // ✅ toujours sûr
+el.innerHTML = '<b>HTML</b>';         // ⚠️ risque XSS avec user input
+
+// Classes
+el.classList.add('active');
+el.classList.remove('active');
+el.classList.toggle('active');
+el.classList.contains('active');      // true/false
+
+// Créer et ajouter
+const div = document.createElement('div');
+div.textContent = 'Nouveau';
+container.append(div);
+
+// Attributs
+el.setAttribute('aria-expanded', 'true');
+el.getAttribute('data-id');
+el.dataset.id;                        // raccourci pour data-id
+```
+
+## Événements
+
+```js
+// Écouter
+button.addEventListener('click', (event) => {
+  console.log(event.target);          // l'élément cliqué
+});
+
+// Événements courants
+'click'        // clic souris
+'input'        // saisie dans un champ (à chaque frappe)
+'change'       // valeur changée (au blur)
+'submit'       // soumission de formulaire
+'keydown'      // touche appuyée (event.key === 'Escape')
+
+// Empêcher le comportement par défaut
+form.addEventListener('submit', (e) => {
+  e.preventDefault();    // empêche le rechargement de la page
+});
+```
+
+## Fetch et async/await
+
+```js
+// GET — lire des données
+async function charger() {
+  try {
+    const response = await fetch('https://api.example.com/users');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Erreur:', error.message);
+  }
+}
+
+// POST — envoyer des données
+await fetch('/api/users', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ nom: 'Alice', email: 'alice@example.com' }),
+});
+```
+
+## Le pattern event → state → render
+
+```js
+// 1. ÉTAT — source de vérité
+let state = { items: [], filter: '' };
+
+// 2. RENDU — transforme l'état en DOM
+function render() {
+  container.innerHTML = '';
+  state.items
+    .filter(item => item.includes(state.filter))
+    .forEach(item => {
+      const el = document.createElement('div');
+      el.textContent = item;
+      container.append(el);
+    });
+}
+
+// 3. ÉVÉNEMENT — modifie l'état, déclenche le rendu
+button.addEventListener('click', () => {
+  state.items = [...state.items, newItem];
+  render();
+});
+```

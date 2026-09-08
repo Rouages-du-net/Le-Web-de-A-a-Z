@@ -1,0 +1,364 @@
+---
+title: Comment utiliser ce livre
+description: Guide d'utilisation et démonstration de tous les éléments interactifs
+sidebar:
+  order: 1
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import LLMWarning from '@/components/pedagogy/LLMWarning.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import Difficulty from '@/components/pedagogy/Difficulty.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import PromptLab from '@/components/interactive/PromptLab';
+import BugHunt from '@/components/interactive/BugHunt';
+import AICodeReview from '@/components/interactive/AICodeReview';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+
+Ce livre est un **parcours interactif** : vous ne faites pas que lire,
+vous codez, vous expérimentez, vous vous trompez, et vous comprenez.
+
+Voici les différents types d'éléments que vous rencontrerez tout au long
+de votre apprentissage.
+
+## Les playgrounds de code
+
+Le cœur de ce livre. Chaque concept est accompagné d'un **éditeur de
+code en direct** — vous pouvez modifier le code et voir le résultat
+immédiatement.
+
+<CodePlayground
+  client:load
+  title="Mon premier playground"
+  template="vanilla"
+  difficulty={1}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Bonjour le web !</h1>
+  <p>Modifiez ce texte et regardez à droite →</p>
+  <button id="btn">Clique-moi</button>
+  <p id="resultat"></p>
+  <script src="script.js"></script>
+</body>
+</html>`,
+    '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  padding: 2rem;
+  background: #f8fafc;
+}
+
+h1 { color: #1e40af; }
+
+button {
+  padding: 0.5rem 1rem;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+button:hover {
+  background: #2563eb;
+}`,
+    '/script.js': `const btn = document.getElementById('btn');
+const resultat = document.getElementById('resultat');
+
+btn.addEventListener('click', () => {
+  resultat.textContent = '🎉 Ça marche !';
+  resultat.style.fontSize = '1.5rem';
+});`
+  }}
+/>
+
+Essayez de :
+1. Changer le texte du `<h1>`
+2. Modifier la couleur dans le CSS
+3. Changer le message dans le JavaScript
+
+## Les quiz prédictifs
+
+Avant d'exécuter du code, **prédisez** ce qu'il va faire. C'est la
+meilleure façon de consolider votre compréhension.
+
+<PredictionQuiz
+  client:load
+  code={`const fruits = ['pomme', 'banane', 'cerise'];
+console.log(fruits[1]);
+console.log(fruits.length);`}
+  question="Que vont afficher ces deux console.log ?"
+  options={[
+    { text: "pomme puis 3", correct: false },
+    { text: "banane puis 3", correct: true },
+    { text: "banane puis 2", correct: false },
+    { text: "Erreur", correct: false }
+  ]}
+  explanation="Les tableaux commencent à l'index 0. Donc fruits[0] est 'pomme', fruits[1] est 'banane'. La propriété .length renvoie le nombre total d'éléments : 3."
+/>
+
+## Les concepts clés
+
+Les idées essentielles sont mises en valeur :
+
+<KeyConcept title="Le modèle event → state → render">
+  Tout framework moderne (React, Vue, Svelte) repose sur ce cycle :
+  un **événement** modifie un **état**, qui déclenche un **rendu**.
+  Comprendre ce modèle en JavaScript vanilla prépare à tous les frameworks.
+</KeyConcept>
+
+## Les erreurs fréquentes
+
+Les pièges classiques sont signalés pour vous aider à les éviter :
+
+<CommonError title="La confusion margin / padding">
+  `padding` = espace **intérieur** (le rembourrage d'un coussin).
+  `margin` = espace **extérieur** (la marge autour du coussin).
+  80% des étudiants les confondent au début — c'est normal !
+</CommonError>
+
+## Les prérequis
+
+En début de chapitre, on vous dit ce que vous devez déjà savoir :
+
+<Prerequisite items={[
+  "Savoir ce qu'est une balise HTML",
+  "Avoir un éditeur de code installé (VS Code recommandé)",
+  "Avoir lu le chapitre 1.2 sur le HTML sémantique"
+]} />
+
+## Les niveaux de difficulté
+
+Chaque exercice et playground indique son niveau :
+
+- <Difficulty level={1} /> **Fondamental** — Tout le monde doit maîtriser
+- <Difficulty level={2} /> **Intermédiaire** — Pour consolider
+- <Difficulty level={3} /> **Avancé** — Pour aller plus loin
+
+## Les activités IA
+
+Ce livre intègre l'usage des LLM de manière progressive et encadrée.
+Chaque activité IA est clairement identifiée par son niveau :
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="discovery"
+  title="L'IA a-t-elle raison ?"
+>
+  <p>
+    Demande à un LLM : <em>"Est-ce qu'un élément <code>&lt;img&gt;</code>
+    a besoin d'une balise de fermeture en HTML5 ?"</em>
+  </p>
+  <p>
+    Note sa réponse, puis vérifie dans le playground ci-dessus.
+    L'IA avait-elle raison ? Sa réponse était-elle <strong>complète</strong> ?
+    (Indice : qu'en est-il de l'attribut <code>alt</code> ?)
+  </p>
+</LLMActivity>
+
+## L'atelier Prompt Engineering
+
+Apprenez à formuler des demandes précises — c'est une compétence
+professionnelle autant qu'un exercice de compréhension :
+
+<PromptLab
+  client:load
+  objective="Créer un bouton HTML accessible qui change de couleur au survol avec une transition douce de 0.3 secondes"
+  criteria={[
+    "Mentionne la balise <button> (pas un <div>)",
+    "Demande une transition CSS (pas une animation JS)",
+    "Précise la durée (0.3s)",
+    "Mentionne l'accessibilité (focus visible, contraste)",
+    "Spécifie le pseudo-sélecteur :hover"
+  ]}
+>
+  Rédige le prompt le plus précis possible pour obtenir ce bouton d'un LLM.
+  Coche ensuite les critères que ton prompt couvre.
+</PromptLab>
+
+## Les avertissements IA
+
+Quand l'utilisation d'un LLM risque de nuire à votre apprentissage,
+on vous prévient :
+
+<LLMWarning>
+  Si tu demandes à un LLM de créer ce formulaire pour toi, tu obtiendras
+  probablement un formulaire fonctionnel mais **sans aucune gestion
+  d'accessibilité**. C'est exactement le genre de dette technique
+  que les entreprises paient très cher ensuite.
+  Écris-le d'abord toi-même !
+</LLMWarning>
+
+## La chasse aux bugs
+
+Trouvez les erreurs cachées dans un extrait de code en cliquant sur
+les lignes suspectes :
+
+<BugHunt
+  client:load
+  title="Trouvez les 3 bugs"
+  language="html"
+  code={`<!DOCTYPE html>
+<html>
+<head>
+  <title>Ma page</title>
+</head>
+<body>
+  <div class="header">
+    <h1>Bienvenue</h1>
+  </div>
+  <img src="photo.jpg">
+  <a href="#">Cliquez ici</a>
+  <p>Contenu de la page</p>
+</body>
+</html>`}
+  bugs={[
+    { line: 2, description: "Il manque l'attribut lang sur <html>. Sans lui, les lecteurs d'écran ne savent pas dans quelle langue lire la page.", hint: "L'accessibilité commence dès la première balise." },
+    { line: 10, description: "L'image n'a pas d'attribut alt. Les utilisateurs de lecteurs d'écran ne sauront pas ce qu'elle représente.", hint: "Que voit quelqu'un qui ne peut pas voir l'image ?" },
+    { line: 11, description: "\"Cliquez ici\" est un texte de lien non descriptif. Un lecteur d'écran qui liste les liens de la page lira juste \"Cliquez ici\" sans contexte.", hint: "Le texte du lien a-t-il du sens hors contexte ?" }
+  ]}
+/>
+
+## L'audit de code — Toi vs l'IA
+
+L'exercice le plus formateur : auditez du code *avant* de voir ce
+qu'en dit un LLM, puis comparez. Vous découvrirez ce que l'IA rate.
+
+<AICodeReview
+  client:load
+  title="Audit : formulaire de contact"
+  code={`<div class="form" onclick="submitForm()">
+  <div class="label">Votre email</div>
+  <input type="text" id="email" style="width:300px">
+  <div class="label">Message</div>
+  <textarea id="msg" style="width:300px;height:100px"></textarea>
+  <div class="button" onclick="submitForm()">
+    Envoyer
+  </div>
+</div>
+
+<script>
+function submitForm() {
+  const email = document.getElementById('email').value;
+  const msg = document.getElementById('msg').value;
+  fetch('/api/contact', {
+    method: 'POST',
+    body: JSON.stringify({ email, msg })
+  });
+  alert('Envoyé !');
+}
+</script>`}
+  criteria={[
+    { category: 'semantics', issue: "Un <div> est utilisé à la place d'un <form>. Pas de soumission native, pas de validation navigateur.", line: 1, llmCatches: true, severity: 'high' },
+    { category: 'semantics', issue: "Le \"bouton\" est un <div> au lieu d'un <button>. Non focusable au clavier, invisible aux lecteurs d'écran.", line: 6, llmCatches: true, severity: 'high' },
+    { category: 'accessibility', issue: "Les labels sont des <div> au lieu de <label for=\"...\">. Aucune association programmatique entre label et champ.", line: 2, llmCatches: true, severity: 'high' },
+    { category: 'accessibility', issue: "Le champ email utilise type=\"text\" au lieu de type=\"email\". Pas de validation native, pas de clavier adapté sur mobile.", line: 3, llmCatches: true, severity: 'medium' },
+    { category: 'security', issue: "Aucune validation ou sanitization des entrées côté client. Le contenu est envoyé tel quel au serveur.", line: 13, llmCatches: false, severity: 'high' },
+    { category: 'performance', issue: "Le fetch n'a pas de Content-Type header. Le serveur pourrait mal interpréter le body JSON.", line: 15, llmCatches: false, severity: 'medium' },
+    { category: 'maintainability', issue: "Les styles sont en inline (style=\"width:300px\") au lieu d'être dans une feuille CSS. Impossible à maintenir.", line: 3, llmCatches: true, severity: 'low' },
+    { category: 'accessibility', issue: "L'alert('Envoyé !') après soumission n'est pas accessible. Un lecteur d'écran pourrait ne pas l'annoncer. Un message dans le DOM avec aria-live serait préférable.", line: 19, llmCatches: false, severity: 'medium' }
+  ]}
+  llmReview="Ce code a plusieurs problèmes : 1) Il utilise des <div> au lieu d'éléments sémantiques (<form>, <button>, <label>). 2) Le champ email devrait avoir type='email'. 3) Les styles inline devraient être dans un fichier CSS séparé. 4) Les labels devraient être des éléments <label> avec l'attribut 'for'. Je recommande de restructurer avec un vrai formulaire HTML sémantique."
+/>
+
+## Les encarts enseignant
+
+Si vous êtes enseignant, des notes pédagogiques sont cachées dans
+chaque chapitre. Cliquez pour les ouvrir :
+
+<TeacherNote title="Comment utiliser cette page en cours">
+
+**Durée estimée :** 15 minutes en début de premier TD
+
+**Déroulé suggéré :**
+1. Projeter cette page et laisser les étudiants explorer le premier playground (5 min)
+2. Faire le quiz prédictif ensemble (3 min)
+3. Montrer les différents types d'encarts (2 min)
+4. Expliquer la politique LLM du cours (5 min)
+
+**Astuce :** Cette page peut servir de "contrat pédagogique" en début
+de semestre. Les étudiants savent exactement ce qu'on attend d'eux
+avec les LLM.
+
+**Variante niveau avancé :** Demander aux étudiants avancés de
+créer leur propre quiz prédictif pour la classe.
+
+</TeacherNote>
+
+## Les bonnes pratiques professionnelles
+
+Ce livre intègre progressivement **30 principes de craft logiciel**,
+tirés de 8 ouvrages de référence. Ils apparaissent au moment où vous
+en avez besoin, jamais dans l'abstrait :
+
+<CraftPrinciple
+  source="pragmatic"
+  number={3}
+  title="DRY — La connaissance n'existe qu'une fois"
+  principle="Chaque fragment de connaissance doit avoir une représentation unique, non ambiguë, au sein d'un système."
+>
+  Si vous copiez-collez du code, c'est le signal qu'il faut créer
+  une fonction. Chaque copie est un bug en attente : quand vous
+  corrigerez l'original, vous oublierez une des copies.
+</CraftPrinciple>
+
+<CraftPrinciple
+  source="philosophy"
+  number={7}
+  title="Modules profonds, interfaces étroites"
+  principle="Les meilleurs modules offrent une fonctionnalité puissante derrière une interface simple."
+>
+  Une bonne fonction cache une complexité réelle derrière un appel
+  simple. C'est aussi le principe des composants web bien conçus.
+</CraftPrinciple>
+
+Les principes sont issus de livres comme *The Pragmatic Programmer*,
+*A Philosophy of Software Design*, *Refactoring*, et d'autres —
+détaillés dans l'[annexe "Les livres de l'artisan"](/annexes/livres-artisan/).
+
+## Les exercices
+
+Les exercices combinent consigne et solution cachée :
+
+<ExerciseBlock title="Exercice : Modifier le playground" difficulty={1}>
+
+  Reprenez le playground en haut de cette page et :
+
+  1. Ajoutez un deuxième bouton qui réinitialise le message
+  2. Changez la couleur de fond en utilisant une variable CSS
+  3. Ajoutez une transition sur le changement de couleur du bouton
+
+  <details>
+    <summary>💡 Voir la solution</summary>
+
+    ```html
+    <button id="btn">Clique-moi</button>
+    <button id="reset">Réinitialiser</button>
+    ```
+
+    ```javascript
+    reset.addEventListener('click', () => {
+      resultat.textContent = '';
+    });
+    ```
+  </details>
+
+</ExerciseBlock>
+
+---
+
+Vous êtes prêt ! Commencez par la [Partie 1 : Les fondations](/01-fondations/)
+ou, si vous avez déjà des bases, sautez directement à la partie
+qui correspond à votre semestre.

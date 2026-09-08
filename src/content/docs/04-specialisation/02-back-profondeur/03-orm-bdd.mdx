@@ -1,0 +1,104 @@
+---
+title: ORM et bases relationnelles
+description: "Prisma, Drizzle, relations, migrations"
+sidebar:
+  order: 7
+  badge:
+    text: R4.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+En S3, vous avez écrit du SQL brut. Les ORM (Object-Relational Mapping) ajoutent une couche de confort et de sécurité au-dessus de la base de données.
+
+## SQL brut vs ORM
+
+```js
+// SQL brut — puissant, direct, mais fragile
+const users = db.query(
+  'SELECT u.*, COUNT(p.id) as post_count FROM users u LEFT JOIN posts p ON p.author_id = u.id WHERE u.role = ? GROUP BY u.id',
+  ['admin']
+);
+
+// Prisma — typé, auto-complété, protégé contre l'injection
+const users = await prisma.user.findMany({
+  where: { role: 'admin' },
+  include: { _count: { select: { posts: true } } }
+});
+```
+
+## Les relations
+
+```prisma
+// schema.prisma
+model User {
+  id    Int    @id @default(autoincrement())
+  name  String
+  email String @unique
+  posts Post[] // relation 1-N
+}
+
+model Post {
+  id       Int    @id @default(autoincrement())
+  title    String
+  author   User   @relation(fields: [authorId], references: [id])
+  authorId Int
+}
+```
+
+<KeyConcept title="L'ORM ne remplace pas la compréhension du SQL">
+  Un ORM génère du SQL. Si vous ne comprenez pas le SQL généré, vous ne pourrez pas debugger les requêtes lentes ni repérer les problèmes N+1. SQL d'abord (S3), ORM ensuite (S4).
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={`// Vous affichez une liste de 100 articles avec leur auteur
+// Version A :
+const posts = await prisma.post.findMany();
+for (const post of posts) {
+  const author = await prisma.user.findUnique({ where: { id: post.authorId } });
+}
+
+// Version B :
+const posts = await prisma.post.findMany({
+  include: { author: true }
+});`}
+  question="Combien de requêtes SQL chaque version génère-t-elle ?"
+  options={[
+    { text: "A: 1, B: 1", correct: false },
+    { text: "A: 101, B: 1 (ou 2)", correct: true },
+    { text: "A: 100, B: 100", correct: false },
+    { text: "A: 2, B: 2", correct: false }
+  ]}
+  explanation="La version A fait 1 requête pour les posts + 100 requêtes individuelles pour chaque auteur = le problème N+1 (101 requêtes !). La version B utilise include qui fait un JOIN ou 2 requêtes optimisées. C'est LE problème de performance le plus courant avec les ORM."
+/>
+
+<CommonError title="Le problème N+1 — le piège classique des ORM">
+  Boucler sur des résultats et faire une requête par itération est catastrophique en performance. Utilisez toujours `include` (Prisma) ou `populate` (Mongoose) pour charger les relations en une seule passe.
+</CommonError>
+
+## Migrations
+
+Les migrations versionnent l'évolution du schéma de base de données, comme Git versionne le code.
+
+```bash
+# Créer une migration après modification du schema
+npx prisma migrate dev --name "add-user-role"
+
+# Appliquer en production
+npx prisma migrate deploy
+```
+
+<TeacherNote title="ORM — Prisma ou Drizzle">
+
+**Prisma :** Le plus populaire, excellente DX, migration intégrée. Inconvénient : runtime lourd.
+**Drizzle :** Plus léger, proche du SQL, meilleur pour apprendre ce que l'ORM fait « sous le capot ».
+
+**Sujets S4 :** Relations (1-N, N-N), migrations, seeds, problème N+1.
+**La normalisation avancée (3NF+)** est optionnelle en MMI.
+
+</TeacherNote>

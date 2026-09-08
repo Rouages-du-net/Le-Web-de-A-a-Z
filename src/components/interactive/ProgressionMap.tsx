@@ -1,0 +1,263 @@
+import { useState } from 'react';
+
+interface Chapter {
+  id: string;
+  title: string;
+  status: 'available' | 'coming-soon';
+  url?: string;
+}
+
+interface Part {
+  number: number;
+  title: string;
+  semester: string;
+  llmLevel: string;
+  llmColor: string;
+  description: string;
+  chapters: Chapter[];
+}
+
+const parts: Part[] = [
+  {
+    number: 1,
+    title: 'Les fondations',
+    semester: 'S1',
+    llmLevel: '🔴 Découverte',
+    llmColor: '#ef4444',
+    description: 'HTML, CSS, premiers pas JavaScript',
+    chapters: [
+      { id: '1.1', title: 'Comment fonctionne le web', status: 'available', url: '/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes/' },
+      { id: '1.2', title: 'HTML sémantique', status: 'available', url: '/01-fondations/02-html-semantique/01-balises-et-sens/' },
+      { id: '1.3', title: 'CSS les bases', status: 'available', url: '/01-fondations/03-css-les-bases/01-selecteurs-cascade/' },
+      { id: '1.4', title: 'JavaScript premiers pas', status: 'available', url: '/01-fondations/04-javascript-premiers-pas/01-variables-types/' },
+    ],
+  },
+  {
+    number: 2,
+    title: "L'intégration maîtrisée",
+    semester: 'S2',
+    llmLevel: '🟡 Guidé',
+    llmColor: '#eab308',
+    description: 'CSS avancé, JS événementiel, Git',
+    chapters: [
+      { id: '2.1', title: 'CSS avancé', status: 'available', url: '/02-integration-maitrisee/01-css-avance/01-grid/' },
+      { id: '2.2', title: 'JavaScript événementiel', status: 'available', url: '/02-integration-maitrisee/02-js-evenementiel/01-event-state-render/' },
+      { id: '2.3', title: 'Outils et workflow', status: 'available', url: '/02-integration-maitrisee/03-outils-workflow/01-git/' },
+    ],
+  },
+  {
+    number: 3,
+    title: 'Vers le front moderne',
+    semester: 'S3',
+    llmLevel: '🟢 Collaboratif',
+    llmColor: '#22c55e',
+    description: 'Composants, React/Vue, API REST',
+    chapters: [
+      { id: '3.1', title: 'Penser en composants', status: 'available', url: '/03-front-moderne/01-penser-en-composants/01-decomposer/' },
+      { id: '3.2', title: 'Du vanilla aux frameworks', status: 'available', url: '/03-front-moderne/02-du-vanilla-aux-frameworks/01-templates-vanilla/' },
+      { id: '3.3', title: 'Serveur et données', status: 'available', url: '/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/' },
+    ],
+  },
+  {
+    number: 4,
+    title: 'Spécialisation',
+    semester: 'S4',
+    llmLevel: '🔵 Professionnel',
+    llmColor: '#3b82f6',
+    description: 'Front/back avancé, sécurité, déploiement',
+    chapters: [
+      { id: '4.1', title: 'Front en profondeur', status: 'available', url: '/04-specialisation/01-front-profondeur/01-state-management/' },
+      { id: '4.2', title: 'Back en profondeur', status: 'available', url: '/04-specialisation/02-back-profondeur/01-architecture/' },
+      { id: '4.3', title: 'Déploiement', status: 'available', url: '/04-specialisation/03-deploiement/01-ci-cd/' },
+    ],
+  },
+  {
+    number: 5,
+    title: 'Autonomie professionnelle',
+    semester: 'S5',
+    llmLevel: '🟣 Expert',
+    llmColor: '#a855f7',
+    description: 'SSR, PWA, cybersécurité, projet intégrateur',
+    chapters: [
+      { id: '5.1', title: 'Front avancé', status: 'available', url: '/05-autonomie-professionnelle/01-front-avance/01-rendering-moderne/' },
+      { id: '5.2', title: 'Back avancé', status: 'available', url: '/05-autonomie-professionnelle/02-back-avance/01-websockets/' },
+      { id: '5.3', title: 'Cybersécurité', status: 'available', url: '/05-autonomie-professionnelle/03-cybersecurite/01-owasp/' },
+      { id: '5.4', title: 'Projet intégrateur', status: 'available', url: '/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement/' },
+    ],
+  },
+];
+
+export default function ProgressionMap() {
+  const [expandedPart, setExpandedPart] = useState<number | null>(1);
+
+  return (
+    <div style={{ margin: '1.5rem 0' }}>
+      {/* Timeline */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
+        {parts.map((part, i) => (
+          <div key={part.number} style={{ display: 'flex', gap: '1rem' }}>
+            {/* Timeline line + dot */}
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                width: '2.5rem',
+                flexShrink: 0,
+              }}
+            >
+              {/* Dot */}
+              <div
+                style={{
+                  width: '2rem',
+                  height: '2rem',
+                  borderRadius: '50%',
+                  background: part.llmColor,
+                  color: 'white',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 700,
+                  fontSize: '0.8rem',
+                  flexShrink: 0,
+                  zIndex: 1,
+                }}
+              >
+                {part.number}
+              </div>
+              {/* Line */}
+              {i < parts.length - 1 && (
+                <div
+                  style={{
+                    width: '2px',
+                    flexGrow: 1,
+                    background: `linear-gradient(${part.llmColor}, ${parts[i + 1].llmColor})`,
+                    minHeight: '1rem',
+                  }}
+                />
+              )}
+            </div>
+
+            {/* Content */}
+            <div
+              style={{
+                flex: 1,
+                paddingBottom: i < parts.length - 1 ? '0.5rem' : 0,
+              }}
+            >
+              {/* Part header — clickable */}
+              <button
+                onClick={() =>
+                  setExpandedPart(expandedPart === part.number ? null : part.number)
+                }
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  gap: '0.5rem',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  padding: '0.25rem 0',
+                  width: '100%',
+                  textAlign: 'left',
+                  fontFamily: 'inherit',
+                }}
+              >
+                <span style={{ fontWeight: 700, fontSize: '1rem' }}>
+                  {part.title}
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    padding: '0.1rem 0.4rem',
+                    background: part.llmColor,
+                    color: ['#eab308', '#22c55e'].includes(part.llmColor) ? '#1a1a1a' : 'white',
+                    borderRadius: '3px',
+                    fontWeight: 600,
+                  }}
+                >
+                  {part.semester}
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.75rem',
+                    color: '#9ca3af',
+                    marginLeft: 'auto',
+                  }}
+                >
+                  {expandedPart === part.number ? '▾' : '▸'}
+                </span>
+              </button>
+
+              <div style={{ fontSize: '0.82rem', color: '#6b7280', margin: '0.15rem 0' }}>
+                {part.description}
+              </div>
+
+              <div style={{ fontSize: '0.75rem', color: part.llmColor, margin: '0.15rem 0' }}>
+                {part.llmLevel}
+              </div>
+
+              {/* Expanded chapters */}
+              {expandedPart === part.number && (
+                <div
+                  style={{
+                    marginTop: '0.5rem',
+                    marginBottom: '0.5rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.3rem',
+                  }}
+                >
+                  {part.chapters.map((ch) => (
+                    <div
+                      key={ch.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        padding: '0.35rem 0.75rem',
+                        borderRadius: '5px',
+                        background: ch.status === 'available' ? '#f0fdf4' : '#f8fafc',
+                        border: `1px solid ${ch.status === 'available' ? '#bbf7d0' : '#e2e8f0'}`,
+                        fontSize: '0.85rem',
+                      }}
+                    >
+                      <span style={{ fontSize: '0.75rem', color: '#9ca3af', fontWeight: 600 }}>
+                        {ch.id}
+                      </span>
+                      {ch.status === 'available' && ch.url ? (
+                        <a
+                          href={ch.url}
+                          style={{
+                            color: '#15803d',
+                            textDecoration: 'none',
+                            fontWeight: 500,
+                          }}
+                        >
+                          {ch.title}
+                        </a>
+                      ) : (
+                        <span style={{ color: ch.status === 'available' ? '#15803d' : '#9ca3af' }}>
+                          {ch.title}
+                        </span>
+                      )}
+                      <span
+                        style={{
+                          marginLeft: 'auto',
+                          fontSize: '0.7rem',
+                          color: ch.status === 'available' ? '#22c55e' : '#d1d5db',
+                        }}
+                      >
+                        {ch.status === 'available' ? '✓ disponible' : '🚧 à venir'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,152 @@
+---
+title: Routage côté client
+description: "Naviguer sans recharger — SPA et routage"
+sidebar:
+  order: 6
+  badge:
+    text: Framework
+    variant: caution
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from "@/components/interactive/CodePlayground";
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Dans un site classique, chaque lien charge une **nouvelle page**
+depuis le serveur. Dans une SPA (Single Page Application), le
+JavaScript **remplace le contenu** sans rechargement. L'URL change,
+le contenu change — mais la page ne recharge jamais.
+
+## Comment ça marche ?
+
+```
+Site classique :
+  /accueil  → serveur envoie accueil.html
+  /blog     → serveur envoie blog.html  (rechargement complet)
+
+SPA avec routeur :
+  /accueil  → JS affiche le composant Accueil
+  /blog     → JS remplace par le composant Blog (pas de rechargement)
+```
+
+Le routeur côté client utilise l'API `History` du navigateur
+(`pushState`) pour changer l'URL sans requête au serveur.
+
+<KeyConcept title="Le routeur = un switch sur l'URL">
+  Un routeur côté client est conceptuellement simple : il écoute
+  les changements d'URL et affiche le composant qui correspond.
+  C'est un `if/else` glorifié.
+</KeyConcept>
+
+## En pratique
+
+| Framework | Routeur standard |
+|---|---|
+| React | React Router ou TanStack Router |
+| Vue | Vue Router |
+| Svelte | SvelteKit (file-based routing) |
+| Vanilla | Vous écrivez le switch vous-même |
+
+Le concept est identique : une **table de correspondance** URL → composant.
+
+<CodePlayground
+  client:load
+  title="Mini SPA router — vanilla JS"
+  template="vanilla"
+  difficulty={2}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav>
+    <a href="#/" class="nav-link">Accueil</a>
+    <a href="#/blog" class="nav-link">Blog</a>
+    <a href="#/contact" class="nav-link">Contact</a>
+  </nav>
+  <main id="app"></main>
+  <script src="script.js"></script>
+</body>
+</html>`,
+    '/styles.css': `body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; }
+nav { background: #1e293b; padding: 1rem; display: flex; gap: 1rem; }
+nav a { color: #93c5fd; text-decoration: none; padding: 0.3rem 0.7rem; border-radius: 4px; }
+nav a.active { background: #3b82f6; color: white; }
+main { max-width: 40rem; margin: 2rem auto; padding: 0 1.5rem; }
+h1 { color: #1e40af; }`,
+    '/script.js': `// COMPOSANTS = fonctions qui retournent du HTML
+const routes = {
+  '/':       () => '<h1>Accueil</h1><p>Bienvenue sur mon site !</p>',
+  '/blog':   () => '<h1>Blog</h1><p>Mes articles récents...</p><ul><li>Article 1</li><li>Article 2</li></ul>',
+  '/contact':() => '<h1>Contact</h1><p>Envoyez-moi un email à hello@example.com</p>',
+};
+
+function notFound() {
+  return '<h1>404</h1><p>Page introuvable.</p>';
+}
+
+// ROUTER — écoute le hash et affiche le bon composant
+function router() {
+  const hash = window.location.hash.slice(1) || '/';
+  const page = routes[hash] || notFound;
+  document.getElementById('app').innerHTML = page();
+
+  // Mettre à jour le lien actif
+  document.querySelectorAll('.nav-link').forEach(link => {
+    const href = link.getAttribute('href').slice(1);
+    link.classList.toggle('active', href === hash);
+  });
+}
+
+// Écouter les changements de hash
+window.addEventListener('hashchange', router);
+// Rendu initial
+router();`
+  }}
+/>
+
+Cliquez sur les liens : l'URL change (#/blog), le contenu change,
+mais la page **ne recharge jamais**. C'est le principe d'une SPA.
+Les vrais routeurs (React Router, Vue Router) font la même chose
+avec plus de fonctionnalités (paramètres, guards, lazy loading).
+
+<PredictionQuiz
+  client:load
+  code={`// L'utilisateur est sur /blog
+// Il clique un lien vers /contact
+// L'app utilise un routeur côté client (SPA)`}
+  question="Que se passe-t-il côté réseau (onglet Network des DevTools) ?"
+  options={[
+    { text: "Une requête HTTP vers /contact", correct: false },
+    { text: "Aucune requête — le JS remplace le contenu localement", correct: true },
+    { text: "Le navigateur recharge la page", correct: false },
+    { text: "Une requête AJAX pour charger contact.html", correct: false }
+  ]}
+  explanation="Dans une SPA, le routeur utilise l'API History pour changer l'URL SANS requête au serveur. Le JS remplace le composant affiché. C'est pour ça que les SPA sont rapides à naviguer — mais attention au SEO et au premier chargement."
+/>
+
+<CommonError title="SPA ≠ toujours la bonne solution">
+  Les SPA sont excellentes pour les applications (dashboards, outils).
+  Elles sont souvent excessives pour les sites de contenu (blog,
+  vitrine) où le SSR/SSG est plus adapté. Vous verrez ces
+  alternatives en Partie 5 (SSR, SSG, ISR).
+</CommonError>
+
+<TeacherNote title="Routage — selon le framework choisi">
+
+**Ce chapitre pose le concept.** La pratique dépend du framework :
+
+- **React :** React Router v7 (framework mode — a absorbé Remix)
+- **Vue :** Vue Router 4 (createRouter)
+- **Svelte :** SvelteKit (routing basé sur les fichiers)
+
+**Ne pas sur-investir sur le routage en S3.** Le concept (URL →
+composant) suffit. Les subtilités (nested routes, guards,
+lazy loading) arrivent en S4.
+
+</TeacherNote>

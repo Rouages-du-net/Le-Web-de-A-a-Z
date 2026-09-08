@@ -1,0 +1,81 @@
+---
+title: "HTTPS, CORS, CSP"
+description: "Les headers de sécurité — première ligne de défense"
+sidebar:
+  order: 9
+  badge:
+    text: R5.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Les headers HTTP sont la **première ligne de défense** de votre application. Bien configurés, ils bloquent des catégories entières d'attaques sans une seule ligne de code applicatif.
+
+## HTTPS — non négociable
+
+HTTPS chiffre tout le trafic entre le navigateur et le serveur. Sans HTTPS, les mots de passe, tokens et données personnelles transitent **en clair** sur le réseau. Let's Encrypt fournit des certificats gratuits.
+
+## CORS — qui peut appeler votre API ?
+
+```js
+// Express — configurer CORS
+import cors from 'cors';
+app.use(cors({
+  origin: 'https://monsite.com',  // ✅ Seul monsite.com peut appeler
+  // origin: '*'                   // ❌ N'importe qui peut appeler
+}));
+```
+
+<CommonError title="CORS origin: '*' en production">
+  `origin: '*'` autorise N'IMPORTE QUEL site à appeler votre API. Acceptable en développement, catastrophique en production. Listez explicitement les domaines autorisés.
+</CommonError>
+
+## CSP — quels scripts peuvent s'exécuter ?
+
+```
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'
+```
+
+CSP dit au navigateur : « N'exécute QUE les scripts qui viennent de mon domaine. » Si un attaquant injecte un `<script src="https://evil.com">`, le navigateur le bloque.
+
+<PredictionQuiz
+  client:load
+  code={`// Votre site est sur https://monsite.com
+// Votre API est sur https://api.monsite.com
+// Un script malveillant tente de faire :
+fetch('https://api.monsite.com/api/users', {
+  credentials: 'include'
+});
+// Depuis https://site-pirate.com`}
+  question="Que se passe-t-il si CORS est bien configuré ?"
+  options={[
+    { text: "La requête aboutit — fetch fonctionne toujours", correct: false },
+    { text: "Le navigateur bloque la requête (origin site-pirate.com non autorisée)", correct: true },
+    { text: "Le serveur crash", correct: false },
+    { text: "Le cookie n'est pas envoyé mais la requête passe", correct: false }
+  ]}
+  explanation="CORS est vérifié par le NAVIGATEUR, pas le serveur. Le navigateur voit que l'origin (site-pirate.com) ne correspond pas à la liste autorisée → il bloque la réponse. La requête part quand même (preflight OPTIONS), mais le navigateur refuse de transmettre la réponse au JavaScript malveillant."
+/>
+
+## Tout configurer en une ligne (Express)
+
+```js
+import helmet from 'helmet';
+app.use(helmet()); // Configure 11 headers de sécurité d'un coup
+```
+
+Helmet configure automatiquement : CSP, X-Frame-Options, Strict-Transport-Security, X-Content-Type-Options, et plus encore.
+
+<KeyConcept title="Vérifiez vos headers : securityheaders.com">
+  Entrez l'URL de votre site déployé sur securityheaders.com. Le score moyen d'un site étudiant est **F**. Avec Helmet, vous passez à **A** en une ligne.
+</KeyConcept>
+
+<TeacherNote title="Headers — exercice sur le projet déployé">
+
+**Exercice :** Scanner le projet déployé avec securityheaders.com avant et après l'ajout de Helmet. Le « avant/après » est très parlant visuellement.
+
+</TeacherNote>

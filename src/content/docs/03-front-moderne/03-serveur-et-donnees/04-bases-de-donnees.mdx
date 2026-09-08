@@ -1,0 +1,106 @@
+---
+title: "Bases de données et SQL"
+description: "Stocker et interroger des données — CRUD et SQL de base"
+sidebar:
+  order: 11
+  badge:
+    text: R3.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Jusqu'ici, vos données vivaient en mémoire (variables JS) ou dans
+des fichiers JSON. Quand le serveur redémarre, tout disparaît. Une
+**base de données** résout ça : les données persistent.
+
+## SQL — le langage universel des données
+
+SQL (Structured Query Language) est le langage pour parler aux
+bases de données relationnelles. Il existe depuis 1970 et n'a pas
+été remplacé — c'est dire sa robustesse.
+
+```sql
+-- Créer une table
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- CRUD complet
+INSERT INTO users (name, email) VALUES ('Alice', 'alice@example.com');
+SELECT * FROM users;
+SELECT * FROM users WHERE id = 1;
+UPDATE users SET name = 'Alice M.' WHERE id = 1;
+DELETE FROM users WHERE id = 1;
+```
+
+<KeyConcept title="CRUD = les 4 opérations fondamentales">
+  **C**reate (INSERT), **R**ead (SELECT), **U**pdate (UPDATE),
+  **D**elete (DELETE). Toute application de données se résume à
+  ces 4 opérations. Votre API REST les expose, votre base de
+  données les exécute.
+</KeyConcept>
+
+## Du SQL au code serveur
+
+```js
+// Avec un ORM léger (ex: better-sqlite3, Drizzle)
+const users = db.query('SELECT * FROM users').all();
+
+// Avec un ORM complet (ex: Prisma)
+const users = await prisma.user.findMany();
+
+// Les deux font la même chose — l'ORM traduit en SQL
+```
+
+<PredictionQuiz
+  client:load
+  code={`SELECT name, email FROM users
+WHERE created_at > '2026-01-01'
+ORDER BY name ASC
+LIMIT 10;`}
+  question="Que fait cette requête SQL ?"
+  options={[
+    { text: "Supprime les 10 premiers utilisateurs de 2026", correct: false },
+    { text: "Retourne le nom et l'email des 10 premiers utilisateurs créés après le 1er janvier 2026, triés par nom", correct: true },
+    { text: "Modifie les 10 premiers utilisateurs", correct: false },
+    { text: "Crée 10 utilisateurs", correct: false }
+  ]}
+  explanation="SELECT (lire) name et email FROM users WHERE (filtre) créés après le 1er janvier 2026, ORDER BY name ASC (tri alphabétique), LIMIT 10 (maximum 10 résultats). C'est une lecture, pas une modification."
+/>
+
+<CommonError title="N'injectez JAMAIS de données utilisateur dans le SQL">
+  ```js
+  // ❌ INJECTION SQL — ne faites JAMAIS ça
+  db.query(`SELECT * FROM users WHERE name = '${userInput}'`);
+
+  // ✅ Requête paramétrée — toujours sûr
+  db.query('SELECT * FROM users WHERE name = ?', [userInput]);
+  ```
+  L'injection SQL est l'une des vulnérabilités les plus anciennes
+  et les plus dangereuses du web. Les requêtes paramétrées la
+  préviennent totalement.
+</CommonError>
+
+<TeacherNote title="SQL — CRUD basique en S3">
+
+**Focus S3 :** SELECT, INSERT, UPDATE, DELETE. Tables simples,
+pas de JOIN complexes, pas de normalisation avancée (S4).
+
+**Base recommandée :** SQLite pour la simplicité (pas de serveur
+de BDD à installer). Fichier `.db` dans le projet.
+
+**ORM :** Prisma est le plus populaire et a une excellente DX.
+Mais montrer d'abord du SQL brut pour que les étudiants comprennent
+ce que l'ORM fait en coulisses.
+
+**Lien sécurité :** L'injection SQL est le premier vrai sujet
+de sécurité du cursus. Insister lourdement.
+
+</TeacherNote>

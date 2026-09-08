@@ -1,0 +1,84 @@
+---
+title: Comprendre le back-end
+description: "Le serveur est juste un programme — démystification"
+sidebar:
+  order: 8
+  badge:
+    text: R3.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Le « back-end » fait peur. Serveurs, bases de données, APIs,
+déploiement — ça semble être un autre monde. En réalité, c'est
+**un programme qui reçoit des requêtes et renvoie des réponses**.
+C'est tout.
+
+## Le modèle client-serveur
+
+```
+Navigateur (client)           Serveur (back-end)
+      │                             │
+      │  GET /api/users             │
+      │ ──────────────────────────→ │
+      │                             │  → lit la BDD
+      │     200 OK + JSON           │  → construit la réponse
+      │ ←────────────────────────── │
+      │                             │
+      │  POST /api/users            │
+      │  { name: "Alice" }          │
+      │ ──────────────────────────→ │
+      │                             │  → écrit dans la BDD
+      │     201 Created             │
+      │ ←────────────────────────── │
+```
+
+<KeyConcept title="Le serveur est juste un programme">
+  Un serveur web n'est pas une machine spéciale ou un logiciel
+  mystérieux. C'est un programme (souvent en JavaScript, Python
+  ou PHP) qui écoute sur un port réseau, reçoit des requêtes HTTP,
+  et renvoie des réponses. Vous pouvez en lancer un sur votre
+  propre ordinateur.
+</KeyConcept>
+
+## Requête et réponse — le vocabulaire
+
+| Terme | Rôle |
+|---|---|
+| **Endpoint** | L'URL de l'API (`/api/users`) |
+| **Méthode HTTP** | L'action (`GET` lire, `POST` créer, `PUT` modifier, `DELETE` supprimer) |
+| **Corps (body)** | Les données envoyées (`{ name: "Alice" }`) |
+| **Code de statut** | Le résultat (`200` OK, `201` créé, `404` pas trouvé, `500` erreur serveur) |
+| **Headers** | Les métadonnées (`Content-Type: application/json`) |
+
+<PredictionQuiz
+  client:load
+  code={`// Vous envoyez cette requête :
+// POST /api/users
+// Body: { "name": "Alice", "email": "alice@example.com" }
+
+// Le serveur crée l'utilisateur avec succès.`}
+  question="Quel code de statut le serveur devrait-il renvoyer ?"
+  options={[
+    { text: "200 OK", correct: false },
+    { text: "201 Created", correct: true },
+    { text: "301 Moved", correct: false },
+    { text: "404 Not Found", correct: false }
+  ]}
+  explanation="201 Created est le code approprié quand une ressource est créée avec succès. 200 OK est pour les lectures (GET). Cette distinction est importante pour les APIs bien conçues."
+/>
+
+<TeacherNote title="Back-end — démystification en 20 min">
+
+**Objectif :** Casser le mur psychologique « le back-end c'est
+pour les vrais développeurs ». Montrer qu'un serveur Express
+tient en 10 lignes.
+
+**Démonstration live :** Créer un serveur Express, le lancer,
+faire un `fetch` depuis le navigateur. L'étudiant voit les deux
+côtés de la conversation.
+
+</TeacherNote>

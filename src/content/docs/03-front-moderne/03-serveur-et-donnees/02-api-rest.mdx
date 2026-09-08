@@ -1,0 +1,108 @@
+---
+title: API REST
+description: "Concevoir et consommer une API — le modèle classique"
+sidebar:
+  order: 9
+  badge:
+    text: R3.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+
+En S2, vous avez consommé une API (JSONPlaceholder). Maintenant,
+vous allez en **concevoir** une. Une API REST, c'est un contrat
+entre le front et le back.
+
+## Les conventions REST
+
+REST organise les URLs autour de **ressources** (des noms, pas
+des verbes) et utilise les **méthodes HTTP** pour les actions :
+
+```
+GET    /api/users          → lister tous les utilisateurs
+GET    /api/users/42       → lire l'utilisateur 42
+POST   /api/users          → créer un utilisateur
+PUT    /api/users/42       → remplacer l'utilisateur 42
+PATCH  /api/users/42       → modifier partiellement
+DELETE /api/users/42       → supprimer l'utilisateur 42
+```
+
+<KeyConcept title="REST = des noms + des verbes HTTP">
+  L'URL dit *quoi* (`/api/users/42` = l'utilisateur 42).
+  La méthode HTTP dit *quoi faire* (`DELETE` = supprimer).
+  Ne mettez JAMAIS le verbe dans l'URL : `/api/deleteUser/42` ❌
+</KeyConcept>
+
+## Un serveur Express minimal
+
+```js
+import express from 'express';
+const app = express();
+app.use(express.json());
+
+let users = [
+  { id: 1, name: 'Alice' },
+  { id: 2, name: 'Bob' },
+];
+
+// CRUD complet en 20 lignes
+app.get('/api/users', (req, res) => res.json(users));
+
+app.get('/api/users/:id', (req, res) => {
+  const user = users.find(u => u.id === Number(req.params.id));
+  user ? res.json(user) : res.status(404).json({ error: 'Not found' });
+});
+
+app.post('/api/users', (req, res) => {
+  const user = { id: Date.now(), ...req.body };
+  users.push(user);
+  res.status(201).json(user);
+});
+
+app.delete('/api/users/:id', (req, res) => {
+  users = users.filter(u => u.id !== Number(req.params.id));
+  res.status(204).end();
+});
+
+app.listen(3000, () => console.log('API sur http://localhost:3000'));
+```
+
+Vingt lignes. C'est une API REST complète avec CRUD.
+
+<CommonError title="Pas de gestion d'erreur = API fragile">
+  L'API ci-dessus fonctionne en démo, mais en production, chaque
+  route doit valider les données entrantes, gérer les cas d'erreur,
+  et renvoyer des messages clairs. C'est le principe « crash early »
+  (P08) appliqué au serveur.
+</CommonError>
+
+<CraftPrinciple
+  source="clean-code"
+  title="Les tests racontent une histoire"
+  number="P17"
+  principle="Les tests bien écrits sont la meilleure documentation de votre code."
+>
+  Un test pour votre API est un contrat :
+  `test('POST /api/users crée un utilisateur et retourne 201')`.
+  Si le test passe, le contrat est respecté. C'est plus fiable
+  que n'importe quel commentaire ou documentation Swagger.
+</CraftPrinciple>
+
+<TeacherNote title="API REST — le modèle fondateur">
+
+**Même si RSC/RPC deviennent courants, REST reste la base
+conceptuelle.** Il faut comprendre requête/réponse, codes HTTP,
+CRUD avant d'abstraire avec des Server Actions.
+
+**TP recommandé :** Créer une API Express avec 4 routes CRUD,
+puis la consommer depuis un front React/Vue.
+
+**Outils :** Postman ou Thunder Client (extension VS Code) pour
+tester les routes indépendamment du front.
+
+</TeacherNote>

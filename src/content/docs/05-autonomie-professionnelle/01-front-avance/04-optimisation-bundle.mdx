@@ -1,0 +1,79 @@
+---
+title: Optimisation bundle
+description: "Tree shaking, code splitting, lazy loading"
+sidebar:
+  order: 4
+  badge:
+    text: R5.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Votre app React fait 2 Mo de JavaScript. Sur mobile 4G, ça prend 8 secondes à charger. Voyons comment réduire ce poids.
+
+## Les 3 leviers
+
+**Tree shaking** — Le bundler supprime le code importé mais jamais utilisé.
+
+```js
+// ❌ Importe TOUT lodash (500 Ko)
+import _ from 'lodash';
+_.debounce(fn, 300);
+
+// ✅ Importe seulement debounce (~5 Ko)
+import { debounce } from 'lodash-es';
+debounce(fn, 300);
+```
+
+**Code splitting** — Au lieu d'un gros fichier, le bundler crée des chunks par route.
+
+```jsx
+// React — chaque route est un chunk séparé
+const BlogPage = lazy(() => import('./pages/Blog'));
+const ContactPage = lazy(() => import('./pages/Contact'));
+```
+
+**Lazy loading** — Les composants lourds ne sont chargés que quand l'utilisateur en a besoin.
+
+```jsx
+// Le composant carte Mapbox (1Mo) n'est chargé
+// que quand l'utilisateur scrolle jusqu'à la section carte
+const Map = lazy(() => import('./components/Map'));
+```
+
+<KeyConcept title="Analysez avant d'optimiser">
+  `npx vite-bundle-visualizer` montre visuellement ce qui pèse dans votre bundle. Souvent, une seule dépendance représente 40-60% du poids. Ciblez-la en premier.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={`// Bundle analysis :
+// - react + react-dom : 140 Ko
+// - moment.js : 320 Ko (utilisé 1 fois pour formater une date)
+// - votre code : 80 Ko
+// Total : 540 Ko`}
+  question="Quelle optimisation est la plus impactante ?"
+  options={[
+    { text: "Optimiser votre code (80 Ko)", correct: false },
+    { text: "Remplacer moment.js par date-fns ou l'API Intl native (~5 Ko)", correct: true },
+    { text: "Passer à Preact pour réduire react-dom", correct: false },
+    { text: "Activer la compression gzip", correct: false }
+  ]}
+  explanation="moment.js représente 60% du bundle pour un seul appel. Le remplacer par Intl.DateTimeFormat (natif, 0 Ko) ou date-fns (~5 Ko) divise le bundle par 2. C'est le fruit le plus bas."
+/>
+
+<CommonError title="Optimiser le mauvais endroit">
+  Ne passez pas 3 heures à optimiser votre code (80 Ko) quand une dépendance en pèse 320 Ko. Analysez d'abord, optimisez ensuite. Le bundle visualizer est votre meilleur ami.
+</CommonError>
+
+<TeacherNote title="Bundle — projet S5">
+
+Intégrer l'analyse de bundle dans le barème du projet intégrateur. Un Lighthouse Performance < 50 devrait déclencher une discussion.
+
+**Exercice :** Analyser un projet existant, identifier le top 3 des dépendances les plus lourdes, proposer des alternatives.
+
+</TeacherNote>

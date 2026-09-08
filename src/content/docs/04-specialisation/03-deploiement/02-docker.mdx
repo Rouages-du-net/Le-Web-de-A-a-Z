@@ -1,0 +1,94 @@
+---
+title: Docker basique
+description: "Conteneurisation — le concept et un premier Dockerfile"
+sidebar:
+  order: 10
+  badge:
+    text: R4.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+« Ça marche sur ma machine » — le problème que Docker résout. Un conteneur Docker empaquette votre application avec **toutes ses dépendances**, garantissant un fonctionnement identique partout.
+
+## Le concept
+
+```
+Sans Docker :
+  "Node 22 sur ma machine, Node 18 en prod → bug mystérieux"
+
+Avec Docker :
+  "Le même conteneur tourne partout → comportement identique"
+```
+
+## Un Dockerfile minimal
+
+```dockerfile
+# Image de base
+FROM node:22-alpine
+
+# Dossier de travail
+WORKDIR /app
+
+# Copier les fichiers de dépendances d'abord (cache Docker)
+COPY package*.json ./
+RUN npm ci --production
+
+# Copier le code source
+COPY . .
+
+# Construire
+RUN npm run build
+
+# Démarrer
+CMD ["npm", "start"]
+EXPOSE 3000
+```
+
+```bash
+# Construire l'image
+docker build -t mon-app .
+
+# Lancer le conteneur
+docker run -p 3000:3000 mon-app
+```
+
+<KeyConcept title="Image vs Conteneur">
+  L'**image** est la recette (le Dockerfile compilé). Le **conteneur** est le plat servi (une instance en cours d'exécution). On peut lancer plusieurs conteneurs depuis la même image.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={`# Dockerfile
+COPY package*.json ./
+RUN npm ci
+COPY . .
+
+# Pourquoi copier package.json AVANT le reste du code ?`}
+  question="Pourquoi cette séparation en 2 COPY ?"
+  options={[
+    { text: "C'est une convention sans impact", correct: false },
+    { text: "Docker met en cache chaque étape — si le code change mais pas package.json, npm ci est skipé", correct: true },
+    { text: "Parce que COPY ne peut copier qu'un fichier à la fois", correct: false },
+    { text: "Pour des raisons de sécurité", correct: false }
+  ]}
+  explanation="Docker cache chaque layer (étape). Si package.json n'a pas changé, l'étape 'npm ci' est servie depuis le cache — gain de temps énorme. Si vous faites COPY . . d'abord, le moindre changement dans votre code invalide le cache npm ci."
+/>
+
+<CommonError title="Ne pas copier node_modules dans l'image">
+  Ajoutez `node_modules` dans un `.dockerignore`. L'image doit installer ses propres dépendances avec `npm ci` pour garantir la cohérence.
+</CommonError>
+
+<TeacherNote title="Docker — concept avant pratique avancée">
+
+**En S4 :** Comprendre image/conteneur, écrire un Dockerfile simple, builder et lancer. NE PAS aborder docker-compose, orchestration, Kubernetes.
+
+**En S5 :** Docker dans un pipeline CI/CD, docker-compose pour dev multi-services si pertinent.
+
+**Exercice :** Dockeriser le projet Express du S3-S4. Builder, lancer, vérifier que l'API répond.
+
+</TeacherNote>

@@ -1,0 +1,405 @@
+/* ==========================================================================
+   Le Web de A à Z — Custom Styles
+   Surcharges Starlight + composants pédagogiques
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Variables globales
+   -------------------------------------------------------------------------- */
+:root {
+  /* Couleurs pédagogiques */
+  --teacher-bg: #eff6ff;
+  --teacher-border: #3b82f6;
+  --teacher-icon: #2563eb;
+
+  --error-bg: #fef2f2;
+  --error-border: #ef4444;
+
+  --concept-bg: #f0fdf4;
+  --concept-border: #22c55e;
+
+  --llm-warning-bg: #fffbeb;
+  --llm-warning-border: #f59e0b;
+
+  --llm-discovery: #ef4444;
+  --llm-guided: #eab308;
+  --llm-collaborative: #22c55e;
+  --llm-professional: #3b82f6;
+  --llm-expert: #a855f7;
+
+  /* Difficulté */
+  --difficulty-1: #22c55e;
+  --difficulty-2: #f59e0b;
+  --difficulty-3: #ef4444;
+}
+
+[data-theme='dark'] {
+  --teacher-bg: #1e293b;
+  --teacher-border: #60a5fa;
+
+  --error-bg: #1c1917;
+  --error-border: #f87171;
+
+  --concept-bg: #0f1f0f;
+  --concept-border: #4ade80;
+
+  --llm-warning-bg: #1c1a0e;
+  --llm-warning-border: #fbbf24;
+}
+
+/* --------------------------------------------------------------------------
+   TeacherNote
+   -------------------------------------------------------------------------- */
+.teacher-note {
+  margin: 1.5rem 0;
+  border-left: 4px solid var(--teacher-border);
+  border-radius: 0 8px 8px 0;
+  background: var(--teacher-bg);
+  overflow: hidden;
+}
+
+.teacher-note summary {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--teacher-icon);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+  user-select: none;
+  transition: background 0.2s;
+}
+
+.teacher-note summary:hover {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.teacher-note summary::before {
+  content: '🎓';
+  font-size: 1.1rem;
+}
+
+.teacher-note summary::after {
+  content: '▸';
+  margin-left: auto;
+  transition: transform 0.2s;
+}
+
+.teacher-note[open] summary::after {
+  transform: rotate(90deg);
+}
+
+.teacher-note .teacher-note-content {
+  padding: 0 1rem 1rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.teacher-note .teacher-note-content h4 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 0.75rem 0 0.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--teacher-icon);
+}
+
+/* --------------------------------------------------------------------------
+   CommonError
+   -------------------------------------------------------------------------- */
+.common-error {
+  margin: 1.5rem 0;
+  padding: 1rem 1rem 1rem 1.25rem;
+  border-left: 4px solid var(--error-border);
+  border-radius: 0 8px 8px 0;
+  background: var(--error-bg);
+}
+
+.common-error-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--error-border);
+  margin-bottom: 0.5rem;
+}
+
+.common-error-header::before {
+  content: '⚠️';
+}
+
+/* --------------------------------------------------------------------------
+   KeyConcept
+   -------------------------------------------------------------------------- */
+.key-concept {
+  margin: 1.5rem 0;
+  padding: 1rem 1rem 1rem 1.25rem;
+  border-left: 4px solid var(--concept-border);
+  border-radius: 0 8px 8px 0;
+  background: var(--concept-bg);
+}
+
+.key-concept-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--concept-border);
+  margin-bottom: 0.5rem;
+}
+
+.key-concept-header::before {
+  content: '💡';
+}
+
+/* --------------------------------------------------------------------------
+   LLMWarning
+   -------------------------------------------------------------------------- */
+.llm-warning {
+  margin: 1.5rem 0;
+  padding: 1rem 1rem 1rem 1.25rem;
+  border-left: 4px solid var(--llm-warning-border);
+  border-radius: 0 8px 8px 0;
+  background: var(--llm-warning-bg);
+}
+
+.llm-warning-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--llm-warning-border);
+  margin-bottom: 0.5rem;
+}
+
+.llm-warning-header::before {
+  content: '🤖';
+}
+
+/* --------------------------------------------------------------------------
+   LLMActivity
+   -------------------------------------------------------------------------- */
+.llm-activity {
+  margin: 1.5rem 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+}
+
+.llm-activity-header {
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.llm-activity-header[data-level='discovery'] { background: var(--llm-discovery); }
+.llm-activity-header[data-level='guided'] { background: var(--llm-guided); color: #1a1a1a; }
+.llm-activity-header[data-level='collaborative'] { background: var(--llm-collaborative); color: #1a1a1a; }
+.llm-activity-header[data-level='professional'] { background: var(--llm-professional); }
+.llm-activity-header[data-level='expert'] { background: var(--llm-expert); }
+
+.llm-activity-body {
+  padding: 1rem;
+}
+
+/* --------------------------------------------------------------------------
+   Difficulty indicator
+   -------------------------------------------------------------------------- */
+.difficulty {
+  display: inline-flex;
+  gap: 0.15rem;
+  font-size: 0.8rem;
+}
+
+.difficulty-star { opacity: 0.2; }
+.difficulty-star.active { opacity: 1; }
+
+/* --------------------------------------------------------------------------
+   CodePlayground overrides
+   -------------------------------------------------------------------------- */
+.playground-wrapper {
+  margin: 1.5rem 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+}
+
+.playground-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  background: #1e1e2e;
+  color: #cdd6f4;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.playground-header .difficulty {
+  margin-left: auto;
+}
+
+/* --------------------------------------------------------------------------
+   PredictionQuiz
+   -------------------------------------------------------------------------- */
+.prediction-quiz {
+  margin: 1.5rem 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.prediction-quiz-code {
+  background: #1e1e2e;
+  padding: 1rem;
+  font-family: 'Fira Code', 'Cascadia Code', monospace;
+  font-size: 0.85rem;
+  color: #cdd6f4;
+  overflow-x: auto;
+}
+
+.prediction-quiz-question {
+  padding: 1rem;
+  font-weight: 600;
+}
+
+.prediction-quiz-options {
+  padding: 0 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.prediction-quiz-option {
+  padding: 0.6rem 1rem;
+  border: 2px solid #e5e7eb;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.9rem;
+}
+
+.prediction-quiz-option:hover {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.05);
+}
+
+.prediction-quiz-option.correct {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.1);
+}
+
+.prediction-quiz-option.incorrect {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.05);
+  opacity: 0.6;
+}
+
+.prediction-quiz-explanation {
+  padding: 1rem;
+  background: var(--concept-bg);
+  border-top: 1px solid #e5e7eb;
+  font-size: 0.9rem;
+}
+
+/* --------------------------------------------------------------------------
+   PromptLab
+   -------------------------------------------------------------------------- */
+.prompt-lab {
+  margin: 1.5rem 0;
+  border: 2px solid var(--llm-professional);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.prompt-lab-header {
+  padding: 0.75rem 1rem;
+  background: var(--llm-professional);
+  color: white;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.prompt-lab-objective {
+  padding: 1rem;
+  background: rgba(59, 130, 246, 0.05);
+  font-size: 0.9rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.prompt-lab textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 1rem;
+  border: none;
+  border-bottom: 1px solid #e5e7eb;
+  font-family: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+.prompt-lab-criteria {
+  padding: 1rem;
+}
+
+.prompt-lab-criteria label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   ExerciseBlock
+   -------------------------------------------------------------------------- */
+.exercise-block {
+  margin: 1.5rem 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.exercise-block-header {
+  padding: 0.75rem 1rem;
+  background: #f8fafc;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.exercise-block-header::before {
+  content: '✏️';
+}
+
+.exercise-block-body {
+  padding: 1rem;
+}
+
+.exercise-block details summary {
+  cursor: pointer;
+  color: var(--teacher-icon);
+  font-weight: 500;
+  font-size: 0.9rem;
+  padding: 0.5rem 0;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .playground-wrapper .sp-layout {
+    flex-direction: column !important;
+  }
+}

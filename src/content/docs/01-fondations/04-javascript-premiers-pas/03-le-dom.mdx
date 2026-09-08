@@ -1,0 +1,129 @@
+---
+title: Le DOM
+description: "Accéder aux éléments HTML et les modifier avec JavaScript"
+sidebar:
+  order: 13
+  badge:
+    text: R1.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Le **DOM** (Document Object Model) est la page web vue par JavaScript.
+C'est l'arbre qu'on a vu dans les DevTools, mais accessible par code.
+
+## Sélectionner des éléments
+
+```js
+// Un seul élément (le premier qui correspond)
+const titre = document.querySelector('h1');
+const bouton = document.querySelector('.menu-btn');
+const hero = document.querySelector('#hero');
+
+// Tous les éléments correspondants
+const liens = document.querySelectorAll('nav a');
+const cartes = document.querySelectorAll('.carte');
+```
+
+<KeyConcept title="querySelector = les mêmes sélecteurs que le CSS">
+  Si vous savez cibler un élément en CSS, vous savez le cibler
+  en JavaScript. `querySelector('.carte:first-child')` fonctionne
+  exactement comme en CSS.
+</KeyConcept>
+
+## Modifier le contenu et les classes
+
+<CodePlayground
+  client:load
+  title="Modifier le DOM — texte, classes, styles"
+  template="vanilla"
+  difficulty={1}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><link rel="stylesheet" href="styles.css"></head>
+<body>
+  <h1 id="titre">Titre original</h1>
+  <p id="description">Description originale</p>
+  <div id="boite" class="boite">Je suis une boîte</div>
+  <script src="script.js"></script>
+</body>
+</html>`,
+    '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  padding: 2rem;
+  background: #f8fafc;
+}
+.boite {
+  padding: 1.5rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 8px;
+  margin-top: 1rem;
+  transition: all 0.3s;
+}
+/* Cette classe sera ajoutée par JS */
+.boite.highlight {
+  background: #dbeafe;
+  border-color: #3b82f6;
+  transform: scale(1.02);
+}`,
+    '/script.js': `// Modifier le texte
+const titre = document.querySelector('#titre');
+titre.textContent = 'Titre modifié par JavaScript !';
+
+// Modifier le HTML (attention à XSS avec du contenu utilisateur)
+const desc = document.querySelector('#description');
+desc.innerHTML = 'Description avec du <strong>gras</strong>';
+
+// Modifier les classes
+const boite = document.querySelector('#boite');
+boite.classList.add('highlight');
+
+// Essayez :
+// boite.classList.remove('highlight');
+// boite.classList.toggle('highlight');`
+  }}
+/>
+
+## Créer de nouveaux éléments
+
+```js
+// Créer un élément
+const nouveau = document.createElement('p');
+nouveau.textContent = 'Je suis nouveau !';
+
+// L'ajouter au DOM
+document.body.append(nouveau);
+```
+
+<PredictionQuiz
+  client:load
+  code={`const p = document.createElement('p');
+p.textContent = 'Hello';
+console.log(document.querySelectorAll('p').length);
+document.body.append(p);
+console.log(document.querySelectorAll('p').length);`}
+  question="Que vont afficher les deux console.log ? (en supposant 0 <p> au départ)"
+  options={[
+    { text: "0 puis 0", correct: false },
+    { text: "1 puis 1", correct: false },
+    { text: "0 puis 1", correct: true },
+    { text: "1 puis 2", correct: false }
+  ]}
+  explanation="createElement crée un élément EN MÉMOIRE — il n'est pas encore dans la page. Le premier querySelectorAll ne le trouve pas (0). Après append, il est dans le DOM, le deuxième querySelectorAll le trouve (1)."
+/>
+
+<TeacherNote title="DOM — démonstration console">
+
+**Démonstration live :** Ouvrir la console sur le site de l'IUT,
+manipuler des éléments en direct. Les étudiants voient l'effet
+immédiat → motivation.
+
+**Progression :** querySelector → textContent → classList → createElement.
+Ne pas introduire innerHTML avec du contenu utilisateur à ce stade.
+
+</TeacherNote>

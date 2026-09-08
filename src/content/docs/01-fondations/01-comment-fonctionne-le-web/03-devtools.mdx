@@ -1,0 +1,119 @@
+---
+title: Premier contact avec les DevTools
+description: Votre meilleur ami pour comprendre et débugger le web
+sidebar:
+  order: 3
+  badge:
+    text: R1.11
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Les DevTools du navigateur (`F12` ou `Ctrl+Shift+I`) sont l'outil
+le plus important du développeur web. Vous les utiliserez **à chaque
+séance**, du S1 au S5.
+
+## Les 3 onglets essentiels
+
+**Elements** — l'arbre DOM en direct. Vous pouvez cliquer sur
+n'importe quel élément pour voir son HTML et son CSS. Modifiez
+un titre, changez une couleur — les changements sont instantanés
+(et temporaires).
+
+**Console** — pour exécuter du JavaScript et voir les erreurs.
+Tapez `document.title` pour lire le titre de la page, ou
+`document.querySelectorAll('a').length` pour compter les liens.
+
+**Network** — toutes les requêtes HTTP. Rechargez une page et
+observez : le HTML d'abord, puis les CSS, les JS, les images,
+les fonts... Chaque ligne est une requête au serveur.
+
+<KeyConcept title="Le DOM ≠ le code source">
+  Le code source HTML (`Ctrl+U`) est le fichier original envoyé
+  par le serveur. Le DOM (visible dans Elements) est la version
+  *vivante* de la page, potentiellement modifiée par JavaScript.
+  Ils peuvent être très différents.
+</KeyConcept>
+
+<CommonError title="'J'ai modifié le vrai site !'">
+  Non. Les modifications dans les DevTools sont **locales et
+  temporaires**. Rechargez la page, tout revient à l'original.
+  C'est un bac à sable d'expérimentation — profitez-en.
+</CommonError>
+
+## 🤖 Vérifiez avec l'IA
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="discovery"
+  title="L'IA a-t-elle raison ?"
+>
+  <p>
+    Demandez à un LLM : <em>« Quelle est la différence entre
+    le DOM et le HTML source ? »</em>
+  </p>
+  <p>
+    Vérifiez en ouvrant les DevTools (Elements) sur n'importe
+    quelle page. Modifiez un élément dans Elements : le code
+    source original (<code>Ctrl+U</code>) a-t-il changé ?
+  </p>
+</LLMActivity>
+
+## À vous — exercices console
+
+Ouvrez les DevTools (`F12`) sur n'importe quelle page web et
+essayez ces commandes dans la console :
+
+```js
+// Combien de liens sur cette page ?
+document.querySelectorAll('a').length
+
+// Quel est le titre principal ?
+document.querySelector('h1')?.textContent
+
+// Combien d'images ?
+document.querySelectorAll('img').length
+
+// Changer le titre (temporaire !)
+document.querySelector('h1').textContent = "Piraté par moi !"
+```
+
+<PredictionQuiz
+  client:load
+  code={`// Vous ouvrez l'onglet Network des DevTools
+// et rechargez la page d'accueil de google.com
+//
+// Question : Combien de requêtes HTTP environ ?`}
+  question="Environ combien de requêtes HTTP pour charger google.com ?"
+  options={[
+    { text: "1 seule (le HTML)", correct: false },
+    { text: "5 à 10", correct: false },
+    { text: "30 à 50", correct: true },
+    { text: "Plus de 200", correct: false }
+  ]}
+  explanation="Même une page 'simple' comme Google charge le HTML, puis les CSS, les polices, les images, le JavaScript, les favicons, les requêtes de tracking... Ça monte vite à 30-50 requêtes. Essayez vous-même dans l'onglet Network !"
+/>
+
+<TeacherNote title="DevTools — démonstration live">
+
+**Durée :** 15 minutes
+
+**Démonstration impérative en live.** Ne pas juste montrer des
+screenshots — ouvrir les DevTools sur le projecteur et manipuler
+en direct.
+
+1. Elements : modifier un titre, changer une couleur
+2. Console : `document.title = "Piraté !"`, compter les images
+3. Network : recharger et observer le « waterfall » des requêtes
+
+**Exercice immédiat :** Chaque étudiant ouvre les DevTools sur
+un site de son choix et répond à 3 questions : combien de
+requêtes ? Quel est le titre du `<h1>` ? Combien de liens ?
+
+</TeacherNote>

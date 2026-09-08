@@ -1,0 +1,106 @@
+---
+title: "HTML, structure du web"
+description: Les bases du langage qui structure toutes les pages web
+sidebar:
+  order: 2
+  badge:
+    text: R1.11
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+HTML (HyperText Markup Language) est le langage qui **structure**
+le contenu du web. Ce n'est pas un langage de programmation — c'est
+un langage de **balisage** : il dit au navigateur ce que le contenu
+*est*, pas à quoi il *ressemble*.
+
+## Une page HTML minimale
+
+<CodePlayground
+  client:load
+  title="Page HTML minimale"
+  template="vanilla"
+  difficulty={1}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ma première page</title>
+</head>
+<body>
+  <h1>Bonjour le web !</h1>
+  <p>Ceci est ma première page HTML.</p>
+  <p>Modifiez ce texte et observez le résultat →</p>
+</body>
+</html>`
+  }}
+/>
+
+Chaque élément a un rôle : `<!DOCTYPE html>` dit au navigateur
+d'utiliser le mode standard, `<html lang="fr">` déclare la langue,
+`<head>` contient les métadonnées, `<body>` contient le contenu
+visible.
+
+## Balises et attributs
+
+Les balises fonctionnent par paires (ouvrante + fermante) ou sont
+auto-fermantes :
+
+```html
+<!-- Paire ouvrante/fermante -->
+<p>Du texte</p>
+<a href="https://example.com">Un lien</a>
+
+<!-- Auto-fermante -->
+<img src="photo.jpg" alt="Description de la photo">
+<br>
+<input type="text">
+```
+
+<KeyConcept title="HTML = structure, pas présentation">
+  HTML dit ce que le contenu *est* : un titre, un paragraphe, un lien,
+  une image. Il ne dit jamais à quoi ça *ressemble* — c'est le rôle
+  du CSS. Si vous choisissez `<h2>` parce que « c'est la bonne taille »,
+  vous confondez structure et présentation.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={`<h1>Titre principal</h1>
+<h3>Sous-titre</h3>
+<p>Du contenu.</p>`}
+  question="Quel problème ce code contient-il ?"
+  options={[
+    { text: "Il manque un <h2> — on saute du h1 au h3", correct: true },
+    { text: "Le h3 devrait être un <strong>", correct: false },
+    { text: "Il n'y a aucun problème", correct: false },
+    { text: "Le <p> devrait être un <div>", correct: false }
+  ]}
+  explanation="La hiérarchie des titres doit être séquentielle : h1 → h2 → h3. Sauter un niveau (h1 → h3) casse la structure pour les lecteurs d'écran et le SEO. Ce n'est pas une question de taille visuelle — c'est une question de sémantique."
+/>
+
+<CommonError title="Confusion structure / présentation">
+  Choisir une balise pour son apparence visuelle est l'erreur #1
+  des débutants. `<h3>` n'est pas « du texte moyen » — c'est un
+  titre de niveau 3. Si vous voulez du texte plus gros, utilisez CSS.
+</CommonError>
+
+<TeacherNote title="HTML de base — premiers cours S1">
+
+**Durée estimée :** 30 minutes
+
+**Exercice clé :** Faire lire la page SANS CSS (désactiver les
+styles dans les DevTools). « A-t-elle du sens ? Les titres
+sont-ils dans le bon ordre ? » Si oui, le HTML est bon.
+
+**Astuce :** Montrer la même page avec et sans CSS. Le HTML
+structuré reste lisible même sans mise en forme.
+
+</TeacherNote>

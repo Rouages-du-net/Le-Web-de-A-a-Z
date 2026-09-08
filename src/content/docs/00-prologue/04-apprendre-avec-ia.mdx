@@ -1,0 +1,180 @@
+---
+title: Apprendre avec l'IA
+description: Comment ce livre intègre les LLM dans votre apprentissage
+sidebar:
+  order: 4
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+
+## L'IA est un outil, pas un professeur
+
+Les modèles de langage (ChatGPT, Claude, Gemini…) font désormais
+partie du paysage professionnel. Les ignorer serait irresponsable.
+Les utiliser sans recul serait dangereux. Ce livre vous apprend à
+faire les deux : **utiliser l'IA intelligemment tout en construisant
+des fondations solides**.
+
+## Chat vs agent — deux modes d'usage très différents
+
+L'IA de code existe aujourd'hui sous deux formes qu'il faut
+distinguer, car elles n'ont pas les mêmes risques :
+
+**Le mode chat** — Vous copiez du code dans une conversation
+(ChatGPT, Claude), vous posez une question, vous récupérez une
+réponse. Vous restez le seul à toucher vos fichiers. C'est le mode
+privilégié pour **apprendre** : expliquer un concept, comprendre
+une erreur, comparer des approches.
+
+**Le mode agent** — Des outils comme Claude Code, Cursor ou le mode
+agent de Copilot lisent votre projet entier, **modifient directement
+vos fichiers**, lancent les tests, corrigent leurs propres erreurs
+et itèrent — parfois sur des dizaines de fichiers en une seule
+requête. C'est le mode dominant en entreprise, et le plus dangereux
+pour l'apprentissage : l'agent produit vite un résultat qui marche
+sans que vous ayez rien lu.
+
+<KeyConcept title="Plus l'outil est autonome, plus votre supervision compte">
+  Avec un agent, vous ne validez plus une ligne — vous validez un
+  *diff* de 400 lignes réparties sur 12 fichiers. Personne ne peut
+  superviser ça sans maîtriser les concepts en jeu. C'est pourquoi
+  ce livre vous fait apprendre en mode chat (S1-S2), puis vous
+  prépare progressivement à la supervision d'agents (S4-S5).
+</KeyConcept>
+
+### La métaphore du GPS
+
+Un GPS est extraordinairement utile pour naviguer dans une ville
+inconnue. Mais si vous ne savez pas lire une carte, le jour où le
+GPS se trompe (et il se trompera), vous êtes perdu.
+
+C'est pareil avec les LLM et le code. Ils vous donneront souvent
+une réponse fonctionnelle. Mais si vous ne comprenez pas le code
+qu'ils produisent, vous ne pourrez pas le corriger quand il cassera,
+l'adapter quand les besoins changeront, ou l'optimiser quand les
+performances seront insuffisantes.
+
+<KeyConcept title="La règle d'or">
+  **Vous devez comprendre chaque ligne de code que vous utilisez,
+  qu'elle soit écrite par vous ou par une IA.**
+  Si vous ne pouvez pas expliquer ce que fait une ligne, vous ne
+  la maîtrisez pas encore.
+</KeyConcept>
+
+## Le paradoxe de la supervision
+
+Voici le cœur du problème : pour vérifier que le code généré par
+une IA est correct, il faut **déjà savoir coder soi-même**. C'est
+un cercle qui semble paradoxal, mais qui justifie précisément
+l'enseignement du code à l'ère des LLM.
+
+<KeyConcept title="Le paradoxe central">
+  Superviser un LLM qui code, c'est comme superviser un stagiaire :
+  si vous ne savez pas faire son travail, vous ne pouvez pas évaluer
+  le sien. L'IA accélère le développeur compétent. Elle rend le
+  développeur incompétent *dangereusement productif* — capable de
+  produire beaucoup de code qu'il ne comprend pas.
+</KeyConcept>
+
+Ce paradoxe a une conséquence directe : **les fondamentaux n'ont
+jamais été aussi importants**. Le développeur qui comprend le
+modèle requête/réponse HTTP peut évaluer si un Server Action est
+correct. Celui qui ne le comprend pas ne peut que croiser les doigts.
+
+## Soyons honnêtes
+
+L'IA ne menace pas tous les profils de la même manière. Le profil
+« traducteur de specs en code » — celui qui reçoit un cahier des
+charges détaillé et le transforme en code sans décision
+architecturale — est genuinement menacé. C'est exactement ce que
+les LLM font de mieux.
+
+Le profil qui survit et prospère est celui qui **comprend les
+problèmes**, fait des **choix d'architecture**, évalue les
+**compromis** (performance vs maintenabilité, sécurité vs
+expérience utilisateur), et sait **communiquer** avec les
+non-développeurs. Ce livre vous forme à ce deuxième profil.
+
+## Les 5 niveaux d'usage
+
+Ce livre structure l'usage de l'IA en 5 niveaux progressifs,
+alignés sur votre montée en compétences :
+
+| Niveau | Partie | Mode | L'IA peut… | L'IA ne doit pas… |
+|---|---|---|---|---|
+| 🔴 Découverte | Partie 1 (S1) | Chat | Expliquer des concepts | Écrire du code pour vous |
+| 🟡 Guidé | Partie 2 (S2) | Chat | Aider au debug, explorer des alternatives | Générer des solutions complètes |
+| 🟢 Collaboratif | Partie 3 (S3) | Chat + complétion | Scaffolder du code, proposer des structures | Remplacer votre réflexion architecturale |
+| 🔵 Professionnel | Partie 4 (S4) | Agent supervisé | Accélérer votre workflow avec contexte riche | Vous dispenser de comprendre le diff |
+| 🟣 Expert | Partie 5 (S5) | Agent + jugement | Tout — mais vous savez quand ne PAS l'utiliser | — |
+
+La colonne « Mode » est importante : les **agents de coding**
+(Claude Code, Cursor…) n'arrivent qu'au niveau Professionnel,
+quand vous avez les fondations pour relire un diff multi-fichiers.
+Utiliser un agent en S1, c'est apprendre à conduire en regardant
+quelqu'un d'autre tenir le volant.
+
+## Le contrat
+
+À chaque chapitre, un bandeau coloré vous indique clairement ce qui
+est encouragé et ce qui ne l'est pas. Respecter ce contrat, c'est
+investir dans votre propre compétence.
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="discovery"
+  title="Votre première activité IA"
+>
+  <p>
+    Demandez à un LLM : <em>"Quelle est la différence entre une classe
+    et un identifiant en CSS ?"</em>
+  </p>
+  <p>
+    Puis répondez à ces questions :
+  </p>
+  <ul>
+    <li>La réponse est-elle correcte ?</li>
+    <li>La réponse est-elle complète ? (Indice : parle-t-elle de spécificité ?)</li>
+    <li>Pourriez-vous expliquer la différence à un camarade avec vos propres mots ?</li>
+  </ul>
+  <p>
+    Si vous ne pouvez pas répondre "oui" aux trois questions, relisez le
+    chapitre correspondant avant de continuer.
+  </p>
+</LLMActivity>
+
+## Le carnet de prompts
+
+Tout au long de votre parcours, nous vous recommandons de tenir un
+**carnet de prompts** (numérique ou papier) où vous noterez :
+
+1. **Les prompts qui ont bien fonctionné** — et pourquoi
+2. **Les prompts qui ont échoué** — et ce qui manquait
+3. **Les erreurs récurrentes du LLM** — dans votre domaine
+4. **Vos réflexes de sur-délégation** — les moments où vous avez
+   demandé à l'IA de faire au lieu de comprendre
+
+Ce carnet deviendra un outil précieux de **métacognition** :
+réfléchir à votre propre façon d'apprendre.
+
+<TeacherNote title="Stratégie d'évaluation avec les LLM">
+
+**L'interdiction totale est contre-productive.** Les étudiants utiliseront
+les LLM de toute façon. Mieux vaut structurer l'usage.
+
+**Stratégies d'évaluation résistantes aux LLM :**
+
+1. **Oral de justification** (30% du barème) — "Pourquoi ce choix ?"
+2. **Modification en live** (15%) — "Ajoute X en 10 minutes, je regarde"
+3. **Qualité du code** (25%) — Accessibilité, sémantique, performance
+4. **Code fonctionnel** (20%) — Le résultat marche (LLM autorisé)
+5. **Brief technique** (10%) — Qualité du prompt soumis au LLM
+
+**Le principe :** Un étudiant qui a copié-collé sans comprendre échouera
+à l'oral et à la modification en live. Celui qui a compris (avec ou
+sans LLM) réussira partout.
+
+</TeacherNote>

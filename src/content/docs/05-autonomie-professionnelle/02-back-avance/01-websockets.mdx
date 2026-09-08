@@ -1,0 +1,164 @@
+---
+title: WebSockets et temps réel
+description: "Communication bidirectionnelle — chat, notifications, collaboration"
+sidebar:
+  order: 5
+  badge:
+    text: R5.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from "@/components/interactive/CodePlayground";
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+HTTP est unidirectionnel : le client demande, le serveur répond. Les WebSockets ouvrent un canal **bidirectionnel** permanent.
+
+## HTTP vs WebSocket
+
+```
+HTTP :     Client ──request──→ Server ──response──→ Client
+           (connexion fermée après chaque échange)
+
+WebSocket: Client ←────── canal ouvert ──────→ Server
+           (messages dans les deux sens à tout moment)
+```
+
+<KeyConcept title="WebSocket = quand le serveur a des nouvelles">
+  Si le client doit demander « du nouveau ? » toutes les secondes (polling), c'est le signe que vous avez besoin de WebSockets. Chat, notifications live, collaboration temps réel, jeux multijoueur.
+</KeyConcept>
+
+## En pratique avec Socket.io
+
+```js
+// Serveur
+import { Server } from 'socket.io';
+const io = new Server(3001);
+
+io.on('connection', (socket) => {
+  console.log('Utilisateur connecté');
+
+  socket.on('chat:message', (msg) => {
+    io.emit('chat:message', msg); // broadcast à tous
+  });
+
+  socket.on('disconnect', () => {
+    console.log('Utilisateur déconnecté');
+  });
+});
+```
+
+```js
+// Client
+import { io } from 'socket.io-client';
+const socket = io('http://localhost:3001');
+
+socket.on('chat:message', (msg) => {
+  afficherMessage(msg);
+});
+
+function envoyer(texte) {
+  socket.emit('chat:message', { texte, auteur: 'Alice' });
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={`// 50 utilisateurs sont connectés au chat
+// Alice envoie un message
+// Le serveur fait : io.emit('chat:message', msg)`}
+  question="Combien d'utilisateurs reçoivent le message ?"
+  options={[
+    { text: "1 (seulement Alice)", correct: false },
+    { text: "49 (tous sauf Alice)", correct: false },
+    { text: "50 (tous, y compris Alice)", correct: true },
+    { text: "0 (emit n'envoie pas de messages)", correct: false }
+  ]}
+  explanation="io.emit() broadcast à TOUS les sockets connectés, y compris l'émetteur. Pour exclure l'émetteur : socket.broadcast.emit(). Pour cibler un seul : socket.to(userId).emit(). C'est le concept de 'rooms' de Socket.io."
+/>
+
+<CommonError title="WebSocket ≠ toujours nécessaire">
+  Un formulaire de contact → HTTP classique (pas besoin de temps réel). Un dashboard mis à jour toutes les 5 minutes → polling ou SSE suffit. Les WebSockets ajoutent de la complexité (gestion de reconnexion, état de connexion). Ne les utilisez que quand le temps réel est réellement nécessaire.
+</CommonError>
+
+<TeacherNote title="WebSockets — Socket.io en S5">
+
+**Exercice classique :** Chat temps réel en 30 min. Mais d'abord,
+comprendre le concept avec une simulation côté client :
+
+</TeacherNote>
+
+<CodePlayground
+  client:load
+  title="Simulation de chat — pattern message (sans serveur)"
+  template="vanilla"
+  difficulty={2}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>💬 Chat simulé</h1>
+  <p class="note">Simulation locale — en vrai, les messages transiteraient par un serveur WebSocket.</p>
+  <div id="messages"></div>
+  <form id="form">
+    <input type="text" id="input" placeholder="Votre message..." autocomplete="off" required>
+    <button type="submit">Envoyer</button>
+  </form>
+  <script src="script.js"></script>
+</body>
+</html>`,
+    '/styles.css': `body { font-family: system-ui, sans-serif; max-width: 30rem; margin: 2rem auto; padding: 0 1rem; background: #f8fafc; }
+.note { font-size: 0.8rem; color: #9ca3af; font-style: italic; }
+#messages { height: 250px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; background: white; margin-bottom: 0.75rem; }
+.msg { padding: 0.4rem 0.75rem; margin-bottom: 0.4rem; border-radius: 12px; max-width: 80%; }
+.msg.user { background: #3b82f6; color: white; margin-left: auto; text-align: right; }
+.msg.bot { background: #e2e8f0; }
+.msg .author { font-size: 0.7rem; opacity: 0.7; }
+form { display: flex; gap: 0.5rem; }
+input { flex: 1; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 8px; }
+button { padding: 0.6rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer; }`,
+    '/script.js': `const messagesDiv = document.getElementById('messages');
+const form = document.getElementById('form');
+const input = document.getElementById('input');
+
+// Simulation de messages d'autres utilisateurs
+const bots = [
+  { name: 'Alice', messages: ['Salut !', 'Ça va ?', 'Cool le chat !', 'JS c\\'est top'] },
+  { name: 'Bob', messages: ['Hello', 'Qui est là ?', 'Bien joué', '👍'] },
+];
+
+function addMessage(text, author, isUser = false) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + (isUser ? 'user' : 'bot');
+  div.innerHTML = '<div class="author">' + author + '</div>' + text;
+  messagesDiv.appendChild(div);
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+
+  // Mon message
+  addMessage(text, 'Moi', true);
+  input.value = '';
+
+  // Simulation : un bot répond après 0.5-2s
+  const bot = bots[Math.floor(Math.random() * bots.length)];
+  const delay = 500 + Math.random() * 1500;
+  setTimeout(() => {
+    const msg = bot.messages[Math.floor(Math.random() * bot.messages.length)];
+    addMessage(msg, bot.name);
+  }, delay);
+});
+
+addMessage('Bienvenue dans le chat !', 'Système');`
+  }}
+/>

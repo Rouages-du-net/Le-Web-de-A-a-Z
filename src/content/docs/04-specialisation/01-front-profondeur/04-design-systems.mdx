@@ -1,0 +1,164 @@
+---
+title: Design systems
+description: "Composants réutilisables, tokens, documentation vivante"
+sidebar:
+  order: 4
+  badge:
+    text: R4.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+import CodePlayground from '@/components/interactive/CodePlayground';
+
+Un design system est un ensemble de **composants réutilisables** avec des règles de design et de code documentées. C'est l'aboutissement des variables CSS du S2, des composants du S3, et de la maturité du S4.
+
+## La progression dans le livre
+
+```
+S2: :root { --color-primary: #3b82f6 }    ← variables CSS
+S3: <Button onClick={fn}>Envoyer</Button>  ← composants
+S4: <Button variant="primary" size="lg">   ← API standardisée
+    + documentation + tests + tokens       ← design system
+```
+
+## Anatomie d'un bon composant
+
+Un composant de design system a :
+- Une **API (props) prévisible** — peu de props, bien nommées, valeurs par défaut
+- Des **variantes** — `variant="primary|secondary|danger"` plutôt que 10 props booléennes
+- De la **documentation** — exemples d'usage, playground (Storybook)
+- Des **tests** — au minimum le rendu de chaque variante
+
+```jsx
+// ❌ API surprenante
+<Button
+  isPrimary={true}
+  isLarge={true}
+  hasBorder={false}
+  isDisabled={false}
+>
+
+// ✅ API prévisible
+<Button variant="primary" size="lg">
+```
+
+<CodePlayground
+  client:load
+  title="Design system — composant Button avec variantes"
+  template="react"
+  difficulty={3}
+  files={{
+    '/App.js': `const variants = {
+  primary: { bg: '#3b82f6', color: 'white', border: 'none' },
+  secondary: { bg: 'white', color: '#1f2937', border: '1px solid #cbd5e1' },
+  danger: { bg: '#dc2626', color: 'white', border: 'none' },
+};
+
+const sizes = {
+  sm: { padding: '0.3rem 0.6rem', fontSize: '0.8rem' },
+  md: { padding: '0.5rem 1rem', fontSize: '0.9rem' },
+  lg: { padding: '0.7rem 1.5rem', fontSize: '1.1rem' },
+};
+
+function Button({ variant = 'primary', size = 'md', disabled = false, children, onClick }) {
+  const v = variants[variant];
+  const s = sizes[size];
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      style={{
+        ...v, ...s,
+        borderRadius: 6,
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        opacity: disabled ? 0.5 : 1,
+        fontFamily: 'system-ui',
+        transition: 'opacity 0.2s',
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+export default function App() {
+  return (
+    <div style={{ fontFamily: 'system-ui', padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <h1>Design System — Button</h1>
+      <div>
+        <h3>Variantes</h3>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <Button variant="primary">Primary</Button>
+          <Button variant="secondary">Secondary</Button>
+          <Button variant="danger">Danger</Button>
+        </div>
+      </div>
+      <div>
+        <h3>Tailles</h3>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <Button size="sm">Small</Button>
+          <Button size="md">Medium</Button>
+          <Button size="lg">Large</Button>
+        </div>
+      </div>
+      <div>
+        <h3>États</h3>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <Button>Normal</Button>
+          <Button disabled>Disabled</Button>
+        </div>
+      </div>
+      <div>
+        <h3>Combinaisons</h3>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <Button variant="danger" size="sm">Supprimer</Button>
+          <Button variant="secondary" size="lg">Annuler</Button>
+          <Button variant="primary" size="lg">Confirmer</Button>
+        </div>
+      </div>
+    </div>
+  );
+}`
+  }}
+/>
+
+<PredictionQuiz
+  client:load
+  code={`// Composant Button avec ces props :
+// variant: 'primary' | 'secondary' | 'danger'
+// size: 'sm' | 'md' | 'lg'
+// disabled: boolean
+// children: ReactNode`}
+  question="Combien de combinaisons visuelles différentes ce bouton peut-il avoir ?"
+  options={[
+    { text: "3 (une par variant)", correct: false },
+    { text: "9 (3 variants × 3 sizes)", correct: false },
+    { text: "18 (3 variants × 3 sizes × 2 disabled states)", correct: true },
+    { text: "Impossible à calculer", correct: false }
+  ]}
+  explanation="3 variants × 3 sizes × 2 états (disabled ou non) = 18 combinaisons. C'est pourquoi un outil comme Storybook est utile : il affiche toutes les combinaisons pour vérifier visuellement qu'aucune n'est cassée."
+/>
+
+<CraftPrinciple
+  source="pragmatic"
+  title="Le principe de moindre surprise"
+  number="P20"
+  principle="Un composant ne devrait jamais surprendre son utilisateur."
+>
+  L'API de vos composants doit être **prévisible**. `onClick` est évident, `onInteraction` est surprenant. `variant="danger"` est clair, `color="red"` l'est moins (ça parle de style, pas de sémantique). Nommez vos props comme les utilisateurs s'y attendent.
+</CraftPrinciple>
+
+<TeacherNote title="Design systems — lien R4.DWeb-DI.05">
+
+Lien avec le cours Création et design interactif. Projet commun design + code idéal.
+
+**Outils :** Storybook (React), Histoire (Vue), ou simplement une page `/design` dans le projet qui documente les composants.
+
+**Exercice S4 :** Extraire 5 composants d'un projet existant en une mini-bibliothèque documentée avec variantes.
+
+</TeacherNote>

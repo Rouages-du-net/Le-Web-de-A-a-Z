@@ -1,0 +1,98 @@
+---
+title: "SSR, SSG, ISR"
+description: "Le rendering moderne — serveur, statique, et hybride"
+sidebar:
+  order: 1
+  badge:
+    text: R5.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+En S3, vous avez construit des SPA. Mais tout n'est pas SPA. Le web moderne offre plusieurs stratégies de rendu, chacune avec ses forces.
+
+## Les 4 stratégies
+
+| Stratégie | Où | Quand | Performance | SEO |
+|---|---|---|---|---|
+| **CSR** (Client-Side Rendering) | Navigateur | À chaque visite | Lent au 1er chargement | ❌ |
+| **SSR** (Server-Side Rendering) | Serveur | À chaque requête | Rapide perçu | ✅ |
+| **SSG** (Static Site Generation) | Au build | Une seule fois | Ultra rapide | ✅ |
+| **ISR** (Incremental Static Regen.) | Au build + regénération | Périodiquement | Rapide + frais | ✅ |
+
+### Quand utiliser quoi ?
+
+```
+Dashboard interne, app complexe    → CSR (SPA classique)
+Blog, documentation, marketing     → SSG (pages pré-générées)
+E-commerce, actualités              → ISR (statique + mise à jour)
+Réseau social, app personnalisée   → SSR (contenu dynamique par user)
+```
+
+<KeyConcept title="Il n'y a pas UNE bonne stratégie">
+  Le bon choix dépend du contenu et du public. Un dashboard ne sera jamais indexé par Google → CSR. Un blog doit être rapide et indexable → SSG. Un e-commerce a des prix qui changent → ISR. Un fil d'actualité personnalisé → SSR.
+</KeyConcept>
+
+## En pratique
+
+```jsx
+// Next.js — même framework, 3 stratégies
+
+// SSG — page générée au build
+export async function generateStaticParams() {
+  const posts = await getPosts();
+  return posts.map(p => ({ slug: p.slug }));
+}
+
+// SSR — page générée à chaque requête
+// (comportement par défaut si données dynamiques)
+async function Page({ params }) {
+  const post = await getPost(params.slug); // exécuté côté serveur
+  return <article>{post.content}</article>;
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={`// Un site de documentation technique (comme ce livre)
+// - Contenu mis à jour quelques fois par semaine
+// - Doit être rapide à charger
+// - 200+ pages à indexer par Google
+// - Pas de contenu personnalisé par utilisateur`}
+  question="Quelle stratégie de rendu est la plus adaptée ?"
+  options={[
+    { text: "CSR (SPA React classique)", correct: false },
+    { text: "SSR (rendu serveur à chaque requête)", correct: false },
+    { text: "SSG (généré au build, servi en statique)", correct: true },
+    { text: "ISR (régénération incrémentale)", correct: false }
+  ]}
+  explanation="Contenu quasi-statique + SEO + performance → SSG est parfait. Pages HTML pré-générées, servies depuis un CDN, pas de serveur à maintenir. C'est exactement ce qu'utilise ce livre (Astro/Starlight = SSG). ISR serait aussi acceptable si le contenu changeait quotidiennement."
+/>
+
+<CommonError title="SPA ≠ toujours la bonne réponse">
+  Une SPA pour un site vitrine de 5 pages, c'est comme louer un camion pour déménager un sac à dos. SSG ou même du HTML/CSS pur suffit. La complexité du framework doit être justifiée par la complexité de l'app.
+</CommonError>
+
+## Les frameworks meta
+
+| Framework | Base | SSR | SSG | ISR | RSC |
+|---|---|---|---|---|---|
+| **Next.js** | React | ✅ | ✅ | ✅ | ✅ |
+| **Nuxt** | Vue | ✅ | ✅ | ✅ | ✅ |
+| **SvelteKit** | Svelte | ✅ | ✅ | ✅ | — |
+| **Astro** | Multi | ✅ | ✅ | — | — |
+
+<TeacherNote title="Rendering — selon le framework de l'IUT">
+
+**Next.js** (React) → App Router avec RSC par défaut.
+**Nuxt** (Vue) → Server Routes + composants universels.
+**SvelteKit** → Load functions + form actions.
+**Astro** → Content-first, SSG par défaut, islands interactives.
+
+L'objectif S5 est que l'étudiant sache **choisir** la bonne stratégie, pas juste en utiliser une.
+
+</TeacherNote>

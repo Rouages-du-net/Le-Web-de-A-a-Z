@@ -1,0 +1,169 @@
+---
+title: "Premiers pas framework"
+description: "La même app en vanilla, React, Vue et Svelte — côte à côte"
+sidebar:
+  order: 5
+  badge:
+    text: React / Vue / Svelte
+    variant: caution
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+
+## Pourquoi un framework ?
+
+Le playground du chapitre précédent fonctionnait — mais avec deux
+problèmes majeurs : **tout le DOM est reconstruit** à chaque rendu
+(performance), et **tous les listeners doivent être rebranchés**
+(fragilité). Un framework résout ces deux problèmes.
+
+<KeyConcept title="Le framework automatise, il n'invente rien">
+  React, Vue et Svelte font exactement ce que vous faisiez en vanilla :
+  état → rendu. Ils ajoutent trois choses : le **re-rendu automatique**
+  (plus de `render()` manuel), le **rendu optimal** (seul ce qui change
+  est mis à jour), et la **déclaration des événements** dans le template
+  (plus de `addEventListener` séparé).
+</KeyConcept>
+
+## Le compteur — dans chaque approche
+
+### Vanilla JS (ce que vous savez déjà)
+
+```js
+let count = 0;
+const el = document.getElementById('count');
+document.getElementById('btn').addEventListener('click', () => {
+  count++;
+  el.textContent = count; // rendu manuel
+});
+```
+
+### React
+
+```jsx
+import { useState } from 'react';
+
+function Counter() {
+  const [count, setCount] = useState(0);
+  return (
+    <button onClick={() => setCount(count + 1)}>
+      Compteur : {count}
+    </button>
+  );
+}
+```
+
+### Vue (Composition API)
+
+```vue
+<script setup>
+import { ref } from 'vue';
+const count = ref(0);
+</script>
+
+<template>
+  <button @click="count++">
+    Compteur : {{ count }}
+  </button>
+</template>
+```
+
+### Svelte
+
+```svelte
+<script>
+let count = $state(0);
+</script>
+
+<button onclick={() => count++}>
+  Compteur : {count}
+</button>
+```
+
+Remarquez : **le concept est identique dans les 4 versions.** État,
+événement, rendu. Seule la syntaxe change. Et dans les 3 frameworks,
+le rendu est **automatique** — pas de `render()` à appeler.
+
+## Essayez en React
+
+<CodePlayground
+  client:load
+  title="Premier composant React — compteur"
+  template="react"
+  difficulty={2}
+  files={{
+    '/App.js': `import { useState } from 'react';
+
+export default function App() {
+  const [count, setCount] = useState(0);
+
+  return (
+    <div style={{ fontFamily: 'system-ui', padding: '2rem', textAlign: 'center' }}>
+      <h1>Mon premier composant React</h1>
+      <p style={{ fontSize: '3rem', fontWeight: 'bold', color: '#1e40af' }}>
+        {count}
+      </p>
+      <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
+        <button
+          onClick={() => setCount(count - 1)}
+          style={{ fontSize: '1.5rem', padding: '0.5rem 1rem' }}
+        >
+          −
+        </button>
+        <button
+          onClick={() => setCount(count + 1)}
+          style={{ fontSize: '1.5rem', padding: '0.5rem 1rem' }}
+        >
+          +
+        </button>
+      </div>
+      <button
+        onClick={() => setCount(0)}
+        style={{ marginTop: '1rem', padding: '0.5rem 1rem' }}
+      >
+        Réinitialiser
+      </button>
+    </div>
+  );
+}`
+  }}
+/>
+
+Modifiez ce playground :
+1. Ajoutez un message conditionnel quand `count` dépasse 10
+2. Changez la couleur du nombre en fonction de sa valeur (négatif = rouge)
+3. Ajoutez un deuxième compteur indépendant (dupliquez le composant)
+
+<CraftPrinciple
+  source="philosophy"
+  title="La complexité descend, la simplicité monte"
+  number="P15"
+  principle="Quand vous développez un module, prenez la complexité pour vous afin que vos utilisateurs n'aient pas à la gérer."
+>
+  C'est exactement ce que fait un framework : React prend la
+  complexité du DOM diffing, du batching des mises à jour, de la
+  réconciliation — pour que vous n'ayez qu'à écrire des fonctions
+  qui retournent du JSX. Comprendre ce principe, c'est comprendre
+  *pourquoi* les frameworks existent.
+</CraftPrinciple>
+
+<TeacherNote title="Premiers pas framework — le déclic">
+
+**C'est le moment du déclic.** L'étudiant doit réaliser que
+`useState` = son `let count` du S2, et que le re-render est juste
+son `render()` en automatique.
+
+**Approche recommandée :** Montrer le compteur vanilla d'abord
+(ils le connaissent), puis le même en React. « Qu'est-ce qui a
+disparu ? » → `addEventListener` et `render()`.
+
+**Choix de l'IUT :** Ce chapitre montre les 3 frameworks côte à
+côte. À partir d'ici, l'enseignant se concentre sur un seul.
+Les playgrounds Sandpack supportent React nativement — pour Vue
+et Svelte, utiliser des liens vers les playgrounds officiels
+(Vue SFC Playground, Svelte REPL).
+
+</TeacherNote>

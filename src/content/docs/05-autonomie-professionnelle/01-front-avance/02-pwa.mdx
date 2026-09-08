@@ -1,0 +1,80 @@
+---
+title: PWA et fonctionnalités natives
+description: "Progressive Web Apps — le web comme une app native"
+sidebar:
+  order: 2
+  badge:
+    text: R5.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Une PWA (Progressive Web App) est un site web qui se **comporte comme une app native** : installation sur l'écran d'accueil, fonctionnement hors-ligne, notifications push. Sans passer par l'App Store.
+
+## Les 3 ingrédients
+
+**1. HTTPS** — Obligatoire. Sans chiffrement, pas de service worker. Let's Encrypt le fait gratuitement.
+
+**2. Web App Manifest** — Un fichier JSON qui décrit votre app :
+
+```json
+{
+  "name": "Mon App",
+  "short_name": "App",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3b82f6",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
+```
+
+**3. Service Worker** — Un proxy réseau programmable :
+
+```js
+// sw.js — stratégie cache-first simplifiée
+self.addEventListener('fetch', (event) => {
+  event.respondWith(
+    caches.match(event.request)
+      .then(cached => cached || fetch(event.request))
+  );
+});
+```
+
+<KeyConcept title="Le Service Worker = votre proxy réseau">
+  Il intercepte les requêtes de votre app. Il peut servir des réponses depuis le cache (offline), mettre à jour en arrière-plan, ou combiner cache + réseau. C'est lui qui rend le mode hors-ligne possible.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={`// L'utilisateur ouvre votre PWA dans le métro (pas de réseau)
+// Le Service Worker a mis en cache :
+// - index.html
+// - styles.css
+// - app.js
+// MAIS PAS les données de l'API (/api/users)`}
+  question="Que se passe-t-il ?"
+  options={[
+    { text: "La page est blanche — pas de réseau", correct: false },
+    { text: "L'interface s'affiche (depuis le cache) mais les données sont vides ou obsolètes", correct: true },
+    { text: "Le Service Worker génère de fausses données", correct: false },
+    { text: "Le navigateur affiche 'Dinosaure offline'", correct: false }
+  ]}
+  explanation="Le Service Worker sert les fichiers statiques depuis le cache → l'interface s'affiche. Mais les données API ne sont pas en cache → le fetch échoue. Une bonne PWA gère ce cas : afficher les données cachées en dernier ou un message 'Vous êtes hors-ligne'."
+/>
+
+<TeacherNote title="PWA — S5, lien R5.DWeb-DI.07">
+
+**Montrer :** Le concept + manifest.json + un SW minimal. Workbox (Google) simplifie énormément le service worker.
+
+**Ne pas aborder en S5 (sauf projet spécifique) :** Push notifications (complexe, nécessite un serveur), Background Sync.
+
+**Exercice :** Ajouter le mode PWA à un projet existant (manifest + SW), vérifier l'installation sur mobile, couper le réseau dans les DevTools.
+
+</TeacherNote>

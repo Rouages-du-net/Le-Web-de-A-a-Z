@@ -1,0 +1,89 @@
+---
+title: Authentification et sessions
+description: "JWT, sessions, OAuth2 — sécuriser les accès"
+sidebar:
+  order: 6
+  badge:
+    text: R4.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+L'authentification est le premier vrai sujet de sécurité que vous implémentez. C'est aussi celui où les bugs ont les **conséquences les plus graves** — une faille auth expose toutes les données de tous les utilisateurs.
+
+## JWT vs Sessions
+
+| Critère | Sessions (cookie) | JWT (token) |
+|---|---|---|
+| **Stockage** | Côté serveur (Redis, BDD) | Côté client (cookie HttpOnly) |
+| **Révocation** | Simple (supprimer la session) | Difficile (le token est valide jusqu'à expiration) |
+| **Scalabilité** | Nécessite un stockage partagé | Stateless — chaque serveur peut vérifier |
+| **Usage type** | Apps classiques, SSR | APIs, microservices, mobile |
+
+<KeyConcept title="L'authentification, c'est 3 étapes">
+  1. **Identification** — « qui êtes-vous ? » (email)
+  2. **Vérification** — « prouvez-le » (mot de passe hashé vs bcrypt)
+  3. **Autorisation** — « avez-vous le droit ? » (rôles, permissions)
+</KeyConcept>
+
+## Les règles non négociables
+
+```js
+// ❌ JAMAIS de mot de passe en clair
+await db.insert({ email, password: req.body.password });
+
+// ✅ Toujours hasher avec bcrypt (ou argon2)
+const hash = await bcrypt.hash(req.body.password, 12);
+await db.insert({ email, password: hash });
+```
+
+<CommonError title="Ne stockez JAMAIS un JWT dans localStorage">
+  localStorage est accessible par n'importe quel script JavaScript de la page. Une faille XSS = tous les tokens exposés. Utilisez des **cookies HttpOnly** — inaccessibles au JS, envoyés automatiquement.
+</CommonError>
+
+<PredictionQuiz
+  client:load
+  code={`// Login endpoint
+app.post('/api/login', async (req, res) => {
+  const user = await db.findByEmail(req.body.email);
+  if (user && req.body.password === user.password) {
+    const token = jwt.sign({ id: user.id }, 'secret123');
+    res.json({ token });
+  }
+});`}
+  question="Combien de problèmes de sécurité ce code contient-il ?"
+  options={[
+    { text: "1 (le secret en dur)", correct: false },
+    { text: "2 (secret + comparaison en clair)", correct: false },
+    { text: "Au moins 4 (secret, comparaison clair, pas de HttpOnly, pas de gestion d'erreur)", correct: true },
+    { text: "0 — le code fonctionne", correct: false }
+  ]}
+  explanation="1) Le mot de passe est comparé en clair (pas de bcrypt.compare). 2) Le secret JWT est en dur dans le code (devrait être en variable d'env). 3) Le token est renvoyé dans le body (devrait être un cookie HttpOnly). 4) Pas de réponse en cas d'échec (timing attack possible). 5) Pas de rate limiting (brute force)."
+/>
+
+## 🤖 L'IA génère du code auth vulnérable
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="professional"
+  title="Auditer du code auth généré par IA"
+>
+  <p>
+    Demandez à un LLM de créer un système de login JWT. Checklist d'audit : le mot de passe utilise-t-il bcrypt ? Le secret est-il en variable d'environnement ? Le token est-il dans un cookie HttpOnly ? Y a-t-il une protection contre le brute force ? La réponse en cas d'échec est-elle volontairement vague (« Identifiants incorrects » et non « Email inconnu ») ?
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Auth — sujet sensible, à ne pas bâcler">
+
+**Message clé :** L'authentification est un domaine où les erreurs ont des conséquences réelles et juridiques (RGPD). Mieux vaut utiliser une bibliothèque éprouvée (Lucia, Auth.js, Clerk) que de tout coder from scratch.
+
+**En S4 :** JWT vs sessions, bcrypt, cookies HttpOnly, rate limiting basique.
+**OAuth2 :** Le concept (redirection vers Google/GitHub), pas l'implémentation complète — les librairies le font.
+
+</TeacherNote>

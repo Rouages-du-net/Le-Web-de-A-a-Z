@@ -1,0 +1,79 @@
+---
+/**
+ * CraftPrinciple — Encart "bonne pratique professionnelle"
+ *
+ * Affiche un principe issu de la littérature de craft logiciel,
+ * avec attribution claire de la source. Remplace l'ancien CleanCode.
+ */
+interface Props {
+  /** Titre court du principe */
+  title: string;
+  /** Citation ou reformulation du principe */
+  principle: string;
+  /** Source principale — définit la couleur et le label */
+  source?: 'pragmatic' | 'philosophy' | 'clean-code' | 'readable-code' | 'refactoring' | 'gof' | 'legacy' | 'google';
+  /** Numéro dans la progression ("P01" → "P30"), optionnel */
+  number?: string;
+}
+
+const { title, principle, source = 'pragmatic', number } = Astro.props;
+
+const config: Record<string, { icon: string; label: string; color: string; bg: string }> = {
+  'pragmatic':     { icon: '📗', label: 'The Pragmatic Programmer',         color: '#0d9488', bg: 'rgba(13,148,136,0.06)' },
+  'philosophy':    { icon: '📙', label: 'A Philosophy of Software Design',  color: '#d97706', bg: 'rgba(217,119,6,0.06)' },
+  'clean-code':    { icon: '📘', label: 'Clean Code',                       color: '#2563eb', bg: 'rgba(37,99,235,0.06)' },
+  'readable-code': { icon: '📒', label: 'The Art of Readable Code',         color: '#65a30d', bg: 'rgba(101,163,13,0.06)' },
+  'refactoring':   { icon: '📕', label: 'Refactoring',                      color: '#dc2626', bg: 'rgba(220,38,38,0.06)' },
+  'gof':           { icon: '📓', label: 'Design Patterns',                  color: '#7c3aed', bg: 'rgba(124,58,237,0.06)' },
+  'legacy':        { icon: '📔', label: 'Working w/ Legacy Code',           color: '#a16207', bg: 'rgba(161,98,7,0.06)' },
+  'google':        { icon: '📕', label: 'Software Engineering at Google',   color: '#059669', bg: 'rgba(5,150,105,0.06)' },
+};
+
+const c = config[source];
+const numLabel = number ? `P${String(number).padStart(2, '0')} — ` : '';
+---
+
+<div
+  class="craft-principle"
+  style={`
+    margin: 1.5rem 0;
+    border-left: 4px solid ${c.color};
+    border-radius: 0 8px 8px 0;
+    background: ${c.bg};
+    overflow: hidden;
+  `}
+>
+  <div
+    style={`
+      padding: 0.5rem 1rem;
+      font-size: 0.72rem;
+      color: ${c.color};
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    `}
+  >
+    <span>{c.icon}</span>
+    <span>{c.label}</span>
+  </div>
+  <div style="padding: 0 1rem 0.25rem;">
+    <div style="font-weight: 700; font-size: 1.05rem; margin-bottom: 0.25rem;">
+      {numLabel}{title}
+    </div>
+    <div style="font-style: italic; font-size: 0.9rem; color: #6b7280; margin-bottom: 0.75rem; border-left: 2px solid #d1d5db; padding-left: 0.75rem;">
+      {principle}
+    </div>
+  </div>
+  <div style="padding: 0 1rem 1rem; font-size: 0.9rem; line-height: 1.6;">
+    <slot />
+  </div>
+</div>
+
+<style>
+  [data-theme='dark'] .craft-principle {
+    border-color: inherit;
+  }
+</style>

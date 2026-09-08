@@ -1,0 +1,149 @@
+---
+title: "Cheatsheet CSS"
+description: "Référence rapide CSS — sélecteurs, Flexbox, Grid, unités"
+sidebar:
+  order: 4
+---
+
+## Sélecteurs
+
+```css
+element           /* h1, p, div */
+.classe           /* .card, .active */
+#id               /* #hero (éviter en CSS, réserver au JS) */
+element.classe    /* button.primary */
+parent enfant     /* nav a */
+parent > direct   /* ul > li (enfants directs) */
+.a, .b            /* plusieurs sélecteurs */
+:hover            /* survol */
+:focus-visible    /* focus clavier uniquement */
+:first-child      /* premier enfant */
+:nth-child(2n)    /* éléments pairs */
+```
+
+## Spécificité
+
+```
+!important       → ∞ (ne jamais utiliser)
+style=""         → 1000
+#id              → 100
+.class, [attr]   → 10
+element          → 1
+```
+
+À spécificité égale, la dernière règle gagne.
+
+## Box Model
+
+```css
+*, *::before, *::after { box-sizing: border-box; }
+
+/* contenu → padding → border → margin */
+.boite {
+  width: 200px;        /* inclut padding+border avec border-box */
+  padding: 1rem;       /* espace intérieur */
+  border: 1px solid;   /* cadre */
+  margin: 1rem;        /* espace extérieur */
+}
+```
+
+## Flexbox
+
+```css
+.container {
+  display: flex;
+  gap: 1rem;                        /* espace entre éléments */
+  justify-content: space-between;   /* axe principal (horizontal) */
+  align-items: center;              /* axe croisé (vertical) */
+  flex-wrap: wrap;                  /* passage à la ligne */
+  flex-direction: column;           /* changer l'axe */
+}
+
+.enfant {
+  flex: 1;             /* prend l'espace disponible */
+  flex: 1 1 200px;     /* grandir, rétrécir, base 200px */
+}
+
+/* Centrage parfait */
+.center { display: flex; justify-content: center; align-items: center; height: 100vh; }
+```
+
+## Grid
+
+```css
+.grille {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);    /* 3 colonnes égales */
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));  /* responsive */
+  gap: 1rem;
+}
+
+/* Zones nommées */
+.layout {
+  grid-template-areas:
+    "header header"
+    "sidebar content"
+    "footer footer";
+  grid-template-columns: 200px 1fr;
+}
+.header  { grid-area: header; }
+```
+
+## Responsive
+
+```css
+/* Mobile-first : min-width */
+.card { padding: 1rem; }
+
+@media (min-width: 768px) {
+  .card { padding: 2rem; }      /* tablette et plus */
+}
+
+/* Typographie fluide — sans media queries */
+h1 { font-size: clamp(1.5rem, 4vw, 3rem); }
+
+/* Unités */
+rem    /* relative à la racine (16px par défaut) */
+em     /* relative au parent */
+vw/vh  /* viewport width/height */
+ch     /* largeur du caractère "0" — idéal pour max-width: 65ch */
+```
+
+## Variables CSS
+
+```css
+:root {
+  --color-primary: #3b82f6;
+  --spacing-md: 1rem;
+  --radius: 8px;
+}
+
+.button {
+  background: var(--color-primary);
+  padding: var(--spacing-md);
+  border-radius: var(--radius);
+}
+
+/* Thème sombre — redéfinir les variables */
+.dark { --color-primary: #93c5fd; }
+```
+
+## Animations
+
+```css
+/* Transitions (déclenchées par un changement d'état) */
+.card {
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.card:hover { transform: translateY(-4px); }
+
+/* Keyframes (autonomes, en boucle possible) */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+.spinner { animation: spin 1s linear infinite; }
+
+/* ⚡ Performant : transform, opacity (GPU) */
+/* 🐌 Lent : width, height, margin, top (re-layout) */
+```

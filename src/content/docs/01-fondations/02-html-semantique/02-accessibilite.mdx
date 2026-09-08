@@ -1,0 +1,90 @@
+---
+title: Accessibilité dès le départ
+description: "Les quick wins accessibilité pour chaque page que vous créez"
+sidebar:
+  order: 5
+  badge:
+    text: R1.11
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+L'accessibilité n'est pas un sujet avancé qu'on aborde en fin de
+cursus. C'est un **réflexe** qui se prend dès la première page.
+
+## Les 5 premiers réflexes
+
+Avant d'écrire une seule ligne de CSS, vérifiez toujours :
+
+1. **`<html lang="fr">`** — le lecteur d'écran sait quelle langue parler
+2. **Hiérarchie des titres** — h1 → h2 → h3, jamais de saut
+3. **`alt` sur chaque image** — `alt="Description"` ou `alt=""` (décorative)
+4. **Liens descriptifs** — « Lire l'article » plutôt que « Cliquez ici »
+5. **`<button>` pour les actions** — jamais `<div onclick>`
+
+<KeyConcept title="L'accessibilité, c'est la qualité du code">
+  Un site accessible est presque toujours un site mieux codé.
+  Les balises sémantiques, les attributs `alt`, les `label` sur
+  les formulaires — ce sont des marqueurs de qualité professionnelle,
+  pas des contraintes supplémentaires.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={`<img src="logo.png">
+<img src="decorative-line.png" alt="">
+<img src="team-photo.jpg" alt="L'équipe MMI au complet">`}
+  question="Lequel de ces 3 éléments pose un problème d'accessibilité ?"
+  options={[
+    { text: "Le premier — pas d'alt du tout", correct: true },
+    { text: "Le deuxième — alt vide", correct: false },
+    { text: "Le troisième — alt trop long", correct: false },
+    { text: "Aucun problème", correct: false }
+  ]}
+  explanation="Sans alt, le lecteur d'écran lit le nom du fichier ('logo point p n g'). alt='' est correct pour une image décorative — le lecteur d'écran l'ignore. alt='L'équipe MMI au complet' est une bonne description. Règle : chaque <img> a un alt, même vide."
+/>
+
+<CommonError title="alt n'est pas une légende">
+  `alt` ne s'affiche pas sous l'image comme une légende. C'est un
+  texte de remplacement pour quand l'image ne charge pas ou n'est
+  pas visible (lecteur d'écran, mode texte). Pour une légende
+  visible, utilisez `<figure>` + `<figcaption>`.
+</CommonError>
+
+## 🤖 L'IA a-t-elle raison ?
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="discovery"
+  title="Vérifier une affirmation de l'IA"
+>
+  <p>
+    Demandez à un LLM : <em>« Un <code>&lt;img&gt;</code> a-t-il
+    besoin d'une balise de fermeture en HTML5 ? »</em>
+  </p>
+  <p>
+    L'IA aura probablement raison sur la balise auto-fermante.
+    Mais sa réponse est-elle <strong>complète</strong> ?
+    A-t-elle mentionné l'attribut <code>alt</code> ?
+    L'accessibilité ? C'est là que votre esprit critique compte.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Accessibilité en S1 — approche douce">
+
+**Pas de WCAG complète en S1.** Seulement les 5 réflexes ci-dessus.
+L'objectif est de créer l'habitude, pas la connaissance exhaustive.
+
+**Exercice récurrent :** À chaque TP, vérifier les 5 réflexes
+avant de soumettre. Ça prend 2 minutes et ça ancre les bons gestes.
+
+**L'accessibilité approfondie** (WCAG, aria, contraste) est traitée
+en Partie 2, chapitre 2.3.3.
+
+</TeacherNote>

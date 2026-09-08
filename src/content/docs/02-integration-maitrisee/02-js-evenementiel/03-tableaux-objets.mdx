@@ -1,0 +1,482 @@
+---
+title: Tableaux et objets
+description: "Manipuler les données — map, filter, rendu dynamique"
+sidebar:
+  order: 7
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+On passe un cap. Après le JS « toggle de classes », on entre dans
+le JS qui **manipule des données et génère du contenu dynamiquement**.
+Les données de vos applications sont des **tableaux d'objets** —
+une liste de projets, des messages, des tâches — tout est
+`[{...}, {...}, {...}]`.
+
+> 💡 Ce chapitre pose les bases du modèle « données → rendu » —
+> le même modèle que React, Vue, et tous les frameworks modernes.
+
+## Données → affichage
+
+Le pattern fondamental : une **fonction de rendu** prend un tableau
+de données et génère le HTML correspondant.
+
+<CodePlayground
+  client:load
+  title="Rendu dynamique — liste de projets"
+  template="vanilla"
+  difficulty={2}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Mes projets</h1>
+  <div class="filtres">
+    <button class="filtre active" data-tag="tous">Tous</button>
+    <button class="filtre" data-tag="HTML">HTML</button>
+    <button class="filtre" data-tag="CSS">CSS</button>
+    <button class="filtre" data-tag="JS">JS</button>
+    <button class="filtre" data-tag="API">API</button>
+  </div>
+  <div id="projets-liste"></div>
+  <script src="script.js"></script>
+</body>
+</html>`,
+    '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: #f8fafc;
+  color: #1f2937;
+}
+.filtres {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+.filtre {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #cbd5e1;
+  background: white;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.filtre.active {
+  background: #3b82f6;
+  color: white;
+  border-color: #3b82f6;
+}
+#projets-liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+.carte {
+  background: white;
+  padding: 1.25rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+.carte h3 { margin: 0 0 0.5rem; color: #1e40af; }
+.carte p { margin: 0 0 0.75rem; font-size: 0.9rem; }
+.tags { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.tag {
+  font-size: 0.75rem;
+  background: #eff6ff;
+  color: #3b82f6;
+  padding: 0.15rem 0.5rem;
+  border-radius: 12px;
+}`,
+    '/script.js': `const projets = [
+  { id: 1, titre: "Portfolio", description: "Mon site personnel responsive.", tags: ["HTML", "CSS"] },
+  { id: 2, titre: "Blog tech", description: "Articles sur le développement web.", tags: ["JS", "API"] },
+  { id: 3, titre: "App météo", description: "Météo en temps réel.", tags: ["JS", "API"] },
+  { id: 4, titre: "Refonte asso", description: "Site pour une association.", tags: ["HTML", "CSS"] },
+  { id: 5, titre: "Mini-jeu", description: "Jeu de mémoire en JS.", tags: ["JS"] },
+];
+
+const conteneur = document.querySelector('#projets-liste');
+
+// RENDU — données → HTML
+function afficherProjets(liste) {
+  conteneur.innerHTML = '';
+  liste.forEach((projet) => {
+    const carte = document.createElement('article');
+    carte.classList.add('carte');
+    carte.innerHTML = \`
+      <h3>\${projet.titre}</h3>
+      <p>\${projet.description}</p>
+      <div class="tags">
+        \${projet.tags.map(tag => \`<span class="tag">\${tag}</span>\`).join('')}
+      </div>
+    \`;
+    conteneur.append(carte);
+  });
+}
+
+// FILTRAGE — événement → filter → rendu
+const boutons = document.querySelectorAll('.filtre');
+boutons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelector('.filtre.active').classList.remove('active');
+    btn.classList.add('active');
+
+    const tag = btn.dataset.tag;
+    const filtres = tag === 'tous'
+      ? projets
+      : projets.filter(p => p.tags.includes(tag));
+
+    afficherProjets(filtres);
+  });
+});
+
+// Rendu initial
+afficherProjets(projets);`
+  }}
+/>
+
+## Les méthodes essentielles
+
+<KeyConcept title="map, filter — la paire indispensable">
+  `map` → transforme chaque élément (« la même liste, mais modifiée »).
+  `filter` → garde certains éléments (« seulement ceux qui... »).
+  Combinées en chaîne `.filter().map()`, elles résolvent 90% des
+  problèmes de manipulation de données.
+</KeyConcept>
+
+```js
+const noms = projets.map(p => p.titre);
+// → ["Portfolio", "Blog tech", "App météo", ...]
+
+const jsOnly = projets.filter(p => p.tags.includes("JS"));
+// → [{titre: "Blog tech"...}, {titre: "App météo"...}, ...]
+
+// Chaînage : filtrer PUIS transformer
+const nomsJS = projets
+  .filter(p => p.tags.includes("JS"))
+  .map(p => p.titre);
+// → ["Blog tech", "App météo", "Mini-jeu"]
+```
+
+<PredictionQuiz
+  client:load
+  code={`const produits = [
+  { nom: 'Clavier', prix: 49 },
+  { nom: 'Souris', prix: 29 },
+  { nom: 'Écran', prix: 299 },
+  { nom: 'Câble', prix: 9 }
+];
+
+const résultat = produits
+  .filter(p => p.prix > 20)
+  .map(p => p.nom);`}
+  question="Que contient résultat ?"
+  options={[
+    { text: "['Clavier', 'Souris', 'Écran', 'Câble']", correct: false },
+    { text: "['Clavier', 'Souris', 'Écran']", correct: true },
+    { text: "[49, 29, 299]", correct: false },
+    { text: "3", correct: false }
+  ]}
+  explanation="filter garde Clavier (49), Souris (29) et Écran (299) — le Câble (9) est exclu. Puis map extrait les noms. Le chaînage .filter().map() est un pattern extrêmement courant."
+/>
+
+## Destructuring et spread
+
+```js
+// Destructuring — extraire des propriétés
+const { titre, tags } = projet;
+// équivalent de : const titre = projet.titre;
+
+// Spread — copier et étendre
+const nouveauTableau = [...projets, nouveauProjet];
+const copieModifiee = { ...projet, titre: "Nouveau titre" };
+```
+
+<CommonError title="Mutation vs copie — le piège du state">
+  `state.items.push(newItem)` **modifie** le tableau existant.
+  `state.items = [...state.items, newItem]` **crée un nouveau** tableau.
+  La différence est fondamentale pour React (qui détecte les
+  changements par *référence*, pas par contenu).
+</CommonError>
+
+## Exercice : ajouter via un formulaire
+
+Le pattern complet données → rendu → ajout → re-rendu :
+
+<CodePlayground
+  client:load
+  title="Ajouter un projet via formulaire"
+  template="vanilla"
+  difficulty={2}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Projets</h1>
+  <form id="form-ajout">
+    <input type="text" id="titre" placeholder="Titre du projet" required>
+    <input type="text" id="desc" placeholder="Description">
+    <button type="submit">Ajouter</button>
+  </form>
+  <p id="stats"></p>
+  <div id="liste"></div>
+  <script src="script.js"></script>
+</body>
+</html>`,
+    '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: #f8fafc;
+}
+form {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+input {
+  padding: 0.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  flex: 1;
+  min-width: 150px;
+}
+button {
+  padding: 0.5rem 1rem;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#stats {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+.projet {
+  background: white;
+  padding: 1rem;
+  margin-bottom: 0.5rem;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+.projet h3 { margin: 0; color: #1e40af; }
+.projet p { margin: 0.25rem 0 0; font-size: 0.9rem; }`,
+    '/script.js': `// ÉTAT
+let projets = [
+  { titre: "Portfolio", description: "Site personnel responsive" },
+  { titre: "Blog", description: "Articles dev web" },
+];
+
+// RENDU
+function render() {
+  const liste = document.getElementById('liste');
+  liste.innerHTML = '';
+
+  projets.forEach(p => {
+    const div = document.createElement('div');
+    div.classList.add('projet');
+    div.innerHTML = \`<h3>\${p.titre}</h3><p>\${p.description}</p>\`;
+    liste.append(div);
+  });
+
+  // Stats avec reduce
+  const total = projets.length;
+  const longueurMoyenne = projets
+    .map(p => p.description.length)
+    .reduce((sum, len) => sum + len, 0) / total;
+
+  document.getElementById('stats').textContent =
+    \`\${total} projets · description moyenne : \${Math.round(longueurMoyenne)} caractères\`;
+}
+
+// ÉVÉNEMENT — ajout
+document.getElementById('form-ajout').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const titre = document.getElementById('titre').value.trim();
+  const desc = document.getElementById('desc').value.trim();
+
+  if (!titre) return;
+
+  // Spread : nouveau tableau (pas de mutation)
+  projets = [...projets, { titre, description: desc || 'Pas de description' }];
+
+  // Reset du formulaire
+  e.target.reset();
+
+  // Re-rendu
+  render();
+});
+
+// Rendu initial
+render();`
+  }}
+/>
+
+## Méthodes de tableau avancées
+
+### some et every — tester une condition
+
+```js
+projets.some(p => p.annee === 2025);   // true — au moins un
+projets.every(p => p.annee === 2026);  // false — pas tous
+```
+
+### reduce — accumuler une valeur
+
+```js
+const nombres = [10, 20, 30];
+const total = nombres.reduce((acc, n) => acc + n, 0); // 60
+
+// Compter par année
+const parAnnee = projets.reduce((acc, p) => {
+  acc[p.annee] = (acc[p.annee] || 0) + 1;
+  return acc;
+}, {});
+// { 2025: 1, 2026: 2 }
+```
+
+### flatMap — aplatir un cran
+
+```js
+const tousLesTags = projets.flatMap(p => p.tags);
+// ['HTML', 'CSS', 'JS', 'API', 'JS', 'API']
+```
+
+## Set — valeurs uniques
+
+Un `Set` est comme un tableau, mais **sans doublons**.
+
+```js
+const tags = new Set(['HTML', 'CSS', 'JS', 'HTML', 'CSS']);
+// Set { 'HTML', 'CSS', 'JS' } — doublons supprimés
+
+// Usage typique : extraire les valeurs uniques
+const tagsUniques = [...new Set(projets.flatMap(p => p.tags))];
+// ['HTML', 'CSS', 'JS', 'API']
+```
+
+<PredictionQuiz
+  client:load
+  code={`const fruits = ['pomme', 'banane', 'pomme', 'cerise', 'banane'];
+const uniques = [...new Set(fruits)];
+console.log(uniques.length);`}
+  question="Que vaut uniques.length ?"
+  options={[
+    { text: "5", correct: false },
+    { text: "3", correct: true },
+    { text: "2", correct: false },
+    { text: "Erreur", correct: false }
+  ]}
+  explanation="Set supprime les doublons : 'pomme' et 'banane' n'apparaissent qu'une fois. Il reste 3 valeurs uniques : pomme, banane, cerise."
+/>
+
+<CraftPrinciple
+  source="philosophy"
+  title="La complexité vient de l'accumulation"
+  number="P12"
+  principle="La complexité est une maladie incrémentale. Elle n'arrive pas d'un coup, mais s'accumule en petits morceaux."
+>
+  Une variable globale de plus, une fonction de 5 lignes qui en
+  gagne 10, un `if` imbriqué dans un `if`... Aucun de ces ajouts
+  n'est grave seul. C'est leur accumulation qui rend le code
+  incompréhensible. Les méthodes comme `filter` et `map` combattent
+  cette accumulation : chaque transformation reste petite et nommée.
+</CraftPrinciple>
+
+## Valeurs falsy et truthy
+
+En JavaScript, certaines valeurs sont considérées comme `false`
+dans un contexte booléen :
+
+```js
+// Falsy : false, 0, '', null, undefined, NaN
+// Tout le reste est truthy (y compris [] et {} !)
+
+if ([]) console.log('oui');           // "oui" — tableau vide est truthy !
+if ([].length) console.log('oui');    // rien — 0 est falsy
+```
+
+### Nullish coalescing : `??` vs `||`
+
+```js
+// || → valeur par défaut si falsy (0, '', false comptent comme "vide")
+const port = config.port || 3000;
+// Si port est 0 → 3000 (⚠️ 0 est falsy, mais c'est un port valide !)
+
+// ?? → valeur par défaut SEULEMENT si null ou undefined
+const port = config.port ?? 3000;
+// Si port est 0 → 0 ✅
+// Si port est null → 3000
+```
+
+### Chaînage optionnel : `?.`
+
+Accéder à une propriété sans planter si un intermédiaire est
+`null` ou `undefined` :
+
+```js
+const ville = utilisateur?.adresse?.ville;
+// Si utilisateur est null → undefined (pas d'erreur)
+
+// Combinaison courante : ?. + ??
+const capitale = pays?.capital?.[0] ?? 'Inconnue';
+```
+
+### Ternaire
+
+```js
+const message = age >= 18 ? 'Majeur' : 'Mineur';
+
+// Utile dans les templates
+carte.innerHTML = `
+  <p>Capitale : ${pays.capital ? pays.capital[0] : 'Inconnue'}</p>
+`;
+```
+
+<TeacherNote title="Tableaux et objets — TP3 (2h)">
+
+**Amorce :** 🧩 Bug Hunt (10 min) — code JS cassé, 3 bugs de typo
+(querySeletorAll, addEventlistener, classlist).
+
+**Progression TP3 :**
+1. Bug Hunt amorce — 10 min
+2. Données → affichage (`forEach` + `createElement`) — 30 min
+3. Filtrage interactif (`.filter()`) — 30 min
+4. Ajout via formulaire — 20 min
+5. localStorage (persistance) — 20 min
+6. Synthèse — 10 min
+
+**Concepts nouveaux introduits :**
+`createElement`, template literals, `.map()`, `.join('')`,
+`.filter()`, `.includes()`, `dataset`, `localStorage`.
+
+**Erreurs fréquentes :**
+- Confondre `map` et `forEach` (map retourne, forEach non)
+- Oublier le `return` dans une arrow multiligne `{}`
+- Ne pas vider le conteneur avant un re-rendu
+
+**Lien SAÉ 2.03 :** Ce TP prépare le projet « site web avec
+source de données ».
+
+</TeacherNote>

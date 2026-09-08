@@ -1,0 +1,210 @@
+---
+title: Accessibilité avancée
+description: "WCAG AA, ARIA, tests automatisés — l'audit professionnel"
+sidebar:
+  order: 3
+  badge:
+    text: R5.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CodePlayground from "@/components/interactive/CodePlayground";
+import LLMActivity from '@/components/interactive/LLMActivity';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+En S1-S2, vous avez appris les quick wins (alt, labels, clavier). En S5, on vise la **conformité WCAG AA** et les **tests automatisés**.
+
+## ARIA — combler les lacunes du HTML natif
+
+ARIA (Accessible Rich Internet Applications) ajoute de la sémantique aux composants custom : onglets, modales, menus déroulants, glisser-déposer.
+
+<KeyConcept title="La première règle d'ARIA">
+  « Si vous pouvez utiliser un élément HTML natif avec la sémantique et le comportement souhaités, faites-le. » Un `<button>` est **toujours** meilleur qu'un `<div role="button">`. ARIA est un complément, pas un remplacement.
+</KeyConcept>
+
+## Exemples ARIA courants
+
+```html
+<!-- Onglets -->
+<div role="tablist">
+  <button role="tab" aria-selected="true" aria-controls="panel-1">Tab 1</button>
+  <button role="tab" aria-selected="false" aria-controls="panel-2">Tab 2</button>
+</div>
+<div role="tabpanel" id="panel-1">Contenu onglet 1</div>
+
+<!-- Zone dynamique (contenu qui change sans rechargement) -->
+<div aria-live="polite">
+  <!-- Le lecteur d'écran annonce les changements ici -->
+  3 résultats trouvés
+</div>
+
+<!-- Modale -->
+<dialog aria-modal="true" aria-labelledby="modal-title">
+  <h2 id="modal-title">Confirmation</h2>
+  <p>Êtes-vous sûr ?</p>
+</dialog>
+```
+
+<PredictionQuiz
+  client:load
+  code={`<div class="tabs">
+  <div class="tab active" onclick="showTab(1)">Général</div>
+  <div class="tab" onclick="showTab(2)">Sécurité</div>
+  <div class="tab" onclick="showTab(3)">Avancé</div>
+</div>`}
+  question="Combien de problèmes d'accessibilité dans ce code ?"
+  options={[
+    { text: "1 (pas de role)", correct: false },
+    { text: "2 (pas de role + onclick inline)", correct: false },
+    { text: "Au moins 4 (div au lieu de button, pas de role tablist/tab, pas d'aria-selected, onclick inline, pas navigable au clavier)", correct: true },
+    { text: "0 — ça fonctionne", correct: false }
+  ]}
+  explanation="1) <div> au lieu de <button> (pas focusable nativement). 2) Pas de role='tablist'/'tab'. 3) Pas d'aria-selected pour indiquer l'onglet actif. 4) onclick inline au lieu d'addEventListener. 5) Pas navigable au clavier (Tab, flèches). Chaque détail compte pour les lecteurs d'écran."
+/>
+
+## En pratique — onglets ARIA accessibles
+
+<CodePlayground
+  client:load
+  title="Onglets accessibles — ARIA complet"
+  template="vanilla"
+  difficulty={3}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Onglets accessibles</h1>
+  <p>Testez au clavier : Tab pour entrer, ← → pour naviguer, Enter pour sélectionner.</p>
+  <div class="tabs-container">
+    <div role="tablist" aria-label="Paramètres">
+      <button role="tab" aria-selected="true" aria-controls="panel-general" id="tab-general" tabindex="0">
+        Général
+      </button>
+      <button role="tab" aria-selected="false" aria-controls="panel-securite" id="tab-securite" tabindex="-1">
+        Sécurité
+      </button>
+      <button role="tab" aria-selected="false" aria-controls="panel-avance" id="tab-avance" tabindex="-1">
+        Avancé
+      </button>
+    </div>
+    <div role="tabpanel" id="panel-general" aria-labelledby="tab-general">
+      <h2>Paramètres généraux</h2>
+      <p>Nom d'utilisateur, langue, notifications...</p>
+    </div>
+    <div role="tabpanel" id="panel-securite" aria-labelledby="tab-securite" hidden>
+      <h2>Sécurité</h2>
+      <p>Mot de passe, authentification 2FA, sessions actives...</p>
+    </div>
+    <div role="tabpanel" id="panel-avance" aria-labelledby="tab-avance" hidden>
+      <h2>Avancé</h2>
+      <p>Mode développeur, export de données, suppression de compte...</p>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>`,
+    '/styles.css': `body { font-family: system-ui, sans-serif; max-width: 35rem; margin: 2rem auto; padding: 0 1.5rem; background: #f8fafc; }
+[role="tablist"] { display: flex; border-bottom: 2px solid #e2e8f0; }
+[role="tab"] {
+  padding: 0.75rem 1.25rem; background: none; border: none; border-bottom: 2px solid transparent;
+  margin-bottom: -2px; cursor: pointer; font-size: 0.95rem; color: #6b7280;
+}
+[role="tab"][aria-selected="true"] { color: #1e40af; border-bottom-color: #3b82f6; font-weight: 600; }
+[role="tab"]:focus-visible { outline: 2px solid #3b82f6; outline-offset: -2px; border-radius: 4px 4px 0 0; }
+[role="tab"]:hover { color: #1e40af; background: #eff6ff; }
+[role="tabpanel"] { padding: 1.5rem; background: white; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px; }
+[role="tabpanel"] h2 { margin-top: 0; color: #1e40af; }`,
+    '/script.js': `const tabs = document.querySelectorAll('[role="tab"]');
+const panels = document.querySelectorAll('[role="tabpanel"]');
+
+function activateTab(tab) {
+  // Désactiver tous les onglets
+  tabs.forEach(t => {
+    t.setAttribute('aria-selected', 'false');
+    t.setAttribute('tabindex', '-1');
+  });
+  panels.forEach(p => p.hidden = true);
+
+  // Activer l'onglet cliqué
+  tab.setAttribute('aria-selected', 'true');
+  tab.setAttribute('tabindex', '0');
+  tab.focus();
+
+  // Afficher le panel correspondant
+  const panelId = tab.getAttribute('aria-controls');
+  document.getElementById(panelId).hidden = false;
+}
+
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => activateTab(tab));
+
+  // Navigation clavier (flèches gauche/droite)
+  tab.addEventListener('keydown', (e) => {
+    const tabsArray = Array.from(tabs);
+    const index = tabsArray.indexOf(tab);
+
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      activateTab(tabsArray[(index + 1) % tabsArray.length]);
+    }
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      activateTab(tabsArray[(index - 1 + tabsArray.length) % tabsArray.length]);
+    }
+  });
+});`
+  }}
+/>
+
+Notez les attributs ARIA : `role="tablist"`, `role="tab"`,
+`aria-selected`, `aria-controls`, `tabindex`. Et la navigation
+clavier avec les flèches — c'est le pattern ARIA Authoring
+Practices officiel.
+
+## Tests automatisés
+
+```bash
+# axe-core dans les tests (Vitest + Testing Library)
+import { axe, toHaveNoViolations } from 'jest-axe';
+expect.extend(toHaveNoViolations);
+
+it('la page est accessible', async () => {
+  const { container } = render(<MyPage />);
+  const results = await axe(container);
+  expect(results).toHaveNoViolations();
+});
+```
+
+Intégré dans la CI, ce test empêche les régressions d'accessibilité.
+
+## 🤖 Audit IA vs outil
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="expert"
+  title="LLM vs axe-core — qui trouve quoi ?"
+>
+  <p>
+    Auditez une page avec axe-core ET un LLM. Comparez : quels problèmes le LLM trouve-t-il que l'outil rate ? (souvent : contexte sémantique, UX). Quels problèmes l'outil trouve-t-il que le LLM rate ? (souvent : contrastes exacts, ARIA invalides).
+  </p>
+</LLMActivity>
+
+<CommonError title="100% axe-core ≠ 100% accessible">
+  axe-core détecte ~30-40% des problèmes d'accessibilité. Le reste nécessite un test manuel : navigation clavier, lecteur d'écran, compréhension du contexte. L'automatisation est un filet, pas une garantie.
+</CommonError>
+
+<TeacherNote title="Accessibilité avancée — S5, critère de validation">
+
+L'accessibilité WCAG AA devrait être un critère du projet intégrateur. Un site avec des violations critiques (pas de navigation clavier, pas de labels) ne devrait pas valider.
+
+**Outils :** axe DevTools (extension), Lighthouse, pa11y (CLI), VoiceOver (Mac) ou NVDA (Windows) pour les tests manuels.
+
+</TeacherNote>

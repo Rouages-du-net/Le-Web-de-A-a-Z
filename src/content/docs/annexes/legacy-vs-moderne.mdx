@@ -1,0 +1,136 @@
+---
+title: "Legacy vs Moderne"
+description: "Reconnaître le code ancien et trouver l'équivalent moderne"
+sidebar:
+  order: 7
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Quand vous cherchez sur le web, vous tombez souvent sur du code
+qui utilise des bibliothèques ou des syntaxes anciennes. Ce guide
+vous aide à reconnaître ce qui est **dépassé** et à trouver
+l'**équivalent moderne** en JavaScript natif.
+
+## jQuery → vanilla JS
+
+jQuery (2006) a été la bibliothèque la plus populaire du web
+pendant plus de 10 ans. Aujourd'hui, tout ce qu'elle faisait est
+intégré nativement. Vous n'en avez plus besoin, mais vous la
+croiserez partout (StackOverflow, tutoriels, code existant).
+
+Comment le reconnaître : le signe `$` partout, et un
+`<script src="jquery.min.js">` dans le HTML.
+
+```js
+// ❌ jQuery → ✅ Vanilla JS
+$('#menu')               → document.querySelector('#menu')
+$('.carte')              → document.querySelector('.carte')
+$('#btn').click(fn)      → btn.addEventListener('click', fn)
+$('#titre').text('...')  → el.textContent = '...'
+$('.carte').addClass('x')→ el.classList.add('x')
+$('.carte').hide()       → el.classList.add('hidden')
+$.ajax({ url })          → await fetch(url)
+$('.el').fadeIn()         → transition CSS (GPU, plus fluide)
+```
+
+<KeyConcept title="Si ça commence par $, c'est jQuery">
+  jQuery animait en JS parce que CSS n'avait pas `transition` ni
+  `@keyframes` en 2006. Aujourd'hui, les animations CSS sont plus
+  performantes (GPU) et plus simples. Et `querySelector` utilise
+  les mêmes sélecteurs que CSS.
+</KeyConcept>
+
+## Lodash / Underscore → méthodes natives
+
+Lodash ajoutait des méthodes de manipulation de tableaux qui
+n'existaient pas nativement. Aujourd'hui, JavaScript a tout intégré.
+
+Comment le reconnaître : le préfixe `_.` devant les fonctions.
+
+```js
+// ❌ Lodash → ✅ Vanilla JS
+_.forEach(arr, fn)      → arr.forEach(fn)
+_.map(arr, fn)          → arr.map(fn)
+_.filter(arr, fn)       → arr.filter(fn)
+_.find(arr, fn)         → arr.find(fn)
+_.includes(arr, x)      → arr.includes(x)
+_.uniq(arr)             → [...new Set(arr)]
+_.flatten(arr)          → arr.flat()
+_.cloneDeep(obj)        → structuredClone(obj)
+_.sortBy(arr, 'nom')    → [...arr].sort((a,b) => a.nom.localeCompare(b.nom))
+```
+
+## Moment.js → API Intl
+
+Moment.js (300 Ko) — ses propres auteurs recommandent de ne plus
+l'utiliser. L'API `Intl` du navigateur fait le même travail sans
+dépendance.
+
+```js
+// ❌ Moment.js → ✅ Vanilla JS
+moment().format('DD/MM/YYYY')
+→ new Date().toLocaleDateString('fr-FR')
+
+moment('2025-03-15').fromNow()
+→ new Intl.RelativeTimeFormat('fr').format(-3, 'day')
+```
+
+## Axios → fetch
+
+Axios simplifiait les requêtes HTTP à une époque où `fetch`
+n'existait pas. Aujourd'hui, `fetch` est natif.
+
+```js
+// ❌ Axios → ✅ Vanilla JS
+const { data } = await axios.get('/api/data')
+→ const data = await (await fetch('/api/data')).json()
+```
+
+## Anciennes API du navigateur
+
+```js
+// DOM
+document.getElementById('x')     → document.querySelector('#x')
+document.getElementsByClassName   → document.querySelectorAll
+element.className = '...'        → element.classList.add/remove/toggle
+parent.appendChild(el)           → parent.append(el, el2, 'texte')
+
+// Réseau
+new XMLHttpRequest()             → fetch()
+.then().then().catch()           → async/await + try/catch
+
+// Syntaxe
+var                              → const / let
+function() {}                    → () => {}
+'texte ' + variable              → `texte ${variable}`
+```
+
+## Résumé rapide
+
+| Vous voyez… | C'est du… | Remplacez par… |
+|---|---|---|
+| `$('#id')` | jQuery | `querySelector` |
+| `_.map()` | Lodash | `.map()` natif |
+| `moment()` | Moment.js | `Intl.DateTimeFormat` |
+| `axios.get()` | Axios | `fetch` |
+| `XMLHttpRequest` | API ancienne | `fetch` |
+| `var` | ES5 (2009) | `const` / `let` |
+| `function()` | ES5 | `() =>` |
+| `.then().then()` | Promesses | `async/await` |
+
+> Si un tutoriel vous demande d'ajouter une bibliothèque via
+> `<script src="...">`, vérifiez d'abord si le navigateur ne fait
+> pas déjà la même chose nativement. En 2026, c'est presque
+> toujours le cas.
+
+<TeacherNote title="Legacy vs Moderne — quand l'aborder">
+
+**En S2 :** Mentionner rapidement au CM (les étudiants tombent sur jQuery dès leur première recherche Google). Ne pas y consacrer un cours entier.
+
+**En S4 (P24 — Survivre au code legacy) :** Reprendre ce mémo en profondeur. C'est exactement le contexte du stage : reprendre du code existant avec des patterns anciens.
+
+**Exercice possible :** Donner un snippet jQuery et demander la traduction en vanilla. Bon exercice de compréhension.
+
+</TeacherNote>

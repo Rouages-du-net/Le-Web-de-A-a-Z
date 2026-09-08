@@ -1,0 +1,206 @@
+---
+title: "État global"
+description: "Quand l'état local ne suffit plus — stores et context"
+sidebar:
+  order: 7
+  badge:
+    text: Framework
+    variant: caution
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from "@/components/interactive/CodePlayground";
+import LLMActivity from '@/components/interactive/LLMActivity';
+
+Quand votre application grandit, certaines données doivent être
+accessibles par **plusieurs composants éloignés** dans l'arbre :
+l'utilisateur connecté, le thème, le panier d'achat. C'est l'état
+global.
+
+## Le problème du prop drilling
+
+```
+App → Layout → Header → UserMenu → Avatar
+                                      ↑
+                                 a besoin de user
+
+// On passe user à travers 4 composants qui n'en ont pas besoin !
+```
+
+Quand une prop traverse des composants intermédiaires juste pour
+arriver à destination, c'est du **prop drilling**. C'est fragile,
+verbeux, et ça couple des composants qui ne devraient pas l'être.
+
+## Les solutions
+
+<KeyConcept title="3 niveaux de partage d'état">
+  1. **État local** (useState/ref) — pour un seul composant
+  2. **Context/Provide** — pour des données « ambiantes » (thème, auth, langue)
+  3. **Store externe** — pour l'état métier partagé (panier, données API)
+</KeyConcept>
+
+| Solution | React | Vue | Svelte | Usage |
+|---|---|---|---|---|
+| État local | `useState` | `ref` | `$state` | Formulaires, toggles |
+| Context | `createContext` | `provide/inject` | `setContext` | Thème, auth, i18n |
+| Store | Zustand, Jotai | Pinia | Stores Svelte | Panier, données API |
+
+<CommonError title="Ne pas commencer par le store">
+  L'erreur classique du S3 : installer Redux/Pinia dès le premier
+  projet. Commencez TOUJOURS par l'état local. Montez au context
+  quand le prop drilling devient pénible. Le store n'arrive que
+  quand plusieurs parties de l'app modifient les mêmes données.
+</CommonError>
+
+## Choisir la bonne solution
+
+```
+"Ce composant est le seul à utiliser cette donnée"
+  → useState / ref (état local)
+
+"Plusieurs composants dans un sous-arbre en ont besoin"
+  → Props + callbacks (la base)
+
+"Des composants très éloignés en ont besoin"
+  → Context / Provide (pour les données « ambiantes »)
+
+"Plusieurs parties de l'app LISENT ET MODIFIENT cette donnée"
+  → Store externe (Zustand, Pinia, Svelte stores)
+```
+
+## En pratique — React Context pour le thème
+
+<CodePlayground
+  client:load
+  title="Context React — thème clair/sombre sans prop drilling"
+  template="react"
+  difficulty={2}
+  files={{
+    '/App.js': `import { createContext, useContext, useState } from 'react';
+
+// 1. CRÉER le context
+const ThemeContext = createContext();
+
+// 2. PROVIDER — fournit la valeur à tout l'arbre
+function ThemeProvider({ children }) {
+  const [dark, setDark] = useState(false);
+  return (
+    <ThemeContext.Provider value={{ dark, toggle: () => setDark(d => !d) }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+}
+
+// 3. CONSOMMER — n'importe où dans l'arbre, sans props
+function Header() {
+  const { dark, toggle } = useContext(ThemeContext);
+  return (
+    <header style={{
+      background: dark ? '#0f172a' : '#1e293b',
+      color: 'white', padding: '1rem',
+      display: 'flex', justifyContent: 'space-between',
+    }}>
+      <strong>MonApp</strong>
+      <button onClick={toggle} style={{
+        background: 'none', border: '1px solid #64748b',
+        color: 'white', padding: '0.3rem 0.8rem', borderRadius: 4, cursor: 'pointer',
+      }}>
+        {dark ? '☀️ Clair' : '🌙 Sombre'}
+      </button>
+    </header>
+  );
+}
+
+function Card({ title, children }) {
+  const { dark } = useContext(ThemeContext);
+  return (
+    <div style={{
+      background: dark ? '#1e293b' : 'white',
+      color: dark ? '#e2e8f0' : '#1f2937',
+      border: '1px solid ' + (dark ? '#334155' : '#e2e8f0'),
+      borderRadius: 8, padding: '1rem', marginBottom: '0.75rem',
+    }}>
+      <h3 style={{ margin: '0 0 0.5rem', color: dark ? '#93c5fd' : '#1e40af' }}>{title}</h3>
+      <p style={{ margin: 0 }}>{children}</p>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <div style={{ fontFamily: 'system-ui', minHeight: '100vh' }}>
+        <Header />
+        <main style={{ maxWidth: '30rem', margin: '1.5rem auto', padding: '0 1rem' }}>
+          <Card title="Sans prop drilling">
+            Header et Card accèdent au thème via useContext — pas besoin de passer dark={'{dark}'} à travers 5 niveaux.
+          </Card>
+          <Card title="Context = données ambiantes">
+            Le thème, la langue, l'utilisateur connecté — ce sont des données dont toute l'app a besoin.
+          </Card>
+        </main>
+      </div>
+    </ThemeProvider>
+  );
+}`
+  }}
+/>
+
+Cliquez sur le bouton thème : Header ET les Cards changent,
+sans aucune prop entre eux. C'est le Context en action.
+
+## 🤖 Brief technique avant prompt
+
+<LLMActivity
+  client:load
+  type="prompt"
+  level="collaborative"
+  title="Brief technique pour le LLM"
+>
+  <p>
+    Avant de demander à un LLM de vous aider avec la gestion d'état,
+    rédigez un <strong>brief technique</strong> : quelle donnée,
+    quels composants la lisent, quels composants la modifient,
+    quel est le flux.
+  </p>
+  <p>
+    Un bon brief : <em>« J'ai un panier d'achat. Les composants
+    ProductCard, CartSidebar et CheckoutPage y accèdent. ProductCard
+    ajoute des items, CartSidebar les supprime, CheckoutPage les lit.
+    Quelle solution de state management me recommandes-tu en React ? »</em>
+  </p>
+  <p>
+    Un mauvais brief : <em>« Comment gérer l'état dans React ? »</em>
+  </p>
+</LLMActivity>
+
+<CraftPrinciple
+  source="refactoring"
+  title="Refactoring : le jardin, pas la reconstruction"
+  number="P16"
+  principle="Vous ne rasez pas tout pour replanter — vous taillez, désherbez, réorganisez."
+>
+  Quand un composant dépasse 200 lignes ou que le prop drilling
+  devient pénible, c'est le signal de refactorer. Mais pas tout
+  d'un coup : extraire UN sous-composant, vérifier que ça marche,
+  puis continuer. Le refactoring est du jardinage, pas de la
+  démolition.
+</CraftPrinciple>
+
+<TeacherNote title="État global — introduction S3, approfondissement S4">
+
+**En S3 :** Présenter le problème (prop drilling) et la solution
+Context/Provide. Mentionner les stores sans les approfondir.
+
+**En S4 :** Approfondir avec Zustand (React) / Pinia (Vue) et les
+patterns avancés (selectors, actions, devtools).
+
+**Recommandation framework :**
+- React → Zustand (beaucoup plus simple que Redux)
+- Vue → Pinia (le store officiel)
+- Svelte → Svelte stores natifs
+
+</TeacherNote>

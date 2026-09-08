@@ -1,0 +1,200 @@
+---
+title: "Git, les bases"
+description: Versionner son code et ne plus jamais perdre son travail
+sidebar:
+  order: 9
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Vous avez un dossier `projet-final`, `projet-final-v2`,
+`projet-final-FINAL-VRAI`. Stop. Git résout ce problème.
+
+## Pourquoi Git ?
+
+Git est une **machine à remonter le temps** pour votre code. Il
+enregistre chaque modification, vous permet de revenir en arrière,
+et rend la collaboration possible.
+
+<CraftPrinciple
+  source="pragmatic"
+  title="Le contrôle de version comme machine à remonter le temps"
+  number="P09"
+  principle="Utilisez toujours le contrôle de version. Toujours. Même si vous êtes seul."
+>
+  Git n'est pas un outil d'équipe — c'est d'abord un outil personnel.
+  Quand vous pouvez annuler n'importe quelle décision, vous osez
+  expérimenter davantage. C'est la **réversibilité** qui libère.
+</CraftPrinciple>
+
+## Les 3 zones de Git
+
+<KeyConcept title="Working directory → Staging → Repository">
+  Git a 3 zones :
+  1. **Working directory** — vos fichiers tels que vous les voyez
+  2. **Staging area** — ce que vous préparez pour le prochain commit (`git add`)
+  3. **Repository** — l'historique complet de votre projet (`git commit`)
+
+  `git add` = « je prépare ». `git commit` = « j'enregistre ».
+</KeyConcept>
+
+## Les commandes essentielles
+
+```bash
+# Initialiser un projet
+git init
+
+# Voir l'état de vos fichiers
+git status
+
+# Préparer des fichiers pour le commit
+git add style.css script.js
+git add .                    # tout d'un coup (attention !)
+
+# Enregistrer un snapshot
+git commit -m "feat: ajout du menu burger avec accessibilité clavier"
+
+# Voir l'historique
+git log --oneline
+
+# Envoyer sur GitHub
+git push origin main
+```
+
+<CommonError title="git add . — attention aux fichiers indésirables">
+  `git add .` ajoute TOUT, y compris `node_modules/`, `.env`, les
+  fichiers temporaires. Créez un `.gitignore` AVANT votre premier commit.
+</CommonError>
+
+## Messages de commit utiles
+
+Un bon message de commit dit **quoi** a changé et **pourquoi** :
+
+```bash
+# ❌ Inutile
+git commit -m "fix"
+git commit -m "modifications du 15 mars"
+
+# ✅ Précis et actionnable
+git commit -m "fix: résout le crash au chargement quand l'API est indisponible"
+git commit -m "feat: ajout du filtre par tag sur la page projets"
+```
+
+<PredictionQuiz
+  client:load
+  code={`# Historique Git :
+# abc1234 — "initial commit"
+# def5678 — "ajout du CSS"
+# ghi9012 — "fix: correction du responsive sur mobile"
+# jkl3456 — "feat: menu burger avec Escape"
+
+# Vous avez cassé quelque chose dans le dernier commit.`}
+  question="Quelle commande permet de voir les changements du dernier commit ?"
+  options={[
+    { text: "git status", correct: false },
+    { text: "git log", correct: false },
+    { text: "git diff HEAD~1", correct: true },
+    { text: "git undo", correct: false }
+  ]}
+  explanation="git diff HEAD~1 montre les différences entre le dernier commit et l'avant-dernier. C'est la première étape pour comprendre ce qui a cassé. git status montre l'état actuel (non commité), git log montre l'historique."
+/>
+
+## GitHub — votre portfolio
+
+Dans R2.12, chaque séance produit un livrable déposé sur GitHub :
+
+```
+NOM-Prenom_R212_2026/
+├── TD1/
+│   ├── index.html
+│   └── rapport.md
+├── TD2/
+│   ├── index.html
+│   ├── style.css
+│   └── rapport.md
+├── TP2/
+│   ├── index.html
+│   ├── style.css
+│   ├── script.js
+│   └── rapport.md
+└── ...
+```
+
+Le `rapport.md` contient 2 points clés de la séance + un compte-rendu
+de votre usage de l'IA (prompts significatifs, ce qui a marché ou non).
+Ce n'est pas de la surveillance — c'est un exercice de **recul critique**
+sur l'IA comme outil professionnel.
+
+## Le fichier .gitignore
+
+Avant votre premier commit, créez un `.gitignore` pour exclure
+les fichiers qui n'ont rien à faire dans votre historique :
+
+```
+# Dépendances (des milliers de fichiers !)
+node_modules/
+
+# Variables d'environnement (secrets, clés API)
+.env
+.env.local
+
+# Fichiers de l'OS
+.DS_Store
+Thumbs.db
+
+# Fichiers temporaires éditeur
+*.swp
+.vscode/settings.json
+```
+
+<PredictionQuiz
+  client:load
+  code={`# Vous faites git add . puis git commit
+# dans un projet contenant :
+#
+# index.html      (2 Ko)
+# style.css       (1 Ko)
+# script.js       (3 Ko)
+# node_modules/   (150 Mo, 30 000 fichiers)
+# .env            (contient votre clé API secrète)
+#
+# Pas de .gitignore.`}
+  question="Que se passe-t-il ?"
+  options={[
+    { text: "Seuls les 3 fichiers utiles sont ajoutés", correct: false },
+    { text: "Tout est ajouté, y compris 150 Mo de node_modules et votre clé API secrète", correct: true },
+    { text: "Git refuse de commiter un dossier aussi gros", correct: false },
+    { text: "node_modules est ignoré par défaut", correct: false }
+  ]}
+  explanation="Sans .gitignore, git add . ajoute TOUT. Votre clé API sera visible publiquement sur GitHub, et votre repo pèsera 150 Mo inutilement. Créez TOUJOURS un .gitignore avant le premier commit."
+/>
+
+<TeacherNote title="Git — introduction progressive">
+
+**Approche :** NE PAS commencer par la théorie des DAG ou des objets
+Git. Commencer par `init`, `add`, `commit`, `push`. La théorie
+viendra quand ils seront à l'aise.
+
+**Timing :** Git est introduit en début de semestre (après le CM)
+et utilisé à chaque séance pour les livrables. Pas de séance
+dédiée — l'apprentissage est intégré au workflow.
+
+**Déroulé initial (TD1 ou TP1) :**
+1. Chaque étudiant crée un repo GitHub — 10 min
+2. Clone + premier commit — 10 min
+3. Modifier, add, commit, push — 10 min
+
+**NE PAS aborder en S2 :** rebase, cherry-pick, stash, submodules.
+Focus sur add/commit/push/pull + .gitignore.
+
+**Convention livrables :** Repository public, un dossier par séance,
+`rapport.md` obligatoire, nommage `NOM-Prenom_R212_2026`.
+
+</TeacherNote>

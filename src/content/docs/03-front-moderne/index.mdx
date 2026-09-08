@@ -1,0 +1,102 @@
+---
+title: "Partie 3 — Vers le front moderne"
+description: "Architecture composants, frameworks, serveur et données — Semestre 3"
+sidebar:
+  order: 0
+---
+
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Le S2 vous a appris à structurer le JavaScript avec le modèle
+event → state → render. Le S3, c'est le moment où vous découvrez
+que **les frameworks automatisent exactement ce que vous faisiez
+à la main** — et pourquoi c'est une bonne chose.
+
+<Prerequisite items={[
+  "Maîtriser le modèle event → state → render (Partie 2)",
+  "Savoir manipuler des tableaux d'objets (map, filter)",
+  "Avoir consommé une API avec fetch (Partie 2, ch. 2.2.4)",
+  "Être à l'aise avec Git (branches, commits)"
+]} />
+
+## Ce que vous allez apprendre
+
+- **Décomposer** une interface en composants réutilisables
+- Comprendre les **templates vanilla JS** et les **Web Components**
+- Écrire vos premiers composants dans un **framework** (React, Vue ou Svelte)
+- Concevoir et consommer une **API REST**
+- Découvrir les **nouvelles approches serveur** (Server Components, RPC)
+
+<KeyConcept title="Du render() manuel au re-render automatique">
+  En S2, vous appeliez `render()` après chaque modification d'état.
+  Un framework fait la même chose, mais automatiquement : vous
+  modifiez l'état, le framework re-rend pour vous. Le modèle mental
+  est identique — la mécanique change.
+</KeyConcept>
+
+## Structure de cette partie
+
+| Section | Approche | Contenu |
+|---|---|---|
+| **3.1 Penser en composants** | 100% agnostic | Décomposition, props/état, communication, patterns |
+| **3.2 Du vanilla aux frameworks** | Tronc commun + branches | Templates vanilla → Web Components → React / Vue / Svelte |
+| **3.3 Le serveur et les données** | REST + au-delà | API REST classique, puis Server Components, RPC, BDD |
+
+## Philosophie : « tronc + branches »
+
+Chaque IUT choisit son framework (React, Vue, Svelte). Ce livre
+couvre les **concepts universels** dans le tronc, puis propose des
+**exemples concrets** dans chaque framework. L'étudiant qui comprend
+le tronc peut apprendre n'importe quelle branche.
+
+```
+event → state → render (S2, vanilla)
+         │
+    ┌────┼────┐
+    │    │    │
+  Vanilla+  React  Vue  Svelte
+  WebComp.
+    │    │    │    │
+    └────┼────┘    │
+         │         │
+   Server Components / RPC / REST
+```
+
+## Ressources PPN
+
+**R3.12 (Développement Front)** + **R3.DWeb-DI.13 (Développement Back)**
+
+**Compétence C4 — Développer pour le web** (Niveau 2)
+
+- **AC24.01** — Développer à l'aide d'un framework côté client
+- **AC24.02** — Développer à l'aide d'un framework côté serveur
+- **AC24.03** — Développer des dispositifs interactifs sophistiqués
+
+> 🤖 **Niveau IA : Collaboratif** — Scaffolding, exploration de librairies,
+> génération de tests. Le LLM devient un outil de productivité, pas un
+> remplacement de compréhension.
+
+<TeacherNote title="Partie 3 — Choix de framework par IUT">
+
+**Cette partie est conçue pour fonctionner quel que soit le
+framework choisi par l'IUT.** La section 3.1 est 100% agnostic
+et constitue le socle commun. La section 3.2 propose des exemples
+côte à côte (React / Vue / Svelte) — l'enseignant peut orienter
+vers l'un ou l'autre.
+
+**Recommandation :** Utiliser la section 3.2.1 (templates vanilla +
+Web Components) comme pont entre le S2 et le framework choisi.
+Ça évite le « saut dans le vide » et montre que les concepts sont
+les mêmes.
+
+**Principes craft intégrés (P13-P18) :**
+- P13 — Penser en composants = penser en interfaces
+- P14 — Information hiding
+- P15 — La complexité descend, la simplicité monte
+- P16 — Refactoring : le jardin, pas la reconstruction
+- P17 — Les tests racontent une histoire
+- P18 — Le pattern Observer
+
+</TeacherNote>

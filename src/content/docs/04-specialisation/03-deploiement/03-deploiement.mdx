@@ -1,0 +1,89 @@
+---
+title: "Déploiement : VPS vs PaaS"
+description: "Vercel, Railway, VPS — choisir la bonne solution"
+sidebar:
+  order: 11
+  badge:
+    text: R4.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Votre code est testé, sécurisé, performant. Il est temps de le mettre en ligne — pour de vrai.
+
+## Les options
+
+| Option | Coût | Setup | Contrôle | Meilleur pour |
+|---|---|---|---|---|
+| **Vercel / Netlify** | Gratuit (limites) | 2 min | Faible | Sites statiques, Next.js, projets étudiants |
+| **Railway / Render** | Gratuit puis ~$5/mois | 5 min | Moyen | Full-stack simple (API + BDD) |
+| **Fly.io** | Gratuit puis pay-per-use | 15 min | Moyen-élevé | Conteneurs, edge, multi-région |
+| **VPS** (OVH, Hetzner) | ~$5-10/mois | 1-2h | Total | Production sérieuse, contrôle fin |
+
+<KeyConcept title="Commencez simple, complexifiez si besoin">
+  Pour un projet étudiant ou un MVP, Vercel + Railway est parfait. Le VPS n'a de sens que quand vous avez besoin de contrôle fin (config serveur, volume de données, budget optimisé). Ne sur-ingénieriez pas le déploiement.
+</KeyConcept>
+
+## Le déploiement Vercel en 3 étapes
+
+```bash
+# 1. Installer Vercel CLI
+npm i -g vercel
+
+# 2. Depuis votre projet
+vercel
+
+# 3. C'est déployé. Sérieusement.
+# Chaque push sur main = redéploiement automatique
+```
+
+## Variables d'environnement
+
+```bash
+# ❌ JAMAIS dans le code
+const secret = 'mon-super-secret-123';
+
+# ✅ Dans les variables d'environnement
+const secret = process.env.JWT_SECRET;
+# → Configurées dans le dashboard Vercel/Railway
+```
+
+<PredictionQuiz
+  client:load
+  code={`# Votre .env contient :
+DATABASE_URL=postgresql://user:password@localhost:5432/mydb
+JWT_SECRET=abc123
+
+# Vous faites git add . && git push`}
+  question="Quel est le problème ?"
+  options={[
+    { text: "Rien — .env est ignoré par Git par défaut", correct: false },
+    { text: "Le fichier .env avec vos secrets est poussé sur GitHub (si pas dans .gitignore)", correct: true },
+    { text: "Les variables ne fonctionneront pas en production", correct: false },
+    { text: "PostgreSQL refuse les connexions depuis GitHub", correct: false }
+  ]}
+  explanation="Si .env n'est pas dans .gitignore, il est poussé sur GitHub — vos mots de passe BDD et secrets JWT sont publics. TOUJOURS ajouter .env dans .gitignore, et configurer les variables d'environnement dans le dashboard de votre hébergeur."
+/>
+
+<CraftPrinciple
+  source="pragmatic"
+  title="Estimation : honnêteté plutôt que précision"
+  number="P22"
+  principle="Estimez pour éviter les surprises. Donnez des fourchettes, pas des certitudes."
+>
+  « Le déploiement prendra 30 minutes » est naïf. « Entre 30 min et 2h — 30 min si tout va bien, 2h si je découvre des problèmes de variables d'environnement ou de CORS » est honnête et professionnel.
+</CraftPrinciple>
+
+<TeacherNote title="Déploiement — pratique S4">
+
+**Objectif :** Chaque étudiant a au moins un projet déployé avec URL publique avant fin S4.
+
+**Recommandation :** Vercel pour le front (gratuit, zéro config). Railway ou Render pour le back si nécessaire. VPS uniquement en S5 pour les étudiants motivés.
+
+**Exercice :** Déployer le projet, puis casser volontairement quelque chose, observer le rollback automatique de Vercel.
+
+</TeacherNote>

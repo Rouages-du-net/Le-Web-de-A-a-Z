@@ -1,0 +1,158 @@
+---
+title: Flexbox
+description: "Aligner et distribuer les éléments sur un axe"
+sidebar:
+  order: 9
+  badge:
+    text: R1.11
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Flexbox est le premier outil de layout moderne que vous apprenez.
+Il résout un problème simple : **comment aligner et distribuer
+des éléments sur une ligne (ou une colonne) ?**
+
+## 🎮 Flexbox Froggy — Apprenez en jouant
+
+Jouez à [Flexbox Froggy](https://flexboxfroggy.com/) pendant
+15 minutes. Essayez d'atteindre au moins le niveau 15.
+
+## Les bases
+
+```css
+.container {
+  display: flex;       /* active Flexbox */
+  gap: 1rem;           /* espace entre les éléments */
+}
+```
+
+C'est tout. Avec ces 2 lignes, les enfants se placent côte à côte
+et partagent l'espace. Fini les `float` et les hacks.
+
+<KeyConcept title="Flexbox = partage d'espace, pas placement">
+  Avec Flexbox, on ne dit pas *où* placer les éléments — on dit
+  *comment ils partagent l'espace*. C'est un changement de mentalité
+  fondamental par rapport aux layouts en position absolue.
+</KeyConcept>
+
+## Les 4 propriétés essentielles
+
+<CodePlayground
+  client:load
+  title="Flexbox — justify, align, direction, wrap"
+  template="vanilla"
+  difficulty={1}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h2>Navbar (justify-content: space-between)</h2>
+  <nav class="navbar">
+    <span class="logo">MonSite</span>
+    <div class="nav-links">
+      <a href="#">Accueil</a>
+      <a href="#">Blog</a>
+      <a href="#">Contact</a>
+    </div>
+  </nav>
+
+  <h2>Cartes (flex-wrap: wrap)</h2>
+  <div class="cartes">
+    <div class="carte">Carte 1</div>
+    <div class="carte">Carte 2</div>
+    <div class="carte">Carte 3</div>
+    <div class="carte">Carte 4</div>
+    <div class="carte">Carte 5</div>
+  </div>
+</body>
+</html>`,
+    '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  padding: 1.5rem;
+  background: #f8fafc;
+}
+
+/* Navbar — space-between pousse aux extrémités */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: #1e293b;
+  color: white;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+}
+.logo { font-weight: bold; font-size: 1.2rem; }
+.nav-links { display: flex; gap: 1rem; }
+.nav-links a { color: #93c5fd; text-decoration: none; }
+
+/* Cartes — wrap passe à la ligne si pas assez de place */
+.cartes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.carte {
+  flex: 1 1 200px; /* grandir, rétrécir, base 200px */
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  text-align: center;
+  font-weight: 600;
+}`
+  }}
+/>
+
+Les 4 propriétés à retenir :
+
+- `justify-content` — répartition sur l'axe principal (horizontal)
+- `align-items` — alignement sur l'axe croisé (vertical)
+- `flex-direction` — changer la direction (`row`, `column`)
+- `flex-wrap` — autoriser le passage à la ligne
+
+<PredictionQuiz
+  client:load
+  code={`.container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+/* Un seul enfant dans le container */`}
+  question="Où se trouve l'enfant ?"
+  options={[
+    { text: "En haut à gauche", correct: false },
+    { text: "Centré horizontalement seulement", correct: false },
+    { text: "Parfaitement centré (horizontal ET vertical)", correct: true },
+    { text: "En bas à droite", correct: false }
+  ]}
+  explanation="justify-content: center → centré horizontalement. align-items: center → centré verticalement. height: 100vh → le container fait toute la hauteur de l'écran. Résultat : centrage parfait. C'est LE pattern de centrage en CSS moderne."
+/>
+
+<TeacherNote title="Flexbox — commencer par justify-content seul">
+
+**Progression recommandée :**
+1. `display: flex` + `gap` — les éléments se mettent en ligne
+2. `justify-content` seul — comprendre l'axe principal
+3. `align-items` — comprendre l'axe croisé
+4. `flex-wrap` — le responsive natif
+5. `flex: 1` — le partage d'espace
+
+**NE PAS commencer par** `align-items` en même temps que
+`justify-content` — ça crée de la confusion sur les axes.
+
+**Flexbox Froggy (15 min)** après avoir vu justify-content.
+
+</TeacherNote>

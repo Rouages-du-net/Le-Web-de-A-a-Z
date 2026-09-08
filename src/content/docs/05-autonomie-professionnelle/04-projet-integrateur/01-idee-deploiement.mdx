@@ -1,0 +1,85 @@
+---
+title: "De l'idée au déploiement"
+description: "Balles traçantes — un squelette fonctionnel de bout en bout"
+sidebar:
+  order: 11
+  badge:
+    text: Projet
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Le projet intégrateur est l'aboutissement de 5 semestres. L'erreur classique : 3 semaines sur le design, 2 jours sur le code. La méthode professionnelle : **balles traçantes**.
+
+## La méthode des balles traçantes
+
+<CraftPrinciple
+  source="pragmatic"
+  title="Balles traçantes — du squelette à la production"
+  number="P25"
+  principle="Les balles traçantes fonctionnent dans le vrai environnement. Les prototypes sont jetés. Les balles traçantes sont gardées."
+>
+  **Jour 1 :** Un formulaire → une requête API → une écriture en BDD → un retour à l'écran. Moche, minimal, mais complet de bout en bout. **Jours 2-30 :** On enrichit chaque couche. Contrairement au prototype (qu'on jette), la balle traçante est le squelette de l'app finale.
+</CraftPrinciple>
+
+## Planning type (4 semaines)
+
+| Semaine | Focus | Livrable |
+|---|---|---|
+| **1** | Balle traçante : front → API → BDD → rendu | Squelette déployé sur Vercel |
+| **2** | Fonctionnalités core (CRUD complet, auth) | App fonctionnelle basique |
+| **3** | Qualité (tests, accessibilité, performance) | Lighthouse > 70, tests verts |
+| **4** | Polish, documentation, préparation orale | Projet prêt + README complet |
+
+<PredictionQuiz
+  client:load
+  code={`// Deux approches pour un projet de 4 semaines :
+// A) Semaines 1-2 : maquettes Figma parfaites
+//    Semaines 3-4 : code intensif
+// B) Semaine 1 : balle traçante déployée (moche mais fonctionnelle)
+//    Semaines 2-4 : enrichissement itératif`}
+  question="Quelle approche est moins risquée ?"
+  options={[
+    { text: "A — les maquettes guident le développement", correct: false },
+    { text: "B — un squelette fonctionnel révèle les vrais problèmes tôt", correct: true },
+    { text: "Les deux sont équivalentes", correct: false },
+    { text: "Aucune — il faut plus de 4 semaines", correct: false }
+  ]}
+  explanation="B est moins risqué : la balle traçante révèle les problèmes techniques (CORS, déploiement, auth) dès la semaine 1. Avec A, ces problèmes n'apparaissent qu'en semaine 3, quand il est trop tard pour changer d'approche. Le Figma parfait ne garantit pas que le code marchera."
+/>
+
+## 🤖 LLM dans votre workflow projet
+
+<LLMActivity
+  client:load
+  type="workflow"
+  level="expert"
+  title="Quand utiliser (et ne pas utiliser) le LLM"
+>
+  <p><strong>Utilisez le LLM pour :</strong> scaffolding initial (structure du projet), génération de tests, documentation API, revue de code, rédaction du README.</p>
+  <p><strong>Ne l'utilisez PAS pour :</strong> décisions d'architecture (vous devez les comprendre et les défendre à l'oral), code que vous ne pourriez pas débugger seul, sécurité critique (auth, sanitization).</p>
+  <p><strong>La règle d'or :</strong> ne commitez jamais du code que vous ne comprenez pas.</p>
+</LLMActivity>
+
+<TeacherNote title="Projet intégrateur — barème type">
+
+**Barème (/30, ramené à /20) :**
+- Code fonctionnel : /4 (LLM autorisé)
+- Qualité (accessibilité, sémantique, perf Lighthouse) : /6
+- Justification orale des choix : /8
+- Modification en live (« ajoute X en 10 min ») : /4
+- Tests (au moins 5 tests pertinents) : /3
+- Documentation (README, commentaires) : /3
+- Brief technique / rapport IA : /2
+
+**Règles spéciales :**
+- Site non navigable au clavier → max 10/20
+- Console avec erreurs rouges → malus -2
+- Pas de README → malus -2
+
+</TeacherNote>

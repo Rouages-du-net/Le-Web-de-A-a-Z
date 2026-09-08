@@ -1,0 +1,123 @@
+---
+title: Formulaires
+description: "Créer des formulaires accessibles et fonctionnels"
+sidebar:
+  order: 6
+  badge:
+    text: R1.11
+    variant: note
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+
+Les formulaires sont le principal moyen d'**interaction structurée**
+entre l'utilisateur et votre site. Un formulaire mal fait exclut
+des utilisateurs et frustre les autres.
+
+## Un formulaire accessible
+
+<CodePlayground
+  client:load
+  title="Formulaire de contact — accessible"
+  template="vanilla"
+  difficulty={1}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Contact</h1>
+  <form>
+    <div class="champ">
+      <label for="nom">Nom complet</label>
+      <input type="text" id="nom" name="nom" required>
+    </div>
+    <div class="champ">
+      <label for="email">Adresse email</label>
+      <input type="email" id="email" name="email" required>
+    </div>
+    <div class="champ">
+      <label for="message">Votre message</label>
+      <textarea id="message" name="message" rows="4" required></textarea>
+    </div>
+    <button type="submit">Envoyer</button>
+  </form>
+</body>
+</html>`,
+    '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  max-width: 30rem;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+  background: #f8fafc;
+}
+.champ {
+  margin-bottom: 1rem;
+}
+label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-weight: 600;
+  color: #374151;
+}
+input, textarea {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+input:focus, textarea:focus {
+  border-color: #3b82f6;
+  outline: 2px solid #3b82f6;
+  outline-offset: 1px;
+}
+button {
+  padding: 0.7rem 1.5rem;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+button:hover { background: #2563eb; }`
+  }}
+/>
+
+Les points clés de ce formulaire : chaque `<label>` a un attribut
+`for` qui correspond à l'`id` de l'input, les types d'input sont
+corrects (`email` au lieu de `text`), `required` rend les champs
+obligatoires nativement.
+
+<CommonError title="label sans for = label invisible">
+  Un `<label>` sans `for` (ou sans input imbriqué) n'est relié
+  à rien. Le lecteur d'écran ne sait pas quel champ il décrit.
+  Cliquer sur le label ne focus pas l'input. Toujours : `for` + `id`.
+</CommonError>
+
+<CommonError title="placeholder ≠ label">
+  Le `placeholder` disparaît quand on tape. Il ne remplace JAMAIS
+  un `<label>`. L'utilisateur oublie ce qui était demandé dès
+  qu'il commence à écrire. Le label reste visible en permanence.
+</CommonError>
+
+<TeacherNote title="Formulaires — TP S1">
+
+**Les formulaires sont un test d'accessibilité idéal :**
+- Navigation Tab → chaque champ est atteignable ?
+- Clic sur le label → l'input reçoit le focus ?
+- Validation native → required fonctionne ?
+
+**Erreur #1 :** `<label>` sans `for`. 80% des étudiants oublient.
+
+**Exercice avancé :** Ajouter un champ select, des radio buttons,
+et un fieldset/legend pour les regrouper.
+
+</TeacherNote>

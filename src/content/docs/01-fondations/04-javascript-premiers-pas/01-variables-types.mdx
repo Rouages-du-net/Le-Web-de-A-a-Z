@@ -1,0 +1,148 @@
+---
+title: Variables et types
+description: "const, let, et les types de données en JavaScript"
+sidebar:
+  order: 11
+  badge:
+    text: R1.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+JavaScript est le langage qui rend les pages web **interactives**.
+Pour commencer, il faut savoir stocker de l'information : c'est
+le rôle des **variables**.
+
+## const et let — oubliez var
+
+```js
+// const = ne change jamais (réflexe par défaut)
+const prenom = 'Alice';
+const bouton = document.querySelector('button');
+
+// let = peut changer
+let compteur = 0;
+compteur++; // ✅ OK
+
+// var = ancien, ne plus utiliser
+```
+
+<KeyConcept title="const par défaut, let si nécessaire">
+  Utilisez **toujours `const`** sauf si la valeur doit changer.
+  `const` vous protège : si vous essayez de modifier par erreur,
+  JavaScript vous le dit. `let` uniquement quand la modification
+  est intentionnelle.
+</KeyConcept>
+
+## Les types de données
+
+```js
+// String (texte)
+const nom = "Alice";
+const message = `Bonjour ${nom}`; // template literal
+
+// Number (nombre)
+const age = 21;
+const prix = 9.99;
+
+// Boolean (vrai/faux)
+const estConnecte = true;
+const menuOuvert = false;
+
+// Array (tableau)
+const fruits = ['pomme', 'banane', 'cerise'];
+
+// Object (objet)
+const etudiant = { nom: 'Alice', age: 21 };
+
+// null et undefined
+const rien = null;      // vide intentionnel
+let pasEncoreDefini;     // undefined par défaut
+```
+
+<CodePlayground
+  client:load
+  title="Variables et template literals"
+  template="vanilla"
+  difficulty={1}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><link rel="stylesheet" href="styles.css"></head>
+<body>
+  <div id="resultat"></div>
+  <script src="script.js"></script>
+</body>
+</html>`,
+    '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  padding: 2rem;
+  background: #f8fafc;
+}
+#resultat {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  white-space: pre-line;
+  font-size: 1.1rem;
+}`,
+    '/script.js': `// Modifiez ces variables !
+const prenom = 'Alice';
+const age = 21;
+const langages = ['HTML', 'CSS', 'JavaScript'];
+const estEtudiant = true;
+
+// Template literal — insertion de variables dans du texte
+const presentation = \`Bonjour, je suis \${prenom}.
+J'ai \${age} ans.
+Je connais : \${langages.join(', ')}.
+Étudiante : \${estEtudiant ? 'oui' : 'non'}.\`;
+
+document.getElementById('resultat').textContent = presentation;`
+  }}
+/>
+
+<PredictionQuiz
+  client:load
+  code={`const fruits = ['pomme', 'banane', 'cerise'];
+console.log(fruits[1]);
+console.log(fruits.length);`}
+  question="Que vont afficher ces deux console.log ?"
+  options={[
+    { text: "pomme puis 3", correct: false },
+    { text: "banane puis 3", correct: true },
+    { text: "banane puis 2", correct: false },
+    { text: "Erreur", correct: false }
+  ]}
+  explanation="Les tableaux commencent à l'index 0. fruits[0] = 'pomme', fruits[1] = 'banane'. La propriété .length renvoie le nombre total d'éléments : 3."
+/>
+
+<CraftPrinciple
+  source="readable-code"
+  title="Des noms qui racontent une histoire"
+  number="P01"
+  principle="Mettez de l'information dans vos noms."
+>
+  `const d = 7;` — c'est quoi, d ? 7 quoi ?
+  `const joursAvantExpiration = 7;` — tout est clair.
+
+  Quand vous relirez votre code dans 3 semaines (ou quand votre
+  collègue le lira demain), les bons noms font gagner des heures.
+</CraftPrinciple>
+
+<TeacherNote title="Variables — ne PAS présenter var">
+
+**Focus :** const/let uniquement. Mentionner `var` en une phrase
+(« ça existe, ne l'utilisez pas ») et passer à autre chose.
+
+**Erreur fréquente :** Étudiants qui utilisent `let` partout
+« pour être tranquilles ». Insister : const par défaut.
+
+</TeacherNote>

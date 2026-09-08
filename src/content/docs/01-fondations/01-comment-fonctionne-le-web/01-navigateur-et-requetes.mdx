@@ -1,0 +1,105 @@
+---
+title: Le navigateur et les requêtes
+description: Comment un navigateur transforme une URL en page web
+sidebar:
+  order: 1
+  badge:
+    text: R1.11
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Quand vous tapez une adresse dans votre navigateur et appuyez sur
+Entrée, une cascade d'événements se produit en quelques millisecondes.
+
+## Que se passe-t-il quand vous visitez une page ?
+
+1. **Vous tapez une URL** (`https://example.com`)
+2. **Le navigateur résout le nom de domaine** en adresse IP via le DNS
+3. **Il envoie une requête HTTP** au serveur
+4. **Le serveur répond** avec du code HTML
+5. **Le navigateur parse le HTML** et découvre qu'il a besoin de CSS et de JS
+6. **Il télécharge ces fichiers** avec de nouvelles requêtes
+7. **Il construit la page** : DOM → CSSOM → Layout → Paint → Composite
+8. **Il exécute le JavaScript**, qui peut modifier la page
+
+<KeyConcept title="Le navigateur est un interpréteur">
+  Le navigateur ne reçoit pas une « image » de la page. Il reçoit
+  du **texte** (HTML, CSS, JS) et le **transforme** en ce que vous
+  voyez à l'écran. C'est pour ça qu'on peut inspecter et modifier
+  n'importe quelle page web avec les DevTools.
+</KeyConcept>
+
+## HTTP en 30 secondes
+
+Chaque échange suit le protocole HTTP — le navigateur envoie une
+**requête**, le serveur renvoie une **réponse** avec un code :
+
+- `200` — tout va bien, voici le contenu
+- `301` — la page a déménagé (redirection permanente)
+- `404` — cette page n'existe pas
+- `500` — le serveur a un problème
+
+<PredictionQuiz
+  client:load
+  code={`Vous tapez https://example.com/page-inexistante
+dans votre navigateur.`}
+  question="Quel code de statut HTTP allez-vous recevoir ?"
+  options={[
+    { text: "200 OK", correct: false },
+    { text: "404 Not Found", correct: true },
+    { text: "500 Internal Server Error", correct: false },
+    { text: "Le navigateur ne fait pas de requête", correct: false }
+  ]}
+  explanation="Quand une page n'existe pas sur le serveur, celui-ci répond 404. Le navigateur affiche alors sa page d'erreur. Vous pouvez voir ce code dans l'onglet Network des DevTools."
+/>
+
+## Le pipeline de rendu
+
+C'est le processus complet que le navigateur effectue pour
+transformer du texte en pixels :
+
+```
+HTML  →  DOM (arbre de la structure)
+                    ↘
+                     Render Tree  →  Layout  →  Paint  →  Composite
+                    ↗
+CSS   →  CSSOM (arbre des styles)
+```
+
+Chaque étape a un coût. C'est pourquoi animer `margin` (Layout)
+est plus lent qu'animer `transform` (Composite) — vous comprendrez
+en détail en Partie 2.
+
+<CraftPrinciple
+  source="pragmatic"
+  title="N'ayez pas peur d'expérimenter"
+  number="P05"
+  principle="Pensez à votre travail. Prenez la responsabilité de votre craft."
+>
+  Les DevTools existent pour expérimenter. Modifiez une page,
+  cassez-la, observez ce qui se passe. Un développeur qui ne bricole
+  pas ne progresse pas. Ouvrez les DevTools maintenant (F12) et
+  essayez de modifier le titre de cette page.
+</CraftPrinciple>
+
+<TeacherNote title="Navigateur et requêtes — 20 min">
+
+**Démonstration recommandée :**
+1. Ouvrir les DevTools sur le site de l'IUT
+2. Onglet Network : recharger et observer les requêtes (souvent 30-50 !)
+3. Onglet Elements : modifier un titre en direct
+4. Console : `document.title = "Piraté !"` → observer
+
+**Erreur fréquente :** Les étudiants pensent qu'ils « modifient
+le vrai site ». Expliquer que les modifications sont locales.
+
+**Question Wooclap :** « Combien de requêtes pour charger
+la page d'accueil de Google ? » (souvent 30-50)
+
+</TeacherNote>

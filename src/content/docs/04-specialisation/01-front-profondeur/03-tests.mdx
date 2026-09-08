@@ -1,0 +1,129 @@
+---
+title: Tests front-end
+description: "Vitest, testing-library — tester ses composants"
+sidebar:
+  order: 3
+  badge:
+    text: R4.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Les tests ne sont pas un luxe pour les « vrais » projets. Ils sont la **documentation exécutable** de votre code — et votre filet de sécurité pour le refactoring.
+
+## Pourquoi tester ?
+
+<KeyConcept title="Tests = filet de sécurité pour le refactoring">
+  Sans tests, refactorer fait peur. Avec des tests, refactorer est un plaisir : vous changez le code, les tests vous disent instantanément si quelque chose a cassé.
+</KeyConcept>
+
+## Les 3 niveaux de tests
+
+| Niveau | Quoi | Outil | Vitesse |
+|---|---|---|---|
+| **Unitaire** | Fonctions isolées | Vitest | ⚡ ms |
+| **Composant** | Un composant + ses interactions | Testing Library | ⚡ ms |
+| **E2E** | L'app complète dans un vrai navigateur | Playwright | 🐌 secondes |
+
+## En pratique
+
+```js
+// Test unitaire — fonction pure
+import { describe, it, expect } from 'vitest';
+import { calculerTTC } from './utils';
+
+describe('calculerTTC', () => {
+  it('calcule la TVA à 20% par défaut', () => {
+    expect(calculerTTC(100)).toBe(120);
+  });
+
+  it('accepte un taux personnalisé', () => {
+    expect(calculerTTC(100, 0.055)).toBeCloseTo(105.5);
+  });
+
+  it('retourne 0 pour un prix de 0', () => {
+    expect(calculerTTC(0)).toBe(0);
+  });
+});
+```
+
+```js
+// Test composant — comme un utilisateur
+import { render, screen, fireEvent } from '@testing-library/react';
+import Counter from './Counter';
+
+it('incrémente le compteur au clic', () => {
+  render(<Counter />);
+  const button = screen.getByRole('button', { name: /plus/i });
+  fireEvent.click(button);
+  expect(screen.getByText('1')).toBeInTheDocument();
+});
+```
+
+<PredictionQuiz
+  client:load
+  code={`// Quel test est le meilleur ?
+// A)
+it('le state count vaut 1 après un clic', () => {
+  const { result } = renderHook(() => useState(0));
+  act(() => result.current[1](1));
+  expect(result.current[0]).toBe(1);
+});
+
+// B)
+it('affiche 1 après un clic sur le bouton +', () => {
+  render(<Counter />);
+  fireEvent.click(screen.getByRole('button', { name: '+' }));
+  expect(screen.getByText('1')).toBeInTheDocument();
+});`}
+  question="Quel test est le plus utile ?"
+  options={[
+    { text: "A — il teste le state directement", correct: false },
+    { text: "B — il teste ce que l'utilisateur voit", correct: true },
+    { text: "Les deux sont équivalents", correct: false },
+    { text: "Aucun des deux n'est utile", correct: false }
+  ]}
+  explanation="B teste le COMPORTEMENT visible : 'quand je clique, je vois 1'. A teste un détail d'implémentation (le hook useState). Si vous changez useState par useReducer, A casse mais le composant fonctionne toujours. B reste vert. Testez le comportement, pas l'implémentation."
+/>
+
+<CommonError title="Tester les détails d'implémentation">
+  Un test qui vérifie la valeur d'un state interne est fragile — il casse quand vous refactorez même si le comportement est correct. Testing Library encourage l'approche « tester comme un utilisateur » : je clique, je vois le résultat.
+</CommonError>
+
+## 🤖 Générer des tests avec l'IA
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="professional"
+  title="Évaluer des tests générés par IA"
+>
+  <p>
+    Demandez à un LLM de générer des tests pour un composant. Évaluez : les tests couvrent-ils les <strong>cas limites</strong> (liste vide, texte très long, erreur réseau) ? Testent-ils le <strong>comportement</strong> ou les <strong>détails d'implémentation</strong> ?
+  </p>
+</LLMActivity>
+
+<CraftPrinciple
+  source="clean-code"
+  title="Les tests racontent une histoire"
+  number="P17"
+  principle="Les tests bien écrits sont la meilleure documentation de votre code."
+>
+  Un test bien nommé est un contrat : `test('le panier calcule la TVA à 20% sur chaque article')`. Si le test passe, le contrat est respecté. Si le test casse, le contrat est violé. C'est plus fiable que n'importe quel commentaire.
+</CraftPrinciple>
+
+<TeacherNote title="Tests — progression S4">
+
+**Commencer par :** Tests unitaires de fonctions pures (pas de DOM, pas de mocks). Puis Testing Library pour les composants.
+
+**NE PAS commencer par :** Les mocks, les spies, Playwright. La complexité du testing vient des mocks — retardez-les.
+
+**Exercice fondateur :** Écrire 3 tests pour `calculerTTC` (cas normal, taux custom, prix 0, prix négatif). L'étudiant qui sait écrire ce test sait tester.
+
+</TeacherNote>

@@ -1,0 +1,19 @@
+---
+interface Props {
+  level: 1 | 2 | 3;
+}
+
+const { level } = Astro.props;
+
+const labels = {
+  1: 'Fondamental',
+  2: 'Intermédiaire',
+  3: 'Avancé',
+};
+---
+
+<span class="difficulty" title={labels[level]}>
+  {[1, 2, 3].map((i) => (
+    <span class={`difficulty-star ${i <= level ? 'active' : ''}`}>⭐</span>
+  ))}
+</span>

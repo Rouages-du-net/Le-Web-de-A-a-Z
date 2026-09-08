@@ -1,0 +1,105 @@
+---
+title: Architecture serveur
+description: "Couches, middleware, organisation — structurer le back-end"
+sidebar:
+  order: 5
+  badge:
+    text: R4.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+En S3, votre serveur Express tenait en 30 lignes. En production, une API a besoin de structure : routes, contrôleurs, services, accès aux données.
+
+## L'architecture en couches
+
+```
+Requête HTTP
+     ↓
+Middleware     → auth, logging, CORS, rate limiting
+     ↓
+Routes         → "Quelle URL ?" → dispatch vers le bon handler
+     ↓
+Contrôleurs    → "Quelle logique ?" → validation, orchestration
+     ↓
+Services       → "Quelles règles métier ?" → calculs, transformations
+     ↓
+Repositories   → "Quelles données ?" → requêtes BDD
+     ↓
+Base de données
+```
+
+Chaque couche a une responsabilité unique et ne connaît que la couche en dessous.
+
+## En pratique
+
+```
+src/
+├── routes/          # Définition des endpoints
+│   └── users.js     # GET /api/users, POST /api/users
+├── controllers/     # Logique de requête/réponse
+│   └── users.js     # Validation, appel au service, formatage
+├── services/        # Règles métier
+│   └── users.js     # Création, calculs, vérifications
+├── repositories/    # Accès données
+│   └── users.js     # Requêtes SQL/ORM
+└── middleware/       # Transversaux
+    ├── auth.js       # Vérification JWT
+    └── errors.js     # Gestion centralisée des erreurs
+```
+
+<KeyConcept title="Pas de sur-architecture">
+  Un projet étudiant n'a pas besoin de 8 couches et 15 dossiers. Routes + handlers + BDD suffisent pour commencer. Ajoutez des couches quand la complexité le justifie — quand un fichier dépasse 200 lignes ou quand la même logique se répète.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={`// Route Express
+app.post('/api/users', async (req, res) => {
+  // Validation
+  if (!req.body.email) return res.status(400).json({ error: 'Email requis' });
+  // Vérification unicité
+  const existing = await db.query('SELECT id FROM users WHERE email = ?', [req.body.email]);
+  if (existing.length) return res.status(409).json({ error: 'Email déjà pris' });
+  // Hashage mot de passe
+  const hash = await bcrypt.hash(req.body.password, 10);
+  // Insertion
+  const result = await db.query('INSERT INTO users (email, password) VALUES (?, ?)', [req.body.email, hash]);
+  // Réponse
+  res.status(201).json({ id: result.insertId, email: req.body.email });
+});`}
+  question="Quel est le problème principal de ce code ?"
+  options={[
+    { text: "Il n'est pas sécurisé", correct: false },
+    { text: "Il mélange validation, logique métier et accès BDD dans un seul handler", correct: true },
+    { text: "Il devrait utiliser un ORM", correct: false },
+    { text: "Le code de statut 201 est incorrect", correct: false }
+  ]}
+  explanation="Ce handler fait 4 choses : validation, vérification métier, hashage, et requête BDD. En architecture en couches, chaque responsabilité irait dans sa couche : le contrôleur valide, le service vérifie et hashe, le repository insère. Ça ne change rien au fonctionnement — ça change tout à la maintenabilité."
+/>
+
+<CommonError title="Ne pas confondre couche et fichier">
+  Séparer en couches ne signifie pas créer 50 fichiers dès le jour 1. Un projet simple peut avoir routes + handlers dans le même fichier. Le signal pour séparer : quand le fichier dépasse 200 lignes ou quand vous copiez-collez de la logique.
+</CommonError>
+
+<CraftPrinciple
+  source="legacy"
+  title="Survivre au code legacy"
+  number="P24"
+  principle="Du code legacy, c'est tout simplement du code sans tests."
+>
+  En stage, vous hériterez d'un back-end existant. La méthode Feathers : identifier le point de changement, trouver les coutures testables (les « seams »), écrire des tests, seulement alors modifier. Ne refactorez jamais sans filet.
+</CraftPrinciple>
+
+<TeacherNote title="Architecture — patterns, pas dogmes">
+
+Montrer l'architecture en couches comme un pattern courant, pas comme LA vérité. Next.js API routes, SvelteKit, Hono — chaque framework a sa propre organisation.
+
+**Exercice :** Prendre le handler monolithique du quiz et le refactorer en 3 fichiers (route, service, repository). Même fonctionnalité, meilleure structure.
+
+</TeacherNote>

@@ -1,0 +1,65 @@
+---
+title: Microservices et architecture
+description: "Monolithe vs microservices — le bon choix"
+sidebar:
+  order: 6
+  badge:
+    text: R5.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Les microservices sont à la mode. Mais pour la plupart des projets, un **monolithe bien structuré** est le bon choix.
+
+## Monolithe vs Microservices
+
+| Critère | Monolithe | Microservices |
+|---|---|---|
+| **Complexité** | Simple | Très élevée (réseau, déploiement, monitoring) |
+| **Déploiement** | 1 app, 1 commande | N apps, orchestration, CI/CD par service |
+| **Communication** | Appels de fonction (ns) | Réseau HTTP/gRPC (ms) |
+| **Debug** | Stack trace classique | Distributed tracing (Jaeger, etc.) |
+| **Équipe** | 1-10 développeurs | 10+ développeurs, équipes autonomes |
+
+<KeyConcept title="Monolithe d'abord, toujours">
+  Un monolithe bien structuré avec des modules clairs est le bon point de départ. Les microservices n'ont de sens qu'avec des équipes multiples, un trafic massif, et des domaines métier très distincts. Ni Netflix ni Google n'ont commencé par des microservices.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={`// Projet de fin d'études :
+// - 2 développeurs
+// - App de gestion de tâches
+// - ~500 utilisateurs attendus
+// - Stack : Next.js + PostgreSQL
+// - 3 mois de dev`}
+  question="Quelle architecture choisir ?"
+  options={[
+    { text: "Microservices (auth, tasks, notifications séparés)", correct: false },
+    { text: "Monolithe Next.js avec modules bien séparés", correct: true },
+    { text: "Serverless (une fonction par endpoint)", correct: false },
+    { text: "GraphQL federation", correct: false }
+  ]}
+  explanation="2 développeurs, 500 utilisateurs, 3 mois → monolithe, sans hésitation. Les microservices ajouteraient des semaines de setup (Docker, orchestration, communication inter-services) sans aucun bénéfice. Les modules internes de Next.js (routes, services, repos) offrent la même séparation logique sans la complexité réseau."
+/>
+
+<CraftPrinciple
+  source="pragmatic"
+  title="YAGNI — Résistez à la tentation"
+  number="P26"
+  principle="N'implémentez pas quelque chose dont vous n'avez pas besoin maintenant."
+>
+  YAGNI n'est pas de la paresse — c'est de la discipline. Un monolithe bien structuré est presque toujours suffisant pour commencer. Si et quand vous avez besoin de microservices, vous le saurez (temps de build > 30 min, équipes qui se marchent dessus, besoin de scaler indépendamment).
+</CraftPrinciple>
+
+<TeacherNote title="Microservices — culture, pas implémentation">
+
+**En S5 :** Comprendre le concept et savoir quand (ne pas) l'utiliser. Exercice de décomposition (« si cette app devait scaler à 1M d'utilisateurs, comment la découper ? ») plus utile qu'un TP Kubernetes.
+
+**L'objectif pédagogique** est le jugement architectural, pas la technique.
+
+</TeacherNote>

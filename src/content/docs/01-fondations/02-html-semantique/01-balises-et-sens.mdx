@@ -1,0 +1,148 @@
+---
+title: Balises et sens
+description: Choisir la bonne balise HTML pour chaque contenu
+sidebar:
+  order: 4
+  badge:
+    text: R1.11
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+
+Le HTML sémantique, c'est **choisir la balise qui dit ce que le
+contenu *est***, pas celle qui donne l'apparence voulue.
+
+## Les balises structurantes
+
+```html
+<header>   <!-- en-tête de page ou de section -->
+<nav>      <!-- navigation principale -->
+<main>     <!-- contenu principal (1 seul par page) -->
+<section>  <!-- regroupement thématique avec un titre -->
+<article>  <!-- contenu autonome (article, carte, post) -->
+<aside>    <!-- contenu annexe (sidebar, encart) -->
+<footer>   <!-- pied de page ou de section -->
+```
+
+<CodePlayground
+  client:load
+  title="Remplacez les div par des balises sémantiques"
+  template="vanilla"
+  difficulty={1}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Sémantique HTML</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ❌ Tout en div — aucun sens sémantique -->
+  <!-- Remplacez chaque div par la bonne balise ! -->
+  <div class="header">
+    <div class="titre">Mon Blog</div>
+    <div class="nav">
+      <a href="#articles">Articles</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="article">
+      <div class="titre-article">Premier article</div>
+      <div class="texte">Ceci est le contenu de mon premier article.</div>
+    </div>
+
+    <div class="article">
+      <div class="titre-article">Deuxième article</div>
+      <div class="texte">Un autre article intéressant.</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="texte">© 2026 Mon Blog</div>
+  </div>
+</body>
+</html>`,
+    '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  background: #f8fafc;
+  color: #1f2937;
+  line-height: 1.6;
+}
+/* Le CSS cible les éléments, pas les classes */
+/* Quand vous aurez remplacé les div,
+   le CSS s'appliquera automatiquement */
+header {
+  background: #1e293b;
+  color: white;
+  padding: 1rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+nav a {
+  color: #93c5fd;
+  text-decoration: none;
+  margin-left: 1rem;
+}
+main {
+  max-width: 50rem;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+}
+article {
+  background: white;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+footer {
+  text-align: center;
+  padding: 2rem;
+  color: #6b7280;
+}`
+  }}
+/>
+
+Remplacez les `<div>` par les bonnes balises : `<header>`, `<nav>`,
+`<main>`, `<article>`, `<footer>`, `<h1>`, `<h2>`, `<p>`. Observez
+comment le CSS s'applique automatiquement quand les balises sont
+correctes.
+
+<KeyConcept title="Le test sans CSS">
+  Désactivez le CSS dans les DevTools (Elements → cochez `disable`
+  sur les feuilles de style). Si votre page est lisible et
+  compréhensible sans aucun style, votre HTML est bon.
+</KeyConcept>
+
+<CraftPrinciple
+  source="pragmatic"
+  title="Le principe de la vitre cassée"
+  number="P06"
+  principle="Ne laissez pas les 'vitres cassées' sans réparation."
+>
+  Un `<div>` là où il faudrait un `<nav>`, c'est une vitre cassée.
+  Une image sans `alt`, c'est une vitre cassée. Si on laisse passer
+  la première, on laissera passer la centième. L'entropie du code
+  commence toujours par un petit compromis.
+</CraftPrinciple>
+
+<TeacherNote title="HTML sémantique — exercice fondateur">
+
+**Exercice clé :** L'étudiant reçoit une page « tout en div » et
+doit la transformer en HTML sémantique. Le CSS ne doit PAS être
+modifié — il cible des éléments (`header`, `nav`, `article`),
+pas des classes.
+
+**Signal de réussite :** La page sans CSS est lisible ET structurée.
+
+</TeacherNote>

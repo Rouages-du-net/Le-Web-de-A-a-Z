@@ -1,0 +1,244 @@
+---
+title: Responsive design
+description: Des sites qui s'adaptent à tous les écrans — mobile-first
+sidebar:
+  order: 3
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Plus de 60% du trafic web mondial vient des mobiles. Un site qui
+ne s'adapte pas aux petits écrans **exclut** la majorité de ses
+visiteurs.
+
+## Mobile-first : la bonne approche
+
+La clé du responsive moderne tient en une idée : **écrire d'abord
+pour mobile, puis enrichir pour les grands écrans.**
+
+<KeyConcept title="Mobile-first = min-width">
+  Écrivez vos styles pour mobile **par défaut**, puis ajoutez
+  des `@media (min-width: ...)` pour les écrans plus grands.
+  C'est plus simple (on part du simple vers le complexe),
+  plus performant, et ça force à prioriser le contenu essentiel.
+</KeyConcept>
+
+<CodePlayground
+  client:load
+  title="Mobile-first — de 1 à 4 colonnes"
+  template="vanilla"
+  difficulty={1}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Responsive mobile-first</h1>
+  <p>Redimensionnez la fenêtre pour voir le layout changer.</p>
+  <div class="grille">
+    <div class="carte">Carte 1</div>
+    <div class="carte">Carte 2</div>
+    <div class="carte">Carte 3</div>
+    <div class="carte">Carte 4</div>
+  </div>
+</body>
+</html>`,
+    '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  padding: 1.5rem;
+  background: #f8fafc;
+  color: #1f2937;
+  line-height: 1.6;
+}
+
+/* ✅ Mobile par défaut — 1 colonne */
+.grille {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+/* Tablette — 2 colonnes */
+@media (min-width: 768px) {
+  .grille {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Desktop — 4 colonnes */
+@media (min-width: 1024px) {
+  .grille {
+    grid-template-columns: repeat(4, 1fr);
+    max-width: 1200px;
+    margin-inline: auto;
+  }
+}
+
+.carte {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  text-align: center;
+  font-weight: 600;
+}`
+  }}
+/>
+
+<CommonError title="max-width vs min-width">
+  `max-width` = desktop-first (vous *retirez* pour mobile) — ancien.
+  `min-width` = mobile-first (vous *ajoutez* pour desktop) — moderne.
+  Mobile-first avec `min-width` est la pratique standard.
+</CommonError>
+
+## Unités modernes et fluides
+
+Les media queries ne sont pas la seule arme. Le CSS moderne
+offre des fonctions qui s'adaptent **automatiquement**.
+
+### Unités relatives
+
+```css
+font-size: 1rem;     /* 16px — relative à la racine */
+padding: 2rem;       /* 32px */
+width: 100vw;        /* largeur du viewport */
+max-width: 60ch;     /* ~60 caractères — largeur de lecture idéale */
+```
+
+### clamp() — le responsive sans media queries
+
+```css
+/* clamp(minimum, idéal, maximum) */
+font-size: clamp(1rem, 2vw, 2rem);
+
+/* Le titre s'adapte tout seul entre 16px et 32px */
+/* Plus besoin de media queries pour la typo ! */
+```
+
+Autres fonctions utiles : `calc(100% - 2rem)`, `min(100%, 70rem)`,
+`max(1rem, 5vw)`. Le navigateur calcule pour vous.
+
+<CodePlayground
+  client:load
+  title="Typographie fluide avec clamp()"
+  template="vanilla"
+  difficulty={2}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <article>
+    <h1>Typographie fluide</h1>
+    <p class="lead">Ce texte s'adapte automatiquement sans aucune media query. Redimensionnez la fenêtre.</p>
+    <p>Le titre utilise <code>clamp()</code> pour rester lisible sur mobile comme sur un écran 4K. Le paragraphe d'accroche aussi. Pas de breakpoint, pas de hack — juste une fonction CSS.</p>
+    <h2>Comment ça marche ?</h2>
+    <p><code>clamp(min, idéal, max)</code> — le navigateur choisit la valeur idéale, mais ne descend jamais sous le min et ne dépasse jamais le max.</p>
+  </article>
+</body>
+</html>`,
+    '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #f8fafc;
+  color: #1f2937;
+  line-height: 1.6;
+}
+
+article {
+  /* Largeur fluide avec max */
+  width: min(100%, 65ch);
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+h1 {
+  /* Titre fluide : 1.8rem → 5vw → 3rem */
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  line-height: 1.2;
+  color: #1e40af;
+}
+
+h2 {
+  font-size: clamp(1.2rem, 3vw, 1.8rem);
+}
+
+.lead {
+  font-size: clamp(1rem, 2.5vw, 1.4rem);
+  color: #4b5563;
+}
+
+code {
+  background: #e2e8f0;
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}`
+  }}
+/>
+
+<PredictionQuiz
+  client:load
+  code={`h1 {
+  font-size: clamp(1.5rem, 4vw, 3rem);
+}
+
+/* Sur un écran de 375px de large */
+/* 4vw = 4% de 375px = 15px = 0.9375rem */`}
+  question="Quelle taille aura le titre sur un écran de 375px ?"
+  options={[
+    { text: "0.9375rem (le calcul 4vw)", correct: false },
+    { text: "1.5rem (le minimum de clamp)", correct: true },
+    { text: "3rem (le maximum de clamp)", correct: false },
+    { text: "375px", correct: false }
+  ]}
+  explanation="clamp(1.5rem, 4vw, 3rem) calcule 4vw = ~0.94rem, mais comme c'est inférieur au minimum (1.5rem), clamp retourne 1.5rem. C'est la magie de clamp : le texte ne sera jamais trop petit ni trop grand."
+/>
+
+## Le responsive est une conséquence
+
+C'est l'une des 5 règles d'or du CSS responsable (TD2) : **un bon
+CSS est souvent déjà responsive sans effort**. Si votre layout
+utilise Grid avec `fr`, Flexbox avec `flex-wrap`, et des unités
+relatives — il s'adapte naturellement.
+
+Les media queries ne devraient intervenir que pour les **changements
+de structure** (passer de 1 colonne à 3), pas pour ajuster chaque
+marge au pixel près.
+
+<TeacherNote title="Responsive — CM + TD2 + TP1">
+
+**Au CM :** ~10 min, slides mobile-first + clamp().
+
+**En TD2 (Partie D) :** L'exercice principal demande un CSS
+responsive. Vérifier en réduisant la fenêtre du navigateur.
+
+**En TP1 :** Premier layout complet responsive avec maquette.
+
+**Démonstration live :** Mode responsive des DevTools (Ctrl+Shift+M),
+montrer la même page à 375px, 768px et 1440px. Montrer les
+media queries qui s'activent dans le panneau Styles.
+
+**Astuce pédagogique :** Faire analyser un site connu (Apple,
+Spotify) en responsive. « Qu'est-ce qui change ? Qu'est-ce qui disparaît ? »
+
+**Erreur fréquente :** `width: 1200px` fixe au lieu de
+`max-width: 1200px` + `width: 100%`.
+
+</TeacherNote>

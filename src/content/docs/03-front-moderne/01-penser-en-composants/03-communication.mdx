@@ -1,0 +1,211 @@
+---
+title: Communication entre composants
+description: "Props down, events up — les flux de données dans un arbre de composants"
+sidebar:
+  order: 3
+  badge:
+    text: Agnostic
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+import CodePlayground from '@/components/interactive/CodePlayground';
+
+Les composants doivent communiquer entre eux. Le modèle est
+universel et simple : **les données descendent** (props),
+**les événements remontent** (callbacks / emits).
+
+## Props down, events up
+
+```
+    ┌─── App ────────────────────┐
+    │  state = { items: [...] }  │
+    │                            │
+    │  ┌─── List ────────────┐   │
+    │  │  props: items       │   │
+    │  │                     │   │
+    │  │  ┌── Item ──────┐   │   │
+    │  │  │ props: item  │   │   │
+    │  │  │ onClick ─────┼───┼───┼──→ App modifie state
+    │  │  └──────────────┘   │   │
+    │  └─────────────────────┘   │
+    └────────────────────────────┘
+
+    Props ↓  |  Events ↑
+```
+
+<KeyConcept title="Flux unidirectionnel">
+  Les données coulent toujours du **parent vers l'enfant** (via props).
+  Les actions remontent toujours de l'**enfant vers le parent** (via
+  callbacks ou événements). Jamais l'inverse. C'est le même modèle
+  dans React, Vue et Svelte.
+</KeyConcept>
+
+Ce n'est pas nouveau — en vanilla JS du S2, vous faisiez déjà ça :
+l'état vivait dans le scope global, et les listeners modifiaient cet
+état puis appelaient `render()`. Le framework formalise ce flux.
+
+<CodePlayground
+  client:load
+  title="Props ↓ Events ↑ — liste de tâches React"
+  template="react"
+  difficulty={2}
+  files={{
+    '/App.js': `import { useState } from 'react';
+
+// ENFANT — reçoit des props, émet des événements via callback
+function TodoItem({ todo, onToggle, onDelete }) {
+  return (
+    <li style={{
+      display: 'flex', alignItems: 'center', gap: '0.5rem',
+      padding: '0.5rem', background: 'white', marginBottom: '0.25rem',
+      borderRadius: 6, border: '1px solid #e2e8f0',
+    }}>
+      <input
+        type="checkbox"
+        checked={todo.done}
+        onChange={() => onToggle(todo.id)}  // ↑ événement remonte
+      />
+      <span style={{
+        flex: 1,
+        textDecoration: todo.done ? 'line-through' : 'none',
+        color: todo.done ? '#9ca3af' : '#1f2937',
+      }}>
+        {todo.text}
+      </span>
+      <button onClick={() => onDelete(todo.id)}  // ↑ événement remonte
+        style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+        🗑️
+      </button>
+    </li>
+  );
+}
+
+// PARENT — possède l'état, passe les props ↓ et les callbacks ↓
+export default function App() {
+  const [todos, setTodos] = useState([
+    { id: 1, text: 'Comprendre les props', done: true },
+    { id: 2, text: "Comprendre l'état", done: true },
+    { id: 3, text: 'Comprendre la communication', done: false },
+  ]);
+  const [input, setInput] = useState('');
+
+  const handleToggle = (id) => {
+    setTodos(todos.map(t => t.id === id ? { ...t, done: !t.done } : t));
+  };
+
+  const handleDelete = (id) => {
+    setTodos(todos.filter(t => t.id !== id));
+  };
+
+  const handleAdd = (e) => {
+    e.preventDefault();
+    if (!input.trim()) return;
+    setTodos([...todos, { id: Date.now(), text: input, done: false }]);
+    setInput('');
+  };
+
+  return (
+    <div style={{ fontFamily: 'system-ui', maxWidth: '30rem', margin: '0 auto', padding: '1.5rem' }}>
+      <h1>Todo — Props ↓ Events ↑</h1>
+      <form onSubmit={handleAdd} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+        <input
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          placeholder="Nouvelle tâche..."
+          style={{ flex: 1, padding: '0.5rem', borderRadius: 6, border: '1px solid #cbd5e1' }}
+        />
+        <button type="submit" style={{ padding: '0.5rem 1rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: 6 }}>
+          Ajouter
+        </button>
+      </form>
+      <ul style={{ listStyle: 'none', padding: 0 }}>
+        {todos.map(todo => (
+          <TodoItem
+            key={todo.id}
+            todo={todo}          // ↓ props descendent
+            onToggle={handleToggle}  // ↓ callback descend
+            onDelete={handleDelete}  // ↓ callback descend
+          />
+        ))}
+      </ul>
+      <p style={{ color: '#6b7280', fontSize: '0.85rem' }}>
+        {todos.filter(t => !t.done).length} tâche(s) restante(s)
+      </p>
+    </div>
+  );
+}`
+  }}
+/>
+
+L'état (`todos`) vit dans App. TodoItem **reçoit** les données
+(props ↓) et **signale** les actions (onToggle, onDelete ↑).
+App modifie l'état, React re-rend automatiquement.
+
+## Les patterns de communication
+
+| Pattern | Usage | Complexité |
+|---|---|---|
+| **Props** | Parent → Enfant (données) | Simple |
+| **Callbacks / Emits** | Enfant → Parent (actions) | Simple |
+| **État partagé (store)** | Composants éloignés | Moyen |
+| **Context / Provide-Inject** | Données globales (thème, auth) | Moyen |
+
+En S3, vous utiliserez surtout les deux premiers. Les stores et
+le context arrivent quand l'application grandit (S4).
+
+<CommonError title="Prop drilling — le piège à éviter">
+  Passer une prop à travers 4 niveaux de composants juste pour
+  qu'elle arrive au bon endroit, c'est du « prop drilling ».
+  Si ça arrive, c'est un signal qu'il faut soit restructurer
+  l'arbre, soit utiliser un store ou du context.
+</CommonError>
+
+<PredictionQuiz
+  client:load
+  code={`// App contient une liste de tâches
+// TodoList affiche les tâches
+// TodoItem affiche une tâche + bouton supprimer
+
+// Quand on clique "supprimer" dans TodoItem,
+// qui doit modifier la liste ?`}
+  question="Quel composant modifie l'état (la liste de tâches) ?"
+  options={[
+    { text: "TodoItem — il sait quelle tâche supprimer", correct: false },
+    { text: "TodoList — il contient la liste", correct: false },
+    { text: "App — l'état vit au niveau le plus haut qui en a besoin", correct: true },
+    { text: "Le navigateur gère ça automatiquement", correct: false }
+  ]}
+  explanation="L'état vit dans le composant 'propriétaire'. Si App possède la liste, c'est App qui la modifie. TodoItem envoie un événement 'supprimer(id)' qui remonte jusqu'à App. App modifie l'état, le re-rendu descend automatiquement."
+/>
+
+<CraftPrinciple
+  source="gof"
+  title="Le pattern Observer — le seul GoF indispensable en web"
+  number="P18"
+  principle="Définissez une dépendance un-à-plusieurs pour que quand un objet change d'état, tous ses dépendants sont notifiés."
+>
+  Ce pattern est partout dans le web : événements DOM, stores
+  réactifs (Pinia, Redux, Zustand), WebSockets, observables.
+  Quand l'état change, tous les composants qui en dépendent sont
+  notifiés et se re-rendent. C'est le cœur de la réactivité.
+</CraftPrinciple>
+
+<TeacherNote title="Communication — après la décomposition">
+
+**Prérequis :** L'exercice de décomposition (3.1.1) doit être fait
+avant. Les étudiants ont un arbre de composants sous les yeux.
+
+**Exercice clé :** Sur l'arbre dessiné au chapitre précédent,
+tracer les flèches : « quelles données descendent ? quelles
+actions remontent ? » C'est un exercice papier, pas du code.
+
+**NE PAS introduire les stores ici.** Props + callbacks suffisent
+pour les applications S3. Les stores arrivent en S4.
+
+</TeacherNote>

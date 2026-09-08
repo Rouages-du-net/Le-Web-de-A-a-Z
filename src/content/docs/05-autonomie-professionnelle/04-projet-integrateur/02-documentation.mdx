@@ -1,0 +1,89 @@
+---
+title: Documentation et maintenabilité
+description: "README, JSDoc, changelog — du code qu'on peut reprendre"
+sidebar:
+  order: 12
+  badge:
+    text: Projet
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Un projet sans documentation est un projet jetable. Un bon README suffit pour qu'un autre développeur (ou vous dans 6 mois) puisse reprendre le projet.
+
+## Le README minimal
+
+Chaque projet devrait contenir :
+
+```markdown
+# Nom du projet
+
+Description en 1-2 phrases.
+
+## Installation
+
+npm install
+npm run dev
+
+## Scripts disponibles
+
+| Commande | Description |
+|---|---|
+| `npm run dev` | Serveur de développement |
+| `npm run build` | Build de production |
+| `npm test` | Lancer les tests |
+
+## Structure du projet
+
+src/
+├── components/  # Composants React
+├── pages/       # Routes (Next.js)
+├── lib/         # Utilitaires et services
+└── styles/      # CSS / Tailwind
+
+## Choix techniques
+
+- **Next.js 16** — SSR pour le SEO + Server Actions
+- **SQLite + Prisma** — Simple, pas de serveur BDD
+- **Vercel** — Déploiement automatique
+
+## Variables d'environnement
+
+Copier `.env.example` en `.env.local` et remplir les valeurs.
+```
+
+<KeyConcept title="Le README est lu AVANT le code">
+  Quand quelqu'un arrive sur votre repo GitHub, il lit le README. Si en 30 secondes il ne comprend pas ce que fait le projet et comment le lancer, il part. Le README est votre page d'accueil.
+</KeyConcept>
+
+## 🤖 Documentation assistée par IA
+
+<LLMActivity
+  client:load
+  type="workflow"
+  level="expert"
+  title="README et JSDoc assistés"
+>
+  <p>
+    Le LLM est excellent pour générer un premier jet de README ou de commentaires JSDoc. Mais <strong>relisez toujours</strong> : le LLM invente parfois des fonctionnalités qui n'existent pas, ou documente du code qui a changé depuis. La documentation obsolète est pire que pas de documentation.
+  </p>
+</LLMActivity>
+
+<CraftPrinciple
+  source="pragmatic"
+  title="Good Enough Software"
+  number="P27"
+  principle="Sachez quand c'est assez bien. Un site avec 3 fonctionnalités déployées vaut mieux qu'un site parfait jamais terminé."
+>
+  Un README de 20 lignes est infiniment meilleur qu'un README de 200 lignes jamais écrit. La documentation « good enough » couvre : ce que c'est, comment le lancer, les choix principaux. Le reste peut venir plus tard.
+</CraftPrinciple>
+
+<TeacherNote title="Documentation — critère d'évaluation">
+
+Un README absent = **-2 points systématiquement**. Un README minimal (install + run + structure) = base. Un README avec choix techniques documentés et justifiés = bonus.
+
+</TeacherNote>

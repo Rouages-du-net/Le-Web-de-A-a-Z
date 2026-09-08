@@ -1,0 +1,132 @@
+---
+title: Modèle de boîte
+description: "Comprendre margin, padding, border et box-sizing"
+sidebar:
+  order: 8
+  badge:
+    text: R1.11
+    variant: note
+---
+
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+
+Chaque élément HTML est une **boîte**. Comprendre comment cette boîte
+fonctionne, c'est comprendre 80% du positionnement en CSS.
+
+## Les 4 couches
+
+Du centre vers l'extérieur : **contenu** → **padding** → **border** → **margin**.
+
+- **Contenu** — le texte, l'image, ce qui est « dedans »
+- **Padding** — l'espace intérieur (entre le contenu et la bordure)
+- **Border** — le cadre visible
+- **Margin** — l'espace extérieur (entre cette boîte et les autres)
+
+<CodePlayground
+  client:load
+  title="Box model — visualiser les couches"
+  template="vanilla"
+  difficulty={1}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="boite">
+    <p>Je suis le contenu. Modifiez le padding, la border et la margin pour voir l'effet.</p>
+  </div>
+  <div class="boite">
+    <p>Je suis une deuxième boîte. Observez l'espace entre nous (margin).</p>
+  </div>
+</body>
+</html>`,
+    '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  padding: 2rem;
+  background: #f8fafc;
+}
+
+.boite {
+  /* Contenu */
+  background: #dbeafe;
+
+  /* Padding = espace intérieur */
+  padding: 1.5rem;
+
+  /* Border = cadre */
+  border: 3px solid #3b82f6;
+
+  /* Margin = espace extérieur */
+  margin-bottom: 1rem;
+
+  /* IMPORTANT : border-box */
+  box-sizing: border-box;
+
+  /* Essayez de modifier :
+     - padding: 0 vs 3rem
+     - border: 10px solid red
+     - margin-bottom: 0 vs 3rem
+  */
+}
+
+.boite p { margin: 0; }`
+  }}
+/>
+
+<CommonError title="La confusion margin / padding">
+  **padding** = espace **intérieur** (le rembourrage d'un coussin).
+  **margin** = espace **extérieur** (la marge autour du coussin).
+  80% des étudiants les confondent au début — c'est normal !
+  Astuce : le padding a la même couleur de fond que l'élément.
+</CommonError>
+
+## box-sizing: border-box
+
+<KeyConcept title="Toujours border-box">
+  Par défaut, `width: 200px` ne compte que le contenu — padding et
+  border s'ajoutent en plus. Avec `box-sizing: border-box`, la
+  largeur inclut tout. Ajoutez ceci en haut de chaque projet :
+</KeyConcept>
+
+```css
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={`.boite {
+  width: 200px;
+  padding: 20px;
+  border: 5px solid black;
+  /* PAS de box-sizing: border-box */
+}`}
+  question="Quelle est la largeur totale de cette boîte ?"
+  options={[
+    { text: "200px", correct: false },
+    { text: "250px (200 + 20×2 + 5×2)", correct: true },
+    { text: "225px", correct: false },
+    { text: "240px", correct: false }
+  ]}
+  explanation="Sans border-box : largeur totale = width + padding gauche + padding droit + border gauche + border droite = 200 + 20 + 20 + 5 + 5 = 250px. C'est pour ça que border-box est indispensable : avec, la boîte fait bien 200px au total."
+/>
+
+<TeacherNote title="Box model — dessiner avant de coder">
+
+**Astuce :** Faire dessiner le box model sur papier avec des
+rectangles imbriqués avant d'écrire le CSS. Ça ancre le concept
+physiquement.
+
+**Démonstration DevTools :** L'onglet Elements montre le box model
+graphiquement quand on survole un élément. Montrer les couleurs :
+bleu (contenu), vert (padding), jaune (border), orange (margin).
+
+</TeacherNote>

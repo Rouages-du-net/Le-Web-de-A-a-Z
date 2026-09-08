@@ -1,0 +1,221 @@
+---
+title: Décomposer une interface
+description: "Voir une page web comme un arbre de composants réutilisables"
+sidebar:
+  order: 1
+  badge:
+    text: Agnostic
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+
+Avant d'écrire une seule ligne de code framework, il faut apprendre
+à **voir** les composants dans une interface. C'est un exercice
+de design, pas de programmation.
+
+## Qu'est-ce qu'un composant ?
+
+Un composant est un **morceau d'interface autonome et réutilisable**.
+Il a ses propres données, son propre rendu, et une frontière claire
+avec le reste de l'application.
+
+Pensez à des Lego : chaque brique est indépendante, a une forme
+précise, et peut être combinée avec d'autres pour construire
+n'importe quoi.
+
+## L'exercice de décomposition
+
+Prenez n'importe quelle page web et dessinez des rectangles
+autour des zones répétées ou autonomes :
+
+```
+┌─────────────────────────────────────┐
+│  Header                             │
+│  ┌──────┐  ┌──────────────────────┐ │
+│  │ Logo │  │     Navigation       │ │
+│  └──────┘  └──────────────────────┘ │
+├─────────────────────────────────────┤
+│  ┌─────────┐ ┌─────────┐ ┌───────┐ │
+│  │ Carte 1 │ │ Carte 2 │ │Carte 3│ │  ← même composant, données différentes
+│  │  ┌───┐  │ │  ┌───┐  │ │ ┌───┐ │ │
+│  │  │Img│  │ │  │Img│  │ │ │Img│ │ │
+│  │  └───┘  │ │  └───┘  │ │ └───┘ │ │
+│  │  Titre  │ │  Titre  │ │ Titre │ │
+│  │  Desc   │ │  Desc   │ │ Desc  │ │
+│  └─────────┘ └─────────┘ └───────┘ │
+├─────────────────────────────────────┤
+│  Footer                             │
+└─────────────────────────────────────┘
+```
+
+Ici on voit au moins 5 composants : `Header`, `Logo`, `Navigation`,
+`Card`, `Footer`. La `Card` apparaît 3 fois avec des données
+différentes — c'est le signe qu'elle est un bon candidat composant.
+
+<KeyConcept title="Les 3 critères d'un bon composant">
+  1. **Autonome** — il fonctionne indépendamment du reste
+  2. **Réutilisable** — il peut apparaître ailleurs avec d'autres données
+  3. **Composable** — il peut contenir d'autres composants
+</KeyConcept>
+
+## L'arbre de composants
+
+Une application est un **arbre** : un composant racine contient
+des enfants, qui contiennent des enfants. C'est la même logique
+que le DOM HTML, mais à un niveau d'abstraction supérieur.
+
+```
+App
+├── Header
+│   ├── Logo
+│   └── Navigation
+│       └── NavLink (×4)
+├── Main
+│   ├── Hero
+│   └── CardGrid
+│       └── Card (×6)
+│           ├── CardImage
+│           └── CardContent
+└── Footer
+```
+
+## En code — composants comme fonctions
+
+Voici à quoi ressemble la décomposition en code. Chaque composant
+est une **fonction** qui reçoit des données et retourne du HTML :
+
+<CodePlayground
+  client:load
+  title="Décomposition en composants — fonctions vanilla"
+  template="vanilla"
+  difficulty={2}
+  files={{
+    '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app"></div>
+  <script src="script.js"></script>
+</body>
+</html>`,
+    '/styles.css': `body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; }
+header { background: #1e293b; color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+header h1 { margin: 0; font-size: 1.2rem; }
+nav a { color: #93c5fd; text-decoration: none; margin-left: 1rem; }
+main { max-width: 50rem; margin: 2rem auto; padding: 0 1.5rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+.card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; }
+.card h3 { margin: 0 0 0.5rem; color: #1e40af; }
+.card p { margin: 0; font-size: 0.9rem; color: #4b5563; }
+.tag { display: inline-block; font-size: 0.7rem; background: #eff6ff; color: #3b82f6; padding: 0.1rem 0.5rem; border-radius: 10px; margin-right: 0.25rem; }
+footer { text-align: center; padding: 2rem; color: #94a3b8; margin-top: 3rem; }`,
+    '/script.js': `// === CHAQUE COMPOSANT = UNE FONCTION ===
+
+function Header() {
+  return \`<header>
+    <h1>MonPortfolio</h1>
+    <nav>
+      <a href="#projets">Projets</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>\`;
+}
+
+function Card(projet) {
+  return \`<div class="card">
+    <h3>\${projet.titre}</h3>
+    <p>\${projet.description}</p>
+    <div>\${projet.tags.map(t => \`<span class="tag">\${t}</span>\`).join('')}</div>
+  </div>\`;
+}
+
+function CardGrid(projets) {
+  return \`<div class="cards">
+    \${projets.map(p => Card(p)).join('')}
+  </div>\`;
+}
+
+function Footer() {
+  return \`<footer>© 2026 — Fait avec des composants vanilla</footer>\`;
+}
+
+// === DONNÉES ===
+const projets = [
+  { titre: "Portfolio", description: "Site personnel responsive", tags: ["HTML", "CSS"] },
+  { titre: "Blog", description: "Articles dev web", tags: ["JS", "API"] },
+  { titre: "App météo", description: "Météo en temps réel", tags: ["JS", "fetch"] },
+  { titre: "Mini-jeu", description: "Jeu de mémoire", tags: ["JS", "DOM"] },
+];
+
+// === APP = ASSEMBLAGE DE COMPOSANTS ===
+function App() {
+  return Header() + \`<main>\${CardGrid(projets)}</main>\` + Footer();
+}
+
+document.getElementById('app').innerHTML = App();`
+  }}
+/>
+
+<PredictionQuiz
+  client:load
+  code={`// Une page de blog avec :
+// - un header avec logo et menu
+// - une liste de 10 articles (titre + résumé + date)
+// - une sidebar avec 5 catégories cliquables
+// - un footer avec 3 colonnes de liens`}
+  question="Combien de types de composants différents identifiez-vous (minimum) ?"
+  options={[
+    { text: "3-4", correct: false },
+    { text: "5-7", correct: true },
+    { text: "10-15", correct: false },
+    { text: "1 (toute la page)", correct: false }
+  ]}
+  explanation="Au minimum : Header, Logo, Nav, ArticleCard, Sidebar, CategoryLink, Footer, FooterColumn. Soit ~8 types. Chaque ArticleCard est le même composant réutilisé 10 fois. Ne pas sur-décomposer au début — un composant par 'zone autonome' suffit."
+/>
+
+<CommonError title="Sur-décomposer au début">
+  Un `<Title>` qui ne fait que wraper un `<h2>` n'est pas un composant
+  utile — c'est de l'abstraction gratuite. Commencez avec des
+  composants « assez gros » (une carte complète, pas chaque élément
+  de la carte), puis extrayez des sous-composants quand la complexité
+  le justifie.
+</CommonError>
+
+<CraftPrinciple
+  source="philosophy"
+  title="Penser en composants = penser en interfaces"
+  number="P13"
+  principle="Chaque module devrait encapsuler quelques décisions de conception. La seule chose visible de l'extérieur est l'interface."
+>
+  Un bon composant a une interface (ses props) **étroite** : peu
+  de paramètres, bien nommés. Il cache sa complexité interne.
+  `<UserCard user={alice} />` est meilleur que
+  `<UserCard name="Alice" age={21} email="..." avatar="..." role="..." />`.
+</CraftPrinciple>
+
+<TeacherNote title="Décomposition — exercice papier avant code">
+
+**C'est l'exercice fondateur de la Partie 3.** Avant de toucher
+un framework, les étudiants décomposent une maquette en composants
+avec Excalidraw ou sur papier.
+
+**Déroulé recommandé :**
+1. Projeter une maquette (site réel ou Figma) — 5 min
+2. Chaque binôme dessine les composants — 15 min
+3. Mise en commun au tableau — 10 min
+4. Débat : « Où sont les frontières ? Est-ce trop découpé ? »
+
+**Critère clé :** Si deux étudiants décomposent la même maquette
+de manière très différente, discuter des trade-offs. Il n'y a pas
+UNE bonne réponse.
+
+</TeacherNote>
