@@ -425,3 +425,49 @@
   /* keep preview sizing independent */
   line-height: normal;
 }
+
+/* Additional CodeMirror-specific rules to stabilize cursor/line alignment */
+.playground-wrapper .cm-editor,
+.playground-wrapper .cm-scroller,
+.playground-wrapper .cm-content,
+.playground-wrapper .cm-line,
+.playground-wrapper .cm-gutters,
+.playground-wrapper .cm-gutterElement,
+.playground-wrapper .sp-cm,
+.playground-wrapper .sp-code-editor,
+.playground-wrapper .sp-wrapper {
+  /* Prefer system monospace first to avoid layout shift when web fonts load */
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, 'Cascadia Code', 'Fira Code', monospace !important;
+  font-size: 13px !important;
+  /* Use an explicit pixel line-height for stable hit testing */
+  line-height: 20px !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+}
+
+.playground-wrapper .cm-line {
+  padding: 0 !important;
+  margin: 0 !important;
+  min-height: 20px !important;
+}
+
+.playground-wrapper .cm-scroller {
+  padding: 0 !important;
+}
+
+.playground-wrapper .cm-gutters {
+  line-height: normal !important;
+}
+
+.playground-wrapper .cm-content {
+  cursor: text !important;
+}
+
+/* Small gap between line numbers (gutters) and code for better readability */
+.playground-wrapper .cm-gutters,
+.playground-wrapper .cm-gutterElement {
+  padding-right: 8px !important;
+}
