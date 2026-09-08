@@ -20,9 +20,9 @@ export default defineConfig({
         src: './src/assets/logo.svg',
         replacesTitle: false,
       },
-      social: [
-        { icon: 'github', label: 'GitHub', href: 'https://github.com/VOTRE-COMPTE/le-web-de-a-a-z' },
-      ],
+      social: {
+        github: 'https://github.com/FF-enseignement/Le-Web-de-A-a-Z',
+      },
       sidebar: [
         {
           label: 'Prologue',
