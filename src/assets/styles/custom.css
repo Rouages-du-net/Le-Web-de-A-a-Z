@@ -458,6 +458,37 @@
   min-height: 20px !important;
 }
 
+/* Restore a small left padding so code indentation is visible */
+.playground-wrapper .cm-content,
+.playground-wrapper .cm-scroller,
+.playground-wrapper .sp-code-editor pre,
+.playground-wrapper .sp-code-editor code,
+.playground-wrapper pre,
+.playground-wrapper code {
+  padding-left: 12px !important;
+}
+
+/* Stronger: target CodeMirror line containers only to ensure indentation shows
+   without adding gaps between inline token spans. */
+.playground-wrapper .cm-line,
+.playground-wrapper .cm-content > .cm-line,
+.playground-wrapper .cm-lineContent {
+  padding-left: 12px !important;
+  text-indent: 0 !important;
+}
+
+/* Ensure inline token spans don't receive left padding (avoids gaps inside tags) */
+.playground-wrapper .cm-line > span,
+.playground-wrapper .cm-content > .cm-line > span {
+  padding-left: 0 !important;
+}
+
+/* If the editor uses a pseudo-element for content offset, ensure it doesn't hide padding */
+.playground-wrapper .cm-content::before,
+.playground-wrapper .cm-line::before {
+  content: none !important;
+}
+
 .playground-wrapper .cm-scroller {
   padding: 0 !important;
 }
