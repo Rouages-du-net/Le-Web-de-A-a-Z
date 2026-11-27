@@ -30,7 +30,11 @@ npm install
 npm run dev        # http://localhost:4321
 npm run build      # build de production dans dist/
 npm run preview    # prévisualiser le build
+npm run check      # types et diagnostics Astro
+npm run check:links  # liens internes du build (après npm run build)
 ```
+
+La CI (`.github/workflows/ci.yml`) lance ces trois vérifications sur chaque pull request.
 
 ## Déploiement (o2switch)
 
@@ -55,7 +59,19 @@ UMAMI_SCRIPT_URL=https://stats.exemple.fr/script.js UMAMI_WEBSITE_ID=xxxx npm ru
 ```
 
 Événements envoyés : `playground-reset`, `playground-console`, `playground-fullscreen`,
-`playground-codesandbox` et `quiz-answer` (propriétés `result` = correct/incorrect et `question`).
+`playground-codesandbox`, `quiz-answer` (propriétés `result` = correct/incorrect et `question`),
+`page-read` et `teacher-mode-toggle`.
+
+## Mode enseignant et progression
+
+- **Notes enseignant** (`<TeacherNote>`) : masquées par défaut. Le bouton « 👨‍🏫 Notes enseignant » de l'en-tête
+  les affiche (choix mémorisé dans le navigateur). Un lien avec `?enseignant=1` les active directement,
+  `?enseignant=0` les désactive. Ce n'est **pas** une protection : le contenu reste dans le HTML et le dépôt est public.
+- **Progression** (`/progression/`) : case « J'ai terminé ce chapitre » en bas de chaque chapitre, coches dans la
+  barre latérale, réponses aux quiz retenues (bouton « Réessayer »). Tout est stocké en `localStorage`
+  (`src/lib/progress.ts`), rien n'est envoyé à un serveur.
+
+Ces fonctions passent par des surcharges de composants Starlight dans `src/components/overrides/`.
 
 ## Écrire un exemple interactif
 

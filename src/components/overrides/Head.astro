@@ -1,0 +1,20 @@
+---
+// Ajoute au <head> de Starlight un script exécuté avant l'affichage,
+// pour appliquer le mode enseignant sans clignotement.
+import Default from '@astrojs/starlight/components/Head.astro';
+---
+
+<Default><slot /></Default>
+<script is:inline>
+  (() => {
+    try {
+      const KEY = 'web-a-z:teacher';
+      const param = new URLSearchParams(location.search).get('enseignant');
+      if (param === '1') localStorage.setItem(KEY, '1');
+      if (param === '0') localStorage.removeItem(KEY);
+      if (localStorage.getItem(KEY) === '1') {
+        document.documentElement.dataset.teacherMode = '';
+      }
+    } catch {}
+  })();
+</script>

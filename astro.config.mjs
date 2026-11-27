@@ -39,6 +39,7 @@ const part = (dir, label, badge, chapters, collapsed = true) => ({
 });
 
 const sidebar = [
+  { label: 'Ma progression', link: '/progression/' },
   { label: 'Prologue', autogenerate: { directory: '00-prologue' } },
   part('01-fondations', '1. Les fondations', { text: 'S1', variant: 'note' }, {
     '01-comment-fonctionne-le-web': 'Comment fonctionne le web',
@@ -80,6 +81,11 @@ export default defineConfig({
       title: 'Le Web de A à Z',
       description: 'Parcours interactif du développement web — BUT MMI',
       head,
+      components: {
+        Head: './src/components/overrides/Head.astro',
+        ThemeSelect: './src/components/overrides/ThemeSelect.astro',
+        Footer: './src/components/overrides/Footer.astro',
+      },
       locales: {
         root: { label: 'Français', lang: 'fr' },
       },

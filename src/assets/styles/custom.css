@@ -48,8 +48,13 @@
 }
 
 /* --------------------------------------------------------------------------
-   TeacherNote
+   TeacherNote — masquées tant que le mode enseignant n'est pas activé
+   (bouton « Notes enseignant » dans l'en-tête, ou ?enseignant=1 dans l'URL)
    -------------------------------------------------------------------------- */
+:root:not([data-teacher-mode]) .teacher-note {
+  display: none;
+}
+
 .teacher-note {
   margin: 1.5rem 0;
   border-left: 4px solid var(--teacher-border);
@@ -537,3 +542,130 @@
 /* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Progression : pages lues cochées dans la barre latérale
+   -------------------------------------------------------------------------- */
+#starlight__sidebar a[data-read]::after {
+  content: '✓';
+  margin-inline-start: 0.4rem;
+  color: var(--sl-color-green, #22c55e);
+  font-weight: 700;
+}
+
+.prediction-quiz-retry {
+  margin-top: 0.75rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sl-color-text);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.prediction-quiz-retry:hover {
+  border-color: var(--sl-color-accent);
+}
+
+/* --------------------------------------------------------------------------
+   Page « Ma progression »
+   -------------------------------------------------------------------------- */
+.progress-view {
+  margin-top: 1.5rem;
+}
+.progress-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.progress-stat {
+  flex: 1 1 12rem;
+  padding: 1rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  color: var(--sl-color-gray-2);
+}
+.progress-stat strong {
+  font-size: 1.75rem;
+  color: var(--sl-color-white);
+}
+.progress-stat span {
+  display: block;
+  font-size: var(--sl-text-sm);
+}
+.progress-next {
+  flex: 1 1 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-white);
+  text-decoration: none;
+}
+.progress-part {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.progress-part summary {
+  display: grid;
+  grid-template-columns: 1fr auto 8rem;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--sl-color-white);
+}
+.progress-count {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+.progress-bar {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--sl-color-gray-5);
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: var(--sl-color-green, #22c55e);
+}
+.progress-part ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 1rem 0.75rem;
+}
+.progress-part li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--sl-color-hairline);
+}
+.progress-quiz {
+  margin-inline-start: auto;
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-3);
+  white-space: nowrap;
+}
+.progress-note {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+.progress-reset {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--sl-color-red, #ef4444);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sl-color-text);
+  cursor: pointer;
+}
+@media (max-width: 40rem) {
+  .progress-part summary {
+    grid-template-columns: 1fr auto;
+  }
+  .progress-part summary .progress-bar {
+    grid-column: 1 / -1;
+  }
+}
