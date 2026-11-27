@@ -32,7 +32,7 @@ npm run build      # build de production dans dist/
 npm run preview    # prévisualiser le build
 ```
 
-> **Note** : le build n'a pas encore été validé de bout en bout — c'est le premier chantier recommandé après le clonage. Voir `docs/RAPPORT-REVUE.md`.
+> **Déploiement** : voir `.github/workflows/deploy-o2switch.yml` (FTP vers o2switch, secrets `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, variables `SITE_URL` et `FTP_SERVER_DIR`).
 
 ## Structure
 

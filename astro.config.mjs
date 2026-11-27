@@ -4,7 +4,7 @@ import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://le-web-de-a-a-z.vercel.app',
+  site: process.env.SITE_URL || 'https://le-web-de-a-a-z.vercel.app',
   vite: {
     plugins: [tailwindcss()],
   },
@@ -65,7 +65,7 @@ export default defineConfig({
       ],
       customCss: ['./src/assets/styles/custom.css'],
       editLink: {
-        baseUrl: 'https://github.com/VOTRE-COMPTE/le-web-de-a-a-z/edit/main/',
+        baseUrl: 'https://github.com/FF-enseignement/Le-Web-de-A-a-Z/edit/main/',
       },
       lastUpdated: true,
       pagination: true,
