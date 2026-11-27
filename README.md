@@ -32,7 +32,52 @@ npm run build      # build de production dans dist/
 npm run preview    # prévisualiser le build
 ```
 
-> **Déploiement** : voir `.github/workflows/deploy-o2switch.yml` (FTP vers o2switch, secrets `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, variables `SITE_URL` et `FTP_SERVER_DIR`).
+## Déploiement (o2switch)
+
+Le site est 100 % statique : `npm run build` produit `dist/`, à déposer à la racine du sous-domaine (`.htaccess` inclus).
+Le workflow `.github/workflows/deploy-o2switch.yml` le fait automatiquement par FTP à chaque push sur `main`.
+
+| Réglage GitHub (Settings → Secrets and variables → Actions) | Type | Rôle |
+|---|---|---|
+| `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` | secret | compte FTP cPanel limité au dossier du sous-domaine |
+| `SITE_URL` | variable | URL publique (défaut : `https://web-a-z.rouages.net`) |
+| `FTP_SERVER_DIR` | variable | dossier distant (défaut : racine du compte FTP) |
+| `UMAMI_SCRIPT_URL` | variable | ex. `https://stats.exemple.fr/script.js` |
+| `UMAMI_WEBSITE_ID` | variable | identifiant du site dans Umami |
+
+### Statistiques Umami
+
+Le script Umami n'est ajouté que si `UMAMI_SCRIPT_URL` **et** `UMAMI_WEBSITE_ID` sont définis au build,
+et il ne compte que le domaine de `SITE_URL` (pas `localhost`). En local :
+
+```bash
+UMAMI_SCRIPT_URL=https://stats.exemple.fr/script.js UMAMI_WEBSITE_ID=xxxx npm run build
+```
+
+Événements envoyés : `playground-reset`, `playground-console`, `playground-fullscreen`,
+`playground-codesandbox` et `quiz-answer` (propriétés `result` = correct/incorrect et `question`).
+
+## Écrire un exemple interactif
+
+Le code des playgrounds, quiz, BugHunt et AICodeReview vit dans `src/code/`, avec un module par page
+(même chemin que la page MDX). **Ne pas écrire de code multiligne directement dans un attribut MDX** :
+MDX retire jusqu'à 2 espaces d'indentation par ligne dans les expressions JSX, ce qui casse l'indentation affichée.
+
+```ts
+// src/code/02-integration-maitrisee/01-css-avance/01-grid.ts
+export const playground1: Record<string, string> = {
+  '/index.html': `<div class="grille">
+  <p>indentation conservée</p>
+</div>`,
+  '/styles.css': `.grille { display: grid; }`,
+};
+```
+
+```mdx
+import * as code from '@/code/02-integration-maitrisee/01-css-avance/01-grid';
+
+<CodePlayground client:load title="Grid" template="static" files={code.playground1} />
+```
 
 ## Structure
 
@@ -46,6 +91,7 @@ src/
 │   ├── 04-specialisation/        # S4 — Tests, sécurité, CI/CD, déploiement (12 pages)
 │   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, OWASP, projet (14 pages)
 │   └── annexes/                  # Glossaire, cheatsheets, mapping AC (7 pages)
+├── code/                         # Code des exemples interactifs (un module .ts par page)
 ├── components/
 │   ├── pedagogy/                 # TeacherNote, KeyConcept, CraftPrinciple... (Astro)
 │   ├── interactive/              # CodePlayground, PredictionQuiz, BugHunt... (React)
@@ -69,9 +115,9 @@ docs/
 
 ## Feuille de route
 
-- [ ] `npm run build` — valider la compilation de bout en bout
-- [ ] Déploiement sur o2switch (https://web-a-z.rouages.net)
-- [ ] Remplacer `VOTRE-COMPTE` dans `astro.config.mjs` (editLink, social)
+- [x] `npm run build` — valider la compilation de bout en bout
+- [x] Déploiement sur o2switch (https://web-a-z.rouages.net)
+- [x] Remplacer `VOTRE-COMPTE` dans `astro.config.mjs` (editLink, social)
 - [ ] Cheatsheets téléchargeables en PDF dans `public/downloads/`
 - [ ] Playgrounds Vue/Svelte (liens vers les REPL officiels)
 - [ ] Choisir une licence (contenu pédagogique : CC BY-NC-SA suggéré ; code : MIT)

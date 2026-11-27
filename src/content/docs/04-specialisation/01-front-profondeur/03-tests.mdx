@@ -14,6 +14,7 @@ import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/04-specialisation/01-front-profondeur/03-tests';
 
 Les tests ne sont pas un luxe pour les « vrais » projets. Ils sont la **documentation exécutable** de votre code — et votre filet de sécurité pour le refactoring.
 
@@ -68,20 +69,7 @@ it('incrémente le compteur au clic', () => {
 
 <PredictionQuiz
   client:load
-  code={`// Quel test est le meilleur ?
-// A)
-it('le state count vaut 1 après un clic', () => {
-  const { result } = renderHook(() => useState(0));
-  act(() => result.current[1](1));
-  expect(result.current[0]).toBe(1);
-});
-
-// B)
-it('affiche 1 après un clic sur le bouton +', () => {
-  render(<Counter />);
-  fireEvent.click(screen.getByRole('button', { name: '+' }));
-  expect(screen.getByText('1')).toBeInTheDocument();
-});`}
+  code={code.quiz1}
   question="Quel test est le plus utile ?"
   options={[
     { text: "A — il teste le state directement", correct: false },

@@ -14,6 +14,7 @@ import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import CodePlayground from "@/components/interactive/CodePlayground";
 import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/02-du-vanilla-aux-frameworks/04-etat-global';
 
 Quand votre application grandit, certaines données doivent être
 accessibles par **plusieurs composants éloignés** dans l'arbre :
@@ -78,75 +79,7 @@ verbeux, et ça couple des composants qui ne devraient pas l'être.
   title="Context React — thème clair/sombre sans prop drilling"
   template="react"
   difficulty={2}
-  files={{
-    '/App.js': `import { createContext, useContext, useState } from 'react';
-
-// 1. CRÉER le context
-const ThemeContext = createContext();
-
-// 2. PROVIDER — fournit la valeur à tout l'arbre
-function ThemeProvider({ children }) {
-  const [dark, setDark] = useState(false);
-  return (
-    <ThemeContext.Provider value={{ dark, toggle: () => setDark(d => !d) }}>
-      {children}
-    </ThemeContext.Provider>
-  );
-}
-
-// 3. CONSOMMER — n'importe où dans l'arbre, sans props
-function Header() {
-  const { dark, toggle } = useContext(ThemeContext);
-  return (
-    <header style={{
-      background: dark ? '#0f172a' : '#1e293b',
-      color: 'white', padding: '1rem',
-      display: 'flex', justifyContent: 'space-between',
-    }}>
-      <strong>MonApp</strong>
-      <button onClick={toggle} style={{
-        background: 'none', border: '1px solid #64748b',
-        color: 'white', padding: '0.3rem 0.8rem', borderRadius: 4, cursor: 'pointer',
-      }}>
-        {dark ? '☀️ Clair' : '🌙 Sombre'}
-      </button>
-    </header>
-  );
-}
-
-function Card({ title, children }) {
-  const { dark } = useContext(ThemeContext);
-  return (
-    <div style={{
-      background: dark ? '#1e293b' : 'white',
-      color: dark ? '#e2e8f0' : '#1f2937',
-      border: '1px solid ' + (dark ? '#334155' : '#e2e8f0'),
-      borderRadius: 8, padding: '1rem', marginBottom: '0.75rem',
-    }}>
-      <h3 style={{ margin: '0 0 0.5rem', color: dark ? '#93c5fd' : '#1e40af' }}>{title}</h3>
-      <p style={{ margin: 0 }}>{children}</p>
-    </div>
-  );
-}
-
-export default function App() {
-  return (
-    <ThemeProvider>
-      <div style={{ fontFamily: 'system-ui', minHeight: '100vh' }}>
-        <Header />
-        <main style={{ maxWidth: '30rem', margin: '1.5rem auto', padding: '0 1rem' }}>
-          <Card title="Sans prop drilling">
-            Header et Card accèdent au thème via useContext — pas besoin de passer dark={'{dark}'} à travers 5 niveaux.
-          </Card>
-          <Card title="Context = données ambiantes">
-            Le thème, la langue, l'utilisateur connecté — ce sont des données dont toute l'app a besoin.
-          </Card>
-        </main>
-      </div>
-    </ThemeProvider>
-  );
-}`
-  }}
+  files={code.playground1}
 />
 
 Cliquez sur le bouton thème : Header ET les Cards changent,

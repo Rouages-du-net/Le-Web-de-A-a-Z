@@ -224,32 +224,159 @@
 .difficulty-star.active { opacity: 1; }
 
 /* --------------------------------------------------------------------------
-   CodePlayground overrides
+   CodePlayground
+   --------------------------------------------------------------------------
+   - Hauteur de l'éditeur pilotée par --pg-height (s'adapte à l'écran).
+   - Sur grand écran, le playground déborde de la colonne de texte pour
+     occuper toute la largeur disponible (la prose reste à ~45rem pour
+     la lisibilité).
+   - Mode plein écran via la classe .is-fullscreen.
    -------------------------------------------------------------------------- */
+.content-panel {
+  container-type: inline-size;
+}
+
 .playground-wrapper {
+  --pg-height: clamp(340px, 62vh, 640px);
+  --pg-max-width: 90rem;
   margin: 1.5rem 0;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #313244;
+  background: #1e1e2e;
 }
 
-/* Make wrapper a positioning context for absolute tab placement */
-.playground-wrapper { position: relative; }
+/* Débordement sur grand écran. 100cqi = largeur du panneau de contenu. */
+@media (min-width: 72rem) {
+  .playground-wrapper {
+    /* 100cqi = largeur intérieure du panneau (padding déjà exclu) */
+    --pg-width: min(100cqi, var(--pg-max-width));
+    width: var(--pg-width);
+    max-width: none;
+    /* colonne centrée (pas de sommaire) */
+    margin-inline-start: calc((100% - var(--pg-width)) / 2);
+  }
+  /* avec sommaire, Starlight aligne la colonne de texte à droite */
+  [data-has-toc] .playground-wrapper {
+    margin-inline-start: calc(100% - var(--pg-width));
+  }
+}
 
 .playground-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.5rem 1rem;
-  height: 44px;
+  gap: 1rem;
+  padding: 0.4rem 0.75rem 0.4rem 1rem;
+  min-height: 44px;
   background: #1e1e2e;
   color: #cdd6f4;
   font-size: 0.85rem;
   font-weight: 500;
+  border-bottom: 1px solid #313244;
 }
 
-.playground-header .difficulty {
-  margin-left: auto;
+.playground-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.playground-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 30px;
+  padding: 0 0.6rem;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #cdd6f4;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.playground-btn:hover,
+.playground-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* Éditeur + aperçu */
+.playground-wrapper .sp-layout {
+  --sp-layout-height: var(--pg-height);
+  border: none;
+  border-radius: 0;
+}
+.playground-wrapper .sp-code-editor {
+  flex: 1.25 1 0;
+}
+.playground-wrapper .sp-preview {
+  flex: 1 1 0;
+}
+
+/* Police à chasse fixe et interligne stables : le curseur reste aligné
+   même avant le chargement d'une police web. */
+.playground-wrapper .cm-editor,
+.playground-wrapper .cm-gutters {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.playground-wrapper .cm-content {
+  tab-size: 2;
+}
+
+/* Écrans étroits : Sandpack empile déjà éditeur et aperçu ;
+   on raccourcit l'aperçu et on garde seulement les icônes des boutons. */
+@media (max-width: 50rem) {
+  .playground-wrapper {
+    --pg-height: 360px;
+  }
+  .playground-wrapper .sp-preview {
+    height: 280px;
+  }
+  .playground-header {
+    flex-wrap: wrap;
+  }
+  .playground-btn .pg-label {
+    display: none;
+  }
+}
+
+/* Plein écran (API Fullscreen, ou repli en position: fixed) */
+.playground-wrapper.is-fullscreen:not(:fullscreen) {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+.playground-wrapper.is-fullscreen {
+  width: auto;
+  margin: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+}
+.playground-wrapper.is-fullscreen .sp-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.playground-wrapper.is-fullscreen .sp-layout {
+  --sp-layout-height: 100%;
+  flex: 1;
+  min-height: 0;
+}
+:root:has(.playground-wrapper.is-fullscreen) {
+  overflow: hidden;
+}
+/* container-type crée un bloc conteneur pour position: fixed :
+   on le neutralise le temps du plein écran. */
+:root:has(.playground-wrapper.is-fullscreen) .content-panel {
+  container-type: normal;
 }
 
 /* --------------------------------------------------------------------------
@@ -285,14 +412,23 @@
 
 .prediction-quiz-option {
   padding: 0.6rem 1rem;
-  border: 2px solid #e5e7eb;
+  color: var(--sl-color-text);
+  border: 2px solid var(--sl-color-gray-5);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;
   font-size: 0.9rem;
 }
 
-.prediction-quiz-option:hover {
+.prediction-quiz-option:disabled {
+  cursor: default;
+  color: var(--sl-color-text);
+}
+.prediction-quiz-option code {
+  color: inherit;
+}
+
+.prediction-quiz-option:not(:disabled):hover {
   border-color: #3b82f6;
   background: rgba(59, 130, 246, 0.05);
 }
@@ -304,8 +440,7 @@
 
 .prediction-quiz-option.incorrect {
   border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.05);
-  opacity: 0.6;
+  background: rgba(239, 68, 68, 0.08);
 }
 
 .prediction-quiz-explanation {
@@ -402,289 +537,3 @@
 /* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */
-@media (max-width: 768px) {
-  .playground-wrapper .sp-layout {
-    flex-direction: column !important;
-  }
-}
-
-/* Sandpack / CodeMirror specific fixes
-   Scoped to playground-wrapper to avoid global overrides.
-   Ensures editor uses a monospace font and a stable line-height
-   so click/keyboard navigation aligns correctly. */
-.playground-wrapper .sp-wrapper,
-.playground-wrapper .sp-layout,
-.playground-wrapper .sp-code-editor,
-.playground-wrapper .sp-cm,
-.playground-wrapper pre,
-.playground-wrapper code {
-  font-family: 'Fira Code', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, monospace !important;
-  line-height: 1.45 !important;
-  box-sizing: border-box !important;
-  -webkit-font-smoothing: antialiased !important;
-  -moz-osx-font-smoothing: grayscale !important;
-}
-
-.playground-wrapper .sp-layout .sp-preview {
-  /* keep preview sizing independent */
-  line-height: normal;
-}
-
-/* Additional CodeMirror-specific rules to stabilize cursor/line alignment */
-.playground-wrapper .cm-editor,
-.playground-wrapper .cm-scroller,
-.playground-wrapper .cm-content,
-.playground-wrapper .cm-line,
-.playground-wrapper .cm-gutters,
-.playground-wrapper .cm-gutterElement,
-.playground-wrapper .sp-cm,
-.playground-wrapper .sp-code-editor,
-.playground-wrapper .sp-wrapper {
-  /* Prefer system monospace first to avoid layout shift when web fonts load */
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, 'Cascadia Code', 'Fira Code', monospace !important;
-  font-size: 13px !important;
-  /* Use an explicit pixel line-height for stable hit testing */
-  line-height: 20px !important;
-  box-sizing: border-box !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  -webkit-font-smoothing: antialiased !important;
-  -moz-osx-font-smoothing: grayscale !important;
-}
-
-.playground-wrapper .cm-line {
-  padding: 0 !important;
-  margin: 0 !important;
-  min-height: 20px !important;
-}
-
-/* Restore a small left padding so code indentation is visible */
-.playground-wrapper .cm-content,
-.playground-wrapper .cm-scroller,
-.playground-wrapper .sp-code-editor pre,
-.playground-wrapper .sp-code-editor code,
-.playground-wrapper pre,
-.playground-wrapper code {
-  padding-left: 12px !important;
-}
-
-/* Stronger: target CodeMirror line containers only to ensure indentation shows
-   without adding gaps between inline token spans. */
-.playground-wrapper .cm-line,
-.playground-wrapper .cm-content > .cm-line,
-.playground-wrapper .cm-lineContent {
-  padding-left: 12px !important;
-  text-indent: 0 !important;
-}
-
-/* Ensure inline token spans don't receive left padding (avoids gaps inside tags) */
-.playground-wrapper .cm-line > span,
-.playground-wrapper .cm-content > .cm-line > span {
-  padding-left: 0 !important;
-}
-
-/* If the editor uses a pseudo-element for content offset, ensure it doesn't hide padding */
-.playground-wrapper .cm-content::before,
-.playground-wrapper .cm-line::before {
-  content: none !important;
-}
-
-.playground-wrapper .cm-scroller {
-  padding: 0 !important;
-}
-
-.playground-wrapper .cm-gutters {
-  line-height: normal !important;
-}
-
-.playground-wrapper .cm-content {
-  cursor: text !important;
-}
-
-/* Small gap between line numbers (gutters) and code for better readability */
-.playground-wrapper .cm-gutters,
-.playground-wrapper .cm-gutterElement {
-  padding-right: 8px !important;
-}
-
-/* Align Sandpack file tabs with header buttons */
-.playground-wrapper .sp-topbar,
-.playground-wrapper .sp-tabs,
-.playground-wrapper .sp-topbar .sp-tabs {
-  display: flex !important;
-  align-items: center !important;
-  gap: 0.5rem !important;
-  height: 44px !important; /* match header height */
-  padding: 0 0.5rem !important;
-}
-
-.playground-wrapper .sp-tabs .sp-tab,
-.playground-wrapper .sp-topbar .sp-file {
-  padding: 0.35rem 0.75rem !important;
-  margin-right: 6px !important;
-  border-radius: 6px !important;
-  font-size: 0.9rem !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  height: 32px !important;
-}
-
-/* Target actual runtime class names used by Sandpack (safe fallbacks) */
-.playground-wrapper .sp-tab-button,
-.playground-wrapper .sp-c-hluGOI .sp-tab-container,
-.playground-wrapper .sp-c-hluGOI,
-.playground-wrapper .sp-c-gGbYbQ,
-.playground-wrapper .sp-c-bxeRRt {
-  display: inline-flex !important;
-  align-items: center !important;
-  height: 32px !important;
-  margin-top: 0 !important;
-  padding: 0 0.6rem !important;
-  line-height: normal !important;
-}
-
-/* Specific: first tab often sits too high — normalize its vertical offset */
-.playground-wrapper .sp-tabs .sp-tab-container:first-child,
-.playground-wrapper .sp-c-hluGOI.sp-tab-container:first-child {
-  margin-top: 0 !important;
-}
-
-/* Ensure header buttons are vertically centered */
-.playground-wrapper .playground-header button {
-  margin-top: 0 !important;
-  line-height: 1 !important;
-  vertical-align: middle !important;
-}
-
-/* If a specific toolbar button appears lower, force its content centering */
-.playground-wrapper .playground-header button span,
-.playground-wrapper .playground-header button svg {
-  vertical-align: middle !important;
-}
-
-/* Make only the tab row horizontally scrollable (avoid per-tab scrollbars) */
-.playground-wrapper .sp-tabs,
-.playground-wrapper .sandpack-tabs {
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
-  -ms-overflow-style: auto !important; /* IE/Edge */
-  scrollbar-width: auto !important; /* Firefox */
-  white-space: nowrap !important;
-}
-
-/* Ensure individual tab containers don't create their own scrollbars */
-.playground-wrapper .sp-tab-container,
-.playground-wrapper .sp-topbar .sp-file,
-.playground-wrapper .sp-topbar .sp-file-list {
-  overflow: visible !important;
-}
-
-/* Small horizontal scrollbar styling for WebKit if present (keeps it slim) */
-.playground-wrapper .sp-tabs::-webkit-scrollbar {
-  height: 12px;
-}
-.playground-wrapper .sp-tabs::-webkit-scrollbar-track {
-  background: transparent;
-}
-.playground-wrapper .sp-tabs::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.12);
-  border-radius: 6px;
-}
-
-/* Hide Sandpack vertical scrollbar chevrons/buttons (keep scroll containers) */
-.playground-wrapper [role="scrollbar"][aria-orientation="vertical"],
-.playground-wrapper .sp-scroll-button,
-.playground-wrapper .sp-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-}
-
-/* Ensure no vertical overflow on tab containers */
-.playground-wrapper .sp-topbar,
-.playground-wrapper .sp-topbar .sp-tabs,
-.playground-wrapper .sp-topbar .sp-tab-container,
-.playground-wrapper .sp-topbar .sp-file-list {
-  overflow-y: hidden !important;
-}
-
-/* Removed broad [class*="scroll"] rules that hid editor elements. If specific
-   scroll-chevrons remain visible, we'll target them individually after
-   inspecting their DOM. */
-
-/* Extra: hide any tiny vertical controls commonly used for scroll indicators */
-.playground-wrapper .sp-scroll-up,
-.playground-wrapper .sp-scroll-down,
-.playground-wrapper .sp-vertical-scroll,
-.playground-wrapper .sp-scroll-controls {
-  display: none !important;
-}
-
-/* Broader selectors for other Sandpack class variants */
-.playground-wrapper .sandpack .sandpack-tabs,
-.playground-wrapper .sandpack-tabs,
-.playground-wrapper .sandpack-tab,
-.playground-wrapper .sp-topbar-left,
-.playground-wrapper .sp-header {
-  display: flex !important;
-  align-items: center !important;
-  height: 44px !important;
-}
-
-/* Keep tabs in the normal flow; align with header using flexbox */
-.playground-wrapper .sp-tabs,
-.playground-wrapper .sandpack-tabs,
-.playground-wrapper [class*="sp-topbar"],
-.playground-wrapper [class*="tabs-scrollable-container"] {
-  position: static !important;
-  margin: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 0.5rem !important;
-  padding: 0.25rem 0.75rem !important;
-}
-
-/* Ensure editor/preview are not artificially pushed down */
-.playground-wrapper .sp-wrapper,
-.playground-wrapper .sp-layout,
-.playground-wrapper .sp-code-editor,
-.playground-wrapper .sp-preview {
-  padding-top: 0 !important;
-}
-
-/* Ensure the tabs left edge matches header padding */
-.playground-wrapper .sp-tabs {
-  padding-left: 12px !important;
-}
-
-/* Make header buttons visually aligned with tabs */
-.playground-wrapper .playground-header button,
-.playground-wrapper .playground-header .sp-button,
-.playground-wrapper .playground-header .sp-open-in-codesandbox-button {
-  height: 32px !important;
-  padding: 0 0.6rem !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 0.4rem !important;
-}
-
-/* Hide vertical scrollbar on specific runtime scrollable container */
-.playground-wrapper .sp-c-gGbYbQ.sp-tabs-scrollable-container {
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
-  -ms-overflow-style: auto !important; /* allow horizontal scrollbar in IE/Edge */
-  scrollbar-width: thin !important; /* show a thin scrollbar in Firefox */
-  white-space: nowrap !important;
-}
-.playground-wrapper .sp-c-gGbYbQ.sp-tabs-scrollable-container::-webkit-scrollbar {
-  height: 12px; /* horizontal scrollbar height */
-}
-.playground-wrapper .sp-c-gGbYbQ.sp-tabs-scrollable-container::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.12);
-  border-radius: 6px;
-}
-
-/* Reduce vertical gaps between editor topbar and header */
-.playground-wrapper .sp-wrapper {
-  margin-top: 0 !important;
-}

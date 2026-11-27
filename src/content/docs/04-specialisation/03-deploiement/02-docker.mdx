@@ -12,6 +12,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/04-specialisation/03-deploiement/02-docker';
 
 « Ça marche sur ma machine » — le problème que Docker résout. Un conteneur Docker empaquette votre application avec **toutes ses dépendances**, garantissant un fonctionnement identique partout.
 
@@ -63,12 +64,7 @@ docker run -p 3000:3000 mon-app
 
 <PredictionQuiz
   client:load
-  code={`# Dockerfile
-COPY package*.json ./
-RUN npm ci
-COPY . .
-
-# Pourquoi copier package.json AVANT le reste du code ?`}
+  code={code.quiz1}
   question="Pourquoi cette séparation en 2 COPY ?"
   options={[
     { text: "C'est une convention sans impact", correct: false },

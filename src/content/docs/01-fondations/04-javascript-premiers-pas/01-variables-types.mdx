@@ -14,6 +14,7 @@ import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/01-fondations/04-javascript-premiers-pas/01-variables-types';
 
 JavaScript est le langage qui rend les pages web **interactives**.
 Pour commencer, il faut savoir stocker de l'information : c'est
@@ -71,49 +72,12 @@ let pasEncoreDefini;     // undefined par défaut
   title="Variables et template literals"
   template="static"
   difficulty={1}
-  files={{
-    '/index.html': `<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><link rel="stylesheet" href="styles.css"></head>
-<body>
-  <div id="resultat"></div>
-  <script src="script.js"></script>
-</body>
-</html>`,
-    '/styles.css': `body {
-  font-family: system-ui, sans-serif;
-  padding: 2rem;
-  background: #f8fafc;
-}
-#resultat {
-  background: white;
-  padding: 1.5rem;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  white-space: pre-line;
-  font-size: 1.1rem;
-}`,
-    '/script.js': `// Modifiez ces variables !
-const prenom = 'Alice';
-const age = 21;
-const langages = ['HTML', 'CSS', 'JavaScript'];
-const estEtudiant = true;
-
-// Template literal — insertion de variables dans du texte
-const presentation = \`Bonjour, je suis \${prenom}.
-J'ai \${age} ans.
-Je connais : \${langages.join(', ')}.
-Étudiante : \${estEtudiant ? 'oui' : 'non'}.\`;
-
-document.getElementById('resultat').textContent = presentation;`
-  }}
+  files={code.playground1}
 />
 
 <PredictionQuiz
   client:load
-  code={`const fruits = ['pomme', 'banane', 'cerise'];
-console.log(fruits[1]);
-console.log(fruits.length);`}
+  code={code.quiz1}
   question="Que vont afficher ces deux console.log ?"
   options={[
     { text: "pomme puis 3", correct: false },

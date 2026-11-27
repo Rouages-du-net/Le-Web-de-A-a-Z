@@ -13,6 +13,7 @@ import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/04-specialisation/01-front-profondeur/02-performance';
 
 La performance n'est pas un luxe. 53% des visiteurs mobiles quittent une page qui met plus de 3 secondes à charger. Et Google pénalise les sites lents dans son classement.
 
@@ -73,13 +74,7 @@ import { debounce } from 'lodash-es';
 
 <PredictionQuiz
   client:load
-  code={`<!-- Page avec :
-  - 1 image hero de 3Mo (non optimisée, format PNG)
-  - 20 images de galerie chargées au load
-  - Une font Google Fonts (400 Ko)
-  - Un bundle JS de 500 Ko
-
-  Score Lighthouse Performance : 32/100 -->`}
+  code={code.quiz1}
   question="Quelle optimisation aura le plus grand impact ?"
   options={[
     { text: "Réduire le bundle JS de 500 Ko", correct: false },

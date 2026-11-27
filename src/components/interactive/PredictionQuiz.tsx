@@ -53,6 +53,9 @@ export default function PredictionQuiz({
               className={className}
               onClick={() => handleSelect(i)}
               disabled={revealed}
+              data-umami-event="quiz-answer"
+              data-umami-event-result={opt.correct ? 'correct' : 'incorrect'}
+              data-umami-event-question={question.slice(0, 80)}
               style={{
                 textAlign: 'left',
                 background: 'transparent',

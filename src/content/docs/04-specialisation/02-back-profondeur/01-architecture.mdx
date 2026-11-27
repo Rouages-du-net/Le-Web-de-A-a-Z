@@ -13,6 +13,7 @@ import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/04-specialisation/02-back-profondeur/01-architecture';
 
 En S3, votre serveur Express tenait en 30 lignes. En production, une API a besoin de structure : routes, contrôleurs, services, accès aux données.
 
@@ -59,20 +60,7 @@ src/
 
 <PredictionQuiz
   client:load
-  code={`// Route Express
-app.post('/api/users', async (req, res) => {
-  // Validation
-  if (!req.body.email) return res.status(400).json({ error: 'Email requis' });
-  // Vérification unicité
-  const existing = await db.query('SELECT id FROM users WHERE email = ?', [req.body.email]);
-  if (existing.length) return res.status(409).json({ error: 'Email déjà pris' });
-  // Hashage mot de passe
-  const hash = await bcrypt.hash(req.body.password, 10);
-  // Insertion
-  const result = await db.query('INSERT INTO users (email, password) VALUES (?, ?)', [req.body.email, hash]);
-  // Réponse
-  res.status(201).json({ id: result.insertId, email: req.body.email });
-});`}
+  code={code.quiz1}
   question="Quel est le problème principal de ce code ?"
   options={[
     { text: "Il n'est pas sécurisé", correct: false },

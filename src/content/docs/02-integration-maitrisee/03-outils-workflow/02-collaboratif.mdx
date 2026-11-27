@@ -12,6 +12,7 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/03-outils-workflow/02-collaboratif';
 
 Travailler seul avec Git, c'est bien. Travailler **à plusieurs**
 sur le même projet, c'est là que Git montre sa vraie puissance.
@@ -69,14 +70,7 @@ commitez. C'est un processus normal et fréquent.
 
 <PredictionQuiz
   client:load
-  code={`# Alice travaille sur main :
-# Elle modifie style.css ligne 5 : color: blue;
-
-# Bob crée une branche feat/theme :
-# Il modifie style.css ligne 5 : color: green;
-# Il modifie script.js ligne 12 : let count = 10;
-
-# Alice merge main. Bob fait une PR.`}
+  code={code.quiz1}
   question="Sur quel(s) fichier(s) y aura-t-il un conflit ?"
   options={[
     { text: "style.css ET script.js", correct: false },

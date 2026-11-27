@@ -8,22 +8,35 @@ import {
   useSandpack,
 } from '@codesandbox/sandpack-react';
 import { atomDark } from '@codesandbox/sandpack-themes';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface CodePlaygroundProps {
   title?: string;
   template?: 'vanilla' | 'react' | 'vue' | 'static';
+  /** Fichiers du playground. Les définir dans `src/code/…` (voir README) :
+   *  MDX retire l'indentation des chaînes écrites directement dans la page. */
   files: Record<string, string>;
   difficulty?: 1 | 2 | 3;
   showConsole?: boolean;
   activeFile?: string;
 }
 
+const TEMPLATES = {
+  vanilla: 'vanilla',
+  static: 'static',
+  react: 'react',
+  vue: 'vue',
+} as const;
+
 function DifficultyStars({ level }: { level: 1 | 2 | 3 }) {
   return (
-    <span style={{ fontSize: '0.75rem', display: 'flex', gap: '2px' }}>
+    <span
+      style={{ fontSize: '0.75rem', display: 'flex', gap: '2px' }}
+      aria-label={`Difficulté ${level} sur 3`}
+      role="img"
+    >
       {[1, 2, 3].map((i) => (
-        <span key={i} style={{ opacity: i <= level ? 1 : 0.2 }}>⭐</span>
+        <span key={i} aria-hidden="true" style={{ opacity: i <= level ? 1 : 0.2 }}>⭐</span>
       ))}
     </span>
   );
@@ -33,19 +46,14 @@ function ResetButton() {
   const { sandpack } = useSandpack();
   return (
     <button
+      type="button"
+      className="playground-btn"
       onClick={() => sandpack.resetAllFiles()}
-      style={{
-        background: 'transparent',
-        border: '1px solid rgba(255,255,255,0.2)',
-        color: '#cdd6f4',
-        padding: '0.25rem 0.5rem',
-        borderRadius: '4px',
-        fontSize: '0.75rem',
-        cursor: 'pointer',
-      }}
+      data-umami-event="playground-reset"
       title="Réinitialiser le code"
+      aria-label="Réinitialiser le code"
     >
-      ↺ Réinitialiser
+      ↺ <span className="pg-label">Réinitialiser</span>
     </button>
   );
 }
@@ -59,82 +67,98 @@ export default function CodePlayground({
   activeFile,
 }: CodePlaygroundProps) {
   const [consoleVisible, setConsoleVisible] = useState(showConsole);
+  const [fullscreen, setFullscreen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
 
-  // Auto-detect a better Sandpack template when files contain only HTML/CSS
+  // Plein écran natif (top layer : passe au-dessus des barres de Starlight).
+  // Repli CSS (position: fixed) si l'API n'est pas disponible (iPhone).
+  useEffect(() => {
+    const sync = () => setFullscreen(document.fullscreenElement === wrapperRef.current);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+
+  useEffect(() => {
+    if (!fullscreen || document.fullscreenElement) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFullscreen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [fullscreen]);
+
+  const toggleFullscreen = () => {
+    const el = wrapperRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else if (el.requestFullscreen) {
+      el.requestFullscreen().catch(() => setFullscreen(true));
+    } else {
+      setFullscreen(!fullscreen);
+    }
+  };
+
+  // HTML/CSS seuls → template "static" (pas de bundler à démarrer)
   const hasScriptFile = Object.keys(files).some((f) => /\.(js|ts|jsx|tsx|vue)$/.test(f));
-  const resolvedTemplate = template === 'static' || (!hasScriptFile && template === 'vanilla') ? 'static' : template;
-  const sandpackTemplate = resolvedTemplate === 'vanilla' ? 'vanilla' :
-    resolvedTemplate === 'static' ? 'static' :
-    resolvedTemplate === 'react' ? 'react' :
-    resolvedTemplate === 'vue' ? 'vue3' : 'vanilla';
+  const resolved = template === 'vanilla' && !hasScriptFile ? 'static' : template;
 
   return (
-    <div className="playground-wrapper">
+    <div
+      ref={wrapperRef}
+      className={`playground-wrapper not-content${fullscreen ? ' is-fullscreen' : ''}`}
+    >
       <SandpackProvider
-        template={sandpackTemplate}
+        template={TEMPLATES[resolved]}
         files={files}
         theme={atomDark}
         options={{
           activeFile,
           visibleFiles: Object.keys(files),
-          showLineNumbers: true,
-          showInlineErrors: true,
-          editorHeight: 300,
         }}
       >
         <div className="playground-header">
           <span>⚡ {title}</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div className="playground-actions">
             {difficulty && <DifficultyStars level={difficulty} />}
             <ResetButton />
             <button
+              type="button"
+              className="playground-btn"
+              aria-pressed={consoleVisible}
+              aria-label="Console"
+              title="Afficher la console"
               onClick={() => setConsoleVisible(!consoleVisible)}
-              style={{
-                background: 'transparent',
-                border: '1px solid rgba(255,255,255,0.2)',
-                color: '#cdd6f4',
-                padding: '0.25rem 0.5rem',
-                borderRadius: '4px',
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-              }}
+              data-umami-event="playground-console"
             >
-              {consoleVisible ? '▼ Console' : '▶ Console'}
+              {consoleVisible ? '▼' : '▶'} <span className="pg-label">Console</span>
+            </button>
+            <button
+              type="button"
+              className="playground-btn"
+              aria-pressed={fullscreen}
+              aria-label="Plein écran"
+              onClick={toggleFullscreen}
+              data-umami-event="playground-fullscreen"
+              title={fullscreen ? 'Quitter le plein écran (Échap)' : 'Plein écran'}
+            >
+              {fullscreen ? '⤡' : '⤢'}{' '}
+              <span className="pg-label">{fullscreen ? 'Réduire' : 'Plein écran'}</span>
             </button>
             <UnstyledOpenInCodeSandboxButton
-              style={{
-                background: 'transparent',
-                border: '1px solid rgba(255,255,255,0.2)',
-                color: '#cdd6f4',
-                padding: '0.25rem 0.5rem',
-                borderRadius: '4px',
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-              }}
+              className="playground-btn"
+              title="Ouvrir dans CodeSandbox"
+              data-umami-event="playground-codesandbox"
             >
-              ↗ CodeSandbox
+              ↗ <span className="pg-label">CodeSandbox</span>
             </UnstyledOpenInCodeSandboxButton>
           </div>
         </div>
         <SandpackLayout>
-          <SandpackCodeEditor
-            showLineNumbers
-            showInlineErrors
-            wrapContent
-            style={{ minHeight: '250px' }}
-          />
-          <SandpackPreview
-            showOpenInCodeSandbox={false}
-            showRefreshButton
-            style={{ minHeight: '250px' }}
-          />
+          <SandpackCodeEditor showLineNumbers showInlineErrors wrapContent />
+          <SandpackPreview showOpenInCodeSandbox={false} showRefreshButton />
         </SandpackLayout>
-        {consoleVisible && (
-          <SandpackConsole
-            style={{ height: '150px' }}
-            showHeader={false}
-          />
-        )}
+        {consoleVisible && <SandpackConsole style={{ height: '160px' }} showHeader={false} />}
       </SandpackProvider>
     </div>
   );

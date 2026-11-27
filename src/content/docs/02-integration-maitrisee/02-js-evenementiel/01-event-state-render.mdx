@@ -15,6 +15,7 @@ import LLMWarning from '@/components/pedagogy/LLMWarning.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/02-integration-maitrisee/02-js-evenementiel/01-event-state-render';
 
 Ce chapitre est **le plus important de toute la Partie 2**, et
 probablement l'un des plus importants de tout votre parcours.
@@ -142,79 +143,7 @@ menu.classList.toggle('is-visible');
   title="Menu burger — event → state → render"
   template="static"
   difficulty={1}
-  files={{
-    '/index.html': `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <header>
-    <h1>Mon site</h1>
-    <button class="menu-btn" aria-label="Menu">☰</button>
-    <nav class="menu" hidden>
-      <a href="#accueil">Accueil</a>
-      <a href="#projets">Projets</a>
-      <a href="#contact">Contact</a>
-    </nav>
-  </header>
-  <main>
-    <p>Cliquez sur ☰ pour ouvrir le menu.</p>
-  </main>
-  <script src="script.js"></script>
-</body>
-</html>`,
-    '/styles.css': `body {
-  font-family: system-ui, sans-serif;
-  margin: 0;
-  background: #f8fafc;
-}
-
-header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  background: #1e293b;
-  color: white;
-}
-
-.menu-btn {
-  background: none;
-  border: 1px solid #64748b;
-  color: white;
-  font-size: 1.5rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.menu {
-  display: flex;
-  gap: 1rem;
-}
-
-.menu a {
-  color: #93c5fd;
-  text-decoration: none;
-}
-
-.menu a:hover {
-  text-decoration: underline;
-}
-
-main { padding: 2rem; }`,
-    '/script.js': `// SÉLECTION
-const bouton = document.querySelector('.menu-btn');
-const menu = document.querySelector('.menu');
-
-// ÉVÉNEMENT → ÉTAT → RENDU
-bouton.addEventListener('click', () => {
-  // L'attribut hidden est l'état
-  menu.hidden = !menu.hidden;
-});`
-  }}
+  files={code.playground1}
 />
 
 Analysez ce code avec le modèle :
@@ -230,76 +159,7 @@ Analysez ce code avec le modèle :
   title="Compteur — event → state → render séparés"
   template="static"
   difficulty={2}
-  files={{
-    '/index.html': `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <div class="compteur">
-    <button id="moins">−</button>
-    <span id="affichage">0</span>
-    <button id="plus">+</button>
-  </div>
-  <script src="script.js"></script>
-</body>
-</html>`,
-    '/styles.css': `.compteur {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  justify-content: center;
-  margin-top: 3rem;
-  font-family: system-ui, sans-serif;
-}
-
-#affichage {
-  font-size: 3rem;
-  font-weight: bold;
-  min-width: 4rem;
-  text-align: center;
-  color: #1e40af;
-}
-
-button {
-  font-size: 2rem;
-  width: 3rem;
-  height: 3rem;
-  border: 2px solid #3b82f6;
-  background: white;
-  border-radius: 50%;
-  cursor: pointer;
-  color: #3b82f6;
-  transition: background 0.2s;
-}
-
-button:hover {
-  background: #eff6ff;
-}`,
-    '/script.js': `// ── ÉTAT ──────────────────────────
-let state = { count: 0 };
-
-// ── RENDU ─────────────────────────
-function render() {
-  document.getElementById('affichage').textContent = state.count;
-}
-
-// ── ÉVÉNEMENTS ────────────────────
-document.getElementById('plus').addEventListener('click', () => {
-  state.count += 1;  // modifier l'état
-  render();          // déclencher le rendu
-});
-
-document.getElementById('moins').addEventListener('click', () => {
-  state.count -= 1;
-  render();
-});
-
-// Rendu initial — synchroniser le DOM avec l'état
-render();`
-  }}
+  files={code.playground2}
 />
 
 Remarquez la structure **clairement séparée** en 3 blocs :
@@ -308,18 +168,7 @@ clé d'un code maintenable.
 
 <PredictionQuiz
   client:load
-  code={`let state = { count: 0 };
-
-function render() {
-  document.getElementById('display').textContent = state.count;
-}
-
-document.getElementById('btn').addEventListener('click', () => {
-  state.count += 1;
-  render();
-});
-
-// Que se passe-t-il si on appelle render() au chargement ?`}
+  code={code.quiz1}
   question="Qu'affiche render() si on l'appelle avant le premier clic ?"
   options={[
     { text: "Rien — le DOM n'est pas encore prêt", correct: false },
@@ -337,12 +186,7 @@ Pour chaque extrait, identifiez : l'événement, l'état, le rendu.
 
 <PredictionQuiz
   client:load
-  code={`const bouton = document.querySelector('.menu-btn');
-const menu = document.querySelector('.menu');
-
-bouton.addEventListener('click', () => {
-  menu.classList.toggle('is-open');
-});`}
+  code={code.quiz2}
   question="Que fait ce code quand on clique sur .menu-btn ?"
   options={[
     { text: "Supprime le menu", correct: false },
@@ -355,13 +199,7 @@ bouton.addEventListener('click', () => {
 
 <PredictionQuiz
   client:load
-  code={`const items = document.querySelectorAll('.faq-question');
-
-items.forEach((item) => {
-  item.addEventListener('click', () => {
-    item.nextElementSibling.classList.toggle('is-visible');
-  });
-});`}
+  code={code.quiz3}
   question="Que construit ce code ?"
   options={[
     { text: "Un carrousel d'images", correct: false },

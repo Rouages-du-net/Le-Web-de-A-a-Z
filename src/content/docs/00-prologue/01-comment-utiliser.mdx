@@ -19,6 +19,7 @@ import PromptLab from '@/components/interactive/PromptLab';
 import BugHunt from '@/components/interactive/BugHunt';
 import AICodeReview from '@/components/interactive/AICodeReview';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import * as code from '@/code/00-prologue/01-comment-utiliser';
 
 Ce livre est un **parcours interactif** : vous ne faites pas que lire,
 vous codez, vous expérimentez, vous vous trompez, et vous comprenez.
@@ -37,50 +38,7 @@ immédiatement.
   title="Mon premier playground"
   template="static"
   difficulty={1}
-  files={{
-    '/index.html': `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <h1>Bonjour le web !</h1>
-  <p>Modifiez ce texte et regardez à droite →</p>
-  <button id="btn">Clique-moi</button>
-  <p id="resultat"></p>
-  <script src="script.js"></script>
-</body>
-</html>`,
-    '/styles.css': `body {
-  font-family: system-ui, sans-serif;
-  padding: 2rem;
-  background: #f8fafc;
-}
-
-h1 { color: #1e40af; }
-
-button {
-  padding: 0.5rem 1rem;
-  background: #3b82f6;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 1rem;
-}
-
-button:hover {
-  background: #2563eb;
-}`,
-    '/script.js': `const btn = document.getElementById('btn');
-const resultat = document.getElementById('resultat');
-
-btn.addEventListener('click', () => {
-  resultat.textContent = '🎉 Ça marche !';
-  resultat.style.fontSize = '1.5rem';
-});`
-  }}
+  files={code.playground1}
 />
 
 Essayez de :
@@ -95,9 +53,7 @@ meilleure façon de consolider votre compréhension.
 
 <PredictionQuiz
   client:load
-  code={`const fruits = ['pomme', 'banane', 'cerise'];
-console.log(fruits[1]);
-console.log(fruits.length);`}
+  code={code.quiz1}
   question="Que vont afficher ces deux console.log ?"
   options={[
     { text: "pomme puis 3", correct: false },
@@ -210,20 +166,7 @@ les lignes suspectes :
   client:load
   title="Trouvez les 3 bugs"
   language="html"
-  code={`<!DOCTYPE html>
-<html>
-<head>
-  <title>Ma page</title>
-</head>
-<body>
-  <div class="header">
-    <h1>Bienvenue</h1>
-  </div>
-  <img src="photo.jpg">
-  <a href="#">Cliquez ici</a>
-  <p>Contenu de la page</p>
-</body>
-</html>`}
+  code={code.bugHunt1}
   bugs={[
     { line: 2, description: "Il manque l'attribut lang sur <html>. Sans lui, les lecteurs d'écran ne savent pas dans quelle langue lire la page.", hint: "L'accessibilité commence dès la première balise." },
     { line: 10, description: "L'image n'a pas d'attribut alt. Les utilisateurs de lecteurs d'écran ne sauront pas ce qu'elle représente.", hint: "Que voit quelqu'un qui ne peut pas voir l'image ?" },
@@ -239,27 +182,7 @@ qu'en dit un LLM, puis comparez. Vous découvrirez ce que l'IA rate.
 <AICodeReview
   client:load
   title="Audit : formulaire de contact"
-  code={`<div class="form" onclick="submitForm()">
-  <div class="label">Votre email</div>
-  <input type="text" id="email" style="width:300px">
-  <div class="label">Message</div>
-  <textarea id="msg" style="width:300px;height:100px"></textarea>
-  <div class="button" onclick="submitForm()">
-    Envoyer
-  </div>
-</div>
-
-<script>
-function submitForm() {
-  const email = document.getElementById('email').value;
-  const msg = document.getElementById('msg').value;
-  fetch('/api/contact', {
-    method: 'POST',
-    body: JSON.stringify({ email, msg })
-  });
-  alert('Envoyé !');
-}
-</script>`}
+  code={code.codeReview1}
   criteria={[
     { category: 'semantics', issue: "Un <div> est utilisé à la place d'un <form>. Pas de soumission native, pas de validation navigateur.", line: 1, llmCatches: true, severity: 'high' },
     { category: 'semantics', issue: "Le \"bouton\" est un <div> au lieu d'un <button>. Non focusable au clavier, invisible aux lecteurs d'écran.", line: 6, llmCatches: true, severity: 'high' },

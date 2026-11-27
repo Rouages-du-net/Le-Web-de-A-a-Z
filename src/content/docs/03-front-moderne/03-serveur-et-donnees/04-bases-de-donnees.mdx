@@ -12,6 +12,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees';
 
 Jusqu'ici, vos données vivaient en mémoire (variables JS) ou dans
 des fichiers JSON. Quand le serveur redémarre, tout disparaît. Une
@@ -61,10 +62,7 @@ const users = await prisma.user.findMany();
 
 <PredictionQuiz
   client:load
-  code={`SELECT name, email FROM users
-WHERE created_at > '2026-01-01'
-ORDER BY name ASC
-LIMIT 10;`}
+  code={code.quiz1}
   question="Que fait cette requête SQL ?"
   options={[
     { text: "Supprime les 10 premiers utilisateurs de 2026", correct: false },

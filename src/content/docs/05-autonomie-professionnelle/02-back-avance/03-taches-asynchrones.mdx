@@ -11,6 +11,7 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/05-autonomie-professionnelle/02-back-avance/03-taches-asynchrones';
 
 Certaines opérations sont trop longues pour une requête HTTP : envoi d'emails, traitement d'images, génération de PDF, import CSV. Les **tâches asynchrones** les exécutent en arrière-plan.
 
@@ -42,16 +43,7 @@ Client → API → "OK, c'est en cours" (202 Accepted)
 
 <PredictionQuiz
   client:load
-  code={`// L'utilisateur uploade un CSV de 50 000 lignes
-// Le serveur doit : valider, parser, insérer en BDD
-// Temps estimé : 45 secondes
-
-app.post('/api/import', async (req, res) => {
-  const data = parseCSV(req.file);       // 5s
-  await validateAll(data);                // 10s
-  await db.insertMany(data);             // 30s
-  res.json({ message: 'Import terminé' });
-});`}
+  code={code.quiz1}
   question="Quel est le problème de cette approche ?"
   options={[
     { text: "parseCSV est trop lent", correct: false },

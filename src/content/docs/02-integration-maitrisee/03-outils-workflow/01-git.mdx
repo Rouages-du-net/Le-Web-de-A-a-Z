@@ -13,6 +13,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/02-integration-maitrisee/03-outils-workflow/01-git';
 
 Vous avez un dossier `projet-final`, `projet-final-v2`,
 `projet-final-FINAL-VRAI`. Stop. Git résout ce problème.
@@ -89,13 +90,7 @@ git commit -m "feat: ajout du filtre par tag sur la page projets"
 
 <PredictionQuiz
   client:load
-  code={`# Historique Git :
-# abc1234 — "initial commit"
-# def5678 — "ajout du CSS"
-# ghi9012 — "fix: correction du responsive sur mobile"
-# jkl3456 — "feat: menu burger avec Escape"
-
-# Vous avez cassé quelque chose dans le dernier commit.`}
+  code={code.quiz1}
   question="Quelle commande permet de voir les changements du dernier commit ?"
   options={[
     { text: "git status", correct: false },
@@ -156,16 +151,7 @@ Thumbs.db
 
 <PredictionQuiz
   client:load
-  code={`# Vous faites git add . puis git commit
-# dans un projet contenant :
-#
-# index.html      (2 Ko)
-# style.css       (1 Ko)
-# script.js       (3 Ko)
-# node_modules/   (150 Mo, 30 000 fichiers)
-# .env            (contient votre clé API secrète)
-#
-# Pas de .gitignore.`}
+  code={code.quiz2}
   question="Que se passe-t-il ?"
   options={[
     { text: "Seuls les 3 fichiers utiles sont ajoutés", correct: false },

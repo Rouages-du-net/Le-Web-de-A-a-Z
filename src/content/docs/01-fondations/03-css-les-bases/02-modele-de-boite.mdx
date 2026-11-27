@@ -13,6 +13,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/01-fondations/03-css-les-bases/02-modele-de-boite';
 
 Chaque élément HTML est une **boîte**. Comprendre comment cette boîte
 fonctionne, c'est comprendre 80% du positionnement en CSS.
@@ -31,53 +32,7 @@ Du centre vers l'extérieur : **contenu** → **padding** → **border** → **m
   title="Box model — visualiser les couches"
   template="static"
   difficulty={1}
-  files={{
-    '/index.html': `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <div class="boite">
-    <p>Je suis le contenu. Modifiez le padding, la border et la margin pour voir l'effet.</p>
-  </div>
-  <div class="boite">
-    <p>Je suis une deuxième boîte. Observez l'espace entre nous (margin).</p>
-  </div>
-</body>
-</html>`,
-    '/styles.css': `body {
-  font-family: system-ui, sans-serif;
-  padding: 2rem;
-  background: #f8fafc;
-}
-
-.boite {
-  /* Contenu */
-  background: #dbeafe;
-
-  /* Padding = espace intérieur */
-  padding: 1.5rem;
-
-  /* Border = cadre */
-  border: 3px solid #3b82f6;
-
-  /* Margin = espace extérieur */
-  margin-bottom: 1rem;
-
-  /* IMPORTANT : border-box */
-  box-sizing: border-box;
-
-  /* Essayez de modifier :
-     - padding: 0 vs 3rem
-     - border: 10px solid red
-     - margin-bottom: 0 vs 3rem
-  */
-}
-
-.boite p { margin: 0; }`
-  }}
+  files={code.playground1}
 />
 
 <CommonError title="La confusion margin / padding">
@@ -103,12 +58,7 @@ Du centre vers l'extérieur : **contenu** → **padding** → **border** → **m
 
 <PredictionQuiz
   client:load
-  code={`.boite {
-  width: 200px;
-  padding: 20px;
-  border: 5px solid black;
-  /* PAS de box-sizing: border-box */
-}`}
+  code={code.quiz1}
   question="Quelle est la largeur totale de cette boîte ?"
   options={[
     { text: "200px", correct: false },

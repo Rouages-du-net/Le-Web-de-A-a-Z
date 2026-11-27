@@ -13,6 +13,7 @@ import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/04-specialisation/02-back-profondeur/02-authentification';
 
 L'authentification est le premier vrai sujet de sécurité que vous implémentez. C'est aussi celui où les bugs ont les **conséquences les plus graves** — une faille auth expose toutes les données de tous les utilisateurs.
 
@@ -48,14 +49,7 @@ await db.insert({ email, password: hash });
 
 <PredictionQuiz
   client:load
-  code={`// Login endpoint
-app.post('/api/login', async (req, res) => {
-  const user = await db.findByEmail(req.body.email);
-  if (user && req.body.password === user.password) {
-    const token = jwt.sign({ id: user.id }, 'secret123');
-    res.json({ token });
-  }
-});`}
+  code={code.quiz1}
   question="Combien de problèmes de sécurité ce code contient-il ?"
   options={[
     { text: "1 (le secret en dur)", correct: false },

@@ -12,6 +12,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/03-au-dela-rest';
 
 REST fonctionne. Mais le web évolue. Depuis 2023-2024, une nouvelle
 génération d'outils **brouille la frontière** entre client et serveur.
@@ -96,15 +97,7 @@ transport (la requête HTTP) de manière transparente.
 
 <PredictionQuiz
   client:load
-  code={`// Avec REST :
-// 1. Créer route POST /api/users dans Express
-// 2. Écrire le handler avec validation
-// 3. Côté client : fetch('/api/users', { method: 'POST', body: ... })
-// 4. Gérer loading, success, error
-
-// Avec Server Actions :
-// 1. Écrire une fonction 'use server'
-// 2. L'appeler dans le formulaire`}
+  code={code.quiz1}
   question="Quel est le principal avantage des Server Actions sur REST ?"
   options={[
     { text: "C'est plus performant", correct: false },

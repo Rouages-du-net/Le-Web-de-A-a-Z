@@ -15,6 +15,7 @@ import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/02-integration-maitrisee/02-js-evenementiel/04-api-fetch';
 
 On ouvre le navigateur au monde extérieur. Jusqu'ici, vos données
 étaient écrites dans le code. Maintenant, elles viennent **d'ailleurs** :
@@ -67,78 +68,7 @@ Une requête réseau a toujours 3 états possibles :
   title="fetch + 3 états (loading / success / error)"
   template="static"
   difficulty={2}
-  files={{
-    '/index.html': `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <h1>Utilisateurs</h1>
-  <div id="liste"></div>
-  <script src="script.js"></script>
-</body>
-</html>`,
-    '/styles.css': `body {
-  font-family: system-ui, sans-serif;
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 1.5rem;
-  background: #f8fafc;
-}
-.loading { color: #6b7280; font-style: italic; }
-.error { color: #dc2626; background: #fef2f2; padding: 1rem; border-radius: 8px; }
-.user {
-  background: white;
-  padding: 1rem;
-  margin-bottom: 0.5rem;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-}
-.user strong { color: #1e40af; }`,
-    '/script.js': `const conteneur = document.querySelector('#liste');
-
-async function chargerUtilisateurs() {
-  // État 1 : CHARGEMENT
-  conteneur.innerHTML = '<p class="loading">Chargement...</p>';
-
-  try {
-    const reponse = await fetch(
-      'https://jsonplaceholder.typicode.com/users'
-    );
-
-    // Vérifier que la réponse est OK
-    if (!reponse.ok) {
-      throw new Error(\`Erreur HTTP \${reponse.status}\`);
-    }
-
-    const utilisateurs = await reponse.json();
-
-    // État 2 : SUCCÈS
-    conteneur.innerHTML = '';
-    utilisateurs.forEach(user => {
-      const div = document.createElement('div');
-      div.classList.add('user');
-      div.innerHTML = \`
-        <strong>\${user.name}</strong>
-        <br><small>\${user.email} · \${user.company.name}</small>
-      \`;
-      conteneur.append(div);
-    });
-
-  } catch (erreur) {
-    // État 3 : ERREUR
-    conteneur.innerHTML = \`
-      <p class="error">
-        Impossible de charger les données : \${erreur.message}
-      </p>
-    \`;
-  }
-}
-
-chargerUtilisateurs();`
-  }}
+  files={code.playground1}
 />
 
 <CommonError title="fetch ne throw pas sur les erreurs HTTP !">
@@ -150,12 +80,7 @@ chargerUtilisateurs();`
 
 <PredictionQuiz
   client:load
-  code={`fetch('https://api.example.com/produits')
-  .then(response => response.json())
-  .then(data => console.log(data.length))
-  .catch(err => console.log('Erreur !'));
-
-// Le serveur répond avec un code HTTP 404.`}
+  code={code.quiz1}
   question="Qu'affiche la console ?"
   options={[
     { text: "'Erreur !' (catch attrape le 404)", correct: false },
@@ -188,102 +113,7 @@ rendu → interaction utilisateur → filtre → re-rendu**.
   title="Fetch + recherche en temps réel"
   template="static"
   difficulty={3}
-  files={{
-    '/index.html': `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <h1>Annuaire</h1>
-  <input type="search" id="recherche" placeholder="Rechercher un utilisateur...">
-  <div id="liste"></div>
-  <script src="script.js"></script>
-</body>
-</html>`,
-    '/styles.css': `body {
-  font-family: system-ui, sans-serif;
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 1.5rem;
-  background: #f8fafc;
-}
-input {
-  width: 100%;
-  padding: 0.75rem;
-  border: 2px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 1rem;
-  margin-bottom: 1rem;
-  box-sizing: border-box;
-}
-input:focus {
-  border-color: #3b82f6;
-  outline: none;
-}
-.user {
-  background: white;
-  padding: 0.75rem 1rem;
-  margin-bottom: 0.5rem;
-  border-radius: 6px;
-  border: 1px solid #e2e8f0;
-}
-.user strong { color: #1e40af; }
-.user small { color: #6b7280; }
-.loading { color: #6b7280; font-style: italic; }
-.error { color: #dc2626; }
-.empty { color: #9ca3af; }`,
-    '/script.js': `// ÉTAT
-let users = [];
-
-// RENDU
-function render(filtre = '') {
-  const liste = document.getElementById('liste');
-
-  const filtres = filtre
-    ? users.filter(u =>
-        u.name.toLowerCase().includes(filtre.toLowerCase()) ||
-        u.email.toLowerCase().includes(filtre.toLowerCase())
-      )
-    : users;
-
-  if (filtres.length === 0 && filtre) {
-    liste.innerHTML = '<p class="empty">Aucun résultat</p>';
-    return;
-  }
-
-  liste.innerHTML = '';
-  filtres.forEach(u => {
-    const div = document.createElement('div');
-    div.classList.add('user');
-    div.innerHTML = \`<strong>\${u.name}</strong><br><small>\${u.email} · \${u.company.name}</small>\`;
-    liste.append(div);
-  });
-}
-
-// ÉVÉNEMENT — recherche en temps réel
-document.getElementById('recherche').addEventListener('input', (e) => {
-  render(e.target.value);
-});
-
-// FETCH — chargement initial
-async function charger() {
-  const liste = document.getElementById('liste');
-  liste.innerHTML = '<p class="loading">Chargement...</p>';
-
-  try {
-    const r = await fetch('https://jsonplaceholder.typicode.com/users');
-    if (!r.ok) throw new Error(\`HTTP \${r.status}\`);
-    users = await r.json();
-    render();
-  } catch (err) {
-    liste.innerHTML = \`<p class="error">Erreur : \${err.message}</p>\`;
-  }
-}
-
-charger();`
-  }}
+  files={code.playground2}
 />
 
 Ce playground combine tout ce que vous avez appris :
