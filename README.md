@@ -70,7 +70,7 @@ docs/
 ## Feuille de route
 
 - [ ] `npm run build` — valider la compilation de bout en bout
-- [ ] Déploiement (Vercel/Netlify)
+- [ ] Déploiement sur o2switch (https://web-a-z.rouages.net)
 - [ ] Remplacer `VOTRE-COMPTE` dans `astro.config.mjs` (editLink, social)
 - [ ] Cheatsheets téléchargeables en PDF dans `public/downloads/`
 - [ ] Playgrounds Vue/Svelte (liens vers les REPL officiels)

@@ -4,7 +4,7 @@ import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: process.env.SITE_URL || 'https://le-web-de-a-a-z.vercel.app',
+  site: process.env.SITE_URL || 'https://web-a-z.rouages.net',
   vite: {
     plugins: [tailwindcss()],
   },
