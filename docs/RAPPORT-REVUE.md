@@ -53,7 +53,7 @@
 2. **Ressources PPN « R2.13 », « R3.12 », etc.** — Les codes de ressources cités dans la carte du parcours et les index sont plausibles mais à vérifier contre le PPN officiel de votre IUT (les intitulés varient légèrement selon les versions du programme).
 3. **Intitulés exacts des AC** — La numérotation est maintenant cohérente en interne, mais les libellés exacts méritent une vérification contre le référentiel officiel avant usage administratif (HCERES/jury).
 4. **`VOTRE-COMPTE`** dans `astro.config.mjs` (editLink + lien GitHub) à remplacer par votre compte réel.
-5. **Sandpack et React 19** — `@codesandbox/sandpack-react` ^2.19 peut avoir des avertissements de peer dependency avec React 19 ; à surveiller au premier `npm install`.
+5. ~~**Sandpack et React 19**~~ — sans objet depuis novembre 2026 : Sandpack a été remplacé par un éditeur CodeMirror et un aperçu en iframe.
 6. **Pages conceptuelles sans playground** (Docker, CI/CD, microservices, RGPD, veille...) — choix assumé (les quiz suffisent), mais des playgrounds pourraient être ajoutés si un format pertinent émerge.
 
 ## Mise à jour état de l'art (août 2026)

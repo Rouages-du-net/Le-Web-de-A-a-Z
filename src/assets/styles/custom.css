@@ -231,6 +231,7 @@
 /* --------------------------------------------------------------------------
    CodePlayground
    --------------------------------------------------------------------------
+   Éditeur CodeMirror + aperçu dans une iframe (src/components/interactive/playground/).
    - Hauteur de l'éditeur pilotée par --pg-height (s'adapte à l'écran).
    - Sur grand écran, le playground déborde de la colonne de texte pour
      occuper toute la largeur disponible (la prose reste à ~45rem pour
@@ -310,38 +311,144 @@
 }
 
 /* Éditeur + aperçu */
-.playground-wrapper .sp-layout {
-  --sp-layout-height: var(--pg-height);
-  border: none;
-  border-radius: 0;
+.pg-stars {
+  display: flex;
+  gap: 2px;
+  font-size: 0.75rem;
 }
-.playground-wrapper .sp-code-editor {
-  flex: 1.25 1 0;
+.pg-badge {
+  min-width: 1.2rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  font-size: 0.7rem;
+  line-height: 1.2rem;
+  text-align: center;
 }
-.playground-wrapper .sp-preview {
-  flex: 1 1 0;
+.pg-badge.is-error {
+  background: #dc2626;
+  color: #fff;
 }
 
-/* Police à chasse fixe et interligne stables : le curseur reste aligné
-   même avant le chargement d'une police web. */
-.playground-wrapper .cm-editor,
-.playground-wrapper .cm-gutters {
+.pg-body {
+  display: flex;
+  height: var(--pg-height);
+}
+.pg-code {
+  flex: 1.25 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #282c34; /* fond du thème One Dark */
+}
+.pg-preview {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  background: #fff;
+}
+.pg-preview iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+.pg-refresh {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(30, 30, 46, 0.85);
+  color: #fff;
+  cursor: pointer;
+}
+
+.pg-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.35rem 0.5rem 0;
+  overflow-x: auto;
+  border-bottom: 1px solid #313244;
+  background: #1e1e2e;
+}
+.pg-tab {
+  padding: 0.35rem 0.75rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #a6adc8;
+  font-size: 0.8rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pg-tab[aria-selected='true'] {
+  color: #fff;
+  border-bottom-color: #89b4fa;
+}
+
+.pg-editor {
+  flex: 1;
+  min-height: 0;
+}
+.pg-editor .cm-editor {
+  height: 100%;
+}
+.pg-editor .cm-editor,
+.pg-editor .cm-gutters {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Cascadia Code', 'Fira Code', monospace;
   font-size: 14px;
   line-height: 1.6;
 }
-.playground-wrapper .cm-content {
-  tab-size: 2;
+.pg-editor .cm-scroller {
+  overflow: auto;
 }
 
-/* Écrans étroits : Sandpack empile déjà éditeur et aperçu ;
-   on raccourcit l'aperçu et on garde seulement les icônes des boutons. */
+.pg-console {
+  max-height: 180px;
+  overflow: auto;
+  padding: 0.25rem 0;
+  border-top: 1px solid #313244;
+  background: #181825;
+  color: #cdd6f4;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+.pg-console-line {
+  padding: 0.2rem 1rem;
+  white-space: pre-wrap;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.pg-console-line.is-warn {
+  color: #f9e2af;
+  background: rgba(249, 226, 175, 0.06);
+}
+.pg-console-line.is-error {
+  color: #f38ba8;
+  background: rgba(243, 139, 168, 0.08);
+}
+.pg-console-empty {
+  padding: 0.4rem 1rem;
+  color: #6c7086;
+}
+
+/* Écrans étroits : éditeur au-dessus de l'aperçu, boutons réduits aux icônes */
 @media (max-width: 50rem) {
-  .playground-wrapper {
-    --pg-height: 360px;
+  .pg-body {
+    flex-direction: column;
+    height: auto;
   }
-  .playground-wrapper .sp-preview {
+  .pg-code {
+    height: 360px;
+    flex: none;
+  }
+  .pg-preview {
     height: 280px;
+    flex: none;
   }
   .playground-header {
     flex-wrap: wrap;
@@ -364,15 +471,9 @@
   display: flex;
   flex-direction: column;
 }
-.playground-wrapper.is-fullscreen .sp-wrapper {
+.playground-wrapper.is-fullscreen .pg-body {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.playground-wrapper.is-fullscreen .sp-layout {
-  --sp-layout-height: 100%;
-  flex: 1;
+  height: auto;
   min-height: 0;
 }
 :root:has(.playground-wrapper.is-fullscreen) {

@@ -7,7 +7,7 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 ## Chiffres clés
 
 - **77 pages** de contenu (~12 200 lignes MDX)
-- 🎮 **41 playgrounds** interactifs (Sandpack — code modifiable dans le navigateur)
+- 🎮 **41 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
 - 🧩 **57 quiz prédictifs**
 - 🤖 **15 activités LLM** (progression Découverte → Expert)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
@@ -20,7 +20,8 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 |---|---|
 | [Astro 5](https://astro.build) + [Starlight](https://starlight.astro.build) | Générateur de site (SSG) et thème documentation |
 | React 19 | Composants interactifs (playgrounds, quiz) |
-| [Sandpack](https://sandpack.codesandbox.io/) | Éditeurs de code exécutables dans le navigateur |
+| [CodeMirror 6](https://codemirror.net/) | Éditeur des playgrounds (aperçu dans une iframe isolée, `src/components/interactive/playground/`) |
+| [sucrase](https://github.com/alangpierce/sucrase) + [esm.sh](https://esm.sh) | Playgrounds React : JSX compilé dans le navigateur, React chargé depuis esm.sh |
 | Tailwind 4 (via `@tailwindcss/vite`) | Utilitaires CSS |
 
 ## Démarrage
@@ -72,6 +73,16 @@ UMAMI_SCRIPT_URL=https://stats.exemple.fr/script.js UMAMI_WEBSITE_ID=xxxx npm ru
   (`src/lib/progress.ts`), rien n'est envoyé à un serveur.
 
 Ces fonctions passent par des surcharges de composants Starlight dans `src/components/overrides/`.
+
+## Playgrounds
+
+- **HTML/CSS/JS** (`template="static"`) : `index.html` est assemblé avec `styles.css` et `script.js`
+  puis affiché dans une iframe `sandbox` (origine opaque : le code ne peut pas accéder au livre ni à la
+  progression). Aucun service externe. `localStorage` y est simulé en mémoire.
+- **React** (`template="react"`) : un fichier `App.js` avec `export default`. Le JSX est compilé par sucrase
+  dans la page ; seul React est téléchargé depuis esm.sh (version fixée dans `playground/preview.ts`).
+- La console capture `console.*` et les erreurs (avec fichier et ligne).
+- « Ouvrir dans CodeSandbox » envoie une copie à codesandbox.io uniquement si l'étudiant clique.
 
 ## Écrire un exemple interactif
 
