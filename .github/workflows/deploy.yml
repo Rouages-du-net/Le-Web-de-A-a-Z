@@ -36,6 +36,10 @@ jobs:
       - name: Liens internes
         run: npm run check:links
 
+      # Premier envoi : sans .ftp-deploy-sync-state.json sur le serveur, l'échec de son
+      # téléchargement laissait la connexion FTPS fermée (« ECONNRESET (data socket) »
+      # à la création de _astro/). Passé en mode verbeux le 28/11/2026. Le fichier
+      # d'état existe désormais ; ne pas le supprimer du serveur (sinon tout est renvoyé).
       - name: Envoi FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
