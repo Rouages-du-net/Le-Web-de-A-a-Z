@@ -77,7 +77,8 @@ Décomposons :
   complète `donnees.projets[0].titre` et signale `donnees.projet` (sans s).
   Attention : c'est une **promesse que vous faites**, pas une vérification.
   Si l'API renvoie autre chose, TypeScript ne le saura pas à l'exécution
-  (voir [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/)).
+  Pour vérifier vraiment, on écrit une fonction de garde : voir
+  [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/).
 </KeyConcept>
 
 ## Gestion des erreurs — les 3 états
@@ -170,6 +171,12 @@ async function charger(): Promise<void> {
 }
 ```
 
+Au S3, ces trois états deviennent une union discriminée, une machine à états (pattern
+[State](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/)), puis un hook
+`useFetch` réutilisable ([Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/)).
+Regrouper `fetch`, la vérification de `reponse.ok` et la conversion des données dans une seule
+fonction, c'est une Facade ou un Adapter ([Patterns de structure](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/)).
+
 ## Séparer données brutes et affichage
 
 Ne rechargez pas l'API à chaque interaction. **Chargez une fois,
@@ -195,6 +202,10 @@ btnTri.addEventListener('click', () => {
   afficher(tries);
 });
 ```
+
+Le comparateur de `sort` et `localeCompare` sont détaillés dans [Trier](/02-integration-maitrisee/04-algorithmique/02-trier/) ;
+choisir le comparateur selon le bouton cliqué, c'est le pattern
+[Strategy](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/).
 
 ## Pattern liste → détail
 
@@ -265,7 +276,9 @@ input.addEventListener('input', () => {
 
 À chaque frappe, on annule le timer et on en relance un. La requête
 ne part que si l'utilisateur arrête de taper pendant 300ms. Vérifiez
-dans l'onglet Network : une seule requête au lieu de six.
+dans l'onglet Network : une seule requête au lieu de six. Une fonction `debounce`
+réutilisable, et sa cousine `throttle`, sont écrites dans
+[Mémoïsation et cache](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/) (S3).
 
 ## Accessibilité et fetch
 

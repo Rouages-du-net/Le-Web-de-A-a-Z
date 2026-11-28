@@ -27,7 +27,8 @@ la mémoïsation, du cache de requêtes, et même du cache de votre navigateur.
 ## Mémoïser une fonction pure
 
 La suite de Fibonacci (chaque nombre est la somme des deux précédents)
-s'écrit naturellement en récursif, comme au S2. Mais cette version
+s'écrit naturellement en récursif, comme au S2 (voir [La récursivité](/02-integration-maitrisee/04-algorithmique/03-recursivite/)).
+Mais cette version
 recalcule les mêmes valeurs encore et encore : `fib(5)` calcule
 `fib(3)` deux fois, `fib(2)` trois fois…
 
@@ -99,7 +100,9 @@ const formaterPrix = memoiser((centimes: number): string =>
 ```
 
 La `Map` vit dans la fermeture (*closure*) : elle survit entre les appels,
-mais personne d'autre ne peut y toucher.
+mais personne d'autre ne peut y toucher. Envelopper une fonction pour lui ajouter
+un comportement sans la modifier, c'est le pattern Decorator : voir `avecCache` dans
+[Patterns de structure](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/).
 
 <KeyConcept title="On ne mémoïse que des fonctions pures">
   Une fonction **pure** renvoie toujours le même résultat pour les mêmes

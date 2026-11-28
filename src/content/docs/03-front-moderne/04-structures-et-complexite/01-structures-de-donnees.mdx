@@ -156,6 +156,10 @@ faites une pause, recommencez, puis annulez et rétablissez :
   files={code.playground1}
 />
 
+Ici, les piles stockent des états entiers du texte ; le pattern
+[Command](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/) empile plutôt
+des actions qui savent s'exécuter et s'annuler.
+
 <CraftPrinciple
   source="philosophy"
   title="Modules profonds, interfaces étroites"
@@ -224,7 +228,8 @@ Il y a deux façons de parcourir un arbre :
 
 - **en profondeur** : on descend au bout d'une branche avant de passer à
   la suivante. C'est l'ordre de lecture du HTML. On l'écrit avec une
-  pile, ou avec une fonction récursive (qui utilise la pile d'appels) ;
+  pile, ou avec une fonction [récursive](/02-integration-maitrisee/04-algorithmique/03-recursivite/)
+  (qui utilise la pile d'appels) ;
 - **en largeur** : on visite tout un niveau avant de descendre. On l'écrit
   avec une file. Utile pour trouver l'élément le **moins profond** qui
   correspond, ou afficher un plan niveau par niveau.
@@ -240,7 +245,9 @@ Lancez les deux parcours et comparez l'ordre de visite :
 />
 
 Les deux fonctions du playground ne diffèrent que par la structure :
-`pop` sur une pile, `shift` sur une file.
+`pop` sur une pile, `shift` sur une file. Traiter de la même façon une feuille et un nœud qui
+contient d'autres nœuds, c'est le pattern
+[Composite](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/).
 
 ## Le graphe : quand tout peut pointer vers tout
 

@@ -60,6 +60,10 @@ const users = await prisma.user.findMany();
 // Les deux font la même chose — l'ORM traduit en SQL
 ```
 
+Piège classique : lancer une requête par élément d'une liste (1 requête pour les articles,
+puis 1 par article pour son auteur). C'est le problème N+1, expliqué dans
+[Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/).
+
 <PredictionQuiz
   client:load
   code={code.quiz1}
