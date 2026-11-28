@@ -13,7 +13,10 @@ const exists = (p) =>
   fs.existsSync(`${p}.html`);
 
 for (const file of htmlFiles) {
-  const html = fs.readFileSync(path.join(dist, file), 'utf8');
+  // Le code affiché (<pre>, <code>) n'est pas un lien : seul « < » y est échappé.
+  const html = fs
+    .readFileSync(path.join(dist, file), 'utf8')
+    .replace(/<(pre|code)\b[\s\S]*?<\/\1>/g, '');
   for (const [, href] of html.matchAll(/href="(\/[^"#?]*)/g)) {
     const target = path.join(dist, decodeURIComponent(href));
     if (!exists(target)) {
