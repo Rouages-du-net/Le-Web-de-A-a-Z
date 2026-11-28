@@ -4,7 +4,7 @@
 
 /** Quel est le problème principal de ce code ? */
 export const quiz1 = `// Route Express
-app.post('/api/users', async (req, res) => {
+app.post('/api/users', async (req: Request, res: Response) => {
   // Validation
   if (!req.body.email) return res.status(400).json({ error: 'Email requis' });
   // Vérification unicité

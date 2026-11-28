@@ -18,7 +18,7 @@ export const playground1: Record<string, string> = {
     <input type="text" id="input" placeholder="Votre message..." autocomplete="off" required>
     <button type="submit">Envoyer</button>
   </form>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body { font-family: system-ui, sans-serif; max-width: 30rem; margin: 2rem auto; padding: 0 1rem; background: #f8fafc; }
@@ -31,20 +31,29 @@ export const playground1: Record<string, string> = {
 form { display: flex; gap: 0.5rem; }
 input { flex: 1; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 8px; }
 button { padding: 0.6rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer; }`,
-    '/script.js': `const messagesDiv = document.getElementById('messages');
-const form = document.getElementById('form');
-const input = document.getElementById('input');
+    '/script.ts': `const messagesDiv = document.querySelector<HTMLDivElement>('#messages')!;
+const form = document.querySelector<HTMLFormElement>('#form')!;
+const input = document.querySelector<HTMLInputElement>('#input')!;
+
+interface Bot {
+  name: string;
+  messages: string[];
+}
 
 // Simulation de messages d'autres utilisateurs
-const bots = [
+const bots: Bot[] = [
   { name: 'Alice', messages: ['Salut !', 'Ça va ?', 'Cool le chat !', 'JS c\\'est top'] },
   { name: 'Bob', messages: ['Hello', 'Qui est là ?', 'Bien joué', '👍'] },
 ];
 
-function addMessage(text, author, isUser = false) {
+function addMessage(text: string, author: string, isUser = false): void {
   const div = document.createElement('div');
   div.className = 'msg ' + (isUser ? 'user' : 'bot');
-  div.innerHTML = '<div class="author">' + author + '</div>' + text;
+  // textContent et non innerHTML : un message ne doit jamais pouvoir injecter du HTML (XSS)
+  const authorDiv = document.createElement('div');
+  authorDiv.className = 'author';
+  authorDiv.textContent = author;
+  div.append(authorDiv, text);
   messagesDiv.appendChild(div);
   messagesDiv.scrollTop = messagesDiv.scrollHeight;
 }

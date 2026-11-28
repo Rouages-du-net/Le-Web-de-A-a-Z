@@ -4,10 +4,15 @@
 
 /** Props + État en React — UserCard */
 export const playground1: Record<string, string> = {
-  '/App.js': `import { useState } from 'react';
+  '/App.tsx': `import { useState } from 'react';
+
+interface UserCardProps {
+  name: string;
+  role: string;
+}
 
 // COMPOSANT avec PROPS (lecture seule)
-function UserCard({ name, role }) {
+function UserCard({ name, role }: UserCardProps) {
   // ÉTAT LOCAL (peut changer)
   const [likes, setLikes] = useState(0);
 

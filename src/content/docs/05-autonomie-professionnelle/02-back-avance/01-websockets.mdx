@@ -33,15 +33,21 @@ WebSocket: Client ←────── canal ouvert ──────→ Serve
 
 ## En pratique avec Socket.io
 
-```js
+```ts
 // Serveur
 import { Server } from 'socket.io';
+
+interface ChatMessage {
+  texte: string;
+  auteur: string;
+}
+
 const io = new Server(3001);
 
 io.on('connection', (socket) => {
   console.log('Utilisateur connecté');
 
-  socket.on('chat:message', (msg) => {
+  socket.on('chat:message', (msg: ChatMessage) => {
     io.emit('chat:message', msg); // broadcast à tous
   });
 
@@ -51,16 +57,16 @@ io.on('connection', (socket) => {
 });
 ```
 
-```js
-// Client
+```ts
+// Client (ChatMessage : même interface que côté serveur)
 import { io } from 'socket.io-client';
 const socket = io('http://localhost:3001');
 
-socket.on('chat:message', (msg) => {
+socket.on('chat:message', (msg: ChatMessage) => {
   afficherMessage(msg);
 });
 
-function envoyer(texte) {
+function envoyer(texte: string): void {
   socket.emit('chat:message', { texte, auteur: 'Alice' });
 }
 ```

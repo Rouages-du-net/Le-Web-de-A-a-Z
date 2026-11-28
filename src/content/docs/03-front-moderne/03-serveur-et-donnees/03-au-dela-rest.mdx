@@ -25,11 +25,16 @@ L'idée révolutionnaire : un composant qui s'exécute **sur le serveur**
 et envoie son HTML au client. Pas de JavaScript côté client pour
 ce composant — juste du HTML.
 
-```jsx
+```tsx
 // Ce composant s'exécute sur le SERVEUR
 // Pas de useState, pas de useEffect — pas de JS côté client
+interface User {
+  id: number;
+  name: string;
+}
+
 async function UserList() {
-  const users = await db.query('SELECT * FROM users');
+  const users: User[] = await db.query('SELECT * FROM users');
 
   return (
     <ul>
@@ -48,7 +53,7 @@ prêt au navigateur.
 Les Server Actions (Next.js, SolidStart) permettent d'appeler
 une fonction serveur **comme si c'était un appel local** :
 
-```jsx
+```tsx
 // Ce fichier est un composant CLIENT
 'use client';
 
@@ -64,12 +69,12 @@ function AddUserForm() {
 }
 ```
 
-```js
-// actions.js — ce code s'exécute sur le SERVEUR
+```ts
+// actions.ts — ce code s'exécute sur le SERVEUR
 'use server';
 
-export async function createUser(formData) {
-  const name = formData.get('name');
+export async function createUser(formData: FormData): Promise<void> {
+  const name = String(formData.get('name') ?? '');
   await db.insert('users', { name });
   // redirect, revalidate, etc.
 }

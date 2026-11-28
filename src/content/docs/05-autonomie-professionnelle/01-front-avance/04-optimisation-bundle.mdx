@@ -20,7 +20,7 @@ Votre app React fait 2 Mo de JavaScript. Sur mobile 4G, ça prend 8 secondes à 
 
 **Tree shaking** — Le bundler supprime le code importé mais jamais utilisé.
 
-```js
+```ts
 // ❌ Importe TOUT lodash (500 Ko)
 import _ from 'lodash';
 _.debounce(fn, 300);
@@ -32,7 +32,7 @@ debounce(fn, 300);
 
 **Code splitting** — Au lieu d'un gros fichier, le bundler crée des chunks par route.
 
-```jsx
+```tsx
 // React — chaque route est un chunk séparé
 const BlogPage = lazy(() => import('./pages/Blog'));
 const ContactPage = lazy(() => import('./pages/Contact'));
@@ -40,7 +40,7 @@ const ContactPage = lazy(() => import('./pages/Contact'));
 
 **Lazy loading** — Les composants lourds ne sont chargés que quand l'utilisateur en a besoin.
 
-```jsx
+```tsx
 // Le composant carte Mapbox (1Mo) n'est chargé
 // que quand l'utilisateur scrolle jusqu'à la section carte
 const Map = lazy(() => import('./components/Map'));

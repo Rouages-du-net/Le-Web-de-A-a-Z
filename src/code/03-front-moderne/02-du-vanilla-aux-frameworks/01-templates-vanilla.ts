@@ -12,7 +12,7 @@ export const playground1: Record<string, string> = {
 </head>
 <body>
   <div id="app"></div>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body {
@@ -52,10 +52,21 @@ input {
   border: 1px solid #cbd5e1;
   border-radius: 6px;
 }`,
-    '/script.js': `// === COMPOSANTS VANILLA ===
+    '/script.ts': `// === COMPOSANTS VANILLA ===
 // Chaque "composant" est une fonction qui retourne du HTML
 
-function CardComponent(item, onDelete) {
+interface Item {
+  id: number;
+  title: string;
+  description: string;
+}
+
+interface State {
+  items: Item[];
+  nextId: number;
+}
+
+function CardComponent(item: Item): string {
   // Retourne un string HTML
   return \`
     <div class="card" data-id="\${item.id}">
@@ -66,7 +77,7 @@ function CardComponent(item, onDelete) {
   \`;
 }
 
-function AppComponent(state) {
+function AppComponent(state: State): string {
   return \`
     <h1>Mes projets (\${state.items.length})</h1>
     <form id="add-form">
@@ -80,7 +91,7 @@ function AppComponent(state) {
 }
 
 // === ÉTAT ===
-let state = {
+let state: State = {
   items: [
     { id: 1, title: 'Portfolio', description: 'Site personnel responsive' },
     { id: 2, title: 'Blog', description: 'Articles dev web' },
@@ -89,21 +100,23 @@ let state = {
 };
 
 // === RENDU ===
-function render() {
-  document.getElementById('app').innerHTML = AppComponent(state);
+function render(): void {
+  document.querySelector<HTMLDivElement>('#app')!.innerHTML = AppComponent(state);
 
   // Rebrancher les événements après le rendu
-  document.getElementById('add-form').addEventListener('submit', (e) => {
+  document.querySelector<HTMLFormElement>('#add-form')!.addEventListener('submit', (e) => {
     e.preventDefault();
-    const title = document.getElementById('new-title').value.trim();
+    const title = document.querySelector<HTMLInputElement>('#new-title')!.value.trim();
     if (!title) return;
     state.items = [...state.items, { id: state.nextId++, title, description: 'Nouveau projet' }];
     render();
   });
 
-  document.querySelectorAll('.delete-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const id = Number(e.target.closest('.card').dataset.id);
+  document.querySelectorAll<HTMLButtonElement>('.delete-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const card = btn.closest<HTMLDivElement>('.card');
+      if (!card) return;
+      const id = Number(card.dataset.id);
       state.items = state.items.filter(item => item.id !== id);
       render();
     });
@@ -117,4 +130,4 @@ render();`
 export const quiz1 = `// Quelle est la différence fondamentale entre :
 // A) function CardComponent(props) { return '...' }
 // B) class UserCard extends HTMLElement { ... }
-// C) function Card({ name }) { return <div>{name}</div> }`;
+// C) function Card({ name }: { name: string }) { return <div>{name}</div> }`;

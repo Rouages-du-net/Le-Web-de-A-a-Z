@@ -36,11 +36,11 @@ composant ne les modifie jamais.
 // Il ne les MODIFIE PAS
 ```
 
-En vanilla JS, c'est exactement un argument de fonction :
+En vanilla TypeScript, c'est exactement un argument de fonction :
 
-```js
+```ts
 // Votre render() du S2 recevait déjà des "props" !
-function renderCard(name, role) {
+function renderCard(name: string, role: string): string {
   return `<div class="card">
     <h3>${name}</h3>
     <p>${role}</p>
@@ -62,7 +62,7 @@ Props  = ce qu'on me donne (lecture seule)
 Vous connaissez déjà ça du S2 : `let compteur = 0` était un état.
 La différence en framework : le re-rendu est **automatique**.
 
-| Concept | Vanilla JS (S2) | React | Vue | Svelte |
+| Concept | Vanilla TS (S2) | React | Vue | Svelte |
 |---|---|---|---|---|
 | État | `let count = 0` | `useState(0)` | `ref(0)` | `let count = $state(0)` |
 | Modification | `count++; render()` | `setCount(c => c+1)` | `count.value++` | `count++` |
@@ -96,7 +96,7 @@ Montage  →  Mise à jour (×n)  →  Démontage
  "init"      "l'état change"     "cleanup"
 ```
 
-En vanilla JS, vous gériez ça implicitement. En framework, des
+En vanilla TypeScript, vous gériez ça implicitement. En framework, des
 hooks dédiés existent : `useEffect` (React), `onMounted` (Vue),
 `onMount` (Svelte).
 

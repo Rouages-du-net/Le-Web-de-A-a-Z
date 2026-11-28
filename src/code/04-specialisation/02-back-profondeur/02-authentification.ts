@@ -4,7 +4,7 @@
 
 /** Combien de problèmes de sécurité ce code contient-il ? */
 export const quiz1 = `// Login endpoint
-app.post('/api/login', async (req, res) => {
+app.post('/api/login', async (req: Request, res: Response) => {
   const user = await db.findByEmail(req.body.email);
   if (user && req.body.password === user.password) {
     const token = jwt.sign({ id: user.id }, 'secret123');

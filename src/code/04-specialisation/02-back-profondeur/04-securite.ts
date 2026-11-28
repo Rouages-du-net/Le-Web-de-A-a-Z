@@ -29,7 +29,7 @@ export const playground1: Record<string, string> = {
       <code>element.textContent = userInput</code>
     </div>
   </div>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1.5rem; background: #f8fafc; }
@@ -43,24 +43,29 @@ button { padding: 0.5rem 1rem; background: #3b82f6; color: white; border: none; 
 .result:last-child { background: #f0fdf4; border: 1px solid #86efac; }
 .output { min-height: 3rem; padding: 0.75rem; background: white; border-radius: 6px; margin: 0.5rem 0; word-break: break-all; }
 code { font-size: 0.8rem; color: #6b7280; }`,
-    '/script.js': `document.getElementById('render-btn').addEventListener('click', () => {
-  const input = document.getElementById('user-input').value;
+    '/script.ts': `const bouton = document.querySelector<HTMLButtonElement>('#render-btn')!;
+const champ = document.querySelector<HTMLInputElement>('#user-input')!;
+const sortieDangereuse = document.querySelector<HTMLDivElement>('#output-unsafe')!;
+const sortieSure = document.querySelector<HTMLDivElement>('#output-safe')!;
+
+bouton.addEventListener('click', () => {
+  const input = champ.value;
 
   // ❌ VULNÉRABLE — le HTML est interprété (XSS possible)
-  document.getElementById('output-unsafe').innerHTML = input;
+  sortieDangereuse.innerHTML = input;
 
   // ✅ SÛR — le texte est affiché tel quel
-  document.getElementById('output-safe').textContent = input;
+  sortieSure.textContent = input;
 });
 
 // Afficher au chargement
-document.getElementById('render-btn').click();`
+bouton.click();`
 };
 
 /** Ce code est-il vulnérable ? Si oui, à quoi ? */
 export const quiz1 = `// Un formulaire de commentaire
-app.post('/api/comments', (req, res) => {
-  const comment = req.body.text;
+app.post('/api/comments', (req: Request, res: Response) => {
+  const comment: string = req.body.text;
   db.query('INSERT INTO comments (text) VALUES (?)', [comment]);
   res.redirect('/comments');
 });

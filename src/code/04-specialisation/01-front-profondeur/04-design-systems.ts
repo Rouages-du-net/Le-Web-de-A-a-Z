@@ -4,19 +4,32 @@
 
 /** Design system — composant Button avec variantes */
 export const playground1: Record<string, string> = {
-  '/App.js': `const variants = {
-  primary: { bg: '#3b82f6', color: 'white', border: 'none' },
-  secondary: { bg: 'white', color: '#1f2937', border: '1px solid #cbd5e1' },
-  danger: { bg: '#dc2626', color: 'white', border: 'none' },
+  '/App.tsx': `import type { CSSProperties, ReactNode } from 'react';
+
+type Variant = 'primary' | 'secondary' | 'danger';
+type Size = 'sm' | 'md' | 'lg';
+
+const variants: Record<Variant, CSSProperties> = {
+  primary: { background: '#3b82f6', color: 'white', border: 'none' },
+  secondary: { background: 'white', color: '#1f2937', border: '1px solid #cbd5e1' },
+  danger: { background: '#dc2626', color: 'white', border: 'none' },
 };
 
-const sizes = {
+const sizes: Record<Size, CSSProperties> = {
   sm: { padding: '0.3rem 0.6rem', fontSize: '0.8rem' },
   md: { padding: '0.5rem 1rem', fontSize: '0.9rem' },
   lg: { padding: '0.7rem 1.5rem', fontSize: '1.1rem' },
 };
 
-function Button({ variant = 'primary', size = 'md', disabled = false, children, onClick }) {
+interface ButtonProps {
+  variant?: Variant;
+  size?: Size;
+  disabled?: boolean;
+  children: ReactNode;
+  onClick?: () => void;
+}
+
+function Button({ variant = 'primary', size = 'md', disabled = false, children, onClick }: ButtonProps) {
   const v = variants[variant];
   const s = sizes[size];
   return (

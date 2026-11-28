@@ -4,10 +4,10 @@
 
 /** Premier composant React — compteur */
 export const playground1: Record<string, string> = {
-  '/App.js': `import { useState } from 'react';
+  '/App.tsx': `import { useState } from 'react';
 
 export default function App() {
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState<number>(0);
 
   return (
     <div style={{ fontFamily: 'system-ui', padding: '2rem', textAlign: 'center' }}>

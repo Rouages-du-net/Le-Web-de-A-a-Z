@@ -1,6 +1,6 @@
 ---
 title: "Templates vanilla et Web Components"
-description: "Le chaînon manquant entre votre JS du S2 et les frameworks"
+description: "Le chaînon manquant entre votre TypeScript du S2 et les frameworks"
 sidebar:
   order: 4
   badge:
@@ -45,11 +45,11 @@ la **réactivité fine**.
 Les Web Components sont la réponse du navigateur au besoin de
 composants. Ils permettent de créer des balises HTML **custom** :
 
-```js
+```ts
 class UserCard extends HTMLElement {
-  connectedCallback() {
-    const name = this.getAttribute('name');
-    const role = this.getAttribute('role');
+  connectedCallback(): void {
+    const name = this.getAttribute('name') ?? 'Anonyme';
+    const role = this.getAttribute('role') ?? '';
     this.innerHTML = `
       <div class="card">
         <h3>${name}</h3>
@@ -83,10 +83,10 @@ customElements.define('user-card', UserCard);
   options={[
     { text: "A — template literal vanilla", correct: false },
     { text: "B — Web Component (HTMLElement)", correct: true },
-    { text: "C — composant React (JSX)", correct: false },
+    { text: "C — composant React (TSX)", correct: false },
     { text: "Les trois sont des standards", correct: false }
   ]}
-  explanation="Seul B (Web Component) est un standard W3C du navigateur. A est du JS pur (pas un standard 'composant'). C nécessite React + un compilateur JSX. Les Web Components fonctionnent sans aucune dépendance."
+  explanation="Seul B (Web Component) est un standard W3C du navigateur. A est du TypeScript pur (pas un standard 'composant'). C nécessite React + un compilateur JSX/TSX. Les Web Components fonctionnent sans aucune dépendance."
 />
 
 ## La progression complète

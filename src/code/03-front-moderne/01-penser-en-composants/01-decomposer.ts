@@ -12,7 +12,7 @@ export const playground1: Record<string, string> = {
 </head>
 <body>
   <div id="app"></div>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; }
@@ -26,9 +26,15 @@ main { max-width: 50rem; margin: 2rem auto; padding: 0 1.5rem; }
 .card p { margin: 0; font-size: 0.9rem; color: #4b5563; }
 .tag { display: inline-block; font-size: 0.7rem; background: #eff6ff; color: #3b82f6; padding: 0.1rem 0.5rem; border-radius: 10px; margin-right: 0.25rem; }
 footer { text-align: center; padding: 2rem; color: #94a3b8; margin-top: 3rem; }`,
-    '/script.js': `// === CHAQUE COMPOSANT = UNE FONCTION ===
+    '/script.ts': `// === CHAQUE COMPOSANT = UNE FONCTION ===
 
-function Header() {
+interface Projet {
+  titre: string;
+  description: string;
+  tags: string[];
+}
+
+function Header(): string {
   return \`<header>
     <h1>MonPortfolio</h1>
     <nav>
@@ -38,7 +44,7 @@ function Header() {
   </header>\`;
 }
 
-function Card(projet) {
+function Card(projet: Projet): string {
   return \`<div class="card">
     <h3>\${projet.titre}</h3>
     <p>\${projet.description}</p>
@@ -46,18 +52,18 @@ function Card(projet) {
   </div>\`;
 }
 
-function CardGrid(projets) {
+function CardGrid(projets: Projet[]): string {
   return \`<div class="cards">
     \${projets.map(p => Card(p)).join('')}
   </div>\`;
 }
 
-function Footer() {
+function Footer(): string {
   return \`<footer>© 2026 — Fait avec des composants vanilla</footer>\`;
 }
 
 // === DONNÉES ===
-const projets = [
+const projets: Projet[] = [
   { titre: "Portfolio", description: "Site personnel responsive", tags: ["HTML", "CSS"] },
   { titre: "Blog", description: "Articles dev web", tags: ["JS", "API"] },
   { titre: "App météo", description: "Météo en temps réel", tags: ["JS", "fetch"] },
@@ -65,11 +71,11 @@ const projets = [
 ];
 
 // === APP = ASSEMBLAGE DE COMPOSANTS ===
-function App() {
+function App(): string {
   return Header() + \`<main>\${CardGrid(projets)}</main>\` + Footer();
 }
 
-document.getElementById('app').innerHTML = App();`
+document.querySelector<HTMLDivElement>('#app')!.innerHTML = App();`
 };
 
 /** Combien de types de composants différents identifiez-vous (minimum) ? */

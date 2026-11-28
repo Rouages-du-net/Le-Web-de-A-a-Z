@@ -2,7 +2,7 @@
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 
-/**  */
+/** Quel test est le plus utile ? */
 export const quiz1 = `// Quel test est le meilleur ?
 // A)
 it('le state count vaut 1 après un clic', () => {

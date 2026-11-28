@@ -4,10 +4,23 @@
 
 /** Props ↓ Events ↑ — liste de tâches React */
 export const playground1: Record<string, string> = {
-  '/App.js': `import { useState } from 'react';
+  '/App.tsx': `import { useState } from 'react';
+import type { FormEvent } from 'react';
+
+interface Todo {
+  id: number;
+  text: string;
+  done: boolean;
+}
+
+interface TodoItemProps {
+  todo: Todo;
+  onToggle: (id: number) => void;
+  onDelete: (id: number) => void;
+}
 
 // ENFANT — reçoit des props, émet des événements via callback
-function TodoItem({ todo, onToggle, onDelete }) {
+function TodoItem({ todo, onToggle, onDelete }: TodoItemProps) {
   return (
     <li style={{
       display: 'flex', alignItems: 'center', gap: '0.5rem',
@@ -36,22 +49,22 @@ function TodoItem({ todo, onToggle, onDelete }) {
 
 // PARENT — possède l'état, passe les props ↓ et les callbacks ↓
 export default function App() {
-  const [todos, setTodos] = useState([
+  const [todos, setTodos] = useState<Todo[]>([
     { id: 1, text: 'Comprendre les props', done: true },
     { id: 2, text: "Comprendre l'état", done: true },
     { id: 3, text: 'Comprendre la communication', done: false },
   ]);
   const [input, setInput] = useState('');
 
-  const handleToggle = (id) => {
+  const handleToggle = (id: number) => {
     setTodos(todos.map(t => t.id === id ? { ...t, done: !t.done } : t));
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = (id: number) => {
     setTodos(todos.filter(t => t.id !== id));
   };
 
-  const handleAdd = (e) => {
+  const handleAdd = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!input.trim()) return;
     setTodos([...todos, { id: Date.now(), text: input, done: false }]);

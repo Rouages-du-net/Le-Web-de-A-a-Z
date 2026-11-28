@@ -36,11 +36,16 @@ Une PWA (Progressive Web App) est un site web qui se **comporte comme une app na
 }
 ```
 
-**3. Service Worker** — Un proxy réseau programmable :
+**3. Service Worker** — Un proxy réseau programmable. Écrit en TypeScript, il doit être compilé
+en un fichier `sw.js` servi à la racine du site (c'est ce que fait par exemple `vite-plugin-pwa`
+en mode `injectManifest`) :
 
-```js
-// sw.js — stratégie cache-first simplifiée
-self.addEventListener('fetch', (event) => {
+```ts
+// sw.ts — stratégie cache-first simplifiée
+/// <reference lib="webworker" />
+declare const self: ServiceWorkerGlobalScope; // « self » = le Service Worker
+
+self.addEventListener('fetch', (event: FetchEvent) => {
   event.respondWith(
     caches.match(event.request)
       .then(cached => cached || fetch(event.request))

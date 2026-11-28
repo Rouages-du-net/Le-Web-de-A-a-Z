@@ -40,19 +40,20 @@ Réseau social, app personnalisée   → SSR (contenu dynamique par user)
 
 ## En pratique
 
-```jsx
+```tsx
 // Next.js — même framework, 3 stratégies
 
 // SSG — page générée au build
-export async function generateStaticParams() {
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
   const posts = await getPosts();
   return posts.map(p => ({ slug: p.slug }));
 }
 
 // SSR — page générée à chaque requête
 // (comportement par défaut si données dynamiques)
-async function Page({ params }) {
-  const post = await getPost(params.slug); // exécuté côté serveur
+async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const post = await getPost(slug); // exécuté côté serveur
   return <article>{post.content}</article>;
 }
 ```

@@ -6,5 +6,5 @@
 export const quiz1 = `# Situation :
 # Alice push sur main directement (pas de PR)
 # Ses tests passent en local
-# Mais elle a oublié de commiter un fichier (utils.js)
+# Mais elle a oublié de commiter un fichier (utils.ts)
 # Le build échoue sur GitHub Actions`;

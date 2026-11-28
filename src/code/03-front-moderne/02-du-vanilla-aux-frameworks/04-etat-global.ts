@@ -4,13 +4,19 @@
 
 /** Context React — thème clair/sombre sans prop drilling */
 export const playground1: Record<string, string> = {
-  '/App.js': `import { createContext, useContext, useState } from 'react';
+  '/App.tsx': `import { createContext, useContext, useState } from 'react';
+import type { ReactNode } from 'react';
 
-// 1. CRÉER le context
-const ThemeContext = createContext();
+interface ThemeContextValue {
+  dark: boolean;
+  toggle: () => void;
+}
+
+// 1. CRÉER le context (avec une valeur par défaut typée)
+const ThemeContext = createContext<ThemeContextValue>({ dark: false, toggle: () => {} });
 
 // 2. PROVIDER — fournit la valeur à tout l'arbre
-function ThemeProvider({ children }) {
+function ThemeProvider({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState(false);
   return (
     <ThemeContext.Provider value={{ dark, toggle: () => setDark(d => !d) }}>
@@ -39,7 +45,12 @@ function Header() {
   );
 }
 
-function Card({ title, children }) {
+interface CardProps {
+  title: string;
+  children: ReactNode;
+}
+
+function Card({ title, children }: CardProps) {
   const { dark } = useContext(ThemeContext);
   return (
     <div style={{

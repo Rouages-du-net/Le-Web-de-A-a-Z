@@ -38,7 +38,7 @@ export const playground1: Record<string, string> = {
       <p>Mode développeur, export de données, suppression de compte...</p>
     </div>
   </div>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body { font-family: system-ui, sans-serif; max-width: 35rem; margin: 2rem auto; padding: 0 1.5rem; background: #f8fafc; }
@@ -52,16 +52,16 @@ export const playground1: Record<string, string> = {
 [role="tab"]:hover { color: #1e40af; background: #eff6ff; }
 [role="tabpanel"] { padding: 1.5rem; background: white; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px; }
 [role="tabpanel"] h2 { margin-top: 0; color: #1e40af; }`,
-    '/script.js': `const tabs = document.querySelectorAll('[role="tab"]');
-const panels = document.querySelectorAll('[role="tabpanel"]');
+    '/script.ts': `const tabs = document.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+const panels = document.querySelectorAll<HTMLDivElement>('[role="tabpanel"]');
 
-function activateTab(tab) {
+function activateTab(tab: HTMLButtonElement): void {
   // Désactiver tous les onglets
   tabs.forEach(t => {
     t.setAttribute('aria-selected', 'false');
     t.setAttribute('tabindex', '-1');
   });
-  panels.forEach(p => p.hidden = true);
+  panels.forEach(p => { p.hidden = true; });
 
   // Activer l'onglet cliqué
   tab.setAttribute('aria-selected', 'true');
@@ -70,14 +70,15 @@ function activateTab(tab) {
 
   // Afficher le panel correspondant
   const panelId = tab.getAttribute('aria-controls');
-  document.getElementById(panelId).hidden = false;
+  const panel = panelId ? document.getElementById(panelId) : null;
+  if (panel) panel.hidden = false;
 }
 
 tabs.forEach(tab => {
   tab.addEventListener('click', () => activateTab(tab));
 
   // Navigation clavier (flèches gauche/droite)
-  tab.addEventListener('keydown', (e) => {
+  tab.addEventListener('keydown', (e: KeyboardEvent) => {
     const tabsArray = Array.from(tabs);
     const index = tabsArray.indexOf(tab);
 
