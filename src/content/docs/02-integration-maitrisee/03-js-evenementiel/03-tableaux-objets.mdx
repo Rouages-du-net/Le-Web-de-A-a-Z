@@ -16,11 +16,13 @@ import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets';
 
-On passe un cap. Après le JS « toggle de classes », on entre dans
-le JS qui **manipule des données et génère du contenu dynamiquement**.
+On passe un cap. Après le code « toggle de classes », on entre dans
+le code qui **manipule des données et génère du contenu dynamiquement**.
 Les données de vos applications sont des **tableaux d'objets** —
 une liste de projets, des messages, des tâches — tout est
-`[{...}, {...}, {...}]`.
+`[{...}, {...}, {...}]`. En TypeScript, on décrit la forme de ces
+objets une fois pour toutes avec une `interface`, et le tableau
+devient un `Projet[]`.
 
 > 💡 Ce chapitre pose les bases du modèle « données → rendu » —
 > le même modèle que React, Vue, et tous les frameworks modernes.
@@ -38,6 +40,13 @@ de données et génère le HTML correspondant.
   files={code.playground1}
 />
 
+<KeyConcept title="Ce que TypeScript vous apporte ici">
+  Dans ce playground, les tags sont une union : `type Tag = 'HTML' | 'CSS' | 'JS' | 'API'`.
+  Écrivez `tags: ["Js"]` dans un projet : l'éditeur souligne l'erreur
+  immédiatement. Sans types, la faute de frappe passerait inaperçue et
+  le projet disparaîtrait simplement du filtre « JS », sans aucun message.
+</KeyConcept>
+
 ## Les méthodes essentielles
 
 <KeyConcept title="map, filter — la paire indispensable">
@@ -47,9 +56,9 @@ de données et génère le HTML correspondant.
   problèmes de manipulation de données.
 </KeyConcept>
 
-```js
+```ts
 const noms = projets.map(p => p.titre);
-// → ["Portfolio", "Blog tech", "App météo", ...]
+// → ["Portfolio", "Blog tech", "App météo", ...]  (type inféré : string[])
 
 const jsOnly = projets.filter(p => p.tags.includes("JS"));
 // → [{titre: "Blog tech"...}, {titre: "App météo"...}, ...]
@@ -60,6 +69,10 @@ const nomsJS = projets
   .map(p => p.titre);
 // → ["Blog tech", "App météo", "Mini-jeu"]
 ```
+
+Aucune annotation dans ces lignes : TypeScript sait que `projets`
+est un `Projet[]`, donc que `p` est un `Projet` et que `p.titre`
+est une `string`. Inutile d'écrire `(p: Projet) => …`.
 
 <PredictionQuiz
   client:load
@@ -76,7 +89,7 @@ const nomsJS = projets
 
 ## Destructuring et spread
 
-```js
+```ts
 // Destructuring — extraire des propriétés
 const { titre, tags } = projet;
 // équivalent de : const titre = projet.titre;
@@ -109,28 +122,33 @@ Le pattern complet données → rendu → ajout → re-rendu :
 
 ### some et every — tester une condition
 
-```js
+```ts
 projets.some(p => p.annee === 2025);   // true — au moins un
 projets.every(p => p.annee === 2026);  // false — pas tous
 ```
 
 ### reduce — accumuler une valeur
 
-```js
+```ts
 const nombres = [10, 20, 30];
 const total = nombres.reduce((acc, n) => acc + n, 0); // 60
 
-// Compter par année
-const parAnnee = projets.reduce((acc, p) => {
+// Compter par année : on précise le type de l'accumulateur
+const parAnnee = projets.reduce<Record<number, number>>((acc, p) => {
   acc[p.annee] = (acc[p.annee] || 0) + 1;
   return acc;
 }, {});
 // { 2025: 1, 2026: 2 }
 ```
 
+Pourquoi `<Record<number, number>>` ? Parce que la valeur de départ
+`{}` ne dit rien de ce qu'elle contiendra : sans précision,
+TypeScript refuse `acc[p.annee]`. On lui annonce donc « un objet
+dont les clés et les valeurs sont des nombres ».
+
 ### flatMap — aplatir un cran
 
-```js
+```ts
 const tousLesTags = projets.flatMap(p => p.tags);
 // ['HTML', 'CSS', 'JS', 'API', 'JS', 'API']
 ```
@@ -139,7 +157,7 @@ const tousLesTags = projets.flatMap(p => p.tags);
 
 Un `Set` est comme un tableau, mais **sans doublons**.
 
-```js
+```ts
 const tags = new Set(['HTML', 'CSS', 'JS', 'HTML', 'CSS']);
 // Set { 'HTML', 'CSS', 'JS' } — doublons supprimés
 
@@ -176,26 +194,31 @@ const tagsUniques = [...new Set(projets.flatMap(p => p.tags))];
 
 ## Valeurs falsy et truthy
 
-En JavaScript, certaines valeurs sont considérées comme `false`
-dans un contexte booléen :
+À l'exécution, JavaScript (donc votre code TypeScript une fois
+compilé) considère certaines valeurs comme `false` dans un contexte
+booléen :
 
-```js
+```ts
 // Falsy : false, 0, '', null, undefined, NaN
 // Tout le reste est truthy (y compris [] et {} !)
 
-if ([]) console.log('oui');           // "oui" — tableau vide est truthy !
-if ([].length) console.log('oui');    // rien — 0 est falsy
+const panier: string[] = [];
+if (panier) console.log('oui');         // "oui" — tableau vide est truthy !
+if (panier.length) console.log('oui');  // rien — 0 est falsy
 ```
+
+Les types ne changent rien à ces règles : un `string[]` vide reste
+truthy. C'est pour cela qu'on teste `panier.length`.
 
 ### Nullish coalescing : `??` vs `||`
 
-```js
+```ts
 // || → valeur par défaut si falsy (0, '', false comptent comme "vide")
-const port = config.port || 3000;
+const portAvecOu = config.port || 3000;
 // Si port est 0 → 3000 (⚠️ 0 est falsy, mais c'est un port valide !)
 
 // ?? → valeur par défaut SEULEMENT si null ou undefined
-const port = config.port ?? 3000;
+const portAvecNullish = config.port ?? 3000;
 // Si port est 0 → 0 ✅
 // Si port est null → 3000
 ```
@@ -205,7 +228,7 @@ const port = config.port ?? 3000;
 Accéder à une propriété sans planter si un intermédiaire est
 `null` ou `undefined` :
 
-```js
+```ts
 const ville = utilisateur?.adresse?.ville;
 // Si utilisateur est null → undefined (pas d'erreur)
 
@@ -215,7 +238,7 @@ const capitale = pays?.capital?.[0] ?? 'Inconnue';
 
 ### Ternaire
 
-```js
+```ts
 const message = age >= 18 ? 'Majeur' : 'Mineur';
 
 // Utile dans les templates
@@ -226,8 +249,10 @@ carte.innerHTML = `
 
 <TeacherNote title="Tableaux et objets — TP3 (2h)">
 
-**Amorce :** 🧩 Bug Hunt (10 min) — code JS cassé, 3 bugs de typo
-(querySeletorAll, addEventlistener, classlist).
+**Amorce :** 🧩 Bug Hunt (10 min) — code cassé, 3 bugs de typo
+(querySeletorAll, addEventlistener, classlist). En `.ts`, l'éditeur
+les souligne tous les trois : faire constater la différence avec
+le même code en `.js`.
 
 **Progression TP3 :**
 1. Bug Hunt amorce — 10 min
@@ -245,6 +270,8 @@ carte.innerHTML = `
 - Confondre `map` et `forEach` (map retourne, forEach non)
 - Oublier le `return` dans une arrow multiligne `{}`
 - Ne pas vider le conteneur avant un re-rendu
+- Annoter partout (`(p: Projet) => …`) alors que l'inférence suffit ;
+  l'annotation utile est sur les données (`Projet[]`) et sur `reduce`
 
 **Lien SAÉ 2.03 :** Ce TP prépare le projet « site web avec
 source de données ».

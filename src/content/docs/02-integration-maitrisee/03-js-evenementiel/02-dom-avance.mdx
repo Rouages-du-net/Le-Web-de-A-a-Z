@@ -30,7 +30,7 @@ CSS gère l'apparence.**
   des responsabilités en action.
 </KeyConcept>
 
-```js
+```ts
 // ✅ JS ajoute une classe — CSS définit l'apparence
 menu.classList.toggle('is-open');
 
@@ -53,12 +53,18 @@ Trois couches d'accessibilité dans ce code :
 - `Escape` ferme le menu (convention universelle)
 - `bouton.focus()` remet le focus au bon endroit après fermeture
 
+Côté types, deux détails : `querySelector<HTMLButtonElement>(…)!`
+annonce le type de l'élément (et affirme qu'il existe), et
+`setAttribute` exige une chaîne, d'où `String(isOpen)`. Le paramètre
+`event` du listener `keydown`, lui, est déduit tout seul :
+TypeScript sait que c'est un `KeyboardEvent`, donc `event.key` existe.
+
 ### createElement — construire du DOM dynamiquement
 
 Quand les données viennent d'un tableau ou d'une API, vous devez
-**créer le HTML en JavaScript**. Deux approches :
+**créer le HTML depuis votre code TypeScript**. Deux approches :
 
-```js
+```ts
 // Approche 1 : createElement (sûr, toujours)
 const li = document.createElement('li');
 li.textContent = tache.text; // ✅ texte brut, pas de XSS
@@ -77,16 +83,20 @@ container.innerHTML = `<li>${tache.text}</li>`; // ⚠️ risque XSS si tache.te
 
 ## 🎮 Bug Hunt — Trouvez les 4 erreurs !
 
+Un seul de ces bugs aurait été signalé par TypeScript avant même
+l'exécution. Les trois autres sont des erreurs de logique : à vous
+de les trouver.
+
 <BugHunt
   client:load
   title="4 bugs classiques dans un rendu de liste"
-  language="javascript"
+  language="typescript"
   code={code.bugHunt1}
   bugs={[
-    { line: 4, description: "Le container n'est jamais vidé avant le rendu → les éléments s'accumulent à chaque appel de render()", hint: "Ajoutez container.innerHTML = '' avant la boucle" },
-    { line: 7, description: "innerHTML avec du texte utilisateur = risque XSS", hint: "Utilisez textContent à la place" },
-    { line: 12, description: "splice(task, 1) — task est un objet, pas un index", hint: "Utilisez state.tasks.indexOf(task) ou filtrez avec .filter()" },
-    { line: 12, description: "render() n'est pas appelé après la modification de l'état", hint: "Ajoutez render() après le splice pour re-synchroniser le DOM" }
+    { line: 7, description: "Le container n'est jamais vidé avant le rendu → les éléments s'accumulent à chaque appel de render()", hint: "Ajoutez container.innerHTML = '' avant la boucle" },
+    { line: 9, description: "innerHTML avec du texte utilisateur = risque XSS", hint: "Utilisez textContent à la place" },
+    { line: 15, description: "splice(task, 1) — task est un objet Task, pas un index. TypeScript l'aurait signalé : « Argument of type 'Task' is not assignable to parameter of type 'number' ».", hint: "Utilisez state.tasks.indexOf(task) ou filtrez avec .filter()" },
+    { line: 16, description: "Après la modification de l'état, on affiche un message… mais render() n'est jamais appelé : l'écran ne suit pas l'état", hint: "Remplacez le console.log par render() pour re-synchroniser le DOM" }
   ]}
 />
 
@@ -122,8 +132,8 @@ CSS anime » vu au chapitre Animations.
 
 <TeacherNote title="DOM avancé — TP2 (2h)">
 
-**C'est le premier vrai TP de code JS.** L'approche est très guidée :
-le HTML et le CSS sont fournis, l'étudiant ne code que le JS.
+**C'est le premier vrai TP de code DOM (en TypeScript).** L'approche est très guidée :
+le HTML et le CSS sont fournis, l'étudiant ne code que le script `.ts`.
 
 **Progression TP2 :**
 1. Menu burger (30 min) — toggle + Escape + aria-expanded
@@ -136,11 +146,17 @@ le HTML et le CSS sont fournis, l'étudiant ne code que le JS.
 - ❌ `element.style.xxx` interdit → `classList` uniquement
 - ❌ Pas de jQuery ni bibliothèque externe
 - ✅ Tester chaque interaction au clavier
-- ✅ JS dans un fichier séparé
+- ✅ Script dans un fichier `.ts` séparé
 
 **Erreurs fréquentes :**
 - `querySelector` au lieu de `querySelectorAll` pour plusieurs éléments
 - Oublier `aria-expanded` sur les boutons toggle
 - Ne pas gérer la fermeture avec Escape
+- Mettre des `!` partout sans réfléchir : le `!` est une promesse
+  (« cet élément existe »), à réserver aux éléments présents dans le HTML
+
+**Bug Hunt :** sur les 4 bugs, un seul (`splice(task, 1)`) est
+attrapé par TypeScript. Bon moment pour rappeler que les types
+n'empêchent ni les bugs de logique ni les failles XSS.
 
 </TeacherNote>

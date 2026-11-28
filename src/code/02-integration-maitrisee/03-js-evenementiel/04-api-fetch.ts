@@ -13,7 +13,7 @@ export const playground1: Record<string, string> = {
 <body>
   <h1>Utilisateurs</h1>
   <div id="liste"></div>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body {
@@ -33,9 +33,16 @@ export const playground1: Record<string, string> = {
   border: 1px solid #e2e8f0;
 }
 .user strong { color: #1e40af; }`,
-    '/script.js': `const conteneur = document.querySelector('#liste');
+    '/script.ts': `// TYPE — on ne décrit que les champs qu'on utilise
+interface Utilisateur {
+  name: string;
+  email: string;
+  company: { name: string };
+}
 
-async function chargerUtilisateurs() {
+const conteneur = document.querySelector<HTMLDivElement>('#liste')!;
+
+async function chargerUtilisateurs(): Promise<void> {
   // État 1 : CHARGEMENT
   conteneur.innerHTML = '<p class="loading">Chargement...</p>';
 
@@ -49,11 +56,12 @@ async function chargerUtilisateurs() {
       throw new Error(\`Erreur HTTP \${reponse.status}\`);
     }
 
-    const utilisateurs = await reponse.json();
+    // json() renvoie any : on annonce la forme attendue
+    const utilisateurs: Utilisateur[] = await reponse.json();
 
     // État 2 : SUCCÈS
     conteneur.innerHTML = '';
-    utilisateurs.forEach(user => {
+    utilisateurs.forEach((user) => {
       const div = document.createElement('div');
       div.classList.add('user');
       div.innerHTML = \`
@@ -64,10 +72,11 @@ async function chargerUtilisateurs() {
     });
 
   } catch (erreur) {
-    // État 3 : ERREUR
+    // État 3 : ERREUR — erreur est de type unknown : on vérifie
+    const message = erreur instanceof Error ? erreur.message : String(erreur);
     conteneur.innerHTML = \`
       <p class="error">
-        Impossible de charger les données : \${erreur.message}
+        Impossible de charger les données : \${message}
       </p>
     \`;
   }
@@ -88,7 +97,7 @@ export const playground2: Record<string, string> = {
   <h1>Annuaire</h1>
   <input type="search" id="recherche" placeholder="Rechercher un utilisateur...">
   <div id="liste"></div>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body {
@@ -123,15 +132,24 @@ input:focus {
 .loading { color: #6b7280; font-style: italic; }
 .error { color: #dc2626; }
 .empty { color: #9ca3af; }`,
-    '/script.js': `// ÉTAT
-let users = [];
+    '/script.ts': `// TYPE
+interface Utilisateur {
+  name: string;
+  email: string;
+  company: { name: string };
+}
+
+// ÉTAT
+let users: Utilisateur[] = [];
+
+// SÉLECTION
+const liste = document.querySelector<HTMLDivElement>('#liste')!;
+const recherche = document.querySelector<HTMLInputElement>('#recherche')!;
 
 // RENDU
-function render(filtre = '') {
-  const liste = document.getElementById('liste');
-
+function render(filtre = ''): void {
   const filtres = filtre
-    ? users.filter(u =>
+    ? users.filter((u) =>
         u.name.toLowerCase().includes(filtre.toLowerCase()) ||
         u.email.toLowerCase().includes(filtre.toLowerCase())
       )
@@ -143,7 +161,7 @@ function render(filtre = '') {
   }
 
   liste.innerHTML = '';
-  filtres.forEach(u => {
+  filtres.forEach((u) => {
     const div = document.createElement('div');
     div.classList.add('user');
     div.innerHTML = \`<strong>\${u.name}</strong><br><small>\${u.email} · \${u.company.name}</small>\`;
@@ -152,13 +170,13 @@ function render(filtre = '') {
 }
 
 // ÉVÉNEMENT — recherche en temps réel
-document.getElementById('recherche').addEventListener('input', (e) => {
-  render(e.target.value);
+// (e.target n'est qu'un EventTarget pour TS : on lit la constante typée)
+recherche.addEventListener('input', () => {
+  render(recherche.value);
 });
 
 // FETCH — chargement initial
-async function charger() {
-  const liste = document.getElementById('liste');
+async function charger(): Promise<void> {
   liste.innerHTML = '<p class="loading">Chargement...</p>';
 
   try {
@@ -167,7 +185,8 @@ async function charger() {
     users = await r.json();
     render();
   } catch (err) {
-    liste.innerHTML = \`<p class="error">Erreur : \${err.message}</p>\`;
+    const message = err instanceof Error ? err.message : String(err);
+    liste.innerHTML = \`<p class="error">Erreur : \${message}</p>\`;
   }
 }
 

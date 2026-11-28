@@ -44,10 +44,20 @@ identique à un objet JavaScript. C'est **le format standard** pour
   un plat au restaurant : vous ne restez pas planté devant la cuisine.
 </KeyConcept>
 
-```js
-async function chargerProjets() {
+```ts
+interface Projet {
+  id: number;
+  titre: string;
+  tags: string[];
+}
+
+interface DonneesProjets {
+  projets: Projet[];
+}
+
+async function chargerProjets(): Promise<Projet[]> {
   const reponse = await fetch('./data.json');
-  const donnees = await reponse.json();
+  const donnees: DonneesProjets = await reponse.json();
   return donnees.projets;
 }
 ```
@@ -57,6 +67,18 @@ Décomposons :
 2. `await` → « attends que ce soit fini »
 3. `.json()` → « traduis la réponse en objet JavaScript »
 4. `async` → obligatoire devant une fonction qui utilise `await`
+5. `Promise<Projet[]>` → une fonction `async` renvoie toujours une
+   promesse ; ici, la promesse d'un tableau de projets
+
+<KeyConcept title="Ce que TypeScript vous apporte ici">
+  `reponse.json()` renvoie `any` : TypeScript ne peut pas deviner ce
+  que le serveur enverra. En écrivant `const donnees: DonneesProjets`,
+  vous décrivez la forme attendue une seule fois. Ensuite, l'éditeur
+  complète `donnees.projets[0].titre` et signale `donnees.projet` (sans s).
+  Attention : c'est une **promesse que vous faites**, pas une vérification.
+  Si l'API renvoie autre chose, TypeScript ne le saura pas à l'exécution
+  (voir [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/)).
+</KeyConcept>
 
 ## Gestion des erreurs — les 3 états
 
@@ -81,12 +103,12 @@ Une requête réseau a toujours 3 états possibles :
 <PredictionQuiz
   client:load
   code={code.quiz1}
-  question="Qu'affiche la console ?"
+  question="Que se passe-t-il quand le serveur répond 404 ?"
   options={[
-    { text: "'Erreur !' (catch attrape le 404)", correct: false },
-    { text: "undefined", correct: false },
-    { text: "Erreur de parsing JSON (le 404 renvoie du HTML, pas du JSON)", correct: true },
-    { text: "0", correct: false }
+    { text: "fetch rejette la promesse à cause du 404, et le catch affiche 'Erreur !'", correct: false },
+    { text: "La console affiche undefined", correct: false },
+    { text: "response.json() échoue (la page 404 est du HTML, pas du JSON) : c'est cette erreur de parsing que le catch attrape", correct: true },
+    { text: "La console affiche 0", correct: false }
   ]}
   explanation="fetch ne rejette pas sur un 404. Le .then(r => r.json()) tente de parser la page 404 (souvent du HTML) comme du JSON → erreur de parsing → catch. C'est pourquoi il faut toujours vérifier response.ok AVANT .json()."
 />
@@ -129,8 +151,8 @@ Toute donnée qui vient du réseau passe par 3 états. **Les 3 doivent
 CHARGEMENT  →  SUCCÈS  ou  ERREUR
 ```
 
-```js
-async function charger() {
+```ts
+async function charger(): Promise<void> {
   // 1. CHARGEMENT
   conteneur.innerHTML = '<p class="loading">Chargement...</p>';
 
@@ -153,10 +175,15 @@ async function charger() {
 Ne rechargez pas l'API à chaque interaction. **Chargez une fois,
 transformez ensuite** :
 
-```js
-let tousDonnees = [];  // chargées UNE SEULE FOIS
+```ts
+interface Produit {
+  nom: string;
+  prix: number;
+}
 
-async function charger() {
+let tousDonnees: Produit[] = [];  // chargées UNE SEULE FOIS
+
+async function charger(): Promise<void> {
   const reponse = await fetch('url');
   tousDonnees = await reponse.json();
   afficher(tousDonnees);
@@ -176,11 +203,21 @@ Pattern très courant : une liste résumée, puis le détail au clic
 `async` séparées, chacune son rôle — le premier fetch donne les
 données pour construire l'URL du second.
 
-```js
+```ts
+// Seuls les champs utilisés sont décrits
+interface ListePokemons {
+  results: { name: string; url: string }[];
+}
+
+interface Pokemon {
+  name: string;
+  sprites: { front_default: string };
+}
+
 // 1. Charger la liste
-async function chargerListe() {
+async function chargerListe(): Promise<void> {
   const reponse = await fetch('https://pokeapi.co/api/v2/pokemon?limit=20');
-  const donnees = await reponse.json();
+  const donnees: ListePokemons = await reponse.json();
 
   donnees.results.forEach((item) => {
     const bouton = document.createElement('button');
@@ -191,11 +228,11 @@ async function chargerListe() {
 }
 
 // 2. Charger le détail au clic
-async function chargerDetail(nom) {
+async function chargerDetail(nom: string): Promise<void> {
   detailConteneur.innerHTML = '<p class="loading">Chargement...</p>';
   try {
     const reponse = await fetch(`https://pokeapi.co/api/v2/pokemon/${nom}`);
-    const pokemon = await reponse.json();
+    const pokemon: Pokemon = await reponse.json();
     detailConteneur.innerHTML = `
       <h2>${pokemon.name}</h2>
       <img src="${pokemon.sprites.front_default}" alt="${pokemon.name}">
@@ -211,8 +248,9 @@ async function chargerDetail(nom) {
 Sans debounce, taper « france » envoie **6 requêtes** (f, fr, fra,
 fran, franc, france). Avec debounce : **une seule**.
 
-```js
-let timer = null;
+```ts
+const input = document.querySelector<HTMLInputElement>('#recherche')!;
+let timer: number | undefined;  // dans le navigateur, setTimeout renvoie un nombre
 
 input.addEventListener('input', () => {
   clearTimeout(timer);              // annuler le timer précédent
@@ -303,6 +341,10 @@ aria-live, et le debugging Network.
 - Utiliser les données en dehors du `try` (asynchrone !)
 - Oublier Live Server → erreur CORS sur `file://`
 - Recharger l'API à chaque tri/filtre au lieu de travailler en mémoire
+- Lire `erreur.message` directement dans le `catch` : en mode strict,
+  `erreur` est `unknown`, il faut d'abord tester `erreur instanceof Error`
+- Croire que `const donnees: Pays[] = await r.json()` vérifie les données :
+  c'est une annotation, pas un contrôle à l'exécution
 
 **Lien SAÉ 2.03 :** Ce TP prépare directement le projet
 « site web avec source de données ».

@@ -20,7 +20,7 @@ export const playground1: Record<string, string> = {
     <button class="filtre" data-tag="API">API</button>
   </div>
   <div id="projets-liste"></div>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body {
@@ -70,7 +70,18 @@ export const playground1: Record<string, string> = {
   padding: 0.15rem 0.5rem;
   border-radius: 12px;
 }`,
-    '/script.js': `const projets = [
+    '/script.ts': `// TYPES — la liste fermée des tags possibles
+type Tag = 'HTML' | 'CSS' | 'JS' | 'API';
+type Filtre = Tag | 'tous';
+
+interface Projet {
+  id: number;
+  titre: string;
+  description: string;
+  tags: Tag[];
+}
+
+const projets: Projet[] = [
   { id: 1, titre: "Portfolio", description: "Mon site personnel responsive.", tags: ["HTML", "CSS"] },
   { id: 2, titre: "Blog tech", description: "Articles sur le développement web.", tags: ["JS", "API"] },
   { id: 3, titre: "App météo", description: "Météo en temps réel.", tags: ["JS", "API"] },
@@ -78,10 +89,10 @@ export const playground1: Record<string, string> = {
   { id: 5, titre: "Mini-jeu", description: "Jeu de mémoire en JS.", tags: ["JS"] },
 ];
 
-const conteneur = document.querySelector('#projets-liste');
+const conteneur = document.querySelector<HTMLDivElement>('#projets-liste')!;
 
 // RENDU — données → HTML
-function afficherProjets(liste) {
+function afficherProjets(liste: Projet[]): void {
   conteneur.innerHTML = '';
   liste.forEach((projet) => {
     const carte = document.createElement('article');
@@ -98,13 +109,15 @@ function afficherProjets(liste) {
 }
 
 // FILTRAGE — événement → filter → rendu
-const boutons = document.querySelectorAll('.filtre');
+const boutons = document.querySelectorAll<HTMLButtonElement>('.filtre');
 boutons.forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelector('.filtre.active').classList.remove('active');
+    document.querySelector('.filtre.active')?.classList.remove('active');
     btn.classList.add('active');
 
-    const tag = btn.dataset.tag;
+    // dataset renvoie string | undefined : on affirme que la valeur
+    // fait partie de nos filtres (les data-tag sont écrits dans le HTML)
+    const tag = (btn.dataset.tag ?? 'tous') as Filtre;
     const filtres = tag === 'tous'
       ? projets
       : projets.filter(p => p.tags.includes(tag));
@@ -134,7 +147,7 @@ export const playground2: Record<string, string> = {
   </form>
   <p id="stats"></p>
   <div id="liste"></div>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body {
@@ -178,15 +191,27 @@ button {
 }
 .projet h3 { margin: 0; color: #1e40af; }
 .projet p { margin: 0.25rem 0 0; font-size: 0.9rem; }`,
-    '/script.js': `// ÉTAT
-let projets = [
+    '/script.ts': `// TYPES
+interface Projet {
+  titre: string;
+  description: string;
+}
+
+// ÉTAT
+let projets: Projet[] = [
   { titre: "Portfolio", description: "Site personnel responsive" },
   { titre: "Blog", description: "Articles dev web" },
 ];
 
+// SÉLECTION
+const liste = document.querySelector<HTMLDivElement>('#liste')!;
+const stats = document.querySelector<HTMLParagraphElement>('#stats')!;
+const form = document.querySelector<HTMLFormElement>('#form-ajout')!;
+const champTitre = document.querySelector<HTMLInputElement>('#titre')!;
+const champDesc = document.querySelector<HTMLInputElement>('#desc')!;
+
 // RENDU
-function render() {
-  const liste = document.getElementById('liste');
+function render(): void {
   liste.innerHTML = '';
 
   projets.forEach(p => {
@@ -202,23 +227,25 @@ function render() {
     .map(p => p.description.length)
     .reduce((sum, len) => sum + len, 0) / total;
 
-  document.getElementById('stats').textContent =
+  stats.textContent =
     \`\${total} projets · description moyenne : \${Math.round(longueurMoyenne)} caractères\`;
 }
 
 // ÉVÉNEMENT — ajout
-document.getElementById('form-ajout').addEventListener('submit', (e) => {
+form.addEventListener('submit', (e) => {
   e.preventDefault();
-  const titre = document.getElementById('titre').value.trim();
-  const desc = document.getElementById('desc').value.trim();
+  // .value existe parce que ce sont des HTMLInputElement
+  const titre = champTitre.value.trim();
+  const desc = champDesc.value.trim();
 
   if (!titre) return;
 
   // Spread : nouveau tableau (pas de mutation)
   projets = [...projets, { titre, description: desc || 'Pas de description' }];
 
-  // Reset du formulaire
-  e.target.reset();
+  // Reset du formulaire (e.target n'est qu'un EventTarget pour TS :
+  // on passe par la constante form, déjà typée)
+  form.reset();
 
   // Re-rendu
   render();

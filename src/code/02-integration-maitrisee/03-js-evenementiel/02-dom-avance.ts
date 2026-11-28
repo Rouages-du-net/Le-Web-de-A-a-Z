@@ -26,7 +26,7 @@ export const playground1: Record<string, string> = {
     <p>Testez : cliquez le bouton, puis appuyez sur Escape.</p>
     <p>Testez aussi au <strong>clavier</strong> : Tab → Enter → Escape.</p>
   </main>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body {
@@ -66,18 +66,19 @@ header {
   text-decoration: none;
 }
 main { padding: 2rem; }`,
-    '/script.js': `const bouton = document.querySelector('.menu-btn');
-const menu = document.querySelector('.menu');
+    '/script.ts': `const bouton = document.querySelector<HTMLButtonElement>('.menu-btn')!;
+const menu = document.querySelector<HTMLElement>('.menu')!;
 
 // Ouvrir / fermer
 bouton.addEventListener('click', () => {
   menu.classList.toggle('is-open');
   // Accessibilité : dire si le menu est ouvert
   const isOpen = menu.classList.contains('is-open');
-  bouton.setAttribute('aria-expanded', isOpen);
+  // setAttribute attend une string : TypeScript refuse le booléen brut
+  bouton.setAttribute('aria-expanded', String(isOpen));
 });
 
-// Fermer avec Escape
+// Fermer avec Escape — event est inféré comme KeyboardEvent
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && menu.classList.contains('is-open')) {
     menu.classList.remove('is-open');
@@ -88,10 +89,13 @@ document.addEventListener('keydown', (event) => {
 };
 
 /** 4 bugs classiques dans un rendu de liste */
-export const bugHunt1 = `function render() {
-  const container = document.getElementById('tasks');
+export const bugHunt1 = `interface Task { text: string; done: boolean }
+const state: { tasks: Task[] } = { tasks: [] };
 
-  state.tasks.forEach(task => {
+function render(): void {
+  const container = document.querySelector<HTMLUListElement>('#tasks')!;
+
+  state.tasks.forEach((task) => {
     const li = document.createElement('li');
     li.innerHTML = task.text;
     li.className = task.done ? 'done' : '';
@@ -100,6 +104,7 @@ export const bugHunt1 = `function render() {
     btn.textContent = 'Supprimer';
     btn.addEventListener('click', () => {
       state.tasks.splice(task, 1);
+      console.log('Tâche supprimée');
     });
 
     li.appendChild(btn);
@@ -143,7 +148,7 @@ export const playground2: Record<string, string> = {
       </div>
     </div>
   </div>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body {
@@ -199,26 +204,28 @@ export const playground2: Record<string, string> = {
   margin: 0;
   color: #4b5563;
 }`,
-    '/script.js': `// querySelectorAll + forEach = même comportement sur N éléments
-const questions = document.querySelectorAll('.faq-question');
+    '/script.ts': `// querySelectorAll + forEach = même comportement sur N éléments
+const questions = document.querySelectorAll<HTMLButtonElement>('.faq-question');
 
 questions.forEach((question) => {
   question.addEventListener('click', () => {
+    // nextElementSibling est de type Element | null : on vérifie
     const answer = question.nextElementSibling;
+    if (!answer) return;
 
     // Toggle la réponse
     question.classList.toggle('is-open');
     answer.classList.toggle('is-visible');
 
-    // Accessibilité : aria-expanded
+    // Accessibilité : aria-expanded (une string, pas un booléen)
     const isOpen = question.classList.contains('is-open');
-    question.setAttribute('aria-expanded', isOpen);
+    question.setAttribute('aria-expanded', String(isOpen));
   });
 });`
 };
 
 /** Combien de <li> dans le container après ces 3 opérations ? */
-export const quiz1 = `const container = document.getElementById('list');
+export const quiz1 = `const container = document.querySelector<HTMLUListElement>('#list')!;
 container.appendChild(document.createElement('li'));
 container.appendChild(document.createElement('li'));
 container.innerHTML = '<li>Reset</li>';`;

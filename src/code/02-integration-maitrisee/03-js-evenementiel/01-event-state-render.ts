@@ -23,7 +23,7 @@ export const playground1: Record<string, string> = {
   <main>
     <p>Cliquez sur ☰ pour ouvrir le menu.</p>
   </main>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body {
@@ -66,9 +66,11 @@ header {
 }
 
 main { padding: 2rem; }`,
-    '/script.js': `// SÉLECTION
-const bouton = document.querySelector('.menu-btn');
-const menu = document.querySelector('.menu');
+    '/script.ts': `// SÉLECTION
+// querySelector peut renvoyer null : le « ! » affirme que l'élément
+// existe (il est bien dans le HTML ci-contre).
+const bouton = document.querySelector<HTMLButtonElement>('.menu-btn')!;
+const menu = document.querySelector<HTMLElement>('.menu')!;
 
 // ÉVÉNEMENT → ÉTAT → RENDU
 bouton.addEventListener('click', () => {
@@ -91,7 +93,7 @@ export const playground2: Record<string, string> = {
     <span id="affichage">0</span>
     <button id="plus">+</button>
   </div>
-  <script src="script.js"></script>
+  <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `.compteur {
@@ -126,21 +128,31 @@ button {
 button:hover {
   background: #eff6ff;
 }`,
-    '/script.js': `// ── ÉTAT ──────────────────────────
-let state = { count: 0 };
+    '/script.ts': `// ── ÉTAT ──────────────────────────
+interface State {
+  count: number;
+}
+
+const state: State = { count: 0 };
+
+// ── SÉLECTION ─────────────────────
+const affichage = document.querySelector<HTMLSpanElement>('#affichage')!;
+const plus = document.querySelector<HTMLButtonElement>('#plus')!;
+const moins = document.querySelector<HTMLButtonElement>('#moins')!;
 
 // ── RENDU ─────────────────────────
-function render() {
-  document.getElementById('affichage').textContent = state.count;
+function render(): void {
+  // textContent attend une string : TypeScript refuse un number
+  affichage.textContent = String(state.count);
 }
 
 // ── ÉVÉNEMENTS ────────────────────
-document.getElementById('plus').addEventListener('click', () => {
+plus.addEventListener('click', () => {
   state.count += 1;  // modifier l'état
   render();          // déclencher le rendu
 });
 
-document.getElementById('moins').addEventListener('click', () => {
+moins.addEventListener('click', () => {
   state.count -= 1;
   render();
 });
@@ -150,13 +162,19 @@ render();`
 };
 
 /** Qu'affiche render() si on l'appelle avant le premier clic ? */
-export const quiz1 = `let state = { count: 0 };
-
-function render() {
-  document.getElementById('display').textContent = state.count;
+export const quiz1 = `interface State {
+  count: number;
 }
 
-document.getElementById('btn').addEventListener('click', () => {
+const state: State = { count: 0 };
+const display = document.querySelector<HTMLSpanElement>('#display')!;
+const btn = document.querySelector<HTMLButtonElement>('#btn')!;
+
+function render(): void {
+  display.textContent = String(state.count);
+}
+
+btn.addEventListener('click', () => {
   state.count += 1;
   render();
 });
@@ -164,18 +182,19 @@ document.getElementById('btn').addEventListener('click', () => {
 // Que se passe-t-il si on appelle render() au chargement ?`;
 
 /** Que fait ce code quand on clique sur .menu-btn ? */
-export const quiz2 = `const bouton = document.querySelector('.menu-btn');
-const menu = document.querySelector('.menu');
+export const quiz2 = `const bouton = document.querySelector<HTMLButtonElement>('.menu-btn')!;
+const menu = document.querySelector<HTMLElement>('.menu')!;
 
 bouton.addEventListener('click', () => {
   menu.classList.toggle('is-open');
 });`;
 
 /** Que construit ce code ? */
-export const quiz3 = `const items = document.querySelectorAll('.faq-question');
+export const quiz3 = `const items = document.querySelectorAll<HTMLButtonElement>('.faq-question');
 
 items.forEach((item) => {
   item.addEventListener('click', () => {
-    item.nextElementSibling.classList.toggle('is-visible');
+    // nextElementSibling peut être null : « ?. » évite le plantage
+    item.nextElementSibling?.classList.toggle('is-visible');
   });
 });`;

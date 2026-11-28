@@ -32,7 +32,8 @@ export default function BugHunt({
 
   const lines = code.trim().split('\n');
   const bugLines = new Set(bugs.map((b) => b.line));
-  const found = [...selectedLines].filter((l) => bugLines.has(l));
+  // bugs trouvés (plusieurs bugs peuvent partager une même ligne)
+  const found = bugs.filter((b) => selectedLines.has(b.line));
   const wrongPicks = [...selectedLines].filter((l) => !bugLines.has(l));
 
   const toggleLine = (lineNum: number) => {
