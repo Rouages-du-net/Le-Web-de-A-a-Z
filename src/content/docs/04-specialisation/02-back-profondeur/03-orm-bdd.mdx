@@ -11,10 +11,18 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/04-specialisation/02-back-profondeur/03-orm-bdd';
 
 En S3, vous avez écrit du SQL brut. Les ORM (Object-Relational Mapping) ajoutent une couche de confort et de sécurité au-dessus de la base de données.
+
+Le problème qu'ils résolvent est un décalage. Votre code TypeScript manipule des **objets** :
+une commande a un client, une liste de lignes, chaque ligne pointe vers un produit. La base
+relationnelle, elle, range des **lignes dans des tables** reliées par des identifiants. Passer de
+l'un à l'autre à la main, c'est écrire des jointures, renommer des colonnes, convertir des dates,
+et espérer que le type `Commande` de votre code corresponde encore à la table après la dernière
+modification du schéma. Un ORM fait ce travail de traduction, et le fait de façon typée.
 
 ## SQL brut vs ORM
 
@@ -32,7 +40,28 @@ const users = await prisma.user.findMany({
 });
 ```
 
-## Les relations
+« Fragile » ne veut pas dire « dangereux » ici : la requête SQL est bien paramétrée. Elle est
+fragile parce que rien ne vérifie qu'elle est juste avant l'exécution. Une faute dans un nom de
+colonne ne se voit qu'au moment où la route est appelée, et le résultat est typé `any`. Avec
+l'ORM, l'éditeur vous signale `rol` au lieu de `role` pendant que vous tapez, et `users` a un
+type précis.
+
+Entre les deux, il existe un intermédiaire : le **query builder** (Drizzle, Kysely). On écrit
+quelque chose de très proche du SQL, mais en TypeScript et vérifié par le compilateur.
+
+| Approche | Exemples | On écrit… | Points forts |
+|---|---|---|---|
+| SQL brut | `pg`, `better-sqlite3` | du SQL dans des chaînes | contrôle total, rien à apprendre de plus |
+| Query builder | Drizzle, Kysely | du SQL en TypeScript | proche du SQL, typé |
+| ORM | Prisma, TypeORM | des appels sur des modèles | relations et migrations intégrées |
+
+Ce chapitre utilise Prisma, mais les idées (schéma, relations, N+1, transactions, migrations)
+valent pour tous.
+
+## Décrire le schéma : modèles et relations
+
+Avec Prisma, on décrit les tables dans un fichier `schema.prisma`. Prisma en déduit le SQL de
+création des tables **et** les types TypeScript du client.
 
 ```prisma
 // schema.prisma
@@ -51,9 +80,91 @@ model Post {
 }
 ```
 
+Lisez la relation dans les deux sens. Côté `Post`, `authorId` est la vraie colonne : une **clé
+étrangère** qui contient l'id d'un `User`. Le champ `author` n'existe pas dans la table, c'est un
+raccourci pour naviguer dans le code. Côté `User`, `posts` n'existe pas non plus en base : Prisma
+le reconstruit en cherchant les posts dont `authorId` vaut l'id de l'utilisateur. Un utilisateur a
+plusieurs posts, un post a un seul auteur : c'est une relation **1-N**.
+
+### Une relation N-N avec des données : la ligne de commande
+
+Dans une boutique, une commande contient plusieurs produits, et un produit apparaît dans
+plusieurs commandes : relation **N-N**. En base, elle passe toujours par une table intermédiaire.
+Ici, cette table porte des informations à elle (la quantité, le prix au moment de l'achat), donc
+on la déclare explicitement :
+
+```prisma
+model Client {
+  id        Int        @id @default(autoincrement())
+  email     String     @unique
+  commandes Commande[]
+}
+
+model Produit {
+  id           Int             @id @default(autoincrement())
+  nom          String
+  prixCentimes Int
+  stock        Int
+  lignes       LigneCommande[]
+}
+
+model Commande {
+  id       Int             @id @default(autoincrement())
+  creeLe   DateTime        @default(now())
+  client   Client          @relation(fields: [clientId], references: [id])
+  clientId Int
+  lignes   LigneCommande[]
+}
+
+model LigneCommande {
+  commande     Commande @relation(fields: [commandeId], references: [id])
+  commandeId   Int
+  produit      Produit  @relation(fields: [produitId], references: [id])
+  produitId    Int
+  quantite     Int
+  prixCentimes Int      // copié à l'achat : le prix du produit peut changer ensuite
+  @@id([commandeId, produitId])
+}
+```
+
+Deux choix méritent d'être remarqués. Les prix sont des **centimes entiers** : les nombres à
+virgule flottante arrondissent mal (`0.1 + 0.2` ne vaut pas exactement `0.3`), ce qui est
+inacceptable pour de l'argent. Et `@@id([commandeId, produitId])` fait du couple une clé primaire :
+un même produit ne peut figurer qu'une fois par commande, on augmente sa quantité.
+
+## Lire et écrire
+
+```ts
+// Les produits en stock, du moins cher au plus cher, seulement deux colonnes
+const disponibles = await prisma.produit.findMany({
+  where: { stock: { gt: 0 } },
+  orderBy: { prixCentimes: 'asc' },
+  select: { id: true, nom: true },
+});
+// ≈ SELECT id, nom FROM Produit WHERE stock > 0 ORDER BY prixCentimes ASC
+
+// Créer une commande et ses lignes en un seul appel
+const commande = await prisma.commande.create({
+  data: {
+    clientId: 3,
+    lignes: { create: [{ produitId: 7, quantite: 2, prixCentimes: 1990 }] },
+  },
+});
+```
+
+`select` choisit les colonnes renvoyées ; `include` ajoute des relations. Prendre l'habitude de
+`select` a un intérêt de sécurité : un `findUnique` sur un compte renvoie **toutes** les colonnes,
+empreinte du mot de passe comprise, et un `res.json(compte)` distrait l'enverrait au navigateur.
+
 <KeyConcept title="L'ORM ne remplace pas la compréhension du SQL">
   Un ORM génère du SQL. Si vous ne comprenez pas le SQL généré, vous ne pourrez pas debugger les requêtes lentes ni repérer les problèmes N+1. SQL d'abord (S3), ORM ensuite (S4).
 </KeyConcept>
+
+Pour voir ce SQL, Prisma accepte une option de journalisation à la création du client
+(`log: ['query']`) : activez-la en développement et regardez la console pendant que vous
+naviguez dans votre application. C'est ainsi qu'on repère le problème suivant.
+
+## Le problème N+1
 
 <PredictionQuiz
   client:load
@@ -76,6 +187,55 @@ Pourquoi c'est si coûteux : voir [Complexité](/03-front-moderne/04-structures-
 Et pour que le reste de l'application ignore s'il y a Prisma ou du SQL derrière, rangez ces requêtes
 dans un [Repository](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/).
 
+Le piège est d'autant plus sournois qu'il ne se voit pas en développement : avec dix articles de
+test et une base sur votre machine, 11 requêtes passent inaperçues. En production, avec des
+centaines d'articles et une base sur un autre serveur, chaque requête ajoute un aller-retour réseau.
+
+## Les transactions : tout ou rien
+
+Passer une commande, c'est deux écritures : diminuer le stock et créer la commande. Que se
+passe-t-il si la seconde échoue ?
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche le dernier console.log ?"
+  options={[
+    { text: "5 : l'erreur annule tout", correct: false },
+    { text: "3", correct: true },
+    { text: "undefined", correct: false },
+    { text: "Rien : le programme s'arrête sur l'erreur", correct: false }
+  ]}
+  explanation="Le premier update s'exécute et réussit : le stock passe de 5 à 3, et cette écriture est définitive. Le create échoue ensuite sur la clé étrangère (le client 999 n'existe pas) ; l'erreur remonte jusqu'au catch, qui affiche « Commande refusée ». Rien n'annule l'update : findUnique relit un stock de 3. Deux exemplaires ont disparu sans commande."
+/>
+
+Une **transaction** regroupe plusieurs écritures en une seule unité : soit elles réussissent
+toutes, soit la base annule tout ce qui a été fait (*rollback*). Avec Prisma, on passe une fonction
+qui reçoit un client transactionnel `tx` ; si elle lève une erreur, rien n'est conservé.
+
+```ts
+async function passerCommande(clientId: number, produitId: number, quantite: number) {
+  return prisma.$transaction(async (tx) => {
+    const produit = await tx.produit.update({
+      where: { id: produitId },
+      data: { stock: { decrement: quantite } },
+    });
+    if (produit.stock < 0) throw new Error('Stock insuffisant'); // annule le decrement
+    return tx.commande.create({
+      data: {
+        clientId,
+        lignes: { create: [{ produitId, quantite, prixCentimes: produit.prixCentimes }] },
+      },
+    });
+  });
+}
+```
+
+Avec cette version, la même erreur de clé étrangère laisse le stock à 5. Et le contrôle du stock
+négatif profite de la même garantie : on décrémente, on vérifie, et on annule si besoin.
+Règle pratique : dès qu'une action métier fait **plus d'une écriture**, demandez-vous ce qui
+arrive si elle s'interrompt au milieu.
+
 ## Migrations
 
 Les migrations versionnent l'évolution du schéma de base de données, comme Git versionne le code.
@@ -88,12 +248,84 @@ npx prisma migrate dev --name "add-user-role"
 npx prisma migrate deploy
 ```
 
+Concrètement, `migrate dev` compare votre `schema.prisma` à la base de développement, écrit le SQL
+nécessaire dans un fichier daté du dossier `prisma/migrations/`, puis l'applique. Ce fichier se
+**commite** avec le code : vos coéquipiers et le serveur de production rejoueront exactement les
+mêmes étapes, dans le même ordre. `migrate deploy`, lui, n'invente rien : il applique les fichiers
+qui ne l'ont pas encore été. C'est la commande à lancer dans votre pipeline de
+[déploiement](/04-specialisation/03-deploiement/01-ci-cd/).
+
+<CommonError title="Modifier une migration déjà appliquée">
+  Une migration qui a tourné ailleurs que sur votre machine ne se retouche plus : la production
+  l'a enregistrée comme faite et ne la relira pas. Pour corriger, créez une **nouvelle** migration.
+  Méfiez-vous aussi des renommages : selon le cas, l'outil peut générer une suppression de colonne
+  suivie d'un ajout, ce qui efface les données. Relisez toujours le SQL généré avant de commiter.
+</CommonError>
+
+Enfin, un **script de seed** remplit la base de développement avec des données d'exemple
+(quelques clients, une vingtaine de produits). Toute l'équipe travaille ainsi sur les mêmes données,
+et une base remise à zéro redevient utilisable en une commande.
+
+<ExerciseBlock title="Exercice : l'historique d'un client" difficulty={2}>
+
+  Avec le schéma de la boutique, écrivez la requête Prisma qui renvoie les **5 dernières commandes**
+  du client 3, avec pour chacune sa date et ses lignes, et pour chaque ligne la quantité et le
+  **nom** du produit. Contraintes : une seule instruction (pas de boucle de requêtes) et aucune
+  colonne inutile.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  const historique = await prisma.commande.findMany({
+    where: { clientId: 3 },
+    orderBy: { creeLe: 'desc' },
+    take: 5,
+    select: {
+      id: true,
+      creeLe: true,
+      lignes: {
+        select: {
+          quantite: true,
+          prixCentimes: true,
+          produit: { select: { nom: true } },
+        },
+      },
+    },
+  });
+  ```
+
+  Les `select` imbriqués chargent les relations **et** limitent les colonnes : pas de N+1, et le
+  stock des produits ne part pas inutilement vers le client. `orderBy` + `take` correspondent à
+  `ORDER BY creeLe DESC LIMIT 5`. Activez `log: ['query']` pour compter les requêtes réellement
+  envoyées.
+  </details>
+
+</ExerciseBlock>
+
 <TeacherNote title="ORM — Prisma ou Drizzle">
 
 **Prisma :** Le plus populaire, excellente DX, migration intégrée. Inconvénient : runtime lourd.
 **Drizzle :** Plus léger, proche du SQL, meilleur pour apprendre ce que l'ORM fait « sous le capot ».
+Vérifier la version installée en début de semestre : l'initialisation du client Prisma a changé entre versions majeures, alors que les requêtes de ce chapitre (`findMany`, `include`, `select`, `$transaction`) restent les mêmes.
 
 **Sujets S4 :** Relations (1-N, N-N), migrations, seeds, problème N+1.
 **La normalisation avancée (3NF+)** est optionnelle en MMI.
+
+**Déroulé proposé (TD 1h30 + TP) :**
+1. SQL brut, query builder, ORM : même requête écrite trois fois — 15 min
+2. Schéma de la boutique au tableau, puis en `schema.prisma` ; faire lire la relation dans les deux sens — 20 min
+3. N+1 (quiz 1) avec `log: ['query']` activé en direct — 15 min
+4. Transactions (quiz 2), puis réécriture avec `$transaction` — 20 min
+5. Migrations : ajouter un champ, lire le SQL généré, commiter — 20 min
+6. TP : exercice de l'historique, puis seed de la base
+
+**Erreurs fréquentes :**
+- Croire que `authorId` et `author` sont deux colonnes.
+- Stocker des prix en `Float`.
+- Boucler avec `await` dans un `for` sur des résultats (N+1) sans s'en rendre compte.
+- Faire deux écritures liées sans transaction.
+- Éditer un fichier de migration déjà partagé, ou ne pas commiter le dossier `migrations/`.
+- Renvoyer un `findUnique` complet (empreinte du mot de passe comprise) dans la réponse JSON.
 
 </TeacherNote>

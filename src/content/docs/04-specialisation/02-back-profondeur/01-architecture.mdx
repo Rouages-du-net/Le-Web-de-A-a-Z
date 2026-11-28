@@ -12,10 +12,43 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/04-specialisation/02-back-profondeur/01-architecture';
 
 En S3, votre serveur Express tenait en 30 lignes. En production, une API a besoin de structure : routes, contrôleurs, services, accès aux données.
+
+Imaginez l'API d'une boutique en ligne six mois après son lancement. Elle gère les comptes, le
+catalogue, les paniers, les commandes et les remboursements. Si toutes les routes sont écrites
+dans `server.ts`, chaque modification devient risquée : pour changer la règle « un client ne peut
+pas commander plus de 5 exemplaires d'un même produit », il faut retrouver la ligne au milieu
+du SQL, des codes HTTP et de la lecture de `req.body`. Et pour la tester, il faut démarrer le
+serveur et une base de données. Ce chapitre montre comment ranger ce code pour que chaque
+changement ait **un seul endroit** où se faire.
+
+## Le symptôme : le handler qui fait tout
+
+Commençons par un handler très ordinaire, celui que l'on écrit naturellement en S3.
+Il fonctionne. Lisez-le en vous demandant ce qu'il faudrait toucher pour changer la
+règle d'unicité de l'email, ou pour passer de SQL à un ORM.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Quel est le problème principal de ce code ?"
+  options={[
+    { text: "Il n'est pas sécurisé", correct: false },
+    { text: "Il mélange validation, logique métier et accès BDD dans un seul handler", correct: true },
+    { text: "Il devrait utiliser un ORM", correct: false },
+    { text: "Le code de statut 201 est incorrect", correct: false }
+  ]}
+  explanation="Ce handler fait 4 choses : validation, vérification métier, hashage, et requête BDD. En architecture en couches, chaque responsabilité irait dans sa couche : le contrôleur valide, le service vérifie et hashe, le repository insère. Ça ne change rien au fonctionnement — ça change tout à la maintenabilité."
+/>
+
+Ce code n'est pas faux. Il est simplement **soudé** : la règle métier (« un email ne sert
+qu'à un seul compte ») est collée à Express (`req`, `res`) et au SQL. On ne peut ni la
+réutiliser ailleurs (une inscription depuis un back-office, un import CSV), ni la tester
+sans tout le reste.
 
 ## L'architecture en couches
 
@@ -41,6 +74,22 @@ Repository ([Patterns du web](/03-front-moderne/05-patterns-de-conception/05-pat
 Et pour qu'un service ne dépende pas d'une base précise, on lui passe son repository en paramètre :
 c'est l'[injection de dépendances](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/).
 
+Concrètement, chaque couche répond à une seule question :
+
+- **Le contrôleur** parle HTTP. Il lit `req.body`, `req.params`, vérifie que les données
+  ont la bonne forme (un email est une chaîne, une quantité est un entier positif), appelle
+  le service, puis choisit le code de statut et le JSON de la réponse.
+- **Le service** porte les règles métier : « un email ne sert qu'une fois », « le stock ne
+  peut pas devenir négatif », « une réservation ne chevauche pas une autre ». Il ne connaît
+  ni `req` ni `res`, et il ne contient aucune requête SQL.
+- **Le repository** sait lire et écrire les données. Il ne décide de rien : il exécute.
+
+<KeyConcept title="La règle de dépendance">
+  Les dépendances descendent, jamais ne remontent. Un service n'importe pas Express ; un
+  repository n'appelle pas un service. Si vous devez écrire `import type { Request }` dans un
+  service, c'est le signe qu'une responsabilité HTTP s'est glissée au mauvais étage.
+</KeyConcept>
+
 ## En pratique
 
 ```
@@ -62,22 +111,197 @@ src/
   Un projet étudiant n'a pas besoin de 8 couches et 15 dossiers. Routes + handlers + BDD suffisent pour commencer. Ajoutez des couches quand la complexité le justifie — quand un fichier dépasse 200 lignes ou quand la même logique se répète.
 </KeyConcept>
 
+## Avant / après : découper le handler
+
+Reprenons le handler du quiz. Voici le même comportement, réparti en trois fichiers.
+Commencez par le bas : le repository, puis le service, puis la route.
+
+```ts
+// repositories/comptes.ts — seul fichier qui contient du SQL
+export interface Compte { id: number; email: string }
+
+export interface CompteRepository {
+  trouverParEmail(email: string): Promise<Compte | null>;
+  creer(email: string, empreinte: string): Promise<Compte>;
+}
+
+export const compteRepositorySql: CompteRepository = {
+  async trouverParEmail(email) {
+    const lignes = await db.query('SELECT id, email FROM comptes WHERE email = ?', [email]);
+    return lignes[0] ?? null;
+  },
+  async creer(email, empreinte) {
+    const resultat = await db.query(
+      'INSERT INTO comptes (email, empreinte) VALUES (?, ?)',
+      [email, empreinte],
+    );
+    return { id: resultat.insertId, email };
+  },
+};
+```
+
+```ts
+// services/comptes.ts — les règles métier, sans Express ni SQL
+import bcrypt from 'bcrypt';
+import { ErreurMetier } from '../erreurs';
+import type { Compte, CompteRepository } from '../repositories/comptes';
+
+export async function inscrire(
+  repo: CompteRepository,
+  email: string,
+  motDePasse: string,
+): Promise<Compte> {
+  if (await repo.trouverParEmail(email)) {
+    throw new ErreurMetier(409, 'Email déjà utilisé');
+  }
+  const empreinte = await bcrypt.hash(motDePasse, 12);
+  return repo.creer(email, empreinte);
+}
+```
+
+```ts
+// routes/comptes.ts — HTTP uniquement : lire, valider la forme, répondre
+import { Router, type Request, type Response } from 'express';
+import { inscrire } from '../services/comptes';
+import { compteRepositorySql } from '../repositories/comptes';
+
+export const routesComptes = Router();
+
+routesComptes.post('/', async (req: Request, res: Response) => {
+  const { email, motDePasse } = req.body ?? {};
+  if (typeof email !== 'string' || typeof motDePasse !== 'string') {
+    return res.status(400).json({ erreur: 'Email et mot de passe requis' });
+  }
+  const compte = await inscrire(compteRepositorySql, email, motDePasse);
+  res.status(201).json(compte);
+});
+```
+
+Il y a plus de lignes au total, c'est vrai. Mais chaque fichier se lit d'une traite, et
+surtout le service `inscrire` se teste avec un **faux repository en mémoire**, sans serveur
+ni base, comme dans l'exercice du chapitre [Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/).
+Le jour où vous passez à un [ORM](/04-specialisation/02-back-profondeur/03-orm-bdd/), seul le
+repository change.
+
+## Les erreurs : du service jusqu'au client
+
+Le service ne connaît pas `res` : comment fait-il alors pour renvoyer un 409 ? Il **lève une
+erreur** qui transporte le statut voulu, et un middleware d'erreurs, déclaré une seule fois
+après toutes les routes, la traduit en réponse HTTP. Ce middleware se reconnaît à ses
+**quatre paramètres** `(err, req, res, next)`.
+
 <PredictionQuiz
   client:load
-  code={code.quiz1}
-  question="Quel est le problème principal de ce code ?"
+  code={code.quiz2}
+  question="Avec Express 5, que reçoit le client pour cette requête ?"
   options={[
-    { text: "Il n'est pas sécurisé", correct: false },
-    { text: "Il mélange validation, logique métier et accès BDD dans un seul handler", correct: true },
-    { text: "Il devrait utiliser un ORM", correct: false },
-    { text: "Le code de statut 201 est incorrect", correct: false }
+    { text: "201 et le compte créé", correct: false },
+    { text: "409 et { erreur: 'Email déjà utilisé' }", correct: true },
+    { text: "500 et { erreur: 'Erreur interne' }", correct: false },
+    { text: "Rien : la requête reste sans réponse", correct: false }
   ]}
-  explanation="Ce handler fait 4 choses : validation, vérification métier, hashage, et requête BDD. En architecture en couches, chaque responsabilité irait dans sa couche : le contrôleur valide, le service vérifie et hashe, le repository insère. Ça ne change rien au fonctionnement — ça change tout à la maintenabilité."
+  explanation="trouverParEmail renvoie le compte existant, donc creerCompte lève une ErreurMetier(409, …) avant d'appeler repo.creer. Le await de la route propage l'erreur : la fonction async de la route renvoie une promesse rejetée, et la ligne res.status(201) n'est jamais atteinte. Express 5 transmet cette promesse rejetée au middleware d'erreurs ; err instanceof ErreurMetier est vrai, donc il répond 409 avec le message. En Express 4, il aurait fallu un try/catch et next(err) : sinon, la requête serait restée sans réponse."
 />
+
+Ce découpage a un autre avantage : les erreurs **inattendues** (base de données injoignable,
+bug) tombent dans la branche 500, avec un message générique. Le détail technique part dans les
+journaux du serveur, pas chez le client, qui n'a pas à connaître votre schéma de base.
 
 <CommonError title="Ne pas confondre couche et fichier">
   Séparer en couches ne signifie pas créer 50 fichiers dès le jour 1. Un projet simple peut avoir routes + handlers dans le même fichier. Le signal pour séparer : quand le fichier dépasse 200 lignes ou quand vous copiez-collez de la logique.
 </CommonError>
+
+<CommonError title="Passer req et res au service">
+  `inscrire(req, res)` semble pratique : le service a tout sous la main. En réalité, il
+  redevient impossible à appeler hors d'une requête HTTP (script d'import, tâche planifiée,
+  test), et la frontière entre les couches disparaît. Le service reçoit des **valeurs**
+  (`email`, `motDePasse`) et renvoie une valeur ou lève une erreur.
+</CommonError>
+
+## Où placer la validation ?
+
+La question revient souvent, parce qu'il existe deux sortes de validation :
+
+- **La forme**, au contrôleur : le champ existe, c'est une chaîne, la date est une date. Ces
+  vérifications ne demandent aucune donnée, elles protègent le reste du code d'entrées absurdes.
+  Une bibliothèque de schémas (Zod, Valibot) les écrit de façon déclarative.
+- **Les règles**, au service : l'email n'est pas déjà pris, le créneau est libre, le stock suffit.
+  Elles demandent souvent de consulter la base, et doivent s'appliquer quel que soit le point
+  d'entrée.
+
+Une même donnée peut donc être vérifiée deux fois, à deux étages, pour deux raisons différentes.
+Ce n'est pas de la répétition : c'est une répartition.
+
+<ExerciseBlock title="Exercice : la réservation de salle" difficulty={2}>
+
+  Une association réserve des salles de répétition. Le handler suivant fonctionne, mais il
+  mélange tout :
+
+  ```ts
+  app.post('/api/reservations', async (req: Request, res: Response) => {
+    const { salleId, debut, fin } = req.body;
+    if (!salleId || !debut || !fin) return res.status(400).json({ erreur: 'Champs manquants' });
+    const conflits = await db.query(
+      'SELECT id FROM reservations WHERE salle_id = ? AND debut < ? AND fin > ?',
+      [salleId, fin, debut],
+    );
+    if (conflits.length > 0) return res.status(409).json({ erreur: 'Créneau déjà pris' });
+    const r = await db.query(
+      'INSERT INTO reservations (salle_id, debut, fin) VALUES (?, ?, ?)',
+      [salleId, debut, fin],
+    );
+    res.status(201).json({ id: r.insertId });
+  });
+  ```
+
+  1. Écrivez l'interface `ReservationRepository` (deux méthodes).
+  2. Écrivez le service `reserver(repo, salleId, debut, fin)` qui lève une `ErreurMetier` en
+     cas de conflit, et refuse aussi un créneau dont la fin précède le début.
+  3. Réécrivez la route pour qu'elle ne contienne plus aucun SQL.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // repositories/reservations.ts
+  export interface ReservationRepository {
+    existeChevauchement(salleId: number, debut: Date, fin: Date): Promise<boolean>;
+    creer(salleId: number, debut: Date, fin: Date): Promise<{ id: number }>;
+  }
+
+  // services/reservations.ts
+  export async function reserver(
+    repo: ReservationRepository,
+    salleId: number,
+    debut: Date,
+    fin: Date,
+  ): Promise<{ id: number }> {
+    if (fin <= debut) throw new ErreurMetier(400, 'La fin doit suivre le début');
+    if (await repo.existeChevauchement(salleId, debut, fin)) {
+      throw new ErreurMetier(409, 'Créneau déjà pris');
+    }
+    return repo.creer(salleId, debut, fin);
+  }
+
+  // routes/reservations.ts
+  routesReservations.post('/', async (req: Request, res: Response) => {
+    const salleId = Number(req.body?.salleId);
+    const debut = new Date(req.body?.debut);
+    const fin = new Date(req.body?.fin);
+    if (!Number.isInteger(salleId) || isNaN(debut.getTime()) || isNaN(fin.getTime())) {
+      return res.status(400).json({ erreur: 'Champs manquants ou invalides' });
+    }
+    const reservation = await reserver(reservationRepositorySql, salleId, debut, fin);
+    res.status(201).json(reservation);
+  });
+  ```
+
+  La règle « fin après début » est une règle métier : elle va dans le service, pas dans la
+  route. La route vérifie seulement que les valeurs sont lisibles. Les deux requêtes SQL
+  partent dans `reservationRepositorySql`, qui implémente l'interface.
+  </details>
+
+</ExerciseBlock>
 
 <CraftPrinciple
   source="legacy"
@@ -92,6 +316,20 @@ src/
 
 Montrer l'architecture en couches comme un pattern courant, pas comme LA vérité. Next.js API routes, SvelteKit, Hono — chaque framework a sa propre organisation.
 
-**Exercice :** Prendre le handler monolithique du quiz et le refactorer en 3 fichiers (route, service, repository). Même fonctionnalité, meilleure structure.
+**Déroulé proposé (1h30) :**
+1. Le handler monolithique (quiz 1) : faire lister à voix haute ce qu'il faudrait toucher pour trois changements différents — 10 min
+2. Schéma des couches et règle de dépendance, au tableau — 15 min
+3. Avant / après commenté, en partant du repository — 20 min
+4. Erreurs métier et middleware d'erreurs (quiz 2), en faisant tracer le chemin de l'exception — 15 min
+5. Exercice de la réservation, en binômes — 30 min
+
+**Erreurs fréquentes :**
+- Mettre la règle métier dans la route « parce qu'elle est courte ».
+- Passer `req`/`res` au service, ou importer `Request` dans un service.
+- Oublier que le middleware d'erreurs doit avoir quatre paramètres et être déclaré après les routes.
+- En Express 4, oublier le `try/catch` + `next(err)` dans les handlers async : la requête pend.
+- Créer toute l'arborescence dès le premier jour pour trois routes.
+
+**Exercice complémentaire :** Prendre le handler monolithique du quiz et le refactorer en 3 fichiers (route, service, repository). Même fonctionnalité, meilleure structure. Puis tester le service avec un faux repository (lien avec le chapitre Tests).
 
 </TeacherNote>

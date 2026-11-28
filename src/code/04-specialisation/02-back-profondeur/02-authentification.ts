@@ -11,3 +11,28 @@ app.post('/api/login', async (req: Request, res: Response) => {
     res.json({ token });
   }
 });`;
+
+/** Quel statut reçoit une cliente connectée qui tente de supprimer un produit ? */
+export const quiz2 = `function exigerConnexion(req: Request, res: Response, next: NextFunction) {
+  try {
+    const charge = jwt.verify(req.cookies.jeton, process.env.JWT_SECRET!) as Charge;
+    req.utilisateur = { id: Number(charge.sub), role: charge.role };
+    next();
+  } catch {
+    res.status(401).json({ erreur: 'Connexion requise' });
+  }
+}
+
+function exigerRole(role: Role) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (req.utilisateur?.role !== role) {
+      return res.status(403).json({ erreur: 'Accès refusé' });
+    }
+    next();
+  };
+}
+
+app.delete('/api/produits/:id', exigerConnexion, exigerRole('admin'), supprimerProduit);
+
+// Requête : DELETE /api/produits/12
+// Cookie « jeton » valide et non expiré, contenant { sub: '7', role: 'client' }`;

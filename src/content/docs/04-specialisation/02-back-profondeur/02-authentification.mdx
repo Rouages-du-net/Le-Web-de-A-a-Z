@@ -11,28 +11,40 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/04-specialisation/02-back-profondeur/02-authentification';
 
 L'authentification est le premier vrai sujet de sécurité que vous implémentez. C'est aussi celui où les bugs ont les **conséquences les plus graves** — une faille auth expose toutes les données de tous les utilisateurs.
 
-## JWT vs Sessions
-
-| Critère | Sessions (cookie) | JWT (token) |
-|---|---|---|
-| **Stockage** | Côté serveur (Redis, BDD) | Côté client (cookie HttpOnly) |
-| **Révocation** | Simple (supprimer la session) | Difficile (le token est valide jusqu'à expiration) |
-| **Scalabilité** | Nécessite un stockage partagé | Stateless — chaque serveur peut vérifier |
-| **Usage type** | Apps classiques, SSR | APIs, microservices, mobile |
+HTTP est un protocole **sans mémoire** : chaque requête arrive seule, sans savoir que la
+précédente venait de la même personne. Quand une cliente se connecte à votre boutique, puis
+ouvre la page « Mes commandes », le serveur doit pouvoir la reconnaître sans lui redemander son
+mot de passe à chaque clic. Tout ce chapitre tourne autour de deux questions : comment vérifier
+une identité une fois, et comment s'en souvenir ensuite sans ouvrir de brèche.
 
 <KeyConcept title="L'authentification, c'est 3 étapes">
   1. **Identification** — « qui êtes-vous ? » (email)
-  2. **Vérification** — « prouvez-le » (mot de passe hashé vs bcrypt)
+  2. **Vérification** — « prouvez-le » (le mot de passe saisi est comparé à son empreinte bcrypt)
   3. **Autorisation** — « avez-vous le droit ? » (rôles, permissions)
 </KeyConcept>
 
-## Les règles non négociables
+Les deux premières étapes forment l'**authentification** ; la troisième est l'**autorisation**.
+HTTP les distingue par deux codes : `401 Unauthorized` signifie « je ne sais pas qui vous êtes »
+(pas connecté, jeton expiré), `403 Forbidden` signifie « je sais qui vous êtes, et c'est non ».
+Le nom de 401 est trompeur, mais la convention est solide : retenez-la.
+
+## Stocker un mot de passe : hacher, pas chiffrer
+
+Votre base de données finira peut-être par fuiter : une sauvegarde mal rangée, une injection SQL,
+un accès d'ancien stagiaire jamais révoqué. La question n'est pas seulement « comment l'empêcher »,
+mais aussi « que trouvera l'attaquant ce jour-là ». S'il trouve des mots de passe en clair, il les
+essaiera sur la messagerie et la banque de vos utilisateurs, car beaucoup les réutilisent.
+
+On ne stocke donc pas le mot de passe, mais une **empreinte** produite par une fonction de hachage :
+un calcul à sens unique. À la connexion, on hache le mot de passe saisi et on compare les empreintes.
+Le chiffrement, lui, est réversible avec une clé : si la clé fuit avec la base, tout est lisible.
 
 ```ts
 // ❌ JAMAIS de mot de passe en clair
@@ -43,9 +55,79 @@ const hash = await bcrypt.hash(req.body.password, 12);
 await db.insert({ email, password: hash });
 ```
 
+Pourquoi pas MD5, SHA-1 ou même SHA-256 ? Ces fonctions sont conçues pour être **rapides** : une
+carte graphique en calcule des milliards par seconde, ce qui rend réaliste l'essai de dictionnaires
+entiers sur une base volée. Et sans **sel** (une valeur aléatoire propre à chaque compte), deux
+utilisateurs ayant le même mot de passe ont la même empreinte, ce qui permet d'utiliser des tables
+précalculées. bcrypt et argon2 règlent les deux problèmes : ils sont volontairement **lents**
+(le `12` ci-dessus est un facteur de coût que l'on peut augmenter avec le temps), et ils génèrent
+et stockent le sel dans l'empreinte elle-même. Vous n'avez rien à gérer à la main.
+
+```ts
+// La vérification : bcrypt relit le sel et le coût dans l'empreinte
+const valide = await bcrypt.compare(motDePasseSaisi, utilisateur.empreinte);
+```
+
+## Se souvenir de l'utilisateur : session ou jeton
+
+Une fois le mot de passe vérifié, le serveur remet au navigateur une preuve à présenter aux
+requêtes suivantes. Deux grandes familles existent.
+
+**La session.** Le serveur crée un enregistrement (« la session 8f3a… appartient à l'utilisateur 7 »)
+et ne donne au navigateur qu'un identifiant aléatoire, dans un cookie. À chaque requête, il retrouve
+l'enregistrement. Pour déconnecter quelqu'un, il suffit de le supprimer.
+
+**Le JWT (JSON Web Token).** Le serveur écrit les informations utiles (`sub: '7', role: 'client'`)
+dans un jeton qu'il **signe** avec un secret. Le navigateur le renvoie ; le serveur vérifie la
+signature et fait confiance au contenu, sans rien consulter. Attention : un JWT est signé, pas
+chiffré. Son contenu est lisible par n'importe qui en décodant la partie centrale : n'y mettez
+jamais de donnée confidentielle.
+
+| Critère | Sessions (cookie) | JWT (token) |
+|---|---|---|
+| **Stockage** | Côté serveur (Redis, BDD) | Côté client (cookie HttpOnly) |
+| **Révocation** | Simple (supprimer la session) | Difficile (le token est valide jusqu'à expiration) |
+| **Scalabilité** | Nécessite un stockage partagé | Stateless — chaque serveur peut vérifier |
+| **Usage type** | Apps classiques, SSR | APIs, microservices, mobile |
+
+Aucune des deux n'est « la bonne ». Pour une application web avec un seul back-end, la session
+est souvent la plus simple et la plus sûre, parce qu'on peut la révoquer à tout moment. Le JWT
+devient intéressant quand plusieurs services doivent vérifier l'identité sans partager de base ;
+on lui donne alors une **durée courte** (quelques minutes) et un mécanisme de renouvellement, pour
+limiter les dégâts d'un jeton volé. Si vous choisissez un JWT, c'est pour un besoin précis, pas
+parce qu'il paraît plus moderne.
+
+Voici une session Express avec `express-session`. Observez surtout les options du cookie :
+
+```ts
+import session from 'express-session';
+
+app.use(session({
+  secret: process.env.SESSION_SECRET!, // jamais en dur dans le code
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,     // invisible pour le JavaScript de la page
+    secure: true,       // envoyé uniquement en HTTPS
+    sameSite: 'lax',    // pas envoyé sur les requêtes POST venues d'un autre site
+    maxAge: 2 * 60 * 60 * 1000, // 2 heures
+  },
+}));
+// Le stockage par défaut (en mémoire) est réservé au développement :
+// en production, branchez un store (Redis, base de données).
+```
+
 <CommonError title="Ne stockez JAMAIS un JWT dans localStorage">
   localStorage est accessible par n'importe quel script JavaScript de la page. Une faille XSS = tous les tokens exposés. Utilisez des **cookies HttpOnly** — inaccessibles au JS, envoyés automatiquement.
 </CommonError>
+
+Le cookie a lui aussi un prix : puisqu'il part automatiquement, un site malveillant peut tenter de
+déclencher des requêtes en votre nom. C'est l'attaque CSRF, que `sameSite` limite fortement ; elle
+est détaillée dans [Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/).
+
+## Avant / après : la route de connexion
+
+Voici une route de connexion telle qu'on en trouve beaucoup dans les tutoriels.
 
 <PredictionQuiz
   client:load
@@ -57,8 +139,80 @@ await db.insert({ email, password: hash });
     { text: "Au moins 4 (secret, comparaison clair, pas de HttpOnly, pas de gestion d'erreur)", correct: true },
     { text: "0 — le code fonctionne", correct: false }
   ]}
-  explanation="1) Le mot de passe est comparé en clair (pas de bcrypt.compare). 2) Le secret JWT est en dur dans le code (devrait être en variable d'env). 3) Le token est renvoyé dans le body (devrait être un cookie HttpOnly). 4) Pas de réponse en cas d'échec (timing attack possible). 5) Pas de rate limiting (brute force)."
+  explanation="1) Le mot de passe est comparé en clair (pas de bcrypt.compare), ce qui suppose qu'il est stocké en clair. 2) Le secret JWT est en dur dans le code (devrait être en variable d'env). 3) Le token est renvoyé dans le body (devrait être un cookie HttpOnly). 4) Aucune réponse en cas d'échec : la requête reste pendue jusqu'au timeout. 5) Pas de rate limiting (brute force). 6) Le jeton n'a pas d'expiration."
 />
+
+Et la version corrigée, ligne par ligne :
+
+```ts
+import rateLimit from 'express-rate-limit';
+
+// 10 tentatives par adresse IP toutes les 15 minutes sur cette route
+const limiteurConnexion = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10 });
+
+app.post('/api/connexion', limiteurConnexion, async (req: Request, res: Response) => {
+  const { email, motDePasse } = req.body ?? {};
+  const utilisateur = await utilisateurs.trouverParEmail(String(email));
+  const valide = utilisateur !== null
+    && await bcrypt.compare(String(motDePasse), utilisateur.empreinte);
+
+  if (!valide) {
+    // Même message que l'email existe ou non : on ne renseigne pas l'attaquant
+    return res.status(401).json({ erreur: 'Identifiants incorrects' });
+  }
+
+  const jeton = jwt.sign(
+    { sub: String(utilisateur.id), role: utilisateur.role },
+    process.env.JWT_SECRET!,
+    { expiresIn: '15m' },
+  );
+  res.cookie('jeton', jeton, { httpOnly: true, secure: true, sameSite: 'lax', maxAge: 15 * 60 * 1000 });
+  res.status(204).end();
+});
+```
+
+Un détail subsiste : quand l'email est inconnu, `bcrypt.compare` n'est pas appelé, donc la réponse
+arrive plus vite. Un attaquant patient peut s'en servir pour deviner quels emails ont un compte.
+Certaines équipes comparent quand même avec une empreinte factice pour égaliser les temps. C'est
+le genre de finesse qu'une bibliothèque d'authentification éprouvée gère pour vous.
+
+## Protéger les routes : un middleware d'authentification
+
+Vérifier le jeton dans chaque route serait répétitif : c'est un traitement transversal, donc un
+**middleware** (voir [Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/)).
+Un premier middleware authentifie et attache l'utilisateur à la requête ; un second, paramétré,
+vérifie le rôle. L'ordre dans lequel on les enchaîne sur la route compte.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quel statut reçoit cette cliente ?"
+  options={[
+    { text: "200 : le produit est supprimé", correct: false },
+    { text: "401 Connexion requise", correct: false },
+    { text: "403 Accès refusé", correct: true },
+    { text: "404 : la route n'existe pas pour elle", correct: false }
+  ]}
+  explanation="exigerConnexion s'exécute en premier : le jeton est valide, jwt.verify réussit, req.utilisateur vaut { id: 7, role: 'client' } et next() passe la main. exigerRole('admin') compare 'client' à 'admin' : différent, donc il répond 403 et n'appelle pas next(). supprimerProduit ne s'exécute jamais. La cliente est bien authentifiée (pas de 401), mais pas autorisée."
+/>
+
+L'autorisation ne s'arrête pas aux rôles. « Une cliente peut voir **ses** commandes » est aussi
+une règle d'autorisation, et elle se vérifie dans la requête elle-même : on cherche la commande
+par son identifiant **et** par l'identifiant de l'utilisateur connecté. Oublier ce second critère
+est l'une des failles les plus répandues ; vous la retrouverez dans le chapitre sécurité.
+
+## OAuth2 : « Se connecter avec Google »
+
+Le bouton « Se connecter avec GitHub » repose sur OAuth2, complété par OpenID Connect pour la
+partie identité. L'idée tient en quatre temps : votre site redirige l'utilisateur vers le
+fournisseur ; l'utilisateur s'y connecte et accepte de partager son profil ; le fournisseur le
+renvoie vers votre site avec un **code** à usage unique ; votre serveur échange ce code, avec un
+secret qu'il est seul à connaître, contre les informations d'identité. Votre application ne voit
+jamais le mot de passe Google.
+
+Vous n'implémenterez pas ce protocole à la main : ses détails (paramètre `state`, PKCE,
+vérification des jetons) sont exactement ceux qu'on se trompe à écrire. Une bibliothèque le fait,
+et vous retombez ensuite sur une session ou un jeton comme ci-dessus.
 
 ## 🤖 L'IA génère du code auth vulnérable
 
@@ -73,11 +227,66 @@ await db.insert({ email, password: hash });
   </p>
 </LLMActivity>
 
+<ExerciseBlock title="Exercice : la route d'inscription" difficulty={2}>
+
+  Écrivez `POST /api/inscription` pour la boutique. Elle reçoit `{ email, motDePasse }` et doit :
+
+  1. répondre 400 si l'un des champs manque ou si le mot de passe est plus court que la longueur
+     minimale fixée par votre projet (constante `LONGUEUR_MIN`) ;
+  2. répondre 409 si l'email a déjà un compte ;
+  3. enregistrer une empreinte bcrypt, jamais le mot de passe ;
+  4. répondre 201 avec `{ id, email }`, **sans** l'empreinte.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  const LONGUEUR_MIN = 12;
+
+  app.post('/api/inscription', async (req: Request, res: Response) => {
+    const { email, motDePasse } = req.body ?? {};
+    if (typeof email !== 'string' || typeof motDePasse !== 'string'
+        || motDePasse.length < LONGUEUR_MIN) {
+      return res.status(400).json({ erreur: `Email et mot de passe (${LONGUEUR_MIN} caractères min.) requis` });
+    }
+    if (await utilisateurs.trouverParEmail(email)) {
+      return res.status(409).json({ erreur: 'Email déjà utilisé' });
+    }
+    const empreinte = await bcrypt.hash(motDePasse, 12);
+    const cree = await utilisateurs.creer({ email, empreinte, role: 'client' });
+    res.status(201).json({ id: cree.id, email: cree.email });
+  });
+  ```
+
+  Le rôle est fixé par le serveur : si vous le lisiez dans `req.body`, n'importe qui pourrait
+  s'inscrire en `admin`. Et la réponse construit un objet explicite plutôt que de renvoyer
+  `cree` tel quel, pour ne jamais laisser partir l'empreinte. Dans une vraie application, cette
+  logique irait dans un service (chapitre précédent).
+  </details>
+
+</ExerciseBlock>
+
 <TeacherNote title="Auth — sujet sensible, à ne pas bâcler">
 
-**Message clé :** L'authentification est un domaine où les erreurs ont des conséquences réelles et juridiques (RGPD). Mieux vaut utiliser une bibliothèque éprouvée (Lucia, Auth.js, Clerk) que de tout coder from scratch.
+**Message clé :** L'authentification est un domaine où les erreurs ont des conséquences réelles et juridiques (RGPD). Mieux vaut utiliser une bibliothèque éprouvée (Auth.js, Better Auth, Clerk ; Lucia est désormais un guide d'implémentation plutôt qu'une bibliothèque) que de tout coder from scratch.
 
 **En S4 :** JWT vs sessions, bcrypt, cookies HttpOnly, rate limiting basique.
 **OAuth2 :** Le concept (redirection vers Google/GitHub), pas l'implémentation complète — les librairies le font.
+
+**Déroulé proposé (2h) :**
+1. HTTP sans mémoire, les 3 étapes, 401 contre 403 — 10 min
+2. Hachage : montrer deux empreintes bcrypt différentes pour le même mot de passe (sel) — 20 min
+3. Session contre JWT : dessiner les deux flux au tableau, décoder un JWT sur jwt.io pour montrer qu'il est lisible — 20 min
+4. Avant / après de la route de connexion (quiz 1) — 20 min
+5. Middlewares d'authentification et d'autorisation (quiz 2) — 15 min
+6. Exercice d'inscription, puis audit de code généré (LLMActivity) — 35 min
+
+**Erreurs fréquentes :**
+- Confondre hachage et chiffrement, ou « hacher » avec SHA-256 sans sel.
+- Comparer les empreintes avec `===` après avoir rehaché : bcrypt produit une empreinte différente à chaque fois, il faut `bcrypt.compare`.
+- Mettre des données sensibles dans le contenu d'un JWT en croyant qu'il est chiffré.
+- Lire le rôle depuis `req.body` à l'inscription.
+- Renvoyer l'objet utilisateur complet (empreinte comprise) dans la réponse JSON.
+- Avec `express-session`, `cookie.secure: true` sur un serveur en HTTP simple (ou derrière un proxy sans `app.set('trust proxy', 1)`) : le cookie n'est pas posé et « la connexion ne marche pas ». Expliquer la cause plutôt que retirer `secure` en production.
 
 </TeacherNote>
