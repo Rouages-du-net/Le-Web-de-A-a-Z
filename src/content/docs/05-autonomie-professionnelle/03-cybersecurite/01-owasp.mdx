@@ -9,30 +9,59 @@ sidebar:
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import AICodeReview from '@/components/interactive/AICodeReview';
 import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/01-owasp';
 
-En S4, vous avez couvert les 5 failles les plus courantes. En S5, on vise le **OWASP Top 10 complet** et les audits professionnels.
+En S4, dans [Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/),
+vous avez appris à corriger les failles les plus courantes : XSS, injection SQL,
+CSRF. En S5, on change de posture : il s'agit d'**auditer** une application
+entière, la vôtre, et de construire une **défense en profondeur**, pour qu'une
+seule erreur ne suffise pas à tout compromettre.
+
+L'outil de référence est le **OWASP Top 10**, publié par la fondation OWASP
+à partir de données remontées par des entreprises et des chercheurs. La liste
+est révisée régulièrement ; ce chapitre s'appuie sur l'édition **2021**.
+Vérifiez sur owasp.org si une édition plus récente est en vigueur : les
+catégories bougent, les principes de défense restent.
 
 ## Le OWASP Top 10 (2021)
 
-1. **Broken Access Control** — Accéder à des ressources sans autorisation
-2. **Cryptographic Failures** — Données sensibles non chiffrées
-3. **Injection** — SQL, NoSQL, OS, LDAP
-4. **Insecure Design** — Failles de conception, pas juste d'implémentation
-5. **Security Misconfiguration** — Headers manquants, comptes par défaut
-6. **Vulnerable Components** — Dépendances npm avec des failles connues
-7. **Auth Failures** — Identification/session cassée
-8. **Data Integrity Failures** — MAJ logicielle non vérifiée, CI/CD compromise
-9. **Logging Failures** — Pas assez de logs pour détecter une attaque
-10. **SSRF** — Le serveur est utilisé pour attaquer d'autres serveurs internes
+Retenez surtout la question d'audit de chaque catégorie : c'est elle que vous
+poserez à votre code.
+
+| Code | Intitulé officiel | En clair | Question d'audit |
+|---|---|---|---|
+| A01 | Broken Access Control | Un utilisateur accède à ce qui ne lui appartient pas | Chaque route vérifie-t-elle **qui** peut faire **quoi** sur **cette** ressource ? |
+| A02 | Cryptographic Failures | Données sensibles mal ou pas chiffrées | Mots de passe hachés avec un algorithme adapté ? Tout en HTTPS ? |
+| A03 | Injection | Des données sont interprétées comme du code (SQL, commande système, XSS…) | Les entrées sont-elles paramétrées ou échappées là où on les utilise ? |
+| A04 | Insecure Design | Faille de conception, pas d'implémentation | Le scénario d'abus a-t-il été envisagé avant d'écrire le code ? |
+| A05 | Security Misconfiguration | Configuration par défaut, en-têtes manquants, erreurs bavardes | Que révèle une erreur ? Les en-têtes de sécurité sont-ils posés ? |
+| A06 | Vulnerable and Outdated Components | Dépendances avec des failles connues | `npm audit` est-il propre ? Qui surveille les mises à jour ? |
+| A07 | Identification and Authentication Failures | Connexion et sessions mal protégées | La connexion résiste-t-elle aux essais en série ? |
+| A08 | Software and Data Integrity Failures | Code ou données dont l'intégrité n'est pas vérifiée | D'où viennent les scripts chargés, les paquets, les artefacts de la CI ? |
+| A09 | Security Logging and Monitoring Failures | On ne voit pas l'attaque, ou on la voit trop tard | Un échec de connexion répété laisse-t-il une trace exploitable ? |
+| A10 | Server-Side Request Forgery (SSRF) | Le serveur est amené à appeler une adresse choisie par l'utilisateur | Le serveur fait-il des requêtes vers des URL fournies par le client ? |
+
+Deux remarques. L'XSS du S4 est rangé dans **A03 Injection** : le mécanisme
+est le même (une donnée devient du code). Et le contrôle d'accès est en tête :
+c'est la faille la plus répandue, et aucun outil automatique ne la détecte
+vraiment, parce que seul le développeur sait qui a le droit de voir quoi.
 
 <KeyConcept title="La sécurité commence par le design">
-  Le #4 (Insecure Design) est nouveau dans le Top 10 2021. Le message : certaines failles ne peuvent pas être corrigées par du code — elles nécessitent de repenser l'architecture. Exemple : un système de « mot de passe oublié » basé sur des questions secrètes est fondamentalement cassé, peu importe l'implémentation.
+  Le A04 (Insecure Design) est apparu dans l'édition 2021. Le message : certaines failles ne peuvent pas être corrigées par du code — elles nécessitent de repenser l'architecture. Exemple : un système de « mot de passe oublié » basé sur des questions secrètes est fondamentalement fragile, peu importe l'implémentation, car les réponses se devinent ou se trouvent en ligne.
 </KeyConcept>
+
+## A01 en détail : le contrôle d'accès
+
+L'authentification dit **qui** vous êtes (Alice, id 42). L'autorisation dit
+**ce que vous avez le droit de faire** (lire ses factures, pas celles de Bob).
+Une application peut avoir une connexion parfaite et aucun contrôle d'accès.
 
 <PredictionQuiz
   client:load
@@ -44,8 +73,168 @@ En S4, vous avez couvert les 5 failles les plus courantes. En S5, on vise le **O
     { text: "Broken Access Control — Alice accède aux documents de l'utilisateur 99", correct: true },
     { text: "Aucun — la requête est paramétrée", correct: false }
   ]}
-  explanation="La requête SQL est sûre (paramétrée ✅). Mais il n'y a aucune vérification que l'utilisateur connecté (42) a le droit de voir les documents de l'utilisateur 99. C'est le #1 du OWASP Top 10 : Broken Access Control. Il faut vérifier req.user.id === req.params.id."
+  explanation="La requête SQL est sûre (paramétrée ✅). Mais rien ne vérifie que l'utilisateur connecté (42) a le droit de voir les documents de l'utilisateur 99 : il suffit de changer l'identifiant dans l'URL. C'est A01 Broken Access Control. Le serveur doit comparer l'identité de la session (req.user.id) à la ressource demandée, ou mieux, ne jamais lire l'identifiant du propriétaire dans l'URL."
 />
+
+La correction tient en trois règles :
+
+1. **Refuser par défaut** : une route sans règle d'accès explicite est fermée.
+2. **Décider côté serveur**, avec l'identité de la session : masquer un bouton
+   « Supprimer » n'empêche personne d'envoyer la requête à la main.
+3. **Vérifier la ressource, pas seulement le rôle** : **cette** facture
+   appartient-elle à **cet** utilisateur ?
+
+```ts
+// ✅ Le propriétaire vient de la session, jamais de l'URL
+app.get('/api/factures/:id', exigerConnexion, async (req, res) => {
+  const facture = await db.factures.findOne({
+    id: req.params.id,
+    proprietaireId: req.user.id, // filtre dans la requête elle-même
+  });
+  if (!facture) {
+    // 404 plutôt que 403 : on ne confirme pas l'existence de la ressource
+    return res.status(404).json({ error: 'Facture introuvable' });
+  }
+  res.json(facture);
+});
+```
+
+<CommonError title="« Nos identifiants sont des UUID, personne ne peut les deviner »">
+  Des UUID à la place de `/factures/17` rendent l'énumération plus difficile,
+  mais ce n'est pas un contrôle d'accès : un identifiant finit toujours par
+  fuiter (URL partagée, historique, journal). Vérifiez **toujours** le
+  propriétaire côté serveur.
+</CommonError>
+
+## La défense en profondeur
+
+Aucune protection n'est parfaite : on empile des couches **indépendantes**,
+pour qu'un oubli dans l'une soit rattrapé par une autre. Pour les factures :
+
+| Couche | Protection | Ce qu'elle rattrape |
+|---|---|---|
+| Réseau | HTTPS, en-têtes de sécurité (chapitre suivant) | Interception, scripts injectés |
+| Application | Middleware `exigerConnexion` sur tout le routeur | Une route oubliée |
+| Métier | Filtre `proprietaireId` dans la requête | Un accès à la ressource d'autrui |
+| Données | Compte de base de données aux droits limités | Une injection qui passerait malgré tout |
+| Surveillance | Journal des refus d'accès, alerte au-delà d'un seuil | Une attaque en cours qu'on n'aurait pas bloquée |
+
+La dernière ligne est souvent oubliée : une attaque sans trace peut durer des
+mois. C'est l'objet de A09 : journaliser les **événements de sécurité**
+(connexions échouées, refus d'accès), avec l'heure, l'utilisateur et l'IP, et
+prévoir quelqu'un ou quelque chose qui les lit.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quel est le problème de ce journal ?"
+  options={[
+    { text: "Aucun : plus on journalise, plus on est en sécurité", correct: false },
+    { text: "La première ligne enregistre req.body, donc le mot de passe en clair", correct: true },
+    { text: "Il ne faut jamais journaliser l'adresse IP", correct: false },
+    { text: "Les échecs de connexion ne doivent pas être journalisés", correct: false }
+  ]}
+  explanation="req.body contient le mot de passe : il se retrouve en clair dans les fichiers de journal, souvent moins protégés que la base et copiés vers des outils tiers. Journaliser les échecs avec l'email et l'IP est au contraire une bonne pratique (A09), à condition de fixer une durée de conservation (voir le chapitre RGPD). La règle : on journalise des événements, jamais des secrets (mots de passe, jetons, numéros de carte)."
+/>
+
+## Mener un audit
+
+Un audit est une démarche reproductible, applicable à votre projet intégrateur :
+
+1. **Inventorier.** Listez les routes de l'API : méthode, données manipulées,
+   qui doit pouvoir l'appeler. Ce tableau détecte déjà à lui seul bien des A01.
+2. **Passer chaque route au crible.** Utilisez la colonne « Question d'audit » ;
+   une catégorie qui ne s'applique pas se note « sans objet », avec la raison.
+3. **Outiller.** `npm audit` pour A06 ; un scanner d'en-têtes pour A05 ; une
+   recherche de `req.body` dans les journaux ou de `fetch(req.` pour A09 et A10.
+4. **Prioriser** selon la gravité et la facilité d'exploitation : une faille A01
+   sur les données des clients passe avant un en-tête manquant.
+5. **Rédiger** chaque constat : localisation, risque, correction, et preuve que
+   la correction fonctionne (idéalement un test automatisé).
+
+<CommonError title="« npm audit ne signale rien, l'application est sûre »">
+  `npm audit` ne couvre que A06, les dépendances connues comme vulnérables.
+  Il ne voit ni un contrôle d'accès manquant, ni un mot de passe journalisé.
+  Les outils trouvent le générique ; votre logique métier, c'est à vous de
+  l'auditer.
+</CommonError>
+
+Point d'éthique non négociable : on audite **son propre code**, ou un système
+pour lequel on a une autorisation écrite. Tester un site tiers sans accord est
+illégal, même « pour voir ».
+
+## Audit : vous contre l'IA
+
+Ce petit back-end Express, écrit vite en fin de sprint, contient au moins
+sept problèmes relevant du Top 10. Notez les vôtres, puis comparez avec la revue
+d'une IA typique.
+
+<AICodeReview
+  client:load
+  title="Audit OWASP : connexion, factures, avatar"
+  language="typescript"
+  code={code.codeReview1}
+  criteria={[
+    { category: 'security', issue: "A02 — MD5 est un algorithme de hachage rapide et sans sel : inadapté aux mots de passe. Utilisez bcrypt, scrypt ou argon2.", line: 9, llmCatches: true, severity: 'high' },
+    { category: 'security', issue: "A07 — Aucune limitation des tentatives sur /api/login : les essais de mots de passe en série ne sont ni freinés ni bloqués.", line: 7, llmCatches: true, severity: 'high' },
+    { category: 'security', issue: "A07 — L'identifiant de session n'est pas régénéré après la connexion (req.session.regenerate) : risque de fixation de session.", line: 13, llmCatches: false, severity: 'medium' },
+    { category: 'security', issue: "A01/A02 — res.json(user) renvoie l'objet complet, passwordHash compris. Ne renvoyez que les champs utiles.", line: 14, llmCatches: false, severity: 'high' },
+    { category: 'security', issue: "A01 — La facture est chargée par son seul id : n'importe quel utilisateur connecté lit les factures des autres.", line: 18, llmCatches: true, severity: 'high' },
+    { category: 'security', issue: "A10 — fetch(req.body.url) : le serveur appelle n'importe quelle adresse fournie par le client, y compris des services internes. Validez l'URL (liste de domaines autorisés, refus des adresses privées) ou faites téléverser le fichier.", line: 23, llmCatches: false, severity: 'high' },
+    { category: 'security', issue: "A05 — Le gestionnaire d'erreurs renvoie le message et la pile d'appels au client : il révèle la structure interne. Journalisez côté serveur, renvoyez un message générique.", line: 29, llmCatches: true, severity: 'medium' },
+    { category: 'security', issue: "A09 — Aucun échec de connexion ni refus n'est journalisé : une attaque en cours resterait invisible.", line: 11, llmCatches: false, severity: 'medium' }
+  ]}
+  llmReview="Voici les problèmes de sécurité : 1) MD5 n'est pas sûr pour les mots de passe, utilisez bcrypt. 2) Il faudrait ajouter un rate limiting sur la route de connexion (express-rate-limit). 3) La route /api/factures/:id ne vérifie pas que la facture appartient à l'utilisateur. 4) Le gestionnaire d'erreurs expose la stack trace en production. Je recommande aussi d'ajouter Helmet et de valider les entrées avec une bibliothèque comme zod."
+/>
+
+La revue de l'IA est juste mais incomplète : elle repère les motifs connus
+(MD5, `stack`), plus rarement ce qui demande de suivre une donnée (le
+`passwordHash` renvoyé par `res.json(user)`) ou de penser au contexte (une URL
+vers le réseau interne). C'est un point de départ, pas un audit.
+
+## Exercice
+
+<ExerciseBlock title="Défendre la route des factures en profondeur" difficulty={2}>
+  Reprenez les routes `/api/factures/:id` et `/api/avatar` de l'audit.
+
+  1. Corrigez `/api/factures/:id` : un utilisateur ne lit que ses factures, un
+     administrateur (`req.user.role === 'admin'`) les lit toutes.
+  2. Journalisez chaque refus (utilisateur, id demandé, heure), sans donnée de
+     la facture.
+  3. Pour `/api/avatar`, proposez une conception qui supprime le risque A10
+     au lieu de le filtrer.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  app.get('/api/factures/:id', exigerConnexion, async (req, res) => {
+    const facture = await db.factures.findById(req.params.id);
+    const autorise =
+      facture !== null &&
+      (facture.proprietaireId === req.user.id || req.user.role === 'admin');
+
+    if (!autorise) {
+      logger.warn('Accès facture refusé', {
+        utilisateurId: req.user.id,
+        factureId: req.params.id,
+        date: new Date().toISOString(),
+      });
+      return res.status(404).json({ error: 'Facture introuvable' });
+    }
+    res.json(facture);
+  });
+  ```
+
+  Même réponse 404 que la facture existe ou non : on ne renseigne pas
+  l'attaquant, et le journal révèle qui essaie des id en série.
+
+  Pour l'avatar, faites **téléverser le fichier** (taille et type vérifiés) :
+  le serveur n'appelle plus aucune URL, le risque SSRF disparaît. Si l'import
+  par URL est indispensable, limitez-le à une liste fermée de domaines et
+  refusez les adresses privées et locales après résolution DNS.
+  </details>
+</ExerciseBlock>
 
 ## 🤖 Audit professionnel
 
@@ -57,6 +246,9 @@ En S4, vous avez couvert les 5 failles les plus courantes. En S5, on vise le **O
 >
   <p>
     Auditez votre projet (ou un exemple fourni) avec la checklist OWASP : les accès sont-ils vérifiés sur chaque endpoint ? Les données sensibles sont-elles chiffrées ? Les dépendances sont-elles à jour (`npm audit`) ? Les headers de sécurité sont-ils configurés ? Les logs capturent-ils les tentatives d'accès non autorisé ?
+  </p>
+  <p>
+    Faites d'abord votre inventaire, puis demandez le même audit à une IA. Vérifiez chacun de ses constats dans le code, et demandez-vous pourquoi elle a manqué les vôtres.
   </p>
 </LLMActivity>
 
@@ -72,5 +264,22 @@ En S4, vous avez couvert les 5 failles les plus courantes. En S5, on vise le **O
 <TeacherNote title="OWASP — audit en projet S5">
 
 L'audit de sécurité (même simplifié) devrait être une partie notée du projet intégrateur. Au minimum : `npm audit`, check des headers (securityheaders.com), vérification access control sur 3 endpoints.
+
+**Déroulé proposé (TD 2 h) :**
+1. Rappel S4 et tableau du Top 10, faire associer chaque catégorie à un incident vécu en projet — 20 min
+2. A01 : quiz 1, puis correction collective de la route factures — 20 min
+3. Défense en profondeur et journalisation, quiz 2 — 15 min
+4. AICodeReview en binômes, puis comparaison avec la revue de l'IA — 25 min
+5. Exercice — 25 min
+6. Lancement de l'audit du projet intégrateur (inventaire des routes à rendre) — 15 min
+
+**Erreurs fréquentes :**
+- Confondre authentification et autorisation : « la route est protégée, il faut être connecté ».
+- Croire que masquer un bouton côté front est un contrôle d'accès.
+- Considérer `npm audit` comme un audit complet.
+- Journaliser `req.body` entier, mots de passe compris.
+- Rendre un audit sans priorisation ni preuve de correction.
+
+**Éthique :** rappeler explicitement que les tests se font sur le code des étudiants ou un environnement fourni, jamais sur un site tiers.
 
 </TeacherNote>

@@ -10,3 +10,41 @@ fetch('https://api.monsite.com/api/users', {
   credentials: 'include'
 });
 // Depuis https://site-pirate.com`;
+
+/** Combien de requêtes HTTP ? */
+export const quiz2 = `// Page servie par https://monsite.com
+// L'API est sur https://api.monsite.com
+await fetch('https://api.monsite.com/api/commentaires', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ texte: 'Bonjour' }),
+});`;
+
+/** Trouvez les failles de configuration */
+export const bugHunt1 = `import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+
+const app = express();
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'"],
+    },
+  },
+}));
+
+app.use(cors({
+  origin: (origin, callback) => callback(null, true),
+  credentials: true,
+}));
+
+app.post('/api/session', async (req, res) => {
+  const jeton = await creerSession(req.body);
+  res.cookie('session', jeton, { httpOnly: true });
+  res.json({ ok: true });
+});
+
+app.listen(3000); // derrière un proxy qui termine TLS`;

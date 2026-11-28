@@ -11,29 +11,152 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import BugHunt from '@/components/interactive/BugHunt';
 import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp';
 
 Les headers HTTP sont la **première ligne de défense** de votre application. Bien configurés, ils bloquent des catégories entières d'attaques sans une seule ligne de code applicatif.
 
+Dans la défense en profondeur du [chapitre précédent](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/),
+c'est la couche la plus proche du navigateur : elle ne remplace ni l'échappement
+ni le contrôle d'accès, mais limite les dégâts quand l'un des deux est pris en
+défaut. Trois questions : le trafic est-il protégé (HTTPS, HSTS) ? Qui peut lire
+les réponses de mon API depuis un navigateur (CORS) ? Quels scripts ma page
+peut-elle exécuter (CSP) ?
+
 ## HTTPS — non négociable
 
-HTTPS chiffre tout le trafic entre le navigateur et le serveur. Sans HTTPS, les mots de passe, tokens et données personnelles transitent **en clair** sur le réseau. Let's Encrypt fournit des certificats gratuits.
+HTTPS, c'est HTTP transporté dans une connexion **TLS**. TLS apporte trois
+garanties :
 
-## CORS — qui peut appeler votre API ?
+- **Confidentialité** : personne sur le réseau (Wi-Fi public, fournisseur
+  d'accès) ne lit les mots de passe, jetons et données personnelles.
+- **Intégrité** : personne ne modifie la page en chemin pour y injecter un script.
+- **Authentification du serveur** : le certificat, signé par une autorité
+  reconnue, prouve que vous parlez bien au domaine affiché.
+
+HTTPS ne garantit **pas** que le site est honnête : un site d'hameçonnage peut
+avoir un certificat valide pour son propre domaine.
+
+Let's Encrypt délivre gratuitement des certificats de courte durée, renouvelés
+automatiquement (protocole ACME) ; la plupart des hébergeurs l'intègrent. Restent
+deux réglages. D'abord, **rediriger** HTTP vers HTTPS, comme le fait le
+`.htaccess` de ce livre :
+
+```apache
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+```
+
+Ensuite, éliminer le **contenu mixte** : une page HTTPS qui charge un script
+en `http://` réintroduit une faille (le navigateur le bloque et le signale).
+
+## HSTS — ne plus jamais passer par HTTP
+
+La redirection a un point faible : la première requête, quand l'utilisateur
+tape `monsite.com`, part en HTTP et peut être interceptée. L'en-tête **HSTS**
+(HTTP Strict Transport Security) demande au navigateur de ne plus contacter ce
+domaine qu'en HTTPS pendant une durée donnée :
+
+```
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+```
+
+`max-age` est en secondes (ici un an) ; `includeSubDomains` étend la règle aux
+sous-domaines. Le navigateur réécrit alors lui-même `http://` en `https://` et
+refuse de contourner une erreur de certificat. HSTS ne protège qu'à partir de la
+deuxième visite ; la **liste de préchargement** des navigateurs (directive
+`preload`, site hstspreload.org) couvre la première, mais c'est un engagement
+difficile à annuler. Commencez par un `max-age` court, vérifiez que **tous** vos
+sous-domaines fonctionnent en HTTPS, puis augmentez.
+
+Les cookies de session complètent le dispositif (voir
+[Authentification](/04-specialisation/02-back-profondeur/02-authentification/)) :
+`Secure`, `HttpOnly` (illisible par un script injecté), `SameSite=Lax` ou
+`Strict` (non joint aux requêtes venant d'autres sites).
+
+## CORS — qui peut lire les réponses de votre API ?
+
+Le navigateur applique par défaut la **politique de même origine** (*same-origin
+policy*). Une origine, c'est le triplet **schéma + hôte + port** :
+`https://monsite.com` et `https://api.monsite.com` sont deux origines
+différentes, tout comme `localhost:5173` et `localhost:3000`. Un script peut
+**envoyer** une requête vers une autre origine, mais le navigateur l'empêche de
+**lire la réponse**, sauf si le serveur l'y autorise. CORS (*Cross-Origin
+Resource Sharing*) est ce mécanisme d'autorisation : il **assouplit** la
+politique de même origine, il ne protège pas votre serveur.
+
+### Requêtes simples et prévol
+
+Le navigateur distingue deux cas :
+
+- Une requête **simple** : méthode `GET`, `HEAD` ou `POST`, sans en-têtes
+  personnalisés, et un `Content-Type` limité à `text/plain`,
+  `application/x-www-form-urlencoded` ou `multipart/form-data`. Elle part
+  directement ; le navigateur regarde ensuite l'en-tête
+  `Access-Control-Allow-Origin` de la réponse pour décider s'il la transmet au
+  script.
+- Toute autre requête (un `PUT`, un `DELETE`, un `Content-Type:
+  application/json`, un en-tête `Authorization`…) déclenche d'abord une requête
+  de **prévol** (*preflight*) : un `OPTIONS` qui demande la permission. Si le
+  serveur répond avec les bons `Access-Control-Allow-Methods` et
+  `Access-Control-Allow-Headers`, la vraie requête part ensuite.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Combien de requêtes HTTP le navigateur envoie-t-il, si l'API autorise monsite.com ?"
+  options={[
+    { text: "1 : le POST", correct: false },
+    { text: "2 : un OPTIONS de prévol, puis le POST", correct: true },
+    { text: "2 : un GET, puis le POST", correct: false },
+    { text: "Aucune : même domaine, pas de CORS", correct: false }
+  ]}
+  explanation="api.monsite.com et monsite.com sont deux origines différentes (l'hôte diffère). Le Content-Type application/json ne fait pas partie des valeurs autorisées pour une requête simple : le navigateur envoie d'abord un OPTIONS de prévol, avec Access-Control-Request-Method: POST et Access-Control-Request-Headers: content-type. Si la réponse l'autorise, le POST part. Access-Control-Max-Age permet au navigateur de garder ce prévol en cache."
+/>
+
+### Les en-têtes et les credentials
+
+Par défaut, une requête vers une autre origine part **sans cookies**. Pour les
+joindre, le client demande `credentials: 'include'` et le serveur répond
+`Access-Control-Allow-Credentials: true`. `Access-Control-Allow-Origin` doit
+alors contenir **l'origine exacte**, jamais `*` : le navigateur refuse la
+combinaison « tout le monde + cookies ».
 
 ```ts
-// Express — configurer CORS
+// Express — configurer CORS avec une liste fermée
 import cors from 'cors';
+
+const originesAutorisees = ['https://monsite.com', 'https://admin.monsite.com'];
+
 app.use(cors({
-  origin: 'https://monsite.com',  // ✅ Seul monsite.com peut appeler
-  // origin: '*'                   // ❌ N'importe qui peut appeler
+  origin: originesAutorisees, // ✅ le paquet renvoie l'origine si elle est dans la liste
+  credentials: true,          // cookies autorisés, donc origine exacte obligatoire
+  // origin: '*'              // ❌ incompatible avec credentials
 }));
 ```
 
-<CommonError title="CORS origin: '*' en production">
-  `origin: '*'` autorise N'IMPORTE QUEL site à appeler votre API. Acceptable en développement, catastrophique en production. Listez explicitement les domaines autorisés.
+<CommonError title="Refléter n'importe quelle origine pour « faire marcher » CORS">
+  Face à une erreur CORS, la tentation est de tout ouvrir : `origin: '*'`, ou
+  pire, renvoyer l'origine reçue (`origin: true` avec le paquet `cors`). Ce
+  second cas contourne l'interdiction de `*` avec les credentials : **n'importe
+  quel site** lit alors vos réponses avec les cookies de l'utilisateur. Listez
+  les origines autorisées, et gardez `localhost` hors de la production.
 </CommonError>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="L'API n'autorise que https://monsite.com. Que se passe-t-il ?"
+  options={[
+    { text: "La requête aboutit et le script lit la réponse", correct: false },
+    { text: "La requête peut atteindre le serveur, mais le navigateur empêche le script de lire la réponse", correct: true },
+    { text: "Le serveur plante", correct: false },
+    { text: "Le navigateur n'envoie jamais rien vers une autre origine", correct: false }
+  ]}
+  explanation="CORS est appliqué par le NAVIGATEUR. Ce GET est une requête simple : pas de prévol, elle part directement. Le serveur la traite, puis le navigateur constate que l'en-tête Access-Control-Allow-Origin ne correspond pas à site-pirate.com et refuse de transmettre la réponse au script. Conséquence importante : CORS protège la lecture, pas l'action. Une requête qui modifie des données pourrait être exécutée par le serveur : la protection contre cela, c'est SameSite sur les cookies et les jetons CSRF vus en S4."
+/>
 
 ## CSP — quels scripts peuvent s'exécuter ?
 
@@ -43,34 +166,145 @@ Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'
 
 CSP dit au navigateur : « N'exécute QUE les scripts qui viennent de mon domaine. » Si un attaquant injecte un `<script src="https://evil.com">`, le navigateur le bloque.
 
-<PredictionQuiz
-  client:load
-  code={code.quiz1}
-  question="Que se passe-t-il si CORS est bien configuré ?"
-  options={[
-    { text: "La requête aboutit — fetch fonctionne toujours", correct: false },
-    { text: "Le navigateur bloque la requête (origin site-pirate.com non autorisée)", correct: true },
-    { text: "Le serveur crash", correct: false },
-    { text: "Le cookie n'est pas envoyé mais la requête passe", correct: false }
-  ]}
-  explanation="CORS est vérifié par le NAVIGATEUR, pas le serveur. Le navigateur voit que l'origin (site-pirate.com) ne correspond pas à la liste autorisée → il bloque la réponse. La requête part quand même (preflight OPTIONS), mais le navigateur refuse de transmettre la réponse au JavaScript malveillant."
-/>
+La politique est une liste de **directives**, séparées par des points-virgules :
+
+- `default-src` : valeur par défaut des directives de chargement non précisées ;
+- `script-src`, `style-src`, `img-src`, `font-src`, `connect-src` (cibles de
+  `fetch`) : un type de ressource chacune ;
+- `object-src 'none'` et `base-uri 'self'` ferment deux portes d'injection ;
+- `frame-ancestors 'none'` interdit l'affichage de la page dans l'iframe d'un
+  autre site (*clickjacking*) et remplace `X-Frame-Options`.
+
+`'self'` désigne votre origine. Avec `script-src 'self'`, les scripts
+**inline** (`<script>…</script>`, attributs `onclick="…"`) sont bloqués : c'est
+là que se logent la plupart des XSS. `'unsafe-inline'` les réautorise et annule
+l'essentiel de la protection. Pour les styles, l'exemple le tolère : compromis
+fréquent, moins grave, à réduire si possible.
+
+### Les nonces : autoriser un script inline précis
+
+Si un script inline est indispensable, on lui donne un **nonce** : une valeur
+aléatoire, différente à **chaque réponse**, que l'attaquant ne peut pas deviner.
+
+```ts
+import crypto from 'node:crypto';
+
+app.use((req, res, next) => {
+  const nonce = crypto.randomBytes(16).toString('base64');
+  res.locals.nonce = nonce; // réutilisé par le moteur de gabarits
+  res.setHeader(
+    'Content-Security-Policy',
+    `default-src 'self'; script-src 'self' 'nonce-${nonce}'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`,
+  );
+  next();
+});
+// Dans le gabarit : <script nonce="<%= nonce %>">…</script>
+```
+
+Un script injecté n'a pas le bon nonce : il est bloqué. Un nonce fixe ne
+protège rien. Sur un site statique, on autorise plutôt un script inline par son
+**empreinte** (`'sha256-…'`), ou on le déplace dans un fichier.
+
+### Déployer sans tout casser : le mode rapport
+
+Une CSP trop stricte casse la page (polices, widgets tiers). On commence par
+**`Content-Security-Policy-Report-Only`** : le navigateur ne bloque rien mais
+signale, dans la console et à une adresse de rapport (`report-uri` ou
+`report-to`), tout ce qui aurait été bloqué. Une fois les rapports propres, on
+passe à `Content-Security-Policy`.
+
+<KeyConcept title="CSP est un filet, pas une excuse">
+  Une CSP stricte rend une XSS beaucoup plus difficile à exploiter, mais elle
+  ne la supprime pas : la donnée mal échappée est toujours là. On échappe
+  d'abord (A03), et la CSP rattrape ce qui aurait échappé à la vigilance.
+</KeyConcept>
 
 ## Tout configurer en une ligne (Express)
 
 ```ts
 import helmet from 'helmet';
-app.use(helmet()); // Configure 11 headers de sécurité d'un coup
+app.use(helmet()); // Pose d'un coup une série d'en-têtes de sécurité
 ```
 
-Helmet configure automatiquement : CSP, X-Frame-Options, Strict-Transport-Security, X-Content-Type-Options, et plus encore.
+Helmet configure automatiquement : CSP, X-Frame-Options, Strict-Transport-Security, X-Content-Type-Options, et plus encore. Ses valeurs par défaut sont raisonnables, mais elles ne connaissent pas votre site : la CSP par défaut, par exemple, bloquera un script chargé depuis un CDN tant que vous ne l'aurez pas ajouté à `scriptSrc`.
+
+Sur un hébergement Apache sans Node (site statique sur cPanel), on les pose
+dans le `.htaccess`, si `mod_headers` est disponible :
+
+```apache
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; object-src 'none'; frame-ancestors 'none'"
+</IfModule>
+```
+
+<BugHunt
+  client:load
+  title="3 failles dans une configuration Express"
+  language="typescript"
+  code={code.bugHunt1}
+  bugs={[
+    { line: 11, description: "'unsafe-inline' dans scriptSrc réautorise tous les scripts inline : une XSS injectée s'exécute comme si la CSP n'existait pas.", hint: "Déplacez les scripts dans des fichiers, ou utilisez un nonce par réponse." },
+    { line: 17, description: "La fonction accepte toutes les origines, et le paquet cors renvoie alors l'origine reçue. Combinée à credentials: true, elle permet à n'importe quel site de lire les réponses avec les cookies de l'utilisateur.", hint: "Remplacez la fonction par une liste fermée d'origines." },
+    { line: 23, description: "Le cookie de session n'a ni secure ni sameSite : il peut partir en HTTP, et être joint aux requêtes venant d'autres sites (CSRF).", hint: "{ httpOnly: true, secure: true, sameSite: 'lax' }" }
+  ]}
+/>
 
 <KeyConcept title="Vérifiez vos headers : securityheaders.com">
-  Entrez l'URL de votre site déployé sur securityheaders.com. Le score moyen d'un site étudiant est **F**. Avec Helmet, vous passez à **A** en une ligne.
+  Entrez l'URL de votre site déployé sur securityheaders.com ou sur l'Observatory de Mozilla (sur MDN). Un site sans configuration obtient généralement une mauvaise note ; avec Helmet ou quelques lignes de `.htaccess`, l'amélioration est immédiate et visible. La note n'est qu'un indicateur : une CSP permissive peut obtenir une note correcte sans protéger grand-chose.
 </KeyConcept>
+
+## Exercice
+
+<ExerciseBlock title="Écrire la CSP d'un portfolio" difficulty={2}>
+  Votre portfolio, servi par `https://portfolio.exemple.fr`, charge :
+
+  - son CSS et son JavaScript depuis son propre domaine ;
+  - les polices Google Fonts (feuille de style sur `https://fonts.googleapis.com`,
+    fichiers de police sur `https://fonts.gstatic.com`) ;
+  - des images depuis son domaine et depuis `https://images.exemple-cdn.com` ;
+  - un formulaire de contact qui envoie un `fetch` à `https://api.exemple.fr`.
+
+  Il contient aussi un bouton `<button onclick="envoyer()">`.
+
+  1. Écrivez l'en-tête CSP le plus strict possible qui laisse fonctionner le site.
+  2. Que faut-il modifier dans le HTML pour éviter `'unsafe-inline'` ?
+  3. Quel en-tête utilisez-vous pour la première semaine en production ?
+
+  <details>
+  <summary>Solution</summary>
+
+  ```
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://images.exemple-cdn.com; connect-src 'self' https://api.exemple.fr; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+  ```
+
+  1. Chaque type de ressource a sa directive ; le reste retombe sur
+     `default-src 'self'`. `connect-src` couvre la cible du `fetch`.
+  2. `onclick` est un script inline, donc bloqué : on le remplace par
+     `bouton.addEventListener('click', envoyer)` dans le fichier JavaScript.
+  3. `Content-Security-Policy-Report-Only`, puis bascule une fois la console propre.
+  </details>
+</ExerciseBlock>
 
 <TeacherNote title="Headers — exercice sur le projet déployé">
 
 **Exercice :** Scanner le projet déployé avec securityheaders.com avant et après l'ajout de Helmet. Le « avant/après » est très parlant visuellement.
+
+**Déroulé proposé (TD 2 h) :**
+1. HTTPS et HSTS : ouvrir le certificat d'un site dans le navigateur, lire la chaîne de certification — 15 min
+2. CORS : démonstration en direct avec deux serveurs locaux sur deux ports, onglet Réseau ouvert pour voir le prévol — 25 min
+3. Quiz 1 et 2, discussion « CORS protège la lecture, pas l'action » — 10 min
+4. CSP : partir d'une page avec un script inline, passer en Report-Only, lire la console, corriger — 25 min
+5. BugHunt — 10 min
+6. Exercice CSP, puis scan du projet déployé avant/après — 35 min
+
+**Erreurs fréquentes :**
+- Croire que CORS protège l'API contre `curl` ou Postman : il n'existe que dans le navigateur.
+- Mettre `origin: '*'` (ou refléter l'origine) pour faire disparaître une erreur de développement, puis l'oublier en production.
+- Ajouter `'unsafe-inline'` dans `script-src` dès que la CSP bloque quelque chose.
+- Activer HSTS avec `preload` avant d'avoir vérifié tous les sous-domaines.
+- Confondre origine et domaine : `localhost:5173` et `localhost:3000` sont deux origines.
 
 </TeacherNote>
