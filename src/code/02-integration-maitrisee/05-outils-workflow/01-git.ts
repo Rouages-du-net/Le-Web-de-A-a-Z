@@ -16,8 +16,8 @@ export const quiz2 = `# Vous faites git add . puis git commit
 # dans un projet contenant :
 #
 # index.html      (2 Ko)
-# style.css       (1 Ko)
-# script.js       (3 Ko)
+# src/style.css   (1 Ko)
+# src/main.ts     (3 Ko)
 # node_modules/   (150 Mo, 30 000 fichiers)
 # .env            (contient votre clé API secrète)
 #
