@@ -100,3 +100,110 @@ export const quiz1 = `<div class="tabs">
   <div class="tab" onclick="showTab(2)">Sécurité</div>
   <div class="tab" onclick="showTab(3)">Avancé</div>
 </div>`;
+
+/** Nom accessible : que lit le lecteur d'écran ? */
+export const quiz2 = `<button type="button" aria-label="Fermer la fenêtre">
+  <svg aria-hidden="true" width="16" height="16"><!-- croix --></svg>
+  Fermer
+</button>`;
+
+/** Modale : version fautive contre <dialog> natif (React) */
+export const playground2: Record<string, string> = {
+  '/App.tsx': `import { useEffect, useRef, useState } from 'react';
+
+// ❌ Version fautive : une modale « dessinée » avec des div
+function ModaleFautive({ onFermer }: { onFermer: () => void }) {
+  return (
+    <div className="overlay">
+      <div className="modale">
+        <div className="titre">Supprimer le projet ?</div>
+        <p>Cette action est définitive.</p>
+        <div className="actions">
+          <div className="bouton" onClick={onFermer}>Annuler</div>
+          <div className="bouton danger" onClick={onFermer}>Supprimer</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ✅ Version accessible : <dialog> ouvert avec showModal()
+interface ModaleProps {
+  ouverte: boolean;
+  onFermer: () => void;
+}
+
+function ModaleAccessible({ ouverte, onFermer }: ModaleProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const annulerRef = useRef<HTMLButtonElement>(null);
+  const declencheurRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (ouverte && !dialog.open) {
+      declencheurRef.current = document.activeElement as HTMLElement | null;
+      dialog.showModal();          // focus piégé, Échap, arrière-plan inerte
+      annulerRef.current?.focus(); // action la moins destructrice en premier
+    }
+    if (!ouverte && dialog.open) dialog.close();
+  }, [ouverte]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="titre-suppression"
+      aria-describedby="desc-suppression"
+      onClose={() => {
+        onFermer();                        // aussi appelé quand on appuie sur Échap
+        declencheurRef.current?.focus();   // le focus revient au bouton d'origine
+      }}
+    >
+      <h2 id="titre-suppression">Supprimer le projet ?</h2>
+      <p id="desc-suppression">Cette action est définitive.</p>
+      <div className="actions">
+        <button ref={annulerRef} type="button" onClick={onFermer}>Annuler</button>
+        <button type="button" className="danger" onClick={onFermer}>Supprimer</button>
+      </div>
+    </dialog>
+  );
+}
+
+export default function App() {
+  const [fautive, setFautive] = useState(false);
+  const [accessible, setAccessible] = useState(false);
+
+  return (
+    <main>
+      <h1>Deux modales, un même écran</h1>
+      <p>Ouvrez chaque modale <strong>au clavier</strong> (Tab, Entrée), puis essayez
+        Tab, Maj+Tab et Échap. Où est le focus ? Que se passe-t-il à la fermeture ?</p>
+      <p>
+        <button type="button" onClick={() => setFautive(true)}>Ouvrir la version fautive</button>{' '}
+        <button type="button" onClick={() => setAccessible(true)}>Ouvrir la version accessible</button>
+      </p>
+      <p><a href="#">Un lien derrière la modale</a></p>
+
+      {fautive && <ModaleFautive onFermer={() => setFautive(false)} />}
+      <ModaleAccessible ouverte={accessible} onFermer={() => setAccessible(false)} />
+    </main>
+  );
+}`,
+  '/styles.css': `main { max-width: 36rem; }
+button { font: inherit; padding: 0.45rem 0.9rem; border-radius: 6px; border: 1px solid #94a3b8; background: #fff; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.danger { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+.actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; }
+
+/* Version fautive */
+.overlay { position: fixed; inset: 0; background: rgb(15 23 42 / 0.5); display: grid; place-items: center; }
+.modale { background: #fff; padding: 1.5rem; border-radius: 10px; width: min(26rem, 90vw); }
+.titre { font-size: 1.25rem; font-weight: 700; }
+.bouton { padding: 0.45rem 0.9rem; border-radius: 6px; border: 1px solid #94a3b8; cursor: pointer; }
+.bouton.danger { border-color: #b91c1c; }
+
+/* Version accessible */
+dialog { border: none; border-radius: 10px; padding: 1.5rem; width: min(26rem, 90vw); }
+dialog::backdrop { background: rgb(15 23 42 / 0.5); }
+dialog h2 { margin-top: 0; font-size: 1.25rem; }`,
+};

@@ -9,3 +9,23 @@ export const quiz1 = `// L'utilisateur ouvre votre PWA dans le métro (pas de r�
 // - styles.css
 // - app.js
 // MAIS PAS les données de l'API (/api/users)`;
+
+/** Le CSS corrigé n'arrive jamais */
+export const quiz2 = `// sw.ts — déployé en septembre, jamais modifié depuis
+const CACHE = 'statique-v1';
+
+self.addEventListener('install', (event: ExtendableEvent) => {
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(['/', '/styles.css', '/app.js'])),
+  );
+});
+
+self.addEventListener('fetch', (event: FetchEvent) => {
+  event.respondWith(
+    caches.match(event.request).then((cached) => cached ?? fetch(event.request)),
+  );
+});
+
+// En octobre, vous corrigez un bug dans styles.css et vous redéployez
+// (même URL /styles.css, sw.ts inchangé).
+// Une utilisatrice qui a visité le site en septembre revient.`;

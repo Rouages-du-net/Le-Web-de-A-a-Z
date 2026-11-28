@@ -9,17 +9,26 @@ sidebar:
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/02-pwa';
 
 Une PWA (Progressive Web App) est un site web qui se **comporte comme une app native** : installation sur l'écran d'accueil, fonctionnement hors-ligne, notifications push. Sans passer par l'App Store.
 
+Le mot important est **progressive** : une PWA reste un site. Dans un navigateur qui ne gère pas le
+service worker, elle fonctionne comme une page ordinaire ; là où les fonctions existent, elle en
+profite. Ce n'est pas une technologie à part, c'est une couche d'amélioration posée sur un site qui
+marche déjà.
+
 ## Les 3 ingrédients
 
 **1. HTTPS** — Obligatoire. Sans chiffrement, pas de service worker. Let's Encrypt le fait gratuitement.
+Seule exception : `localhost`, considéré comme sûr pour que vous puissiez développer.
 
-**2. Web App Manifest** — Un fichier JSON qui décrit votre app :
+**2. Web App Manifest** — Un fichier JSON qui décrit votre app, relié depuis le `<head>` par
+`<link rel="manifest" href="/manifest.webmanifest">` :
 
 ```json
 {
@@ -36,6 +45,11 @@ Une PWA (Progressive Web App) est un site web qui se **comporte comme une app na
 }
 ```
 
+`display: "standalone"` retire la barre d'adresse une fois l'app installée ; `start_url` est la page
+ouverte depuis l'icône. Les critères exacts qui déclenchent la proposition d'installation varient
+selon les navigateurs et évoluent : l'onglet **Application → Manifest** des DevTools signale ce qui
+manque.
+
 **3. Service Worker** — Un proxy réseau programmable. Écrit en TypeScript, il doit être compilé
 en un fichier `sw.js` servi à la racine du site (c'est ce que fait par exemple `vite-plugin-pwa`
 en mode `injectManifest`) :
@@ -43,7 +57,8 @@ en mode `injectManifest`) :
 ```ts
 // sw.ts — stratégie cache-first simplifiée
 /// <reference lib="webworker" />
-declare const self: ServiceWorkerGlobalScope; // « self » = le Service Worker
+declare let self: ServiceWorkerGlobalScope; // « self » = le Service Worker
+export {};
 
 self.addEventListener('fetch', (event: FetchEvent) => {
   event.respondWith(
@@ -53,9 +68,110 @@ self.addEventListener('fetch', (event: FetchEvent) => {
 });
 ```
 
+Pourquoi à la racine ? Un service worker ne contrôle que les pages situées **dans son dossier et en
+dessous** (son *scope*). Servi depuis `/js/sw.js`, il ne verrait que les URL en `/js/…`. La page
+l'enregistre ensuite, une fois chargée, pour ne pas concurrencer le premier affichage :
+
+```ts
+// main.ts
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => console.error('SW :', err));
+  });
+}
+```
+
 <KeyConcept title="Le Service Worker = votre proxy réseau">
   Il intercepte les requêtes de votre app. Il peut servir des réponses depuis le cache (offline), mettre à jour en arrière-plan, ou combiner cache + réseau. C'est lui qui rend le mode hors-ligne possible.
 </KeyConcept>
+
+## Le cycle de vie, source de la plupart des bugs
+
+Un service worker n'est pas un script de page : il vit à part, survit à la fermeture des onglets et
+passe par des étapes précises.
+
+1. **install** : le navigateur télécharge `sw.js` et déclenche `install`. C'est le moment de
+   mettre en cache les fichiers indispensables (*precache*).
+2. **waiting** : si une ancienne version contrôle encore des onglets ouverts, la nouvelle **attend**
+   qu'ils soient tous fermés. Un simple rechargement ne suffit pas.
+3. **activate** : la nouvelle version prend la main. C'est le moment de supprimer les anciens caches.
+4. **fetch** : elle intercepte désormais les requêtes des pages qu'elle contrôle.
+
+Deux conséquences surprennent toujours. À la toute première visite, la page qui enregistre le
+service worker **n'est pas contrôlée** par lui : il faudra une navigation suivante (ou un appel à
+`clients.claim()` dans `activate`). Et le navigateur ne cherche une mise à jour qu'en comparant
+`sw.js` **octet par octet** : si le fichier n'a pas changé, rien ne se passe, même si vos CSS ont changé.
+
+```ts
+// sw.ts — precache versionné, nettoyage, deux stratégies
+/// <reference lib="webworker" />
+declare let self: ServiceWorkerGlobalScope;
+export {};
+
+const VERSION = 'v3'; // à changer à chaque déploiement (ou généré par l'outil de build)
+const CACHE = `statique-${VERSION}`;
+const PRECACHE = ['/', '/offline.html', '/styles.css', '/app.js'];
+
+self.addEventListener('install', (event: ExtendableEvent) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+});
+
+self.addEventListener('activate', (event: ExtendableEvent) => {
+  event.waitUntil(
+    caches.keys().then((noms) =>
+      Promise.all(noms.filter((nom) => nom !== CACHE).map((nom) => caches.delete(nom))),
+    ),
+  );
+});
+
+self.addEventListener('fetch', (event: FetchEvent) => {
+  const { request } = event;
+  if (request.method !== 'GET') return; // POST, PUT… : le réseau, sans intervention
+
+  if (request.mode === 'navigate') {
+    // Pages HTML : réseau d'abord, page hors-ligne en secours
+    event.respondWith(
+      fetch(request).catch(async () => (await caches.match('/offline.html')) ?? Response.error()),
+    );
+    return;
+  }
+
+  // Fichiers statiques : cache d'abord
+  event.respondWith(caches.match(request).then((cached) => cached ?? fetch(request)));
+});
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quel styles.css reçoit-elle ?"
+  options={[
+    { text: "Le nouveau : le serveur a été mis à jour", correct: false },
+    { text: "Le nouveau, mais seulement après un rechargement forcé de la page", correct: false },
+    { text: "L'ancien, et elle le gardera tant que ce service worker et son cache resteront en place", correct: true },
+    { text: "Aucun : le cache est invalidé et la requête échoue", correct: false }
+  ]}
+  explanation="sw.ts n'a pas changé d'un octet : le navigateur ne voit aucune nouvelle version, donc pas de nouvel install. Le service worker en place répond en cache d'abord : caches.match trouve l'ancien /styles.css et ne va jamais sur le réseau. Le serveur a beau avoir le bon fichier, la requête ne l'atteint pas. Il faut changer quelque chose dans sw.js (un numéro de version de cache, ou mieux, la liste de fichiers avec leurs empreintes générée au build) pour déclencher install puis activate et le nettoyage."
+/>
+
+## Choisir une stratégie de cache par type de ressource
+
+Le cache-first appliqué à tout est la cause du bug précédent. On choisit plutôt une stratégie par
+famille de requêtes :
+
+| Ressource | Stratégie | Raison |
+|---|---|---|
+| JS/CSS avec empreinte dans le nom (`app.3f9a1c.js`) | Cache d'abord | Le nom change à chaque version : le contenu d'une URL ne change jamais |
+| Pages HTML | Réseau d'abord, cache ou page hors-ligne en secours | On veut la dernière version quand c'est possible |
+| Données d'API consultables hors-ligne | Réseau d'abord, dernière réponse en secours | Mieux vaut une donnée datée, signalée comme telle, qu'un écran vide |
+| Avatars, images non critiques | *Stale-while-revalidate* | Affichage immédiat, mise à jour pour la visite suivante |
+| Paiement, authentification | Réseau seulement | Une réponse en cache serait fausse ou dangereuse |
+
+Écrire tout cela à la main est faisable, mais **Workbox** (Google) fournit ces stratégies toutes
+faites (`CacheFirst`, `NetworkFirst`, `StaleWhileRevalidate` dans `workbox-strategies`) et la liste
+de precache avec empreintes générée au build (`precacheAndRoute(self.__WB_MANIFEST)`). C'est ce
+qu'utilise `vite-plugin-pwa`. Sur un projet réel, préférez cet outillage : il résout précisément les
+problèmes de versionnement que vous venez de voir.
 
 <PredictionQuiz
   client:load
@@ -70,6 +186,111 @@ self.addEventListener('fetch', (event: FetchEvent) => {
   explanation="Le Service Worker sert les fichiers statiques depuis le cache → l'interface s'affiche. Mais les données API ne sont pas en cache → le fetch échoue. Une bonne PWA gère ce cas : afficher les données cachées en dernier ou un message 'Vous êtes hors-ligne'."
 />
 
+Pour des données que l'utilisateur **produit** hors-ligne (un formulaire d'inventaire, une note),
+le Cache API ne suffit plus : on les stocke dans **IndexedDB** et on les renvoie au retour du réseau.
+Le navigateur peut aussi vider ce stockage s'il manque de place ; `navigator.storage.persist()`
+demande qu'il soit conservé, sans garantie que la demande soit acceptée.
+
+<CommonError title="Le service worker qui « ne se met pas à jour »">
+  Vous modifiez `sw.ts`, vous rechargez, et rien ne change. Ce n'est pas un bug : la nouvelle version
+  est en état **waiting** tant qu'un onglet utilise l'ancienne. Pendant le développement, cochez
+  **Update on reload** dans DevTools → Application → Service workers. En production, soit vous
+  attendez que les onglets se ferment, soit vous proposez un bouton « Nouvelle version disponible »
+  qui demande au worker d'appeler `self.skipWaiting()`. L'appeler systématiquement est tentant, mais
+  une page déjà chargée peut alors recevoir des fichiers d'une version qu'elle ne connaît pas.
+</CommonError>
+
+## Fonctionnalités natives : détecter, puis enrichir
+
+Au-delà du hors-ligne, le web donne accès à des fonctions proches du natif : partage système
+(`navigator.share`), notifications push, accès aux fichiers, badge sur l'icône. Leur prise en charge
+**diffère fortement** selon les navigateurs et les systèmes : sur iOS, par exemple, les notifications
+push ne sont arrivées que tardivement, et seulement pour les PWA ajoutées à l'écran d'accueil. La règle
+est donc toujours la détection de fonctionnalité, avec une solution de repli :
+
+```ts
+async function partager(url: string, titre: string): Promise<void> {
+  if ('share' in navigator) {
+    await navigator.share({ url, title: titre }); // feuille de partage du système
+  } else {
+    await navigator.clipboard.writeText(url);     // repli : copier le lien
+    afficherMessage('Lien copié');
+  }
+}
+```
+
+Vérifiez la prise en charge actuelle sur MDN ou caniuse au moment du projet, et non dans un article
+de blog vieux de deux ans : ce domaine bouge vite.
+
+## PWA, app native ou simple site ?
+
+La PWA n'est pas un objectif en soi. Elle se justifie quand l'usage la réclame :
+
+- **Oui** : une application de terrain utilisée dans un entrepôt ou un chantier où le réseau coupe,
+  un outil interne que l'on veut installer sans passer par un magasin d'applications, une app de
+  billetterie qui doit afficher le billet sans réseau.
+- **Plutôt native** : un besoin fort d'API matérielles mal couvertes par le web sur la plateforme
+  visée (Bluetooth sur iOS, traitements lourds en arrière-plan), ou une présence dans les magasins
+  d'applications exigée par le client.
+- **Non** : un site vitrine ou un blog. Un manifeste ne coûte rien, mais un service worker mal écrit
+  peut **figer** une ancienne version chez vos visiteurs. Si le hors-ligne n'apporte rien, le risque
+  n'en vaut pas la peine.
+
+Si un service worker défectueux est déjà en production, la sortie de secours consiste à déployer à
+la même URL un `sw.js` qui supprime les caches et se désenregistre (`self.registration.unregister()`)
+dans `activate`. Sachez-le avant d'en avoir besoin.
+
+## Vérifier une PWA
+
+- **DevTools → Application** : état du service worker (activé, en attente), contenu des caches,
+  diagnostic du manifeste.
+- **DevTools → Network → Offline** : coupez le réseau et parcourez l'app ; notez chaque écran blanc.
+- **Sur un vrai téléphone** : l'installation et le mode `standalone` se testent mal sur ordinateur.
+
+Lighthouse a longtemps eu une catégorie « PWA » ; elle a été retirée, l'onglet Application et les
+tests manuels hors-ligne sont désormais vos outils principaux.
+
+## Exercice
+
+<ExerciseBlock title="Des données consultables hors-ligne" difficulty={3}>
+  Complétez le service worker ci-dessus pour que les requêtes `GET` vers `/api/` suivent la
+  stratégie **réseau d'abord** : en cas de succès, la réponse est enregistrée dans un cache
+  `api-v1` ; en cas d'échec réseau, on renvoie la dernière réponse en cache, et à défaut une
+  réponse JSON `{ "horsLigne": true }` avec le statut 503.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  const CACHE_API = 'api-v1';
+
+  async function reseauDAbord(request: Request): Promise<Response> {
+    const cache = await caches.open(CACHE_API);
+    try {
+      const reponse = await fetch(request);
+      if (reponse.ok) await cache.put(request, reponse.clone()); // clone : un corps ne se lit qu'une fois
+      return reponse;
+    } catch {
+      const enCache = await cache.match(request);
+      return enCache ?? Response.json({ horsLigne: true }, { status: 503 });
+    }
+  }
+
+  // Dans le gestionnaire fetch existant, juste après le test request.method !== 'GET' :
+  if (new URL(request.url).pathname.startsWith('/api/')) {
+    event.respondWith(reseauDAbord(request));
+    return; // sinon le cache-first final appellerait respondWith une seconde fois
+  }
+  ```
+
+  La branche se place **avant** le cache-first générique : `respondWith` ne peut être appelé qu'une
+  fois par requête, d'où le `return`. Pensez aussi à ajouter `api-v1` à la liste des caches conservés dans
+  `activate`, sinon le nettoyage le supprime. Côté interface, la réponse 503 permet d'afficher
+  « Vous êtes hors-ligne » au lieu d'une erreur générique. Attention : des réponses d'API
+  personnalisées restent en cache sur l'appareil ; videz-le à la déconnexion.
+  </details>
+</ExerciseBlock>
+
 <TeacherNote title="PWA — S5, lien R5.DWeb-DI.07">
 
 **Montrer :** Le concept + manifest.json + un SW minimal. Workbox (Google) simplifie énormément le service worker.
@@ -77,5 +298,21 @@ self.addEventListener('fetch', (event: FetchEvent) => {
 **Ne pas aborder en S5 (sauf projet spécifique) :** Push notifications (complexe, nécessite un serveur), Background Sync.
 
 **Exercice :** Ajouter le mode PWA à un projet existant (manifest + SW), vérifier l'installation sur mobile, couper le réseau dans les DevTools.
+
+**Déroulé suggéré (2 h, TP) :**
+1. Démonstration : une PWA connue installée sur téléphone, réseau coupé — 10 min
+2. Manifeste et enregistrement du SW sur le projet des étudiants — 20 min
+3. Cycle de vie : modifier `sw.ts` en direct, observer *waiting* dans l'onglet Application, quiz 2 — 25 min
+4. Tableau des stratégies, quiz 1 — 15 min
+5. Exercice réseau d'abord sur `/api/`, test en mode Offline — 35 min
+6. Discussion « PWA ou pas » sur les projets intégrateurs — 15 min
+
+**Erreurs fréquentes :**
+- `sw.js` servi depuis un sous-dossier : le scope ne couvre pas l'application.
+- Oublier de versionner le cache, puis ne plus réussir à voir ses propres modifications.
+- Cache-first sur le HTML ou sur l'API : les utilisateurs restent bloqués sur une ancienne version.
+- Mettre en cache les requêtes POST ou des réponses d'authentification.
+- Oublier `reponse.clone()` avant `cache.put` (« body already used »).
+- Tester uniquement en développement, avec « Update on reload » coché, et découvrir *waiting* en production.
 
 </TeacherNote>
