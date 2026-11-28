@@ -10,24 +10,55 @@ sidebar:
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/04-specialisation/03-deploiement/03-deploiement';
 
 Votre code est testé, sécurisé, performant. Il est temps de le mettre en ligne — pour de vrai.
 
+Au S2, [mettre en ligne](/02-integration-maitrisee/05-outils-workflow/01-git/) voulait dire publier un dossier `dist/` chez un hébergeur
+statique. Au S4, votre projet a une API, une base de données et des secrets.
+Mettre en ligne devient une série de décisions : **où** faire tourner chaque
+morceau, **comment** lui transmettre sa configuration, **sous quelle adresse**
+le publier, et **comment revenir en arrière**. L'objectif : une solution
+*adaptée aux besoins*, pas la plus impressionnante.
+
+## Trois questions avant de choisir
+
+1. **Y a-t-il un serveur à faire tourner ?** Un site statique se contente d'un
+   serveur de fichiers ; une API Express exige un processus Node permanent.
+2. **Où vivent les données ?** Une base PostgreSQL doit être sauvegardée, les
+   fichiers envoyés par les utilisateurs aussi : sur beaucoup de plateformes, le
+   disque de l'application est effacé à chaque redéploiement.
+3. **Qui assure la maintenance ?** Mises à jour, certificats, redémarrage après
+   une panne : la plateforme ou vous. C'est le vrai critère, bien plus que le prix.
+
 ## Les options
 
-| Option | Coût | Setup | Contrôle | Meilleur pour |
+| Option | Modèle de prix | Mise en route | Contrôle | Meilleur pour |
 |---|---|---|---|---|
-| **Vercel / Netlify** | Gratuit (limites) | 2 min | Faible | Sites statiques, Next.js, projets étudiants |
-| **Railway / Render** | Gratuit puis ~$5/mois | 5 min | Moyen | Full-stack simple (API + BDD) |
-| **Fly.io** | Gratuit puis pay-per-use | 15 min | Moyen-élevé | Conteneurs, edge, multi-région |
-| **VPS** (OVH, Hetzner) | ~$5-10/mois | 1-2h | Total | Production sérieuse, contrôle fin |
+| **Vercel / Netlify / GitHub Pages** | Souvent un palier gratuit limité | Très rapide | Faible | Sites statiques, Next.js, projets étudiants |
+| **Railway / Render** | Abonnement ou paiement à l'usage | Rapide | Moyen | Full-stack simple (API + BDD) |
+| **Fly.io** | Paiement à l'usage | Moyenne | Moyen-élevé | Conteneurs, edge, multi-région |
+| **Mutualisé (cPanel)** | Abonnement | Rapide | Moyen | Sites statiques, PHP, petits sites |
+| **VPS** (OVH, Hetzner) | Abonnement fixe | Plusieurs heures | Total | Production sérieuse, contrôle fin |
+
+Offres et paliers gratuits changent souvent : vérifiez les conditions actuelles,
+et ce qui se passe quand une limite est dépassée (suspension ou facture).
 
 <KeyConcept title="Commencez simple, complexifiez si besoin">
   Pour un projet étudiant ou un MVP, Vercel + Railway est parfait. Le VPS n'a de sens que quand vous avez besoin de contrôle fin (config serveur, volume de données, budget optimisé). Ne sur-ingénieriez pas le déploiement.
 </KeyConcept>
+
+## Le PaaS : vous fournissez le code, il fait le reste
+
+Une plateforme (*Platform as a Service*) se branche sur votre dépôt GitHub. À
+chaque push, elle construit et lance le projet derrière une URL en HTTPS,
+conserve chaque déploiement, affiche les journaux et redémarre l'application si
+elle plante. Beaucoup créent aussi une URL de **prévisualisation** par pull
+request, pour relire la fonctionnalité avant le merge.
 
 ## Le déploiement Vercel en 3 étapes
 
@@ -35,23 +66,78 @@ Votre code est testé, sécurisé, performant. Il est temps de le mettre en lign
 # 1. Installer Vercel CLI
 npm i -g vercel
 
-# 2. Depuis votre projet
+# 2. Depuis votre projet : un déploiement de prévisualisation
 vercel
 
-# 3. C'est déployé. Sérieusement.
-# Chaque push sur main = redéploiement automatique
+# 3. En production
+vercel --prod
+# Une fois le dépôt GitHub relié : chaque push sur main = redéploiement automatique
 ```
+
+La contrepartie : vous acceptez les règles de la plateforme (disque non
+persistant, limites d'usage) et dépendez de ses évolutions commerciales.
+
+## Le VPS : vous êtes l'administrateur
+
+Un VPS (*Virtual Private Server*) est une machine Linux louée, vide. Tout ce
+qu'une plateforme faisait pour vous devient une tâche à votre charge :
+
+- installer Node (ou Docker) et tenir le système à jour ;
+- un pare-feu et un accès SSH par clé, sans mot de passe ;
+- un **reverse proxy** (Nginx, Caddy) qui reçoit le HTTPS et le transmet à votre API ;
+- relancer l'application après une panne ou un redémarrage ;
+- sauvegarder la base, **et tester la restauration**.
+
+Chaque point oublié est une panne ou une faille : réservez le VPS à un projet
+qui en a réellement besoin.
+
+## Cas réel : où vit ce livre
+
+Ce livre est un site statique publié chez un hébergeur mutualisé (une offre
+cPanel), sur un sous-domaine. Les trois questions y mènent directement : aucun
+serveur, aucune donnée, une maintenance assurée par l'hébergeur. Le workflow de
+[CI/CD pour débutants](/04-specialisation/03-deploiement/01-ci-cd/) vérifie,
+compile, puis envoie par FTPS les seuls fichiers modifiés. Un VPS n'apporterait
+ici que du travail d'administration.
 
 ## Variables d'environnement
 
-```bash
-# ❌ JAMAIS dans le code
+```ts
+// ❌ JAMAIS dans le code
 const secret = 'mon-super-secret-123';
 
-# ✅ Dans les variables d'environnement
+// ✅ Dans les variables d'environnement
 const secret = process.env.JWT_SECRET;
-# → Configurées dans le dashboard Vercel/Railway
+// → Configurées dans le dashboard Vercel/Railway
 ```
+
+Le principe vient de la méthode *The Twelve-Factor App* : le **code** est le
+même partout, la **configuration** (base, secrets, URL publique) vit en dehors :
+`.env` non commité en local, tableau de bord de l'hébergeur en production,
+secrets GitHub dans la CI.
+
+Une variable manquante doit faire échouer l'application **au démarrage**, avec
+un message clair, plutôt qu'au premier utilisateur qui se connecte :
+
+```ts
+// src/config.ts
+function lireVariable(nom: string): string {
+  const valeur = process.env[nom];
+  if (!valeur) throw new Error(`Variable d'environnement manquante : ${nom}`);
+  return valeur;
+}
+
+export const config = {
+  port: Number(process.env.PORT ?? 3000),
+  databaseUrl: lireVariable('DATABASE_URL'),
+  jwtSecret: lireVariable('JWT_SECRET'),
+};
+```
+
+Le reste du code importe `config` au lieu de lire `process.env` partout. En
+local, Node charge le fichier lui-même : `node --env-file=.env dist/server.js`.
+Commitez un `.env.example` qui liste les variables avec des valeurs factices :
+c'est la documentation de ce qu'il faut configurer.
 
 <PredictionQuiz
   client:load
@@ -66,6 +152,79 @@ const secret = process.env.JWT_SECRET;
   explanation="Si .env n'est pas dans .gitignore, il est poussé sur GitHub — vos mots de passe BDD et secrets JWT sont publics. TOUJOURS ajouter .env dans .gitignore, et configurer les variables d'environnement dans le dashboard de votre hébergeur."
 />
 
+### Variable publique ou secret ?
+
+Côté front, Vite n'expose au navigateur que les variables préfixées par `VITE_`
+(`PUBLIC_` pour Astro), et les **recopie en clair** dans le JavaScript compilé :
+le préfixe signifie « publié », pas « protégé ». Ce livre passe ainsi l'adresse
+de sa mesure d'audience en `PUBLIC_` : elle finit dans le HTML, c'est voulu.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Une fois le front déployé, qui peut lire la clé secrète ?"
+  options={[
+    { text: "Personne : les variables d'environnement restent sur le serveur", correct: false },
+    { text: "Seulement l'hébergeur, qui l'a dans son tableau de bord", correct: false },
+    { text: "N'importe quel visiteur : elle est écrite en clair dans le JavaScript envoyé au navigateur", correct: true },
+    { text: "Seulement les utilisateurs connectés", correct: false }
+  ]}
+  explanation="Au build, Vite remplace import.meta.env.VITE_… par sa valeur dans le bundle. N'importe qui l'y retrouve avec les DevTools (onglet Sources ou Réseau). Une clé secrète ne doit jamais atteindre le front : c'est votre API qui la lit dans process.env et appelle le service à la place du navigateur."
+/>
+
+<CommonError title="Supprimer le .env commité ne suffit pas">
+  Vous avez poussé un `.env`, puis l'avez retiré et ajouté au `.gitignore`. Le
+  secret reste dans **l'historique** Git, et des robots fouillent les dépôts
+  publics à la recherche de ces fuites. Seule réponse sûre : **changer
+  immédiatement** chaque secret exposé, puis seulement nettoyer.
+</CommonError>
+
+## Nom de domaine et HTTPS
+
+L'URL fournie par l'hébergeur suffit pour un TP. Pour un vrai projet, on relie
+un nom de domaine acheté auprès d'un *registrar*, dans sa zone DNS :
+
+| Enregistrement | Rôle | Usage typique |
+|---|---|---|
+| **A** / **AAAA** | Associe un nom à une adresse IPv4 / IPv6 | Domaine pointé vers un VPS |
+| **CNAME** | Associe un nom à un autre nom | Sous-domaine pointé vers une plateforme |
+| **TXT** | Texte libre | Prouver à l'hébergeur que le domaine vous appartient |
+
+L'hébergeur indique la valeur exacte à saisir. Un changement n'est pas
+instantané : chaque enregistrement est mis en cache pendant sa durée (TTL).
+
+Le HTTPS n'est pas une option : les navigateurs signalent les sites en HTTP, et
+plusieurs API (service workers, géolocalisation) l'exigent. Plateformes et
+hébergeurs émettent et renouvellent un certificat gratuit (souvent via Let's
+Encrypt). Sur un VPS, c'est le reverse proxy : Caddy le fait par défaut, Nginx
+s'appuie sur un outil comme Certbot. La suite au S5 dans
+[HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/).
+
+## Prévoir le retour arrière
+
+Une mise en production finira par casser quelque chose. Ce qui compte, c'est le
+temps pour revenir à une version saine. Trois mécanismes :
+
+- **Le build échoué ne remplace rien.** Avec une CI comme celle du livre, une
+  version qui ne compile pas n'est jamais publiée.
+- **Revenir à un déploiement précédent.** Les plateformes le permettent depuis
+  leur tableau de bord. Avec Docker, étiquetez chaque image avec son commit
+  (`mon-api:3f9c2e1`) plutôt que `latest` : il suffit de relancer la précédente.
+- **Annuler dans Git.** `git revert <commit>` crée un commit qui annule le
+  fautif ; le push redéploie. Cette méthode fonctionne partout, y compris pour ce livre.
+
+```bash
+git log --oneline -5          # repérer le commit fautif
+git revert 3f9c2e1            # créer le commit d'annulation
+git push                      # la CI vérifie et redéploie
+```
+
+Limite : revenir en arrière dans le code ne défait pas une **migration de base
+de données**. Si la nouvelle version a supprimé une colonne, l'ancienne ne la
+retrouvera pas. Ajoutez avant de retirer (voir
+[ORM et bases relationnelles](/04-specialisation/02-back-profondeur/03-orm-bdd/)),
+et sauvegardez la base avant chaque migration.
+
 <CraftPrinciple
   source="pragmatic"
   title="Estimation : honnêteté plutôt que précision"
@@ -75,12 +234,62 @@ const secret = process.env.JWT_SECRET;
   « Le déploiement prendra 30 minutes » est naïf. « Entre 30 min et 2h — 30 min si tout va bien, 2h si je découvre des problèmes de variables d'environnement ou de CORS » est honnête et professionnel.
 </CraftPrinciple>
 
+## Exercice
+
+<ExerciseBlock title="Le bon hébergement pour chaque projet" difficulty={2}>
+  Pour chaque projet : un type d'hébergement justifié par les trois questions,
+  les variables d'environnement à configurer, la façon de revenir en arrière.
+
+  1. Votre portfolio : un site Vite statique, sans formulaire.
+  2. L'application de réservation de votre équipe : un front React, une API
+     Express, une base PostgreSQL, un secret JWT.
+  3. L'API d'une association qui veut garder la maîtrise de sa machine, avec
+     un budget mensuel fixe et un bénévole pour la maintenance.
+
+  <details>
+  <summary>Solution</summary>
+
+  1. **Hébergement statique** : ni serveur ni données. Variables : aucune, ou
+     des `VITE_` publiques. Retour arrière : `git revert`, redéploiement automatique.
+  2. **Front statique, API et base sur un PaaS applicatif** : un processus Node
+     permanent et une base sauvegardée, sans administrer de serveur. API :
+     `DATABASE_URL`, `JWT_SECRET`, origine CORS autorisée ; front :
+     `VITE_API_URL` seulement. Retour arrière : déploiement précédent depuis le
+     tableau de bord, en vérifiant qu'aucune migration n'est en cause.
+  3. **VPS**, API en conteneur Docker derrière un reverse proxy : maîtrise et
+     budget fixe le justifient, et quelqu'un assure la maintenance. Variables
+     par `--env-file`, sur le serveur seulement. Retour arrière : relancer l'image
+     du commit précédent ; sauvegardes testées.
+
+  Une justification cohérente avec les trois questions compte plus que le nom
+  de l'hébergeur.
+  </details>
+</ExerciseBlock>
+
 <TeacherNote title="Déploiement — pratique S4">
 
 **Objectif :** Chaque étudiant a au moins un projet déployé avec URL publique avant fin S4.
 
-**Recommandation :** Vercel pour le front (gratuit, zéro config). Railway ou Render pour le back si nécessaire. VPS uniquement en S5 pour les étudiants motivés.
+**Recommandation :** Vercel pour le front (gratuit, zéro config). Railway ou Render pour le back si nécessaire. VPS uniquement en S5 pour les étudiants motivés. Vérifier en début d'année les conditions des offres gratuites, qui changent : le tableau du chapitre reste volontairement qualitatif.
 
-**Exercice :** Déployer le projet, puis casser volontairement quelque chose, observer le rollback automatique de Vercel.
+**Exercice :** Déployer le projet, puis casser volontairement quelque chose : constater qu'un build échoué ne remplace pas la version en ligne, puis remettre en production un déploiement précédent depuis le tableau de bord (ou par `git revert`).
+
+**Déroulé (TP 2h) :**
+1. Les trois questions et le tableau des options, discussion sur le projet de chaque équipe — 15 min
+2. PaaS contre VPS : ce que la plateforme fait à votre place — 10 min
+3. Variables d'environnement : `config.ts`, `.env.example`, quiz 1 et 2 — 20 min
+4. Déploiement réel du projet (front + API) avec variables configurées — 40 min
+5. Nom de domaine et HTTPS, démonstration sur une zone DNS — 10 min
+6. Casser puis revenir en arrière, `git revert` — 15 min
+7. Exercice des trois projets, mise en commun — 10 min
+
+**Erreurs fréquentes :**
+- Secret côté front avec un préfixe `VITE_` « parce que sinon ça ne marche pas ».
+- Variable oubliée chez l'hébergeur : l'application démarre puis plante à la première requête (d'où la validation au démarrage).
+- URL de l'API codée en dur sur `localhost` dans le front déployé.
+- CORS non configuré pour l'URL de production du front.
+- Fichiers envoyés par les utilisateurs stockés sur le disque d'un PaaS, perdus au redéploiement.
+- `.env` commité puis supprimé sans changer les secrets.
+- Attendre que le DNS « se propage » alors que l'enregistrement saisi est faux : faire vérifier la valeur avec `dig` ou un outil en ligne.
 
 </TeacherNote>

@@ -8,3 +8,15 @@ DATABASE_URL=postgresql://user:password@localhost:5432/mydb
 JWT_SECRET=abc123
 
 # Vous faites git add . && git push`;
+
+/** Qui peut lire la clé ? */
+export const quiz2 = `# .env du front (projet Vite), variables configurées aussi chez l'hébergeur
+VITE_API_URL=https://api.mon-projet.fr
+VITE_PAIEMENT_CLE_SECRETE=cle-privee-du-compte
+
+// src/paiement.ts
+const cle = import.meta.env.VITE_PAIEMENT_CLE_SECRETE;
+await fetch('https://paiement.exemple/charges', {
+  method: 'POST',
+  headers: { Authorization: \`Bearer \${cle}\` },
+});`;
