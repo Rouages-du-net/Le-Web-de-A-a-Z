@@ -1,6 +1,6 @@
 ---
 title: "Partie 3 — Vers le front moderne"
-description: "Architecture composants, frameworks, serveur et données — Semestre 3"
+description: "Architecture composants, frameworks, serveur et données, structures de données, patterns de conception — Semestre 3"
 sidebar:
   order: 0
 ---
@@ -9,7 +9,7 @@ import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 
-Le S2 vous a appris à structurer le JavaScript avec le modèle
+Le S2 vous a appris à structurer votre code TypeScript avec le modèle
 event → state → render. Le S3, c'est le moment où vous découvrez
 que **les frameworks automatisent exactement ce que vous faisiez
 à la main** — et pourquoi c'est une bonne chose.
@@ -17,17 +17,23 @@ que **les frameworks automatisent exactement ce que vous faisiez
 <Prerequisite items={[
   "Maîtriser le modèle event → state → render (Partie 2)",
   "Savoir manipuler des tableaux d'objets (map, filter)",
-  "Avoir consommé une API avec fetch (Partie 2, ch. 2.2.4)",
+  "Avoir consommé une API avec fetch (Partie 2, ch. 2.3.4)",
+  "Écrire du TypeScript courant : interfaces, unions, génériques (Partie 2, ch. 2.2)",
   "Être à l'aise avec Git (branches, commits)"
 ]} />
 
 ## Ce que vous allez apprendre
 
 - **Décomposer** une interface en composants réutilisables
-- Comprendre les **templates vanilla JS** et les **Web Components**
-- Écrire vos premiers composants dans un **framework** (React, Vue ou Svelte)
+- Comprendre les **templates vanilla** et les **Web Components**
+- Écrire vos premiers composants dans un **framework** (React en TSX, Vue ou Svelte)
 - Concevoir et consommer une **API REST**
 - Découvrir les **nouvelles approches serveur** (Server Components, RPC)
+- Choisir la bonne **structure de données** et estimer la **complexité** d'un code
+- Reconnaître et appliquer les **patterns de conception** (création, structure, comportement, patterns du web)
+
+Tout le code de cette partie est en **TypeScript** ; les composants
+React sont écrits **uniquement en TSX**.
 
 <KeyConcept title="Du render() manuel au re-render automatique">
   En S2, vous appeliez `render()` après chaque modification d'état.
@@ -43,6 +49,8 @@ que **les frameworks automatisent exactement ce que vous faisiez
 | **3.1 Penser en composants** | 100% agnostic | Décomposition, props/état, communication, patterns |
 | **3.2 Du vanilla aux frameworks** | Tronc commun + branches | Templates vanilla → Web Components → React / Vue / Svelte |
 | **3.3 Le serveur et les données** | REST + au-delà | API REST classique, puis Server Components, RPC, BDD |
+| **3.4 Structures de données et complexité** | 100% agnostic | Tableau/objet/Map/Set, piles, files, arbres, graphes ; complexité ; mémoïsation et cache |
+| **3.5 Patterns de conception** | Agnostic (+ hooks React) | Pourquoi des patterns ; création, structure, comportement ; patterns du web (middleware, hooks, flux, repository) |
 
 ## Philosophie : « tronc + branches »
 
@@ -52,12 +60,12 @@ couvre les **concepts universels** dans le tronc, puis propose des
 le tronc peut apprendre n'importe quelle branche.
 
 ```
-event → state → render (S2, vanilla)
+event → state → render (S2, TypeScript vanilla)
          │
     ┌────┼────┐
     │    │    │
   Vanilla+  React  Vue  Svelte
-  WebComp.
+  WebComp.  (TSX)
     │    │    │    │
     └────┼────┘    │
          │         │

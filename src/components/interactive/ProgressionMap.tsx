@@ -24,7 +24,7 @@ const parts: Part[] = [
     semester: 'S1',
     llmLevel: '🔴 Découverte',
     llmColor: '#ef4444',
-    description: 'HTML, CSS, premiers pas JavaScript',
+    description: 'HTML, CSS, premiers pas JavaScript et algorithmique',
     chapters: [
       { id: '1.1', title: 'Comment fonctionne le web', status: 'available', url: '/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes/' },
       { id: '1.2', title: 'HTML sémantique', status: 'available', url: '/01-fondations/02-html-semantique/01-balises-et-sens/' },
@@ -38,11 +38,13 @@ const parts: Part[] = [
     semester: 'S2',
     llmLevel: '🟡 Guidé',
     llmColor: '#eab308',
-    description: 'CSS avancé, JS événementiel, Git',
+    description: 'CSS avancé, TypeScript, JS événementiel, algorithmique, Git',
     chapters: [
       { id: '2.1', title: 'CSS avancé', status: 'available', url: '/02-integration-maitrisee/01-css-avance/01-grid/' },
-      { id: '2.2', title: 'JavaScript événementiel', status: 'available', url: '/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/' },
-      { id: '2.3', title: 'Outils et workflow', status: 'available', url: '/02-integration-maitrisee/05-outils-workflow/01-git/' },
+      { id: '2.2', title: 'TypeScript', status: 'available', url: '/02-integration-maitrisee/02-typescript/01-pourquoi-typescript/' },
+      { id: '2.3', title: 'JavaScript événementiel (en TypeScript)', status: 'available', url: '/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/' },
+      { id: '2.4', title: 'Algorithmique', status: 'available', url: '/02-integration-maitrisee/04-algorithmique/01-parcourir-rechercher-compter/' },
+      { id: '2.5', title: 'Outils et workflow', status: 'available', url: '/02-integration-maitrisee/05-outils-workflow/01-git/' },
     ],
   },
   {
@@ -51,11 +53,13 @@ const parts: Part[] = [
     semester: 'S3',
     llmLevel: '🟢 Collaboratif',
     llmColor: '#22c55e',
-    description: 'Composants, React/Vue, API REST',
+    description: 'Composants, React (TSX)/Vue, API REST, structures de données, patterns',
     chapters: [
       { id: '3.1', title: 'Penser en composants', status: 'available', url: '/03-front-moderne/01-penser-en-composants/01-decomposer/' },
       { id: '3.2', title: 'Du vanilla aux frameworks', status: 'available', url: '/03-front-moderne/02-du-vanilla-aux-frameworks/01-templates-vanilla/' },
       { id: '3.3', title: 'Serveur et données', status: 'available', url: '/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/' },
+      { id: '3.4', title: 'Structures de données et complexité', status: 'available', url: '/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees/' },
+      { id: '3.5', title: 'Patterns de conception', status: 'available', url: '/03-front-moderne/05-patterns-de-conception/01-pourquoi-des-patterns/' },
     ],
   },
   {

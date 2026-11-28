@@ -1,6 +1,6 @@
 ---
 title: "Cheatsheet JavaScript"
-description: "Référence rapide JS — variables, fonctions, DOM, tableaux, fetch"
+description: "Référence rapide JS et TypeScript — variables, conditions, boucles, fonctions, DOM, tableaux, fetch, types"
 sidebar:
   order: 5
 ---
@@ -38,6 +38,72 @@ Boolean('hello')  // true
 const prenom = 'Alice';
 const message = `Bonjour ${prenom}, vous avez ${2 + 3} messages.`;
 // Multiline automatique avec les backticks
+```
+
+## Conditions
+
+```js
+// if / else if / else
+if (age >= 18) {
+  console.log('Majeur');
+} else if (age >= 16) {
+  console.log('Presque');
+} else {
+  console.log('Mineur');
+}
+
+// Comparer : toujours === et !== (valeur ET type)
+'5' === 5        // false
+'5' == 5         // true (conversion, à éviter)
+
+// Combiner : && (et), || (ou), ! (non)
+const peutCommander = panier.length > 0 && !estBloque;
+
+// switch : une valeur, plusieurs cas précis
+switch (moyen) {
+  case 'carte':
+    console.log('Paiement par carte');
+    break;                           // sans break, on continue au cas suivant
+  case 'paypal':
+    console.log('Redirection PayPal');
+    break;
+  default:
+    console.log('Moyen inconnu');
+}
+
+// Clause de garde : sortir tôt
+function valider(email) {
+  if (!email) return 'Email requis';
+  if (!email.includes('@')) return 'Email invalide';
+  return 'OK';
+}
+```
+
+## Boucles
+
+```js
+// for...of : chaque élément (à privilégier)
+let total = 0;                       // accumulateur
+for (const article of panier) {
+  total += article.prix;
+}
+
+// for à compteur : quand l'index sert
+for (let i = 0; i < panier.length; i++) {   // < et non <= (off-by-one)
+  console.log(i + 1, panier[i].nom);
+}
+
+// while : nombre de tours inconnu
+let essais = 0;
+while (essais < 3) {
+  essais++;
+}
+
+// break (sortir) et continue (passer au tour suivant)
+for (const article of panier) {
+  if (article.prix > 100) continue;
+  if (article.nom === 'Souris') break;
+}
 ```
 
 ## Fonctions
@@ -228,3 +294,88 @@ button.addEventListener('click', () => {
   render();
 });
 ```
+
+## TypeScript — l'essentiel (S2 et après)
+
+À partir du S2, le code du livre est en TypeScript : la syntaxe JavaScript
+ci-dessus reste valable, on y ajoute des types. Détails en
+[Partie 2, groupe TypeScript](/02-integration-maitrisee/02-typescript/01-pourquoi-typescript/).
+
+```ts
+// Annotations : paramètres et retour ; le reste s'infère
+let quantite: number = 1;
+const nom = 'Clavier';               // inféré : string
+function prixTTC(prixHT: number, tva = 0.2): number {
+  return prixHT * (1 + tva);
+}
+
+// Décrire un objet : interface (ou type)
+interface Produit {
+  id: number;
+  nom: string;
+  prix: number;
+  promo?: number;                    // optionnel
+  readonly categorie: string;        // non modifiable
+}
+type Panier = Produit[];
+
+// Union de littéraux : valeurs autorisées
+type Statut = 'idle' | 'chargement' | 'succes' | 'erreur';
+let statut: Statut = 'idle';
+
+// Narrowing : un test affine le type
+function afficherPrix(prix: number | string): string {
+  if (typeof prix === 'number') return prix.toFixed(2) + ' €';
+  return prix;                       // ici prix est un string
+}
+
+// Union discriminée + switch exhaustif
+type Etat =
+  | { statut: 'chargement' }
+  | { statut: 'succes'; produits: Produit[] }
+  | { statut: 'erreur'; message: string };
+
+function message(etat: Etat): string {
+  switch (etat.statut) {
+    case 'chargement': return 'Chargement…';
+    case 'succes': return `${etat.produits.length} produits`;
+    case 'erreur': return etat.message;
+    default: {
+      const impossible: never = etat;  // erreur si un cas manque
+      return impossible;
+    }
+  }
+}
+
+// Génériques d'usage courant
+const ids: Array<number> = [1, 2, 3];
+const stock = new Map<number, number>();
+function premier<T>(liste: T[]): T | undefined {
+  return liste[0];
+}
+
+// DOM : préciser le type, gérer null
+const champ = document.querySelector<HTMLInputElement>('#recherche');
+if (champ) champ.value = '';
+
+// unknown plutôt que any
+async function charger(url: string): Promise<unknown> {
+  const reponse = await fetch(url);
+  return reponse.json();             // unknown : à vérifier avant usage
+}
+async function init(): Promise<void> {
+  try {
+    const donnees = await charger('/api/produits');
+    if (Array.isArray(donnees)) console.log(donnees.length);
+  } catch (error) {                  // error : unknown en mode strict
+    if (error instanceof Error) console.error(error.message);
+  }
+}
+```
+
+| À éviter | À préférer | Pourquoi |
+|---|---|---|
+| `any` | `unknown` + un test | `any` désactive toute vérification |
+| `donnees as Produit[]` | une fonction de garde `(x: unknown): x is Produit` | `as` n'est vérifié par personne |
+| `enum Statut` | `type Statut = 'idle' \| 'erreur'` | plus simple, rien de généré à l'exécution |
+| `el!.value` partout | `if (el)` une fois | `!` reporte l'erreur à l'exécution |

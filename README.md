@@ -6,13 +6,15 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 
 ## Chiffres clés
 
-- **77 pages** de contenu (~12 200 lignes MDX)
-- 🎮 **41 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **57 quiz prédictifs**
-- 🤖 **15 activités LLM** (progression Découverte → Expert)
+- **97 pages** de contenu (~16 900 lignes MDX)
+- 🎮 **75 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **113 quiz prédictifs**
+- 🤖 **27 activités LLM** (progression Découverte → Expert)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
-- 📎 **7 annexes** : glossaire (50 termes), cheatsheets CSS/JS/Git, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
+- 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
+- 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
+- 📎 **7 annexes** : glossaire (113 termes), cheatsheets CSS/JS/Git, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
 
 ## Stack technique
 
@@ -21,7 +23,7 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 | [Astro 5](https://astro.build) + [Starlight](https://starlight.astro.build) | Générateur de site (SSG) et thème documentation |
 | React 19 | Composants interactifs (playgrounds, quiz) |
 | [CodeMirror 6](https://codemirror.net/) | Éditeur des playgrounds (aperçu dans une iframe isolée, `src/components/interactive/playground/`) |
-| [sucrase](https://github.com/alangpierce/sucrase) + [esm.sh](https://esm.sh) | Playgrounds React : JSX compilé dans le navigateur, React chargé depuis esm.sh |
+| [sucrase](https://github.com/alangpierce/sucrase) + [esm.sh](https://esm.sh) | Playgrounds React : TSX/JSX compilé dans le navigateur, React chargé depuis esm.sh |
 | Tailwind 4 (via `@tailwindcss/vite`) | Utilitaires CSS |
 
 ## Démarrage
@@ -80,9 +82,11 @@ Ces fonctions passent par des surcharges de composants Starlight dans `src/compo
   puis affiché dans une iframe `sandbox` (origine opaque : le code ne peut pas accéder au livre ni à la
   progression). Aucun service externe. `localStorage` y est simulé en mémoire.
 - **TypeScript** : `<script src="script.ts">` est accepté dans un playground HTML. Les types sont retirés
-  avant exécution, **sans vérification de types** (comme Vite/esbuild).
+  avant exécution, **sans vérification de types** (comme Vite/esbuild). Convention du livre : `script.js` au S1,
+  `script.ts` à partir du groupe TypeScript du S2 (2.2) ; le CSS avancé (2.1), qui le précède, reste en `script.js`.
 - **React** (`template="react"`) : un fichier `App.js`, `App.jsx` ou `App.tsx` avec `export default`. Le JSX est compilé par sucrase
   dans la page ; seul React est téléchargé depuis esm.sh (version fixée dans `playground/preview.ts`).
+  Le livre n'utilise que `App.tsx` (React uniquement en TSX).
 - La console capture `console.*` et les erreurs (avec fichier et ligne).
 - « Ouvrir dans CodeSandbox » envoie une copie à codesandbox.io uniquement si l'étudiant clique.
 
@@ -114,9 +118,20 @@ import * as code from '@/code/02-integration-maitrisee/01-css-avance/01-grid';
 src/
 ├── content/docs/
 │   ├── 00-prologue/              # Philosophie, carte du parcours, contrat IA
-│   ├── 01-fondations/            # S1 — HTML, CSS, JS premiers pas (15 pages)
-│   ├── 02-integration-maitrisee/ # S2 — Grid, JS événementiel, Git, a11y (12 pages)
-│   ├── 03-front-moderne/         # S3 — Composants, frameworks, REST, RSC (12 pages)
+│   ├── 01-fondations/            # S1 — HTML, CSS, JS premiers pas (18 pages)
+│   │   └── 04-javascript-premiers-pas/  # variables, conditions, boucles, fonctions, algorithmes, DOM, événements
+│   ├── 02-integration-maitrisee/ # S2 — en TypeScript (20 pages)
+│   │   ├── 01-css-avance/
+│   │   ├── 02-typescript/
+│   │   ├── 03-js-evenementiel/   # code en TypeScript
+│   │   ├── 04-algorithmique/
+│   │   └── 05-outils-workflow/   # Git, collaboratif, accessibilité
+│   ├── 03-front-moderne/         # S3 — React en TSX (20 pages)
+│   │   ├── 01-penser-en-composants/
+│   │   ├── 02-du-vanilla-aux-frameworks/
+│   │   ├── 03-serveur-et-donnees/
+│   │   ├── 04-structures-et-complexite/
+│   │   └── 05-patterns-de-conception/
 │   ├── 04-specialisation/        # S4 — Tests, sécurité, CI/CD, déploiement (12 pages)
 │   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, OWASP, projet (14 pages)
 │   └── annexes/                  # Glossaire, cheatsheets, mapping AC (7 pages)
@@ -135,7 +150,7 @@ docs/
 ## Principes éditoriaux
 
 1. **Un concept à la fois** — charge cognitive maîtrisée, théorie et pratique alternées
-2. **Le pourquoi avant le comment** — le modèle `event → state → render` appris en vanilla avant les frameworks
+2. **Le pourquoi avant le comment** — le modèle `event → state → render` appris en vanilla (TypeScript) avant les frameworks
 3. **Tronc + branches** — concepts framework-agnostic, exemples React/Vue/Svelte côte à côte
 4. **LLM structurés, pas interdits** — 5 niveaux d'usage alignés sur la montée en compétence
 5. **Les règles sont un début** — P30 clôt le livre sur le jugement, pas l'obéissance
