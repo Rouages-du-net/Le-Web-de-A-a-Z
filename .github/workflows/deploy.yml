@@ -36,10 +36,11 @@ jobs:
       - name: Liens internes
         run: npm run check:links
 
-      # Premier envoi : sans .ftp-deploy-sync-state.json sur le serveur, l'échec de son
-      # téléchargement laissait la connexion FTPS fermée (« ECONNRESET (data socket) »
-      # à la création de _astro/). Passé en mode verbeux le 28/11/2026. Le fichier
-      # d'état existe désormais ; ne pas le supprimer du serveur (sinon tout est renvoyé).
+      # Ne pas supprimer .ftp-deploy-sync-state.json du serveur : sans lui, tout est
+      # renvoyé, et le premier envoi a échoué sur o2switch (« ECONNRESET (data socket) »
+      # à la création de _astro/, la connexion FTPS restant fermée après l'échec du
+      # téléchargement de ce fichier). Il est passé le 28/11/2026 avec log-level: verbose ;
+      # en cas de nouvel échec, relancer à la main avec cette option.
       - name: Envoi FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
@@ -49,4 +50,3 @@ jobs:
           protocol: ftps
           local-dir: ./dist/
           server-dir: ${{ secrets.FTP_SERVER_DIR || './' }}
-          log-level: verbose
