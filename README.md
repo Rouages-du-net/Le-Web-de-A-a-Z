@@ -37,28 +37,33 @@ npm run check      # types et diagnostics Astro
 npm run check:links  # liens internes du build (après npm run build)
 ```
 
-La CI (`.github/workflows/ci.yml`) lance ces trois vérifications sur chaque pull request.
+Le workflow `.github/workflows/tests.yml` lance ces vérifications sur chaque pull request.
 
-## Déploiement (o2switch)
+## Déploiement (cPanel o2switch)
 
-Le site est 100 % statique : `npm run build` produit `dist/`, à déposer à la racine du sous-domaine (`.htaccess` inclus).
-Le workflow `.github/workflows/deploy-o2switch.yml` le fait automatiquement par FTP à chaque push sur `main`.
+Le site est 100 % statique : `npm run build` produit `dist/` (`.htaccess` inclus), servi à la racine du
+sous-domaine `web-a-z.rouages.net`. Le workflow `.github/workflows/deploy.yml` (« Déployer sur cPanel »)
+le publie **automatiquement par FTPS à chaque push sur `main`** (ou à la main depuis l'onglet Actions) :
+vérification des types → compilation → vérification des liens → envoi. Si une étape échoue, rien n'est envoyé
+et le site en ligne reste dans son état précédent. Seuls les fichiers modifiés sont renvoyés
+(état conservé sur le serveur dans `.ftp-deploy-sync-state.json`).
 
 | Réglage GitHub (Settings → Secrets and variables → Actions) | Type | Rôle |
 |---|---|---|
 | `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` | secret | compte FTP cPanel limité au dossier du sous-domaine |
-| `SITE_URL` | variable | URL publique (défaut : `https://web-a-z.rouages.net`) |
-| `FTP_SERVER_DIR` | variable | dossier distant (défaut : racine du compte FTP) |
-| `UMAMI_SCRIPT_URL` | variable | ex. `https://stats.exemple.fr/script.js` |
-| `UMAMI_WEBSITE_ID` | variable | identifiant du site dans Umami |
+| `FTP_SERVER_DIR` | secret (facultatif) | dossier distant (défaut : racine du compte FTP) |
+| `PUBLIC_UMAMI_SRC` | variable | adresse du script de l'instance Umami |
+| `PUBLIC_UMAMI_WEBSITE_ID` | variable | identifiant du site dans Umami |
+
+L'URL publique est `https://web-a-z.rouages.net` par défaut (`SITE_URL` pour la changer au build).
 
 ### Statistiques Umami
 
-Le script Umami n'est ajouté que si `UMAMI_SCRIPT_URL` **et** `UMAMI_WEBSITE_ID` sont définis au build,
-et il ne compte que le domaine de `SITE_URL` (pas `localhost`). En local :
+Le script Umami n'est ajouté que si `PUBLIC_UMAMI_SRC` **et** `PUBLIC_UMAMI_WEBSITE_ID` sont définis au build,
+et il ne compte que le domaine du site (pas `localhost`). En local :
 
 ```bash
-UMAMI_SCRIPT_URL=https://stats.exemple.fr/script.js UMAMI_WEBSITE_ID=xxxx npm run build
+PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx npm run build
 ```
 
 Événements envoyés : `playground-reset`, `playground-console`, `playground-fullscreen`,
@@ -164,8 +169,14 @@ docs/
 - [x] Remplacer `VOTRE-COMPTE` dans `astro.config.mjs` (editLink, social)
 - [ ] Cheatsheets téléchargeables en PDF dans `public/downloads/`
 - [ ] Playgrounds Vue/Svelte (liens vers les REPL officiels)
-- [ ] Choisir une licence (contenu pédagogique : CC BY-NC-SA suggéré ; code : MIT)
 
 ## Contexte
 
 Développé pour l'IUT Clermont Auvergne (site de Vichy). La Partie 2 intègre le matériel réel du cours R2.12 (CM, TD1-TD4, TP1-TP5, mémos JavaScript).
+
+## Licences
+
+- **Contenus** (textes des pages, exercices, quiz, notes enseignant, glossaire, `docs/`, logo) :
+  [CC BY-SA 4.0](LICENSE-CONTENU.md) — réutilisables en cours, avec attribution et partage dans les mêmes conditions.
+- **Code** (composants, scripts, configuration) **et exemples de code** (blocs de code, `src/code/`) : [MIT](LICENSE).
+- Exceptions (citations, dépendances npm) : voir [LICENSE-CONTENU.md](LICENSE-CONTENU.md).

@@ -1,0 +1,30 @@
+name: Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - name: Types et diagnostics Astro
+        run: npm run check
+      - name: Pages MDX (syntaxe, imports, exemples)
+        run: npm run check:mdx -- $(find src/content/docs -name '*.mdx')
+      - name: Compilation
+        run: npm run build
+      - name: Liens internes
+        run: npm run check:links

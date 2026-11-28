@@ -5,8 +5,8 @@ import tailwindcss from '@tailwindcss/vite';
 
 // Mesure d'audience Umami (auto-hébergé, sans cookie).
 // Activée seulement si les deux variables sont définies au moment du build.
-const umamiScript = process.env.UMAMI_SCRIPT_URL; // ex. https://stats.rouages.net/script.js
-const umamiWebsiteId = process.env.UMAMI_WEBSITE_ID;
+const umamiScript = process.env.PUBLIC_UMAMI_SRC; // adresse du script de l'instance Umami
+const umamiWebsiteId = process.env.PUBLIC_UMAMI_WEBSITE_ID;
 const siteUrl = process.env.SITE_URL || 'https://web-a-z.rouages.net';
 
 const head = [];
@@ -98,12 +98,12 @@ export default defineConfig({
         replacesTitle: false,
       },
       social: {
-        github: 'https://github.com/FF-enseignement/Le-Web-de-A-a-Z',
+        github: 'https://github.com/Rouages-du-net/Le-Web-de-A-a-Z',
       },
       sidebar,
       customCss: ['./src/assets/styles/custom.css'],
       editLink: {
-        baseUrl: 'https://github.com/FF-enseignement/Le-Web-de-A-a-Z/edit/main/',
+        baseUrl: 'https://github.com/Rouages-du-net/Le-Web-de-A-a-Z/edit/main/',
       },
       lastUpdated: true,
       pagination: true,
