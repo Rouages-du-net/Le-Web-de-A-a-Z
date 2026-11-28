@@ -9,17 +9,60 @@ sidebar:
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from "@/components/interactive/CodePlayground";
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/04-specialisation/01-front-profondeur/01-state-management';
 
-En S3, vous avez vu le problème du prop drilling et l'introduction aux stores. Maintenant, on passe à la pratique avec les outils professionnels.
+En S3, vous avez vu le problème du prop drilling et l'introduction aux stores
+dans [État global](/03-front-moderne/02-du-vanilla-aux-frameworks/04-etat-global/).
+Maintenant, on passe à la pratique avec les outils professionnels : comment un
+store fonctionne à l'intérieur, comment l'utiliser sans provoquer de rendus
+inutiles, et surtout **quoi** y mettre (et quoi ne pas y mettre).
 
 ## Quand l'état local ne suffit plus
 
 Les signaux sont clairs : vous passez les mêmes props à travers 3+ niveaux, plusieurs composants non liés lisent les mêmes données, ou des actions dans un composant doivent affecter l'affichage d'un autre.
+
+Prenez une boutique en ligne. Le compteur du panier est dans l'en-tête, le
+bouton « Ajouter » est dans une carte produit au fond de la page catalogue, et
+le récapitulatif est sur la page de commande. Ces trois composants n'ont pas
+de parent proche commun : remonter l'état jusqu'à `App` puis le redescendre
+par les props fonctionnerait, mais chaque composant intermédiaire porterait
+des props qu'il n'utilise pas. C'est ce cas-là qu'un store résout.
+
+Les signaux **contraires** sont aussi importants. Un état qui ne concerne
+qu'un composant (un menu ouvert ou fermé, la valeur d'un champ en cours de
+saisie, l'onglet actif d'une fiche produit) reste dans ce composant, avec
+`useState`. Le placer dans un store global le rend visible de partout,
+modifiable de partout, et donc plus difficile à suivre.
+
+## Ranger l'état au bon endroit
+
+Avant de choisir un outil, classez vos données. Toutes ne se ressemblent pas :
+
+| Sorte d'état | Exemple | Où le ranger |
+|---|---|---|
+| État d'interface local | menu ouvert, champ en cours de saisie | `useState` dans le composant |
+| État client partagé | panier, thème, utilisateur connecté | un store (Zustand, Pinia, Svelte stores) |
+| Données du serveur | liste des produits, historique des commandes | un cache de requêtes (TanStack Query, SWR) ou le framework |
+| État de l'URL | page courante, filtre, tri, terme recherché | l'URL elle-même (paramètres de requête) |
+
+Deux lignes de ce tableau surprennent souvent. Les **données du serveur** ne
+vous appartiennent pas : elles peuvent changer sans vous (un autre client
+achète le dernier exemplaire). Les copier dans un store, c'est s'obliger à
+gérer soi-même le chargement, les erreurs et la mise à jour. Des bibliothèques
+spécialisées le font, et les frameworks comme Next.js ou Nuxt ont leurs propres
+mécanismes de chargement. Quant aux **filtres et au tri**, les mettre dans l'URL
+permet de partager un lien (« les claviers à moins de 50 € ») et de revenir en
+arrière avec le bouton du navigateur. Le routage est vu en S3 dans
+[Routage](/03-front-moderne/02-du-vanilla-aux-frameworks/03-routage/).
+
+Ce qui reste pour le store est souvent plus petit qu'on ne le croit : le
+panier, les préférences, la session.
 
 ## Les stores modernes
 
@@ -35,6 +78,9 @@ Les signaux sont clairs : vous passez les mêmes props à travers 3+ niveaux, pl
 
 Pour le mécanisme en détail, relisez [Patterns de comportement](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/)
 (Observer) et [Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/) (Flux et reducer : actions, données dans un seul sens).
+
+Voici à quoi ressemble un store Zustand. La fonction `set` remplace une
+partie de l'état et prévient les composants abonnés :
 
 <PredictionQuiz
   client:load
@@ -72,10 +118,193 @@ Header et ProductCard **ne sont pas liés par des props** — ils
 communiquent via le store (Context ici, Zustand en production).
 Ajoutez un produit → le header se met à jour automatiquement.
 
+Le Context de React a cependant une limite : **tous** les composants qui lisent
+le contexte se re-rendent dès que sa valeur change, même s'ils n'utilisent
+qu'une petite partie de cette valeur. Pour un thème qui change une fois par
+session, c'est sans importance. Pour un panier modifié à chaque clic, ou un
+formulaire mis à jour à chaque frappe, cela peut devenir sensible. C'est l'une
+des raisons d'être des stores externes.
+
+## Sous le capot : un store en trente lignes
+
+Pour programmer délibérément (P19), le plus sûr est d'écrire une fois un store
+soi-même. Il suffit de trois fonctions :
+
+- `getState()` renvoie l'état courant ;
+- `setState(maj)` calcule un **nouvel** état et prévient les abonnés ;
+- `subscribe(ecouteur)` ajoute un abonné et renvoie une fonction pour le retirer.
+
+Côté React, le hook `useSyncExternalStore` (disponible depuis React 18) sait
+brancher un composant sur n'importe quelle source qui offre `subscribe` et une
+fonction de lecture. À chaque notification, il relit la valeur et ne re-rend le
+composant **que si elle a changé** (comparaison par `Object.is`). Zustand repose sur ce
+même hook.
+
+<CodePlayground
+  client:load
+  title="Un store maison branché sur React"
+  template="react"
+  difficulty={3}
+  files={code.playground2}
+/>
+
+Ouvrez la console du playground et tapez un code promo : seul `ChampPromo` se
+re-rend. `Entete` lit un **nombre** (le total des quantités) qui n'a pas changé,
+et `Resume` lit le tableau `lignes`, dont la référence est conservée par
+`{ ...etat, ...maj(etat) }`. Ajoutez un produit : cette fois `Entete` et `Resume`
+se re-rendent, mais pas `ChampPromo`. Chaque composant ne lit que ce dont il a
+besoin, grâce à son **sélecteur**.
+
+### La même chose avec Zustand
+
+Dans un vrai projet, vous n'écrirez pas ce store : Zustand le fait pour vous,
+avec la même idée.
+
+```tsx
+import { create } from 'zustand';
+
+interface Produit { id: number; nom: string; prix: number }
+interface Ligne { produit: Produit; quantite: number }
+
+interface EtatPanier {
+  lignes: Ligne[];
+  ajouter: (produit: Produit) => void;
+  vider: () => void;
+}
+
+export const usePanier = create<EtatPanier>()((set) => ({
+  lignes: [],
+  ajouter: (produit) =>
+    set((etat) => ({ lignes: [...etat.lignes, { produit, quantite: 1 }] })),
+  vider: () => set({ lignes: [] }),
+}));
+
+// Dans un composant : un sélecteur par donnée lue
+function Entete() {
+  const nbLignes = usePanier((etat) => etat.lignes.length);
+  return <span>Panier : {nbLignes}</span>;
+}
+```
+
+Les actions vivent dans le store, à côté des données : un composant appelle
+`usePanier((etat) => etat.ajouter)` sans savoir comment le panier est rangé.
+Si demain une ligne porte une remise, seul le store change.
+
+Dernière précision : un sélecteur qui fabrique un **nouvel objet** à chaque
+appel, comme `(etat) => ({ lignes: etat.lignes, total: etat.total })`, renvoie
+une valeur toujours « différente » pour `Object.is`. Avec Zustand 5, cela
+provoque des rendus en boucle ; la bibliothèque fournit `useShallow` pour ce
+cas. Le plus simple reste d'écrire un sélecteur par valeur lue.
+
+## L'immutabilité n'est pas une option
+
+Un store détecte un changement parce que `setState` est appelé et parce que la
+valeur lue a une **nouvelle référence**. Si vous modifiez l'état en place, rien
+de tout cela ne se produit.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche ce code ?"
+  options={[
+    { text: "2 2", correct: false },
+    { text: "2 1", correct: true },
+    { text: "1 1", correct: false },
+    { text: "1 0", correct: false }
+  ]}
+  explanation="push modifie le tableau en place : il contient bien 'Clavier', mais setState n'a pas été appelé, donc personne n'est prévenu (0 notification). Le setState suivant recopie ce tableau déjà modifié et ajoute 'Souris' : 2 articles, 1 notification. Le clavier n'apparaîtra à l'écran que par coïncidence, au prochain changement."
+/>
+
+<CommonError title="Muter l'état du store">
+  ```ts
+  // ❌ Le tableau change, mais aucun abonné n'est prévenu
+  ajouter: (produit) => {
+    usePanier.getState().lignes.push({ produit, quantite: 1 });
+  },
+
+  // ❌ set est appelé, mais lignes garde la même référence :
+  // un composant qui sélectionne etat.lignes ne se re-rend pas
+  ajouter: (produit) => set((etat) => {
+    etat.lignes.push({ produit, quantite: 1 });
+    return { lignes: etat.lignes };
+  }),
+
+  // ✅ Un nouveau tableau, construit à partir de l'ancien
+  ajouter: (produit) =>
+    set((etat) => ({ lignes: [...etat.lignes, { produit, quantite: 1 }] })),
+  ```
+  Le bug est sournois : l'affichage se met parfois à jour quand même, à
+  l'occasion d'un autre changement. Copiez (`...`, `map`, `filter`) au lieu de
+  modifier (`push`, `splice`, affectation).
+</CommonError>
+
+## Et dans Vue ou Svelte ?
+
+Le vocabulaire change, l'idée reste. Avec **Pinia**, un store se déclare avec
+`defineStore`, et les composants y accèdent par une fonction `usePanierStore()`.
+Vue suit les changements grâce à sa réactivité : on peut y écrire
+`this.lignes.push(...)` dans une action, car Pinia observe l'objet. Avec
+**Svelte**, un store `writable` expose `subscribe`, `set` et `update`, et le
+préfixe `$panier` dans un composant s'y abonne automatiquement. Dans les trois
+cas, vous retrouvez la même question de conception : quelles données sont
+partagées, et qui a le droit de les modifier.
+
+## Exercice
+
+<ExerciseBlock title="Quantités dans le panier" difficulty={2}>
+  Dans le store Zustand ci-dessus, `ajouter` crée une nouvelle ligne même si le
+  produit est déjà dans le panier.
+
+  1. Corrigez `ajouter` : si le produit est déjà présent, augmentez sa quantité
+     de 1, sans muter l'état.
+  2. Ajoutez une action `retirer(id: number)` qui supprime la ligne du produit.
+  3. Dans le playground « store maison », vérifiez avec la console que
+     `ChampPromo` ne se re-rend toujours pas quand on ajoute un produit.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  ajouter: (produit) =>
+    set((etat) => {
+      const existe = etat.lignes.some((l) => l.produit.id === produit.id);
+      return {
+        lignes: existe
+          ? etat.lignes.map((l) =>
+              l.produit.id === produit.id ? { ...l, quantite: l.quantite + 1 } : l,
+            )
+          : [...etat.lignes, { produit, quantite: 1 }],
+      };
+    }),
+  retirer: (id) =>
+    set((etat) => ({ lignes: etat.lignes.filter((l) => l.produit.id !== id) })),
+  ```
+
+  `map` renvoie un nouveau tableau, et `{ ...l, quantite: … }` un nouvel objet
+  pour la seule ligne modifiée : les autres lignes gardent leur référence.
+  N'oubliez pas d'ajouter `retirer: (id: number) => void` dans `EtatPanier`.
+  </details>
+</ExerciseBlock>
+
 <TeacherNote title="State management — S4">
 
 **Recommandation :** Zustand (React) ou Pinia (Vue). NE PAS enseigner Redux en 2026 — trop de boilerplate, pattern dépassé pour les nouveaux projets.
 
 **Exercice clé :** Panier d'achat complet avec store. Ajout depuis une page produit, affichage dans le header, modification dans la page panier.
+
+**Déroulé suggéré (TD 1h30) :**
+1. Rappel S3 : prop drilling, schéma au tableau de l'arbre de la boutique — 10 min
+2. Tableau « où ranger l'état » : faire classer 10 données d'un projet étudiant — 15 min
+3. Playground Context, puis store maison : lire le code ensemble, observer la console — 20 min
+4. Quiz immutabilité et erreur fréquente — 10 min
+5. Exercice quantités / retirer, d'abord dans le store maison, puis avec Zustand installé dans le projet — 35 min
+
+**Erreurs fréquentes :**
+- Tout mettre dans le store, y compris l'état d'un champ de formulaire ou d'une modale.
+- Copier les réponses de l'API dans le store et les laisser vieillir.
+- Muter l'état (`push`) puis s'étonner d'un affichage qui ne se met à jour « qu'une fois sur deux ».
+- Un sélecteur qui renvoie un objet neuf à chaque appel (rendus en boucle avec Zustand 5).
+
+**Évaluation possible :** faire dessiner le flux de données du panier (qui écrit, qui lit, quelles actions) avant de montrer le code.
 
 </TeacherNote>

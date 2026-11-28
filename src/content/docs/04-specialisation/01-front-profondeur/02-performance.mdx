@@ -12,10 +12,19 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/04-specialisation/01-front-profondeur/02-performance';
 
-La performance n'est pas un luxe. 53% des visiteurs mobiles quittent une page qui met plus de 3 secondes à charger. Et Google pénalise les sites lents dans son classement.
+La performance n'est pas un luxe. Une étude publiée par Google en 2016, souvent
+citée, estimait que plus de la moitié des visites sur mobile étaient abandonnées
+quand la page mettait plus de 3 secondes à charger. Les Core Web Vitals font en
+outre partie des signaux que Google prend en compte dans son classement. Mais la
+raison principale est plus simple : vos utilisateurs n'ont pas tous votre
+ordinateur ni votre connexion. Une page qui s'affiche instantanément sur la
+fibre de l'IUT peut mettre de longues secondes sur un téléphone d'entrée de
+gamme en 4G.
 
 ## Mesurer avant d'optimiser
 
@@ -27,6 +36,21 @@ La même règle vaut pour votre propre code : voir [Complexité](/03-front-moder
 (mesurer pour de vrai) et [Mémoïsation et cache](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/)
 (ne mémoïser que des calculs purs, et seulement là où la mesure le justifie).
 
+Quelques précautions pour qu'un audit Lighthouse veuille dire quelque chose :
+
+- **Auditez la version de production** (`npm run build` puis `npm run preview`),
+  pas le serveur de développement, qui n'est ni minifié ni optimisé.
+- **Utilisez une fenêtre de navigation privée** : les extensions du navigateur
+  exécutent leur propre code et faussent la mesure.
+- **Relancez plusieurs fois.** Le score varie d'un audit à l'autre ; regardez
+  l'ordre de grandeur et les recommandations, pas le point gagné ou perdu.
+
+Lighthouse produit des **mesures de laboratoire** : une seule visite, sur une
+machine et un réseau simulés. Les **données de terrain** viennent de vrais
+visiteurs ; pour un site assez fréquenté, PageSpeed Insights affiche celles que
+Chrome collecte (rapport CrUX). Les deux se complètent : le labo permet de
+reproduire et de corriger, le terrain dit ce que vivent les utilisateurs.
+
 ### Les Core Web Vitals
 
 Google mesure 3 métriques essentielles :
@@ -36,6 +60,23 @@ Google mesure 3 métriques essentielles :
 | **LCP** (Largest Contentful Paint) | Temps d'affichage du plus gros élément | < 2.5s | > 4s |
 | **INP** (Interaction to Next Paint) | Réactivité aux interactions | < 200ms | > 500ms |
 | **CLS** (Cumulative Layout Shift) | Stabilité visuelle (sauts de layout) | < 0.1 | > 0.25 |
+
+Ces seuils s'appliquent au 75ᵉ percentile des visites : une page est jugée
+« bonne » si au moins trois visites sur quatre passent sous le seuil. L'INP a
+remplacé en mars 2024 l'ancienne métrique FID, qui ne mesurait que le délai
+avant le traitement de la **première** interaction ; l'INP regarde toutes les
+interactions de la visite (clics, appuis, frappes au clavier) et retient l'une
+des plus lentes. Comme il faut des interactions pour le mesurer, l'audit de
+chargement que lance Lighthouse par défaut ne donne pas l'INP : il affiche le **Total Blocking Time**
+(TBT), qui mesure combien de temps le fil principal a été bloqué pendant le
+chargement et en est un bon indicateur.
+
+Pour aller plus loin que le score, deux autres onglets des DevTools servent
+tous les jours. **Réseau** montre chaque fichier téléchargé, son poids et
+l'ordre de chargement (la « cascade ») ; le menu de limitation simule une
+connexion lente. **Performance** enregistre ce que fait le navigateur pendant
+quelques secondes et signale les **tâches longues**, celles qui dépassent
+50 ms.
 
 ## Les leviers de performance
 
@@ -56,6 +97,43 @@ Par ordre d'impact :
 >
 ```
 
+Chaque attribut a un rôle. `width` et `height` permettent au navigateur de
+réserver la place de l'image avant qu'elle arrive : le texte ne saute pas, et
+le CLS reste bas. Le format WebP (ou AVIF) pèse généralement bien moins lourd
+qu'un PNG ou un JPEG à qualité visuelle comparable. Enfin, `srcset` et `sizes`
+laissent le navigateur choisir la bonne taille selon l'écran : un téléphone n'a
+pas besoin de l'image de 1 600 pixels destinée aux grands écrans.
+
+```html
+<img
+  src="sac-800.webp"
+  srcset="sac-400.webp 400w, sac-800.webp 800w, sac-1600.webp 1600w"
+  sizes="(max-width: 600px) 100vw, 50vw"
+  width="800" height="800"
+  alt="Sac en cuir marron"
+>
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quelle modification améliore le LCP de cette page ?"
+  options={[
+    { text: "Retirer width et height de l'image hero", correct: false },
+    { text: "Retirer loading=\"lazy\" de l'image hero (et lui ajouter fetchpriority=\"high\")", correct: true },
+    { text: "Retirer loading=\"lazy\" des images de la galerie", correct: false },
+    { text: "Convertir l'image hero en PNG", correct: false }
+  ]}
+  explanation="Une image en loading=lazy n'est demandée qu'une fois que le navigateur a calculé la mise en page et constaté qu'elle est proche de la zone visible : son téléchargement démarre plus tard. Pour l'élément LCP, c'est exactement ce qu'il ne faut pas. On retire lazy de l'image hero, et fetchpriority=high indique au navigateur de la télécharger en priorité. La galerie, plus bas, garde lazy."
+/>
+
+<CommonError title='Mettre loading="lazy" sur toutes les images'>
+  Le lazy loading est fait pour les images **hors de l'écran** au chargement :
+  la galerie, le bas de page. Appliqué à l'image principale du haut de page, il
+  retarde l'élément que mesure le LCP. Règle simple : pas de `lazy` sur ce qui
+  est visible sans défiler, et `fetchpriority="high"` sur l'image hero.
+</CommonError>
+
 **2. JavaScript** — Moins de JS = plus rapide.
 
 ```ts
@@ -66,6 +144,29 @@ import _ from 'lodash';
 import { debounce } from 'lodash-es';
 ```
 
+Le JavaScript coûte deux fois : il faut le télécharger, puis l'analyser et
+l'exécuter, ce qui occupe le fil principal. L'autre levier est le **découpage**
+(code splitting) : ne charger le code d'une page ou d'un composant lourd que
+lorsqu'on en a besoin.
+
+```tsx
+import { lazy, Suspense } from 'react';
+
+// Le code de l'éditeur d'avis n'est téléchargé qu'à son premier affichage
+const EditeurAvis = lazy(() => import('./EditeurAvis'));
+
+function FicheProduit({ avisOuvert }: { avisOuvert: boolean }) {
+  return (
+    <Suspense fallback={<p>Chargement…</p>}>
+      {avisOuvert && <EditeurAvis />}
+    </Suspense>
+  );
+}
+```
+
+L'analyse fine du bundle est l'objet du chapitre de S5
+[Optimisation du bundle](/05-autonomie-professionnelle/01-front-avance/04-optimisation-bundle/).
+
 **3. CSS** — Les animations de layout sont coûteuses.
 
 ```css
@@ -75,6 +176,11 @@ import { debounce } from 'lodash-es';
 /* ✅ Anime le compositing (GPU) */
 .card { transition: transform 0.3s, opacity 0.3s; }
 ```
+
+Les polices web entrent dans la même famille : avec `font-display: swap` dans
+la règle `@font-face`, le texte s'affiche tout de suite avec une police de
+secours, puis bascule sur la police web quand elle est chargée, au lieu de
+rester invisible.
 
 **4. Ne pas refaire le travail** — mémoïser côté React, mettre en cache côté HTTP.
 
@@ -126,8 +232,37 @@ Les mécanismes derrière (fonction pure, TTL, invalidation) sont expliqués en 
     { text: "Self-host la font Google", correct: false },
     { text: "Ajouter un service worker", correct: false }
   ]}
-  explanation="Les images représentent souvent 60-80% du poids d'une page. Convertir l'image hero en WebP (÷5 en taille), ajouter width/height (évite le CLS), et lazy loader les 20 images de galerie transformerait le score. Le JS est le 2e levier."
+  explanation="Ici, les images pèsent bien plus que tout le reste : 3 Mo pour la seule image hero, plus 20 images chargées d'emblée, contre 500 Ko de JS. Convertir l'image hero en WebP à la bonne taille réduit fortement son poids, width/height évite le CLS, et lazy loader les 20 images de la galerie (pas l'image hero) libère la bande passante au chargement. Le JS est le 2e levier."
 />
+
+## Réactivité : ne pas bloquer le fil principal
+
+Le LCP parle du chargement ; l'INP parle de ce qui se passe **après**. Le
+navigateur exécute votre JavaScript, calcule la mise en page et peint l'écran
+sur un seul fil, le **fil principal**. Tant qu'une fonction tourne, il ne peut
+ni peindre une nouvelle image ni traiter un clic. Une fonction qui dure une
+seconde, c'est une seconde d'interface gelée.
+
+Le playground simule un export de commandes : dix lots de calcul de 100 ms.
+Lancez-le d'un bloc, puis par morceaux, et comparez la « plus longue image
+figée ». Essayez aussi de taper dans le champ pendant l'export.
+
+<CodePlayground
+  client:load
+  title="Tâche longue contre travail découpé"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+Le travail total est le même, mais la version découpée **rend la main** au
+navigateur entre deux lots (`await` sur un `setTimeout` de 0 ms) : il en profite
+pour peindre et pour traiter vos frappes. L'interface reste réactive, au prix
+d'un export à peine plus long. Les navigateurs récents proposent aussi
+`scheduler.yield()` pour la même chose, mais cette API n'est pas encore
+disponible partout. Le premier remède reste de **faire moins de travail** :
+une `Map` à la place d'un `find` imbriqué (S3), une liste paginée plutôt que
+5 000 lignes affichées d'un coup.
 
 <CraftPrinciple
   source="pragmatic"
@@ -138,6 +273,43 @@ Les mécanismes derrière (fonction pure, TTL, invalidation) sont expliqués en 
   Un `// TODO: optimiser cette requête N+1` est de la dette consciente et remboursable. Un composant qui re-rend 200 fois par seconde sans que personne le sache est de la dette inconsciente — un cancer silencieux. Lighthouse rend la dette visible.
 </CraftPrinciple>
 
+## Exercice
+
+<ExerciseBlock title="Trois actions, pas vingt" difficulty={2}>
+  Voici le haut de la page d'accueil d'une boutique, dont l'audit Lighthouse
+  est mauvais. Proposez **trois** actions, classées par impact attendu, et
+  dites quelle métrique chacune améliore.
+
+  ```html
+  <head>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">
+    <script src="/js/app.js"></script>  <!-- 900 Ko, dans le head, sans defer -->
+  </head>
+  <body>
+    <img src="/img/banniere.png" alt="Soldes d'hiver" loading="lazy">  <!-- 2,5 Mo -->
+    <div id="bandeau-promo"></div>  <!-- rempli par app.js après chargement -->
+    <h1>Nos meilleures ventes</h1>
+  ```
+
+  <details>
+  <summary>Solution</summary>
+
+  1. **La bannière** (LCP) : la convertir en WebP ou AVIF aux bonnes
+     dimensions, retirer `loading="lazy"`, ajouter `width`, `height` et
+     `fetchpriority="high"`. C'est très probablement l'élément LCP, et le
+     fichier le plus lourd.
+  2. **Le script** (LCP, TBT et donc INP) : un `<script>` sans `defer` dans le
+     `<head>` bloque l'analyse du HTML jusqu'à son téléchargement et son
+     exécution. Ajouter `defer` (ou `type="module"`), puis réduire ces 900 Ko
+     (tree shaking, découpage).
+  3. **Le bandeau promo** (CLS) : il apparaît après coup et pousse le titre vers
+     le bas. Réserver sa hauteur en CSS (`min-height`) ou le rendre dans le HTML.
+
+  La police viendrait ensuite (`font-display: swap`). On peut discuter l'ordre
+  des points 1 et 2 ; l'important est de justifier par la mesure.
+  </details>
+</ExerciseBlock>
+
 <TeacherNote title="Performance — Lighthouse comme outil d'évaluation">
 
 **Exercice recommandé :** Chaque étudiant audite son projet avec Lighthouse et rédige un plan de 3 actions concrètes priorisées. Pas une liste de 20 TODO — 3 actions ordonnées par impact.
@@ -145,5 +317,19 @@ Les mécanismes derrière (fonction pure, TTL, invalidation) sont expliqués en 
 **Intégration CI :** Montrer `lighthouse-ci` dans GitHub Actions pour automatiser le suivi du score.
 
 **Barème suggestion :** Lighthouse Performance < 50 = discussion obligatoire. < 30 = malus.
+
+**Déroulé suggéré (TP 2h) :**
+1. Démonstration : audit d'un site connu en direct, puis du même site avec la limitation réseau — 15 min
+2. Core Web Vitals : faire associer chaque métrique à un symptôme vécu (page blanche, bouton qui ne répond pas, texte qui saute) — 15 min
+3. Leviers et quiz images — 20 min
+4. Playground tâche longue, puis enregistrement dans l'onglet Performance — 15 min
+5. Exercice « trois actions » sur papier — 15 min
+6. Audit du projet étudiant, plan de 3 actions, première action appliquée et re-mesurée — 40 min
+
+**Erreurs fréquentes :**
+- Auditer le serveur de développement et conclure que « le site est lent ».
+- `loading="lazy"` sur toutes les images, image hero comprise.
+- Ajouter `useMemo` partout sans mesurer, ce qui alourdit le code sans gain.
+- Confondre INP et FID (ressources anciennes) ou chercher l'INP dans un audit Lighthouse de chargement.
 
 </TeacherNote>
