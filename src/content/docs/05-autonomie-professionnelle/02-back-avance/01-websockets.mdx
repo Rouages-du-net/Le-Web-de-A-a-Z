@@ -11,13 +11,18 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from "@/components/interactive/CodePlayground";
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/05-autonomie-professionnelle/02-back-avance/01-websockets';
 
-HTTP est unidirectionnel : le client demande, le serveur répond. Les WebSockets ouvrent un canal **bidirectionnel** permanent.
+HTTP est unidirectionnel : le client demande, le serveur répond. Tant que le client ne demande rien,
+le serveur n'a aucun moyen de lui annoncer qu'un message est arrivé, qu'une commande a changé de
+statut ou qu'un collègue modifie le même document. Les WebSockets ouvrent un canal
+**bidirectionnel** permanent. Mais ce ne sont pas la seule réponse au besoin « le serveur a des
+nouvelles », ni toujours la meilleure : ce chapitre vous apprend d'abord à choisir.
 
-## HTTP vs WebSocket
+## Trois façons de recevoir des nouvelles du serveur
 
 ```
 HTTP :     Client ──request──→ Server ──response──→ Client
@@ -27,11 +32,166 @@ WebSocket: Client ←────── canal ouvert ──────→ Serve
            (messages dans les deux sens à tout moment)
 ```
 
-<KeyConcept title="WebSocket = quand le serveur a des nouvelles">
-  Si le client doit demander « du nouveau ? » toutes les secondes (polling), c'est le signe que vous avez besoin de WebSockets. Chat, notifications live, collaboration temps réel, jeux multijoueur.
+**Le polling** consiste à redemander à intervalle régulier : `setInterval(() => fetch('/api/notifications'), 10000)`.
+C'est du HTTP ordinaire : cache, authentification par cookie, journaux et outils de test
+fonctionnent sans effort. Son défaut : la plupart des requêtes reviennent vides, et la latence
+dépend de l'intervalle choisi. Une variante, le *long polling*, laisse la requête en attente côté
+serveur jusqu'à ce qu'il y ait du nouveau ; elle réduit la latence au prix d'une gestion plus fine
+des délais.
+
+**Les Server-Sent Events (SSE)** gardent une réponse HTTP ouverte dans laquelle le serveur écrit des
+événements au fil de l'eau. Le flux va dans **un seul sens**, du serveur vers le client : pour
+envoyer quelque chose, le client fait une requête HTTP classique. Le navigateur fournit
+`EventSource`, qui **se reconnecte tout seul** et, si le serveur a numéroté ses événements avec
+`id:`, renvoie le dernier reçu dans l'en-tête `Last-Event-ID` pour reprendre là où il s'était
+arrêté.
+
+```ts
+// Serveur Express : un flux SSE
+app.get('/api/notifications', (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.flushHeaders();
+
+  const envoyer = (id: number, donnees: unknown) => {
+    res.write(`id: ${id}\ndata: ${JSON.stringify(donnees)}\n\n`); // une ligne vide termine l'événement
+  };
+  const desabonner = notifications.abonner(envoyer); // Observer : voir plus bas
+  req.on('close', desabonner); // le client est parti : on libère l'abonnement
+});
+
+// Client
+const flux = new EventSource('/api/notifications');
+flux.onmessage = (e: MessageEvent<string>) => afficherNotification(JSON.parse(e.data));
+```
+
+**Les WebSockets** ouvrent un canal où client et serveur envoient des messages quand ils veulent,
+avec un très faible surcoût par message. C'est l'outil des échanges fréquents dans les deux sens :
+chat, édition collaborative, jeu multijoueur, curseurs partagés.
+
+| Critère | Polling | SSE | WebSocket |
+|---|---|---|---|
+| **Sens** | client → serveur (redemande) | serveur → client | les deux |
+| **Latence** | l'intervalle choisi | immédiate | immédiate |
+| **Protocole** | HTTP classique | HTTP classique (réponse longue) | protocole distinct après un *handshake* HTTP |
+| **Reconnexion** | sans objet | automatique (`EventSource`) | à coder vous-même |
+| **Données** | tout format | texte uniquement | texte ou binaire |
+| **Infrastructure** | rien de spécial | proxy sans mise en tampon | proxy compatible, connexions longues |
+| **Cas typique** | tableau de bord rafraîchi toutes les minutes | notifications, suivi d'une tâche, flux d'actualités | chat, collaboration, jeu |
+
+Une limite à connaître : en HTTP/1.1, les navigateurs n'ouvrent qu'un petit nombre de connexions
+simultanées par domaine (six en pratique), et chaque onglet ouvert sur un flux SSE en consomme
+une. Avec HTTP/2, les flux partagent une seule connexion et la contrainte disparaît.
+
+<KeyConcept title="Choisir le canal le plus simple qui suffit">
+  Si le serveur seul a des nouvelles, commencez par SSE ; si quelques minutes de retard sont
+  acceptables, un polling suffit. Réservez les WebSockets aux échanges fréquents **dans les deux
+  sens**. Chaque marche vers le temps réel coûte : connexions à maintenir, reconnexion, état côté
+  serveur.
 </KeyConcept>
 
-## En pratique avec Socket.io
+## Le protocole en bref
+
+Une connexion WebSocket commence par une requête HTTP ordinaire portant l'en-tête
+`Upgrade: websocket`. Si le serveur accepte, il répond `101 Switching Protocols` et la même
+connexion TCP change de protocole : on n'échange plus des requêtes et des réponses, mais des
+**trames** (*frames*) texte ou binaires, plus des trames de contrôle (`ping`, `pong`, `close`).
+Les adresses s'écrivent `ws://` ou, chiffrées comme HTTPS, `wss://`. En production, utilisez
+toujours `wss://` : en plus de la confidentialité, les proxies intermédiaires laissent mieux passer
+un flux chiffré.
+
+## L'API WebSocket du navigateur
+
+Le navigateur fournit la classe `WebSocket`. Sa propriété `readyState` vaut `CONNECTING` (0),
+`OPEN` (1), `CLOSING` (2) ou `CLOSED` (3), et quatre gestionnaires rythment sa vie :
+`onopen`, `onmessage`, `onerror`, `onclose`.
+
+```ts
+// Les messages sont typés par une union discriminée : un champ `type` dit lequel
+type MessageServeur =
+  | { type: 'chat'; auteur: string; texte: string }
+  | { type: 'presence'; connectes: number };
+
+const ws = new WebSocket('wss://exemple.fr/chat');
+
+ws.onopen = () => {
+  ws.send(JSON.stringify({ type: 'rejoindre', salon: 'mmi' })); // seulement une fois OPEN
+};
+
+ws.onmessage = (event: MessageEvent<string>) => {
+  const msg = JSON.parse(event.data) as MessageServeur;
+  if (msg.type === 'chat') afficherMessage(msg.auteur, msg.texte); // textContent, jamais innerHTML
+  else compteur.textContent = String(msg.connectes);
+};
+
+ws.onclose = (event: CloseEvent) => {
+  // 1000 : fermeture normale ; 1006 : connexion perdue sans trame de fermeture
+  console.log('fermée', event.code, event.wasClean);
+};
+```
+
+WebSocket ne transporte que des chaînes ou des données binaires : c'est à vous de définir le
+format des messages. Une union discriminée côté TypeScript, partagée entre client et serveur, en est
+la documentation vivante. Le `as` ne vérifie rien à l'exécution : côté serveur, où les messages
+viennent de n'importe qui, validez-les vraiment.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que se passe-t-il ?"
+  options={[
+    { text: "Le message part dès l'ouverture, puis « connecté, readyState = 1 »", correct: false },
+    { text: "send lève une exception (InvalidStateError) : readyState vaut encore 0", correct: true },
+    { text: "Le message est perdu sans erreur, puis « connecté, readyState = 1 »", correct: false },
+    { text: "« connecté, readyState = 0 » puis le message part", correct: false }
+  ]}
+  explanation="new WebSocket() lance l'ouverture mais rend la main tout de suite : à la ligne 2, readyState vaut CONNECTING (0). L'API du navigateur ne met rien en attente : send() sur une connexion qui n'est pas encore ouverte lève une InvalidStateError. L'exception interrompt le script, donc onopen n'est même jamais assigné. Envoyez dans onopen, ou gardez une file de messages vidée à l'ouverture (Socket.IO, lui, met les émissions en tampon jusqu'à la connexion)."
+/>
+
+## Côté serveur avec `ws`
+
+Sous Node, la bibliothèque `ws` implémente le protocole sans rien ajouter. On la branche sur le
+serveur HTTP d'Express, pour partager le port et pouvoir lire les cookies du *handshake*.
+
+```ts
+import express from 'express';
+import { createServer } from 'node:http';
+import { WebSocketServer, WebSocket } from 'ws';
+
+const app = express();
+const serveur = createServer(app);
+const wss = new WebSocketServer({ server: serveur });
+
+wss.on('connection', (socket, requete) => {
+  // requete : la requête HTTP du handshake (cookies, en-tête Origin…)
+  socket.on('message', (donnees) => {
+    const msg = lireMessage(donnees.toString()); // valide et renvoie null si invalide
+    if (!msg) return;
+    for (const client of wss.clients) {
+      if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(msg));
+    }
+  });
+});
+
+serveur.listen(3001);
+```
+
+Le serveur garde la liste des connexions (`wss.clients`) : contrairement à une API REST, il a un
+**état** par client. La diffusion à tous est le pattern Observer vu au S3 (voir
+[Patterns de comportement](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/)),
+transposé au réseau, avec le même piège : un abonné parti doit être retiré. `ws` le fait pour
+`wss.clients`, mais une connexion morte sans trame de fermeture (téléphone passé en mode avion) peut
+y rester longtemps. La documentation de `ws` propose un *heartbeat* : le serveur envoie
+régulièrement `socket.ping()`, note la réception du `'pong'`, et appelle `socket.terminate()` sur
+les connexions qui n'ont pas répondu au tour précédent.
+
+## Socket.IO : une couche au-dessus
+
+Socket.IO est très utilisé, mais ce **n'est pas du WebSocket brut** : c'est son propre protocole,
+qui utilise WebSocket quand il le peut et du long polling HTTP sinon. Un client `socket.io-client`
+ne parle pas à un serveur `ws`, et un `new WebSocket()` ne parle pas à un serveur Socket.IO. En
+échange, il apporte ce que vous auriez codé vous-même : reconnexion automatique, événements nommés,
+salons (*rooms*), accusés de réception.
 
 ```ts
 // Serveur
@@ -81,19 +241,14 @@ function envoyer(texte: string): void {
     { text: "50 (tous, y compris Alice)", correct: true },
     { text: "0 (emit n'envoie pas de messages)", correct: false }
   ]}
-  explanation="io.emit() broadcast à TOUS les sockets connectés, y compris l'émetteur. Pour exclure l'émetteur : socket.broadcast.emit(). Pour cibler un seul : socket.to(userId).emit(). C'est le concept de 'rooms' de Socket.io."
+  explanation="io.emit() diffuse à TOUS les sockets connectés, y compris l'émetteur. Pour exclure l'émetteur : socket.broadcast.emit(). Pour cibler un groupe : io.to('salon').emit() (tous les membres du salon) ou socket.to('salon').emit() (les membres sauf l'émetteur), après un socket.join('salon'). C'est le concept de rooms de Socket.IO."
 />
 
-<CommonError title="WebSocket ≠ toujours nécessaire">
-  Un formulaire de contact → HTTP classique (pas besoin de temps réel). Un dashboard mis à jour toutes les 5 minutes → polling ou SSE suffit. Les WebSockets ajoutent de la complexité (gestion de reconnexion, état de connexion). Ne les utilisez que quand le temps réel est réellement nécessaire.
-</CommonError>
-
-<TeacherNote title="WebSockets — Socket.io en S5">
-
-**Exercice classique :** Chat temps réel en 30 min. Mais d'abord,
-comprendre le concept avec une simulation côté client :
-
-</TeacherNote>
+Le choix entre les deux : `ws` si vous voulez comprendre et maîtriser le protocole, ou si le client
+n'est pas un navigateur sous votre contrôle ; Socket.IO pour un chat de projet livré vite.
+Le playground ci-dessous simule ce que fait un chat, sans serveur : même sans réseau, on y retrouve
+les deux règles du chapitre, des messages qui arrivent quand ils veulent et un affichage en
+`textContent`.
 
 <CodePlayground
   client:load
@@ -102,3 +257,111 @@ comprendre le concept avec une simulation côté client :
   difficulty={2}
   files={code.playground1}
 />
+
+## Les connexions tombent : la reconnexion
+
+Une connexion longue finira par tomber : réseau mobile, mise en veille, redéploiement du serveur.
+Avec l'API brute, c'est à vous de reconnecter, et la manière compte. Si mille clients se
+reconnectent tous immédiatement, en boucle, au moment où le serveur redémarre, ils l'assomment au
+moment où il est le plus fragile. On espace donc les tentatives avec un **backoff exponentiel**
+(500 ms, 1 s, 2 s, 4 s…), plafonné, et remis à zéro dès qu'une connexion réussit. On ne reconnecte
+pas après une fermeture volontaire (`wasClean` vrai, code 1000).
+
+<CodePlayground
+  client:load
+  title="Reconnexion avec backoff exponentiel (serveur simulé)"
+  template="static"
+  difficulty={3}
+  files={code.playground2}
+/>
+
+Après une reconnexion, le client a pu manquer des messages : la reconnexion rétablit le canal, pas
+les données. Prévoyez une resynchronisation (une requête HTTP « tout ce qui a changé depuis tel
+identifiant »), comme `Last-Event-ID` le fait pour SSE.
+
+<ExerciseBlock title="Ajouter de l'aléa et une limite" difficulty={3}>
+  Dans le playground de reconnexion :
+
+  1. Activez « Serveur en panne », coupez le réseau et observez la suite des délais.
+  2. Ajoutez du *jitter* : un délai tiré au hasard entre 0 et le délai calculé, pour que des clients
+     coupés au même instant ne reviennent pas tous au même instant.
+  3. Après 6 échecs consécutifs, arrêtez de réessayer et affichez « Connexion impossible ».
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  const TENTATIVES_MAX = 6;
+
+  socket.onclose = (e) => {
+    if (e.wasClean) {
+      etat.textContent = 'fermée';
+      return;
+    }
+    if (tentative >= TENTATIVES_MAX) {
+      etat.textContent = 'Connexion impossible';
+      log('abandon après ' + tentative + ' essais', 'erreur');
+      return;
+    }
+    const plafond = Math.min(DELAI_MAX, DELAI_BASE * 2 ** tentative);
+    const delai = Math.round(Math.random() * plafond); // « full jitter »
+    tentative++;
+    log('nouvel essai dans ' + delai + ' ms', 'erreur');
+    setTimeout(connecter, delai);
+  };
+  ```
+
+  Le tirage entre 0 et le plafond étale les reconnexions dans le temps. En production, on ajoute
+  souvent un bouton « Réessayer » et on écoute l'événement `online` de `window` pour retenter dès
+  que le réseau revient.
+  </details>
+</ExerciseBlock>
+
+## Sécurité et passage à l'échelle
+
+**Authentifier.** L'API `WebSocket` du navigateur ne permet pas d'ajouter un en-tête
+`Authorization`. Deux solutions courantes : le cookie de session, envoyé avec le *handshake* sur le
+même site, ou un jeton envoyé dans le premier message et vérifié avant toute autre chose. Avec le
+cookie, vérifiez aussi l'en-tête `Origin` : la politique CORS ne s'applique pas aux WebSockets, et
+si le cookie n'est pas protégé par `SameSite=Lax` ou `Strict`, une page malveillante peut ouvrir une
+connexion qui l'emporte avec elle.
+
+**Valider.** Chaque message reçu est une entrée utilisateur, au même titre qu'un corps de requête
+POST : validez sa forme, limitez sa taille et son débit, et affichez-le en `textContent`.
+
+**Plusieurs instances.** Avec deux serveurs derrière un répartiteur de charge, Alice connectée au
+serveur A n'est pas dans le `wss.clients` du serveur B où Bob envoie son message. Il faut un
+intermédiaire de publication/abonnement partagé, souvent Redis (Socket.IO fournit un adaptateur
+Redis pour cela), et, pour Socket.IO en long polling, des sessions « collantes » qui renvoient un
+client vers la même instance. C'est l'une des raisons pour lesquelles on isole parfois le temps réel
+dans un service à part (voir [Microservices et architecture](/05-autonomie-professionnelle/02-back-avance/02-microservices/)).
+
+<CommonError title="WebSocket ≠ toujours nécessaire">
+  Un formulaire de contact → HTTP classique (pas besoin de temps réel). Un dashboard mis à jour toutes les 5 minutes → polling ou SSE suffit. Les WebSockets ajoutent de la complexité (gestion de reconnexion, état de connexion). Ne les utilisez que quand le temps réel est réellement nécessaire.
+</CommonError>
+
+<TeacherNote title="WebSockets — Socket.io en S5">
+
+**Exercice classique :** Chat temps réel en 30 min. Mais d'abord,
+comprendre le concept avec une simulation côté client (premier playground),
+puis la reconnexion (second playground) avant de toucher au réseau.
+
+**Déroulé proposé (3 h) :**
+1. Arbitrage polling / SSE / WebSocket sur trois cas proposés par les étudiants — 20 min
+2. Handshake observé dans l'onglet Réseau des DevTools (filtre « WS », onglet Messages) — 15 min
+3. API du navigateur, quiz readyState — 15 min
+4. Serveur `ws` branché sur Express, diffusion à tous — 40 min
+5. Playground de reconnexion et exercice backoff + jitter — 30 min
+6. Chat en binôme (`ws` ou Socket.IO au choix, en le justifiant) — 60 min
+
+**Erreurs fréquentes :**
+- Appeler `send()` avant `onopen` ; ou oublier de vérifier `readyState === OPEN` avant une diffusion.
+- Afficher les messages avec `innerHTML` : XSS stockée diffusée à tous les connectés.
+- Mélanger un client Socket.IO et un serveur `ws` (« la connexion ne s'ouvre pas »).
+- Reconnecter en boucle sans délai, ou reconnecter après une fermeture volontaire.
+- Croire qu'un message envoyé est un message reçu : sans accusé de réception, rien ne le garantit.
+
+**Évaluation possible :** pour le projet, une justification écrite du canal choisi (polling, SSE ou
+WebSocket) en cinq lignes, avec le cas d'usage et ce qui se passe quand la connexion tombe.
+
+</TeacherNote>

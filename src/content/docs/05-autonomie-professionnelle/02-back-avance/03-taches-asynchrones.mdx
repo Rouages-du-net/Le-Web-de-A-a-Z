@@ -9,11 +9,17 @@ sidebar:
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/05-autonomie-professionnelle/02-back-avance/03-taches-asynchrones';
 
 Certaines opérations sont trop longues pour une requête HTTP : envoi d'emails, traitement d'images, génération de PDF, import CSV. Les **tâches asynchrones** les exécutent en arrière-plan.
+Le principe tient en une phrase ; la difficulté est ailleurs. Une tâche de fond peut échouer,
+être interrompue au milieu, ou s'exécuter deux fois. Ce chapitre traite surtout de cela : comment
+reprendre sur erreur sans provoquer de dégâts.
 
 ## Le pattern
 
@@ -26,6 +32,14 @@ Client → API → "OK, c'est en cours" (202 Accepted)
                       ↓
              Résultat (email envoyé, image traitée, notification)
 ```
+
+Trois rôles. Le **producteur** (votre route d'API) dépose une tâche dans la file et répond tout de
+suite. La **file** conserve les tâches, même si personne ne les traite pour l'instant. Le
+**worker**, un processus séparé, prend les tâches une par une (ou quelques-unes en parallèle) et
+les exécute. Une tâche, c'est un nom et des données sérialisées (`'envoyer-recu'`,
+`{ commandeId: 42 }`) : le pattern Command du S3 (voir
+[Patterns de comportement](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/)),
+où l'action devient un objet qu'on peut stocker, transmettre et rejouer plus tard.
 
 <KeyConcept title="Ne bloquez jamais une requête HTTP avec un traitement long">
   Si une opération prend plus de 2-3 secondes, elle ne devrait pas bloquer la réponse. Mettez-la dans une queue, répondez « c'est en cours », et traitez en arrière-plan.
@@ -41,6 +55,11 @@ Client → API → "OK, c'est en cours" (202 Accepted)
 | Génération de PDF | 5-30s | Queue |
 | Notification push | &lt;1s | Peut rester synchrone |
 
+La durée n'est pas le seul critère. Un envoi d'email rapide mérite quand même une file s'il
+dépend d'un prestataire externe : si ce prestataire est en panne, l'inscription de votre
+utilisateur ne doit pas échouer avec lui. La file **découple** votre réponse de la disponibilité
+des autres.
+
 <PredictionQuiz
   client:load
   code={code.quiz1}
@@ -51,8 +70,162 @@ Client → API → "OK, c'est en cours" (202 Accepted)
     { text: "Il faudrait utiliser WebSockets", correct: false },
     { text: "Il n'y a pas de problème", correct: false }
   ]}
-  explanation="Les requêtes HTTP ont un timeout (souvent 30s côté proxy/serveur). L'import prend 45s → timeout → erreur côté client même si le serveur finit le travail. Solution : répondre immédiatement 202, traiter en arrière-plan, notifier (polling, WebSocket, ou email)."
+  explanation="Les requêtes HTTP ont un délai maximal, fixé par le proxy, l'hébergeur ou le serveur (souvent de l'ordre de 30 à 60 s). L'import prend 45 s → timeout → erreur côté client même si le serveur finit le travail. Pire : l'utilisateur, croyant à un échec, renvoie le fichier, et l'import tourne deux fois. Solution : répondre immédiatement 202, traiter en arrière-plan, notifier (polling, SSE ou WebSocket, ou email)."
 />
+
+## Pourquoi pas un simple `setTimeout` ?
+
+La tentation est de « lancer sans attendre » dans le processus de l'API : une promesse non
+attendue, un `setTimeout`. Cela marche en développement, puis échoue en silence en production :
+un redéploiement ou un plantage efface tout ce qui était en cours, aucune reprise n'est prévue, et
+rien ne limite le nombre de traitements lourds lancés en même temps sur le serveur qui doit aussi
+répondre aux requêtes.
+
+| Approche | Survit à un redémarrage | Reprises sur erreur | Plusieurs workers | Infrastructure |
+|---|---|---|---|---|
+| Promesse non attendue dans l'API | non | à coder | non | aucune |
+| Table « tâches » en base + worker qui l'interroge | oui | à coder | oui, avec un verrouillage soigné (`FOR UPDATE SKIP LOCKED` en PostgreSQL) | la base existante |
+| **BullMQ** + Redis | oui, si Redis persiste ses données | intégrées, avec backoff | oui | un serveur Redis |
+| Service géré (Inngest, files des clouds) | oui | intégrées | oui | une dépendance externe |
+
+Pour un projet étudiant avec une seule tâche rare, la table en base est un choix honnête. Dès qu'il
+y a plusieurs types de tâches, des reprises et un besoin de suivi, BullMQ évite de réécrire mal ce
+qu'il fait bien.
+
+## Avec BullMQ
+
+BullMQ stocke les tâches (*jobs*) dans Redis. Côté API, on crée une `Queue` et on y ajoute des
+jobs ; dans un autre processus, un `Worker` les consomme.
+
+```ts
+// queues.ts : partagé par l'API et le worker
+import { Queue } from 'bullmq';
+
+export const connexion = { host: process.env.REDIS_HOST ?? 'localhost', port: 6379 };
+
+export interface ImportCsv {
+  importId: string;
+  cheminFichier: string;
+}
+
+export const fileImports = new Queue<ImportCsv>('imports', { connection: connexion });
+```
+
+```ts
+// api.ts : la route répond 202 et donne l'adresse où suivre l'avancement
+app.post('/api/imports', upload.single('fichier'), async (req, res) => { // upload : multer
+  const importId = crypto.randomUUID();
+  await db.imports.creer({ id: importId, statut: 'en_attente' });
+
+  await fileImports.add('importer', { importId, cheminFichier: req.file!.path }, {
+    jobId: importId,                                // un même id n'est pas ajouté deux fois
+    attempts: 5,                                    // jusqu'à 5 tentatives
+    backoff: { type: 'exponential', delay: 1000 },  // ≈ 1 s, 2 s, 4 s, 8 s entre elles
+    removeOnComplete: 1000,                         // ne garder que les 1 000 derniers terminés
+  });
+
+  res.status(202).location(`/api/imports/${importId}`).json({ importId });
+});
+
+app.get('/api/imports/:id', async (req, res) => {
+  const imp = await db.imports.trouver(req.params.id); // la base est la source de vérité
+  if (!imp) {
+    res.status(404).json({ erreur: 'Import inconnu' });
+    return;
+  }
+  const job = await fileImports.getJob(req.params.id);
+  res.json({ statut: imp.statut, progression: job?.progress ?? null });
+});
+```
+
+```ts
+// worker.ts : lancé à part (node dist/worker.js), il peut planter sans faire tomber l'API
+import { Worker, UnrecoverableError } from 'bullmq';
+import { connexion, type ImportCsv } from './queues';
+
+const worker = new Worker<ImportCsv>('imports', async (job) => {
+  const lignes = await lireCsv(job.data.cheminFichier);
+  if (lignes.length === 0) {
+    throw new UnrecoverableError('Fichier vide'); // erreur définitive : inutile de réessayer
+  }
+  for (let i = 0; i < lignes.length; i += 500) {
+    await db.contacts.upsertMany(lignes.slice(i, i + 500)); // upsert : rejouable sans doublon
+    await job.updateProgress(Math.min(100, Math.round(((i + 500) / lignes.length) * 100)));
+  }
+  await db.imports.modifier(job.data.importId, { statut: 'termine' });
+}, { connection: connexion, concurrency: 2 });
+
+worker.on('failed', (job, err) => {
+  console.error(`import ${job?.id} : tentative ${job?.attemptsMade} échouée (${err.message})`);
+});
+```
+
+Quelques choix méritent d'être relevés. Les données du job ne contiennent que des **identifiants**
+et un chemin, pas le fichier ni des objets entiers : le worker relit l'état à jour au moment où il
+travaille. Le `concurrency: 2` protège la base contre trop d'imports simultanés. Les erreurs
+**transitoires** (réseau, base momentanément saturée) sont réessayées ; les erreurs
+**définitives** (fichier vide, format invalide) passent par `UnrecoverableError`, sinon on
+réessaierait cinq fois une tâche qui ne peut pas réussir. Enfin, Redis devient une pièce critique :
+configurez sa persistance, et la documentation de BullMQ demande une politique d'éviction
+`noeviction`, pour que Redis ne supprime jamais des jobs pour faire de la place.
+
+## Échouer, réessayer, et ne pas le faire deux fois
+
+Imaginez un worker qui envoie un email puis plante avant d'avoir signalé « terminé ». BullMQ
+détecte que le job n'a plus de worker vivant (un job « bloqué », *stalled*) et le remet dans la
+file : l'email part une seconde fois. Une file garantit qu'une tâche sera exécutée **au moins une
+fois**, jamais **exactement une fois**. La seule défense est de rendre chaque tâche
+**idempotente** : l'exécuter deux fois doit produire le même résultat qu'une seule.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche ce code ?"
+  options={[
+    { text: "échec ×2, puis points : 10", correct: false },
+    { text: "échec ×2, puis points : 30", correct: true },
+    { text: "échec ×3, puis points : 30", correct: false },
+    { text: "échec ×2, puis points : 20", correct: false }
+  ]}
+  explanation="Tentative 1 : points passe à 10, essaisEnvoi à 1, exception → « échec, tentative 1 ». Tentative 2 : points 20, essaisEnvoi 2, exception → « échec, tentative 2 ». Tentative 3 : points 30, essaisEnvoi 3, pas d'exception → break. Chaque reprise rejoue la tâche depuis le début, y compris les effets déjà réussis : le client a reçu trois fois ses points. Correctifs : une contrainte d'unicité sur l'identifiant du paiement (INSERT … ON CONFLICT DO NOTHING), ou deux tâches séparées, une par effet."
+/>
+
+Les techniques d'idempotence, de la plus simple à la plus robuste :
+
+- **Écrire des états plutôt que des incréments** : « statut = payé » se rejoue sans risque,
+  « solde += 10 » non. C'est le rôle de l'`upsert` dans le worker ci-dessus.
+- **Une clé d'idempotence** liée à l'intention (`recu-commande-42`), pas à la tentative : en base,
+  une contrainte d'unicité refuse le second enregistrement ; chez un prestataire qui le permet, la
+  clé envoyée dans la requête lui fait ignorer le doublon.
+- **Une tâche par effet externe** : si créditer les points et envoyer le reçu sont deux jobs,
+  l'échec de l'envoi ne rejoue pas le crédit.
+
+Le playground simule une file avec reprises. Ajoutez des commandes sans la clé d'idempotence :
+certains clients reçoivent deux emails. Rechargez, cochez la case, recommencez.
+
+<CodePlayground
+  client:load
+  title="File de tâches simulée : reprises et idempotence"
+  template="static"
+  difficulty={3}
+  files={code.playground1}
+/>
+
+<CommonError title="Croire qu'une tâche s'exécute exactement une fois">
+  Un worker qui plante, un délai de verrou dépassé, une reprise après erreur : tout job peut être
+  rejoué, en entier ou après un début d'exécution. Un job qui fait `solde += montant` ou qui envoie
+  un email sans clé d'idempotence finira, un jour de production chargé, par le faire deux fois.
+  Posez-vous systématiquement la question : « si cette tâche tourne deux fois, que se passe-t-il ? »
+</CommonError>
+
+## Rendre le résultat à l'utilisateur
+
+La route a répondu 202 ; reste à prévenir l'utilisateur quand c'est fini. Trois options, déjà
+arbitrées dans [WebSockets et temps réel](/05-autonomie-professionnelle/02-back-avance/01-websockets/) :
+le **polling** de la route de statut (toutes les deux secondes, c'est simple et suffisant pour un
+import), un flux **SSE** qui pousse la progression, ou un **email** quand la tâche dure plusieurs
+minutes et que l'utilisateur a pu fermer l'onglet. Dans tous les cas, l'interface doit montrer
+trois états : en cours, terminé, échoué avec un message utile.
 
 ## Outils
 
@@ -62,8 +235,69 @@ Client → API → "OK, c'est en cours" (202 Accepted)
 | **Inngest** | Serverless | Simple — event-driven |
 | **Temporal** | Multi-langage | Complexe — workflows long-running |
 
+Ces outils gèrent aussi les tâches **planifiées** (une purge chaque nuit, un rapport chaque
+lundi), qui posent les mêmes questions de reprise et de double exécution.
+
+## Exercice
+
+<ExerciseBlock title="Rendre un paiement rejouable" difficulty={3}>
+  Ce job s'exécute après chaque paiement confirmé. Il peut être réessayé jusqu'à 5 fois.
+
+  ```ts
+  async function apresPaiement(job: Job<{ paiementId: string; clientId: string }>) {
+    await db.query('UPDATE clients SET points = points + 10 WHERE id = $1', [job.data.clientId]);
+    await mailer.envoyer(job.data.clientId, 'Votre reçu');
+  }
+  ```
+
+  1. Décrivez ce qui arrive au client si `mailer.envoyer` échoue deux fois puis réussit.
+  2. Réécrivez le traitement pour qu'il soit idempotent.
+
+  <details>
+  <summary>Solution</summary>
+
+  1. Les points sont crédités à chaque tentative : 30 points au lieu de 10, comme dans le quiz.
+  2. On sépare les deux effets, et chacun s'appuie sur l'identifiant du paiement :
+
+  ```ts
+  async function crediterPoints(job: Job<{ paiementId: string; clientId: string }>) {
+    // Contrainte UNIQUE sur paiement_id : la deuxième exécution n'insère rien
+    await db.query(
+      `INSERT INTO credits_points (paiement_id, client_id, points)
+       VALUES ($1, $2, 10) ON CONFLICT (paiement_id) DO NOTHING`,
+      [job.data.paiementId, job.data.clientId],
+    );
+    await fileEmails.add('recu', job.data, { jobId: `recu-${job.data.paiementId}` });
+  }
+  ```
+
+  Le solde de points devient la somme de `credits_points` pour ce client, au lieu d'un compteur
+  incrémenté. Le reçu part dans un job à part, dont le `jobId` empêche un second ajout tant que le
+  premier est conservé par la file ; si le prestataire d'emails accepte une clé d'idempotence,
+  on lui passe aussi `recu-<paiementId>`.
+  </details>
+</ExerciseBlock>
+
 <TeacherNote title="Background jobs — projet S5">
 
-Sujet avancé, applicable dans le projet intégrateur si pertinent (import CSV, envoi d'emails, processing images). BullMQ + Redis est le standard Node.js. Pour les projets plus simples, un `setTimeout` ou un `setImmediate` avec un flag en BDD peut suffire.
+Sujet avancé, applicable dans le projet intégrateur si pertinent (import CSV, envoi d'emails, processing images). BullMQ + Redis est le standard Node.js. Pour les projets plus simples, une table de tâches en base interrogée par un petit worker peut suffire ; un `setTimeout` dans le processus de l'API ne convient que pour une démonstration, puisque tout est perdu au redémarrage.
+
+**Déroulé proposé (2 h 30) :**
+1. Quiz de l'import synchrone, puis démonstration d'un timeout réel (route qui attend 90 s derrière le serveur de développement) — 15 min
+2. Tableau d'arbitrage : pour trois fonctionnalités de leurs projets, les étudiants choisissent une approche — 20 min
+3. BullMQ en live avec Redis dans Docker : route 202, worker séparé, route de statut — 45 min
+4. Quiz des points, playground d'idempotence (avec et sans clé) — 20 min
+5. Exercice « paiement rejouable », correction collective — 30 min
+6. Bilan : quelles tâches de leur projet doivent être idempotentes — 20 min
+
+**Erreurs fréquentes :**
+- Lancer le worker dans le même processus que l'API, puis s'étonner que les deux tombent ensemble.
+- Mettre des objets entiers ou des fichiers dans les données du job au lieu d'identifiants.
+- Réessayer sans backoff, ou réessayer des erreurs définitives (validation, fichier invalide).
+- Incrémenter un compteur dans un job (`points = points + 10`) sans clé d'idempotence.
+- Oublier l'état « échoué » dans l'interface : l'utilisateur voit un « en cours » éternel.
+
+**Évaluation possible :** dans le projet, une tâche de fond documentée par trois réponses écrites :
+que se passe-t-il si elle échoue, si elle tourne deux fois, si le worker est arrêté pendant une heure.
 
 </TeacherNote>

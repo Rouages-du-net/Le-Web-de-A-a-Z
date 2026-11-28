@@ -43,7 +43,7 @@ const severityColors: Record<string, string> = {
 
 export default function AICodeReview({
   code,
-  title = 'Audit de code — Toi vs l\'IA',
+  title = 'Audit de code — vous contre l\'IA',
   language = 'html',
   criteria,
   llmReview,
@@ -107,7 +107,7 @@ export default function AICodeReview({
                 opacity: phase === p ? 1 : 0.6,
               }}
             >
-              {i + 1}. {p === 'audit' ? 'Ton audit' : p === 'compare' ? 'L\'IA dit...' : 'Comparaison'}
+              {i + 1}. {p === 'audit' ? 'Votre audit' : p === 'compare' ? 'L\'IA dit...' : 'Comparaison'}
             </span>
           ))}
         </div>
@@ -126,23 +126,23 @@ export default function AICodeReview({
           maxHeight: '300px',
         }}
       >
-        <code>{code.trim()}</code>
+        <code className={`language-${language}`}>{code.trim()}</code>
       </pre>
 
       {/* Phase 1: Student audit */}
       {phase === 'audit' && (
         <div style={{ padding: '1rem' }}>
           <p style={{ fontWeight: 600, margin: '0 0 0.75rem', fontSize: '0.95rem' }}>
-            Étape 1 — Fais ton propre audit d'abord
+            Étape 1 — Faites d'abord votre propre audit
           </p>
           <p style={{ fontSize: '0.85rem', color: '#6b7280', margin: '0 0 0.75rem' }}>
-            Examine le code ci-dessus. Note tous les problèmes que tu trouves
+            Examinez le code ci-dessus. Notez tous les problèmes que vous trouvez
             (accessibilité, performance, sécurité, sémantique, maintenabilité).
           </p>
           <textarea
             value={studentNotes}
             onChange={(e) => setStudentNotes(e.target.value)}
-            placeholder="Liste tes observations ici...&#10;&#10;Exemple :&#10;- Ligne 3 : pas d'attribut alt sur l'image&#10;- Ligne 7 : innerHTML utilisé sans sanitization"
+            placeholder="Listez vos observations ici...&#10;&#10;Exemple :&#10;- Ligne 3 : pas d'attribut alt sur l'image&#10;- Ligne 7 : innerHTML utilisé sans sanitization"
             style={{
               width: '100%',
               minHeight: '120px',
@@ -198,7 +198,7 @@ export default function AICodeReview({
           </div>
 
           <p style={{ fontWeight: 600, margin: '0 0 0.5rem', fontSize: '0.9rem' }}>
-            Compare avec ton audit. Avais-tu trouvé ces problèmes ?
+            Comparez avec votre audit. Aviez-vous trouvé ces problèmes ?
           </p>
 
           {/* Show your notes for reference */}
@@ -211,7 +211,7 @@ export default function AICodeReview({
                 fontWeight: 500,
               }}
             >
-              📝 Revoir ton audit
+              📝 Revoir votre audit
             </summary>
             <div
               style={{
@@ -254,7 +254,7 @@ export default function AICodeReview({
             Étape 3 — Débrief : ce que l'IA trouve… et ce qu'elle rate
           </p>
           <p style={{ fontSize: '0.85rem', color: '#6b7280', margin: '0 0 1rem' }}>
-            Coche les problèmes que tu avais identifiés dans ton audit.
+            Cochez les problèmes que vous aviez identifiés dans votre audit.
           </p>
 
           {/* Issues the LLM catches */}
@@ -362,10 +362,10 @@ export default function AICodeReview({
           >
             <strong>
               {studentFound >= criteria.length * 0.8
-                ? `🎉 Impressionnant ! Tu avais trouvé ${studentFound}/${criteria.length} problèmes.`
+                ? `🎉 Impressionnant ! Vous aviez trouvé ${studentFound}/${criteria.length} problèmes.`
                 : studentFound >= criteria.length * 0.5
                   ? `👍 Bien joué ! ${studentFound}/${criteria.length} problèmes identifiés.`
-                  : `🤔 ${studentFound}/${criteria.length} — mais tu as appris ce qu'il faut chercher !`}
+                  : `🤔 ${studentFound}/${criteria.length} — mais vous savez maintenant quoi chercher !`}
             </strong>
             {llmMisses.length > 0 && (
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: '#6b7280' }}>

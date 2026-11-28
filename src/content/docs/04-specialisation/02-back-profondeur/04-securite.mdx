@@ -13,11 +13,37 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import BugHunt from '@/components/interactive/BugHunt';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import * as code from '@/code/04-specialisation/02-back-profondeur/04-securite';
 
 La sécurité n'est pas un module optionnel ajouté en fin de projet. Chaque faille dans votre code est une porte ouverte.
+
+Ce chapitre ne cherche pas l'exhaustivité : il présente cinq familles de failles que l'on retrouve
+sans cesse dans les projets étudiants comme dans les applications professionnelles, avec pour
+chacune le mécanisme, un exemple et la parade. La liste complète de référence, le
+[OWASP Top 10 (édition 2021)](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/), et les
+en-têtes de sécurité ([HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/))
+sont approfondis au S5.
+
+## Penser comme un attaquant
+
+Toutes les failles de ce chapitre partent de la même erreur : **faire confiance à ce qui vient du
+client**. Le corps de la requête, les paramètres d'URL, les en-têtes, les cookies : un attaquant
+contrôle tout cela. Il n'utilise pas votre formulaire, il envoie directement ses requêtes avec
+`curl` ou un script, et il y met ce qu'il veut.
+
+<KeyConcept title="La validation côté client est du confort, pas de la sécurité">
+  Un `<input type="email" required>` aide l'utilisateur honnête à corriger une faute de frappe.
+  Il n'arrête personne : la requête peut être envoyée sans passer par la page. Toute vérification
+  qui protège quelque chose (format, droits, montant, quantité) doit être **refaite sur le serveur**.
+</KeyConcept>
+
+La seconde idée est la **défense en profondeur** : on ne compte jamais sur une seule protection.
+Requêtes paramétrées, échappement à l'affichage, cookies `HttpOnly`, contrôle des droits : si l'une
+cède, les autres limitent les dégâts.
 
 ## Les 5 failles les plus courantes
 
@@ -37,22 +63,18 @@ Essayez d'entrer `<b>gras</b>` — innerHTML l'interprète comme du HTML,
 textContent l'affiche en texte brut. Maintenant imaginez avec du
 `<script>` malveillant...
 
+Le danger n'est pas l'`alert` : c'est que le script injecté s'exécute **avec les droits de votre
+site**. Il peut lire la page, envoyer des requêtes au nom de l'utilisateur connecté, modifier un
+formulaire de paiement. Quand le texte malveillant est enregistré en base (un commentaire, un nom
+de profil) puis affiché à tous les visiteurs, on parle de XSS **stockée** : c'est la plus grave,
+car une seule injection touche tout le monde.
+
 **Prévention :** Utilisez `textContent` (pas `innerHTML`), ou un framework qui échappe automatiquement (React, Vue, Svelte).
 
-### 2. Injection SQL
-
-```ts
-// ❌ L'utilisateur entre : ' OR 1=1 --
-db.query(`SELECT * FROM users WHERE email = '${userInput}'`);
-// Résultat : retourne TOUS les utilisateurs
-
-// ✅ Requête paramétrée
-db.query('SELECT * FROM users WHERE email = ?', [userInput]);
-```
-
-### 3. CSRF (Cross-Site Request Forgery)
-
-Un site malveillant fait exécuter une requête à votre API pendant que l'utilisateur est connecté. Prévention : tokens CSRF, cookies SameSite.
+Les frameworks gardent une porte de sortie, au nom explicite : `dangerouslySetInnerHTML` en React,
+`v-html` en Vue, `{@html}` en Svelte. Si vous devez vraiment afficher du HTML fourni par un
+utilisateur (un éditeur de texte riche, par exemple), faites-le passer par une bibliothèque de
+nettoyage reconnue comme DOMPurify, qui retire scripts et attributs dangereux.
 
 <PredictionQuiz
   client:load
@@ -70,6 +92,169 @@ Un site malveillant fait exécuter une requête à votre API pendant que l'utili
 <CommonError title="Sécuriser l'insertion ≠ sécuriser l'affichage">
   Beaucoup de développeurs pensent que les requêtes paramétrées suffisent. Elles protègent la BDD, mais pas l'affichage. L'XSS se produit au moment du RENDU, pas de l'insertion.
 </CommonError>
+
+### 2. Injection SQL
+
+L'injection SQL se produit quand une donnée de l'utilisateur est **collée** dans le texte d'une
+requête : la base ne peut plus distinguer ce qui était prévu par le développeur de ce qui a été
+ajouté par l'attaquant. Tracez ce que produit la concaténation suivante.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche console.log ?"
+  options={[
+    { text: "SELECT * FROM clients WHERE email = 'x'' OR ''1''=''1'", correct: false },
+    { text: "SELECT * FROM clients WHERE email = 'x' OR '1'='1'", correct: true },
+    { text: "SELECT * FROM clients WHERE email = x OR 1=1", correct: false },
+    { text: "Une erreur : la chaîne contient des apostrophes", correct: false }
+  ]}
+  explanation="Le gabarit insère le texte tel quel, sans rien échapper. La première apostrophe de l'entrée ferme la chaîne ouverte par le développeur, « OR '1'='1 » devient du SQL, et l'apostrophe finale du gabarit referme proprement « '1 ». La condition devient « email = 'x' OR '1'='1' », vraie pour chaque ligne : la requête renvoie tous les clients."
+/>
+
+```ts
+// ❌ L'utilisateur entre : ' OR 1=1 --
+db.query(`SELECT * FROM users WHERE email = '${userInput}'`);
+// Résultat : retourne TOUS les utilisateurs
+
+// ✅ Requête paramétrée
+db.query('SELECT * FROM users WHERE email = ?', [userInput]);
+```
+
+Avec une requête paramétrée, le texte SQL et les valeurs partent **séparément** vers la base :
+quoi que contienne `userInput`, il reste une valeur à comparer, jamais du code. Un ORM paramètre
+pour vous ses requêtes ordinaires. Mais il garde lui aussi des portes de sortie : avec Prisma,
+`$queryRaw` utilisé comme gabarit étiqueté (`` prisma.$queryRaw`… ${valeur}` ``) reste paramétré,
+alors que `$queryRawUnsafe` avec une chaîne construite à la main ne l'est pas. Le mot « Unsafe »
+n'est pas décoratif.
+
+### 3. CSRF (Cross-Site Request Forgery)
+
+Un site malveillant fait exécuter une requête à votre API pendant que l'utilisateur est connecté. Prévention : tokens CSRF, cookies SameSite.
+
+Le scénario concret : une cliente est connectée à votre boutique, son cookie de session est dans le
+navigateur. Elle visite un autre site, qui contient un formulaire caché envoyé automatiquement vers
+`https://boutique.example/api/compte/email`. Le navigateur joint le cookie de la boutique, comme il
+le fait pour toute requête vers ce domaine, et votre serveur voit une demande authentifiée de
+changement d'email. Il n'a jamais été question de voler le cookie : il suffit de le faire partir.
+
+L'attribut `SameSite` du cookie est la première défense. Avec `SameSite=Lax`, le navigateur
+n'envoie pas le cookie sur une requête `POST` déclenchée depuis un autre site ; il l'envoie encore
+quand l'utilisateur **clique** sur un lien qui mène chez vous (une requête `GET`). D'où une règle
+qui découle de REST : une requête `GET` ne modifie jamais rien. Pour les actions sensibles, on
+ajoute un jeton CSRF : une valeur aléatoire placée dans le formulaire par votre serveur, qu'un site
+tiers ne peut pas connaître.
+
+### 4. Contrôle d'accès défaillant
+
+C'est la première catégorie du Top 10 2021 (*Broken Access Control*), et la plus simple à
+commettre. La route vérifie que l'utilisateur est **connecté**, mais pas que la ressource
+demandée **lui appartient**.
+
+```ts
+// ❌ N'importe quel client connecté lit la commande 1042 d'un autre client
+app.get('/api/commandes/:id', exigerConnexion, async (req: Request, res: Response) => {
+  const commande = await prisma.commande.findUnique({ where: { id: Number(req.params.id) } });
+  res.json(commande);
+});
+
+// ✅ On cherche la commande par son id ET par son propriétaire
+app.get('/api/commandes/:id', exigerConnexion, async (req: Request, res: Response) => {
+  const commande = await prisma.commande.findFirst({
+    where: { id: Number(req.params.id), clientId: req.utilisateur!.id },
+  });
+  if (!commande) return res.status(404).json({ erreur: 'Commande introuvable' });
+  res.json(commande);
+});
+```
+
+Changer `1042` en `1043` dans l'URL ne demande aucune compétence. Répondre 404 plutôt que 403 pour
+la commande d'un autre évite au passage de confirmer qu'elle existe.
+
+### 5. Secrets et configuration exposés
+
+La dernière famille ne demande aucune astuce de la part de l'attaquant : il suffit de lire ce que
+l'application laisse traîner.
+
+- **Les secrets** (clé de signature JWT, mot de passe de la base, clés d'API) vivent dans des
+  variables d'environnement, chargées depuis un fichier `.env` listé dans `.gitignore`. Un secret
+  commité reste dans l'historique Git même après suppression : il faut le **changer**.
+- **Les messages d'erreur** renvoyés au client restent génériques. La pile d'appels et le texte de
+  l'erreur SQL vont dans les journaux du serveur, pas dans la réponse.
+- **Les en-têtes de sécurité** se posent en une ligne avec le middleware Helmet pour Express.
+- **Les dépendances** se surveillent : `npm audit` signale les paquets ayant des failles connues.
+
+<CommonError title="« C'est un projet étudiant, personne ne l'attaquera »">
+  Les robots qui parcourent Internet ne savent pas que votre site est un projet de BUT. Ils testent
+  automatiquement les formulaires et les URL de tout ce qui est en ligne, et cherchent dans les dépôts
+  publics les secrets oubliés. Un projet déployé est exposé comme les autres.
+</CommonError>
+
+## Exercice : auditer un serveur
+
+<ExerciseBlock title="Six failles dans la boutique" difficulty={2}>
+
+  Ce serveur fonctionne : on peut se connecter, chercher des produits, consulter une commande.
+  Cliquez sur les lignes qui contiennent une faille. Il y en a six, réparties dans les cinq
+  familles de ce chapitre (l'une touche l'authentification vue au chapitre précédent).
+
+  <BugHunt
+    client:load
+    title="Chasse aux failles : un serveur de boutique"
+    language="ts"
+    code={code.bugHunt1}
+    bugs={[
+      { line: 6, description: "Secret JWT écrit en dur dans le code : il finit dans Git. Le lire depuis process.env.", hint: "Où ce texte sera-t-il visible une fois le code poussé ?" },
+      { line: 8, description: "Aucune limite de tentatives sur la route de connexion : force brute possible. Ajouter un limiteur (express-rate-limit).", hint: "Combien de mots de passe un script peut-il essayer par minute ?" },
+      { line: 11, description: "Mot de passe stocké et comparé en clair. Stocker une empreinte et utiliser bcrypt.compare.", hint: "Que contient la colonne mot_de_passe ?" },
+      { line: 21, description: "Injection SQL : la recherche est collée dans la requête. Utiliser un paramètre : LIKE ? avec ['%' + recherche + '%'].", hint: "Que se passe-t-il si q contient une apostrophe ?" },
+      { line: 26, description: "Contrôle d'accès : n'importe quel client connecté lit n'importe quelle commande. Filtrer aussi sur le client connecté.", hint: "La commande appartient-elle à celui qui la demande ?" },
+      { line: 31, description: "Le message d'erreur et la pile d'appels partent chez le client. Journaliser côté serveur, répondre un message générique.", hint: "Qu'apprend un attaquant en provoquant une erreur ?" }
+    ]}
+  />
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  const SECRET = process.env.JWT_SECRET!;
+  const limiteurConnexion = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10 });
+
+  app.post('/api/connexion', limiteurConnexion, async (req: Request, res: Response) => {
+    const { email, motDePasse } = req.body ?? {};
+    const [client] = await db.query('SELECT * FROM clients WHERE email = ?', [email]);
+    const valide = client && await bcrypt.compare(String(motDePasse), client.empreinte);
+    if (!valide) return res.status(401).json({ erreur: 'Identifiants incorrects' });
+    // … jeton et cookie inchangés
+  });
+
+  app.get('/api/produits', async (req: Request, res: Response) => {
+    const recherche = String(req.query.q ?? '');
+    const produits = await db.query('SELECT * FROM produits WHERE nom LIKE ?', [`%${recherche}%`]);
+    res.json(produits);
+  });
+
+  app.get('/api/commandes/:id', exigerConnexion, async (req: Request, res: Response) => {
+    const [commande] = await db.query(
+      'SELECT * FROM commandes WHERE id = ? AND client_id = ?',
+      [req.params.id, req.utilisateur!.id],
+    );
+    if (!commande) return res.status(404).json({ erreur: 'Commande introuvable' });
+    res.json(commande);
+  });
+
+  app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+    console.error(err); // dans les journaux du serveur
+    res.status(500).json({ erreur: 'Erreur interne' });
+  });
+  ```
+
+  Dans la route de recherche, les `%` font partie de la **valeur** passée en paramètre : le texte
+  SQL, lui, ne contient plus aucune donnée de l'utilisateur. Le cookie de la ligne 15, en revanche,
+  était déjà correct (`httpOnly`, `secure`, `sameSite`).
+  </details>
+
+</ExerciseBlock>
 
 ## 🤖 Audit de code IA
 
@@ -97,6 +282,23 @@ Un site malveillant fait exécuter une requête à votre API pendant que l'utili
 
 **Focus S4 :** XSS + injection SQL + auth cassée. CSRF et CORS en surface.
 
-**Exercice recommandé :** Donner un serveur Express volontairement vulnérable (5 failles). Les étudiants trouvent et corrigent en binômes. Les failles : innerHTML avec user data, SQL sans paramètres, mot de passe en clair, secret JWT en dur, pas de rate limiting.
+**Exercice recommandé :** Donner un serveur Express volontairement vulnérable (5 failles). Les étudiants trouvent et corrigent en binômes. Les failles : innerHTML avec user data, SQL sans paramètres, mot de passe en clair, secret JWT en dur, pas de rate limiting. Le BugHunt du chapitre en est une version courte, côté serveur uniquement.
+
+**Déroulé proposé (2h) :**
+1. Penser comme un attaquant : envoyer une requête avec `curl` qui contourne la validation HTML d'un formulaire — 10 min
+2. XSS : playground, puis quiz 1 — 20 min
+3. Injection SQL : quiz 2 tracé au tableau, puis requête paramétrée — 15 min
+4. CSRF : dessiner le scénario des deux sites, rôle de `SameSite` — 15 min
+5. Contrôle d'accès et secrets : changer un id dans l'URL d'une démo — 15 min
+6. BugHunt en binômes, puis correction collective — 25 min
+7. Audit de code généré (LLMActivity) — 20 min
+
+**Erreurs fréquentes :**
+- Croire que la validation du formulaire HTML protège le serveur.
+- Penser qu'un ORM rend toute injection impossible (`$queryRawUnsafe`, concaténations dans les filtres bruts).
+- Confondre XSS et CSRF : la XSS exécute du code **dans** votre site ; la CSRF fait partir une requête **vers** votre site depuis ailleurs.
+- Vérifier la connexion mais pas la propriété de la ressource.
+- Supprimer un secret commité sans le changer.
+- Renvoyer `err.message` au client « pour aider au débogage » et l'oublier en production.
 
 </TeacherNote>

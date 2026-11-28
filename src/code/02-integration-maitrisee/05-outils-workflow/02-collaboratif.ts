@@ -4,10 +4,10 @@
 
 /** Sur quel(s) fichier(s) y aura-t-il un conflit ? */
 export const quiz1 = `# Alice travaille sur main :
-# Elle modifie style.css ligne 5 : color: blue;
+# Elle modifie src/style.css ligne 5 : color: blue;
 
 # Bob crée une branche feat/theme :
-# Il modifie style.css ligne 5 : color: green;
-# Il modifie script.js ligne 12 : let count = 10;
+# Il modifie src/style.css ligne 5 : color: green;
+# Il modifie src/main.ts ligne 12 : let count = 10;
 
 # Alice merge main. Bob fait une PR.`;

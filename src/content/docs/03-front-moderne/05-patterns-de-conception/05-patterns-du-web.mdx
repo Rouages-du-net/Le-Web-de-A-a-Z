@@ -214,7 +214,11 @@ appliquée à un hook. Ajoutez des favoris, cochez la panne, puis décochez-la :
 ## Flux : les données dans un seul sens
 
 Au S2, vous avez appris [event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/).
-L'architecture **Flux**, proposée par Facebook en 2014, formalise ce cycle pour une application entière :
+L'architecture **Flux**, présentée par Facebook en 2014, formalise ce cycle pour une application entière.
+La vue ne modifie jamais l'état directement : elle émet une **action** (un objet qui décrit ce qui
+s'est passé), un **dispatcher** la transmet aux **stores** qui détiennent l'état, et la vue se met à
+jour quand ils changent. Redux (2015) a simplifié ce schéma : un seul store, et l'état suivant
+calculé par une fonction pure, le **reducer**. C'est cette forme que React a reprise avec `useReducer`.
 
 ```
   vue ──(événement)──▶ action ──▶ reducer(état, action) ──▶ nouvel état ──▶ vue

@@ -9,14 +9,24 @@ sidebar:
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 
 import CodePlayground from '@/components/interactive/CodePlayground';
 import * as code from '@/code/04-specialisation/01-front-profondeur/04-design-systems';
 
 Un design system est un ensemble de **composants réutilisables** avec des règles de design et de code documentées. C'est l'aboutissement des variables CSS du S2, des composants du S3, et de la maturité du S4.
+
+Imaginez le site d'une association étudiante après deux ans de projets
+successifs : quatre bleus différents, des boutons aux coins arrondis sur une
+page et carrés sur l'autre, trois façons d'afficher une erreur de formulaire.
+Personne ne l'a voulu ; chacun a simplement refait ce qui existait déjà, un peu
+différemment. Un design system est la réponse à ce problème. Il ne s'agit pas
+d'un outil à installer, mais d'un **accord** entre designers et développeurs,
+rendu concret par du code.
 
 ## La progression dans le livre
 
@@ -26,6 +36,77 @@ S3: <Button onClick={fn}>Envoyer</Button>  ← composants
 S4: <Button variant="primary" size="lg">   ← API standardisée
     + documentation + tests + tokens       ← design system
 ```
+
+Des exemples publics existent, et ils valent le détour pour voir à quoi
+ressemble un design system complet. En France, le **Système de Design de
+l'État** (DSFR) est utilisé par les sites des services publics : il fournit
+couleurs, typographie, composants et règles d'accessibilité. Material Design
+(Google) ou Carbon (IBM) sont d'autres exemples connus. Parcourez leur
+documentation : vous y retrouverez les trois couches décrites ci-dessous.
+
+## Les trois couches d'un design system
+
+<KeyConcept title="Tokens, composants, documentation">
+  Les **tokens** sont les décisions de base (couleurs, espacements, rayons,
+  typographie), nommées. Les **composants** n'utilisent que ces tokens. La
+  **documentation** montre chaque composant, ses variantes et ses règles
+  d'usage. Si l'une des trois manque, le système se délite.
+</KeyConcept>
+
+### Les tokens : nommer les décisions
+
+Vous connaissez les variables CSS depuis le S2
+([Variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/)).
+Un design system les organise en deux niveaux :
+
+- les **tokens primitifs** décrivent la palette brute : `--bleu-600`,
+  `--gris-200`, `--espace-4`. Ils ne disent rien de leur usage ;
+- les **tokens sémantiques** décrivent un rôle : `--couleur-action`,
+  `--couleur-texte`, `--couleur-danger`. Ils pointent vers un primitif.
+
+```css
+:root {
+  --bleu-600: #2563eb;                 /* primitif */
+  --couleur-action: var(--bleu-600);   /* sémantique */
+}
+
+/* Les composants n'utilisent que le niveau sémantique */
+.bouton--primaire { background: var(--couleur-action); }
+```
+
+Ce détour paraît inutile jusqu'au jour où la charte change ou où l'on ajoute un
+thème sombre. Il suffit alors de redéfinir les tokens sémantiques ; aucun
+composant n'est modifié. Le playground le montre : le bouton de thème ne touche
+qu'à un attribut `data-theme` sur la racine.
+
+<CodePlayground
+  client:load
+  title="Tokens primitifs et sémantiques"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+Essayez de changer la couleur d'action de tout le site : une seule ligne suffit.
+Puis cherchez dans le CSS une couleur écrite en dur dans un composant : il n'y
+en a aucune, et c'est voulu.
+
+<CommonError title="Écrire les valeurs en dur dans les composants">
+  ```css
+  /* ❌ La couleur de marque recopiée partout */
+  .bouton { background: #2563eb; }
+  .lien:hover { color: #2563eb; }
+  .badge-nouveau { border-color: #2463eb; } /* faute de frappe : un 5e bleu est né */
+
+  /* ✅ Une décision, un nom */
+  .bouton { background: var(--couleur-action); }
+  .lien:hover { color: var(--couleur-action); }
+  .badge-nouveau { border-color: var(--couleur-action); }
+  ```
+  Une valeur en dur, c'est une décision prise en cachette. Quand la charte
+  change, il faut toutes les retrouver ; on en oublie toujours une. Même règle
+  pour les espacements : `var(--espace-4)` plutôt que `16px` ou `1rem` au hasard.
+</CommonError>
 
 ## Anatomie d'un bon composant
 
@@ -48,6 +129,26 @@ Un composant de design system a :
 <Button variant="primary" size="lg">
 ```
 
+Pourquoi les booléens posent-ils problème ? Parce que rien n'empêche de les
+combiner de façon absurde. Tracez ce code :
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="De quelle couleur est le bouton « Supprimer mon compte » ?"
+  options={[
+    { text: "rouge", correct: false },
+    { text: "bleu", correct: true },
+    { text: "gris", correct: false },
+    { text: "TypeScript refuse les deux props ensemble", correct: false }
+  ]}
+  explanation="isGhost est undefined, donc on teste isPrimary : il vaut true, et le ternaire s'arrête sur 'bleu'. isDanger n'est jamais lu. TypeScript accepte tout, puisque chaque booléen est optionnel et indépendant : un bouton de suppression de compte s'affiche comme une action ordinaire. Avec variant: 'primary' | 'danger' | 'ghost', une seule valeur est possible à la fois et l'état contradictoire n'existe plus."
+/>
+
+C'est l'idée vue au S2 avec les unions de littéraux
+([Objets et unions](/02-integration-maitrisee/02-typescript/02-objets-et-unions/)) :
+un type bien choisi **rend les états impossibles impossibles à écrire**.
+
 <CodePlayground
   client:load
   title="Design system — composant Button avec variantes"
@@ -69,6 +170,49 @@ Un composant de design system a :
   explanation="3 variants × 3 sizes × 2 états (disabled ou non) = 18 combinaisons. C'est pourquoi un outil comme Storybook est utile : il affiche toutes les combinaisons pour vérifier visuellement qu'aucune n'est cassée."
 />
 
+### Un composant qui se comporte comme l'élément natif
+
+Le `Button` du playground accepte `onClick` et `disabled`, mais pas
+`aria-label`, `form`, `type` ou `onFocus`. Chaque oubli forcera un collègue à
+modifier le composant, ou pire, à le contourner. La solution est d'hériter des
+props de l'élément HTML :
+
+```tsx
+import type { ComponentProps } from 'react';
+
+type Variant = 'primary' | 'secondary' | 'danger';
+type Size = 'sm' | 'md' | 'lg';
+
+interface ButtonProps extends ComponentProps<'button'> {
+  variant?: Variant;
+  size?: Size;
+}
+
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  type = 'button',
+  className = '',
+  ...reste
+}: ButtonProps) {
+  return (
+    <button
+      type={type}
+      className={`bouton bouton--${variant} bouton--${size} ${className}`}
+      {...reste}
+    />
+  );
+}
+```
+
+Trois détails comptent. `...reste` transmet toutes les autres props (`aria-*`,
+`onFocus`, `ref`, qui est une prop comme les autres depuis React 19).
+`type = 'button'` corrige un piège classique : dans un `<form>`, un `<button>`
+sans `type` vaut `submit` et envoie le formulaire. Enfin, le composant garde un
+vrai `<button>` : clavier, focus et lecteurs d'écran fonctionnent sans effort,
+ce qu'un `<div onClick>` n'offrira jamais
+(voir [Accessibilité](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/)).
+
 <CraftPrinciple
   source="pragmatic"
   title="Le principe de moindre surprise"
@@ -78,6 +222,88 @@ Un composant de design system a :
   L'API de vos composants doit être **prévisible**. `onClick` est évident, `onInteraction` est surprenant. `variant="danger"` est clair, `color="red"` l'est moins (ça parle de style, pas de sémantique). Nommez vos props comme les utilisateurs s'y attendent.
 </CraftPrinciple>
 
+## Une documentation vivante
+
+Un composant que personne ne trouve sera réécrit. La documentation d'un design
+system est donc « vivante » : elle affiche les **vrais** composants, pas des
+captures d'écran qui vieillissent. Storybook est l'outil le plus répandu pour
+React ; chaque *story* est un état du composant, décrit en quelques lignes.
+
+```tsx
+// Button.stories.tsx — le paquet des types dépend de votre version de
+// Storybook et de votre framework (ici React avec Vite).
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Button } from './Button';
+
+const meta = {
+  component: Button,
+  args: { children: 'Réserver' },
+} satisfies Meta<typeof Button>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Primaire: Story = { args: { variant: 'primary' } };
+export const Danger: Story = { args: { variant: 'danger', children: 'Annuler la réservation' } };
+export const Desactive: Story = { args: { disabled: true } };
+```
+
+Sans Storybook, une simple page `/design` dans le projet, qui affiche chaque
+composant dans chacune de ses variantes, rend déjà l'essentiel du service. Ce
+qui compte est d'y écrire aussi les **règles d'usage** : « un seul bouton
+`primary` par écran », « `danger` uniquement pour une action destructrice ou
+irréversible ».
+
+Les tests complètent la documentation. Avec Testing Library
+([Tests front-end](/04-specialisation/01-front-profondeur/03-tests/)), un test
+par variante vérifie au minimum que le bouton s'affiche, qu'il est trouvable par
+son rôle et son nom, et qu'un bouton `disabled` ne déclenche pas son `onClick`.
+
+## Exercice
+
+<ExerciseBlock title="Un badge de statut de commande" difficulty={2}>
+  Une boutique affiche le statut de chaque commande : `'en-attente'`,
+  `'payee'`, `'expediee'` ou `'annulee'`. Aujourd'hui, chaque page le fait à sa
+  façon. Créez un composant `BadgeStatut` :
+
+  1. une seule prop obligatoire, `statut`, typée par une union de littéraux ;
+  2. un libellé lisible pour chaque statut (« En attente », « Payée »…) ;
+  3. une couleur par statut, en tokens sémantiques et non en valeurs en dur ;
+  4. si l'on ajoute un statut à l'union, TypeScript doit signaler l'oubli.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```tsx
+  type Statut = 'en-attente' | 'payee' | 'expediee' | 'annulee';
+
+  const libelles: Record<Statut, string> = {
+    'en-attente': 'En attente',
+    payee: 'Payée',
+    expediee: 'Expédiée',
+    annulee: 'Annulée',
+  };
+
+  export function BadgeStatut({ statut }: { statut: Statut }) {
+    return <span className={`badge badge--${statut}`}>{libelles[statut]}</span>;
+  }
+  ```
+
+  ```css
+  .badge { padding: 0.1rem 0.5rem; border-radius: var(--rayon); font-size: 0.85rem; }
+  .badge--en-attente { background: var(--couleur-avertissement-fond); }
+  .badge--payee      { background: var(--couleur-info-fond); }
+  .badge--expediee   { background: var(--couleur-succes-fond); }
+  .badge--annulee    { background: var(--couleur-danger-fond); }
+  ```
+
+  Le `Record<Statut, string>` fait le travail du point 4 : ajoutez
+  `'remboursee'` à l'union, et TypeScript signale que la clé manque dans
+  `libelles`. Le texte porte l'information ; la couleur n'est qu'un renfort,
+  ce qui reste lisible pour les personnes qui distinguent mal les couleurs.
+  </details>
+</ExerciseBlock>
+
 <TeacherNote title="Design systems — lien R4.DWeb-DI.05">
 
 Lien avec le cours Création et design interactif. Projet commun design + code idéal.
@@ -85,5 +311,19 @@ Lien avec le cours Création et design interactif. Projet commun design + code i
 **Outils :** Storybook (React), Histoire (Vue), ou simplement une page `/design` dans le projet qui documente les composants.
 
 **Exercice S4 :** Extraire 5 composants d'un projet existant en une mini-bibliothèque documentée avec variantes.
+
+**Déroulé suggéré (TD 1h30, idéalement co-animé avec l'enseignant de design) :**
+1. Inventaire : chaque binôme relève dans son projet toutes les couleurs et tous les styles de boutons (DevTools, onglet CSS Overview de Chrome ou recherche dans le code) — 15 min
+2. Tokens primitifs et sémantiques, playground thème sombre — 15 min
+3. Quiz des booléens, lien avec les unions TypeScript du S2 — 10 min
+4. Réécriture du bouton du projet avec `ComponentProps<'button'>` et variantes — 25 min
+5. Exercice `BadgeStatut`, puis page `/design` qui affiche bouton et badge dans toutes leurs variantes — 25 min
+
+**Erreurs fréquentes :**
+- Tokens nommés d'après la valeur (`--bleu`) utilisés directement dans les composants : le thème sombre devient impossible.
+- Une variante ajoutée pour un seul écran (`variant="header-special"`).
+- `<div onClick>` stylé en bouton : ni clavier, ni focus, ni rôle.
+- Oublier `type="button"` : le formulaire est envoyé à chaque clic.
+- Documentation écrite une fois, jamais mise à jour : préférer une page qui affiche les vrais composants.
 
 </TeacherNote>

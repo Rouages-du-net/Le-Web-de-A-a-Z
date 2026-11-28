@@ -11,19 +11,30 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/01-rendering-moderne';
 
 En S3, vous avez construit des SPA. Mais tout n'est pas SPA. Le web moderne offre plusieurs stratégies de rendu, chacune avec ses forces.
 
+La question de fond est toujours la même : **à quel moment, et sur quelle machine, le HTML est-il
+fabriqué ?** Dans le navigateur de chaque visiteur, sur un serveur à chaque requête, une seule fois
+pendant le build, ou une fois puis de temps en temps. Chaque réponse déplace un coût : du temps
+de calcul, de la fraîcheur des données, de l'infrastructure à payer et à surveiller.
+
 ## Les 4 stratégies
 
 | Stratégie | Où | Quand | Performance | SEO |
 |---|---|---|---|---|
-| **CSR** (Client-Side Rendering) | Navigateur | À chaque visite | Lent au 1er chargement | ❌ |
+| **CSR** (Client-Side Rendering) | Navigateur | À chaque visite | Lent au 1er chargement | Fragile |
 | **SSR** (Server-Side Rendering) | Serveur | À chaque requête | Rapide perçu | ✅ |
 | **SSG** (Static Site Generation) | Au build | Une seule fois | Ultra rapide | ✅ |
 | **ISR** (Incremental Static Regen.) | Au build + regénération | Périodiquement | Rapide + frais | ✅ |
+
+« Fragile » plutôt que « impossible » : Google sait exécuter du JavaScript, mais une page qui
+n'arrive qu'après le téléchargement et l'exécution d'un bundle est indexée plus tard, et les autres
+robots (aperçus de liens sur les réseaux sociaux, messageries) se contentent souvent du HTML initial.
+Une page vide au départ est donc un pari sur le SEO.
 
 ### Quand utiliser quoi ?
 
@@ -38,25 +49,83 @@ Réseau social, app personnalisée   → SSR (contenu dynamique par user)
   Le bon choix dépend du contenu et du public. Un dashboard ne sera jamais indexé par Google → CSR. Un blog doit être rapide et indexable → SSG. Un e-commerce a des prix qui changent → ISR. Un fil d'actualité personnalisé → SSR.
 </KeyConcept>
 
-## En pratique
+## Ce que chaque stratégie coûte vraiment
+
+Le tableau précédent donne la tendance ; un choix d'expert se fait sur les compromis.
+
+- **CSR** : le serveur ne fait presque rien (des fichiers statiques), mais le navigateur reçoit une
+  page vide, télécharge le JavaScript, l'exécute, *puis* lance les requêtes de données. Sur un
+  ordinateur récent et une bonne connexion, c'est invisible ; sur un mobile d'entrée de gamme, c'est
+  là que le LCP s'effondre (voir [Performance](/04-specialisation/01-front-profondeur/02-performance/)).
+- **SSR** : le HTML arrive complet, mais il faut un serveur qui tourne en permanence, qui
+  encaisse les pics de trafic et dont le temps de réponse (TTFB) dépend de la base de données. Une
+  requête SQL lente devient une page lente pour tout le monde.
+- **SSG** : rien n'est calculé au moment de la visite, les fichiers sont servis par un CDN au plus
+  près de l'utilisateur. Le prix : chaque modification impose un nouveau build, et un build de
+  dizaines de milliers de pages peut devenir long.
+- **ISR** : un compromis entre SSG et SSR. La page est statique, mais elle se régénère après un
+  délai ou à la demande. Le prix : un visiteur peut voir une version **légèrement périmée**, et il
+  faut un hébergeur qui sait faire cette régénération.
+
+<KeyConcept title="L'hydratation, le coût caché du rendu serveur">
+  En SSR comme en SSG, le HTML reçu est d'abord **inerte** : les boutons s'affichent, mais leurs
+  gestionnaires d'événements n'existent pas encore. Le framework télécharge ensuite le JavaScript des
+  composants et les « réveille » : c'est l'**hydratation**. Rendre côté serveur améliore l'affichage
+  (LCP), pas forcément la réactivité (INP) : si le bundle est lourd, la page paraît prête mais ne
+  répond pas aux premiers clics.
+</KeyConcept>
+
+C'est pour réduire ce coût que les frameworks récents envoient **moins** de JavaScript : les
+**React Server Components** de Next.js s'exécutent uniquement sur le serveur et n'envoient au
+navigateur que leur résultat ; seuls les composants marqués `'use client'` sont hydratés. Astro
+pousse la logique plus loin avec ses **îles** : la page est du HTML statique, et seuls les composants
+explicitement marqués (`client:load`, `client:visible`, `client:idle`) reçoivent du JavaScript. Ce
+livre en est un exemple : la prose est statique, les quiz et les playgrounds sont des îles React.
+
+## En pratique avec Next.js (App Router)
+
+Dans l'App Router, on ne choisit pas une stratégie pour toute l'application : **chaque route est
+décidée séparément**. Par défaut, Next.js essaie de pré-rendre la page au build ; elle devient
+dynamique (rendue à chaque requête) dès qu'elle lit une information qui n'existe qu'au moment de la
+requête : `cookies()`, `headers()`, ou les `searchParams` de l'URL.
 
 ```tsx
-// Next.js — même framework, 3 stratégies
+// app/blog/[slug]/page.tsx
+import { notFound } from 'next/navigation';
 
-// SSG — page générée au build
+// ISR : la page est régénérée au plus une fois par heure
+export const revalidate = 3600;
+
+// SSG : ces slugs sont générés au build
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
   const posts = await getPosts();
-  return posts.map(p => ({ slug: p.slug }));
+  return posts.map((p) => ({ slug: p.slug }));
 }
 
-// SSR — page générée à chaque requête
-// (comportement par défaut si données dynamiques)
-async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const post = await getPost(slug); // exécuté côté serveur
+// Server Component : s'exécute côté serveur, aucun JS envoyé pour lui
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params; // asynchrone depuis Next.js 15
+  const post = await getPost(slug);
+  if (!post) notFound();
   return <article>{post.content}</article>;
 }
 ```
+
+```tsx
+// app/compte/page.tsx — SSR : le contenu dépend de la personne connectée
+import { cookies } from 'next/headers';
+
+export default async function Compte() {
+  const session = (await cookies()).get('session')?.value; // lecture à la requête → route dynamique
+  const profil = await getProfil(session);
+  return <h1>Bonjour {profil.prenom}</h1>;
+}
+```
+
+Attendre une heure n'est pas toujours acceptable : quand un rédacteur publie une correction, on
+préfère invalider la page tout de suite. C'est la **revalidation à la demande** : `revalidatePath('/blog/mon-article')`
+ou `revalidateTag(...)`, appelés depuis une Server Action ou un Route Handler (par exemple le webhook
+de votre CMS). Le délai `revalidate` devient alors un filet de sécurité, pas le mécanisme principal.
 
 <PredictionQuiz
   client:load
@@ -71,18 +140,97 @@ async function Page({ params }: { params: Promise<{ slug: string }> }) {
   explanation="Contenu quasi-statique + SEO + performance → SSG est parfait. Pages HTML pré-générées, servies depuis un CDN, pas de serveur à maintenir. C'est exactement ce qu'utilise ce livre (Astro/Starlight = SSG). ISR serait aussi acceptable si le contenu changeait quotidiennement."
 />
 
+## L'ISR, pas à pas
+
+L'ISR suit la logique *stale-while-revalidate* : tant que le délai n'est pas écoulé, on sert la
+page en cache. Une fois le délai passé, la **requête suivante reçoit encore l'ancienne version**,
+mais elle déclenche la régénération en arrière-plan ; ce sont les visiteurs d'après qui verront la
+nouvelle page. Personne n'attend jamais le serveur, au prix d'un peu de retard sur la fraîcheur.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quel prix voit le visiteur B (10:01:10) ?"
+  options={[
+    { text: "24 € : le délai de 60 s est écoulé, la page est régénérée pour lui", correct: false },
+    { text: "19 € : il reçoit la page en cache, et sa visite déclenche la régénération", correct: true },
+    { text: "24 € : la modification en base invalide la page immédiatement", correct: false },
+    { text: "Une erreur : la page est en cours de régénération", correct: false }
+  ]}
+  explanation="La page a été générée à 10:00:00. A (10:00:40) est dans la fenêtre de 60 s : cache, 19 €. B (10:01:10) arrive après la fenêtre : il reçoit encore la version en cache (19 €), et sa requête lance la régénération en arrière-plan. C, une fois la régénération terminée, voit 24 €. La base de données n'invalide rien d'elle-même : pour un prix, il faudrait appeler revalidatePath ou revalidateTag au moment de la modification."
+/>
+
+Ce comportement explique pourquoi l'ISR convient à un catalogue, mais pas à un **stock** ou à un
+**panier** : afficher « en stock » une minute de trop peut créer une commande impossible. La bonne
+architecture combine souvent les deux : la fiche produit en ISR, le bloc « disponibilité » chargé
+à part, en temps réel.
+
 <CommonError title="SPA ≠ toujours la bonne réponse">
   Une SPA pour un site vitrine de 5 pages, c'est comme louer un camion pour déménager un sac à dos. SSG ou même du HTML/CSS pur suffit. La complexité du framework doit être justifiée par la complexité de l'app.
 </CommonError>
 
+<CommonError title="Rendre tout le site dynamique sans le savoir">
+  Lire `cookies()` dans le **layout racine** (pour afficher le prénom dans l'en-tête, par exemple)
+  rend dynamiques toutes les pages qui l'utilisent : vos articles de blog, pourtant identiques pour
+  tout le monde, sont recalculés à chaque visite. Gardez la partie personnalisée dans un petit
+  composant client ou une route dédiée, et vérifiez le résultat : à la fin de `next build`, Next.js
+  indique pour chaque route si elle est statique ou dynamique.
+</CommonError>
+
 ## Les frameworks meta
 
-| Framework | Base | SSR | SSG | ISR | RSC |
+| Framework | Base | SSR | SSG | ISR | Particularité |
 |---|---|---|---|---|---|
-| **Next.js** | React | ✅ | ✅ | ✅ | ✅ |
-| **Nuxt** | Vue | ✅ | ✅ | ✅ | ✅ |
-| **SvelteKit** | Svelte | ✅ | ✅ | ✅ | — |
-| **Astro** | Multi | ✅ | ✅ | — | — |
+| **Next.js** | React | ✅ | ✅ | ✅ (`revalidate`) | React Server Components |
+| **Nuxt** | Vue | ✅ | ✅ | ✅ (`routeRules`) | Règles de rendu par route |
+| **SvelteKit** | Svelte | ✅ | ✅ | Selon l'hébergeur | Options `prerender` / `ssr` par page |
+| **Astro** | Multi | ✅ | ✅ | Selon l'hébergeur | SSG par défaut, îles, `prerender = false` par page |
+
+Le point commun est le plus important : tous permettent de **mélanger** les stratégies dans un même
+projet. Astro est statique par défaut et vous fait sortir du statique page par page (avec un
+adaptateur serveur) ; Next.js pré-rend ce qu'il peut et bascule en dynamique dès qu'une route le
+demande. Dans les deux cas, la décision se prend au niveau de la route, pas du projet.
+
+## Mesurer plutôt que croire
+
+Le bon réflexe d'un développeur S5 est de vérifier ses hypothèses :
+
+1. **Désactivez JavaScript** dans les DevTools et rechargez : ce qui reste visible est ce que reçoivent
+   les robots et les visiteurs dont le bundle n'a pas encore chargé.
+2. **Regardez la réponse HTML brute** (onglet Réseau, document) : le contenu y figure-t-il, ou
+   seulement une `<div id="root">` vide ?
+3. **Comparez TTFB et LCP** sur une connexion ralentie : un SSR qui interroge une base lente peut
+   avoir un TTFB pire qu'une page statique, même si son LCP est meilleur qu'une SPA.
+
+## Exercice
+
+<ExerciseBlock title="Une boutique, quatre stratégies" difficulty={3}>
+  Une boutique de vêtements en ligne comporte : (1) la page d'accueil avec les nouveautés, changées
+  chaque lundi ; (2) 3 000 fiches produits, dont le prix change parfois ; (3) le panier ;
+  (4) le tableau de bord interne des vendeurs, protégé par connexion.
+
+  Pour chaque page, choisissez une stratégie et justifiez-la en une phrase en citant **le coût** que
+  vous acceptez.
+
+  <details>
+  <summary>Solution</summary>
+
+  1. **Accueil : SSG** (ou ISR avec un long délai). Contenu identique pour tous, changé une fois par
+     semaine : un rebuild ou une revalidation à la demande lors de la mise à jour suffit. Coût accepté :
+     un déploiement ou un appel de revalidation chaque lundi.
+  2. **Fiches produits : ISR avec revalidation à la demande.** Elles doivent être indexées et rapides,
+     mais 3 000 pages à reconstruire à chaque changement de prix serait disproportionné. On appelle
+     `revalidatePath` quand un prix change ; la disponibilité est chargée à part, en direct. Coût accepté :
+     un hébergeur compatible et une courte fenêtre de version périmée si l'appel échoue.
+  3. **Panier : rendu à la requête ou côté client.** Il est propre à chaque personne et n'a aucun
+     intérêt pour le SEO. Coût accepté : pas de cache possible.
+  4. **Tableau de bord : CSR (ou SSR).** Pas de SEO, utilisateurs sur de bons postes, interactions
+     nombreuses : une SPA derrière une page de connexion est raisonnable. Coût accepté : un premier
+     chargement plus lent.
+
+  Une réponse différente peut être juste si la justification nomme le compromis : c'est ce qui est évalué.
+  </details>
+</ExerciseBlock>
 
 <TeacherNote title="Rendering — selon le framework de l'IUT">
 
@@ -92,5 +240,20 @@ async function Page({ params }: { params: Promise<{ slug: string }> }) {
 **Astro** → Content-first, SSG par défaut, islands interactives.
 
 L'objectif S5 est que l'étudiant sache **choisir** la bonne stratégie, pas juste en utiliser une.
+
+**Déroulé suggéré (2 h) :**
+1. Question d'ouverture : « où et quand le HTML est-il fabriqué ? » pour 4 sites connus — 10 min
+2. Tableau des stratégies et coûts, hydratation — 25 min
+3. Démonstration Next.js : `next build`, lire la sortie (routes statiques / dynamiques), ajouter `cookies()` et constater le basculement — 25 min
+4. Quiz 1 et 2, discussion sur la frise ISR — 15 min
+5. Mesures : JavaScript désactivé, réponse HTML brute, TTFB/LCP en 4G simulée sur une SPA et une page SSG — 20 min
+6. Exercice en binômes puis mise en commun — 25 min
+
+**Erreurs fréquentes :**
+- Croire que SSR = page interactive plus vite (confusion LCP / INP, oubli de l'hydratation).
+- Penser que l'ISR met à jour la page « dès que la donnée change ».
+- Lire `cookies()` dans un layout partagé et perdre tout le statique.
+- Oublier `await params` (Next.js 15) en reprenant un tutoriel écrit pour Next.js 14.
+- Choisir SSR « par défaut » pour un site qui serait parfaitement servi en statique.
 
 </TeacherNote>

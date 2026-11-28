@@ -12,6 +12,8 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/04-specialisation/01-front-profondeur/03-tests';
@@ -24,6 +26,22 @@ Les tests ne sont pas un luxe pour les « vrais » projets. Ils sont la **docume
   Sans tests, refactorer fait peur. Avec des tests, refactorer est un plaisir : vous changez le code, les tests vous disent instantanément si quelque chose a cassé.
 </KeyConcept>
 
+Vous testez déjà, en réalité : vous rechargez la page, vous cliquez sur
+« Ajouter au panier », vous vérifiez que le total est juste. Le problème de ce
+test manuel, c'est qu'il ne se refait pas tout seul. Le jour où vous modifiez
+le calcul des frais de port, personne ne revérifie la remise étudiante, et le
+bug part en production. Un test automatique est simplement cette vérification
+écrite **une fois**, puis rejouée en quelques millisecondes à chaque
+modification, sur votre machine comme dans la CI (voir
+[CI/CD](/04-specialisation/03-deploiement/01-ci-cd/)).
+
+Chaque test suit la même structure en trois temps, qu'on appelle souvent
+**Arrange, Act, Assert** :
+
+1. **Préparer** les données (un panier avec deux articles) ;
+2. **Agir** (appeler la fonction, cliquer sur le bouton) ;
+3. **Vérifier** le résultat attendu (`expect(...)`).
+
 ## Les 3 niveaux de tests
 
 | Niveau | Quoi | Outil | Vitesse |
@@ -31,6 +49,26 @@ Les tests ne sont pas un luxe pour les « vrais » projets. Ils sont la **docume
 | **Unitaire** | Fonctions isolées | Vitest | ⚡ ms |
 | **Composant** | Un composant + ses interactions | Testing Library | ⚡ ms |
 | **E2E** | L'app complète dans un vrai navigateur | Playwright | 🐌 secondes |
+
+Plus on monte, plus le test ressemble à ce que vit l'utilisateur, mais plus il
+est lent et fragile (réseau, base de données, délais). Un projet sain a donc
+beaucoup de tests rapides sur la logique et les composants, et quelques tests
+de bout en bout sur les parcours critiques : s'inscrire, payer, réserver.
+
+## Mettre en place Vitest
+
+Vitest est un exécuteur de tests construit sur Vite : il réutilise la
+configuration de votre projet, comprend TypeScript sans réglage, et relance les
+tests concernés à chaque sauvegarde.
+
+```bash
+npm install -D vitest
+```
+
+Ajoutez un script dans `package.json` (`"test": "vitest"`), puis lancez
+`npm test`. Vitest trouve tout seul les fichiers nommés `*.test.ts` ou
+`*.test.tsx`. Par convention, on place le test à côté du fichier testé :
+`utils.ts` et `utils.test.ts`.
 
 ## En pratique
 
@@ -54,8 +92,90 @@ describe('calculerTTC', () => {
 });
 ```
 
+`describe` regroupe les tests d'une même fonction, `it` décrit un comportement
+en une phrase, et `expect` compare. Remarquez `toBeCloseTo` dans le deuxième
+test : en JavaScript, les nombres à virgule sont approximés (`0.1 + 0.2` ne vaut
+pas exactement `0.3`). Comparer des montants calculés avec `toBe` peut donc
+échouer pour une différence au quinzième chiffre après la virgule.
+
+Les fonctions pures, qui ne dépendent que de leurs paramètres, sont les plus
+faciles à tester : pas de DOM, pas de réseau, pas de date du jour. C'est une
+bonne raison de sortir la logique métier (calcul d'un total, validation d'une
+note, disponibilité d'un créneau) de vos composants.
+
+### À vous : faire passer les tests au vert
+
+Le playground contient une fonction `calculerTotal` et un Vitest miniature
+(`it` et `expect` écrits en vingt lignes, pour voir qu'il n'y a pas de magie).
+Deux tests sur cinq passent. Corrigez la fonction **sans toucher aux tests**.
+
+<CodePlayground
+  client:load
+  title="Un Vitest miniature : calculerTotal"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+Avez-vous remarqué que le test « remise de 10 % sur 100 € » passe alors que la
+remise est fausse ? Retirer 10 € ou retirer 10 % de 100 €, c'est pareil. Un seul
+exemple peut passer **par coïncidence** : c'est le second exemple, à 200 €, qui
+révèle le bug.
+
+<details>
+<summary>Solution</summary>
+
+```ts
+function calculerTotal(lignes: Ligne[], remisePourcent = 0): number {
+  if (remisePourcent < 0 || remisePourcent > 100) {
+    throw new RangeError('La remise doit être comprise entre 0 et 100');
+  }
+  const sousTotal = lignes.reduce(
+    (total, ligne) => total + ligne.prixUnitaire * ligne.quantite,
+    0,
+  );
+  return sousTotal - (sousTotal * remisePourcent) / 100;
+}
+```
+
+</details>
+
+## Tester un composant comme un utilisateur
+
+Pour un composant, il faut un DOM. Vitest peut en simuler un avec `jsdom`, et
+Testing Library fournit `render` (afficher le composant) et `screen` (chercher
+dans ce qui est affiché).
+
+```bash
+npm install -D jsdom @vitejs/plugin-react @testing-library/react @testing-library/dom @testing-library/jest-dom @testing-library/user-event
+```
+
+```ts
+// vitest.config.ts
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./vitest.setup.ts'],
+  },
+});
+```
+
+```ts
+// vitest.setup.ts
+import '@testing-library/jest-dom/vitest'; // ajoute toBeInTheDocument, toHaveTextContent…
+import { cleanup } from '@testing-library/react';
+import { afterEach } from 'vitest';
+
+afterEach(() => cleanup()); // vide le DOM simulé entre deux tests
+```
+
 ```tsx
 // Test composant — comme un utilisateur (Counter.test.tsx)
+import { it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import Counter from './Counter';
 
@@ -66,6 +186,57 @@ it('incrémente le compteur au clic', () => {
   expect(screen.getByText('1')).toBeInTheDocument();
 });
 ```
+
+`fireEvent.click` envoie un seul événement `click`. Pour les formulaires,
+préférez `user-event`, qui simule une vraie séquence d'interactions (focus,
+frappe touche par touche, clic). Ses méthodes sont asynchrones : n'oubliez pas
+`await`.
+
+```tsx
+import { it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import FormulaireNote from './FormulaireNote';
+
+it('refuse une note supérieure à 20', async () => {
+  const user = userEvent.setup();
+  render(<FormulaireNote />);
+
+  await user.type(screen.getByLabelText('Note sur 20'), '25');
+  await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+  expect(screen.getByRole('alert')).toHaveTextContent('La note doit être comprise entre 0 et 20');
+});
+```
+
+Comment chercher un élément ? Testing Library recommande, dans l'ordre :
+`getByRole` (le rôle accessible : bouton, lien, titre, champ), `getByLabelText`
+(le libellé d'un champ), `getByText`, et seulement en dernier recours
+`getByTestId`. Cet ordre a un avantage caché : si votre bouton n'est pas
+trouvable par son rôle et son nom, un lecteur d'écran ne le trouvera pas non
+plus. Vos tests vérifient au passage une partie de l'accessibilité (voir
+[Accessibilité](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/)).
+
+Chaque recherche existe en trois versions :
+
+| Préfixe | Si l'élément est absent | Usage |
+|---|---|---|
+| `getBy…` | lève une erreur | l'élément doit être là |
+| `queryBy…` | renvoie `null` | vérifier qu'un élément est **absent** |
+| `findBy…` | attend, puis rejette une promesse | l'élément apparaît plus tard (après un chargement) |
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que se passe-t-il quand ce test s'exécute ?"
+  options={[
+    { text: "Il passe : le message n'est pas affiché", correct: false },
+    { text: "Il échoue : getByText lève une erreur avant même le expect", correct: true },
+    { text: "Il échoue : not.toBeInTheDocument n'existe pas", correct: false },
+    { text: "Il passe, mais seulement avec await", correct: false }
+  ]}
+  explanation="Avec nbArticles = 3, le texte 'Votre panier est vide' n'est pas affiché. getByText ne trouve rien et lève l'erreur « Unable to find an element with the text… » : le test échoue alors que le composant est correct. Pour vérifier une absence, il faut queryByText, qui renvoie null : expect(screen.queryByText('Votre panier est vide')).not.toBeInTheDocument()."
+/>
 
 <PredictionQuiz
   client:load
@@ -83,6 +254,21 @@ it('incrémente le compteur au clic', () => {
 <CommonError title="Tester les détails d'implémentation">
   Un test qui vérifie la valeur d'un state interne est fragile — il casse quand vous refactorez même si le comportement est correct. Testing Library encourage l'approche « tester comme un utilisateur » : je clique, je vois le résultat.
 </CommonError>
+
+## Que tester ?
+
+Inutile de viser 100 % de couverture dès le premier jour. Commencez par ce qui
+coûte cher quand ça casse : les calculs d'argent, les règles de validation,
+les parcours que l'utilisateur emprunte tous les jours. Puis, pour chaque
+fonction, pensez aux **cas limites** :
+
+- la liste vide, un seul élément, beaucoup d'éléments ;
+- zéro, un nombre négatif, une valeur maximale (une note de 20, une remise de 100 %) ;
+- une chaîne vide, un texte très long, des accents ;
+- une erreur : réseau coupé, réponse invalide, créneau déjà réservé.
+
+Et quand un bug est signalé, écrivez d'abord le test qui le reproduit, vérifiez
+qu'il échoue, puis corrigez. Le bug ne reviendra pas sans que vous le sachiez.
 
 **Pour aller plus loin.** Les `console.assert` et les katas de
 [Résoudre un problème](/02-integration-maitrisee/04-algorithmique/04-resoudre-un-probleme/) (S2) sont l'ancêtre
@@ -103,6 +289,13 @@ ou un faux repository en mémoire ([Patterns du web](/03-front-moderne/05-patter
   </p>
 </LLMActivity>
 
+Un piège propre aux tests générés : une IA qui lit votre code écrit souvent des
+tests qui décrivent **ce que fait** le code, bugs compris. Si `calculerTotal`
+ignore les quantités, elle peut très bien produire
+`expect(calculerTotal([clavier, souris])).toBe(78)`. Le test est vert, et il
+protège le bug. Écrivez vous-même la valeur attendue, à partir de la règle
+métier, pas à partir du code.
+
 <CraftPrinciple
   source="clean-code"
   title="Les tests racontent une histoire"
@@ -112,6 +305,42 @@ ou un faux repository en mémoire ([Patterns du web](/03-front-moderne/05-patter
   Un test bien nommé est un contrat : `test('le panier calcule la TVA à 20% sur chaque article')`. Si le test passe, le contrat est respecté. Si le test casse, le contrat est violé. C'est plus fiable que n'importe quel commentaire.
 </CraftPrinciple>
 
+## Exercice
+
+<ExerciseBlock title="Compléter les tests de calculerTTC" difficulty={1}>
+  La règle métier change : `calculerTTC` doit maintenant **refuser un prix
+  négatif** en levant une `RangeError`.
+
+  1. Écrivez d'abord le test, et vérifiez qu'il échoue.
+  2. Modifiez `calculerTTC` pour le faire passer, sans casser les trois tests existants.
+  3. Ajoutez un test pour un taux de 0 (produit exonéré).
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // utils.ts
+  export function calculerTTC(prixHT: number, taux = 0.2): number {
+    if (prixHT < 0) throw new RangeError('Le prix ne peut pas être négatif');
+    return prixHT * (1 + taux);
+  }
+
+  // utils.test.ts (à ajouter dans le describe)
+  it('refuse un prix négatif', () => {
+    expect(() => calculerTTC(-10)).toThrow(RangeError);
+  });
+
+  it('ne change pas le prix avec un taux de 0', () => {
+    expect(calculerTTC(50, 0)).toBe(50);
+  });
+  ```
+
+  Notez la fonction fléchée dans `expect(() => calculerTTC(-10))` : si vous
+  écrivez `expect(calculerTTC(-10))`, l'erreur est levée **avant** que `expect`
+  puisse l'intercepter, et le test échoue.
+  </details>
+</ExerciseBlock>
+
 <TeacherNote title="Tests — progression S4">
 
 **Commencer par :** Tests unitaires de fonctions pures (pas de DOM, pas de mocks). Puis Testing Library pour les composants.
@@ -119,5 +348,20 @@ ou un faux repository en mémoire ([Patterns du web](/03-front-moderne/05-patter
 **NE PAS commencer par :** Les mocks, les spies, Playwright. La complexité du testing vient des mocks — retardez-les.
 
 **Exercice fondateur :** Écrire 3 tests pour `calculerTTC` (cas normal, taux custom, prix 0, prix négatif). L'étudiant qui sait écrire ce test sait tester.
+
+**Déroulé suggéré (TP 2h) :**
+1. Pourquoi tester : raconter une régression vécue, structure Arrange / Act / Assert — 10 min
+2. Playground « Vitest miniature » en binôme, puis débrief sur le test qui passe par coïncidence — 20 min
+3. Installation de Vitest dans le projet, tests de `calculerTTC`, exercice prix négatif — 30 min
+4. Configuration jsdom + Testing Library, quiz getBy / queryBy, quiz comportement / implémentation — 20 min
+5. Un test composant sur un formulaire du projet avec `user-event` — 30 min
+6. Activité IA : faire générer des tests, chercher ceux qui protègent un bug — 10 min
+
+**Erreurs fréquentes :**
+- `expect(fn())` au lieu de `expect(() => fn())` avec `toThrow`.
+- `getBy…` pour vérifier une absence (il faut `queryBy…`).
+- Oublier `await` devant `user.click` ou `user.type` : l'assertion passe avant l'interaction.
+- Recopier dans le test la valeur renvoyée par le code au lieu de la calculer à partir de la règle.
+- `toBe` sur des montants calculés au lieu de `toBeCloseTo`.
 
 </TeacherNote>

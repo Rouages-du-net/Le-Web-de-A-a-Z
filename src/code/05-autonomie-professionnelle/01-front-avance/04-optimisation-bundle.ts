@@ -8,3 +8,21 @@ export const quiz1 = `// Bundle analysis :
 // - moment.js : 320 Ko (utilisé 1 fois pour formater une date)
 // - votre code : 80 Ko
 // Total : 540 Ko`;
+
+/** Quand le code de la carte est-il téléchargé ? */
+export const quiz2 = `import { lazy, Suspense } from 'react';
+
+// Carte.tsx importe une bibliothèque de cartographie lourde
+const Carte = lazy(() => import('./Carte'));
+
+export default function PageAgence() {
+  return (
+    <main>
+      <Presentation />   {/* haut de page */}
+      <Horaires />
+      <Suspense fallback={<p>Chargement de la carte…</p>}>
+        <Carte />        {/* tout en bas, à 3 écrans de hauteur */}
+      </Suspense>
+    </main>
+  );
+}`;

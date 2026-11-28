@@ -9,50 +9,272 @@ sidebar:
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import BugHunt from '@/components/interactive/BugHunt';
 import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/03-rgpd';
 
 Le RGPD n'est pas qu'un sujet juridique. C'est un **sujet technique** : quelles données vous collectez, où vous les stockez, combien de temps, et comment l'utilisateur peut les supprimer.
 
+Le Règlement général sur la protection des données s'applique depuis mai 2018
+à tout organisme qui traite des données de personnes situées dans l'Union
+européenne ; en France, l'autorité de contrôle est la **CNIL**. Ce chapitre ne
+remplace pas un avis juridique : il vous donne les réflexes pour traduire les
+exigences en code, et pour savoir quand interroger le **DPO** (délégué à la
+protection des données) ou consulter le site de la CNIL.
+
+## Une donnée personnelle, c'est quoi ?
+
+C'est **toute information se rapportant à une personne physique identifiée ou
+identifiable**, directement ou indirectement : nom et email, mais aussi adresse
+IP, identifiant de cookie, numéro de commande, position GPS — tout ce qui, seul
+ou recoupé, permet de remonter à quelqu'un.
+
+Les données **sensibles** (article 9 : santé, origine, opinions politiques,
+convictions religieuses, orientation sexuelle, biométrie…) sont interdites de
+traitement par principe, sauf exceptions. Si votre projet en manipule, demandez
+conseil avant d'écrire la moindre table.
+
+<CommonError title="« Les données sont anonymisées : on a remplacé le nom par un identifiant »">
+  Remplacer `Alice Martin` par `utilisateur_8f3a` est une **pseudonymisation** :
+  la correspondance existe quelque part, et les autres colonnes (ville, date de
+  naissance, achats) suffisent souvent à retrouver la personne. Ces données
+  restent personnelles, soumises au RGPD. L'**anonymisation** rend la
+  réidentification impossible en pratique, et elle est bien plus difficile à
+  atteindre. La pseudonymisation reste une bonne mesure de sécurité.
+</CommonError>
+
 ## Les 7 principes du RGPD (simplifiés)
 
-1. **Licéité** — Vous avez une base légale pour traiter les données (consentement, contrat, intérêt légitime)
-2. **Finalité** — Les données ne sont collectées que pour un objectif précis et déclaré
-3. **Minimisation** — Ne collectez QUE ce qui est nécessaire
+L'article 5 fixe les principes ; tout le reste en découle.
+
+1. **Licéité, loyauté, transparence** — Vous avez une base légale (voir plus bas) et vous informez clairement les personnes
+2. **Limitation des finalités** — Les données ne sont collectées que pour un objectif précis et déclaré
+3. **Minimisation** — Ne collectez QUE ce qui est nécessaire à cette finalité
 4. **Exactitude** — Les données doivent être à jour
-5. **Limitation** — Ne conservez pas les données plus longtemps que nécessaire
-6. **Sécurité** — Chiffrement, accès restreint, pseudonymisation
-7. **Responsabilité** — Vous devez prouver votre conformité
+5. **Limitation de la conservation** — Ne conservez pas les données plus longtemps que nécessaire
+6. **Intégrité et confidentialité** — Chiffrement, accès restreint, pseudonymisation
+7. **Responsabilité** — Vous devez pouvoir prouver votre conformité
 
 <KeyConcept title="Privacy by design">
-  Le RGPD impose de penser à la vie privée **dès la conception**. Concrètement : ne collectez que le minimum, chiffrez au repos et en transit, permettez l'export et la suppression, documentez vos traitements.
+  Le RGPD impose de penser à la vie privée **dès la conception** (et « par défaut » : les réglages initiaux doivent être les plus protecteurs). Concrètement : ne collectez que le minimum, chiffrez au repos et en transit, permettez l'export et la suppression, documentez vos traitements.
 </KeyConcept>
-
-## Checklist développeur
-
-Pour chaque fonctionnalité qui manipule des données personnelles :
-
-- Quelles données personnelles sont collectées ? Pourquoi ?
-- Le consentement est-il explicite (pas de case pré-cochée) ?
-- Les données sont-elles chiffrées au repos et en transit (HTTPS + BDD chiffrée) ?
-- L'utilisateur peut-il exporter ses données (droit à la portabilité) ?
-- L'utilisateur peut-il supprimer son compte et toutes ses données (droit à l'oubli) ?
-- Combien de temps les données sont-elles conservées ?
-- Les sous-traitants (hébergement, analytics) sont-ils conformes RGPD ?
 
 <PredictionQuiz
   client:load
   code={code.quiz1}
   question="Quel est le problème RGPD le plus évident ?"
   options={[
-    { text: "Google Analytics sur serveurs US (transfert hors UE sans garanties suffisantes)", correct: false },
+    { text: "Google Analytics sur serveurs US (transfert hors UE)", correct: false },
     { text: "Collecte de la date de naissance et du téléphone pour un blog/newsletter (données non nécessaires)", correct: true },
     { text: "Utiliser Stripe", correct: false },
     { text: "Héberger en France", correct: false }
   ]}
-  explanation="Un blog avec newsletter a besoin de l'email. Pas de la date de naissance ni du téléphone. C'est une violation du principe de MINIMISATION. Google Analytics est aussi problématique (transfert US), mais la sur-collecte est le problème le plus flagrant et le plus facile à corriger."
+  explanation="Un blog avec newsletter a besoin de l'email. Pas de la date de naissance ni du téléphone. C'est une violation du principe de MINIMISATION, visible dans le formulaire et corrigeable en supprimant deux champs. Google Analytics mérite aussi examen : ses cookies exigent un consentement préalable, et les transferts de données hors UE obéissent à des règles dont le cadre a évolué ces dernières années — c'est typiquement une question à poser au DPO. Mais la sur-collecte est le problème le plus flagrant."
 />
+
+## Les bases légales : pourquoi avez-vous le droit ?
+
+L'article 6 énumère **six bases légales** ; chaque traitement repose sur l'une
+d'elles, choisie **avant** la collecte et indiquée aux personnes :
+
+| Base légale | Exemple dans une application web |
+|---|---|
+| Consentement | Newsletter, cookies publicitaires |
+| Exécution d'un contrat | Adresse de livraison pour une commande |
+| Obligation légale | Conservation des factures |
+| Sauvegarde des intérêts vitaux | Rare dans le web (urgence médicale) |
+| Mission d'intérêt public | Service public en ligne |
+| Intérêt légitime | Sécurité du site, journaux de connexion, sous réserve de ne pas déséquilibrer les droits des personnes |
+
+Le consentement n'est donc **pas** la base de tout : le demander pour livrer
+une commande n'a pas de sens, et le contrat ne justifie pas une newsletter.
+Quand il est la base, il doit être **libre, spécifique, éclairé et univoque** :
+une action positive (case **non** pré-cochée), pour une finalité précise,
+retirable aussi facilement qu'il a été donné.
+
+## Les droits des personnes, côté code
+
+Votre application doit permettre d'exercer ces droits ; l'organisme répond
+**dans un délai d'un mois**, prolongeable dans certains cas.
+
+| Droit | Ce qu'il implique techniquement |
+|---|---|
+| Information | Une page claire : quelles données, pourquoi, combien de temps, qui contacter |
+| Accès | Pouvoir retrouver **toutes** les données d'une personne, dans toutes les tables |
+| Rectification | Une page « Mon profil » modifiable |
+| Effacement (« droit à l'oubli ») | Une suppression qui atteint aussi les tables liées et les copies |
+| Limitation | Pouvoir « geler » un compte sans le supprimer |
+| Portabilité | Un export dans un format lisible par une machine (JSON, CSV), quand le traitement repose sur le consentement ou le contrat |
+| Opposition | Pouvoir sortir d'un traitement fondé sur l'intérêt légitime, et toujours de la prospection |
+
+L'accès et la portabilité se traduisent souvent par une seule route :
+
+```ts
+app.get('/api/moi/export', exigerConnexion, async (req, res) => {
+  const id = req.user.id;
+  const [profil, commandes, messages] = await Promise.all([
+    db.utilisateurs.findById(id, { exclure: ['passwordHash'] }),
+    db.commandes.findMany({ utilisateurId: id }),
+    db.messages.findMany({ auteurId: id }),
+  ]);
+  res.attachment('mes-donnees.json'); // téléchargement plutôt qu'affichage
+  res.json({ exporteLe: new Date().toISOString(), profil, commandes, messages });
+});
+```
+
+La difficulté, c'est l'**inventaire** : dans quelles tables, quels fichiers,
+quels services tiers (emailing, support) se trouvent les données d'une personne ?
+Une suppression qui oublie les messages ou les journaux n'en est pas une. Pour
+les sauvegardes, on documente une rotation : les données effacées disparaissent
+à la fin du cycle et ne sont pas restaurées entre-temps (modalités à fixer avec
+le DPO).
+
+## La durée de conservation : la purge automatique
+
+Il faut fixer une durée **par catégorie de données**, la documenter et
+l'appliquer. Une suppression manuelle « quand on y pense » n'arrive jamais : on
+écrit une tâche planifiée (voir
+[Tâches asynchrones](/05-autonomie-professionnelle/02-back-avance/03-taches-asynchrones/)) :
+
+```ts
+const DUREE_INACTIVITE_ANS = 3; // durée choisie et documentée dans le registre (exemple)
+
+export async function purgerComptesInactifs(): Promise<number> {
+  const limite = new Date();
+  limite.setFullYear(limite.getFullYear() - DUREE_INACTIVITE_ANS);
+
+  // Les commandes liées sont conservées à part, pour l'obligation comptable,
+  // détachées du compte et réduites aux champs exigés.
+  const resultat = await db.utilisateurs.deleteMany({
+    derniereConnexion: { lt: limite },
+  });
+  return resultat.count;
+}
+```
+
+Les journaux aussi : l'IP des connexions échouées, journalisée au chapitre
+[OWASP](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/), est une
+donnée personnelle à purger.
+
+## Cookies et consentement
+
+Les traceurs (cookies, stockage local, pixels) obéissent à une règle
+spécifique, appliquée en France par la CNIL : un traceur qui n'est pas
+**strictement nécessaire** au service demandé ne peut être déposé **qu'après
+consentement**.
+
+Sont exemptés : le cookie de session, le panier, la mémorisation du choix sur
+les cookies, et, **sous conditions**, la mesure d'audience : finalité limitée à
+la mesure pour le seul éditeur, statistiques anonymes uniquement, pas de
+recoupement ni de transmission à des tiers, durée de vie des traceurs limitée
+(treize mois selon la CNIL), et une information avec possibilité de s'opposer.
+Ce livre prévoit Umami, un outil de mesure sans cookie. Vérifiez la configuration de votre outil
+sur le site de la CNIL, qui publie une liste de solutions évaluées.
+
+Quand le consentement est requis, la CNIL attend que :
+
+- le traceur ne soit déposé **qu'après** l'acceptation ;
+- **refuser soit aussi simple qu'accepter** (« Tout refuser » au même niveau que
+  « Tout accepter ») ;
+- poursuivre la navigation ne vaille pas consentement ;
+- les finalités soient claires, et le retrait possible à tout moment.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Lesquels de ces cookies exigent un consentement préalable ?"
+  options={[
+    { text: "Tous les quatre", correct: false },
+    { text: "Uniquement le 4 (pixel publicitaire)", correct: true },
+    { text: "Le 1 et le 4", correct: false },
+    { text: "Aucun, si la politique de confidentialité les mentionne", correct: false }
+  ]}
+  explanation="Session, panier et mémorisation du choix sont strictement nécessaires au service que l'utilisateur a demandé : ils sont exemptés. Le pixel publicitaire suit l'internaute à des fins de publicité : consentement obligatoire, avant tout dépôt. Les mentionner dans une politique de confidentialité informe, mais ne remplace jamais le consentement."
+/>
+
+<BugHunt
+  client:load
+  title="5 problèmes dans un bandeau cookies"
+  language="typescript"
+  code={code.bugHunt1}
+  bugs={[
+    { line: 4, description: "Le script publicitaire est chargé dès l'affichage du bandeau, avant tout choix : le traceur est déposé sans consentement.", hint: "Ne chargez le script que dans le gestionnaire du clic d'acceptation, et seulement si la finalité a été acceptée." },
+    { line: 8, description: "« Améliorer votre expérience » ne dit rien des finalités réelles (publicité ciblée, mesure d'audience) : le consentement n'est pas éclairé.", hint: "Nommez chaque finalité et les partenaires concernés." },
+    { line: 9, description: "La case est pré-cochée : ce n'est pas une action positive de l'utilisateur, donc pas un consentement valable.", hint: "Retirez l'attribut checked." },
+    { line: 10, description: "Il n'y a pas de bouton « Tout refuser » : refuser demande plus d'efforts qu'accepter.", hint: "Ajoutez un bouton de refus au même niveau et aussi visible." },
+    { line: 16, description: "Le choix est conservé dix ans (315 360 000 secondes) : on ne redemande jamais, et l'utilisateur n'a aucun moyen évident de revenir sur son choix.", hint: "Limitez la durée de conservation du choix et proposez un lien permanent « Gérer les cookies »." }
+  ]}
+/>
+
+## Sécurité, registre, violations
+
+Le RGPD transforme plusieurs pratiques des chapitres précédents en
+**obligations** :
+
+- **Sécurité** (article 32) : mesures adaptées au risque, dont
+  [OWASP](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/) et
+  [HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/)
+  sont la traduction technique.
+- **Registre des traitements** (article 30) : pour chaque traitement, finalité,
+  catégories de personnes et de données, destinataires, transferts hors UE,
+  durées de conservation, mesures de sécurité. La CNIL en propose un modèle.
+- **Sous-traitants** (article 28) : hébergeur, emailing, analytics traitent des
+  données pour vous ; un contrat encadre ce qu'ils en font.
+- **Violation de données** (article 33) : à **notifier à la CNIL dans les
+  72 heures** après en avoir pris connaissance, sauf risque improbable pour les
+  personnes ; si le risque est élevé, on informe aussi les personnes. Sans
+  journaux (A09), impossible de savoir ce qui a fuité, ni depuis quand.
+- **Analyse d'impact** (AIPD, article 35) : obligatoire pour les traitements à
+  risque élevé ; ce n'est plus un sujet que l'on traite seul.
+
+## Checklist développeur
+
+Pour chaque fonctionnalité qui manipule des données personnelles :
+
+- Quelles données personnelles sont collectées ? Pourquoi ? Sur quelle base légale ?
+- Le consentement est-il explicite (pas de case pré-cochée) ?
+- Les données sont-elles chiffrées au repos et en transit (HTTPS + BDD chiffrée) ?
+- L'utilisateur peut-il exporter ses données (droit à la portabilité) ?
+- L'utilisateur peut-il supprimer son compte et toutes ses données (droit à l'effacement) ?
+- Combien de temps les données sont-elles conservées ? Une purge automatique l'applique-t-elle ?
+- Les sous-traitants (hébergement, analytics) sont-ils conformes RGPD ?
+
+## Exercice
+
+<ExerciseBlock title="La fiche registre de votre projet" difficulty={2}>
+  Votre projet propose une inscription (email, pseudonyme, mot de passe), des
+  commentaires et une newsletter facultative, envoyée via un service d'emailing.
+
+  1. Identifiez les traitements (il y en a au moins deux) et la base légale de
+     chacun.
+  2. Rédigez la fiche registre du traitement « newsletter » : finalité, personnes,
+     données, destinataires, durée de conservation, mesures de sécurité.
+  3. Un membre de l'équipe propose d'ajouter le nom complet et la date de
+     naissance « pour mieux connaître les utilisateurs ». Que répondez-vous ?
+
+  <details>
+  <summary>Solution</summary>
+
+  1. **Comptes et commentaires** : exécution du contrat (conditions
+     d'utilisation). **Newsletter** : consentement, par une case non pré-cochée
+     distincte de l'inscription. Les **journaux de sécurité** forment un
+     troisième traitement, fondé sur l'intérêt légitime.
+  2. Une fiche possible :
+     - *Finalité* : envoyer une lettre d'information mensuelle sur le projet.
+     - *Personnes* : utilisateurs inscrits ayant coché la case newsletter.
+     - *Données* : email, date et preuve du consentement.
+     - *Destinataires* : l'équipe du projet ; le service d'emailing (sous-traitant,
+       contrat à vérifier, localisation des serveurs à indiquer).
+     - *Durée* : jusqu'au désabonnement, l'adresse étant retirée dès le clic.
+     - *Sécurité* : accès au service limité, double authentification.
+  3. Non : aucune finalité déclarée ne les exige (minimisation). Le pseudonyme
+     suffit à afficher les commentaires ; une donnée collectée « au cas où » est
+     une donnée à protéger, à exporter et à purger, sans contrepartie.
+  </details>
+</ExerciseBlock>
 
 <TeacherNote title="RGPD — dimension juridique pour développeurs">
 
@@ -60,6 +282,21 @@ Pour chaque fonctionnalité qui manipule des données personnelles :
 
 **Lien avec R5.02 Management :** Le RGPD est aussi abordé côté gestion de projet. La partie technique (chiffrement, export, suppression) est la contribution du développeur.
 
-**Alternative à Google Analytics :** Plausible, Umami (self-hosted), Matomo — conformes RGPD, open source.
+**Alternative à Google Analytics :** Plausible, Umami (self-hosted), Matomo — open source ; la conformité dépend de la configuration (cookies, anonymisation des IP, hébergement), à vérifier sur la liste publiée par la CNIL.
+
+**Déroulé proposé (TD 2 h) :**
+1. « Est-ce une donnée personnelle ? » : faire classer une dizaine d'exemples (IP, pseudonyme, numéro de commande, statistique agrégée) — 15 min
+2. Principes et quiz 1 sur un formulaire réel des étudiants — 15 min
+3. Bases légales : associer chaque fonctionnalité du projet à une base — 15 min
+4. Droits des personnes : écrire la route d'export, discuter de la suppression en cascade — 20 min
+5. Cookies : quiz 2, BugHunt, puis analyse critique de deux bandeaux de sites réels (sans les nommer en public) — 25 min
+6. Exercice registre sur le projet intégrateur — 30 min
+
+**Erreurs fréquentes :**
+- Croire que tout repose sur le consentement, ou qu'une mention dans les CGU vaut consentement.
+- Confondre pseudonymisation et anonymisation.
+- Oublier que l'adresse IP des journaux est une donnée personnelle.
+- Implémenter la suppression du compte sans toucher aux tables liées ni aux services tiers.
+- Charger les scripts tiers avant le choix de l'utilisateur, « parce que le bandeau est affiché ».
 
 </TeacherNote>

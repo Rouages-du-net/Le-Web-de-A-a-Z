@@ -10,6 +10,7 @@ sidebar:
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from "@/components/interactive/CodePlayground";
 import LLMActivity from '@/components/interactive/LLMActivity';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
@@ -17,6 +18,32 @@ import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee';
 
 En S1-S2, vous avez appris les quick wins (alt, labels, clavier). En S5, on vise la **conformité WCAG AA** et les **tests automatisés**.
+
+Les bases sont dans [Accessibilité (S1)](/01-fondations/02-html-semantique/02-accessibilite/) et
+[Accessibilité (S2)](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/). Ce chapitre
+traite de ce qui reste quand les bases sont acquises : les **composants complexes** (modales,
+onglets, listes de suggestions) que le HTML ne fournit pas tout faits, et la façon de **prouver**
+qu'un site est accessible plutôt que de l'espérer.
+
+## WCAG 2.2 AA : ce que « conforme » veut dire
+
+Les WCAG (Web Content Accessibility Guidelines, du W3C) rangent leurs critères en trois niveaux :
+A, AA et AAA. Le niveau **AA** est la cible habituelle des obligations légales ; en France, le
+**RGAA** traduit ces critères en tests vérifiables, et il s'impose aux services publics comme à
+certaines entreprises. La version 2.2 ajoute notamment des critères directement liés au travail
+d'intégration :
+
+- **Focus non masqué** : l'élément qui a le focus ne doit pas disparaître entièrement sous un
+  bandeau collant ou une bannière de cookies.
+- **Taille des cibles** : les zones cliquables doivent mesurer au moins 24 × 24 pixels CSS, ou être
+  assez espacées.
+- **Mouvements de glissement** : tout ce qui se fait par glisser-déposer doit aussi être possible
+  par un simple clic (boutons « monter / descendre », par exemple).
+- **Authentification accessible** : pas de test cognitif (recopier des caractères déformés) sans
+  alternative, et le collage dans le champ mot de passe doit rester possible.
+
+Retenez surtout la logique : un critère WCAG décrit un **résultat** à obtenir pour l'utilisateur,
+pas une technique. C'est à vous de choisir le moyen.
 
 ## ARIA — combler les lacunes du HTML natif
 
@@ -26,15 +53,23 @@ ARIA (Accessible Rich Internet Applications) ajoute de la sémantique aux compos
   « Si vous pouvez utiliser un élément HTML natif avec la sémantique et le comportement souhaités, faites-le. » Un `<button>` est **toujours** meilleur qu'un `<div role="button">`. ARIA est un complément, pas un remplacement.
 </KeyConcept>
 
+ARIA ne change **que ce qui est annoncé**, jamais le comportement. `role="button"` sur une `<div>`
+la fait annoncer comme bouton, mais elle ne reçoit toujours pas le focus et ne réagit ni à Entrée ni
+à Espace : vous venez de promettre un bouton que vous ne fournissez pas. D'où l'avertissement du
+guide officiel (APG, *ARIA Authoring Practices Guide*, du W3C) : **pas d'ARIA vaut mieux qu'un
+mauvais ARIA**. Un `aria-hidden="true"` posé sur un parent d'élément focusable, un `aria-selected`
+jamais mis à jour ou un rôle sans le clavier qui va avec dégradent l'expérience par rapport à une
+page sans ARIA.
+
 ## Exemples ARIA courants
 
 ```html
 <!-- Onglets -->
-<div role="tablist">
-  <button role="tab" aria-selected="true" aria-controls="panel-1">Tab 1</button>
-  <button role="tab" aria-selected="false" aria-controls="panel-2">Tab 2</button>
+<div role="tablist" aria-label="Paramètres">
+  <button role="tab" id="tab-1" aria-selected="true" aria-controls="panel-1">Tab 1</button>
+  <button role="tab" id="tab-2" aria-selected="false" aria-controls="panel-2" tabindex="-1">Tab 2</button>
 </div>
-<div role="tabpanel" id="panel-1">Contenu onglet 1</div>
+<div role="tabpanel" id="panel-1" aria-labelledby="tab-1">Contenu onglet 1</div>
 
 <!-- Zone dynamique (contenu qui change sans rechargement) -->
 <div aria-live="polite">
@@ -42,8 +77,8 @@ ARIA (Accessible Rich Internet Applications) ajoute de la sémantique aux compos
   3 résultats trouvés
 </div>
 
-<!-- Modale -->
-<dialog aria-modal="true" aria-labelledby="modal-title">
+<!-- Modale : <dialog> ouvert avec showModal() est déjà modal, aria-modal est inutile -->
+<dialog aria-labelledby="modal-title">
   <h2 id="modal-title">Confirmation</h2>
   <p>Êtes-vous sûr ?</p>
 </dialog>
@@ -63,7 +98,28 @@ Pour les notifications (« toasts »), le rôle dépend du message : `status` po
     { text: "Au moins 4 (div au lieu de button, pas de role tablist/tab, pas d'aria-selected, onclick inline, pas navigable au clavier)", correct: true },
     { text: "0 — ça fonctionne", correct: false }
   ]}
-  explanation="1) <div> au lieu de <button> (pas focusable nativement). 2) Pas de role='tablist'/'tab'. 3) Pas d'aria-selected pour indiquer l'onglet actif. 4) onclick inline au lieu d'addEventListener. 5) Pas navigable au clavier (Tab, flèches). Chaque détail compte pour les lecteurs d'écran."
+  explanation="1) <div> au lieu de <button> (pas focusable nativement). 2) Pas de role='tablist'/'tab'. 3) Pas d'aria-selected pour indiquer l'onglet actif (la classe active n'est visible que pour les yeux). 4) Pas navigable au clavier (Tab, flèches). 5) onclick inline au lieu d'addEventListener : c'est surtout un problème de maintenance, mais il va souvent avec le reste. Chaque détail compte pour les lecteurs d'écran."
+/>
+
+## Le nom accessible : ce qui est réellement annoncé
+
+Chaque élément interactif a un **nom accessible**, calculé par le navigateur : c'est lui que lit un
+lecteur d'écran et que vise un logiciel de commande vocale. L'ordre de priorité est fixe :
+`aria-labelledby`, puis `aria-label`, puis le contenu (ou le `<label>` pour un champ), puis `title`
+en dernier recours. Les DevTools l'affichent dans le panneau **Accessibilité** de l'inspecteur :
+c'est le premier endroit où regarder.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que lit un lecteur d'écran sur ce bouton ?"
+  options={[
+    { text: "« Fermer, bouton »", correct: false },
+    { text: "« Fermer la fenêtre, bouton »", correct: true },
+    { text: "« Fermer la fenêtre Fermer, bouton »", correct: false },
+    { text: "« Image, Fermer, bouton »", correct: false }
+  ]}
+  explanation="aria-label passe avant le contenu dans le calcul du nom accessible : le texte « Fermer » et le SVG (déjà masqué par aria-hidden) sont ignorés pour le nom, qui devient « Fermer la fenêtre ». Ici c'est acceptable, car le nom commence par le libellé visible (critère WCAG « Étiquette dans le nom ») : une personne qui dit « clic Fermer » à son logiciel vocal sera comprise. Un aria-label=« Quitter » sur ce même bouton serait une faute."
 />
 
 ## En pratique — onglets ARIA accessibles
@@ -81,10 +137,51 @@ Notez les attributs ARIA : `role="tablist"`, `role="tab"`,
 clavier avec les flèches — c'est le pattern ARIA Authoring
 Practices officiel.
 
+Le détail du `tabindex` est la partie la plus intéressante : seul l'onglet actif a `tabindex="0"`,
+les autres ont `-1`. Tab entre donc **une fois** dans la liste d'onglets, puis passe directement au
+panneau ; les flèches servent à se déplacer entre onglets. C'est ce qu'on appelle le *roving
+tabindex*. Ici, déplacer le focus active aussi l'onglet (activation automatique) ; l'APG décrit une
+variante à activation manuelle, préférable quand l'affichage d'un panneau est lent (chargement
+réseau).
+
+## Modale : comparer une version fautive et une version native
+
+La modale est le composant le plus souvent raté. Une modale accessible doit : déplacer le focus
+dedans à l'ouverture, l'y **garder** tant qu'elle est ouverte, se fermer avec Échap, rendre le reste
+de la page inerte, et **rendre le focus** au bouton qui l'a ouverte. Avec des `<div>`, il faut tout
+écrire à la main. Avec `<dialog>` et `showModal()`, le navigateur fait la plus grande partie.
+
+<CodePlayground
+  client:load
+  title="Modale fautive contre dialog natif"
+  template="react"
+  difficulty={3}
+  files={code.playground2}
+/>
+
+Faites le test au clavier uniquement. Dans la version fautive, Tab ne trouve pas les « boutons »
+(ce sont des `<div>`) et part sur le lien **derrière** la modale ; Échap ne fait rien ; un lecteur
+d'écran ne sait même pas qu'une fenêtre s'est ouverte. Dans la version native, le focus arrive sur
+« Annuler » (l'action la moins destructrice), reste dans la boîte, Échap déclenche l'événement
+`close`, et le focus revient au bouton d'origine.
+
+Pour les composants que le HTML ne fournit pas, comme la liste de suggestions (*combobox* dans
+l'APG, avec `aria-expanded`, `aria-controls` et `aria-activedescendant`), le coût d'une
+implémentation correcte est élevé et les lecteurs d'écran se comportent différemment. Le bon
+arbitrage est souvent : un `<select>` ou un `<datalist>` natif si le besoin le permet, sinon une
+bibliothèque éprouvée (React Aria, Radix…) plutôt qu'une version maison.
+
+<CommonError title="Ajouter aria-live au moment d'afficher le message">
+  Une zone `aria-live` n'est annoncée que si elle **existe déjà** dans le DOM quand son contenu
+  change. Créer `<div aria-live="polite">3 résultats</div>` et l'insérer d'un coup ne déclenche en
+  général aucune annonce. Placez la zone vide dès le chargement, puis modifiez son texte.
+</CommonError>
+
 ## Tests automatisés
 
-```bash
-# axe-core dans les tests (Vitest + Testing Library)
+```tsx
+// axe-core dans les tests (Vitest + Testing Library)
+import { render } from '@testing-library/react';
 import { axe, toHaveNoViolations } from 'jest-axe';
 expect.extend(toHaveNoViolations);
 
@@ -96,6 +193,26 @@ it('la page est accessible', async () => {
 ```
 
 Intégré dans la CI, ce test empêche les régressions d'accessibilité.
+
+Une limite à connaître : ces tests tournent dans **jsdom**, qui ne calcule aucune mise en page. Les
+vérifications de contraste, par exemple, ne peuvent pas y fonctionner. Pour les pages complètes, on
+lance axe dans un vrai navigateur, avec Playwright :
+
+```ts
+// e2e/accessibilite.spec.ts
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test("la page d'accueil n'a pas de violation WCAG A/AA détectable", async ({ page }) => {
+  await page.goto('/');
+  const resultats = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(resultats.violations).toEqual([]);
+});
+```
+
+Le titre du test le dit honnêtement : « détectable ». C'est le sujet de l'erreur suivante.
 
 ## 🤖 Audit IA vs outil
 
@@ -111,13 +228,76 @@ Intégré dans la CI, ce test empêche les régressions d'accessibilité.
 </LLMActivity>
 
 <CommonError title="100% axe-core ≠ 100% accessible">
-  axe-core détecte ~30-40% des problèmes d'accessibilité. Le reste nécessite un test manuel : navigation clavier, lecteur d'écran, compréhension du contexte. L'automatisation est un filet, pas une garantie.
+  axe-core ne détecte qu'une partie des problèmes d'accessibilité : les études publiées divergent sur la proportion, mais aucune n'approche la totalité. Le reste nécessite un test manuel : navigation clavier, lecteur d'écran, compréhension du contexte. L'automatisation est un filet, pas une garantie.
 </CommonError>
+
+## Un protocole d'audit manuel
+
+Un outil vous dira qu'une image a un `alt` ; seul un humain dira si ce `alt` a du sens. Le test
+manuel suit un ordre qui va du moins coûteux au plus coûteux :
+
+1. **Clavier seul** : débranchez la souris. Tout est-il atteignable, dans un ordre logique, avec
+   un focus toujours visible et jamais masqué ? Peut-on sortir de chaque composant ?
+2. **Zoom à 200 %, puis largeur de 320 px** : le contenu reste-t-il lisible sans défilement
+   horizontal ?
+3. **Lecteur d'écran** sur les parcours critiques (inscription, achat, formulaire de contact) :
+   VoiceOver sur macOS, NVDA sur Windows. Écoutez les titres, les noms des boutons, les erreurs de
+   formulaire.
+4. **Préférences système** : mouvement réduit (`prefers-reduced-motion`), contraste élevé, mode sombre.
+
+Notez chaque problème avec le critère WCAG concerné, sa gravité (bloquant, gênant, mineur) et la
+correction proposée : c'est ce document que l'on remet à un client, pas un score.
+
+## Exercice
+
+<ExerciseBlock title="Compléter le clavier des onglets" difficulty={2}>
+  Dans le playground des onglets, l'APG prévoit aussi les touches **Début** (`Home`) et **Fin**
+  (`End`) pour aller au premier et au dernier onglet. Ajoutez-les. Puis vérifiez avec le panneau
+  Accessibilité des DevTools que le nom accessible de chaque panneau est bien celui de son onglet.
+
+  <details>
+  <summary>Solution</summary>
+
+  Dans le gestionnaire `keydown`, après les deux tests de flèches :
+
+  ```ts
+  if (e.key === 'Home') {
+    e.preventDefault();
+    activateTab(tabsArray[0]);
+  }
+  if (e.key === 'End') {
+    e.preventDefault();
+    activateTab(tabsArray[tabsArray.length - 1]);
+  }
+  ```
+
+  `preventDefault()` empêche la page de défiler jusqu'en haut ou en bas. Le nom accessible des
+  panneaux vient de `aria-labelledby="tab-…"` : l'inspecteur doit afficher « Général », « Sécurité »
+  et « Avancé ». Si vous supprimez cet attribut, le panneau n'a plus de nom, et axe ne le signale pas
+  forcément : encore un cas pour le test manuel.
+  </details>
+</ExerciseBlock>
 
 <TeacherNote title="Accessibilité avancée — S5, critère de validation">
 
 L'accessibilité WCAG AA devrait être un critère du projet intégrateur. Un site avec des violations critiques (pas de navigation clavier, pas de labels) ne devrait pas valider.
 
 **Outils :** axe DevTools (extension), Lighthouse, pa11y (CLI), VoiceOver (Mac) ou NVDA (Windows) pour les tests manuels.
+
+**Déroulé suggéré (2 h 30, TD puis TP) :**
+1. WCAG 2.2 AA et RGAA : niveaux, logique « résultat et non technique », nouveaux critères — 15 min
+2. Règles d'ARIA, quiz 1, nom accessible et quiz 2 (montrer le panneau Accessibilité des DevTools) — 25 min
+3. Playground des onglets : roving tabindex, exercice Début/Fin — 25 min
+4. Playground modale : test au clavier puis au lecteur d'écran, en vidéoprojection — 25 min
+5. Tests automatisés : jest-axe en unitaire, Playwright sur une page — 20 min
+6. Audit manuel du projet de chaque binôme selon le protocole, rapport de 5 constats — 40 min
+
+**Erreurs fréquentes :**
+- Ajouter des rôles ARIA sans le comportement clavier correspondant.
+- `aria-label` qui ne contient pas le libellé visible (commande vocale cassée).
+- Modale qui ne rend pas le focus au déclencheur, ou focus laissé derrière la modale.
+- Zone `aria-live` créée en même temps que son message.
+- Considérer « 0 violation axe » comme une preuve de conformité.
+- Tester au lecteur d'écran en regardant l'écran : faire écouter, yeux fermés ou écran éteint.
 
 </TeacherNote>

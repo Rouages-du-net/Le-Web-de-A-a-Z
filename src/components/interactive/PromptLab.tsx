@@ -42,7 +42,7 @@ export default function PromptLab({ objective, criteria, children }: PromptLabPr
 
       <textarea
         className="prompt-lab-textarea"
-        placeholder="Rédige ton prompt ici… Sois le plus précis possible."
+        placeholder="Rédigez votre prompt ici… Soyez le plus précis possible."
         value={prompt}
         onChange={(e) => setPrompt(e.target.value)}
         style={{
@@ -60,7 +60,7 @@ export default function PromptLab({ objective, criteria, children }: PromptLabPr
 
       <div className="prompt-lab-criteria" style={{ padding: '1rem' }}>
         <p style={{ fontWeight: 600, fontSize: '0.9rem', margin: '0 0 0.75rem' }}>
-          Ton prompt couvre-t-il ces critères ?
+          Votre prompt couvre-t-il ces critères ?
         </p>
         {criteria.map((criterion, i) => (
           <label
@@ -116,12 +116,12 @@ export default function PromptLab({ objective, criteria, children }: PromptLabPr
             {score >= total * 0.8
               ? `🎉 Excellent ! ${score}/${total} critères couverts.`
               : score >= total * 0.5
-                ? `👍 Pas mal ! ${score}/${total} critères couverts. Peux-tu améliorer les autres ?`
-                : `🤔 ${score}/${total} critères couverts. Reprends ton prompt en pensant aux critères manquants.`}
+                ? `👍 Pas mal ! ${score}/${total} critères couverts. Pouvez-vous améliorer les autres ?`
+                : `🤔 ${score}/${total} critères couverts. Reprenez votre prompt en pensant aux critères manquants.`}
           </p>
           <p style={{ fontSize: '0.85rem', margin: 0, color: '#6b7280' }}>
             Un bon prompt = une bonne compréhension du problème. Chaque critère manquant
-            est un aspect du problème que tu n'as pas encore intégré.
+            est un aspect du problème que vous n'avez pas encore intégré.
           </p>
         </div>
       )}

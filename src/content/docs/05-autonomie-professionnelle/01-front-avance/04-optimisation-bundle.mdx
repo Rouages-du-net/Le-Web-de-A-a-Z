@@ -11,24 +11,92 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/04-optimisation-bundle';
 
-Votre app React fait 2 Mo de JavaScript. Sur mobile 4G, ça prend 8 secondes à charger. Voyons comment réduire ce poids.
+Votre app React envoie plusieurs mégaoctets de JavaScript. Sur votre ordinateur, avec la fibre, tout
+paraît instantané ; sur le téléphone d'entrée de gamme d'un utilisateur en 4G, la page reste
+plusieurs secondes sans réagir. Voyons comment réduire ce poids, et surtout comment savoir **où**
+le réduire.
+
+## Pourquoi le JavaScript coûte plus cher que son poids
+
+Une image de 200 Ko et un script de 200 Ko ne se valent pas. L'image est téléchargée puis décodée,
+souvent en parallèle du reste. Le script doit être téléchargé, **analysé, compilé et exécuté** sur le
+fil principal, celui-là même qui répond aux clics. Tant qu'il travaille, la page ne réagit pas : c'est
+ce que mesure l'INP vu en [Performance](/04-specialisation/01-front-profondeur/02-performance/).
+
+Il faut donc distinguer deux tailles dans un rapport de bundle : la taille **transférée**
+(compressée en gzip ou Brotli, elle détermine le temps de téléchargement) et la taille
+**décompressée** (celle que le moteur doit analyser et exécuter). La compression réduit la première,
+jamais la seconde. Et l'écart entre votre machine de développement et le téléphone de vos
+utilisateurs porte surtout sur ce travail d'exécution.
+
+## Analyser avant d'optimiser
+
+<KeyConcept title="Analysez avant d'optimiser">
+  `npx vite-bundle-visualizer` montre visuellement ce qui pèse dans votre bundle. Il arrive souvent qu'une poignée de dépendances pèse plus lourd que tout votre code. Ciblez-les en premier.
+</KeyConcept>
+
+Pour garder l'analyse à chaque build, ajoutez le plugin à la configuration :
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { visualizer } from 'rollup-plugin-visualizer';
+
+export default defineConfig({
+  plugins: [
+    react(),
+    visualizer({ filename: 'stats.html', gzipSize: true, brotliSize: true }),
+  ],
+});
+```
+
+Après `npm run build`, `stats.html` affiche une carte où chaque rectangle est un module, à
+l'échelle de son poids. Deux autres outils complètent l'analyse : l'onglet **Coverage** des DevTools
+de Chrome (la part du JavaScript téléchargé réellement exécutée pendant votre parcours) et, pour
+Next.js, `@next/bundle-analyzer`. Lisez ces rapports avec trois questions : qu'est-ce qui est gros,
+qu'est-ce qui est chargé au démarrage alors qu'on n'en a pas besoin, qu'est-ce qui est présent deux
+fois (deux versions d'une même bibliothèque, par exemple) ?
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Quelle optimisation est la plus impactante ?"
+  options={[
+    { text: "Optimiser votre code (80 Ko)", correct: false },
+    { text: "Remplacer moment.js par date-fns (quelques Ko) ou l'API Intl native", correct: true },
+    { text: "Passer à Preact pour réduire react-dom", correct: false },
+    { text: "Activer la compression gzip", correct: false }
+  ]}
+  explanation="moment.js représente environ 60 % du bundle (320 Ko sur 540) pour un seul appel. Le remplacer par Intl.DateTimeFormat (natif, 0 Ko) ou une fonction de date-fns ramène le total aux alentours de 220 Ko : le bundle est plus que divisé par deux. C'est le fruit le plus bas. La compression aide au téléchargement, mais le navigateur exécute toujours les 540 Ko décompressés."
+/>
 
 ## Les 3 leviers
 
 **Tree shaking** — Le bundler supprime le code importé mais jamais utilisé.
 
 ```ts
-// ❌ Importe TOUT lodash (500 Ko)
+// ❌ Importe TOUT lodash (paquet CommonJS : le bundler ne peut rien retirer)
 import _ from 'lodash';
 _.debounce(fn, 300);
 
-// ✅ Importe seulement debounce (~5 Ko)
+// ✅ Importe seulement debounce et ce dont il dépend
 import { debounce } from 'lodash-es';
 debounce(fn, 300);
 ```
+
+Le tree shaking ne fonctionne que sur des **modules ES** (`import` / `export` statiques) : le
+bundler lit les imports sans exécuter le code et marque ce qui n'est jamais utilisé. Deux conditions
+le font échouer. Un paquet publié en CommonJS (`require`) est opaque : le bundler garde tout. Un
+module qui a des **effets de bord** à l'import (il modifie un objet global, enregistre un plugin) ne
+peut pas être retiré, même si vous n'utilisez aucun de ses exports ; c'est pourquoi les bibliothèques
+déclarent `"sideEffects": false` (ou la liste de leurs fichiers à effets, comme `["*.css"]`) dans leur
+`package.json`. Les fichiers « baril » (`index.ts` qui ré-exporte tout un dossier) sont pratiques,
+mais si l'un des fichiers ré-exportés a un effet de bord, il sera embarqué avec les autres.
 
 **Code splitting** — Au lieu d'un gros fichier, le bundler crée des chunks par route.
 
@@ -38,39 +106,171 @@ const BlogPage = lazy(() => import('./pages/Blog'));
 const ContactPage = lazy(() => import('./pages/Contact'));
 ```
 
+Chaque `import()` dynamique devient un point de découpe : le bundler produit un fichier séparé,
+téléchargé seulement quand l'appel a lieu. Le découpage **par route** est presque toujours le bon
+point de départ : la personne qui lit le blog ne paie pas pour le formulaire de contact. Notez que
+`React.lazy` attend un module avec un **export par défaut**, et que le composant doit être rendu dans
+un `<Suspense>` qui affiche un état d'attente.
+
 **Lazy loading** — Les composants lourds ne sont chargés que quand l'utilisateur en a besoin.
 
 ```tsx
-// Le composant carte Mapbox (1Mo) n'est chargé
-// que quand l'utilisateur scrolle jusqu'à la section carte
+// Le composant carte (bibliothèque de cartographie lourde) ne doit être
+// chargé que lorsque l'utilisateur en a besoin… à condition de ne le rendre
+// qu'à ce moment-là (voir le quiz ci-dessous)
 const Map = lazy(() => import('./components/Map'));
 ```
 
-<KeyConcept title="Analysez avant d'optimiser">
-  `npx vite-bundle-visualizer` montre visuellement ce qui pèse dans votre bundle. Souvent, une seule dépendance représente 40-60% du poids. Ciblez-la en premier.
-</KeyConcept>
-
 <PredictionQuiz
   client:load
-  code={code.quiz1}
-  question="Quelle optimisation est la plus impactante ?"
+  code={code.quiz2}
+  question="Quand le code de la carte est-il téléchargé ?"
   options={[
-    { text: "Optimiser votre code (80 Ko)", correct: false },
-    { text: "Remplacer moment.js par date-fns ou l'API Intl native (~5 Ko)", correct: true },
-    { text: "Passer à Preact pour réduire react-dom", correct: false },
-    { text: "Activer la compression gzip", correct: false }
+    { text: "Quand l'utilisateur fait défiler la page jusqu'à la carte", correct: false },
+    { text: "Dès le premier rendu de PageAgence, même si la carte est hors écran", correct: true },
+    { text: "Au chargement du module, à la ligne const Carte = lazy(...)", correct: false },
+    { text: "Jamais : Suspense affiche le fallback en permanence", correct: false }
   ]}
-  explanation="moment.js représente 60% du bundle pour un seul appel. Le remplacer par Intl.DateTimeFormat (natif, 0 Ko) ou date-fns (~5 Ko) divise le bundle par 2. C'est le fruit le plus bas."
+  explanation="lazy() n'appelle pas import() tout de suite : il attend que React essaie de rendre <Carte /> pour la première fois. Mais ici, <Carte /> fait partie du premier rendu de PageAgence : le chunk est demandé immédiatement, que la carte soit visible ou non. Le fichier est bien séparé (le premier affichage n'attend pas), mais il est téléchargé à chaque visite. Pour ne le charger qu'au défilement, il faut ne rendre <Carte /> qu'une fois la zone visible, avec un IntersectionObserver (voir l'exercice)."
 />
+
+Le chargement à l'**interaction** est l'autre cas typique : une bibliothèque d'export PDF ou un
+éditeur de texte riche n'a rien à faire dans le chargement initial si seul un utilisateur sur vingt
+clique sur « Exporter ».
+
+```ts
+bouton.addEventListener('click', async () => {
+  const { genererPdf } = await import('./export-pdf'); // téléchargé au premier clic seulement
+  await genererPdf(facture);
+});
+```
+
+## Les compromis du découpage
+
+Découper n'est pas gratuit. Chaque chunk est une requête de plus, et un chunk chargé tard est un
+**délai** au moment précis où l'utilisateur agit : il clique, puis il attend. Trois règles d'arbitrage :
+
+- **Découpez ce qui est rarement utilisé ou lourd**, pas chaque petit composant. Cent fichiers de
+  2 Ko n'apportent rien et compliquent le cache.
+- **Anticipez** quand l'intention est probable : lancer l'`import()` au survol du bouton ou quand le
+  navigateur est inactif masque la latence. Vite, de son côté, précharge en parallèle les dépendances
+  d'un chunk dynamique au moment où il est demandé.
+- **Évitez les cascades** : un chunk qui, une fois chargé, en demande un autre, qui en demande un
+  troisième, additionne les allers-retours réseau.
+
+Le levier le plus puissant reste de **ne pas envoyer** de JavaScript du tout : un contenu qui n'a pas
+besoin d'interactivité peut être rendu côté serveur (Server Components, îles d'Astro, voir
+[SSR, SSG, ISR](/05-autonomie-professionnelle/01-front-avance/01-rendering-moderne/)). Et avant
+d'ajouter une dépendance, posez-vous la question : la plateforme le fait-elle déjà ? `Intl` pour
+les dates et les nombres, `structuredClone` pour copier un objet, `fetch` au lieu d'un client HTTP,
+`<dialog>` au lieu d'une bibliothèque de modales.
 
 <CommonError title="Optimiser le mauvais endroit">
   Ne passez pas 3 heures à optimiser votre code (80 Ko) quand une dépendance en pèse 320 Ko. Analysez d'abord, optimisez ensuite. Le bundle visualizer est votre meilleur ami.
 </CommonError>
+
+## Garder le gain : un budget dans la CI
+
+Un bundle allégé regrossit en silence : une dépendance ajoutée pour une petite fonction, un import
+de toute une bibliothèque d'icônes. La parade est un **budget de performance** vérifié à chaque pull
+request, par exemple avec `size-limit` :
+
+```json
+{
+  "scripts": { "size": "size-limit" },
+  "size-limit": [
+    { "path": "dist/assets/index-*.js", "limit": "150 kB" }
+  ]
+}
+```
+
+La limite est une décision d'équipe, pas un chiffre magique : partez de la taille actuelle, fixez la
+limite juste au-dessus, puis baissez-la à mesure que vous gagnez du poids. Ce qui compte, c'est
+qu'un dépassement devienne une **discussion** dans la revue de code plutôt qu'une découverte six mois
+plus tard (voir [CI/CD](/04-specialisation/03-deploiement/01-ci-cd/)).
+
+Mesurez enfin l'effet réel : une baisse de poids qui ne change ni le LCP ni l'INP sur un mobile
+simulé n'était peut-être pas la priorité. Le bundle est un moyen, l'expérience utilisateur est le but.
+
+## Exercice
+
+<ExerciseBlock title="Charger la carte au bon moment" difficulty={3}>
+  Reprenez le code du second quiz. Écrivez un hook `useVisible` qui renvoie une ref à poser sur un
+  conteneur et un booléen qui passe à `true` quand ce conteneur approche de l'écran. Utilisez-le pour
+  ne rendre `<Carte />` qu'à ce moment-là. Vérifiez dans l'onglet Réseau que le chunk n'est demandé
+  qu'au défilement.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```tsx
+  import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+
+  const Carte = lazy(() => import('./Carte'));
+
+  function useVisible<T extends Element>(marge = '200px') {
+    const ref = useRef<T>(null);
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+      const element = ref.current;
+      if (!element || visible) return;
+      const observer = new IntersectionObserver(
+        ([entree]) => { if (entree.isIntersecting) setVisible(true); },
+        { rootMargin: marge }, // commencer un peu avant que la zone n'apparaisse
+      );
+      observer.observe(element);
+      return () => observer.disconnect();
+    }, [marge, visible]);
+
+    return { ref, visible };
+  }
+
+  export default function PageAgence() {
+    const { ref, visible } = useVisible<HTMLDivElement>();
+    return (
+      <main>
+        <Presentation />
+        <Horaires />
+        <div ref={ref} style={{ minHeight: 400 }}>
+          {visible && (
+            <Suspense fallback={<p>Chargement de la carte…</p>}>
+              <Carte />
+            </Suspense>
+          )}
+        </div>
+      </main>
+    );
+  }
+  ```
+
+  La `minHeight` réserve la place de la carte : sans elle, son arrivée décalerait le contenu (CLS).
+  La marge de 200 px lance le téléchargement juste avant que la zone n'entre à l'écran, pour que
+  l'utilisateur voie rarement le texte d'attente. Une fois `visible` à `true`, l'observateur est
+  déconnecté : on ne charge qu'une fois.
+  </details>
+</ExerciseBlock>
 
 <TeacherNote title="Bundle — projet S5">
 
 Intégrer l'analyse de bundle dans le barème du projet intégrateur. Un Lighthouse Performance < 50 devrait déclencher une discussion.
 
 **Exercice :** Analyser un projet existant, identifier le top 3 des dépendances les plus lourdes, proposer des alternatives.
+
+**Déroulé suggéré (2 h, TP sur le projet des étudiants) :**
+1. Pourquoi le JS coûte cher : profil Performance d'une page lourde en CPU ralenti (×4) dans les DevTools — 15 min
+2. Analyse : visualizer et onglet Coverage sur le projet de chaque binôme, relever le top 3 — 25 min
+3. Tree shaking et effets de bord, quiz 1 — 15 min
+4. Code splitting par route, quiz 2, démonstration dans l'onglet Réseau — 20 min
+5. Exercice `useVisible` ou découpage d'une route lourde du projet — 30 min
+6. Mise en place d'un budget `size-limit` dans la CI du projet — 15 min
+
+**Erreurs fréquentes :**
+- Optimiser sans mesure initiale, donc sans pouvoir prouver le gain.
+- Confondre taille compressée et taille décompressée dans le rapport.
+- Croire que `lazy()` suffit à différer un composant rendu dès le premier affichage.
+- Découper chaque composant et créer des cascades de requêtes.
+- Remplacer une bibliothèque par du code maison fragile pour gagner quelques Ko.
+- Mesurer sur un ordinateur de développement sans ralentissement réseau ni CPU.
 
 </TeacherNote>

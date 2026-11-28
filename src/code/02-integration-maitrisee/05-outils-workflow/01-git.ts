@@ -16,9 +16,18 @@ export const quiz2 = `# Vous faites git add . puis git commit
 # dans un projet contenant :
 #
 # index.html      (2 Ko)
-# style.css       (1 Ko)
-# script.js       (3 Ko)
+# src/style.css   (1 Ko)
+# src/main.ts     (3 Ko)
 # node_modules/   (150 Mo, 30 000 fichiers)
 # .env            (contient votre clé API secrète)
 #
 # Pas de .gitignore.`;
+
+/** Que voit le visiteur ? */
+export const quiz3 = `// vite.config.ts : aucun réglage de base
+// Le dépôt s'appelle « boutique », publié sur GitHub Pages :
+//   https://alice.github.io/boutique/
+//
+// dist/index.html, produit par npm run build, contient :
+//   <script type="module" src="/assets/index-abc123.js"></script>
+//   <link rel="stylesheet" href="/assets/index-def456.css">`;
