@@ -1,0 +1,389 @@
+---
+title: Pourquoi TypeScript
+description: "Du JavaScript avec des types : installer, annoter, lire les erreurs"
+sidebar:
+  order: 1
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/02-integration-maitrisee/02-typescript/01-pourquoi-typescript';
+
+Au S1, vous avez écrit du JavaScript : variables, conditions, boucles,
+fonctions, DOM, événements. À partir de maintenant, **tout le code du livre
+est en TypeScript**. Ce n'est pas un nouveau langage à apprendre de zéro :
+c'est le JavaScript que vous connaissez, **plus des types**.
+
+## Le problème : JavaScript découvre ses erreurs trop tard
+
+```js
+function prixTTC(prixHT) {
+  return prixHT * 1.2;
+}
+
+const champ = document.querySelector('#prix');
+console.log(prixTTC(champ.vaule)); // NaN… et aucune alerte
+```
+
+Deux bugs : `vaule` au lieu de `value` (donc `undefined`), et `champ` peut
+être `null` si l'élément n'existe pas. JavaScript ne dit rien **avant
+d'exécuter** la ligne. Vous découvrez le problème dans le navigateur,
+parfois des semaines plus tard, parfois par un utilisateur.
+
+TypeScript lit votre code **pendant que vous l'écrivez** et signale ces
+erreurs en rouge dans l'éditeur.
+
+## Ce que TypeScript vous apporte
+
+- **Des bugs attrapés avant l'exécution** : faute de frappe dans une
+  propriété, argument du mauvais type, variable possiblement `null`.
+- **L'autocomplétion** : tapez `produit.` et l'éditeur propose `nom`,
+  `prix`, `stock`… parce qu'il connaît la forme de l'objet.
+- **Une documentation vivante** : la signature
+  `function prixTTC(prixHT: number): number` dit ce qu'il faut donner et
+  ce qu'on récupère. Contrairement à un commentaire, elle ne peut pas
+  devenir fausse sans que l'outil le signale.
+- **Un standard du métier** : TypeScript revient très souvent dans les
+  offres de stage et d'alternance en développement web, Angular l'impose,
+  et les outils de création de projet de React, Vue ou Svelte proposent
+  un modèle TypeScript. Regardez quelques offres : vous le constaterez.
+
+<KeyConcept title="TypeScript = JavaScript + types effacés">
+  Le navigateur ne comprend pas TypeScript. Un outil (le compilateur
+  `tsc`, ou Vite) **retire les types** et produit du JavaScript normal.
+  Les types servent uniquement **pendant le développement**, pour vérifier
+  le code. À l'exécution, ils n'existent plus : TypeScript ne protège donc
+  pas contre une donnée fausse qui arrive du réseau ou d'un formulaire.
+</KeyConcept>
+
+```ts
+// Ce que vous écrivez (TypeScript)
+function prixTTC(prixHT: number): number {
+  return prixHT * 1.2;
+}
+```
+
+```js
+// Ce que le navigateur reçoit (JavaScript) : les types ont disparu
+function prixTTC(prixHT) {
+  return prixHT * 1.2;
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="TypeScript accepte ce code. Qu'affiche la console à l'exécution ?"
+  options={[
+    { text: "0", correct: false },
+    { text: "NaN", correct: true },
+    { text: "Une erreur de type à l'exécution", correct: false },
+    { text: "\"abc\"", correct: false }
+  ]}
+  explanation="Number('abc') renvoie NaN, qui est bien de type number : TypeScript n'a rien à redire. Les types vérifient la cohérence du code, pas la valeur réelle des données. Il n'y a jamais d'erreur de type à l'exécution, puisque les types sont effacés."
+/>
+
+## Les playgrounds du livre ne vérifient pas les types
+
+Les playgrounds de ce livre acceptent les fichiers `script.ts` : ils
+**retirent les types sans les vérifier**, exactement comme Vite en mode
+développement. Le code tourne même s'il contient une erreur de type.
+Pour voir les erreurs, collez le code dans **VS Code** ou dans le
+[TypeScript Playground officiel](https://www.typescriptlang.org/play).
+
+Le playground ci-dessous contient un bug de type volontaire. Cliquez sur
+« Recalculer », ouvrez la console, puis collez le script dans le
+TypeScript Playground : l'erreur apparaît immédiatement.
+
+<CodePlayground
+  client:load
+  title="Un panier typé… et un bug que seul l'éditeur voit"
+  template="static"
+  difficulty={1}
+  files={code.playground1}
+/>
+
+## Mettre en place un projet
+
+Vite (que vous retrouverez dans les chapitres outils) crée un projet
+TypeScript prêt à l'emploi :
+
+```bash
+npm create vite@latest boutique -- --template vanilla-ts
+cd boutique
+npm install
+npm run dev
+```
+
+Le code vit dans `src/main.ts`, chargé par `index.html` avec
+`<script type="module" src="/src/main.ts">`. Attention : `npm run dev`
+retire les types **sans les vérifier**. Pour vérifier tout le projet :
+
+```bash
+npx tsc --noEmit
+```
+
+`--noEmit` signifie « vérifie, mais ne produis aucun fichier » : c'est
+Vite qui s'occupe de produire le JavaScript. Dans le modèle `vanilla-ts`,
+le script `build` du `package.json` lance `tsc` avant `vite build` : un
+projet qui contient une erreur de type ne se construit pas.
+
+### Le fichier `tsconfig.json`
+
+Il règle le compilateur. Extrait simplifié :
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true
+  },
+  "include": ["src"]
+}
+```
+
+`strict: true` active toutes les vérifications importantes d'un coup :
+- interdiction des `any` implicites (un paramètre sans type est une erreur) ;
+- `null` et `undefined` doivent être gérés explicitement ;
+- les fonctions et les classes sont vérifiées plus finement.
+
+Ne le désactivez jamais pour « faire passer » le code : c'est ce mode qui
+attrape les vrais bugs. Tout le code du livre est écrit en mode strict.
+
+## Les annotations de base
+
+Une **annotation** s'écrit `: type` après le nom.
+
+```ts
+const nom: string = 'Clavier mécanique';
+const prix: number = 49.9;          // entiers et décimaux : un seul type
+const enStock: boolean = true;
+const tags: string[] = ['périphérique', 'promo'];
+const notes: number[] = [4, 5, 3];
+
+let promo: number | null = null;    // « un nombre, ou null »
+promo = 10;
+
+let commentaire: string | undefined; // pas encore de valeur
+```
+
+Le `|` se lit « ou » : c'est une **union**, détaillée au
+[chapitre suivant](/02-integration-maitrisee/02-typescript/02-objets-et-unions/).
+
+## L'inférence : n'annotez pas ce qui se déduit
+
+TypeScript **devine** le type d'une variable initialisée. Les annotations
+ci-dessus sont donc presque toutes inutiles :
+
+```ts
+const nom = 'Clavier mécanique'; // TypeScript sait que c'est une string
+let prix = 49.9;                 // number
+const tags = ['périphérique'];   // string[]
+
+prix = 'gratuit'; // ❌ erreur : prix est un number depuis sa création
+```
+
+La règle pratique :
+
+| Situation | Annoter ? |
+| --- | --- |
+| Variable initialisée avec une valeur | Non, l'inférence suffit |
+| Paramètre de fonction | **Oui**, toujours (TypeScript ne peut pas deviner) |
+| Retour d'une fonction exportée ou importante | Oui, c'est sa documentation |
+| Tableau vide, valeur qui sera `null` au départ | Oui : `const panier: string[] = []` |
+
+<CommonError title="Annoter partout « pour être sûr »">
+  `const total: number = 0;` n'est pas faux, mais c'est du bruit.
+  Un code couvert d'annotations redondantes est plus long à lire et pas
+  plus sûr. Survolez une variable dans VS Code : l'infobulle affiche le
+  type déduit. Annotez les **frontières** (paramètres, retours, données
+  vides) et laissez TypeScript déduire le reste.
+</CommonError>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="TypeScript accepte-t-il ce code ?"
+  options={[
+    { text: "Oui : let autorise la réaffectation", correct: false },
+    { text: "Non : prix a été déduit comme number, on ne peut pas y mettre une string", correct: true },
+    { text: "Oui, mais prix devient de type string | number", correct: false },
+    { text: "Non : il manque l'annotation : number", correct: false }
+  ]}
+  explanation="L'inférence fixe le type au moment de la déclaration : prix est un number. let autorise à changer la valeur, pas le type. Message : Type 'string' is not assignable to type 'number'. L'annotation n'était pas nécessaire : l'erreur vient de l'inférence."
+/>
+
+## Lire un message d'erreur TypeScript
+
+Les messages sont en anglais et suivent presque toujours la même forme.
+Voici les trois que vous croiserez le plus.
+
+```ts
+const tags = ['promo', 'nouveau'];
+console.log(tags.lenght);
+// error TS2551: Property 'lenght' does not exist on type 'string[]'.
+//   Did you mean 'length'?
+```
+
+**Lecture :** « la propriété `lenght` n'existe pas sur le type `string[]` ».
+TypeScript connaît toutes les propriétés d'un tableau et propose même la
+correction. C'est la faute de frappe attrapée avant l'exécution.
+
+```ts
+function prixTTC(prixHT: number): number {
+  return prixHT * 1.2;
+}
+prixTTC('49');
+// error TS2345: Argument of type 'string' is not assignable
+//   to parameter of type 'number'.
+```
+
+**Lecture :** « un argument de type `string` ne peut pas être affecté à
+un paramètre de type `number` ». *Assignable* = « compatible ». Retenez
+la structure : **ce que vous donnez** (`string`) → **ce qui est attendu**
+(`number`). La correction se fait côté appel : `prixTTC(Number(saisie))`.
+
+```ts
+const titre = document.querySelector('h1');
+titre.textContent = 'Boutique';
+// error TS18047: 'titre' is possibly 'null'.
+```
+
+**Lecture :** « `titre` est peut-être `null` ». `querySelector` renvoie
+`null` si l'élément n'existe pas : TypeScript vous oblige à traiter ce
+cas. Le [chapitre 4](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/)
+montre comment.
+
+**Méthode :** lisez la **première** erreur d'abord (les suivantes en
+découlent souvent), repérez les deux types qui ne collent pas, et
+demandez-vous lequel est faux : votre valeur, ou votre annotation ?
+
+## `any` : à proscrire. `unknown` : à préférer
+
+`any` signifie « ne vérifie rien ». Une valeur `any` accepte tout et
+contamine tout ce qui la touche : vous retrouvez JavaScript, sans filet.
+
+```ts
+const donnee: any = 'bonjour';
+donnee.toFixed(2); // accepté… et plante à l'exécution
+```
+
+`unknown` signifie « je ne sais pas encore ce que c'est ». TypeScript
+**interdit de l'utiliser** tant que vous n'avez pas vérifié son type :
+
+```ts
+const donnee: unknown = JSON.parse(texteRecu);
+if (typeof donnee === 'string') {
+  console.log(donnee.toUpperCase()); // ✅ ici, donnee est une string
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="TypeScript accepte-t-il ce code ?"
+  options={[
+    { text: "Oui : la valeur est bien une chaîne", correct: false },
+    { text: "Non : on ne peut rien faire d'une valeur unknown sans vérifier son type", correct: true },
+    { text: "Oui, unknown est un synonyme de any", correct: false },
+    { text: "Non : unknown ne peut contenir que null ou undefined", correct: false }
+  ]}
+  explanation="Erreur TS18046 : 'donnee' is of type 'unknown'. TypeScript ne regarde pas la valeur affectée, il regarde le type déclaré. Il faut d'abord un test (typeof donnee === 'string') pour avoir le droit d'appeler toUpperCase. Avec any, le code serait accepté, et c'est justement le problème."
+/>
+
+<ExerciseBlock title="Migrer un petit script vers TypeScript" difficulty={1}>
+
+Renommez mentalement ce fichier `panier.js` en `panier.ts`, puis collez-le
+dans le [TypeScript Playground](https://www.typescriptlang.org/play)
+(mode strict activé par défaut).
+
+```ts
+function sousTotal(prix, quantite) {
+  return prix * quantite;
+}
+
+const articles = [];
+articles.push('Clavier');
+let remise = null;
+remise = 5;
+
+const ligne = sousTotal(49, '2');
+console.log(articles.lenght, ligne - remise);
+```
+
+1. Notez chaque erreur affichée et traduisez-la en une phrase en français.
+2. Ajoutez les annotations utiles (paramètres, retour, tableau vide,
+   valeur `null` au départ). Une nouvelle erreur apparaît : pourquoi
+   maintenant seulement ?
+3. Corrigez les deux vrais bugs révélés par TypeScript.
+
+<details>
+<summary>Solution</summary>
+
+```ts
+function sousTotal(prix: number, quantite: number): number {
+  return prix * quantite;
+}
+
+const articles: string[] = [];
+articles.push('Clavier');
+let remise: number | null = null;
+remise = 5;
+
+const ligne = sousTotal(49, 2);               // bug 1 : '2' était une string
+console.log(articles.length, ligne - remise); // bug 2 : lenght
+```
+
+Au départ, TypeScript signale trois erreurs : `prix` et `quantite` sont des
+`any` implicites (interdits en mode strict), et `lenght` n'existe pas.
+L'erreur sur `'2'` n'apparaît **qu'une fois les paramètres typés** : tant
+qu'ils étaient `any`, tout passait. C'est exactement le danger de `any`.
+
+Pour `articles` et `remise`, TypeScript suit ici le `push` et l'affectation
+et s'en sort sans annotation ; les annoter rend l'intention explicite et
+évite les surprises quand le code grandit. `ligne` n'a pas besoin
+d'annotation : l'inférence sait que `sousTotal` renvoie un `number`.
+
+</details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Lancer TypeScript en début de S2 (1h30)">
+
+**Déroulé suggéré :**
+1. Démo (10 min) : le script `prixTTC(champ.vaule)` en JS, puis le même
+   en `.ts` dans VS Code. Le rouge apparaît avant toute exécution.
+2. Playground du panier (10 min) : les étudiants constatent le `"012"`,
+   puis collent le code dans le TypeScript Playground.
+3. Création du projet Vite `vanilla-ts` (20 min), `npx tsc --noEmit`.
+4. Annotations, inférence et lecture d'erreurs (30 min).
+5. Exercice de migration (20 min).
+
+**Erreurs fréquentes :**
+- Croire que TypeScript vérifie les données à l'exécution (le quiz NaN sert à ça).
+- Se rassurer parce que `npm run dev` fonctionne alors que `tsc` signale des erreurs.
+- Contourner une erreur avec `any` au lieu de la lire.
+
+**Évaluation possible :** donner trois messages d'erreur réels et demander,
+pour chacun, la traduction et la correction. Cela vérifie la lecture
+d'erreurs, compétence plus durable que la mémorisation de la syntaxe.
+
+</TeacherNote>
+
+## Et ensuite
+
+Vous savez typer des valeurs simples. Le
+[chapitre suivant](/02-integration-maitrisee/02-typescript/02-objets-et-unions/)
+type ce qui compose vraiment une application : des **objets** (un produit,
+une commande) et des **unions** (un statut qui ne peut prendre que
+quelques valeurs).

@@ -1,0 +1,368 @@
+---
+title: Fonctions et génériques
+description: "Typer paramètres, retours et callbacks, utiliser et écrire des génériques"
+sidebar:
+  order: 3
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/02-integration-maitrisee/02-typescript/03-fonctions-et-generiques';
+
+Une fonction typée est un **contrat** : « donnez-moi ceci, je vous rends
+cela ». Ce chapitre montre comment écrire ce contrat, comment typer les
+fonctions que l'on passe à d'autres fonctions (les callbacks), et comment
+lire puis écrire des **génériques**, ces `<T>` qui font peur au début
+et que vous utiliserez tous les jours.
+
+Les exemples utilisent ce catalogue :
+
+```ts
+type Categorie = 'peripherique' | 'audio' | 'ecran';
+
+interface Produit {
+  readonly id: number;
+  nom: string;
+  prix: number;
+  stock: number;
+  categorie: Categorie;
+}
+```
+
+## Paramètres et valeur de retour
+
+```ts
+function prixTTC(prixHT: number, taux: number): number {
+  return prixHT * (1 + taux);
+}
+
+function afficherMessage(texte: string): void {
+  console.log(texte); // void : la fonction ne renvoie rien d'utile
+}
+
+const estDisponible = (p: Produit): boolean => p.stock > 0;
+```
+
+- Les **paramètres** s'annotent toujours : TypeScript ne peut pas deviner
+  ce que l'appelant va fournir.
+- Le **type de retour** se déduit, mais l'écrire sur les fonctions
+  importantes (exportées, partagées) documente le contrat et place l'erreur
+  au bon endroit si l'implémentation se trompe.
+
+### Paramètres optionnels et par défaut
+
+```ts
+function formaterPrix(prix: number, devise = '€'): string {
+  return prix.toFixed(2) + ' ' + devise;
+}
+formaterPrix(49);        // "49.00 €"
+formaterPrix(49, 'CHF'); // "49.00 CHF"
+
+function saluer(prenom?: string): string {
+  return prenom ? 'Bonjour ' + prenom : 'Bonjour';
+}
+```
+
+Avec une valeur par défaut (`devise = '€'`), le type se déduit de la
+valeur. Avec `?`, le paramètre vaut `string | undefined` : il faut tester.
+Les paramètres optionnels se placent **après** les obligatoires.
+
+<CommonError title="Oublier un cas de retour">
+  Sans type de retour annoncé, cette fonction est acceptée :
+  `function libelle(stock: number) { if (stock > 0) return 'En stock'; }`.
+  TypeScript en déduit qu'elle renvoie `string | undefined`, et l'erreur
+  apparaît **ailleurs**, là où l'on utilise le résultat. En écrivant
+  `: string`, l'erreur se place sur la fonction elle-même, là où se trouve
+  le vrai problème : le cas `stock === 0` a été oublié.
+</CommonError>
+
+## Les types de fonctions et les callbacks
+
+Une fonction est une valeur : on peut la stocker, la passer en argument.
+Son type s'écrit avec une flèche :
+
+```ts
+type Filtre = (produit: Produit) => boolean;
+
+const petitPrix: Filtre = (p) => p.prix < 50; // p est déjà connu : Produit
+
+function filtrerCatalogue(produits: Produit[], filtre: Filtre): Produit[] {
+  const resultat: Produit[] = [];
+  for (const p of produits) {
+    if (filtre(p)) resultat.push(p);
+  }
+  return resultat;
+}
+
+filtrerCatalogue(catalogue, (p) => p.categorie === 'audio');
+```
+
+Remarquez que `(p) => …` n'a pas besoin d'annotation : TypeScript connaît
+le type attendu (`Filtre`) et en déduit `p: Produit`. C'est l'**inférence
+contextuelle**. Elle marche aussi avec `addEventListener`, `filter`, `map`,
+`forEach` : n'annotez pas les paramètres de ces callbacks.
+
+```ts
+catalogue.filter((p) => p.stock > 0);  // p: Produit, résultat: Produit[]
+catalogue.map((p) => p.nom);            // résultat: string[]
+```
+
+## Utiliser les génériques sans peur
+
+Un **générique** est un type avec un « trou » à remplir, noté entre
+chevrons. Vous en utilisez déjà :
+
+| Écriture | Se lit | Exemple |
+| --- | --- | --- |
+| `Array<Produit>` (ou `Produit[]`) | un tableau de produits | `catalogue` |
+| `Promise<Produit[]>` | une promesse qui donnera un tableau de produits | retour d'une fonction `async` |
+| `Map<number, Produit>` | une table qui associe un id à un produit | index par identifiant |
+| `querySelector<HTMLInputElement>` | « un élément, et c'est un input » | DOM, [chapitre 4](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/) |
+
+```ts
+const parId = new Map<number, Produit>();
+for (const p of catalogue) parId.set(p.id, p);
+
+const trouve = parId.get(3); // Produit | undefined : l'id peut ne pas exister
+if (trouve) console.log(trouve.nom);
+
+async function chargerCatalogue(): Promise<Produit[]> {
+  // await fetch(…) : détaillé au chapitre API et fetch
+  return catalogue;
+}
+```
+
+Une fonction `async` renvoie **toujours** une promesse : son type de retour
+s'écrit `Promise<…>`. Le
+[chapitre API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/)
+explique `async`/`await` ; ici, retenez seulement comment lire ce type.
+
+## Écrire une fonction générique
+
+Comment écrire une fonction « premier élément » qui marche pour une liste
+de produits, de chaînes ou de nombres ? Avec `any`, on perdrait le type du
+résultat. Avec un **paramètre de type** `T`, on le conserve :
+
+```ts
+function premier<T>(liste: T[]): T | undefined {
+  return liste[0];
+}
+
+const p = premier(catalogue);       // T = Produit → Produit | undefined
+const t = premier(['S', 'M', 'L']); // T = string  → string | undefined
+```
+
+`<T>` déclare le trou, `liste: T[]` dit qu'on reçoit une liste de `T`,
+`T | undefined` dit qu'on rend un `T`, ou rien si la liste est vide.
+À l'appel, TypeScript **devine** `T` à partir de l'argument.
+
+<KeyConcept title="Un générique relie l'entrée et la sortie">
+  Un générique sert quand le type du résultat **dépend** du type de
+  l'argument. `premier` ne connaît pas les produits ; elle garantit
+  seulement « ce qui sort est du même type que ce qui entre ». Si une
+  fonction ne travaille que sur des produits, elle n'a pas besoin de
+  générique : `Produit[]` suffit.
+</KeyConcept>
+
+Pour exiger qu'un `T` possède une propriété, on ajoute une **contrainte**
+avec `extends` :
+
+```ts
+function trouverParId<T extends { id: number }>(liste: T[], id: number): T | undefined {
+  return liste.find((element) => element.id === id);
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="TypeScript accepte-t-il ce code ?"
+  options={[
+    { text: "Oui : la liste contient deux chaînes, nom est une string", correct: false },
+    { text: "Non : nom est string | undefined, il faut tester avant toUpperCase", correct: true },
+    { text: "Non : il faut écrire premier<string>(…)", correct: false },
+    { text: "Oui : T est déduit comme any", correct: false }
+  ]}
+  explanation="T est bien déduit (string), mais premier annonce T | undefined : TypeScript ne regarde pas le contenu de la liste, il fait confiance à la signature. Erreur TS18048 : 'nom' is possibly 'undefined'. Correction : if (nom) console.log(nom.toUpperCase()); ou nom?.toUpperCase()."
+/>
+
+<CodePlayground
+  client:load
+  title="Catalogue : filtres en callbacks et fonctions génériques"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+## Les types utilitaires essentiels
+
+TypeScript fournit des génériques prêts à l'emploi pour **dériver un type
+d'un autre** au lieu de le recopier.
+
+```ts
+// Partial<T> : toutes les propriétés deviennent optionnelles
+function mettreAJour(produit: Produit, modifs: Partial<Produit>): Produit {
+  return { ...produit, ...modifs }; // copie + écrasement des champs modifiés
+}
+mettreAJour(clavier, { prix: 39 });
+
+// Pick<T, clés> : ne garder que certaines propriétés
+type LignePanier = Pick<Produit, 'nom' | 'prix'>;
+// { nom: string; prix: number }
+
+// Omit<T, clés> : tout sauf certaines propriétés
+type NouveauProduit = Omit<Produit, 'id'>; // l'id sera attribué par le serveur
+
+// Record<K, V> : un objet dont les clés sont K et les valeurs V
+const stockParCategorie: Record<Categorie, number> = {
+  peripherique: 15,
+  audio: 8,
+  ecran: 5,
+};
+```
+
+L'écriture `{ ...produit, ...modifs }` (le *spread*) crée un nouvel objet :
+elle est détaillée dans
+[Tableaux et objets](/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets/).
+
+L'intérêt : si `Produit` gagne une propriété `marque`, `NouveauProduit`
+et `LignePanier` suivent automatiquement. Une seule source de vérité.
+Avec `Record<Categorie, number>`, oublier une catégorie est une erreur :
+TypeScript exige les trois clés.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="TypeScript accepte-t-il ce code ?"
+  options={[
+    { text: "Oui : Omit rend les propriétés optionnelles", correct: false },
+    { text: "Non : il manque prix", correct: true },
+    { text: "Non : il manque id et prix", correct: false },
+    { text: "Oui : un brouillon peut être incomplet", correct: false }
+  ]}
+  explanation="Omit<Produit, 'id'> donne { nom: string; prix: number } : id disparaît, mais nom et prix restent obligatoires. Erreur TS2741 : Property 'prix' is missing. Pour un brouillon incomplet, on combinerait : Partial<Omit<Produit, 'id'>>."
+/>
+
+## `as const` : figer une valeur
+
+Par défaut, `['S', 'M', 'L']` est un `string[]` : modifiable, et chaque
+élément est une `string` quelconque. `as const` le rend **en lecture
+seule** et garde les valeurs **exactes** :
+
+```ts
+const TAILLES = ['S', 'M', 'L'] as const;
+// type : readonly ["S", "M", "L"]
+
+type Taille = (typeof TAILLES)[number]; // 'S' | 'M' | 'L'
+```
+
+`(typeof TAILLES)[number]` se lit « le type de n'importe quel élément de
+`TAILLES` ». Vous obtenez **à la fois** une liste utilisable à l'exécution
+(pour générer un `<select>`) et l'union correspondante, sans les écrire
+deux fois. `as const` est la seule assertion `as` que ce livre recommande :
+elle ne ment pas, elle **précise**.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Que signale TypeScript ?"
+  options={[
+    { text: "Rien : tout est correct", correct: false },
+    { text: "Une erreur sur choix : 'M' n'est pas une Taille", correct: false },
+    { text: "Une erreur sur push : un tableau as const est en lecture seule", correct: true },
+    { text: "Une erreur sur la ligne type Taille", correct: false }
+  ]}
+  explanation="choix est bien une Taille ('S' | 'M' | 'L'). En revanche TAILLES a le type readonly ['S', 'M', 'L'] : la méthode push n'existe pas sur un tableau en lecture seule (TS2339 : Property 'push' does not exist). C'est le but : la liste des tailles ne doit pas changer pendant l'exécution."
+/>
+
+<ExerciseBlock title="Des outils pour le catalogue" difficulty={2}>
+
+À partir du type `Produit` de ce chapitre :
+
+1. Écrivez `function compterParCategorie(produits: Produit[]): Record<Categorie, number>`
+   qui compte les produits de chaque catégorie (partez d'un objet où les
+   trois compteurs valent 0).
+2. Écrivez `function appliquerPromo(produits: Produit[], estConcerne: (p: Produit) => boolean, pourcentage: number): Produit[]`
+   qui renvoie une **nouvelle** liste où les produits concernés ont un prix
+   réduit (utilisez `mettreAJour` vu plus haut).
+3. Bonus : écrivez la fonction générique `dernier<T>(liste: T[]): T | undefined`.
+
+Testez dans le TypeScript Playground : aucune erreur, et pas de `any`.
+
+<details>
+<summary>Solution</summary>
+
+```ts
+function compterParCategorie(produits: Produit[]): Record<Categorie, number> {
+  const compte: Record<Categorie, number> = { peripherique: 0, audio: 0, ecran: 0 };
+  for (const p of produits) {
+    compte[p.categorie] += 1;
+  }
+  return compte;
+}
+
+function appliquerPromo(
+  produits: Produit[],
+  estConcerne: (p: Produit) => boolean,
+  pourcentage: number,
+): Produit[] {
+  return produits.map((p) =>
+    estConcerne(p) ? mettreAJour(p, { prix: p.prix * (1 - pourcentage / 100) }) : p,
+  );
+}
+
+function dernier<T>(liste: T[]): T | undefined {
+  return liste[liste.length - 1];
+}
+
+console.log(compterParCategorie(catalogue));
+console.log(appliquerPromo(catalogue, (p) => p.categorie === 'audio', 20));
+console.log(dernier(catalogue)?.nom);
+```
+
+`compte[p.categorie]` est accepté parce que `p.categorie` est une
+`Categorie`, donc forcément une clé du `Record`. Avec `categorie: string`,
+TypeScript refuserait cet accès.
+
+</details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Fonctions et génériques (2h)">
+
+**Déroulé suggéré :**
+1. Paramètres, retour, `void`, optionnel / défaut (20 min).
+2. Types de fonctions et inférence contextuelle : montrer dans VS Code le
+   survol de `p` dans `catalogue.filter((p) => …)` (20 min).
+3. Lire les génériques (`Map`, `Promise`, `querySelector`) avant d'en
+   écrire (15 min).
+4. Écrire `premier<T>` en direct, quiz (20 min).
+5. Types utilitaires et `as const` (20 min).
+6. Exercice (25 min).
+
+**Erreurs fréquentes :**
+- Annoter les paramètres des callbacks (`(p: Produit) => …` dans un `filter`) : inutile.
+- Écrire un générique là où un type concret suffit.
+- Croire qu'`Omit` ou `Pick` rendent les propriétés optionnelles.
+- Oublier qu'une fonction `async` renvoie `Promise<T>`, pas `T`.
+
+**Évaluation possible :** lire cinq signatures réelles (tirées de la
+documentation de `Array`, `Map`, `fetch`) et expliquer en français ce
+qu'elles acceptent et renvoient.
+
+</TeacherNote>
+
+## Et ensuite
+
+Vous avez tous les outils du langage. Le
+[dernier chapitre du groupe](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/)
+les applique là où TypeScript est le plus utile, et le plus exigeant :
+le DOM, les événements, les formulaires et les données qui arrivent
+du réseau.

@@ -1,0 +1,458 @@
+---
+title: TypeScript dans le navigateur
+description: "Typer le DOM, les événements, les formulaires et les données reçues"
+sidebar:
+  order: 4
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur';
+
+Le navigateur est l'endroit où TypeScript rend le plus de services… et où
+il pose le plus de questions. Un élément peut ne pas exister, un événement
+peut venir d'un enfant inattendu, une donnée reçue peut avoir n'importe
+quelle forme. Ce chapitre vous apprend à répondre à ces questions une fois
+pour toutes, puis les rassemble dans un mini-projet typé de bout en bout.
+
+## Typer le DOM
+
+TypeScript connaît tous les éléments HTML : `HTMLInputElement` (avec
+`value`, `checked`), `HTMLButtonElement`, `HTMLFormElement`,
+`HTMLSelectElement`… Tous héritent de `HTMLElement`, qui hérite de
+`Element`.
+
+```ts
+const titre = document.querySelector('h1');      // HTMLHeadingElement | null
+const champ = document.querySelector('#email');   // Element | null
+const email = document.querySelector<HTMLInputElement>('#email'); // HTMLInputElement | null
+const cartes = document.querySelectorAll<HTMLLIElement>('.carte'); // NodeListOf<HTMLLIElement>
+```
+
+- Avec un **nom de balise** (`'h1'`, `'input'`), TypeScript déduit seul le
+  type exact.
+- Avec un **sélecteur CSS** (`'#email'`, `'.carte'`), il ne peut pas
+  deviner : il renvoie `Element`, qui n'a pas de `value`. Précisez le type
+  entre chevrons.
+- Le résultat est **toujours** `… | null` : l'élément peut manquer.
+
+<KeyConcept title="querySelector<T> est une promesse que vous faites">
+  `querySelector<HTMLInputElement>('#email')` ne vérifie pas que `#email`
+  est vraiment un input : TypeScript **vous croit sur parole**. Si le HTML
+  change (`#email` devient un `div`), aucune erreur ne s'affiche. Gardez
+  les sélecteurs et les types cohérents avec votre HTML, et vérifiez avec
+  `instanceof` quand l'élément ne vient pas de votre code.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Combien d'erreurs TypeScript signale-t-il sur la ligne console.log ?"
+  options={[
+    { text: "Aucune", correct: false },
+    { text: "Une : champ est peut-être null", correct: false },
+    { text: "Deux : champ est peut-être null, et Element n'a pas de propriété value", correct: true },
+    { text: "Une : #recherche n'existe pas dans la page", correct: false }
+  ]}
+  explanation="TS18047 : 'champ' is possibly 'null', et TS2339 : Property 'value' does not exist on type 'Element'. TypeScript ne lit pas votre HTML : il ne sait pas si #recherche existe, ni que c'est un input. Correction : querySelector<HTMLInputElement>('#recherche'), puis une garde if (!champ) return;"
+/>
+
+### `!` ou garde `if` ?
+
+Pour éliminer le `null`, deux écritures existent :
+
+```ts
+// 1. L'assertion non-null : « je garantis que ce n'est pas null »
+const bouton = document.querySelector<HTMLButtonElement>('#ajouter')!;
+
+// 2. La garde : on traite le cas null
+const panier = document.querySelector<HTMLUListElement>('#panier');
+if (!panier) {
+  throw new Error('Élément #panier introuvable dans la page');
+}
+panier.append(document.createElement('li')); // HTMLUListElement
+```
+
+Le `!` ne fait **rien** à l'exécution : si l'élément manque, le code plante
+plus loin avec un `Cannot read properties of null` peu parlant. La garde
+échoue tout de suite, avec un message clair. Réservez `!` aux éléments
+écrits en dur dans le HTML de la page, dans du code court ; préférez la
+garde partout ailleurs, en particulier pour un élément créé ou supprimé
+dynamiquement.
+
+## Typer les événements
+
+Avec `addEventListener`, TypeScript **déduit** le type de l'événement à
+partir de son nom :
+
+| Événement | Type de `event` | Propriétés utiles |
+| --- | --- | --- |
+| `'click'` | `MouseEvent` | `clientX`, `button` |
+| `'keydown'` | `KeyboardEvent` | `key`, `shiftKey` |
+| `'submit'` | `SubmitEvent` | `submitter` |
+| `'input'`, `'change'` | `Event` | (lire la valeur sur l'élément) |
+
+Quand le gestionnaire est une fonction déclarée à part, annotez son
+paramètre :
+
+```ts
+function gererTouche(event: KeyboardEvent): void {
+  if (event.key === 'Escape') fermerMenu();
+}
+document.addEventListener('keydown', gererTouche);
+```
+
+### `target`, `currentTarget` et `instanceof`
+
+- `event.currentTarget` : l'élément qui **porte l'écouteur**.
+- `event.target` : l'élément **réellement cliqué** (souvent un enfant :
+  un `span` dans un bouton, un bouton dans une liste).
+
+Les deux sont typés `EventTarget | null` : TypeScript ne peut pas savoir
+sur quoi vous cliquerez. On vérifie avec `instanceof`, qui teste la
+classe **à l'exécution** et affine le type :
+
+```ts
+liste.addEventListener('click', (event) => {
+  const cible = event.target;
+  if (!(cible instanceof HTMLButtonElement)) return; // pas un bouton : on ignore
+  console.log(cible.dataset.id); // ✅ cible est un HTMLButtonElement
+});
+```
+
+C'est la **délégation d'événements** : un seul écouteur sur la liste pour
+tous ses boutons, même ceux ajoutés plus tard. Contrairement au `<T>`
+de `querySelector`, `instanceof` est une vraie vérification.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="TypeScript accepte-t-il ce code ?"
+  options={[
+    { text: "Oui : event est un MouseEvent, il a une target", correct: false },
+    { text: "Non : event.target est EventTarget | null, qui n'a pas de dataset", correct: true },
+    { text: "Oui : liste est un HTMLUListElement, donc target aussi", correct: false },
+    { text: "Non : il faut annoter (event: MouseEvent)", correct: false }
+  ]}
+  explanation="Deux erreurs : 'event.target' is possibly 'null' et Property 'dataset' does not exist on type 'EventTarget'. Le type de la liste ne dit rien de l'élément cliqué, qui peut être n'importe quel descendant. Solution : if (event.target instanceof HTMLElement) console.log(event.target.dataset.id);"
+/>
+
+## Les formulaires : `SubmitEvent` et `FormData`
+
+`new FormData(form)` lit tous les champs nommés (`name="…"`) d'un
+formulaire. Sa méthode `get` renvoie `FormDataEntryValue | null`,
+c'est-à-dire `string | File | null` : un champ peut être un fichier, ou
+ne pas exister.
+
+```ts
+function texte(donnees: FormData, nom: string): string {
+  const valeur = donnees.get(nom);
+  return typeof valeur === 'string' ? valeur.trim() : '';
+}
+```
+
+Ce petit utilitaire concentre le narrowing à un seul endroit. Le
+playground l'utilise dans un formulaire d'avis complet, avec suppression
+par délégation.
+
+<CodePlayground
+  client:load
+  title="Formulaire d'avis : SubmitEvent, FormData, délégation"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+## Les données reçues : le piège de `as`
+
+Les données qui arrivent du réseau, d'un `JSON.parse` ou du `localStorage`
+n'ont **aucun type garanti**. Pourtant, `JSON.parse` et `reponse.json()`
+renvoient `any`. La tentation est grande d'écrire :
+
+```ts
+async function chargerProduits(): Promise<Produit[]> {
+  const reponse = await fetch('/api/produits');
+  return (await reponse.json()) as Produit[]; // ⚠️ TypeScript vous croit
+}
+```
+
+`as Produit[]` est une **assertion** : « fais-moi confiance ». TypeScript
+ne vérifie rien, et si le serveur envoie `"prix": "49"` (une chaîne), le
+bug réapparaît loin de sa cause. (`fetch`, `async` et `response.ok` sont
+détaillés au chapitre
+[API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/).)
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="TypeScript accepte ce code. Qu'affiche la console ?"
+  options={[
+    { text: "50", correct: false },
+    { text: "491", correct: true },
+    { text: "Une erreur : prix n'est pas un number", correct: false },
+    { text: "NaN", correct: false }
+  ]}
+  explanation="Pour TypeScript, prix est un number, donc + 1 est une addition. À l'exécution, prix vaut la chaîne '49' : + concatène et donne '491'. L'assertion as a menti, et rien ne l'a détecté. C'est pourquoi une donnée extérieure doit être validée, pas affirmée."
+/>
+
+### Valider avec une fonction de garde
+
+La bonne méthode : recevoir la donnée en `unknown`, puis **prouver** sa
+forme avec une **fonction de garde**. Son type de retour `x is Produit`
+dit à TypeScript : « si je renvoie `true`, `x` est un `Produit` ».
+
+```ts
+function estProduit(x: unknown): x is Produit {
+  return (
+    typeof x === 'object' && x !== null &&
+    'id' in x && typeof x.id === 'number' &&
+    'nom' in x && typeof x.nom === 'string' &&
+    'prix' in x && typeof x.prix === 'number'
+  );
+}
+
+async function chargerProduits(): Promise<Produit[]> {
+  const reponse = await fetch('/api/produits');
+  if (!reponse.ok) throw new Error('Erreur HTTP ' + reponse.status);
+  const donnees: unknown = await reponse.json();
+  if (!Array.isArray(donnees) || !donnees.every(estProduit)) {
+    throw new Error('Réponse du serveur inattendue');
+  }
+  return donnees; // ✅ Produit[], vérifié à l'exécution
+}
+```
+
+Chaque `'id' in x` puis `typeof x.id === 'number'` affine le type pas à
+pas : c'est le narrowing du
+[chapitre 2](/02-integration-maitrisee/02-typescript/02-objets-et-unions/)
+appliqué à une donnée inconnue. Pour ignorer les éléments invalides au
+lieu de tout rejeter : `donnees.filter(estProduit)` renvoie un `Produit[]`.
+
+<CraftPrinciple
+  source="pragmatic"
+  title="Crash early, fail fast"
+  number="P08"
+  principle="Un programme mort fait beaucoup moins de dégâts qu'un programme zombie."
+>
+  Valider à la **frontière** (là où la donnée entre dans votre programme)
+  fait échouer le code tout de suite, avec un message clair. Un `as` laisse
+  entrer une donnée fausse qui circule ensuite dans toute l'application :
+  un programme zombie, qui affiche « 491 € » sans que personne ne sache
+  pourquoi.
+</CraftPrinciple>
+
+**Dans les projets professionnels**, ces gardes s'écrivent rarement à la
+main : une bibliothèque comme **Zod** décrit le schéma une seule fois, en
+tire le type TypeScript et la validation. Vous la rencontrerez en
+entreprise ; écrire vos gardes à la main d'abord vous permet de comprendre
+ce qu'elle fait.
+
+```ts
+// Pour information : avec Zod (non installé dans ce livre à ce stade)
+const ProduitSchema = z.object({ id: z.number(), nom: z.string(), prix: z.number() });
+type Produit = z.infer<typeof ProduitSchema>;
+const produits = z.array(ProduitSchema).parse(donnees); // lève une erreur si invalide
+```
+
+<CommonError title="Faire taire TypeScript au lieu de l'écouter">
+  `as`, `!` et `any` ont un point commun : ils **suppriment** une erreur
+  sans corriger le problème. `(event.target as HTMLInputElement).value`
+  compile, mais plante le jour où la cible est un `label`. Avant d'écrire
+  l'un des trois, demandez-vous ce que TypeScript essaie de vous dire.
+  Presque toujours, la réponse est une garde : `if`, `typeof`,
+  `instanceof` ou une fonction `x is T`.
+</CommonError>
+
+## Mini-projet guidé : une liste de produits filtrable
+
+Assemblons tout. Objectif : afficher un catalogue reçu sous forme de
+texte JSON, avec une recherche, un filtre par catégorie et une case
+« en stock uniquement ». Le playground contient le code complet, découpé
+en six étapes commentées.
+
+1. **Les types.** `CATEGORIES` est déclaré `as const` : le même tableau
+   sert à l'exécution (validation) et au typage (`Categorie`). L'interface
+   `Filtres` décrit l'état de l'interface.
+2. **Les données.** Un texte JSON qui simule une réponse serveur, avec
+   deux pièges : un prix en chaîne, une catégorie inconnue.
+3. **La validation.** `JSON.parse` renvoie `any`, rangé aussitôt dans un
+   `unknown`. `brut.filter(estProduit)` ne garde que les produits valides,
+   et la console signale ceux qui ont été ignorés.
+4. **Le DOM typé.** Chaque `querySelector` précise son type d'élément.
+5. **Le rendu.** `correspond` (une fonction pure, facile à tester) décide
+   si un produit passe les filtres ; `afficher` reconstruit la liste.
+6. **Les événements.** La valeur d'un `select` est une `string` : elle
+   passe par `estCategorie` avant d'entrer dans l'état.
+
+<CodePlayground
+  client:load
+  title="Mini-projet : liste filtrable de produits typée"
+  template="static"
+  difficulty={3}
+  files={code.playground2}
+/>
+
+Ouvrez la console : deux produits invalides ont été écartés. Remplacez
+ensuite `brut.filter(estProduit)` par `brut as Produit[]` et relancez :
+la liste s'arrête après deux produits, et la console affiche
+`p.prix.toFixed is not a function`. Le prix en chaîne de la « Souris sans
+fil » a traversé tout le programme sans contrôle et fait planter
+`afficher`, loin de sa cause. Le modèle « état → rendu » utilisé ici est
+approfondi dans
+[Le modèle event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/).
+
+<ExerciseBlock title="Ajouter un prix maximum et un tri" difficulty={3}>
+
+Dans le mini-projet :
+
+1. Ajoutez un `<input type="range" id="prix-max" min="0" max="300" value="300">`
+   et une propriété `prixMax: number` dans `Filtres`. Lisez la valeur avec
+   `valueAsNumber`.
+2. Ajoutez un `<select id="tri">` avec trois options : `nom`, `prix-croissant`,
+   `prix-decroissant`. Déclarez `type Tri = 'nom' | 'prix-croissant' | 'prix-decroissant'`
+   et une propriété `tri: Tri` dans `Filtres`.
+3. Écrivez `function comparer(a: Produit, b: Produit, tri: Tri): number`
+   avec un `switch` exhaustif (garde `never`), et utilisez-la dans `afficher`.
+4. Vérifiez votre code dans le TypeScript Playground : zéro erreur, zéro
+   `any`, zéro `as` (sauf `as const`).
+
+<details>
+<summary>Solution (extraits)</summary>
+
+```ts
+type Tri = 'nom' | 'prix-croissant' | 'prix-decroissant';
+
+interface Filtres {
+  recherche: string;
+  categorie: Categorie | 'toutes';
+  enStockSeulement: boolean;
+  prixMax: number;
+  tri: Tri;
+}
+
+const filtres: Filtres = {
+  recherche: '', categorie: 'toutes', enStockSeulement: false, prixMax: 300, tri: 'nom',
+};
+
+function estTri(x: string): x is Tri {
+  return x === 'nom' || x === 'prix-croissant' || x === 'prix-decroissant';
+}
+
+function comparer(a: Produit, b: Produit, tri: Tri): number {
+  switch (tri) {
+    case 'nom': return a.nom.localeCompare(b.nom);
+    case 'prix-croissant': return a.prix - b.prix;
+    case 'prix-decroissant': return b.prix - a.prix;
+    default: {
+      const impossible: never = tri;
+      return impossible;
+    }
+  }
+}
+
+// Dans correspond : && p.prix <= f.prixMax
+// Dans afficher :
+const visibles = produits
+  .filter((p) => correspond(p, filtres))
+  .sort((a, b) => comparer(a, b, filtres.tri));
+
+const curseurPrix = document.querySelector<HTMLInputElement>('#prix-max');
+const choixTri = document.querySelector<HTMLSelectElement>('#tri');
+
+curseurPrix?.addEventListener('input', () => {
+  filtres.prixMax = curseurPrix.valueAsNumber;
+  afficher();
+});
+
+choixTri?.addEventListener('change', () => {
+  if (estTri(choixTri.value)) filtres.tri = choixTri.value;
+  afficher();
+});
+```
+
+`filter` crée un nouveau tableau : le `sort` qui suit ne modifie donc pas
+`produits`.
+
+</details>
+
+</ExerciseBlock>
+
+Le code suivant a été généré par une IA à qui l'on a demandé « une
+fonction TypeScript qui charge des produits et les affiche ».
+
+```ts
+async function charger(url: any) {
+  const res: any = await fetch(url);
+  const data = (await res.json()) as Produit[];
+  const liste = document.querySelector('#liste') as HTMLUListElement;
+  data.forEach((p: any) => {
+    liste.innerHTML += `<li>${p.name} : ${p.prix} €</li>`;
+  });
+  document.querySelector('#total')!.textContent = String(data.length);
+}
+```
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="guided"
+  title="Repérer les any et les as qui mentent"
+>
+  <p>
+    Ce code compile sans erreur. Listez <strong>chaque</strong>
+    <code>any</code>, <code>as</code> et <code>!</code>, et pour chacun
+    écrivez ce que TypeScript ne vérifie plus. Indice : il y a un bug que
+    TypeScript aurait attrapé sans le <code>any</code> de la ligne
+    <code>forEach</code> (comparez avec l'interface <code>Produit</code>).
+  </p>
+  <p>
+    Réécrivez ensuite la fonction : <code>url: string</code>, type de
+    retour <code>Promise&lt;void&gt;</code>, vérification de
+    <code>response.ok</code>, donnée en <code>unknown</code> validée par
+    <code>estProduit</code>, garde sur <code>#liste</code>. Demandez
+    enfin à l'IA de corriger son propre code avec la consigne « sans any
+    ni as » et comparez avec votre version.
+  </p>
+  <p>
+    <strong>Vérifiez toujours :</strong> une IA qui veut « faire
+    compiler » ajoute volontiers des <code>as</code>. Un code qui compile
+    n'est pas un code vérifié.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="TypeScript dans le navigateur (2h + mini-projet)">
+
+**Déroulé suggéré :**
+1. Quiz `querySelector` sans type, puis `!` contre garde (20 min).
+2. Événements, `target` / `currentTarget`, `instanceof` (20 min).
+3. Playground formulaire d'avis (15 min).
+4. Le quiz « 491 » et les fonctions de garde (25 min) : c'est le moment
+   clé du groupe, prendre le temps de faire écrire `estProduit`.
+5. Mini-projet et exercice (40 min, à finir en autonomie).
+
+**Erreurs fréquentes :**
+- `(event.target as HTMLInputElement)` au lieu d'un `instanceof`.
+- Oublier que `FormData.get` peut renvoyer `null` ou un `File`.
+- Écrire une garde qui ne teste que la présence des propriétés (`'prix' in x`)
+  sans tester leur type.
+- Mettre des `!` partout pour faire disparaître le rouge.
+
+**Évaluation possible :** l'activité IA ci-dessus en évaluation écrite :
+le code fourni, l'étudiant liste les contournements, explique le bug
+`p.name` et réécrit la fonction. On évalue la justification autant que le
+code.
+
+**Suite :** les chapitres du groupe « JS événementiel » sont écrits en
+TypeScript ; les étudiants doivent y reconnaître `querySelector<T>`, les
+gardes et `Promise<T>` sans réexplication.
+
+</TeacherNote>

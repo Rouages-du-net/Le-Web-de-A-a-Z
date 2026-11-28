@@ -1,0 +1,386 @@
+---
+title: Patterns de comportement
+description: "Observer, Strategy, State, Command, Iterator, Chain of responsibility : organiser qui réagit, qui décide et dans quel ordre"
+sidebar:
+  order: 4
+  badge:
+    text: Agnostic
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement';
+
+Les [patterns de création](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/)
+répondent à « comment fabriquer cet objet ? », ceux de
+[structure](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/) à « comment
+assembler ces morceaux ? ». Les patterns de **comportement** répondent à une troisième question :
+**qui réagit, qui décide, et dans quel ordre ?**
+
+<KeyConcept title="Six patterns, une même idée">
+  Chaque pattern de ce chapitre **sort un comportement des `if`** pour en faire une valeur :
+  une fonction abonnée (Observer), une fonction choisie dans un objet (Strategy), un état explicite
+  (State), un objet « action » (Command), une séquence parcourable (Iterator), une liste de
+  traitements (Chain of responsibility). Ce qui était caché devient nommé et remplaçable.
+</KeyConcept>
+
+## Observer, en profondeur
+
+Vous avez rencontré Observer dans [Communication entre composants](/03-front-moderne/01-penser-en-composants/03-communication/) :
+un objet change, ceux qui en dépendent sont prévenus. `addEventListener` en est la version DOM,
+les stores du [S4](/04-specialisation/01-front-profondeur/01-state-management/) la version « état ».
+Écrivons-en un nous-mêmes, **typé** :
+
+```ts
+type Ecouteur<T> = (donnees: T) => void;
+
+export class EventEmitter<Evenements extends Record<string, unknown>> {
+  private ecouteurs: { [K in keyof Evenements]?: Set<Ecouteur<Evenements[K]>> } = {};
+
+  on<K extends keyof Evenements>(nom: K, ecouteur: Ecouteur<Evenements[K]>): () => void {
+    (this.ecouteurs[nom] ??= new Set()).add(ecouteur);
+    return () => this.off(nom, ecouteur); // on renvoie de quoi se désabonner
+  }
+
+  off<K extends keyof Evenements>(nom: K, ecouteur: Ecouteur<Evenements[K]>): void {
+    this.ecouteurs[nom]?.delete(ecouteur);
+  }
+
+  emit<K extends keyof Evenements>(nom: K, donnees: Evenements[K]): void {
+    this.ecouteurs[nom]?.forEach((ecouteur) => ecouteur(donnees));
+  }
+}
+
+// La « carte » des événements : nom → type des données transmises
+type EvenementsPanier = { ajout: { id: number; quantite: number }; vidage: undefined };
+
+const panier = new EventEmitter<EvenementsPanier>();
+const desabonner = panier.on('ajout', ({ id, quantite }) => console.log(`+${quantite} produit ${id}`));
+panier.emit('ajout', { id: 42, quantite: 2 }); // "+2 produit 42"
+panier.emit('ajut', { id: 42, quantite: 1 }); // ❌ erreur TS : événement inconnu
+desabonner();
+```
+
+`EvenementsPanier` est le **contrat** entre émetteur et abonnés : une faute de frappe ou une donnée
+oubliée devient une erreur de compilation au lieu d'un bug silencieux.
+
+**Se désabonner.** Tant qu'un écouteur est enregistré, l'émetteur garde une référence vers lui… et
+vers tout ce que sa fonction utilise (un composant, un élément DOM). Un composant détruit mais
+toujours abonné continue de réagir et **n'est jamais libéré** : c'est une fuite mémoire.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "total", correct: false },
+    { text: "badge puis total", correct: true },
+    { text: "Rien : les deux écouteurs sont retirés", correct: false },
+    { text: "Une erreur : la fonction n'est pas enregistrée", correct: false }
+  ]}
+  explanation="removeEventListener compare les fonctions par référence. La flèche passée à removeEventListener est une NOUVELLE fonction, jamais enregistrée : rien n'est retiré, sans erreur. Il faut garder la fonction dans une variable (const majBadge = () => …) et passer cette même variable aux deux appels."
+/>
+
+<CommonError title="S'abonner sans jamais se désabonner">
+  Chaque `on(…)` ou `addEventListener(…)` posé au montage d'un composant doit avoir son `off(…)`
+  au démontage (en React : la fonction de nettoyage de `useEffect`). Deux aides : faire renvoyer
+  une fonction `desabonner` par `on` (comme ci-dessus), ou passer un `AbortController` au DOM
+  avec `addEventListener('scroll', f, { signal })` puis `controller.abort()` pour tout retirer.
+</CommonError>
+
+Le navigateur fournit déjà un émetteur natif : `EventTarget`, avec `CustomEvent` pour transporter
+des données. Sans dépendance, mais moins bien typé (le `as` est obligatoire) :
+
+```ts
+type DetailAjout = { id: number; quantite: number };
+const bus = new EventTarget();
+bus.addEventListener('panier:ajout', (e) => {
+  const { id, quantite } = (e as CustomEvent<DetailAjout>).detail;
+  console.log(`Badge : +${quantite} (produit ${id})`);
+});
+bus.dispatchEvent(new CustomEvent<DetailAjout>('panier:ajout', { detail: { id: 7, quantite: 1 } }));
+```
+
+**Observer ou pub/sub ?** Dans l'Observer strict, l'abonné connaît le sujet (`panier.on(…)`).
+Dans le **publish/subscribe**, un intermédiaire (un bus, un serveur de messages) s'interpose :
+l'émetteur publie sur un canal (`'panier:ajout'`) sans savoir qui écoute. Le `bus` ci-dessus est
+déjà du pub/sub ; les WebSockets à canaux en sont une version réseau. Plus de découplage, mais un
+flux plus difficile à suivre.
+
+<CraftPrinciple
+  source="gof"
+  title="Le pattern Observer — le seul GoF indispensable en web"
+  number={18}
+  principle="Définissez une dépendance un-à-plusieurs pour que quand un objet change d'état, tous ses dépendants sont notifiés."
+>
+  Sous le capot : une collection de fonctions et une boucle. La difficulté n'est jamais
+  d'émettre, c'est de **gérer le cycle de vie** des abonnements.
+</CraftPrinciple>
+
+## Strategy : des algorithmes interchangeables
+
+Un tri de catalogue « prix croissant / décroissant / notes / A→Z » s'écrit souvent avec un `switch`
+qui grossit à chaque option. Strategy range chaque variante dans une fonction, et les fonctions dans
+un objet indexé par le mode :
+
+```ts
+type Produit = { nom: string; prix: number; note: number };
+type Tri = 'prixCroissant' | 'prixDecroissant' | 'meilleureNote' | 'alphabetique';
+
+const comparateurs: Record<Tri, (a: Produit, b: Produit) => number> = {
+  prixCroissant: (a, b) => a.prix - b.prix,
+  prixDecroissant: (a, b) => b.prix - a.prix,
+  meilleureNote: (a, b) => b.note - a.note,
+  alphabetique: (a, b) => a.nom.localeCompare(b.nom, 'fr'),
+};
+
+function trier(produits: Produit[], tri: Tri): Produit[] {
+  return [...produits].sort(comparateurs[tri]); // la valeur du <select> choisit la stratégie
+}
+```
+
+Vous utilisiez déjà Strategy : le **comparateur** passé à `sort` en est une. L'algorithme de tri
+ne change pas, seule la règle « qui passe avant qui » est injectée. `trier` ne connaît que la
+signature `(a, b) => number` : ajouter un mode, c'est ajouter une ligne, sans toucher au code qui
+trie (le principe ouvert/fermé du [chapitre 1](/03-front-moderne/05-patterns-de-conception/01-pourquoi-des-patterns/)).
+Et le `Record<Tri, …>` garantit qu'aucun mode n'est oublié. Même recette pour des filtres, des
+règles de validation selon le type de champ, ou des frais de livraison (voir l'exercice).
+
+## State : la machine à états
+
+Trois booléens `isLoading`, `isError`, `data` donnent 8 combinaisons, dont des absurdes
+(« en chargement ET en erreur »). Avec une **union discriminée**, seuls les états réels existent,
+et chacun porte exactement ses données :
+
+```ts
+type EtatChargement<T> =
+  | { statut: 'idle' }
+  | { statut: 'loading' }
+  | { statut: 'success'; donnees: T }
+  | { statut: 'error'; message: string };
+
+type EvenementChargement<T> =
+  | { type: 'CHARGER' }
+  | { type: 'RECU'; donnees: T }
+  | { type: 'ECHEC'; message: string };
+
+function transition<T>(etat: EtatChargement<T>, evt: EvenementChargement<T>): EtatChargement<T> {
+  switch (etat.statut) {
+    case 'idle':
+    case 'success':
+    case 'error':
+      return evt.type === 'CHARGER' ? { statut: 'loading' } : etat;
+    case 'loading':
+      if (evt.type === 'RECU') return { statut: 'success', donnees: evt.donnees };
+      if (evt.type === 'ECHEC') return { statut: 'error', message: evt.message };
+      return etat;
+  }
+}
+```
+
+`transition` est la **liste des transitions autorisées** : une réponse qui arrive sans demande
+(`idle` + `RECU`) est ignorée. Et `etat.donnees` n'est lisible qu'après avoir vérifié
+`etat.statut === 'success'` : TypeScript l'impose.
+
+Même idée sur un formulaire d'inscription. Ouvrez la console : chaque événement y affiche sa
+transition. Cliquez très vite plusieurs fois sur « S'inscrire » : l'état `envoi` ignore les
+`SOUMETTRE` suivants, donc un seul envoi part.
+
+<CodePlayground
+  client:load
+  title="Machine à états — formulaire d'inscription"
+  template="static"
+  difficulty={3}
+  files={code.playground1}
+/>
+
+Quand les états se multiplient (étapes, minuteries, sous-états), une bibliothèque comme **XState**
+décrit la machine sous forme de configuration et peut l'afficher en diagramme.
+
+## Command : annuler et rétablir
+
+Pour annuler une action, il faut s'en souvenir. Command transforme chaque action en **objet** qui
+sait s'exécuter et se défaire (`interface Commande { libelle: string; executer(): void; annuler(): void }`).
+Deux [piles](/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees/) suffisent
+ensuite : l'historique (le passé) et les actions à refaire (le futur). Le chapitre sur les structures
+empilait des **copies de l'état** ; ici on empile des **actions**, ce qui reste léger même quand
+l'état est gros, et permet d'afficher un historique lisible.
+
+<CodePlayground
+  client:load
+  title="Command — liste de tâches avec annuler / rétablir"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que contiennent les deux piles à la fin ?"
+  options={[
+    { text: "['A', 'D'] et []", correct: true },
+    { text: "['A', 'D', 'B'] et []", correct: false },
+    { text: "['A', 'D'] et ['B']", correct: false },
+    { text: "['A', 'B', 'D'] et ['C']", correct: false }
+  ]}
+  explanation="Après A, B, C puis deux annulations : historique = ['A'], aRefaire = ['C', 'B']. executer('D') ajoute D et VIDE aRefaire : on ne peut pas « refaire » B après avoir pris une autre direction. retablir() ne trouve donc rien. C'est le comportement de tous les éditeurs."
+/>
+
+## Iterator : parcourir sans connaître la structure
+
+`for...of` marche sur un tableau, une chaîne, un `Set`, une `Map`, une `NodeList`… car tous
+respectent le **protocole itérable** : une méthode `[Symbol.iterator]()` qui fournit les éléments
+un par un. Un générateur (`function*`) est la façon la plus courte de l'implémenter, et sa variante
+asynchrone est idéale pour une API paginée :
+
+```ts
+class Panier implements Iterable<string> {
+  private lignes: string[] = ['Clavier', 'Souris'];
+  *[Symbol.iterator](): Generator<string> {
+    for (const ligne of this.lignes) yield ligne; // yield = « voici l'élément suivant »
+  }
+}
+for (const ligne of new Panier()) console.log(ligne); // Clavier, Souris
+
+async function* toutesLesPages<T>(url: string): AsyncGenerator<T[]> {
+  let prochaine: string | null = url;
+  while (prochaine) {
+    const reponse = await fetch(prochaine);
+    const page = (await reponse.json()) as { resultats: T[]; suivante: string | null };
+    yield page.resultats;
+    prochaine = page.suivante;
+  }
+}
+for await (const produits of toutesLesPages<Produit>('/api/produits?page=1')) afficher(produits);
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Combien de lignes « chargement » s'affichent ?"
+  options={[
+    { text: "3 : toutes les pages sont chargées avant la boucle", correct: false },
+    { text: "2 : chargement et affichage s'alternent, la page 3 n'est jamais chargée", correct: true },
+    { text: "1 : yield arrête le générateur", correct: false },
+    { text: "Aucune : un générateur ne s'exécute pas dans un for...of", correct: false }
+  ]}
+  explanation="L'ordre est : chargement 1, affichage 1, chargement 2, affichage 2. Un générateur est paresseux : il se met en pause à chaque yield et ne reprend que quand la boucle demande l'élément suivant. Le break arrête tout : « chargement page 3 » n'est jamais exécuté, la requête n'est jamais envoyée."
+/>
+
+## Chain of responsibility : une file de traitements
+
+Une demande longe une **chaîne de maillons** ; chacun peut la traiter, l'arrêter ou la passer au
+suivant. Exemple côté front, valider un mot de passe :
+
+```ts
+type Validateur = (valeur: string) => string | null; // message d'erreur, ou null si OK
+
+const requis: Validateur = (v) => (v.trim() === '' ? 'Champ obligatoire' : null);
+const longueurMin = (min: number): Validateur => (v) => (v.length < min ? `Au moins ${min} caractères` : null);
+const contientChiffre: Validateur = (v) => (/\d/.test(v) ? null : 'Au moins un chiffre');
+
+function valider(valeur: string, chaine: Validateur[]): string | null {
+  for (const validateur of chaine) {
+    const erreur = validateur(valeur);
+    if (erreur !== null) return erreur; // le premier maillon qui échoue arrête la chaîne
+  }
+  return null;
+}
+valider('abc', [requis, longueurMin(8), contientChiffre]); // "Au moins 8 caractères"
+```
+
+Ajouter une règle = ajouter un maillon ; l'ordre de la liste est l'ordre de vérification. Le
+formulaire du playground fait exactement cela. La propagation des événements DOM (bubbling) suit
+la même logique : chaque ancêtre peut traiter le clic ou appeler `stopPropagation()`. Côté serveur, la même idée devient le
+**middleware** `(requete, next) => …`, au [chapitre suivant](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/).
+
+## À vous
+
+<ExerciseBlock title="Exercice : des frais de livraison en Strategy" difficulty={2}>
+
+  ```ts
+  function calculerFrais(total: number, mode: string): number {
+    switch (mode) {
+      case 'standard': return total >= 50 ? 0 : 4.9;
+      case 'express': return 9.9;
+      case 'retrait': return 0;
+      default: return 0;
+    }
+  }
+  calculerFrais(40, 'expres'); // faute de frappe… livraison offerte !
+  ```
+
+  1. Réécrivez ce calcul avec un type `ModeLivraison` et un objet `Record<ModeLivraison, CalculFrais>`.
+  2. Ajoutez le mode `relais` : 2,90 €, offert dès 30 € d'achat.
+  3. Vérifiez que `'expres'` provoque maintenant une erreur de compilation.
+  4. Bonus : générez les boutons radio du formulaire à partir des clés de l'objet.
+
+  <details>
+    <summary>💡 Voir la solution</summary>
+
+    ```ts
+    type ModeLivraison = 'standard' | 'express' | 'relais' | 'retrait';
+    type CalculFrais = (totalPanier: number) => number;
+
+    const fraisLivraison: Record<ModeLivraison, CalculFrais> = {
+      standard: (total) => (total >= 50 ? 0 : 4.9),
+      express: () => 9.9,
+      relais: (total) => (total >= 30 ? 0 : 2.9),
+      retrait: () => 0,
+    };
+
+    function calculerTotal(totalPanier: number, mode: ModeLivraison): number {
+      return totalPanier + fraisLivraison[mode](totalPanier);
+    }
+
+    calculerTotal(20, 'relais'); // 22.9
+    calculerTotal(40, 'expres'); // ❌ '"expres"' n'est pas assignable à ModeLivraison
+
+    // Bonus : une seule source de vérité pour la logique ET l'interface
+    const modes = Object.keys(fraisLivraison) as ModeLivraison[];
+    ```
+
+    Plus de `default` qui masque les erreurs, et ajouter un mode oblige à fournir son calcul.
+  </details>
+
+</ExerciseBlock>
+
+<LLMActivity client:load type="verify" level="collaborative" title="Chasser les patterns dans une vraie bibliothèque">
+  <p>
+    Prenez le code source d'une petite bibliothèque réelle, par exemple <strong>mitt</strong>
+    (un émetteur d'événements minuscule, sur GitHub : developit/mitt) ou le fichier
+    <code>createStore</code> de Redux. Donnez-le à un assistant IA et demandez :
+    <em>« Quels patterns de conception reconnais-tu dans ce code ? Pour chacun, cite les lignes exactes. »</em>
+  </p>
+  <p>
+    Vérifiez ensuite chaque affirmation : les lignes citées existent-elles, font-elles ce qui est
+    annoncé ? Comparez avec votre <code>EventEmitter</code> : où sont stockés les écouteurs, comment
+    se passe le désabonnement ? Notez au moins un pattern que l'IA a « vu » à tort, ou qu'elle a manqué.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Patterns de comportement — séance de 3 h">
+
+**Découpage :** Observer + EventEmitter codé en live (45 min) ; Strategy + exercice (30 min) ;
+State + playground (45 min) ; Command (30 min) ; Iterator et Chain en survol (30 min, ou en autonomie).
+
+**Erreurs fréquentes :** `removeEventListener` avec une nouvelle flèche (quiz 1) ; une union
+discriminée… plus un `isLoading` à côté ; un `annuler` qui recalcule au lieu de restaurer
+(la tâche supprimée qui ne revient pas à sa place).
+
+**Lien avec la suite :** `transition(etat, evenement)` est déjà un reducer ; le chapitre 5 le
+relie à `useReducer`.
+
+**Évaluation possible :** donner un composant à trois booléens (`isOpen`, `isLoading`, `hasError`)
+et demander l'union discriminée équivalente, ses transitions autorisées, et un état impossible
+que l'ancienne version permettait.
+
+</TeacherNote>
