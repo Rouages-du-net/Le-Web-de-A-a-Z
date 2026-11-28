@@ -10,9 +10,21 @@ sidebar:
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import * as code from '@/code/05-autonomie-professionnelle/04-projet-integrateur/03-veille';
 
 Le web change vite. Mais la panique n'est pas une stratégie de veille. Voici comment rester à jour sans s'épuiser.
+
+Faire de la veille, ce n'est pas tout lire : c'est **décider** de ce qui mérite
+votre attention, le vérifier à la source, et le noter pour pouvoir s'en
+resservir. Au S5, c'est une compétence attendue en entreprise et une pièce de
+votre portfolio. Ce chapitre vous donne une méthode : où regarder, comment
+trier, comment juger une technologie avant de l'adopter, et comment l'IA
+change la donne.
 
 ## La stratégie des cercles concentriques
 
@@ -29,6 +41,41 @@ Les grandes tendances (IA, WebAssembly, edge computing). Un podcast par mois, un
   Mieux vaut maîtriser React profondément que connaître superficiellement React + Vue + Svelte + Solid + Qwik. La profondeur dans un outil vous permet de comprendre rapidement les autres — les concepts sont les mêmes.
 </KeyConcept>
 
+## Sources primaires et sources secondaires
+
+Une **source primaire** est publiée par ceux qui font la technologie : notes de
+version et changelog d'une bibliothèque, blog officiel d'un framework,
+spécifications du W3C et du WHATWG, propositions du TC39 pour JavaScript,
+RFC de l'IETF pour les protocoles comme HTTP. MDN, rédigé collectivement et
+relu, sert de référence pour l'état réel du support navigateur, avec
+l'indicateur *Baseline* qui signale les fonctionnalités disponibles dans les
+principaux navigateurs.
+
+Une **source secondaire** commente les sources primaires : newsletters,
+articles, vidéos, podcasts, fils sur les réseaux. Elle est précieuse pour
+**découvrir** (personne ne lit toutes les notes de version de toutes les
+bibliothèques), mais elle simplifie, se trompe parfois et vieillit vite.
+
+<KeyConcept title="Découvrir en secondaire, vérifier en primaire">
+  Une newsletter vous signale qu'une fonctionnalité CSS est « enfin
+  disponible partout » ? Avant de l'utiliser dans un projet, ouvrez sa page
+  MDN et vérifiez son support. Un tutoriel annonce qu'une API est dépréciée ?
+  Cherchez la phrase dans les notes de version officielles.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Quelle source permet de vérifier cette affirmation ?"
+  options={[
+    { text: "A", correct: false },
+    { text: "B", correct: true },
+    { text: "C", correct: false },
+    { text: "D", correct: false }
+  ]}
+  explanation="Seule B est une source primaire : l'équipe du framework y écrit ce qui est supprimé, déprécié (encore utilisable mais voué à disparaître) ou simplement déplacé, et comment migrer. A et D répètent la vidéo, ils ne la vérifient pas. C peut aider à résumer un long document, mais un assistant peut confondre deux versions ou ne pas connaître la plus récente : sa réponse se vérifie, elle aussi, dans B."
+/>
+
 ## Ressources recommandées
 
 | Type | Ressource | Fréquence |
@@ -38,6 +85,138 @@ Les grandes tendances (IA, WebAssembly, edge computing). Un podcast par mois, un
 | Podcast | Syntax.fm, PodRocket | Mensuel |
 | Conférences | Devoxx, dotJS, React Conf (vidéos YouTube) | 2-3 talks/trimestre |
 | Personnes | Suivre 5-10 devs pertinents sur Bluesky/Twitter | Au fil de l'eau |
+
+Ajoutez-y les sources primaires de **votre** pile : sur GitHub, le bouton
+*Watch* d'un dépôt propose de ne suivre que les *releases*, ce qui vous envoie
+les notes de version de vos dépendances principales sans le bruit des issues.
+La plupart des blogs officiels proposent un flux RSS : un lecteur RSS
+rassemble tout au même endroit, sans algorithme qui choisit pour vous.
+
+## Trier le bruit
+
+Le volume est le vrai problème. Pour chaque information, trois questions
+suffisent :
+
+1. **Est-ce que cela touche mes projets actuels ou ceux de mon cercle 1 ?**
+   Sinon, un titre en mémoire suffit.
+2. **Est-ce stable ?** Une proposition à un stade précoce, une version 0.x, une
+   fonctionnalité derrière un drapeau expérimental : intéressant, pas
+   utilisable en production.
+3. **Qui le dit ?** L'équipe qui maintient l'outil, ou quelqu'un qui a intérêt
+   à ce que vous cliquiez ?
+
+Méfiez-vous des titres définitifs (« X est mort », « arrêtez d'utiliser Y ») :
+ils sont conçus pour être partagés, pas pour vous informer. Une technologie
+réellement abandonnée l'annonce dans sa documentation, avec un calendrier.
+
+## Évaluer une technologie avant de l'adopter
+
+La veille débouche parfois sur une décision : « on utilise cette bibliothèque
+dans Résa-Salles ? » Avant de répondre oui, passez-la à la grille suivante.
+
+| Critère | Où regarder |
+|---|---|
+| Quel problème réel résout-elle dans **mon** projet ? | votre backlog |
+| Maturité : version stable, API annoncée comme figée ? | README, notes de version |
+| Maintenance : releases récentes, issues traitées, plusieurs mainteneurs ? | dépôt GitHub |
+| Compatibilité : navigateurs, version de Node, framework | MDN, documentation |
+| Accessibilité et poids ajouté au bundle | documentation, mesure |
+| Licence compatible avec l'usage | fichier LICENSE |
+| Coût de sortie : que faire si elle disparaît ? | votre jugement |
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quelle décision est la plus raisonnable ?"
+  options={[
+    { text: "Adopter la bibliothèque : c'est la plus récente", correct: false },
+    { text: "Garder la solution faite main pour le rendu, noter la bibliothèque dans une fiche de veille", correct: true },
+    { text: "Adopter la bibliothèque et corriger l'accessibilité plus tard", correct: false },
+    { text: "Attendre la version 1.0 avant d'afficher un calendrier", correct: false }
+  ]}
+  explanation="À deux semaines du rendu, une API non stabilisée et un mainteneur unique sont des risques que rien ne compense : une mise à jour peut casser votre code, et l'accessibilité non documentée est éliminatoire dans le barème. La solution faite main est modeste mais maîtrisée. La bibliothèque n'est pas rejetée pour autant : la fiche de veille permet de la réévaluer sur un prochain projet. Attendre la 1.0 bloquerait une fonctionnalité du MVP sans raison."
+/>
+
+<CommonError title="Changer de technologie en plein projet">
+  Semaine 3 : vous découvrez un framework « plus rapide » et migrez Résa-Salles.
+  La semaine 4 passe à réparer ce qui marchait. La veille nourrit le
+  **prochain** projet ; pendant un projet, une nouvelle dépendance doit passer
+  la grille ci-dessus et faire l'objet d'un
+  [ADR](/05-autonomie-professionnelle/04-projet-integrateur/02-documentation/)
+  qui dit pourquoi le gain justifie le coût.
+</CommonError>
+
+## Ce que l'IA change pour la veille
+
+Un assistant IA résume en quelques secondes des notes de version de dix pages,
+compare deux bibliothèques, explique une spécification aride. C'est un gain
+réel. Mais ses connaissances s'arrêtent à une date d'entraînement, et il peut
+mélanger deux versions d'un même outil ou affirmer qu'une API existe alors
+qu'elle n'a jamais existé. Pour la veille, dont l'objet est justement ce qui
+est **récent**, c'est un défaut majeur. Même quand l'outil consulte le web, la
+règle du livre s'applique (voir [Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/)) :
+vous restez responsable de ce que vous affirmez.
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="expert"
+  title="Vérifier une synthèse de veille"
+>
+  <p>
+    Demandez à une IA : « Quelles sont les nouveautés de la dernière version de
+    [votre framework] ? Donne tes sources. » Puis ouvrez les notes de version
+    officielles et confrontez, ligne par ligne.
+  </p>
+  <p>
+    Notez dans un tableau : les affirmations exactes, les inexactes, celles
+    qui concernent une version antérieure, et les sources citées qui
+    n'existent pas ou ne disent pas ce qui est annoncé. Concluez en une phrase :
+    pour quel usage de veille cet outil vous fait-il gagner du temps, et pour
+    lequel est-il risqué ?
+  </p>
+</LLMActivity>
+
+## La fiche de veille
+
+Une veille qui reste dans votre tête ne sert ni à votre équipe ni à votre
+portfolio. Notez chaque sujet retenu sur une fiche courte, toujours avec la
+même structure, et rangez-les au même endroit (un dossier du dépôt, un wiki).
+
+<ExerciseBlock title="Trois fiches de veille" difficulty={2}>
+  Pendant le projet, rédigez trois fiches : une sur une dépendance de votre
+  projet (cercle 1), une sur une fonctionnalité de la plateforme web (cercle 1
+  ou 2), une sur un sujet de culture tech (cercle 3). Chaque fiche cite au moins
+  une source primaire.
+
+  <details>
+  <summary>Modèle de fiche</summary>
+
+  ```md
+  # Fiche de veille — Popover API (HTML)
+
+  Date : semaine 2 · Cercle : 2 · Auteur : …
+
+  ## En une phrase
+  Un attribut HTML pour afficher un élément au-dessus de la page
+  (menu, info-bulle) sans JavaScript pour l'ouverture et la fermeture.
+
+  ## Sources
+  - Primaire : page MDN de l'attribut popover (support, indicateur Baseline)
+  - Primaire : spécification HTML du WHATWG, section popover
+  - Découverte : newsletter du …
+
+  ## Statut vérifié
+  Support navigateur vérifié sur MDN le … : …
+
+  ## Intérêt pour nos projets
+  Remplacerait le menu déroulant codé à la main dans Résa-Salles.
+
+  ## Décision
+  À essayer sur le prochain projet / adopté (voir ADR 005) / à surveiller.
+  ```
+  </details>
+</ExerciseBlock>
 
 ## Investir en soi
 
@@ -49,6 +228,12 @@ Les grandes tendances (IA, WebAssembly, edge computing). Un podcast par mois, un
 >
   Si vous maîtrisez React, apprenez Vue ou Svelte. Si vous faites du front, touchez au back. Un langage nouveau par an, un livre technique par trimestre. C'est un investissement avec des rendements composés.
 </CraftPrinciple>
+
+Les livres vieillissent moins vite que les articles : ceux de la
+[bibliothèque du développeur](/annexes/livres-artisan/) parlent de méthode, pas
+de versions, et restent valables d'un framework à l'autre. Une bonne veille
+équilibre les deux : le flux pour savoir ce qui change, les livres pour
+comprendre ce qui ne change pas.
 
 ## Le dernier principe
 
@@ -68,5 +253,23 @@ Les grandes tendances (IA, WebAssembly, edge computing). Un podcast par mois, un
 P30 est intentionnellement le dernier principe. Il clôt le livre sur une note d'émancipation : les règles étaient un échafaudage, le jugement est le bâtiment.
 
 **Lien portfolio BUT :** La veille documentée nourrit directement le portfolio de compétences demandé pour le diplôme.
+
+**Séance (2 h) :**
+1. Cercles concentriques : chaque étudiant liste ses sources actuelles — 10 min
+2. Primaire / secondaire, quiz 1 — 15 min
+3. Tri du bruit sur une sélection de titres réels apportés par l'enseignant — 15 min
+4. Grille d'évaluation appliquée à une dépendance du projet, quiz 2 — 25 min
+5. Activité IA : synthèse confrontée aux notes de version — 25 min
+6. Rédaction d'une première fiche de veille — 30 min
+
+**Erreurs fréquentes :**
+- Fiches qui ne citent que des sources secondaires ou une réponse d'IA.
+- Confondre « déprécié » et « supprimé » ; confondre une proposition et un standard.
+- Veille réduite à une liste de liens, sans décision ni lien avec un projet.
+- Adoption d'une dépendance en fin de projet sans ADR.
+
+**Évaluation possible :** trois fiches notées sur la qualité des sources
+(primaire citée et datée), la justesse du statut vérifié et la pertinence de
+la décision.
 
 </TeacherNote>

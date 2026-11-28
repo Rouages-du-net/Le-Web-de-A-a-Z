@@ -10,12 +10,23 @@ sidebar:
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement';
 
 Le projet intégrateur est l'aboutissement de 5 semestres. L'erreur classique : 3 semaines sur le design, 2 jours sur le code. La méthode professionnelle : **balles traçantes**.
+
+Ce chapitre ne vous apprend aucune nouvelle technologie. Vous les avez toutes :
+React, une API, une base de données, des tests, une CI, un hébergement. Il vous
+apprend à **piloter** : décider quoi faire d'abord, savoir quand une tâche est
+finie, et garder un projet livrable à chaque instant. Au S5, personne ne vous
+donnera l'ordre des étapes ; c'est précisément ce qui est évalué.
+
+Fil rouge du chapitre : **Résa-Salles**, une application qui permet aux
+étudiants de réserver une salle de travail du département pour un créneau.
 
 ## La méthode des balles traçantes
 
@@ -28,6 +39,70 @@ Le projet intégrateur est l'aboutissement de 5 semestres. L'erreur classique : 
   **Jour 1 :** Un formulaire → une requête API → une écriture en BDD → un retour à l'écran. Moche, minimal, mais complet de bout en bout. **Jours 2-30 :** On enrichit chaque couche. Contrairement au prototype (qu'on jette), la balle traçante est le squelette de l'app finale.
 </CraftPrinciple>
 
+L'image vient de *The Pragmatic Programmer* (voir la
+[bibliothèque du développeur](/annexes/livres-artisan/)) : de nuit, un tireur
+voit où partent ses balles grâce aux traçantes et corrige sa visée en temps
+réel, au lieu de tout calculer à l'avance. Pour Résa-Salles, la première balle
+traçante, c'est : une page avec un champ « salle » et un bouton « Réserver »,
+une route `POST /api/reservations`, une table `reservations`, et la liste des
+réservations qui s'affiche sous le formulaire. **Le tout déployé**, avec une URL
+que vous pouvez envoyer à votre enseignant le vendredi de la semaine 1.
+
+Pourquoi déployé dès le départ ? Parce que les problèmes les plus coûteux ne
+sont pas dans votre code mais **entre** les couches : une variable
+d'environnement absente en production, une base de données inaccessible depuis
+l'hébergeur, une requête bloquée par CORS, un build qui passe en local et
+échoue dans la [CI](/04-specialisation/03-deploiement/01-ci-cd/). Chacun de
+ces problèmes coûte une heure en semaine 1 et une nuit blanche en semaine 4.
+
+## Découper en tranches verticales
+
+Une fois le squelette en place, on ajoute des fonctionnalités. Deux manières de
+découper le travail :
+
+- **En couches horizontales** : « toute la base de données », puis « toute
+  l'API », puis « tout le front ». Rien n'est utilisable avant la fin.
+- **En tranches verticales** : « annuler une réservation », du bouton jusqu'à
+  la base. Chaque tranche traverse toutes les couches et apporte une
+  fonctionnalité **démontrable**.
+
+<KeyConcept title="Une tranche verticale = une phrase utilisateur">
+  Une bonne tranche se formule comme un besoin : « En tant qu'étudiant, je peux
+  voir les créneaux libres d'une salle. » Si vous ne pouvez pas la montrer à
+  quelqu'un en 30 secondes, elle est trop grosse ou elle n'est pas verticale.
+</KeyConcept>
+
+Le découpage en tranches a une conséquence rassurante : si le projet s'arrête
+brutalement (maladie, panne, retard), vous avez une application qui fait
+**moins**, mais qui fonctionne. Avec un découpage horizontal, vous avez trois
+moitiés de rien.
+
+## Le MVP et le backlog priorisé
+
+Le **MVP** (*Minimum Viable Product*, produit minimum viable) est le plus petit
+ensemble de tranches qui rend le produit utile. Pour Résa-Salles : voir les
+salles, réserver un créneau, empêcher deux réservations sur le même créneau. La
+connexion, les notifications par mail, le mode sombre ne sont pas le MVP.
+
+Le **backlog** est la liste ordonnée de tout ce qui reste à faire. L'ordre
+compte plus que le contenu. Pour classer, posez deux questions à chaque ligne :
+quelle **valeur** apporte-t-elle à l'utilisateur, et quel **risque**
+lève-t-elle ? On traite d'abord ce qui est à la fois utile et incertain : si
+cela échoue, mieux vaut le savoir tôt.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quelle tâche placez-vous en tête du backlog de la semaine 2 ?"
+  options={[
+    { text: "A — le mode sombre", correct: false },
+    { text: "B — refuser deux réservations sur le même créneau", correct: true },
+    { text: "C — l'export PDF du planning", correct: false },
+    { text: "D — l'animation de chargement", correct: false }
+  ]}
+  explanation="B est à la fois indispensable (sans elle, l'application est fausse : deux groupes arrivent dans la même salle) et risquée (elle touche le modèle de données, la validation côté serveur et la gestion de l'erreur côté front). A et D sont du confort, C est une fonctionnalité secondaire qui peut attendre la fin, ou disparaître si le temps manque."
+/>
+
 ## Planning type (4 semaines)
 
 | Semaine | Focus | Livrable |
@@ -36,6 +111,11 @@ Le projet intégrateur est l'aboutissement de 5 semestres. L'erreur classique : 
 | **2** | Fonctionnalités core (CRUD complet, auth) | App fonctionnelle basique |
 | **3** | Qualité (tests, accessibilité, performance) | Lighthouse > 70, tests verts |
 | **4** | Polish, documentation, préparation orale | Projet prêt + README complet |
+
+Ce planning est un point de départ, pas un contrat. Revoyez-le à la fin de
+chaque semaine : qu'est-ce qui a pris plus longtemps que prévu, et qu'est-ce
+qui sort du périmètre en conséquence ? Retirer une fonctionnalité en semaine 2
+est une décision de pilotage ; la découvrir manquante en semaine 4 est un échec.
 
 <PredictionQuiz
   client:load
@@ -50,6 +130,83 @@ Le projet intégrateur est l'aboutissement de 5 semestres. L'erreur classique : 
   explanation="B est moins risqué : la balle traçante révèle les problèmes techniques (CORS, déploiement, auth) dès la semaine 1. Avec A, ces problèmes n'apparaissent qu'en semaine 3, quand il est trop tard pour changer d'approche. Le Figma parfait ne garantit pas que le code marchera."
 />
 
+## La définition de « terminé »
+
+« J'ai presque fini la réservation » est la phrase la plus dangereuse d'un
+projet. Pour qu'une tranche soit **terminée**, elle doit cocher une liste
+fixée à l'avance et identique pour toutes les tâches :
+
+```md
+## Définition de terminé (Résa-Salles)
+
+- [ ] La fonctionnalité marche sur l'URL de production, pas seulement en local
+- [ ] Au moins un test couvre le cas nominal et un cas d'erreur
+- [ ] Utilisable au clavier, sans erreur dans la console
+- [ ] La CI est verte sur la branche principale
+- [ ] La revue de code est faite (par un binôme, ou relue le lendemain)
+- [ ] Le README ou le changelog est à jour si le comportement a changé
+```
+
+Cette liste est votre outil de **qualité** : elle transforme une impression
+(« ça a l'air de marcher ») en critères vérifiables. Elle vous protège aussi de
+l'excès inverse : une fois les cases cochées, vous passez à la suite au lieu de
+peaufiner indéfiniment.
+
+## La revue de code, même seul
+
+En équipe, chaque tranche passe par une [pull request](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/)
+relue par un autre membre. Seul, relisez votre propre diff **le lendemain**,
+dans l'interface de GitHub et non dans votre éditeur : le changement de
+contexte vous fait voir ce que vous ne voyiez plus. Posez-vous trois
+questions : le code fait-il ce que dit le titre de la PR ? Un cas d'erreur
+est-il oublié ? Pourrais-je expliquer chaque ligne à l'oral ?
+
+<CommonError title="Les branches qui vivent trois semaines">
+  Une branche `feature/tout-le-front` ouverte en semaine 1 et fusionnée en
+  semaine 4 produit un conflit énorme, une revue impossible et un déploiement
+  « big bang » qui casse la veille de la soutenance. Une tranche = une branche
+  courte (un à trois jours) = une PR lisible = un déploiement. Si une branche
+  dure plus d'une semaine, la tranche était trop grosse : redécoupez-la.
+</CommonError>
+
+## Exercice : le plan de pilotage
+
+<ExerciseBlock title="Votre backlog de départ" difficulty={2}>
+  Avant d'écrire la moindre ligne de code de votre projet :
+
+  1. Décrivez votre première balle traçante en une phrase (de quel écran à
+     quelle table, et retour).
+  2. Écrivez 8 à 12 tranches verticales sous forme « En tant que…, je peux… ».
+  3. Classez-les, puis tracez une ligne : au-dessus, le MVP.
+  4. Pour les trois premières, notez le risque principal qu'elles lèvent.
+  5. Rédigez votre définition de terminé (5 à 7 cases).
+
+  <details>
+  <summary>Modèle de rendu</summary>
+
+  ```md
+  # Plan de pilotage — Résa-Salles
+
+  **Balle traçante :** formulaire « Réserver » → POST /api/reservations
+  → table reservations → liste affichée. Déployée sur Vercel.
+
+  ## Backlog
+  | # | Tranche | Valeur | Risque levé |
+  |---|---|---|---|
+  | 1 | Je vois la liste des salles | forte | lecture BDD en prod |
+  | 2 | Je réserve un créneau | forte | écriture + validation |
+  | 3 | Je ne peux pas réserver un créneau pris | forte | contrainte d'unicité |
+  | 4 | Je me connecte avec mon compte | moyenne | auth, sessions |
+  | — | **— fin du MVP —** | | |
+  | 5 | J'annule ma réservation | moyenne | droits (qui annule quoi) |
+  | 6 | Je reçois un rappel par mail | faible | service externe |
+
+  ## Définition de terminé
+  (voir la liste du chapitre, adaptée)
+  ```
+  </details>
+</ExerciseBlock>
+
 ## 🤖 LLM dans votre workflow projet
 
 <LLMActivity
@@ -62,6 +219,12 @@ Le projet intégrateur est l'aboutissement de 5 semestres. L'erreur classique : 
   <p><strong>Ne l'utilisez PAS pour :</strong> décisions d'architecture (vous devez les comprendre et les défendre à l'oral), code que vous ne pourriez pas débugger seul, sécurité critique (auth, sanitization).</p>
   <p><strong>La règle d'or :</strong> ne commitez jamais du code que vous ne comprenez pas.</p>
 </LLMActivity>
+
+Un usage particulièrement utile au S5 : donner votre backlog à une IA et lui
+demander **ce qui manque** (cas d'erreur, droits d'accès, accessibilité,
+RGPD). Elle repère souvent des oublis. En revanche, l'ordre du backlog reste
+votre décision : il dépend de vos risques, de votre équipe et de votre
+calendrier, que l'IA ne connaît pas.
 
 <TeacherNote title="Projet intégrateur — barème type">
 
@@ -78,5 +241,21 @@ Le projet intégrateur est l'aboutissement de 5 semestres. L'erreur classique : 
 - Site non navigable au clavier → max 10/20
 - Console avec erreurs rouges → malus -2
 - Pas de README → malus -2
+
+**Séance de lancement (3 h) :**
+1. Balles traçantes contre maquettes d'abord, quiz 1 — 20 min
+2. Tranches verticales et MVP sur Résa-Salles, quiz 2 — 30 min
+3. Définition de terminé construite collectivement au tableau — 20 min
+4. Exercice « plan de pilotage » en équipe — 1 h 20
+5. Revue croisée des backlogs entre deux équipes — 30 min
+
+**Jalon recommandé :** URL de production exigée en fin de semaine 1, même
+vide. C'est le meilleur prédicteur d'un projet qui arrive au bout.
+
+**Erreurs fréquentes :**
+- Backlog écrit en couches techniques (« faire la BDD ») au lieu de tranches.
+- MVP qui contient tout : demander ce qui serait retiré si le temps était divisé par deux.
+- Premier déploiement repoussé « quand ce sera présentable ».
+- Définition de terminé écrite puis jamais relue : la vérifier en revue de sprint.
 
 </TeacherNote>

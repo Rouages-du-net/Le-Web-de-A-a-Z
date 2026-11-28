@@ -10,10 +10,28 @@ sidebar:
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import * as code from '@/code/05-autonomie-professionnelle/04-projet-integrateur/02-documentation';
 
 Un projet sans documentation est un projet jetable. Un bon README suffit pour qu'un autre développeur (ou vous dans 6 mois) puisse reprendre le projet.
+
+La documentation n'est pas un rapport qu'on écrit à la fin pour l'enseignant.
+C'est un outil de **qualité** au même titre que les tests : elle permet à
+quelqu'un d'autre de lancer, comprendre et modifier votre code sans vous
+appeler. On reprend le fil rouge du [chapitre précédent](/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement/),
+Résa-Salles, et on se demande à chaque fois : **qui lit ce document, et
+quelle question se pose-t-il ?**
+
+| Document | Lecteur | Sa question |
+|---|---|---|
+| README | un nouvel arrivant | « Comment je lance ça ? » |
+| Commentaires | le prochain qui modifie ce code | « Pourquoi c'est fait comme ça ? » |
+| Journal de décisions (ADR) | l'équipe, plus tard | « Pourquoi ce choix plutôt qu'un autre ? » |
+| Changelog | les utilisateurs, l'équipe | « Qu'est-ce qui a changé ? » |
 
 ## Le README minimal
 
@@ -60,6 +78,141 @@ Copier `.env.example` en `.env.local` et remplir les valeurs.
   Quand quelqu'un arrive sur votre repo GitHub, il lit le README. Si en 30 secondes il ne comprend pas ce que fait le projet et comment le lancer, il part. Le README est votre page d'accueil.
 </KeyConcept>
 
+## L'objectif des 10 minutes
+
+Fixez-vous une cible mesurable : **un nouveau membre de l'équipe lance le
+projet en 10 minutes**, sur une machine où il ne l'a jamais installé, en
+suivant uniquement le README. Pour y arriver, le README doit répondre à des
+questions que vous ne vous posez plus, parce que votre machine y a déjà répondu :
+
+- Quelle version de Node ? (indiquez-la, et ajoutez un champ `engines` dans
+  le `package.json` ou un fichier `.nvmrc`)
+- Quelles variables d'environnement ? (fournissez un `.env.example` versionné,
+  avec des valeurs factices et un commentaire par ligne, jamais les vraies clés)
+- La base de données est-elle créée toute seule ? Faut-il lancer une migration,
+  insérer des données de démonstration ?
+- Comment sait-on que ça marche ? (« ouvrez http://localhost:3000, vous devez
+  voir trois salles »)
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Que doit ajouter ce README en priorité ?"
+  options={[
+    { text: "Une capture d'écran de l'application", correct: false },
+    { text: "La liste des technologies utilisées", correct: false },
+    { text: "L'étape de configuration : copier .env.example et renseigner DATABASE_URL", correct: true },
+    { text: "La licence du projet", correct: false }
+  ]}
+  explanation="Le message d'erreur dit exactement ce qui manque : une variable d'environnement. Le développeur qui a écrit le README avait son .env.local depuis des semaines et a oublié cette étape. La capture, la stack et la licence sont utiles, mais le nouvel arrivant est bloqué tant que la configuration n'est pas documentée. Seul un test sur une machine vierge (ou un clone dans un dossier neuf) révèle ce genre d'oubli."
+/>
+
+## Commenter le « pourquoi »
+
+Le code dit **ce que** fait le programme ; un bon nom de fonction le dit
+encore mieux. Le commentaire sert à ce que le code ne peut pas dire : la
+**raison** d'un choix, une contrainte extérieure, un piège évité.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Lequel de ces commentaires mérite d'être gardé ?"
+  options={[
+    { text: "A", correct: false },
+    { text: "B", correct: true },
+    { text: "C", correct: false },
+    { text: "Aucun : un bon code n'a pas besoin de commentaires", correct: false }
+  ]}
+  explanation="A et C paraphrasent le code : ils n'apprennent rien et deviendront faux au premier renommage. B explique une contrainte invisible dans le code (le fuseau horaire du serveur) et la décision qui en découle. Sans lui, le prochain développeur risque de « corriger » la conversion et de décaler toutes les réservations d'une ou deux heures."
+/>
+
+Pour les fonctions exportées, un commentaire **JSDoc** (ou TSDoc) documente le
+contrat : ce que la fonction attend, ce qu'elle renvoie, quand elle échoue.
+TypeScript donne déjà les types ; le commentaire ajoute ce que les types ne
+disent pas.
+
+```ts
+/**
+ * Réserve un créneau pour l'étudiant connecté.
+ *
+ * @throws CreneauDejaPrisError si une réservation existe déjà sur ce créneau
+ *   (vérifié par une contrainte d'unicité en base, pas seulement en front).
+ * @returns la réservation créée, avec son identifiant.
+ */
+export async function reserver(salleId: number, creneauId: number): Promise<Reservation> {
+  // …
+}
+```
+
+Votre éditeur affiche ce commentaire au survol de chaque appel : c'est de la
+documentation qui vient au lecteur, au lieu d'attendre qu'il aille la chercher.
+
+## Le journal de décisions (ADR)
+
+Dans trois mois, quelqu'un demandera : « Pourquoi SQLite et pas PostgreSQL ? »
+Si la réponse n'est écrite nulle part, elle est perdue, ou pire, réinventée.
+Un **ADR** (*Architecture Decision Record*) est une fiche courte, une par
+décision importante, rangée dans un dossier `docs/decisions/` et numérotée.
+
+```md
+# ADR 003 — Empêcher les doubles réservations en base de données
+
+Date : semaine 2 · Statut : acceptée
+
+## Contexte
+Deux étudiants qui cliquent en même temps sur le même créneau
+passent tous les deux la vérification faite dans le front.
+
+## Décision
+Contrainte d'unicité sur (salle_id, creneau_id) dans la table
+reservations. L'API traduit la violation en erreur 409.
+
+## Alternatives écartées
+- Vérification uniquement dans l'API : même course entre deux requêtes.
+- Verrou applicatif : plus complexe, inutile à notre échelle.
+
+## Conséquences
+Le front doit afficher un message clair sur une 409.
+Tout nouveau type de réservation devra respecter cette contrainte.
+```
+
+Un ADR ne se modifie pas après coup : si la décision change, on en écrit un
+nouveau qui **remplace** l'ancien (statut « remplacée par ADR 007 »). On garde
+ainsi l'historique du raisonnement, ce qui est exactement ce que le jury vous
+demandera à l'oral : justifier vos choix.
+
+## Le changelog
+
+Le changelog (`CHANGELOG.md`) liste, version par version, ce qui a changé
+**du point de vue de l'utilisateur**. Ce n'est pas une copie de `git log` : un
+historique de commits parle de fichiers, un changelog parle de fonctionnalités.
+Une convention répandue, *Keep a Changelog*, regroupe les entrées par type :
+
+```md
+## [0.3.0] — semaine 3
+
+### Ajouté
+- Annulation d'une réservation depuis « Mes réservations ».
+
+### Corrigé
+- Les créneaux du lundi s'affichaient décalés d'une heure (fuseau horaire).
+
+### Modifié
+- La liste des salles est triée par bâtiment, puis par nom.
+```
+
+Au rythme du projet intégrateur, une entrée par tranche terminée suffit. C'est
+d'ailleurs une case de la définition de terminé.
+
+<CommonError title="La documentation qui ment">
+  Le README annonce `npm run seed`, mais le script a été renommé
+  `db:seed` en semaine 2. Le commentaire dit « durée en minutes », la fonction
+  attend des secondes depuis le dernier refactoring. Une documentation fausse
+  coûte plus cher qu'une documentation absente : le lecteur lui fait confiance.
+  Remède : mettez la documentation à jour **dans la même PR** que le code
+  qu'elle décrit, et faites-le vérifier en revue.
+</CommonError>
+
 ## 🤖 Documentation assistée par IA
 
 <LLMActivity
@@ -73,6 +226,12 @@ Copier `.env.example` en `.env.local` et remplir les valeurs.
   </p>
 </LLMActivity>
 
+Une IA produit facilement des commentaires du type A ou C du quiz : elle
+décrit ce que le code fait, car c'est ce qu'elle voit. Le « pourquoi » (la
+contrainte de l'hébergeur, l'alternative écartée en réunion) n'est pas dans
+le code : c'est à vous de l'apporter. Pour un ADR, l'IA aide à reformuler et à
+lister des alternatives, mais la décision et ses raisons sont les vôtres.
+
 <CraftPrinciple
   source="pragmatic"
   title="Good Enough Software"
@@ -82,8 +241,58 @@ Copier `.env.example` en `.env.local` et remplir les valeurs.
   Un README de 20 lignes est infiniment meilleur qu'un README de 200 lignes jamais écrit. La documentation « good enough » couvre : ce que c'est, comment le lancer, les choix principaux. Le reste peut venir plus tard.
 </CraftPrinciple>
 
+## Exercice : le test du nouvel arrivant
+
+<ExerciseBlock title="Lancer le projet d'une autre équipe" difficulty={2}>
+  Par binômes d'équipes : chaque équipe reçoit l'URL du dépôt d'une autre.
+
+  1. Clonez le dépôt dans un dossier neuf et lancez un chronomètre.
+  2. Suivez **uniquement** le README. Interdit de demander à l'autre équipe.
+  3. Notez chaque blocage : l'étape, le message d'erreur, ce qui manquait.
+  4. Arrêtez à 10 minutes, que l'application tourne ou non.
+  5. Rendez la fiche à l'équipe concernée, qui corrige son README.
+
+  <details>
+  <summary>Modèle de fiche</summary>
+
+  ```md
+  # Test du nouvel arrivant — dépôt : resa-salles
+
+  Testé par : équipe B · Machine : Windows, Node 22
+  Résultat : application lancée en 14 min (objectif : 10)
+
+  | Minute | Étape | Blocage | Suggestion |
+  |---|---|---|---|
+  | 2 | npm install | aucun | — |
+  | 4 | npm run dev | DATABASE_URL is not defined | documenter .env.example |
+  | 9 | page vide | base sans données | indiquer npm run db:seed |
+
+  Ce qui était clair : la description, les scripts.
+  Ce qui manquait : configuration, données de démonstration.
+  ```
+  </details>
+</ExerciseBlock>
+
 <TeacherNote title="Documentation — critère d'évaluation">
 
 Un README absent = **-2 points systématiquement**. Un README minimal (install + run + structure) = base. Un README avec choix techniques documentés et justifiés = bonus.
+
+**Séance (2 h) :**
+1. Tableau « document / lecteur / question », quiz 1 — 15 min
+2. Commentaires « pourquoi », quiz 2, JSDoc sur une fonction du projet — 20 min
+3. ADR : chaque équipe rédige l'ADR d'une décision déjà prise — 25 min
+4. Changelog et lien avec la définition de terminé — 10 min
+5. Test du nouvel arrivant croisé entre équipes — 40 min
+6. Correction des README à partir des fiches — 10 min
+
+**Erreurs fréquentes :**
+- README généré par IA qui décrit des scripts ou des pages inexistants : le
+  test du nouvel arrivant le révèle immédiatement.
+- `.env` versionné avec de vraies clés à la place d'un `.env.example`.
+- Commentaires qui paraphrasent le code, aucun qui explique un choix.
+- ADR rédigés tous la veille du rendu : exiger au moins un ADR daté de la semaine 2.
+
+**À l'oral :** demander « pourquoi ce choix ? » sur un point couvert par un
+ADR ; l'étudiant qui l'a écrit répond sans hésiter.
 
 </TeacherNote>
