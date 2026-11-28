@@ -1,0 +1,343 @@
+---
+title: Résoudre un problème
+description: "Une méthode pour passer d'un énoncé à un code testé, et six katas tirés du web"
+sidebar:
+  order: 4
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/04-algorithmique/04-resoudre-un-probleme';
+
+Face à un énoncé, le réflexe du débutant est d'ouvrir l'éditeur et de taper. Dix minutes plus tard, le code
+« marche » sur l'exemple de l'énoncé et casse sur le premier panier vide. Ce chapitre propose une méthode
+simple, puis l'applique à des **katas** : de petits problèmes qu'on résout pour s'entraîner, comme un musicien
+fait ses gammes.
+
+<KeyConcept title="Sept étapes, dans l'ordre">
+  1. **Comprendre** l'énoncé : le reformuler en une phrase, lister les entrées et la sortie (avec leurs types).
+  2. **Exemples** : écrire trois ou quatre couples entrée → sortie attendue, calculés à la main.
+  3. **Cas limites** : liste vide, un seul élément, valeur à la frontière d'un seuil, saisie mal formée.
+  4. **Pseudo-code** : les étapes en français, sans syntaxe.
+  5. **Implémenter**, en reconnaissant les patrons connus (accumulateur, recherche, tri…).
+  6. **Tester** : transformer les exemples et cas limites en vérifications automatiques.
+  7. **Refactorer** : rendre le code plus clair, en relançant les tests à chaque changement.
+</KeyConcept>
+
+## Un exemple complet : le total d'un panier
+
+### 1. Comprendre
+
+> Calculer le montant à payer d'un panier. Un code promo est possible : `BIENVENUE10` (−10 % sur les articles),
+> `MOINS5` (−5 € dès 30 € d'articles), `PORTOFFERT` (livraison gratuite). La livraison coûte 4,90 €,
+> offerte à partir de 50 € d'articles **après remise**.
+
+Entrées : les lignes du panier (prix, quantité) et un code facultatif. Sortie : un montant. Première décision :
+on compte **en centimes**, avec des entiers.
+
+<CommonError title="Calculer des prix avec des nombres à virgule">
+  `29.9 * 3` vaut `89.69999999999999` en JavaScript, et `0.1 + 0.2` vaut `0.30000000000000004` : les nombres
+  sont stockés en binaire, et la plupart des décimales n'y tombent pas juste. Pour de l'argent, travaillez en
+  **centimes entiers** (`2990 * 3 = 8970`) et ne convertissez en euros qu'à l'affichage.
+</CommonError>
+
+### 2 et 3. Exemples et cas limites
+
+| Panier (articles) | Code | Attendu | Pourquoi |
+|---|---|---|---|
+| vide | | 0 | rien à payer, pas de livraison |
+| 2 × 12 € | | 28,90 € | 24 € + 4,90 € |
+| 2 × 12 € | `BIENVENUE10` | 26,50 € | 21,60 € + 4,90 € |
+| 2 × 12 € | `' moins5 '` | 28,90 € | code reconnu malgré la casse, mais 24 € &lt; 30 € |
+| 50 € pile | | 50 € | le seuil est inclus : livraison offerte |
+| 54 € | `BIENVENUE10` | 53,50 € | 48,60 € après remise : on repasse sous le seuil |
+| 2 × 12 € | `INCONNU` | 28,90 € | code inconnu ignoré |
+
+Les cas limites sont ceux qui font discuter : faut-il comparer le seuil avant ou après la remise ? Le code
+`moins5` en minuscules est-il valable ? Écrire le tableau **oblige à trancher avant de coder**.
+
+### 4. Pseudo-code
+
+```
+si le panier est vide → 0
+sous-total ← somme des prix × quantités              (accumulateur)
+code ← code sans espaces, en majuscules
+remise ← selon le code (0 si inconnu)
+après remise ← sous-total − remise, jamais négatif
+livraison ← 0 si après remise ≥ 50 € ou code PORTOFFERT, sinon 4,90 €
+résultat ← après remise + livraison
+```
+
+### 5. Implémenter
+
+```ts
+interface Ligne { prixCentimes: number; quantite: number }
+
+const SEUIL_LIVRAISON = 5000;
+const FRAIS_LIVRAISON = 490;
+
+function totalPanier(lignes: Ligne[], codePromo = ''): number {
+  if (lignes.length === 0) return 0;
+  let sousTotal = 0;
+  for (const l of lignes) sousTotal += l.prixCentimes * l.quantite;
+
+  const codeNormalise = codePromo.trim().toUpperCase();
+  let remise = 0;
+  if (codeNormalise === 'BIENVENUE10') remise = Math.round(sousTotal * 0.1);
+  if (codeNormalise === 'MOINS5' && sousTotal >= 3000) remise = 500;
+
+  const apresRemise = Math.max(0, sousTotal - remise);
+  const livraisonOfferte = apresRemise >= SEUIL_LIVRAISON || codeNormalise === 'PORTOFFERT';
+  return apresRemise + (livraisonOfferte ? 0 : FRAIS_LIVRAISON);
+}
+```
+
+### 6. Tester avec console.assert
+
+`console.assert(condition, message)` n'affiche rien si la condition est vraie, et `Assertion failed: message`
+dans la console des DevTools si elle est fausse (la console des playgrounds affiche « Assertion échouée »). Pour comparer des tableaux ou des objets, on passe par
+`JSON.stringify`.
+
+```ts
+function verifier(nom: string, obtenu: unknown, attendu: unknown): void {
+  const ok = JSON.stringify(obtenu) === JSON.stringify(attendu);
+  console.assert(ok, `${nom} : attendu ${JSON.stringify(attendu)}, obtenu ${JSON.stringify(obtenu)}`);
+}
+
+const deuxMugs: Ligne[] = [{ prixCentimes: 1200, quantite: 2 }];
+verifier('panier vide', totalPanier([]), 0);
+verifier('sans code', totalPanier(deuxMugs), 2890);
+verifier('BIENVENUE10', totalPanier(deuxMugs, 'BIENVENUE10'), 2650);
+verifier('MOINS5 sous 30 €', totalPanier(deuxMugs, ' moins5 '), 2890);
+verifier('seuil inclus', totalPanier([{ prixCentimes: 5000, quantite: 1 }]), 5000);
+verifier('remise sous le seuil', totalPanier([{ prixCentimes: 5400, quantite: 1 }], 'BIENVENUE10'), 5350);
+verifier('code inconnu', totalPanier(deuxMugs, 'INCONNU'), 2890);
+```
+
+<PredictionQuiz client:load code={code.quiz1}
+  question="Qu'affiche la console des DevTools ?"
+  options={[
+    { text: "Rien, puis « fin des tests »", correct: false },
+    { text: "Assertion failed: flottants, puis Assertion failed: tableaux, puis « fin des tests »", correct: true },
+    { text: "Assertion failed: flottants, puis le programme s'arrête", correct: false },
+    { text: "Assertion failed: addition, flottants et tableaux", correct: false }
+  ]}
+  explanation="console.assert ne dit rien quand tout va bien. 0.1 + 0.2 vaut 0.30000000000000004, donc le test des flottants échoue. [1, 2] === [1, 2] compare deux références différentes : faux. Et un assert raté n'arrête pas le programme, d'où « fin des tests »."
+/>
+
+### 7. Refactorer
+
+Les `if` sur les codes vont s'allonger à chaque promotion. On les range dans une table : ajouter un code
+devient une ligne. Les tests, inchangés, confirment qu'on n'a rien cassé.
+
+```ts
+const REMISES: Record<string, (sousTotal: number) => number> = {
+  BIENVENUE10: (st) => Math.round(st * 0.1),
+  MOINS5: (st) => (st >= 3000 ? 500 : 0),
+};
+
+// dans totalPanier :
+const remise = REMISES[codeNormalise]?.(sousTotal) ?? 0;
+```
+
+<CraftPrinciple source="clean-code" title="Les tests racontent une histoire" number="P17" principle="Les tests bien écrits sont la meilleure documentation de votre code.">
+  Relisez la liste des `verifier` : c'est le cahier des charges du panier, ligne par ligne, y compris les
+  décisions sur le seuil et la casse. Au S4, vous écrirez les mêmes tests avec un vrai outil
+  ([Tests](/04-specialisation/01-front-profondeur/03-tests/)) ; la démarche ne change pas.
+</CraftPrinciple>
+
+## Kata : la pagination
+
+À vous d'appliquer la méthode. L'énoncé et les tests sont écrits ; ils sont tous rouges. Écrivez `paginer`
+jusqu'à ce que tout passe au vert.
+
+<PredictionQuiz client:load code={code.quiz2}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "2 10 Produit 21", correct: false }, { text: "3 3 Produit 21", correct: true },
+    { text: "3 10 Produit 20", correct: false }, { text: "2.3 3 Produit 21", correct: false }
+  ]}
+  explanation="23 / 10 = 2,3, arrondi au-dessus par Math.ceil : 3 pages. La page 3 commence à l'indice (3 − 1) × 10 = 20, soit « Produit 21 » (les indices partent de 0, les numéros de 1). slice s'arrête au bout de la liste : 3 éléments."
+/>
+
+<CodePlayground client:load title="Banc d'essai : paginer" template="static" difficulty={2} files={code.playground1} />
+
+<details>
+<summary>Voir une solution</summary>
+
+```ts
+function paginer<T>(liste: T[], page: number, parPage: number): Page<T> {
+  const totalPages = Math.max(1, Math.ceil(liste.length / parPage));
+  const pageValide = Math.min(Math.max(page, 1), totalPages); // ramenée dans [1, totalPages]
+  const debut = (pageValide - 1) * parPage;
+  return { elements: liste.slice(debut, debut + parPage), page: pageValide, totalPages };
+}
+```
+
+</details>
+
+## Kata : numéro de carte bancaire (Luhn)
+
+Avant d'envoyer un formulaire de paiement, on peut détecter une faute de frappe avec l'**algorithme de Luhn** :
+en partant de la droite, on double un chiffre sur deux (en retirant 9 si le résultat dépasse 9), on additionne
+tout, et le total doit être un multiple de 10. Cela ne prouve pas que la carte existe, seulement que le numéro
+est plausible. Exemples : `'4111 1111 1111 1111'` → `true`, `'4111 1111 1111 1112'` → `false`.
+
+<details>
+<summary>Voir une solution</summary>
+
+```ts
+function luhnValide(saisie: string): boolean {
+  const chiffres = saisie.replace(/\s/g, '');            // les espaces sont tolérés
+  if (!/^\d+$/.test(chiffres)) return false;             // cas limite : lettres, chaîne vide
+  let somme = 0;
+  for (let i = 0; i < chiffres.length; i++) {
+    let c = Number(chiffres[chiffres.length - 1 - i]);   // lecture de droite à gauche
+    if (i % 2 === 1) {
+      c *= 2;
+      if (c > 9) c -= 9;
+    }
+    somme += c;
+  }
+  return somme % 10 === 0;
+}
+```
+
+Prolongement : l'IBAN utilise une autre clé de contrôle (un calcul modulo 97). Cherchez sa règle et écrivez
+d'abord le tableau d'exemples.
+
+</details>
+
+## Kata : palindromes et anagrammes
+
+Pour un jeu de mots en ligne : « Ésope reste ici et se repose » est-il un palindrome ? « Marie » et « aimer »
+sont-ils des anagrammes ? Le piège est dans la **normalisation** : majuscules, accents, espaces, ponctuation.
+
+<PredictionQuiz client:load code={code.quiz3}
+  question="Qu'affichent les deux console.log ?"
+  options={[
+    { text: "true puis true", correct: false }, { text: "true puis false", correct: true },
+    { text: "false puis false", correct: false }, { text: "false puis true", correct: false }
+  ]}
+  explanation="normalize('NFD') sépare chaque lettre accentuée en lettre + accent ; la regex retire les accents ; toLowerCase fait le reste : 'helene' des deux côtés. toLowerCase seul garde les accents : 'hélène' n'est pas 'helene'."
+/>
+
+<details>
+<summary>Voir une solution</summary>
+
+```ts
+function normaliser(texte: string): string {
+  return texte.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function estPalindrome(texte: string): boolean {
+  const t = normaliser(texte);
+  let gauche = 0;                       // deux pointeurs, vus au premier chapitre
+  let droite = t.length - 1;
+  while (gauche < droite) {
+    if (t[gauche] !== t[droite]) return false;
+    gauche++;
+    droite--;
+  }
+  return true;
+}
+
+function sontAnagrammes(a: string, b: string): boolean {
+  const signature = (s: string): string => [...normaliser(s)].sort().join('');
+  return signature(a) === signature(b); // mêmes lettres une fois triées
+}
+```
+
+</details>
+
+## Kata : l'autocomplétion
+
+Un champ « ville de livraison » propose les villes qui **commencent** par la saisie, sans tenir compte des
+accents ni de la casse, triées et limitées à six. Lisez `suggerer`, puis améliorez-la : les villes qui commencent
+par la saisie d'abord, puis celles qui la **contiennent** (« denis » doit proposer Saint-Denis).
+
+<CodePlayground client:load title="Autocomplétion par préfixe" template="static" difficulty={2} files={code.playground2} />
+
+<ExerciseBlock title="Kata : doublons dans les inscriptions" difficulty={2}>
+
+Un formulaire d'inscription à un événement a été soumis plusieurs fois. Écrivez `emailsEnDouble(inscriptions)`
+qui renvoie la liste des e-mails présents plus d'une fois, chacun **une seule fois**. `' Ines@Exemple.fr'` et
+`'ines@exemple.fr'` sont le même e-mail. Suivez la méthode : exemples, cas limites, tests, puis code.
+
+```ts
+interface Inscription { nom: string; email: string }
+const inscriptions: Inscription[] = [
+  { nom: 'Inès', email: 'ines@exemple.fr' }, { nom: 'Tom', email: 'tom@exemple.fr' },
+  { nom: 'Inès B.', email: ' Ines@Exemple.fr' }, { nom: 'Awa', email: 'awa@exemple.fr' },
+  { nom: 'Inès', email: 'ines@exemple.fr' }, { nom: 'Tom', email: 'TOM@exemple.fr' },
+];
+// attendu : ['ines@exemple.fr', 'tom@exemple.fr']
+```
+
+<details>
+<summary>Voir une solution</summary>
+
+```ts
+function emailsEnDouble(liste: Inscription[]): string[] {
+  const vus = new Set<string>();
+  const doubles = new Set<string>();       // un Set : chaque doublon n'est noté qu'une fois
+  for (const i of liste) {
+    const email = i.email.trim().toLowerCase();
+    if (vus.has(email)) doubles.add(email);
+    else vus.add(email);
+  }
+  return [...doubles];
+}
+
+verifier('exemple', emailsEnDouble(inscriptions), ['ines@exemple.fr', 'tom@exemple.fr']);
+verifier('liste vide', emailsEnDouble([]), []);
+verifier('aucun doublon', emailsEnDouble(inscriptions.slice(0, 2)), []);
+```
+
+Une version avec deux boucles imbriquées (comparer chaque inscription à toutes les autres) donne le même
+résultat, mais prend beaucoup plus de temps quand la liste grandit. Vous saurez pourquoi au S3, dans
+[Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/).
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity client:load type="verify" level="guided" title="Les cas limites : vous d'abord, l'IA ensuite">
+  <p>
+    Prenez l'énoncé du kata de pagination <strong>sans votre code</strong>. Écrivez d'abord votre propre liste de
+    cas limites. Puis demandez à un LLM : <em>« Voici un énoncé. Liste les cas limites à tester et écris les
+    appels console.assert correspondants. »</em>
+  </p>
+  <ul>
+    <li>Quels cas a-t-il trouvés que vous aviez oubliés ? Et l'inverse ?</li>
+    <li>Recalculez à la main chaque valeur attendue qu'il propose : sont-elles toutes justes ?</li>
+    <li>Ses tests respectent-ils <strong>vos</strong> décisions (pages à partir de 1, liste vide = une page) ?</li>
+  </ul>
+  <p>Un test dont l'attendu est faux est pire que pas de test : il valide un bug.</p>
+</LLMActivity>
+
+<TeacherNote title="Résoudre un problème — séance kata (2h)">
+
+**Format dojo :** binômes pilote / copilote, rôles échangés toutes les 10 minutes. Le copilote tient le tableau
+d'exemples et refuse toute ligne de code tant que les cas limites ne sont pas écrits.
+
+**Déroulé :** méthode sur le panier, en projetant le tableau d'exemples et en faisant voter les cas litigieux
+(30 min) ; pagination avec le banc d'essai (25 min) ; un kata au choix parmi Luhn, palindromes, autocomplétion
+(30 min) ; doublons en individuel (25 min) ; bilan (10 min).
+
+**Erreurs fréquentes :** coder avant d'avoir des exemples ; tester seulement l'exemple de l'énoncé ;
+prix en euros flottants ; oublier de normaliser (casse, espaces, accents) ; confondre numéro de page et indice.
+
+**Évaluation possible :** noter séparément le tableau d'exemples et de cas limites, les tests et le code.
+Un étudiant qui identifie le cas « remise qui fait repasser sous le seuil » a compris la démarche.
+
+</TeacherNote>

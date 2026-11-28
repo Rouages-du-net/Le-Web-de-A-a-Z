@@ -52,6 +52,12 @@ function prelude(id: string) {
     const original = console[level].bind(console);
     console[level] = (...args) => { send(level, args); original(...args); };
   }
+  // console.assert : n'affiche rien si la condition est vraie, une erreur sinon
+  const originalAssert = console.assert.bind(console);
+  console.assert = (condition, ...args) => {
+    if (!condition) send('error', ['Assertion échouée' + (args.length ? ' : ' : ''), ...args]);
+    originalAssert(condition, ...args);
+  };
   addEventListener('error', (e) => {
     const file = (e.filename || '').split('/').pop();
     const where = e.lineno ? ' (' + (file && !file.startsWith('about:') ? file + ', ' : '') + 'ligne ' + e.lineno + ')' : '';
