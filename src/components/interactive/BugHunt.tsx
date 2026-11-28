@@ -101,6 +101,7 @@ export default function BugHunt({
 
       {/* Code with clickable lines */}
       <div
+        className={`language-${language}`}
         style={{
           background: '#1e1e2e',
           padding: '0.5rem 0',
