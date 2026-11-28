@@ -1,6 +1,6 @@
 ---
 title: "Git, les bases"
-description: Versionner son code et ne plus jamais perdre son travail
+description: "Versionner son code, ne plus perdre son travail, et le mettre en ligne sur GitHub Pages"
 sidebar:
   order: 9
   badge:
@@ -168,6 +168,118 @@ Thumbs.db
   explanation="Sans .gitignore, git add . ajoute TOUT. Votre clé API sera visible publiquement sur GitHub, et votre repo pèsera 150 Mo inutilement. Créez TOUJOURS un .gitignore avant le premier commit."
 />
 
+## Mettre en ligne avec GitHub Pages
+
+Un projet qui ne tourne que sur votre machine ne se montre à personne.
+GitHub Pages héberge gratuitement un **site statique** (HTML, CSS,
+JavaScript, images) à partir d'un dépôt GitHub. C'est une solution
+d'hébergement standard : pas de serveur à administrer, une adresse
+publique du type `https://<compte>.github.io/<depot>/` à mettre dans
+votre CV ou à envoyer à un jury.
+
+<KeyConcept title="On publie le build, pas les sources">
+  Le navigateur ne lit pas TypeScript : il faut publier le résultat de
+  `npm run build`, c'est-à-dire le dossier `dist/`. Ce dossier est dans
+  le `.gitignore` : on ne le commite pas. C'est GitHub qui le reconstruit
+  à chaque push, à partir des sources.
+</KeyConcept>
+
+### 1. Régler le chemin de base
+
+Sur GitHub Pages, un projet n'est pas servi à la racine du domaine mais
+dans un sous-dossier qui porte le nom du dépôt. Vite doit le savoir pour
+écrire des chemins justes vers les fichiers produits. Créez
+`vite.config.ts` à la racine du projet :
+
+```ts
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  base: '/boutique/', // nom exact du dépôt, entre deux barres obliques
+});
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Que voit le visiteur ?"
+  options={[
+    { text: "La page s'affiche normalement", correct: false },
+    { text: "Une page blanche : le HTML se charge, mais pas le CSS ni le JavaScript", correct: true },
+    { text: "Une erreur 404 sur la page d'accueil", correct: false },
+    { text: "Le code TypeScript brut", correct: false }
+  ]}
+  explanation="Sans base, Vite écrit /assets/index-abc123.js : un chemin absolu, calculé depuis la racine du domaine. Le navigateur demande donc https://alice.github.io/assets/index-abc123.js, qui n'existe pas (le site est dans /boutique/). index.html est bien trouvé, mais le script et la feuille de style répondent 404 : page blanche. Avec base: '/boutique/', les chemins deviennent /boutique/assets/…"
+/>
+
+### 2. Choisir la source de publication
+
+Dans le dépôt, ouvrez **Settings → Pages** et, sous *Build and deployment*,
+choisissez **GitHub Actions** comme source. Le site sera publié par un
+workflow, le même mécanisme qui déploie ce livre.
+
+### 3. Ajouter le workflow
+
+Créez `.github/workflows/deploy.yml`, commitez-le et poussez :
+
+```yaml
+name: Déployer sur GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./dist
+      - id: deployment
+        uses: actions/deploy-pages@v5
+```
+
+Chaque push sur `main` relance la chaîne : installation, build (qui
+vérifie aussi les types avec `tsc`), envoi de `dist/`. Suivez-la dans
+l'onglet **Actions** du dépôt ; l'adresse du site apparaît à la fin du
+job. Si le build échoue, rien n'est publié et la version précédente
+reste en ligne.
+
+<CommonError title="Un build rouge, et le site ne bouge plus">
+  Une erreur de type bloque `npm run build`, donc la publication. Lisez
+  le journal de l'étape en échec dans l'onglet Actions, corrigez en local
+  (`npx tsc --noEmit`, puis `npm run build`), poussez de nouveau. Prenez
+  l'habitude de lancer `npm run build` avant de pousser.
+</CommonError>
+
+Les numéros de version des actions (`@v7`, `@v5`…) évoluent : en cas de
+doute, reprenez le workflow de la page « Deploying a Static Site » de la
+documentation de Vite. Au S4, le chapitre
+[Déploiement](/04-specialisation/03-deploiement/03-deploiement/) passe aux
+applications avec serveur, secrets et nom de domaine.
+
 <TeacherNote title="Git — introduction progressive">
 
 **Approche :** NE PAS commencer par la théorie des DAG ou des objets
@@ -185,6 +297,12 @@ dédiée — l'apprentissage est intégré au workflow.
 
 **NE PAS aborder en S2 :** rebase, cherry-pick, stash, submodules.
 Focus sur add/commit/push/pull + .gitignore.
+
+**Mise en ligne (AC14.04, 30 min) :** en fin de semestre, sur le projet
+de TP5 ou de SAÉ placé dans son propre dépôt. Faire constater la page
+blanche sans `base` avant de la corriger : c'est l'erreur que tous
+rencontreront. Un dépôt « un dossier par séance » ne se publie pas tel
+quel (plusieurs projets Vite) : n'en publier qu'un.
 
 **Convention livrables :** Repository public, un dossier par séance,
 `rapport.md` obligatoire, nommage `NOM-Prenom_R212_2026`.

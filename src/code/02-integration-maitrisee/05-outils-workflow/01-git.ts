@@ -22,3 +22,12 @@ export const quiz2 = `# Vous faites git add . puis git commit
 # .env            (contient votre clé API secrète)
 #
 # Pas de .gitignore.`;
+
+/** Que voit le visiteur ? */
+export const quiz3 = `// vite.config.ts : aucun réglage de base
+// Le dépôt s'appelle « boutique », publié sur GitHub Pages :
+//   https://alice.github.io/boutique/
+//
+// dist/index.html, produit par npm run build, contient :
+//   <script type="module" src="/assets/index-abc123.js"></script>
+//   <link rel="stylesheet" href="/assets/index-def456.css">`;
