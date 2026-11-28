@@ -1,0 +1,398 @@
+---
+title: Mémoïsation et cache
+description: "Ne pas refaire un travail déjà fait : mémoïser, mettre en cache, limiter la fréquence, invalider"
+sidebar:
+  order: 3
+  badge:
+    text: R3.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache';
+
+Le chapitre précédent montrait comment réduire le travail d'un
+algorithme. Il existe une autre stratégie, très répandue sur le web :
+**ne pas refaire un travail déjà fait**. On garde le résultat de côté,
+dans une `Map`, et on le ressert la fois suivante. C'est le principe de
+la mémoïsation, du cache de requêtes, et même du cache de votre navigateur.
+
+## Mémoïser une fonction pure
+
+La suite de Fibonacci (chaque nombre est la somme des deux précédents)
+s'écrit naturellement en récursif, comme au S2. Mais cette version
+recalcule les mêmes valeurs encore et encore : `fib(5)` calcule
+`fib(3)` deux fois, `fib(2)` trois fois…
+
+```ts
+function fibNaif(n: number): number {
+  if (n <= 1) return n;
+  return fibNaif(n - 1) + fibNaif(n - 2);
+}
+```
+
+**Mémoïser**, c'est noter chaque résultat la première fois qu'on le
+calcule, puis le relire au lieu de le recalculer :
+
+```ts
+const memo = new Map<number, number>();
+
+function fibMemo(n: number): number {
+  const dejaCalcule = memo.get(n);
+  if (dejaCalcule !== undefined) return dejaCalcule;
+  const resultat = n <= 1 ? n : fibMemo(n - 1) + fibMemo(n - 2);
+  memo.set(n, resultat);
+  return resultat;
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Combien d'appels pour fib(5) dans chaque version ?"
+  options={[
+    { text: "15 9", correct: true },
+    { text: "15 5", correct: false },
+    { text: "5 5", correct: false },
+    { text: "32 6", correct: false }
+  ]}
+  explanation="La version naïve fait 15 appels : l'arbre des appels se ramifie en deux à chaque niveau. La version mémoïsée en fait 9 : 6 calculs (de fib(5) à fib(0)) et 3 appels qui trouvent la réponse dans la Map. Pour fib(30), on passe de 2 692 537 appels à 59."
+/>
+
+Faites varier n et comparez le nombre d'appels :
+
+<CodePlayground
+  client:load
+  title="Fibonacci : naïf contre mémoïsé"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+On passe d'un nombre d'appels **exponentiel** (il est multiplié par
+environ 1,6 à chaque cran) à un nombre **linéaire**. Le prix : une `Map`
+qui occupe de la mémoire. C'est l'échange classique **mémoire contre temps**.
+
+### Une fonction `memoiser` réutilisable
+
+```ts
+function memoiser<A, R>(fn: (arg: A) => R): (arg: A) => R {
+  const cache = new Map<A, R>();
+  return (arg: A): R => {
+    if (cache.has(arg)) return cache.get(arg)!;
+    const resultat = fn(arg);
+    cache.set(arg, resultat);
+    return resultat;
+  };
+}
+
+const formaterPrix = memoiser((centimes: number): string =>
+  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(centimes / 100),
+);
+```
+
+La `Map` vit dans la fermeture (*closure*) : elle survit entre les appels,
+mais personne d'autre ne peut y toucher.
+
+<KeyConcept title="On ne mémoïse que des fonctions pures">
+  Une fonction **pure** renvoie toujours le même résultat pour les mêmes
+  arguments, et ne modifie rien autour d'elle. `fib`, un calcul de prix
+  TTC, un formatage : oui. Une fonction qui lit `Date.now()`, le stock
+  en temps réel ou le contenu d'un formulaire : non, le résultat mémorisé
+  deviendrait faux.
+</KeyConcept>
+
+<CommonError title="Un objet comme clé de mémoïsation">
+  ```ts
+  const prixFiltre = memoiser((filtre: { categorie: string }) => calculerPrix(filtre));
+  prixFiltre({ categorie: 'audio' }); // calcul
+  prixFiltre({ categorie: 'audio' }); // calcul… encore !
+  ```
+  Une `Map` compare les objets **par référence** : deux objets écrits
+  pareil sont deux clés différentes. Le cache ne sert jamais et grossit à
+  chaque appel. Utilisez une clé simple (`filtre.categorie`, ou une chaîne
+  construite à partir des champs).
+</CommonError>
+
+## Un cache avec expiration pour `fetch`
+
+Pour une requête réseau, le résultat **change avec le temps** : un prix,
+un stock, un commentaire. On garde donc la réponse pendant une durée
+limitée (on parle de TTL, *time to live*), avec sa date d'expiration.
+
+```ts
+interface EntreeCache {
+  promesse: Promise<unknown>;
+  expireLe: number; // timestamp en millisecondes
+}
+
+const cacheRequetes = new Map<string, EntreeCache>();
+
+async function fetchAvecCache<T>(url: string, dureeMs: number): Promise<T> {
+  const entree = cacheRequetes.get(url);
+  if (entree !== undefined && entree.expireLe > Date.now()) {
+    return entree.promesse as Promise<T>;
+  }
+  const promesse = fetch(url).then((reponse) => {
+    if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+    return reponse.json() as Promise<T>;
+  });
+  cacheRequetes.set(url, { promesse, expireLe: Date.now() + dureeMs });
+  promesse.catch(() => cacheRequetes.delete(url)); // on ne garde pas une erreur
+  return promesse;
+}
+
+const produit = await fetchAvecCache<Produit>('/api/produits/42', 60_000);
+```
+
+Deux détails font la différence. On stocke la **promesse** et non la
+réponse : deux composants qui demandent le même produit au même moment
+ne déclenchent qu'une requête. Et une erreur est retirée du cache, sinon
+une coupure réseau de deux secondes resterait « en cache » une minute.
+
+Cliquez plusieurs fois sur un produit, attendez cinq secondes, recommencez :
+
+<CodePlayground
+  client:load
+  title="Cache avec expiration (API simulée)"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+<CraftPrinciple
+  source="philosophy"
+  title="Information hiding — ne montrez que le nécessaire"
+  number="P14"
+  principle="La chose la plus importante pour bien concevoir un système est de décider quoi cacher."
+>
+  Le code qui appelle `fetchAvecCache` ne sait pas qu'il y a une `Map`,
+  des dates d'expiration, des promesses partagées. Il demande un produit
+  et l'obtient. Vous pourrez changer de stratégie (durée, LRU,
+  `localStorage`) sans toucher à un seul composant.
+</CraftPrinciple>
+
+## Un cache LRU : borner la mémoire
+
+Un cache qui ne fait que grossir finit par poser problème : une
+application ouverte toute la journée accumule des milliers d'entrées.
+Le cache **LRU** (*Least Recently Used*) garde une capacité fixe et
+supprime l'entrée **utilisée le moins récemment**.
+
+La `Map` le rend facile, parce qu'elle garde l'ordre d'insertion : la
+première clé est la plus ancienne. À chaque lecture, on retire l'entrée
+et on la remet, pour qu'elle passe en dernière position.
+
+```ts
+class CacheLRU<K, V> {
+  private donnees = new Map<K, V>();
+  private readonly capacite: number;
+
+  constructor(capacite: number) {
+    this.capacite = capacite;
+  }
+
+  get(cle: K): V | undefined {
+    if (!this.donnees.has(cle)) return undefined;
+    const valeur = this.donnees.get(cle)!;
+    this.donnees.delete(cle);       // on la retire…
+    this.donnees.set(cle, valeur);  // …et on la remet à la fin
+    return valeur;
+  }
+
+  set(cle: K, valeur: V): void {
+    this.donnees.delete(cle);
+    this.donnees.set(cle, valeur);
+    if (this.donnees.size > this.capacite) {
+      const plusAncienne = this.donnees.keys().next().value as K;
+      this.donnees.delete(plusAncienne);
+    }
+  }
+
+  cles(): K[] {
+    return [...this.donnees.keys()];
+  }
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quelles clés restent dans le cache ?"
+  options={[
+    { text: "b, c", correct: false },
+    { text: "a, c", correct: true },
+    { text: "a, b", correct: false },
+    { text: "a, b, c", correct: false }
+  ]}
+  explanation="Après set('a') et set('b'), l'ordre est a, b. get('a') déplace a à la fin : b, a. set('c') dépasse la capacité de 2 : on supprime la première clé, b. Il reste a, c, dans cet ordre."
+/>
+
+## Débounce et throttle : limiter la fréquence
+
+Mettre en cache évite de refaire un calcul. Limiter la fréquence évite
+de le **lancer** trop souvent. Certains événements arrivent en rafale :
+`input` à chaque frappe, `scroll` et `resize` des dizaines de fois par
+seconde. Vous avez déjà écrit un débounce à la main au S2, dans
+[API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/) ;
+en voici deux versions génériques.
+
+```ts
+// Débounce : on attend que la rafale soit FINIE (barre de recherche).
+function debounce<A extends unknown[]>(fn: (...args: A) => void, delai: number): (...args: A) => void {
+  let minuteur: ReturnType<typeof setTimeout> | undefined;
+  return (...args: A): void => {
+    clearTimeout(minuteur);
+    minuteur = setTimeout(() => fn(...args), delai);
+  };
+}
+
+// Throttle : au plus un appel par intervalle (scroll, redimensionnement).
+function throttle<A extends unknown[]>(fn: (...args: A) => void, intervalle: number): (...args: A) => void {
+  let dernierAppel = 0;
+  return (...args: A): void => {
+    const maintenant = Date.now();
+    if (maintenant - dernierAppel >= intervalle) {
+      dernierAppel = maintenant;
+      fn(...args);
+    }
+  };
+}
+
+champ.addEventListener('input', debounce(() => rechercher(champ.value), 300));
+window.addEventListener('scroll', throttle(mettreAJourBarreProgression, 100));
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Combien de recherches sont lancées ?"
+  options={[
+    { text: "6", correct: false },
+    { text: "2", correct: false },
+    { text: "1", correct: true },
+    { text: "0", correct: false }
+  ]}
+  explanation="Chaque frappe annule le minuteur précédent. Les frappes sont espacées de 100 ms, moins que les 300 ms du délai : seul le dernier minuteur va au bout, 300 ms après la sixième frappe. Avec un throttle de 300 ms, on en aurait eu en général 2 (vers 0 ms et vers 300 ms)."
+/>
+
+## Invalider : le vrai problème
+
+Une phrase attribuée à Phil Karlton circule chez les développeurs :
+« il n'y a que deux choses difficiles en informatique : l'invalidation
+de cache et nommer les choses ». Mettre en cache est facile. Savoir
+**quand une donnée gardée est devenue fausse** est difficile.
+
+Trois stratégies, souvent combinées :
+
+- **L'expiration** (TTL) : on accepte une donnée un peu ancienne pendant
+  une durée fixée. Simple, mais l'utilisateur peut voir un prix périmé.
+- **L'invalidation après écriture** : après un `POST /api/panier`, on
+  supprime du cache tout ce qui commence par `/api/panier`. C'est le
+  cas de l'exercice.
+- **Le versionnement de la clé** : la clé contient une version
+  (`/api/produits?v=12`) ; quand les données changent, la version change,
+  et l'ancienne entrée n'est simplement plus jamais demandée.
+
+## Vous retrouverez ces idées ailleurs
+
+- **`useMemo` en React** mémoïse un calcul entre deux rendus d'un
+  composant, et ne le refait que si ses dépendances changent. Même idée,
+  même règle (calcul pur), même conseil : mesurer avant d'en mettre partout.
+- **Le cache HTTP** : le serveur indique au navigateur, par des en-têtes
+  comme `Cache-Control`, combien de temps il peut réutiliser une réponse
+  sans la redemander. C'est le même TTL, géré par le navigateur.
+
+Les deux sont détaillés au S4, dans
+[Performance](/04-specialisation/01-front-profondeur/02-performance/).
+
+## Exercice
+
+<ExerciseBlock title="Le panier qui ne se met pas à jour" difficulty={2}>
+  Une boutique utilise `fetchAvecCache` avec une durée de 60 secondes.
+  Après un clic sur « Ajouter au panier » (`POST /api/panier`), la page
+  panier affiche toujours l'ancien total.
+
+  1. Expliquez pourquoi en une phrase.
+  2. Écrivez `invaliderParPrefixe(prefixe: string): void`, qui supprime du
+     cache toutes les entrées dont l'URL commence par `prefixe`.
+  3. Écrivez `ajouterAuPanier(idProduit: string): Promise<void>`, qui envoie
+     le `POST` puis invalide `/api/panier`.
+  4. Bonus : remplacez la `Map` de `cacheRequetes` par un `CacheLRU` de
+     capacité 50. Que faut-il ajouter à `CacheLRU` pour l'invalidation ?
+
+  <details>
+  <summary>Solution</summary>
+
+  1. La réponse de `GET /api/panier` est encore valide dans le cache pour
+     60 secondes : personne n'a dit au cache que le panier avait changé.
+
+  ```ts
+  function invaliderParPrefixe(prefixe: string): void {
+    for (const url of cacheRequetes.keys()) {
+      if (url.startsWith(prefixe)) cacheRequetes.delete(url);
+    }
+  }
+
+  async function ajouterAuPanier(idProduit: string): Promise<void> {
+    const reponse = await fetch('/api/panier', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idProduit, quantite: 1 }),
+    });
+    if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+    invaliderParPrefixe('/api/panier'); // /api/panier et /api/panier/total
+  }
+  ```
+
+  Supprimer des entrées d'une `Map` pendant qu'on parcourt ses clés est
+  autorisé en JavaScript. Bonus : `CacheLRU` doit exposer une méthode
+  `delete(cle: K): void` (et `cles()`, déjà là, pour trouver les URL).
+  </details>
+</ExerciseBlock>
+
+<LLMActivity type="audit" level="collaborative" title="Auditer un cache écrit par l'IA">
+  Demandez à une IA : « Écris en TypeScript une fonction qui met en cache
+  les réponses de `fetch` ». Puis passez sa réponse au crible de ce
+  chapitre :
+
+  - Les entrées expirent-elles ? Le cache peut-il grossir sans limite ?
+  - Deux appels simultanés lancent-ils deux requêtes (stocke-t-elle la promesse) ?
+  - Une erreur réseau reste-t-elle en cache ?
+  - Y a-t-il un moyen d'invalider une entrée après une écriture ?
+
+  Corrigez un des défauts trouvés, puis vérifiez la correction dans le
+  playground du cache (compteur de requêtes réseau).
+</LLMActivity>
+
+<TeacherNote title="Mémoïsation et cache — TP (2h)">
+
+**Amorce (10 min) :** onglet Réseau des DevTools sur un site connu,
+recharger deux fois la page : repérer les réponses servies depuis le
+cache du navigateur. « Comment le navigateur sait-il qu'il peut ? »
+
+**Progression :**
+1. Fibonacci, quiz 1, playground (faire monter n jusqu'à 32) — 25 min
+2. `memoiser` générique, fonctions pures, CommonError — 15 min
+3. Cache avec expiration, playground — 25 min
+4. LRU et quiz 2 — 15 min
+5. Débounce / throttle, quiz 3 — 15 min
+6. Invalidation et exercice — 25 min
+
+**Erreurs fréquentes :**
+- Mémoïser une fonction qui dépend de l'heure ou d'un état extérieur.
+- Mettre en cache la réponse au lieu de la promesse (requêtes en double).
+- Confondre débounce (attendre la fin) et throttle (régulariser).
+
+**Évaluation possible :** sur le projet de SAÉ, identifier une donnée
+mise en cache (ou qui devrait l'être), justifier sa durée de vie et
+décrire quand l'invalider.
+
+</TeacherNote>

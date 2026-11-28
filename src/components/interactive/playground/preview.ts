@@ -26,12 +26,23 @@ function prelude(id: string) {
   return `<script>
 (() => {
   const ID = ${JSON.stringify(id)};
-  const fmt = (v) => {
-    if (typeof v === 'string') return v;
+  // Affichage lisible des valeurs, y compris Map et Set (que JSON.stringify montre comme {})
+  const show = (v, depth = 0) => {
+    if (typeof v === 'string') return depth ? JSON.stringify(v) : v;
+    if (v === null || typeof v !== 'object') return typeof v === 'function' ? 'ƒ ' + (v.name || 'anonyme') + '()' : String(v);
     if (v instanceof Error) return v.name + ': ' + v.message;
-    if (v instanceof Element) return v.outerHTML.slice(0, 300);
-    try { return JSON.stringify(v, null, 2) ?? String(v); } catch { return String(v); }
+    if (typeof Element !== 'undefined' && v instanceof Element) return v.outerHTML.slice(0, 300);
+    if (depth > 3) return '…';
+    if (v instanceof Map) return 'Map(' + v.size + ') {' + [...v].map(([k, x]) => ' ' + show(k, depth + 1) + ' => ' + show(x, depth + 1)).join(',') + ' }';
+    if (v instanceof Set) return 'Set(' + v.size + ') {' + [...v].map((x) => ' ' + show(x, depth + 1)).join(',') + ' }';
+    if (Array.isArray(v)) return '[' + v.map((x) => show(x, depth + 1)).join(', ') + ']';
+    try {
+      const entries = Object.entries(v).map(([k, x]) => k + ': ' + show(x, depth + 1));
+      const flat = '{ ' + entries.join(', ') + ' }';
+      return flat.length <= 80 || depth ? flat : '{\\n  ' + entries.join(',\\n  ') + '\\n}';
+    } catch { return String(v); }
   };
+  const fmt = (v) => show(v);
   const send = (level, args) => {
     try {
       parent.postMessage({ source: ${JSON.stringify(CONSOLE_SOURCE)}, id: ID, level, args: args.map(fmt) }, '*');

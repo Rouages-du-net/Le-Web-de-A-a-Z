@@ -1,0 +1,405 @@
+---
+title: Patterns de création
+description: "Factory, Builder, Singleton, injection de dépendances — fabriquer des objets sans semer la configuration partout"
+sidebar:
+  order: 2
+  badge:
+    text: Agnostic
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation';
+
+Créer un objet paraît trivial : un littéral `{ }`, un `document.createElement`,
+un `new`. Le problème arrive quand **la création porte des décisions**
+(quel rôle ARIA pour ce toast ? quelle durée ? quelle URL ?) et que ces
+décisions sont recopiées à vingt endroits. Les patterns de création
+regroupent ces décisions en un seul lieu.
+
+## Factory — une fonction qui choisit quoi fabriquer
+
+### Le problème
+
+Votre boutique affiche des notifications (« toasts ») : succès, erreur,
+chargement. Chacun a son icône, sa durée, son rôle ARIA. Sans organisation,
+chaque appelant reconstruit le toast :
+
+```ts
+// ❌ Avant — dans panier.ts
+const t = document.createElement('div');
+t.className = 'toast toast--succes';
+t.setAttribute('role', 'status');
+t.textContent = '✓ Ajouté au panier';
+zone.append(t);
+setTimeout(() => t.remove(), 3000);
+
+// … et dans paiement.ts, la même chose en version erreur,
+// avec role="status" au lieu de "alert" (bug d'accessibilité copié-collé)
+```
+
+### Le pattern
+
+Une **Factory** reçoit une description de ce qu'on veut, et renvoie l'objet
+prêt à l'emploi. En TypeScript, la description idéale est une
+**union discriminée** : un champ `type` qui dit quelle variante on demande.
+
+```ts
+type DemandeToast =
+  | { type: 'succes'; message: string }
+  | { type: 'erreur'; message: string; reessayer?: () => void }
+  | { type: 'chargement'; message: string };
+
+function creerToast(demande: DemandeToast): HTMLElement {
+  const toast = document.createElement('div');
+  toast.className = `toast toast--${demande.type}`;
+  switch (demande.type) {
+    case 'succes':     /* role status, ✓, 3 s */ break;
+    case 'erreur':     /* role alert, ⚠, bouton Réessayer, reste affiché */ break;
+    case 'chargement': /* role status, …, 1,5 s */ break;
+    default: {
+      const exhaustif: never = demande; // filet de sécurité
+      throw new Error(`Type de toast inconnu : ${JSON.stringify(exhaustif)}`);
+    }
+  }
+  return toast;
+}
+
+// ✅ Après — l'appelant dit QUOI, jamais COMMENT
+zone.append(creerToast({ type: 'succes', message: 'Ajouté au panier' }));
+```
+
+Le `default` avec `never` est le **switch exhaustif** : si tous les cas sont
+traités, `demande` n'a plus aucun type possible (`never`) à cet endroit.
+Ajoutez une variante sans la traiter, et la compilation échoue.
+
+<CodePlayground
+  client:load
+  title="Factory — des toasts selon leur type"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="On vient d'ajouter 'info' à l'union. Que se passe-t-il ?"
+  options={[
+    { text: "Rien : un toast info renverra undefined", correct: false },
+    { text: "Erreur à l'exécution uniquement, quand un toast info est demandé", correct: false },
+    { text: "Erreur TypeScript : le type { type: 'info' … } n'est pas assignable à never", correct: true },
+    { text: "TypeScript ajoute automatiquement un case 'info'", correct: false }
+  ]}
+  explanation="Dans le default, TypeScript a éliminé 'succes' et 'erreur' : il reste 'info'. Affecter cette valeur à une variable de type never est refusé à la compilation. L'oubli est détecté avant même de lancer le navigateur — et le throw protège quand même l'exécution si des données inattendues arrivent."
+/>
+
+**Quand l'utiliser :** plusieurs variantes réelles, une création qui porte
+des règles (accessibilité, valeurs par défaut), beaucoup d'appelants.
+**Quand c'est trop :** une seule variante — une fonction `creerBouton()`
+n'est pas une Factory, c'est une fonction, et c'est très bien
+(revoir [la sur-ingénierie](/03-front-moderne/05-patterns-de-conception/01-pourquoi-des-patterns/)).
+
+## Builder — construire étape par étape
+
+### Le problème
+
+La page catalogue construit l'URL de recherche selon les filtres cochés :
+
+```ts
+// ❌ Avant — concaténation fragile
+let url = '/api/produits?';
+if (texte) url += 'q=' + texte + '&';            // espaces et accents non encodés
+for (const c of categories) url += 'categorie=' + c + '&';
+if (prixMax) url += 'prix_max=' + prixMax;       // « & » final selon les cas
+```
+
+### Le pattern
+
+Un **Builder** expose une méthode par étape et une méthode finale qui
+produit le résultat. Chaque méthode renvoie `this` : c'est
+l'**interface fluide**, qui permet d'enchaîner les appels.
+
+```ts
+const url = new RechercheProduits('/api/produits')
+  .texte('t-shirt bleu')
+  .categorie('homme')
+  .prixMax(30)
+  .construire();
+// '/api/produits?q=t-shirt+bleu&categorie=homme&prix_max=30'
+```
+
+Le Builder s'appuie ici sur `URLSearchParams`, qui gère l'encodage
+(et qui est lui-même un petit Builder natif).
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "/api/produits?q=  t-shirt bleu &categorie=homme,bio", correct: false },
+    { text: "/api/produits?q=t-shirt+bleu&categorie=bio", correct: false },
+    { text: "/api/produits?q=t-shirt+bleu&categorie=homme&categorie=bio", correct: true },
+    { text: "/api/produits?q=t-shirt%20bleu&categorie=homme&categorie=bio", correct: false }
+  ]}
+  explanation="texte() retire les espaces autour avec trim(). URLSearchParams encode l'espace intérieur en +. append() ajoute une valeur sans écraser la précédente (set() l'aurait écrasée), d'où deux paramètres categorie."
+/>
+
+### En TypeScript, l'objet d'options suffit souvent
+
+```ts
+interface OptionsRecherche {
+  texte?: string;
+  categories?: string[];
+  prixMax?: number;
+  tri?: Tri;
+}
+
+function urlRecherche(base: string, options: OptionsRecherche = {}): string { /* … */ }
+
+urlRecherche('/api/produits', { texte: 't-shirt bleu', categories: ['homme'], prixMax: 30 });
+```
+
+Paramètres nommés, optionnels, auto-complétés et vérifiés par TypeScript :
+c'est ce que le Builder apportait en Java. Gardez le Builder quand la
+construction se fait **vraiment par étapes** (au fil de conditions, dans
+plusieurs fonctions) ou quand l'objet est **immuable une fois construit**
+(les query builders comme ceux de Supabase ou Knex).
+
+<CodePlayground
+  client:load
+  title="Builder ou objet d'options — la même URL"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+## Singleton — une seule instance partagée
+
+### Le problème
+
+Certaines choses n'existent qu'en un exemplaire : la configuration de l'appli,
+la zone d'affichage des toasts, la connexion à la base côté serveur.
+Le Singleton classique interdit `new` et fournit un point d'accès :
+
+```ts
+// La forme GoF, traduite en TypeScript
+class Configuration {
+  private static instance: Configuration | null = null;
+  private constructor(readonly apiUrl: string) {}
+
+  static obtenir(): Configuration {
+    Configuration.instance ??= new Configuration('/api');
+    return Configuration.instance;
+  }
+}
+```
+
+### La forme naturelle en JS : le module ES
+
+Un module n'est **évalué qu'une fois**, puis mis en cache : tous les fichiers
+qui l'importent reçoivent **le même objet**. Le module est déjà un Singleton.
+
+```ts
+// config.ts
+export const config = { apiUrl: '/api', devise: 'EUR' } as const;
+
+// toasts.ts — une seule zone, créée une seule fois
+const zone = document.createElement('div');
+zone.id = 'toasts';
+document.body.append(zone);
+
+export function afficherToast(demande: DemandeToast): void {
+  zone.append(creerToast(demande));
+}
+```
+
+<CommonError title="Le Singleton, variable globale déguisée">
+  Un Singleton **mutable** (un panier, un utilisateur connecté) est de l'état
+  global : n'importe quel fichier peut le modifier, et on ne sait plus qui a
+  changé quoi. Dans les tests, il survit d'un test à l'autre : le test 2 passe
+  seul mais échoue après le test 1. Réservez-le aux choses **réellement uniques
+  et stables** (configuration, journal), et pour l'état partagé préférez un
+  [store](/03-front-moderne/02-du-vanilla-aux-frameworks/04-etat-global/),
+  qui ajoute au moins des notifications de changement.
+</CommonError>
+
+## Injection de dépendances — passer plutôt qu'importer
+
+### Le problème
+
+```ts
+// ❌ Avant — favoris.ts
+export async function chargerFavoris(): Promise<Produit[]> {
+  const ids: number[] = JSON.parse(localStorage.getItem('favoris') ?? '[]');
+  const res = await fetch(`/api/produits?ids=${ids.join(',')}`);
+  return res.json();
+}
+```
+
+Pour tester cette fonction, il faut un navigateur, un `localStorage` rempli
+et un serveur qui répond. Ses dépendances sont **soudées** à l'intérieur.
+
+### Le principe
+
+**Injecter** une dépendance, c'est la recevoir en paramètre au lieu d'aller
+la chercher. Pas besoin de framework : un paramètre suffit.
+
+```ts
+// ✅ Après
+export interface DepsFavoris {
+  lireIds: () => number[];
+  chercherProduits: (ids: number[]) => Promise<Produit[]>;
+}
+
+export async function chargerFavoris(deps: DepsFavoris): Promise<Produit[]> {
+  const ids = deps.lireIds();
+  if (ids.length === 0) return []; // la règle métier est enfin visible
+  return deps.chercherProduits(ids);
+}
+
+// En production : on branche les vraies dépendances
+// (getJson : la Facade devant fetch du chapitre suivant)
+chargerFavoris({
+  lireIds: () => JSON.parse(localStorage.getItem('favoris') ?? '[]'),
+  chercherProduits: (ids) => getJson<Produit[]>(`/api/produits?ids=${ids.join(',')}`),
+});
+
+// En test : des fausses, sans réseau ni navigateur
+const resultat = await chargerFavoris({
+  lireIds: () => [],
+  chercherProduits: async () => { throw new Error('ne doit pas être appelé'); },
+});
+console.assert(resultat.length === 0);
+```
+
+C'est l'antidote au Singleton : au lieu que chaque fonction aille chercher
+« l'instance unique », c'est l'appelant qui la lui **donne**. Vous écrirez
+ces tests pour de vrai avec Vitest en S4. En React, le Context joue ce rôle
+d'injection pour les composants.
+
+<CraftPrinciple
+  source="pragmatic"
+  number={10}
+  title="Orthogonalité — des briques indépendantes"
+  principle="Éliminez les effets de bord entre des éléments non reliés."
+>
+  `chargerFavoris` ne sait plus où sont stockés les ids ni comment on parle
+  au serveur. Passer de `localStorage` à IndexedDB ne la touche pas ;
+  changer d'API non plus. Deux briques, une frontière nette.
+</CraftPrinciple>
+
+## Prototype — copier un modèle
+
+Le Prototype crée un objet en **copiant un exemplaire existant** ; en JS
+moderne, c'est `structuredClone(modele)`, qui fait une copie profonde
+(attention : il refuse les fonctions et ne conserve pas les classes).
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "1 1", correct: false },
+    { text: "2 1", correct: true },
+    { text: "2 2", correct: false },
+    { text: "1 2", correct: false }
+  ]}
+  explanation="Le spread ne copie qu'un niveau : copieSpread.tags est le même tableau que modeleArticle.tags, donc push le modifie aussi (2). structuredClone a copié le tableau en profondeur : la copie profonde garde son unique tag (1)."
+/>
+
+<ExerciseBlock title="Refactoring — rendre le brouillon testable" difficulty={2}>
+
+Ce code d'éditeur d'article est impossible à tester sans navigateur, et le
+résultat dépend de l'heure :
+
+```ts
+export function sauvegarderBrouillon(texte: string): string {
+  const brouillon = { texte, modifieLe: Date.now() };
+  localStorage.setItem('brouillon', JSON.stringify(brouillon));
+  return `Enregistré à ${new Date(brouillon.modifieLe).toLocaleTimeString('fr-FR')}`;
+}
+```
+
+Injectez le **stockage** et l'**horloge**, puis écrivez un « test » qui
+vérifie le contenu stocké avec un faux stockage et une heure fixe.
+
+<details>
+<summary>Solution</summary>
+
+```ts
+export interface DepsBrouillon {
+  ecrire: (cle: string, valeur: string) => void;
+  maintenant: () => number;
+}
+
+export function sauvegarderBrouillon(texte: string, deps: DepsBrouillon): number {
+  const brouillon = { texte, modifieLe: deps.maintenant() };
+  deps.ecrire('brouillon', JSON.stringify(brouillon));
+  return brouillon.modifieLe;
+}
+
+// Production
+const horodatage = sauvegarderBrouillon('Mon article', {
+  ecrire: (cle, valeur) => localStorage.setItem(cle, valeur),
+  maintenant: Date.now,
+});
+afficher(`Enregistré à ${new Date(horodatage).toLocaleTimeString('fr-FR')}`);
+
+// Test
+const memoire = new Map<string, string>();
+sauvegarderBrouillon('Bonjour', {
+  ecrire: (cle, valeur) => memoire.set(cle, valeur),
+  maintenant: () => 1_700_000_000_000,
+});
+console.assert(memoire.get('brouillon') === '{"texte":"Bonjour","modifieLe":1700000000000}');
+```
+
+Bonus de responsabilité unique : la fonction ne formate plus le message,
+c'est l'affichage qui s'en charge (et le format d'heure peut changer sans
+toucher à l'enregistrement).
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity type="compare" level="collaborative" title="Trois patterns pour un formulaire de contact ?">
+
+Demandez à un assistant : *« Écris en TypeScript un formulaire de contact
+(nom, email, message) qui envoie les données à /api/contact, en utilisant
+les design patterns adaptés. »*
+
+1. Listez les patterns qu'il a utilisés (Factory ? Builder ? Singleton ?).
+2. Pour chacun, cherchez la **variation réelle** qu'il absorbe :
+   plusieurs types de formulaires ? une construction en plusieurs étapes ?
+   un état vraiment unique ?
+3. Gardez seulement ce qui se justifie et réécrivez le reste en fonctions simples.
+   Conservez une injection (le client HTTP en paramètre) si elle rend
+   l'envoi testable.
+4. Comparez le nombre de lignes avant / après. Justifiez chaque suppression en une phrase.
+
+</LLMActivity>
+
+<TeacherNote title="Patterns de création — en pratique">
+
+**Timing :** 2 h. Factory + switch exhaustif (40 min, c'est le cœur : il
+réinvestit les unions du S2), Builder vs objet d'options (30 min),
+Singleton/module (20 min), injection (30 min).
+
+**Erreurs fréquentes :** oublier le `default` exhaustif (« ça marche sans ») ;
+Builder dont les méthodes ne renvoient pas `this` ; Singleton utilisé pour
+partager un état mutable entre composants ; croire que l'injection de
+dépendances exige un conteneur ou un framework (Angular, NestJS).
+
+**Évaluation possible :** fournir un module qui importe `fetch` et
+`localStorage` en dur ; demander de le rendre testable par injection et
+d'écrire deux `console.assert` avec de fausses dépendances.
+
+</TeacherNote>

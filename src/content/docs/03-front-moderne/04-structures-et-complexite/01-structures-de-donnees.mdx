@@ -1,0 +1,380 @@
+---
+title: Structures de données
+description: "Choisir entre tableau, objet, Map et Set, et reconnaître piles, files, arbres et graphes dans le web"
+sidebar:
+  order: 1
+  badge:
+    text: R3.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees';
+
+Au S2, vous avez appris à parcourir, chercher et trier des tableaux.
+Mais un tableau n'est pas toujours la bonne boîte. Un panier, un
+historique de navigation, une file de notifications, un menu imbriqué :
+chacun a une **forme** naturelle. Choisir la structure qui épouse cette
+forme rend le code plus court, plus juste et souvent plus rapide.
+
+## Tableau, objet, Map ou Set ?
+
+| Besoin | Structure | Exemple web |
+|---|---|---|
+| Une liste **ordonnée**, parcourue en entier | `T[]` | produits affichés dans une grille |
+| Un enregistrement aux champs **connus** | objet / `interface` | un `Produit` avec `id`, `nom`, `prix` |
+| Retrouver une valeur **par clé**, clés quelconques | `Map<K, V>` | produits indexés par id, cache |
+| Savoir si une valeur est **présente**, sans doublon | `Set<T>` | favoris, tags uniques, ids déjà vus |
+
+Quelques différences qui comptent :
+
+- **Clés** : un objet convertit toutes ses clés en chaînes (`1` devient `"1"`).
+  Une `Map` accepte n'importe quelle clé, y compris un nombre ou un objet
+  (un élément du DOM, par exemple).
+- **Ordre** : une `Map` et un `Set` gardent l'ordre d'insertion, toujours.
+- **Taille** : `map.size`, contre `Object.keys(objet).length`.
+- **Présence** : `set.has(x)` et `map.has(k)` répondent sans parcourir la
+  collection, alors que `tableau.includes(x)` regarde les éléments un par un.
+  Le chapitre suivant mesure cette différence.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Qu'affiche ce code ?"
+  options={[
+    { text: "2 2", correct: false },
+    { text: "2 1", correct: true },
+    { text: "1 1", correct: false },
+    { text: "1 2", correct: false }
+  ]}
+  explanation="La Map distingue le nombre 1 et la chaîne '1' : deux entrées. L'objet convertit la clé 1 en '1', donc la seconde affectation écrase la première : une seule clé."
+/>
+
+### Indexer par id : `Map<string, Produit>`
+
+Le réflexe le plus rentable de ce chapitre. Quand on cherche souvent
+un produit par son id, on évite de relancer `find` à chaque fois :
+on construit **une fois** un index.
+
+```ts
+interface Produit {
+  id: string;
+  nom: string;
+  prix: number;
+}
+
+function indexerParId(liste: Produit[]): Map<string, Produit> {
+  return new Map(liste.map((p) => [p.id, p]));
+}
+
+const produitsParId = indexerParId(produits);
+produitsParId.get('p2')?.nom; // 'Souris', sans parcourir la liste
+```
+
+`new Map(...)` accepte un tableau de paires `[clé, valeur]` : un `map`
+suffit à le fabriquer. `get` renvoie `Produit | undefined`, et TypeScript
+vous oblige à traiter le cas « id inconnu ».
+
+<CommonError title="Garder un tableau et faire find dans une boucle">
+  ```ts
+  // ❌ Pour chaque ligne du panier, on reparcourt tout le catalogue
+  for (const ligne of panier) {
+    const produit = catalogue.find((p) => p.id === ligne.idProduit);
+  }
+  ```
+  Avec 20 produits, personne ne le remarque. Avec 5 000 produits et
+  300 lignes, c'est 1,5 million de comparaisons au pire. Construisez la
+  `Map` une fois avant la boucle, puis utilisez `catalogue.get(id)`.
+</CommonError>
+
+## La pile : le dernier arrivé sort le premier
+
+Une **pile** (*stack*, LIFO : *Last In, First Out*) n'autorise que deux
+gestes : empiler au sommet, dépiler le sommet. C'est une pile d'assiettes.
+
+Vous en utilisez tous les jours :
+
+- le bouton **Retour** du navigateur : la dernière page visitée ressort en premier ;
+- **Annuler / Rétablir** (Ctrl+Z / Ctrl+Y) dans un éditeur ;
+- la **pile d'appels** (*call stack*) de JavaScript : chaque appel de
+  fonction s'empile, chaque `return` dépile. C'est elle que vous lisez
+  dans une erreur, et c'est elle qui déborde (« Maximum call stack size
+  exceeded ») quand une récursivité ne s'arrête jamais.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche ce code ?"
+  options={[
+    { text: "/panier 2", correct: true },
+    { text: "/panier 3", correct: false },
+    { text: "/accueil 2", correct: false },
+    { text: "/produits/42 2", correct: false }
+  ]}
+  explanation="push et pop travaillent tous les deux à la fin du tableau : c'est une pile. Le premier pop retire '/produits/42', on empile '/panier', le second pop le retire. Il reste '/accueil' et '/produits' : longueur 2."
+/>
+
+En TypeScript, on enveloppe le tableau dans une classe générique : le
+reste du code ne peut plus faire n'importe quoi (un `splice` au milieu,
+par exemple).
+
+```ts
+class Pile<T> {
+  private elements: T[] = [];
+
+  empiler(element: T): void {
+    this.elements.push(element);
+  }
+
+  depiler(): T | undefined {
+    return this.elements.pop();
+  }
+
+  get taille(): number {
+    return this.elements.length;
+  }
+}
+```
+
+Un éditeur gère l'annulation avec **deux piles**. Chaque nouvelle étape
+empile l'ancien texte dans « annuler » et vide « rétablir ». Annuler
+dépile « annuler » et empile l'état courant dans « rétablir ». Tapez,
+faites une pause, recommencez, puis annulez et rétablissez :
+
+<CodePlayground
+  client:load
+  title="Undo / redo avec deux piles"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+<CraftPrinciple
+  source="philosophy"
+  title="Modules profonds, interfaces étroites"
+  number="P07"
+  principle="Les meilleurs modules sont ceux qui offrent une fonctionnalité puissante derrière une interface simple."
+>
+  `Pile<T>` n'expose que quatre opérations. Demain, vous pourrez
+  limiter l'historique à 100 étapes ou le sauvegarder dans
+  `localStorage` sans toucher au code de l'éditeur. Le tableau
+  interne est un détail, et `private` le garde caché.
+</CraftPrinciple>
+
+## La file : premier arrivé, premier servi
+
+Une **file** (*queue*, FIFO : *First In, First Out*), c'est la file
+d'attente à la boulangerie : on entre par l'arrière, on sort par l'avant.
+
+- les **toasts** de notification : on les affiche un par un, dans l'ordre d'arrivée ;
+- une **file d'envoi** de requêtes : en hors-ligne, on stocke les actions
+  et on les rejoue dans l'ordre au retour du réseau ;
+- les événements du navigateur, traités dans l'ordre où ils arrivent.
+
+```ts
+class File<T> {
+  private elements: T[] = [];
+
+  enfiler(element: T): void {
+    this.elements.push(element);   // on entre par l'arrière
+  }
+
+  defiler(): T | undefined {
+    return this.elements.shift();  // on sort par l'avant
+  }
+
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Qu'affiche ce code ?"
+  options={[
+    { text: "Commande validée | Paiement reçu", correct: true },
+    { text: "Colis expédié | Paiement reçu", correct: false },
+    { text: "Paiement reçu | Colis expédié", correct: false },
+    { text: "Commande validée | Colis expédié", correct: false }
+  ]}
+  explanation="push ajoute à la fin, shift retire au début : c'est une file. La première notification arrivée sort la première. Ensuite, la tête de file est 'Paiement reçu' ; 'Colis expédié' attend derrière."
+/>
+
+<KeyConcept title="Pile ou file : regardez qui sort">
+  Les deux stockent une suite d'éléments. Toute la différence est dans
+  **celui qui sort** : le plus récent (pile) ou le plus ancien (file).
+  Posez-vous la question « que doit-on traiter ensuite ? » et la
+  structure s'impose.
+</KeyConcept>
+
+## L'arbre : des éléments qui contiennent des éléments
+
+Un **arbre** a une racine, et chaque nœud a des enfants. Le web en est
+rempli : le **DOM** (`html` contient `body` qui contient `main`…), un
+**menu** à sous-menus, des **commentaires** imbriqués (réponses de
+réponses), un **système de fichiers**, un composant React et ses enfants.
+
+Il y a deux façons de parcourir un arbre :
+
+- **en profondeur** : on descend au bout d'une branche avant de passer à
+  la suivante. C'est l'ordre de lecture du HTML. On l'écrit avec une
+  pile, ou avec une fonction récursive (qui utilise la pile d'appels) ;
+- **en largeur** : on visite tout un niveau avant de descendre. On l'écrit
+  avec une file. Utile pour trouver l'élément le **moins profond** qui
+  correspond, ou afficher un plan niveau par niveau.
+
+Lancez les deux parcours et comparez l'ordre de visite :
+
+<CodePlayground
+  client:load
+  title="Parcourir un menu : profondeur ou largeur"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+Les deux fonctions du playground ne diffèrent que par la structure :
+`pop` sur une pile, `shift` sur une file.
+
+## Le graphe : quand tout peut pointer vers tout
+
+Dans un arbre, chaque nœud a un seul parent. Dans un **graphe**, n'importe
+quel nœud peut être relié à n'importe quel autre : les **liens** entre les
+pages d'un site, les **imports** entre vos modules, les **tâches** d'un
+projet qui dépendent les unes des autres.
+
+La représentation la plus simple est la **liste d'adjacence** : pour
+chaque nœud, la liste de ses voisins.
+
+```ts
+type Graphe = Map<string, string[]>;
+
+const dependances: Graphe = new Map([
+  ['app.ts', ['panier.ts', 'api.ts']],
+  ['panier.ts', ['produits.ts']],
+  ['produits.ts', ['api.ts']],
+  ['api.ts', []],
+]);
+```
+
+Question classique : y a-t-il un **cycle** (A dépend de B qui dépend de
+A) ? On parcourt en profondeur en retenant les nœuds « en cours de
+visite ». Retomber sur l'un d'eux, c'est avoir bouclé.
+
+```ts
+function aUnCycle(graphe: Graphe): boolean {
+  const enCours = new Set<string>();
+  const termines = new Set<string>();
+
+  function visiter(noeud: string): boolean {
+    if (enCours.has(noeud)) return true;    // on est revenu sur nos pas
+    if (termines.has(noeud)) return false;  // déjà exploré, sans cycle
+    enCours.add(noeud);
+    for (const voisin of graphe.get(noeud) ?? []) {
+      if (visiter(voisin)) return true;
+    }
+    enCours.delete(noeud);
+    termines.add(noeud);
+    return false;
+  }
+
+  for (const noeud of graphe.keys()) {
+    if (visiter(noeud)) return true;
+  }
+  return false;
+}
+
+aUnCycle(dependances); // false
+dependances.set('api.ts', ['app.ts']);
+aUnCycle(dependances); // true : app → api → app
+```
+
+C'est ce que font les outils de build qui signalent une « dépendance
+circulaire ».
+
+## Exercice
+
+<ExerciseBlock title="Le total du panier, sans find" difficulty={2}>
+  Vous disposez d'un catalogue `produits: Produit[]` et d'un panier :
+
+  ```ts
+  interface LignePanier {
+    idProduit: string;
+    quantite: number;
+  }
+  ```
+
+  1. Écrivez `totalPanier(lignes: LignePanier[], catalogue: Map<string, Produit>): number`.
+  2. Une ligne dont le produit n'existe plus (retiré du catalogue) est
+     ignorée, avec un `console.warn`.
+  3. Bonus : ajoutez à l'éditeur du playground une limite de 20 étapes
+     d'annulation. Quelle structure faut-il modifier, et où ?
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  function totalPanier(lignes: LignePanier[], catalogue: Map<string, Produit>): number {
+    let total = 0;
+    for (const ligne of lignes) {
+      const produit = catalogue.get(ligne.idProduit);
+      if (produit === undefined) {
+        console.warn(`Produit inconnu : ${ligne.idProduit}`);
+        continue;
+      }
+      total += produit.prix * ligne.quantite;
+    }
+    return total;
+  }
+
+  const total = totalPanier(panier, indexerParId(produits));
+  ```
+
+  Bonus : seule `Pile<T>` change. Dans `empiler`, après le `push`, si
+  `this.elements.length > 20`, on retire le plus ancien avec
+  `this.elements.shift()`. L'éditeur n'est pas modifié (voir P07).
+  </details>
+</ExerciseBlock>
+
+<LLMActivity type="verify" level="collaborative" title="Quelle structure pour ce besoin ?">
+  Décrivez à une IA trois besoins de votre projet en cours (par exemple :
+  « savoir quels articles l'utilisateur a déjà lus », « afficher les
+  messages d'erreur dans l'ordre », « retrouver un utilisateur par son
+  email ») et demandez-lui quelle structure choisir et pourquoi.
+
+  Vérifiez chaque réponse avec le tableau du début du chapitre : que
+  fait-on le plus souvent (parcourir, chercher par clé, tester la
+  présence, traiter le plus récent ou le plus ancien) ? Notez un cas où
+  vous êtes en désaccord avec l'IA, et argumentez.
+</LLMActivity>
+
+<TeacherNote title="Structures de données — TD/TP (2h)">
+
+**Amorce (10 min) :** « où avez-vous vu une pile aujourd'hui ? »
+(Ctrl+Z, bouton Retour, notifications du téléphone…).
+
+**Progression :**
+1. Tableau / objet / Map / Set + quiz 1 — 25 min
+2. Index par id, CommonError `find` dans une boucle — 15 min
+3. Pile, playground undo/redo, lecture du code — 30 min
+4. File + arbre, playground des parcours — 25 min
+5. Graphe et cycle (lecture seulement) — 10 min
+6. Exercice — 15 min
+
+**Erreurs fréquentes :**
+- Utiliser `shift` sur une pile ou `pop` sur une file (inverser LIFO/FIFO).
+- Oublier de vider la pile « rétablir » lors d'une nouvelle saisie.
+- `JSON.stringify(maMap)` donne `{}` : pour envoyer une Map à une API,
+  la convertir (`Object.fromEntries(maMap)` ou `[...maMap]`).
+
+**Évaluation possible :** donner cinq besoins d'une application
+(historique, favoris, file de téléversement, catégories imbriquées,
+recherche par id) et faire justifier le choix de structure en une phrase.
+
+</TeacherNote>

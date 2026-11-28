@@ -1,0 +1,324 @@
+---
+title: Complexité
+description: "Estimer comment un code ralentit quand les données grossissent, et le vérifier par la mesure"
+sidebar:
+  order: 2
+  badge:
+    text: R3.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/04-structures-et-complexite/02-complexite';
+
+Votre page de produits marche parfaitement avec les 30 produits de test.
+En production, avec 8 000 produits, la recherche met une seconde à réagir.
+Le code n'a pas changé : ce sont les **données** qui ont grossi. La
+complexité, c'est l'outil qui permet de prévoir ce genre de surprise
+**avant** qu'elle arrive.
+
+## La question à se poser
+
+On ne cherche pas à savoir « combien de millisecondes » prend un code :
+cela dépend de la machine, du navigateur, de la charge. On cherche à
+savoir **comment le travail évolue quand n grandit** (n = nombre de
+produits, de lignes, d'utilisateurs…).
+
+<KeyConcept title="La notation grand O">
+  O(…) décrit l'**allure** de la croissance du travail en fonction de n,
+  dans le pire cas, en ignorant les détails. « Cette fonction est en
+  O(n) » veut dire : si les données doublent, le travail double environ.
+  « En O(n²) » : si elles doublent, le travail est multiplié par quatre.
+</KeyConcept>
+
+| Notation | Nom | Exemple web | Si n double… |
+|---|---|---|---|
+| O(1) | constant | `map.get(id)`, `set.has(x)`, `tableau[3]` | rien ne change |
+| O(log n) | logarithmique | recherche dichotomique dans une liste triée | une étape de plus |
+| O(n) | linéaire | une boucle, un `filter`, un `includes` | ×2 |
+| O(n log n) | quasi linéaire | `tableau.sort()` | un peu plus que ×2 |
+| O(n²) | quadratique | une boucle dans une boucle sur les mêmes données | ×4 |
+
+Pour sentir l'écart, comptons les opérations (valeurs arrondies), et
+imaginons qu'une opération prend une microseconde :
+
+| | n = 10 | n = 1 000 | n = 1 000 000 |
+|---|---|---|---|
+| O(1) | 1 | 1 | 1 |
+| O(log n) | ≈ 3 | ≈ 10 | ≈ 20 |
+| O(n) | 10 | 1 000 | 1 000 000 (1 s) |
+| O(n log n) | ≈ 33 | ≈ 10 000 | ≈ 20 000 000 (20 s) |
+| O(n²) | 100 | 1 000 000 (1 s) | 10¹² (plus de 11 jours) |
+
+À n = 10, tout se vaut. À n = 1 000, O(n²) commence à se voir. À
+n = 1 000 000, c'est la différence entre « instantané » et « jamais ».
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Combien d'étapes pour réduire un million à 1 en divisant par deux ?"
+  options={[
+    { text: "19", correct: true },
+    { text: "500000", correct: false },
+    { text: "1000", correct: false },
+    { text: "6", correct: false }
+  ]}
+  explanation="log₂(1 000 000) ≈ 19,9 : avec la division entière, 19 étapes suffisent pour arriver à 1. C'est pour cela qu'une recherche dichotomique (S2) est en O(log n) : même un million d'éléments se fouillent en une vingtaine de comparaisons."
+/>
+
+## Compter les boucles
+
+La règle pratique : **une boucle sur n éléments, c'est O(n). Une boucle
+dans une boucle sur les mêmes données, c'est O(n²).** Les constantes ne
+comptent pas : deux boucles l'une après l'autre restent O(n), et une
+boucle qui ne regarde que « la moitié » des paires reste O(n²).
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Combien de comparaisons pour 10 produits ?"
+  options={[
+    { text: "10", correct: false },
+    { text: "45", correct: true },
+    { text: "100", correct: false },
+    { text: "20", correct: false }
+  ]}
+  explanation="On compare chaque paire une seule fois : 9 + 8 + … + 1 = 45, soit n(n-1)/2. C'est environ n²/2 : la moitié du travail, mais toujours O(n²). Pour 1 000 produits, ce serait 499 500 comparaisons."
+/>
+
+### Les boucles imbriquées cachées
+
+Le piège, c'est que les boucles ne se voient pas toujours. Ces méthodes
+de tableau **parcourent** le tableau : `includes`, `indexOf`, `find`,
+`findIndex`, `filter`, `some`, `every`, `map`. Placées dans une autre
+boucle (ou dans un `map`, ou un `filter`), elles forment une boucle
+imbriquée.
+
+```ts
+// O(n × m) : pour chaque produit, find parcourt les catégories
+const avecCategorie = produits.map((p) => ({
+  ...p,
+  categorie: categories.find((c) => c.id === p.categorieId),
+}));
+
+// O(n²) : pour chaque commande, filter reparcourt toutes les commandes
+const resume = commandes.map((c) => ({
+  client: c.clientId,
+  nbCommandes: commandes.filter((autre) => autre.clientId === c.clientId).length,
+}));
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche ce code ?"
+  options={[
+    { text: "4 4", correct: false },
+    { text: "4 12", correct: false },
+    { text: "4 9", correct: true },
+    { text: "3 9", correct: false }
+  ]}
+  explanation="find s'arrête dès qu'il trouve : 3 appels pour 'c', 1 pour 'a', 3 pour 'c', 2 pour 'b', soit 9. Le pire cas serait 4 × 3 = 12 : on note O(n × m). Avec une Map des catégories, ce serait 4 accès directs."
+/>
+
+La correction est presque toujours la même : construire **une fois**,
+avant la boucle, une `Map` ou un `Set` (chapitre
+[Structures de données](/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees/)),
+puis remplacer le parcours par un `get` ou un `has`.
+
+## Mesurer pour de vrai
+
+La théorie dit : `includes` dans une boucle est en O(n²), `Set.has` dans
+une boucle est en O(n). Vérifions. Lancez la mesure et observez la
+colonne `includes` : quand n double, le temps est-il multiplié par 2 ou
+par 4 ?
+
+<CodePlayground
+  client:load
+  title="includes dans une boucle contre Set"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+`performance.now()` renvoie un temps en millisecondes, avec des
+décimales : la différence entre deux appels donne la durée du code
+entre les deux. Trois précautions :
+
+- **Mesurez plusieurs fois.** La première exécution est souvent plus lente
+  (le moteur JavaScript n'a pas encore optimisé le code).
+- **Regardez la tendance, pas le chiffre.** 2 ms ou 3 ms, peu importe ;
+  « ×4 quand n double » est l'information utile.
+- **Mesurez avec des tailles réalistes.** Si votre application aura
+  50 produits, inutile d'optimiser pour un million.
+
+<CommonError title="Construire le Set dans la boucle">
+  ```ts
+  // ❌ new Set(premium) parcourt tout le tableau… à chaque tour
+  for (const commande of commandes) {
+    if (new Set(premium).has(commande.clientId)) total++;
+  }
+  ```
+  On a remplacé `includes` (O(n)) par `new Set` (O(n) aussi) : la
+  boucle reste en O(n²), et elle est même plus lente. Le Set se
+  construit **une fois, avant la boucle**.
+</CommonError>
+
+**La mémoire, en une phrase :** la complexité mémoire mesure de la même
+façon la place occupée ; le `Set` de l'exemple coûte O(n) en mémoire en
+plus, et c'est le prix, presque toujours acceptable, de la vitesse gagnée.
+
+## La complexité côté web
+
+Dans une application web, les « opérations » qui coûtent cher ne sont
+pas toujours des comparaisons en mémoire.
+
+### Les requêtes : le problème N+1
+
+```ts
+// ❌ 1 requête pour la liste + 1 requête par article = N+1 allers-retours
+const articles: Article[] = await (await fetch('/api/articles')).json();
+for (const article of articles) {
+  const reponse = await fetch(`/api/auteurs/${article.auteurId}`);
+  article.auteur = await reponse.json();
+}
+```
+
+Un aller-retour réseau coûte des dizaines de millisecondes : pour
+50 articles, la page attend 51 réponses l'une après l'autre. Les
+remèdes : une route qui renvoie les articles **avec** leurs auteurs
+(côté serveur, une jointure SQL, voir
+[Bases de données](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/)),
+ou une route qui accepte plusieurs ids (`/api/auteurs?ids=3,7,12`).
+Le même problème existe entre le serveur et la base de données :
+il est détaillé au S4 avec les
+[ORM](/04-specialisation/02-back-profondeur/03-orm-bdd/).
+
+### Le DOM et les re-rendus
+
+- `liste.innerHTML += '<li>…</li>'` dans une boucle **relit et
+  reconstruit tout le contenu** à chaque tour : O(n²) déguisé. Construisez
+  la chaîne (ou un `DocumentFragment`) puis insérez une seule fois.
+- En React, un composant se re-rend à chaque changement d'état. Si ce
+  rendu filtre 5 000 produits avec un `find` imbriqué, chaque frappe
+  dans la barre de recherche paie ce coût. On réduit d'abord le travail
+  (une `Map`), puis, seulement si la mesure le justifie, on mémoïse
+  (chapitre suivant).
+
+<CraftPrinciple
+  source="pragmatic"
+  title="La dette technique est un crédit, pas une honte"
+  number="P23"
+  principle="Comme tout crédit, la dette technique est acceptable si elle est consciente, documentée, et remboursée à terme."
+>
+  Un `find` dans une boucle sur 20 éléments n'est pas une faute. Le
+  laisser en place en sachant qu'il deviendra un problème à 10 000,
+  avec un commentaire `// TODO: O(n²), indexer si le catalogue grossit`,
+  c'est de la dette consciente. L'ignorer, c'est de la dette inconsciente.
+</CraftPrinciple>
+
+## Quand ne PAS optimiser
+
+L'informaticien Donald Knuth a popularisé la formule « l'optimisation
+prématurée est la source de tous les maux ». En pratique :
+
+1. **Lisibilité d'abord.** Un code clair en O(n²) sur 30 éléments vaut
+   mieux qu'un code obscur en O(n).
+2. **Mesurez avant.** Le ralentissement vient rarement de là où on
+   l'imagine : souvent d'une image trop lourde ou d'une requête de trop,
+   pas d'une boucle. Les outils sont détaillés au S4 dans
+   [Performance](/04-specialisation/01-front-profondeur/02-performance/).
+3. **Optimisez ce qui grossit.** Les listes qui dépendent des
+   utilisateurs (produits, messages, commandes) méritent votre attention ;
+   les 7 jours de la semaine, non.
+
+La bonne nouvelle : remplacer un `find` dans une boucle par une `Map` est
+à la fois **plus rapide et aussi lisible**. Ce sont ces optimisations-là
+qu'on fait sans hésiter.
+
+## Exercice
+
+<ExerciseBlock title="Les inscriptions en double" difficulty={2}>
+  La fonction `trouverDoublons` du playground ci-dessous renvoie les
+  emails inscrits plusieurs fois. Elle est juste, mais lente.
+
+  1. Lancez la mesure : de combien le temps est-il multiplié quand n double ?
+     Quelle complexité en déduisez-vous ?
+  2. Repérez les boucles cachées (il y en a plusieurs).
+  3. Réécrivez la fonction en O(n) avec un ou deux `Set`, puis mesurez de nouveau.
+     Le nombre de doublons trouvés doit rester identique.
+
+  <CodePlayground
+    client:load
+    title="Exercice : trouverDoublons"
+    template="static"
+    difficulty={2}
+    files={code.playground2}
+  />
+
+  <details>
+  <summary>Solution</summary>
+
+  L'original combine `filter` (une boucle) avec `indexOf`, `slice` et un
+  second `filter` (trois parcours par élément) : O(n²), le temps est
+  environ multiplié par 4 quand n double.
+
+  ```ts
+  function trouverDoublons(emails: string[]): string[] {
+    const vus = new Set<string>();
+    const doublons = new Set<string>();
+    for (const email of emails) {
+      if (vus.has(email)) doublons.add(email);
+      else vus.add(email);
+    }
+    return [...doublons];
+  }
+  ```
+
+  Une seule boucle, et des `has` / `add` en temps constant : O(n). Le
+  second `Set` garantit qu'un email présent trois fois n'apparaît
+  qu'une fois dans le résultat.
+  </details>
+</ExerciseBlock>
+
+<LLMActivity type="verify" level="collaborative" title="L'IA annonce, la mesure tranche">
+  Collez à une IA la fonction `trouverDoublons` d'origine et une autre
+  fonction de votre projet, et demandez-lui leur complexité en notation
+  grand O, avec une justification ligne par ligne.
+
+  Puis vérifiez par la mesure : adaptez le playground pour doubler n à
+  chaque ligne. Si le temps double, c'est O(n) ; s'il quadruple, O(n²).
+  L'IA a-t-elle vu toutes les boucles cachées (`indexOf`, `slice`) ?
+  A-t-elle distingué le pire cas du cas moyen ? Notez où son
+  raisonnement et votre mesure divergent.
+</LLMActivity>
+
+<TeacherNote title="Complexité — TD (1h30) + TP court">
+
+**Objectif :** une intuition solide, pas un cours de mathématiques. On ne
+démontre rien ; on compte des boucles et on mesure.
+
+**Progression :**
+1. Tableau 10 / 1 000 / 1 000 000 au tableau, faire deviner la dernière colonne — 15 min
+2. Compter les boucles, quiz 1 et 2 — 20 min
+3. Playground de mesure, relancé plusieurs fois en groupe — 15 min
+4. Complexité côté web (N+1 dans l'onglet Réseau des DevTools) — 15 min
+5. Exercice — 25 min
+
+**Erreurs fréquentes :**
+- Croire qu'un `map` « ne compte pas » parce qu'il n'y a pas de `for`.
+- Conclure à partir d'une seule mesure, ou d'une mesure sur n = 10.
+- Vouloir tout optimiser après ce cours : insister sur « mesurer avant ».
+
+**Évaluation possible :** trois extraits de code de projets étudiants ;
+pour chacun, donner la complexité, la justifier en une phrase, et
+proposer une réécriture si (et seulement si) elle est utile.
+
+</TeacherNote>
