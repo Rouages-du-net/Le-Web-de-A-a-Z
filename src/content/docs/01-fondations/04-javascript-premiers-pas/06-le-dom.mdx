@@ -1,0 +1,91 @@
+---
+title: Le DOM
+description: "Accéder aux éléments HTML et les modifier avec JavaScript"
+sidebar:
+  order: 6
+  badge:
+    text: R1.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/01-fondations/04-javascript-premiers-pas/06-le-dom';
+
+Le **DOM** (Document Object Model) est la page web vue par JavaScript.
+C'est l'arbre qu'on a vu dans les DevTools, mais accessible par code.
+
+## Sélectionner des éléments
+
+```js
+// Un seul élément (le premier qui correspond)
+const titre = document.querySelector('h1');
+const bouton = document.querySelector('.menu-btn');
+const hero = document.querySelector('#hero');
+
+// Tous les éléments correspondants
+const liens = document.querySelectorAll('nav a');
+const cartes = document.querySelectorAll('.carte');
+```
+
+<KeyConcept title="querySelector = les mêmes sélecteurs que le CSS">
+  Si vous savez cibler un élément en CSS, vous savez le cibler
+  en JavaScript. `querySelector('.carte:first-child')` fonctionne
+  exactement comme en CSS.
+</KeyConcept>
+
+## Modifier le contenu et les classes
+
+<CodePlayground
+  client:load
+  title="Modifier le DOM — texte, classes, styles"
+  template="static"
+  difficulty={1}
+  files={code.playground1}
+/>
+
+## Créer de nouveaux éléments
+
+```js
+// Créer un élément
+const nouveau = document.createElement('p');
+nouveau.textContent = 'Je suis nouveau !';
+
+// L'ajouter au DOM
+document.body.append(nouveau);
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Que vont afficher les deux console.log ? (en supposant 0 <p> au départ)"
+  options={[
+    { text: "0 puis 0", correct: false },
+    { text: "1 puis 1", correct: false },
+    { text: "0 puis 1", correct: true },
+    { text: "1 puis 2", correct: false }
+  ]}
+  explanation="createElement crée un élément EN MÉMOIRE — il n'est pas encore dans la page. Le premier querySelectorAll ne le trouve pas (0). Après append, il est dans le DOM, le deuxième querySelectorAll le trouve (1)."
+/>
+
+## Afficher une liste
+
+Pour afficher un tableau de données (produits, messages, résultats), on combine
+`createElement` et une [boucle `for...of`](/01-fondations/04-javascript-premiers-pas/03-boucles/) :
+un élément créé par tour de boucle, rempli avec `textContent`, puis ajouté avec `append`.
+
+Au S2, ces mêmes sélections seront typées (`querySelector&lt;HTMLInputElement&gt;`, gestion du `null`) :
+voir [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/).
+
+<TeacherNote title="DOM — démonstration console">
+
+**Démonstration live :** Ouvrir la console sur le site de l'IUT,
+manipuler des éléments en direct. Les étudiants voient l'effet
+immédiat → motivation.
+
+**Progression :** querySelector → textContent → classList → createElement.
+Ne pas introduire innerHTML avec du contenu utilisateur à ce stade.
+
+</TeacherNote>

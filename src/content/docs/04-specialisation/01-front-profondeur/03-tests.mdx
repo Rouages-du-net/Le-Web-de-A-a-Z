@@ -14,6 +14,7 @@ import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/04-specialisation/01-front-profondeur/03-tests';
 
 Les tests ne sont pas un luxe pour les « vrais » projets. Ils sont la **documentation exécutable** de votre code — et votre filet de sécurité pour le refactoring.
 
@@ -33,8 +34,8 @@ Les tests ne sont pas un luxe pour les « vrais » projets. Ils sont la **docume
 
 ## En pratique
 
-```js
-// Test unitaire — fonction pure
+```ts
+// Test unitaire — fonction pure (utils.test.ts)
 import { describe, it, expect } from 'vitest';
 import { calculerTTC } from './utils';
 
@@ -53,8 +54,8 @@ describe('calculerTTC', () => {
 });
 ```
 
-```js
-// Test composant — comme un utilisateur
+```tsx
+// Test composant — comme un utilisateur (Counter.test.tsx)
 import { render, screen, fireEvent } from '@testing-library/react';
 import Counter from './Counter';
 
@@ -68,20 +69,7 @@ it('incrémente le compteur au clic', () => {
 
 <PredictionQuiz
   client:load
-  code={`// Quel test est le meilleur ?
-// A)
-it('le state count vaut 1 après un clic', () => {
-  const { result } = renderHook(() => useState(0));
-  act(() => result.current[1](1));
-  expect(result.current[0]).toBe(1);
-});
-
-// B)
-it('affiche 1 après un clic sur le bouton +', () => {
-  render(<Counter />);
-  fireEvent.click(screen.getByRole('button', { name: '+' }));
-  expect(screen.getByText('1')).toBeInTheDocument();
-});`}
+  code={code.quiz1}
   question="Quel test est le plus utile ?"
   options={[
     { text: "A — il teste le state directement", correct: false },
@@ -95,6 +83,12 @@ it('affiche 1 après un clic sur le bouton +', () => {
 <CommonError title="Tester les détails d'implémentation">
   Un test qui vérifie la valeur d'un state interne est fragile — il casse quand vous refactorez même si le comportement est correct. Testing Library encourage l'approche « tester comme un utilisateur » : je clique, je vois le résultat.
 </CommonError>
+
+**Pour aller plus loin.** Les `console.assert` et les katas de
+[Résoudre un problème](/02-integration-maitrisee/04-algorithmique/04-resoudre-un-probleme/) (S2) sont l'ancêtre
+direct de ces tests. Pour tester du code qui dépend d'une API ou d'une base, passez-lui ses dépendances
+en paramètre ([injection de dépendances](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/))
+ou un faux repository en mémoire ([Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/)).
 
 ## 🤖 Générer des tests avec l'IA
 

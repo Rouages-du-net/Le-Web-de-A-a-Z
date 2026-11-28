@@ -1,141 +1,245 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import CodeEditor from './playground/CodeEditor';
 import {
-  SandpackProvider,
-  SandpackLayout,
-  SandpackCodeEditor,
-  SandpackPreview,
-  SandpackConsole,
-  UnstyledOpenInCodeSandboxButton,
-  useSandpack,
-} from '@codesandbox/sandpack-react';
-import { atomDark } from '@codesandbox/sandpack-themes';
-import { useState } from 'react';
+  CONSOLE_SOURCE,
+  buildReactPreview,
+  buildStaticPreview,
+  openInCodeSandbox,
+  type ConsoleMessage,
+  type Files,
+} from './playground/preview';
 
 interface CodePlaygroundProps {
   title?: string;
-  template?: 'vanilla' | 'react' | 'vue' | 'static';
-  files: Record<string, string>;
+  /** 'static' / 'vanilla' : HTML, CSS et JS (script.ts accepté).
+   *  'react' : un fichier App.js, App.jsx ou App.tsx. */
+  template?: 'vanilla' | 'react' | 'static';
+  /** Fichiers du playground. Les définir dans `src/code/…` (voir README) :
+   *  MDX retire l'indentation des chaînes écrites directement dans la page. */
+  files: Files;
   difficulty?: 1 | 2 | 3;
   showConsole?: boolean;
   activeFile?: string;
 }
 
+/** Délai avant de rafraîchir l'aperçu pendant la frappe. */
+const PREVIEW_DELAY = 400;
+
 function DifficultyStars({ level }: { level: 1 | 2 | 3 }) {
   return (
-    <span style={{ fontSize: '0.75rem', display: 'flex', gap: '2px' }}>
+    <span className="pg-stars" aria-label={`Difficulté ${level} sur 3`} role="img">
       {[1, 2, 3].map((i) => (
-        <span key={i} style={{ opacity: i <= level ? 1 : 0.2 }}>⭐</span>
+        <span key={i} aria-hidden="true" style={{ opacity: i <= level ? 1 : 0.2 }}>⭐</span>
       ))}
     </span>
   );
 }
 
-function ResetButton() {
-  const { sandpack } = useSandpack();
-  return (
-    <button
-      onClick={() => sandpack.resetAllFiles()}
-      style={{
-        background: 'transparent',
-        border: '1px solid rgba(255,255,255,0.2)',
-        color: '#cdd6f4',
-        padding: '0.25rem 0.5rem',
-        borderRadius: '4px',
-        fontSize: '0.75rem',
-        cursor: 'pointer',
-      }}
-      title="Réinitialiser le code"
-    >
-      ↺ Réinitialiser
-    </button>
-  );
-}
-
 export default function CodePlayground({
   title = 'Playground',
-  template = 'vanilla',
-  files,
+  template = 'static',
+  files: initialFiles,
   difficulty,
   showConsole = false,
   activeFile,
 }: CodePlaygroundProps) {
-  const [consoleVisible, setConsoleVisible] = useState(showConsole);
+  const kind = template === 'react' ? 'react' : 'static';
+  const paths = Object.keys(initialFiles);
+  const id = useId();
 
-  // Auto-detect a better Sandpack template when files contain only HTML/CSS
-  const hasScriptFile = Object.keys(files).some((f) => /\.(js|ts|jsx|tsx|vue)$/.test(f));
-  const resolvedTemplate = template === 'static' || (!hasScriptFile && template === 'vanilla') ? 'static' : template;
-  const sandpackTemplate = resolvedTemplate === 'vanilla' ? 'vanilla' :
-    resolvedTemplate === 'static' ? 'static' :
-    resolvedTemplate === 'react' ? 'react' :
-    resolvedTemplate === 'vue' ? 'vue3' : 'vanilla';
+  const [files, setFiles] = useState<Files>(initialFiles);
+  const [active, setActive] = useState(activeFile ?? paths[0]);
+  const [srcDoc, setSrcDoc] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [consoleVisible, setConsoleVisible] = useState(showConsole);
+  const [logs, setLogs] = useState<ConsoleMessage[]>([]);
+  const [fullscreen, setFullscreen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const consoleEnd = useRef<HTMLDivElement>(null);
+
+  // Reconstruire l'aperçu (avec un délai pendant la frappe)
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const doc = kind === 'react' ? await buildReactPreview(files, id) : await buildStaticPreview(files, id);
+      if (!cancelled) {
+        setLogs([]);
+        setSrcDoc(doc);
+      }
+    }, srcDoc === null ? 0 : PREVIEW_DELAY);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [files, kind, id]);
+
+  // Messages de console venant de l'iframe
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      const data = e.data as ConsoleMessage;
+      if (data?.source !== CONSOLE_SOURCE || data.id !== id) return;
+      setLogs((l) => [...l.slice(-199), data]);
+      if (data.level === 'error') setConsoleVisible(true);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [id]);
+
+  useEffect(() => {
+    consoleEnd.current?.scrollIntoView({ block: 'nearest' });
+  }, [logs]);
+
+  // Plein écran natif (au-dessus des barres de Starlight), repli CSS sur iPhone
+  useEffect(() => {
+    const sync = () => setFullscreen(document.fullscreenElement === wrapperRef.current);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+
+  useEffect(() => {
+    if (!fullscreen || document.fullscreenElement) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFullscreen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [fullscreen]);
+
+  const toggleFullscreen = () => {
+    const el = wrapperRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else if (el.requestFullscreen) {
+      el.requestFullscreen().catch(() => setFullscreen(true));
+    } else {
+      setFullscreen(!fullscreen);
+    }
+  };
+
+  const errors = logs.filter((l) => l.level === 'error').length;
 
   return (
-    <div className="playground-wrapper">
-      <SandpackProvider
-        template={sandpackTemplate}
-        files={files}
-        theme={atomDark}
-        options={{
-          activeFile,
-          visibleFiles: Object.keys(files),
-          showLineNumbers: true,
-          showInlineErrors: true,
-          editorHeight: 300,
-        }}
-      >
-        <div className="playground-header">
-          <span>⚡ {title}</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            {difficulty && <DifficultyStars level={difficulty} />}
-            <ResetButton />
-            <button
-              onClick={() => setConsoleVisible(!consoleVisible)}
-              style={{
-                background: 'transparent',
-                border: '1px solid rgba(255,255,255,0.2)',
-                color: '#cdd6f4',
-                padding: '0.25rem 0.5rem',
-                borderRadius: '4px',
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-              }}
-            >
-              {consoleVisible ? '▼ Console' : '▶ Console'}
-            </button>
-            <UnstyledOpenInCodeSandboxButton
-              style={{
-                background: 'transparent',
-                border: '1px solid rgba(255,255,255,0.2)',
-                color: '#cdd6f4',
-                padding: '0.25rem 0.5rem',
-                borderRadius: '4px',
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-              }}
-            >
-              ↗ CodeSandbox
-            </UnstyledOpenInCodeSandboxButton>
-          </div>
+    <div
+      ref={wrapperRef}
+      className={`playground-wrapper not-content${fullscreen ? ' is-fullscreen' : ''}`}
+    >
+      <div className="playground-header">
+        <span>⚡ {title}</span>
+        <div className="playground-actions">
+          {difficulty && <DifficultyStars level={difficulty} />}
+          <button
+            type="button"
+            className="playground-btn"
+            onClick={() => setFiles(initialFiles)}
+            title="Réinitialiser le code"
+            aria-label="Réinitialiser le code"
+            data-umami-event="playground-reset"
+          >
+            ↺ <span className="pg-label">Réinitialiser</span>
+          </button>
+          <button
+            type="button"
+            className="playground-btn"
+            aria-pressed={consoleVisible}
+            aria-label="Console"
+            title="Afficher la console"
+            onClick={() => setConsoleVisible(!consoleVisible)}
+            data-umami-event="playground-console"
+          >
+            {consoleVisible ? '▼' : '▶'} <span className="pg-label">Console</span>
+            {logs.length > 0 && (
+              <span className={`pg-badge${errors ? ' is-error' : ''}`}>{logs.length}</span>
+            )}
+          </button>
+          <button
+            type="button"
+            className="playground-btn"
+            aria-pressed={fullscreen}
+            aria-label="Plein écran"
+            onClick={toggleFullscreen}
+            title={fullscreen ? 'Quitter le plein écran (Échap)' : 'Plein écran'}
+            data-umami-event="playground-fullscreen"
+          >
+            {fullscreen ? '⤡' : '⤢'}{' '}
+            <span className="pg-label">{fullscreen ? 'Réduire' : 'Plein écran'}</span>
+          </button>
+          <button
+            type="button"
+            className="playground-btn"
+            title="Ouvrir une copie dans CodeSandbox (service externe)"
+            aria-label="Ouvrir dans CodeSandbox"
+            onClick={() => openInCodeSandbox(files, kind)}
+            data-umami-event="playground-codesandbox"
+          >
+            ↗ <span className="pg-label">CodeSandbox</span>
+          </button>
         </div>
-        <SandpackLayout>
-          <SandpackCodeEditor
-            showLineNumbers
-            showInlineErrors
-            wrapContent
-            style={{ minHeight: '250px' }}
+      </div>
+
+      <div className="pg-body">
+        <div className="pg-code">
+          <div className="pg-tabs" role="tablist" aria-label="Fichiers">
+            {paths.map((p) => (
+              <button
+                key={p}
+                type="button"
+                role="tab"
+                aria-selected={p === active}
+                className="pg-tab"
+                onClick={() => setActive(p)}
+              >
+                {p.replace(/^\//, '')}
+              </button>
+            ))}
+          </div>
+          <CodeEditor
+            path={active}
+            value={files[active] ?? ''}
+            onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))}
           />
-          <SandpackPreview
-            showOpenInCodeSandbox={false}
-            showRefreshButton
-            style={{ minHeight: '250px' }}
-          />
-        </SandpackLayout>
-        {consoleVisible && (
-          <SandpackConsole
-            style={{ height: '150px' }}
-            showHeader={false}
-          />
-        )}
-      </SandpackProvider>
+        </div>
+
+        <div className="pg-preview">
+          <button
+            type="button"
+            className="pg-refresh"
+            onClick={() => {
+              setLogs([]);
+              setReloadKey((k) => k + 1);
+            }}
+            title="Relancer l'aperçu"
+            aria-label="Relancer l'aperçu"
+          >
+            ↻
+          </button>
+          {srcDoc !== null && (
+            <iframe
+              key={reloadKey}
+              title={`Aperçu : ${title}`}
+              srcDoc={srcDoc}
+              sandbox="allow-scripts allow-modals allow-forms allow-popups"
+              loading="lazy"
+            />
+          )}
+        </div>
+      </div>
+
+      {consoleVisible && (
+        <div className="pg-console" role="log" aria-label="Console">
+          {logs.length === 0 ? (
+            <div className="pg-console-empty">Rien dans la console pour l'instant.</div>
+          ) : (
+            logs.map((l, i) => (
+              <div key={i} className={`pg-console-line is-${l.level}`}>
+                {l.args.join(' ')}
+              </div>
+            ))
+          )}
+          <div ref={consoleEnd} />
+        </div>
+      )}
     </div>
   );
 }

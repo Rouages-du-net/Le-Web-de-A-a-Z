@@ -12,6 +12,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/04-specialisation/03-deploiement/01-ci-cd';
 
 Le CI/CD automatise ce que vous faisiez à la main : tester, construire, déployer. À chaque push, un robot vérifie que tout fonctionne.
 
@@ -61,11 +62,7 @@ C'est tout. 15 lignes. À chaque push ou PR sur `main`, GitHub lance les tests e
 
 <PredictionQuiz
   client:load
-  code={`# Situation :
-# Alice push sur main directement (pas de PR)
-# Ses tests passent en local
-# Mais elle a oublié de commiter un fichier (utils.js)
-# Le build échoue sur GitHub Actions`}
+  code={code.quiz1}
   question="Que se passe-t-il ?"
   options={[
     { text: "Le déploiement est bloqué — l'erreur est visible dans l'onglet Actions", correct: true },
@@ -73,7 +70,7 @@ C'est tout. 15 lignes. À chaque push ou PR sur `main`, GitHub lance les tests e
     { text: "GitHub corrige automatiquement", correct: false },
     { text: "Rien — la CI ne vérifie que les PR", correct: false }
   ]}
-  explanation="La CI tourne aussi sur les push directs (on: push). Elle détecte que utils.js est manquant → le build échoue → le déploiement est bloqué. Sans CI, le site aurait été déployé cassé. C'est exactement pour ça que la CI existe."
+  explanation="La CI tourne aussi sur les push directs (on: push). Elle détecte que utils.ts est manquant → le build échoue → le déploiement est bloqué. Sans CI, le site aurait été déployé cassé. C'est exactement pour ça que la CI existe."
 />
 
 <CraftPrinciple

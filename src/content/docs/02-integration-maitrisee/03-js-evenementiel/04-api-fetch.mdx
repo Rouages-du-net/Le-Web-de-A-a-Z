@@ -1,0 +1,365 @@
+---
+title: API et fetch
+description: "Consommer des données distantes — async/await, gestion d'erreurs"
+sidebar:
+  order: 8
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/02-integration-maitrisee/03-js-evenementiel/04-api-fetch';
+
+On ouvre le navigateur au monde extérieur. Jusqu'ici, vos données
+étaient écrites dans le code. Maintenant, elles viennent **d'ailleurs** :
+un fichier JSON, puis une API distante.
+
+## JSON — le format universel
+
+**JSON** (JavaScript Object Notation) = du texte structuré, quasi
+identique à un objet JavaScript. C'est **le format standard** pour
+échanger des données sur le web.
+
+```json
+{
+  "projets": [
+    { "id": 1, "titre": "Portfolio", "tags": ["HTML", "CSS"] },
+    { "id": 2, "titre": "Blog tech", "tags": ["JS", "API"] }
+  ]
+}
+```
+
+## fetch() et async/await
+
+<KeyConcept title="fetch() est asynchrone">
+  `fetch()` ne bloque pas le programme. Il lance la requête et continue.
+  Le résultat arrive *plus tard*, via `await`. C'est comme commander
+  un plat au restaurant : vous ne restez pas planté devant la cuisine.
+</KeyConcept>
+
+```ts
+interface Projet {
+  id: number;
+  titre: string;
+  tags: string[];
+}
+
+interface DonneesProjets {
+  projets: Projet[];
+}
+
+async function chargerProjets(): Promise<Projet[]> {
+  const reponse = await fetch('./data.json');
+  const donnees: DonneesProjets = await reponse.json();
+  return donnees.projets;
+}
+```
+
+Décomposons :
+1. `fetch('./data.json')` → « va chercher ce fichier » (retourne une **promesse**)
+2. `await` → « attends que ce soit fini »
+3. `.json()` → « traduis la réponse en objet JavaScript »
+4. `async` → obligatoire devant une fonction qui utilise `await`
+5. `Promise<Projet[]>` → une fonction `async` renvoie toujours une
+   promesse ; ici, la promesse d'un tableau de projets
+
+<KeyConcept title="Ce que TypeScript vous apporte ici">
+  `reponse.json()` renvoie `any` : TypeScript ne peut pas deviner ce
+  que le serveur enverra. En écrivant `const donnees: DonneesProjets`,
+  vous décrivez la forme attendue une seule fois. Ensuite, l'éditeur
+  complète `donnees.projets[0].titre` et signale `donnees.projet` (sans s).
+  Attention : c'est une **promesse que vous faites**, pas une vérification.
+  Si l'API renvoie autre chose, TypeScript ne le saura pas à l'exécution
+  Pour vérifier vraiment, on écrit une fonction de garde : voir
+  [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/).
+</KeyConcept>
+
+## Gestion des erreurs — les 3 états
+
+Une requête réseau a toujours 3 états possibles :
+**chargement**, **succès**, **erreur**. Les 3 doivent être gérés.
+
+<CodePlayground
+  client:load
+  title="fetch + 3 états (loading / success / error)"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+<CommonError title="fetch ne throw pas sur les erreurs HTTP !">
+  `fetch()` ne rejette la promesse QUE sur les erreurs **réseau**
+  (serveur injoignable). Un `404` ou `500` est considéré comme
+  une réponse « réussie » ! Il faut vérifier `response.ok`
+  **manuellement** avant d'appeler `.json()`.
+</CommonError>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Que se passe-t-il quand le serveur répond 404 ?"
+  options={[
+    { text: "fetch rejette la promesse à cause du 404, et le catch affiche 'Erreur !'", correct: false },
+    { text: "La console affiche undefined", correct: false },
+    { text: "response.json() échoue (la page 404 est du HTML, pas du JSON) : c'est cette erreur de parsing que le catch attrape", correct: true },
+    { text: "La console affiche 0", correct: false }
+  ]}
+  explanation="fetch ne rejette pas sur un 404. Le .then(r => r.json()) tente de parser la page 404 (souvent du HTML) comme du JSON → erreur de parsing → catch. C'est pourquoi il faut toujours vérifier response.ok AVANT .json()."
+/>
+
+<CraftPrinciple
+  source="pragmatic"
+  title="Crash early, fail fast"
+  number="P08"
+  principle="Un programme mort fait beaucoup moins de dégâts qu'un programme zombie."
+>
+  Un `fetch` sans gestion d'erreur est un programme zombie. Quand
+  le serveur est down (et il le sera), l'utilisateur voit une page
+  blanche sans explication. Un message d'erreur explicite vaut
+  mille fois mieux qu'un silence inquiétant.
+</CraftPrinciple>
+
+## fetch + interaction — le pattern complet
+
+Le pattern final de la Partie 2 : **fetch des données → état →
+rendu → interaction utilisateur → filtre → re-rendu**.
+
+<CodePlayground
+  client:load
+  title="Fetch + recherche en temps réel"
+  template="static"
+  difficulty={3}
+  files={code.playground2}
+/>
+
+Ce playground combine tout ce que vous avez appris :
+`fetch` + `async/await` + gestion d'erreur + `filter` + `render`
++ événement `input` pour la recherche en temps réel.
+
+## Les 3 états — pattern universel
+
+Toute donnée qui vient du réseau passe par 3 états. **Les 3 doivent
+être gérés**, sinon l'utilisateur voit une page blanche ou figée.
+
+```
+CHARGEMENT  →  SUCCÈS  ou  ERREUR
+```
+
+```ts
+async function charger(): Promise<void> {
+  // 1. CHARGEMENT
+  conteneur.innerHTML = '<p class="loading">Chargement...</p>';
+
+  try {
+    const reponse = await fetch('https://api.exemple.com/data');
+    if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+    const donnees = await reponse.json();
+
+    // 2. SUCCÈS
+    afficher(donnees);
+  } catch (erreur) {
+    // 3. ERREUR
+    conteneur.innerHTML = '<p class="error">Impossible de charger.</p>';
+  }
+}
+```
+
+Au S3, ces trois états deviennent une union discriminée, une machine à états (pattern
+[State](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/)), puis un hook
+`useFetch` réutilisable ([Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/)).
+Regrouper `fetch`, la vérification de `reponse.ok` et la conversion des données dans une seule
+fonction, c'est une Facade ou un Adapter ([Patterns de structure](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/)).
+
+## Séparer données brutes et affichage
+
+Ne rechargez pas l'API à chaque interaction. **Chargez une fois,
+transformez ensuite** :
+
+```ts
+interface Produit {
+  nom: string;
+  prix: number;
+}
+
+let tousDonnees: Produit[] = [];  // chargées UNE SEULE FOIS
+
+async function charger(): Promise<void> {
+  const reponse = await fetch('url');
+  tousDonnees = await reponse.json();
+  afficher(tousDonnees);
+}
+
+// Tri — ne recharge PAS l'API
+btnTri.addEventListener('click', () => {
+  const tries = [...tousDonnees].sort((a, b) => a.nom.localeCompare(b.nom));
+  afficher(tries);
+});
+```
+
+Le comparateur de `sort` et `localeCompare` sont détaillés dans [Trier](/02-integration-maitrisee/04-algorithmique/02-trier/) ;
+choisir le comparateur selon le bouton cliqué, c'est le pattern
+[Strategy](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/).
+
+## Pattern liste → détail
+
+Pattern très courant : une liste résumée, puis le détail au clic
+(catalogue produit, résultats de recherche, annuaire). Deux fonctions
+`async` séparées, chacune son rôle — le premier fetch donne les
+données pour construire l'URL du second.
+
+```ts
+// Seuls les champs utilisés sont décrits
+interface ListePokemons {
+  results: { name: string; url: string }[];
+}
+
+interface Pokemon {
+  name: string;
+  sprites: { front_default: string };
+}
+
+// 1. Charger la liste
+async function chargerListe(): Promise<void> {
+  const reponse = await fetch('https://pokeapi.co/api/v2/pokemon?limit=20');
+  const donnees: ListePokemons = await reponse.json();
+
+  donnees.results.forEach((item) => {
+    const bouton = document.createElement('button');
+    bouton.textContent = item.name;
+    bouton.addEventListener('click', () => chargerDetail(item.name));
+    listeConteneur.append(bouton);
+  });
+}
+
+// 2. Charger le détail au clic
+async function chargerDetail(nom: string): Promise<void> {
+  detailConteneur.innerHTML = '<p class="loading">Chargement...</p>';
+  try {
+    const reponse = await fetch(`https://pokeapi.co/api/v2/pokemon/${nom}`);
+    const pokemon: Pokemon = await reponse.json();
+    detailConteneur.innerHTML = `
+      <h2>${pokemon.name}</h2>
+      <img src="${pokemon.sprites.front_default}" alt="${pokemon.name}">
+    `;
+  } catch (erreur) {
+    detailConteneur.innerHTML = '<p class="error">Erreur.</p>';
+  }
+}
+```
+
+## Debounce — ne pas surcharger l'API
+
+Sans debounce, taper « france » envoie **6 requêtes** (f, fr, fra,
+fran, franc, france). Avec debounce : **une seule**.
+
+```ts
+const input = document.querySelector<HTMLInputElement>('#recherche')!;
+let timer: number | undefined;  // dans le navigateur, setTimeout renvoie un nombre
+
+input.addEventListener('input', () => {
+  clearTimeout(timer);              // annuler le timer précédent
+  timer = setTimeout(async () => {  // relancer dans 300ms
+    const terme = input.value.trim();
+    if (terme.length < 2) return;
+    const reponse = await fetch(`https://api.com/search/${terme}`);
+    // ...
+  }, 300);
+});
+```
+
+À chaque frappe, on annule le timer et on en relance un. La requête
+ne part que si l'utilisateur arrête de taper pendant 300ms. Vérifiez
+dans l'onglet Network : une seule requête au lieu de six. Une fonction `debounce`
+réutilisable, et sa cousine `throttle`, sont écrites dans
+[Mémoïsation et cache](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/) (S3).
+
+## Accessibilité et fetch
+
+```html
+<!-- Annoncer les changements aux lecteurs d'écran -->
+<div id="resultats" aria-live="polite"></div>
+```
+
+`aria-live="polite"` fait que le lecteur d'écran annonce les
+changements de contenu sans interrompre l'utilisateur. Ajoutez
+`aria-busy="true"` pendant le chargement pour indiquer qu'une
+zone est en cours de mise à jour.
+
+## Déboguer — onglet Network
+
+L'onglet **Network** des DevTools montre toutes les requêtes :
+
+| Colonne | Ce qu'elle montre |
+|---|---|
+| **Status** | 200 = OK, 404 = pas trouvé, 500 = erreur serveur |
+| **Preview** | La réponse parsée (JSON lisible) |
+| **Timing** | Temps de réponse |
+
+**Astuce :** activez le throttling (« Slow 3G ») pour simuler un
+réseau lent et vérifier que votre état de chargement s'affiche bien.
+
+## 🤖 Debugger avec l'IA
+
+<LLMActivity
+  client:load
+  type="debug"
+  level="guided"
+  title="Debug assisté par IA"
+>
+  <p>
+    Votre <code>fetch()</code> ne fonctionne pas. Copiez votre code
+    et le message d'erreur de la console, puis demandez à un LLM :
+    <em>« Mon fetch échoue avec cette erreur. Explique pourquoi
+    et suggère une correction. »</em>
+  </p>
+  <p>
+    <strong>Vérifiez toujours :</strong> le LLM peut proposer de
+    masquer l'erreur (catch vide) au lieu de la corriger.
+    Un <code>.catch(() =&gt; {'{}'})</code> est pire que pas de catch.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="API et fetch — TP4 (2h)">
+
+**C'est la seule séance sans jeu** (contenu technique dense).
+
+**Prérequis technique :** Extension VS Code « Live Server »
+obligatoire — `fetch` ne fonctionne pas en `file://`.
+
+**Progression TP4 :**
+1. JSON local : créer `data.json` + `fetch('./data.json')` + 3 états — 30 min
+2. API publique distante (REST Countries) — 30 min
+3. Recherche interactive + fetch dynamique — 20 min
+4. Extensions (tri/filtre sur données en mémoire, liste→détail Pokémon, debounce) — 40 min+
+
+**API recommandées :**
+- [REST Countries](https://restcountries.com) — simple, bien structurée
+- [PokéAPI](https://pokeapi.co) — fun, idéale pour le pattern liste→détail
+- [JSONPlaceholder](https://jsonplaceholder.typicode.com) — fausses données
+
+**Mémo Async :** Distribuer le mémo JavaScript Asynchrone comme
+référence. Il couvre les 3 états, le debounce, l'accessibilité
+aria-live, et le debugging Network.
+
+**Erreurs fréquentes :**
+- Oublier `.json()` (avoir la Response au lieu des données)
+- Ne pas vérifier `response.ok` (un 404 ne déclenche pas le catch !)
+- Utiliser les données en dehors du `try` (asynchrone !)
+- Oublier Live Server → erreur CORS sur `file://`
+- Recharger l'API à chaque tri/filtre au lieu de travailler en mémoire
+- Lire `erreur.message` directement dans le `catch` : en mode strict,
+  `erreur` est `unknown`, il faut d'abord tester `erreur instanceof Error`
+- Croire que `const donnees: Pays[] = await r.json()` vérifie les données :
+  c'est une annotation, pas un contrôle à l'exécution
+
+**Lien SAÉ 2.03 :** Ce TP prépare directement le projet
+« site web avec source de données ».
+
+</TeacherNote>

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { forgetQuiz, loadProgress, quizId, recordQuiz } from '@/lib/progress';
 
 interface Option {
   text: string;
@@ -10,6 +11,7 @@ interface PredictionQuizProps {
   question: string;
   options: Option[];
   explanation: string;
+  /** non utilisé pour l'instant (coloration syntaxique à venir) */
   language?: string;
 }
 
@@ -18,15 +20,33 @@ export default function PredictionQuiz({
   question,
   options,
   explanation,
-  language = 'javascript',
 }: PredictionQuizProps) {
   const [selected, setSelected] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
+  const [id, setId] = useState<string | null>(null);
+
+  // Retrouver une réponse déjà donnée lors d'une visite précédente
+  useEffect(() => {
+    const quiz = quizId(window.location.pathname, question);
+    setId(quiz);
+    const previous = loadProgress().quizzes[quiz];
+    if (previous && previous.choice < options.length) {
+      setSelected(previous.choice);
+      setRevealed(true);
+    }
+  }, [question, options.length]);
 
   const handleSelect = (index: number) => {
     if (revealed) return;
     setSelected(index);
     setRevealed(true);
+    if (id) recordQuiz(id, { correct: options[index].correct, choice: index });
+  };
+
+  const retry = () => {
+    if (id) forgetQuiz(id);
+    setSelected(null);
+    setRevealed(false);
   };
 
   return (
@@ -53,6 +73,9 @@ export default function PredictionQuiz({
               className={className}
               onClick={() => handleSelect(i)}
               disabled={revealed}
+              data-umami-event="quiz-answer"
+              data-umami-event-result={opt.correct ? 'correct' : 'incorrect'}
+              data-umami-event-question={question.slice(0, 80)}
               style={{
                 textAlign: 'left',
                 background: 'transparent',
@@ -78,6 +101,9 @@ export default function PredictionQuiz({
               : '💡 Explication :'}
           </strong>
           <p style={{ margin: '0.5rem 0 0' }}>{explanation}</p>
+          <button type="button" className="prediction-quiz-retry" onClick={retry}>
+            ↺ Réessayer
+          </button>
         </div>
       )}
     </div>

@@ -1,0 +1,118 @@
+---
+title: Travail collaboratif
+description: Branches, pull requests et workflow GitHub
+sidebar:
+  order: 10
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/05-outils-workflow/02-collaboratif';
+
+Travailler seul avec Git, c'est bien. Travailler **à plusieurs**
+sur le même projet, c'est là que Git montre sa vraie puissance.
+
+## Branches — des univers parallèles
+
+Une branche, c'est dire « je vais essayer quelque chose sans
+toucher au code principal ». Si ça marche, on fusionne. Sinon,
+on jette la branche.
+
+<KeyConcept title="main = stable, branches = expérimentations">
+  La branche `main` contient toujours du code qui fonctionne.
+  On crée une branche pour chaque fonctionnalité, on y travaille
+  librement, puis on demande une **review** avant de fusionner.
+</KeyConcept>
+
+```bash
+# Créer et basculer sur une nouvelle branche
+git switch -c feat/menu-burger
+
+# Travailler, commiter...
+git add .
+git commit -m "feat: menu burger avec accessibilité clavier"
+
+# Pousser la branche
+git push origin feat/menu-burger
+
+# Puis sur GitHub → créer une Pull Request
+```
+
+## Pull requests — la revue de code
+
+Une **Pull Request** (PR) est une demande de fusion. Elle dit :
+« J'ai terminé cette fonctionnalité, quelqu'un peut vérifier
+avant qu'on l'intègre ? »
+
+C'est le mécanisme de base du travail professionnel — même en solo,
+les PR structurent votre travail et créent un historique lisible.
+
+## Conflits de merge
+
+Quand deux personnes modifient le même fichier au même endroit,
+Git ne peut pas deviner quelle version garder. Il demande votre aide :
+
+```
+<<<<<<< HEAD
+background: #3b82f6;
+=======
+background: #10b981;
+>>>>>>> feat/nouveau-theme
+```
+
+Pas de panique : choisissez la bonne version, supprimez les marqueurs,
+commitez. C'est un processus normal et fréquent.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Sur quel(s) fichier(s) y aura-t-il un conflit ?"
+  options={[
+    { text: "style.css ET script.js", correct: false },
+    { text: "style.css uniquement (même ligne modifiée des deux côtés)", correct: true },
+    { text: "Aucun — Git gère tout automatiquement", correct: false },
+    { text: "script.js uniquement", correct: false }
+  ]}
+  explanation="Un conflit arrive quand DEUX personnes modifient la MÊME ligne du MÊME fichier. style.css ligne 5 est modifiée par Alice et Bob → conflit. script.js ligne 12 n'est modifiée que par Bob → pas de conflit, merge automatique."
+/>
+
+## 🤖 L'IA pour les messages de commit
+
+<LLMActivity
+  client:load
+  type="prompt"
+  level="guided"
+  title="Un bon message de commit avec l'IA"
+>
+  <p>
+    Après avoir terminé une fonctionnalité, montrez votre diff
+    à un LLM : <em>« Voici mon diff Git. Propose un message de
+    commit suivant la convention type: description. »</em>
+  </p>
+  <p>
+    Évaluez : le message est-il précis ? Décrit-il le *pourquoi* ?
+    Le LLM écrit souvent des messages trop génériques — ajustez.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Collaboratif — optionnel en S2">
+
+**Ce chapitre est un bonus.** En TD4, le focus est sur Git basique
+(add/commit/push) + l'évaluation orale. Les branches et PR ne sont
+abordées que si le temps le permet ou en TP4-TP5.
+
+**Exercice binôme (si temps disponible) :**
+1. Étudiant A crée un repo et invite B
+2. A et B créent chacun une branche
+3. Chacun fait une PR, l'autre fait la review
+4. Merge des deux branches
+
+**En S3-S4 :** Les branches et PR deviennent le workflow standard.
+Ce chapitre prépare le terrain.
+
+</TeacherNote>

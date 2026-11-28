@@ -1,0 +1,135 @@
+---
+title: Premiers événements
+description: "Rendre une page interactive — addEventListener et classList"
+sidebar:
+  order: 7
+  badge:
+    text: R1.11
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/01-fondations/04-javascript-premiers-pas/07-premiers-evenements';
+
+Vous savez sélectionner des éléments dans le DOM. Maintenant,
+faisons-les **réagir**. Un clic, une saisie, une touche —
+le navigateur détecte tout. Il suffit de lui dire quoi faire.
+
+## addEventListener — écouter une action
+
+<KeyConcept title="Le listener = « quand X arrive, fais Y »">
+  `element.addEventListener('click', function)` dit au navigateur :
+  « Surveille cet élément. Quand l'utilisateur clique dessus,
+  exécute cette fonction. » C'est le mécanisme fondamental de
+  toute interactivité web.
+</KeyConcept>
+
+<CodePlayground
+  client:load
+  title="Premier événement — compteur de clics"
+  template="static"
+  difficulty={1}
+  files={code.playground1}
+/>
+
+Remarquez la structure : **sélectionner** → **stocker un état** →
+**écouter** → **modifier l'état** → **mettre à jour l'affichage**.
+C'est déjà le début du pattern event → state → render que vous
+approfondirez en Partie 2.
+
+## Les événements courants
+
+```js
+// Clic
+button.addEventListener('click', () => { ... });
+
+// Saisie dans un champ
+input.addEventListener('input', (event) => {
+  console.log(event.target.value);
+});
+
+// Touche du clavier
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') { ... }
+});
+
+// Soumission de formulaire
+form.addEventListener('submit', (event) => {
+  event.preventDefault(); // empêcher le rechargement
+  // ... traiter les données
+});
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Qu'affiche la console après 3 clics ?"
+  options={[
+    { text: "1, 2, 3 (un log par clic)", correct: true },
+    { text: "3 (une seule fois)", correct: false },
+    { text: "0, 1, 2", correct: false },
+    { text: "Rien — le listener ne fonctionne qu'une fois", correct: false }
+  ]}
+  explanation="Chaque clic exécute la fonction : count passe à 1, puis 2, puis 3. À chaque exécution, console.log affiche la valeur courante. Le listener reste actif indéfiniment (sauf si on le retire explicitement)."
+/>
+
+## classList — le lien entre JS et CSS
+
+Le pattern le plus puissant en intégration web : **JavaScript
+ajoute/retire une classe, CSS définit ce que cette classe fait
+visuellement.**
+
+<CodePlayground
+  client:load
+  title="classList — toggle dark mode"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+<CommonError title="element.style vs classList">
+  ❌ `element.style.backgroundColor = 'blue'` mélange JS et CSS.
+  ✅ `element.classList.add('is-active')` sépare les responsabilités.
+  Le CSS définit `.is-active { background: blue; }`, le JS ne fait
+  qu'ajouter/retirer la classe. Plus propre, plus maintenable.
+</CommonError>
+
+<CraftPrinciple
+  source="clean-code"
+  title="Commentez le pourquoi, pas le quoi"
+  number="P04"
+  principle="Ne commentez pas le mauvais code — réécrivez-le."
+>
+  `// On ajoute 1 au compteur` → inutile, le code le dit déjà.
+  `// On compte les clics pour déclencher l'animation après 5` → utile,
+  ça explique le *pourquoi*. Commentez l'intention, pas la mécanique.
+</CraftPrinciple>
+
+<TeacherNote title="Premiers événements — pont vers la Partie 2">
+
+**Durée estimée :** 30 minutes
+
+**C'est le dernier chapitre de la Partie 1.** Son rôle est de poser
+les bases pour le modèle event → state → render de la Partie 2.
+
+**Ne PAS formaliser le pattern ici.** L'étudiant doit juste sentir
+la structure « je clique → une variable change → l'affichage se
+met à jour ». La formalisation viendra en 2.2.1.
+
+**Progression :**
+1. addEventListener + console.log — 10 min
+2. Compteur avec textContent — 10 min
+3. classList.toggle (dark mode) — 10 min
+
+**Erreurs fréquentes :**
+- Oublier les `()` dans `addEventListener('click', maFonction)`
+  (pas `maFonction()` qui l'exécute immédiatement)
+- Mettre le `<script>` dans le `<head>` sans `defer` → les éléments
+  n'existent pas encore
+
+</TeacherNote>

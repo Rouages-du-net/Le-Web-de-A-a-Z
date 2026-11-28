@@ -11,6 +11,7 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/02-pwa';
 
 Une PWA (Progressive Web App) est un site web qui se **comporte comme une app native** : installation sur l'écran d'accueil, fonctionnement hors-ligne, notifications push. Sans passer par l'App Store.
 
@@ -35,11 +36,16 @@ Une PWA (Progressive Web App) est un site web qui se **comporte comme une app na
 }
 ```
 
-**3. Service Worker** — Un proxy réseau programmable :
+**3. Service Worker** — Un proxy réseau programmable. Écrit en TypeScript, il doit être compilé
+en un fichier `sw.js` servi à la racine du site (c'est ce que fait par exemple `vite-plugin-pwa`
+en mode `injectManifest`) :
 
-```js
-// sw.js — stratégie cache-first simplifiée
-self.addEventListener('fetch', (event) => {
+```ts
+// sw.ts — stratégie cache-first simplifiée
+/// <reference lib="webworker" />
+declare const self: ServiceWorkerGlobalScope; // « self » = le Service Worker
+
+self.addEventListener('fetch', (event: FetchEvent) => {
   event.respondWith(
     caches.match(event.request)
       .then(cached => cached || fetch(event.request))
@@ -53,12 +59,7 @@ self.addEventListener('fetch', (event) => {
 
 <PredictionQuiz
   client:load
-  code={`// L'utilisateur ouvre votre PWA dans le métro (pas de réseau)
-// Le Service Worker a mis en cache :
-// - index.html
-// - styles.css
-// - app.js
-// MAIS PAS les données de l'API (/api/users)`}
+  code={code.quiz1}
   question="Que se passe-t-il ?"
   options={[
     { text: "La page est blanche — pas de réseau", correct: false },

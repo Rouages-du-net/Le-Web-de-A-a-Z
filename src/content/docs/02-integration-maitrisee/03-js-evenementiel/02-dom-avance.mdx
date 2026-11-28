@@ -1,0 +1,164 @@
+---
+title: Manipulation DOM avancée
+description: "classList, createElement, interactions accessibles"
+sidebar:
+  order: 6
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import BugHunt from '@/components/interactive/BugHunt';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/02-integration-maitrisee/03-js-evenementiel/02-dom-avance';
+
+Vous connaissez le modèle event → state → render. Maintenant,
+passons aux **vrais patterns d'interaction** : menu burger, modale,
+accordéon. La règle reste la même : **JS gère le comportement,
+CSS gère l'apparence.**
+
+## Le pattern classList — JS déclenche, CSS anime
+
+<KeyConcept title="classList, pas element.style">
+  Ne modifiez jamais les styles directement en JS (`element.style.color = ...`).
+  Utilisez `classList` pour ajouter/retirer des classes, et laissez le CSS
+  définir ce que ces classes signifient visuellement. C'est la séparation
+  des responsabilités en action.
+</KeyConcept>
+
+```ts
+// ✅ JS ajoute une classe — CSS définit l'apparence
+menu.classList.toggle('is-open');
+
+// ❌ JS écrit du style — mélange des responsabilités
+menu.style.display = 'block';
+```
+
+### Menu burger accessible
+
+<CodePlayground
+  client:load
+  title="Menu burger — avec aria-expanded et Escape"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+Trois couches d'accessibilité dans ce code :
+- `aria-expanded` informe les lecteurs d'écran de l'état du menu
+- `Escape` ferme le menu (convention universelle)
+- `bouton.focus()` remet le focus au bon endroit après fermeture
+
+Côté types, deux détails : `querySelector<HTMLButtonElement>(…)!`
+annonce le type de l'élément (et affirme qu'il existe), et
+`setAttribute` exige une chaîne, d'où `String(isOpen)`. Le paramètre
+`event` du listener `keydown`, lui, est déduit tout seul :
+TypeScript sait que c'est un `KeyboardEvent`, donc `event.key` existe.
+Pour le `!` face à une garde `if`, `instanceof` sur `event.target` et la délégation
+d'événements, voir [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/).
+
+### createElement — construire du DOM dynamiquement
+
+Quand les données viennent d'un tableau ou d'une API, vous devez
+**créer le HTML depuis votre code TypeScript**. Deux approches :
+
+```ts
+// Approche 1 : createElement (sûr, toujours)
+const li = document.createElement('li');
+li.textContent = tache.text; // ✅ texte brut, pas de XSS
+container.append(li);
+
+// Approche 2 : innerHTML (rapide, mais attention)
+container.innerHTML = `<li>${tache.text}</li>`; // ⚠️ risque XSS si tache.text vient de l'utilisateur
+```
+
+<CommonError title="innerHTML vs textContent — sécurité !">
+  `innerHTML` interprète le HTML → risque d'injection XSS si le
+  contenu vient de l'utilisateur. `textContent` affiche du texte
+  brut → toujours sûr. Règle : `textContent` pour le texte
+  utilisateur, `createElement` pour construire du HTML dynamique.
+</CommonError>
+
+## 🎮 Bug Hunt — Trouvez les 4 erreurs !
+
+Un seul de ces bugs aurait été signalé par TypeScript avant même
+l'exécution. Les trois autres sont des erreurs de logique : à vous
+de les trouver.
+
+<BugHunt
+  client:load
+  title="4 bugs classiques dans un rendu de liste"
+  language="typescript"
+  code={code.bugHunt1}
+  bugs={[
+    { line: 7, description: "Le container n'est jamais vidé avant le rendu → les éléments s'accumulent à chaque appel de render()", hint: "Ajoutez container.innerHTML = '' avant la boucle" },
+    { line: 9, description: "innerHTML avec du texte utilisateur = risque XSS", hint: "Utilisez textContent à la place" },
+    { line: 15, description: "splice(task, 1) — task est un objet Task, pas un index. TypeScript l'aurait signalé : « Argument of type 'Task' is not assignable to parameter of type 'number' ».", hint: "Utilisez state.tasks.indexOf(task) ou filtrez avec .filter()" },
+    { line: 16, description: "Après la modification de l'état, on affiche un message… mais render() n'est jamais appelé : l'écran ne suit pas l'état", hint: "Remplacez le console.log par render() pour re-synchroniser le DOM" }
+  ]}
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Combien de <li> dans le container après ces 3 opérations ?"
+  options={[
+    { text: "3", correct: false },
+    { text: "1", correct: true },
+    { text: "2", correct: false },
+    { text: "0", correct: false }
+  ]}
+  explanation="innerHTML = '...' REMPLACE tout le contenu. Les 2 <li> ajoutés par appendChild disparaissent. C'est pourquoi container.innerHTML = '' en début de render() est un moyen simple de repartir de zéro."
+/>
+
+## Exercice : Accordéon FAQ
+
+Le pattern `querySelectorAll` + `forEach` pour appliquer un
+comportement à **plusieurs éléments** :
+
+<CodePlayground
+  client:load
+  title="Accordéon FAQ — querySelectorAll + forEach"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+Remarquez : le CSS fait **toute l'animation** (transition sur `max-height`).
+Le JS ne fait que toggle les classes. C'est le pattern « JS déclenche,
+CSS anime » vu au chapitre Animations.
+
+<TeacherNote title="DOM avancé — TP2 (2h)">
+
+**C'est le premier vrai TP de code DOM (en TypeScript).** L'approche est très guidée :
+le HTML et le CSS sont fournis, l'étudiant ne code que le script `.ts`.
+
+**Progression TP2 :**
+1. Menu burger (30 min) — toggle + Escape + aria-expanded
+2. Modale accessible (40 min) — open/close + piège focus + overlay
+3. Accordéon FAQ (20 min) — querySelectorAll + forEach
+4. 🧩 Défi chrono (10 min) — menu burger en 8 lignes max
+5. Synthèse (20 min) — les 3 patterns, bilan accessibilité
+
+**Règles du jeu TP2 :**
+- ❌ `element.style.xxx` interdit → `classList` uniquement
+- ❌ Pas de jQuery ni bibliothèque externe
+- ✅ Tester chaque interaction au clavier
+- ✅ Script dans un fichier `.ts` séparé
+
+**Erreurs fréquentes :**
+- `querySelector` au lieu de `querySelectorAll` pour plusieurs éléments
+- Oublier `aria-expanded` sur les boutons toggle
+- Ne pas gérer la fermeture avec Escape
+- Mettre des `!` partout sans réfléchir : le `!` est une promesse
+  (« cet élément existe »), à réserver aux éléments présents dans le HTML
+
+**Bug Hunt :** sur les 4 bugs, un seul (`splice(task, 1)`) est
+attrapé par TypeScript. Bon moment pour rappeler que les types
+n'empêchent ni les bugs de logique ni les failles XSS.
+
+</TeacherNote>

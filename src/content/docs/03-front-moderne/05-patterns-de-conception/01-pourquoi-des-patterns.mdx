@@ -1,0 +1,402 @@
+---
+title: Pourquoi des patterns ?
+description: "Des solutions nommées à des problèmes récurrents — et les principes qui les font tenir"
+sidebar:
+  order: 1
+  badge:
+    text: Agnostic
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/05-patterns-de-conception/01-pourquoi-des-patterns';
+
+Vous utilisez des design patterns depuis le S1 sans le savoir.
+`addEventListener` ? Un pattern. `tableau.sort((a, b) => a.prix - b.prix)` ?
+Un autre. `import { panier } from './panier.ts'` ? Encore un autre.
+Ce bloc ne vous apprend pas une nouvelle technique : il vous donne
+**des noms** pour ce que vous faites déjà, et des critères pour savoir
+quand une structure vaut la peine — et quand elle est de trop.
+
+## Un pattern, c'est d'abord un nom
+
+<KeyConcept title="Design pattern (patron de conception)">
+  Une **solution éprouvée** à un **problème qui revient** souvent,
+  à laquelle on a donné un **nom**. Le nom compte autant que la solution :
+  il permet de dire en trois mots ce qui prendrait trois paragraphes.
+</KeyConcept>
+
+En revue de code, comparez :
+
+- « Il faudrait une fonction qui prend la réponse de l'API météo, renomme
+  les champs, convertit les unités, et que le reste de l'appli n'utilise
+  que l'objet transformé, comme ça si l'API change… »
+- « Mets un **Adapter** devant l'API météo. »
+
+La seconde phrase suffit à toute personne qui connaît le vocabulaire.
+C'est la vraie valeur des patterns : **un langage commun d'équipe**.
+
+### D'où ça vient
+
+En 1994, quatre auteurs (Gamma, Helm, Johnson, Vlissides — le « Gang of Four »,
+ou **GoF**) publient *Design Patterns*, un catalogue de 23 patterns illustrés
+en C++ et Smalltalk. L'idée venait de l'architecte Christopher Alexander,
+qui cataloguait déjà des « patterns » pour concevoir des bâtiments et des villes.
+
+## Les familles de patterns
+
+| Famille | La question qu'elle règle | Exemples du bloc |
+|---|---|---|
+| **Création** | Comment fabriquer des objets sans disperser le `new` et la configuration partout ? | Factory, Builder, Singleton |
+| **Structure** | Comment assembler des morceaux qui n'ont pas été prévus pour aller ensemble ? | Adapter, Facade, Decorator, Proxy, Composite |
+| **Comportement** | Comment répartir les responsabilités et faire communiquer les objets ? | Observer, Strategy, Command, State |
+| **Patterns du web** | Hors GoF : ce que l'écosystème web a inventé depuis | Module, Middleware, hooks personnalisés, Flux |
+
+Le GoF raisonne en classes et en héritage, parce que C++ ne laissait guère le choix.
+En TypeScript, la même idée tient souvent dans **une fonction ou un objet littéral**.
+Nous montrerons à chaque fois la forme la plus simple qui fonctionne.
+
+## Ce que les patterns ne sont pas
+
+- **Pas des recettes à plaquer.** On part d'un problème réel, jamais du
+  pattern. « Où pourrais-je mettre un Builder ? » est la mauvaise question.
+- **Pas du code à copier.** Un pattern est une forme ; son code change
+  selon le langage et le contexte.
+- **Pas un gage de qualité.** Un code bourré de patterns peut être
+  illisible. Un bon code en contient souvent un ou deux, bien placés.
+
+## Les principes sous les patterns
+
+Les 23 patterns du GoF reposent sur une poignée de principes.
+Si vous retenez ceux-ci, vous retrouverez la plupart des patterns tout seuls.
+
+### Composition plutôt qu'héritage
+
+Vous voulez un client HTTP qui journalise les appels, et parfois réessaie
+en cas d'échec. Avec l'héritage, chaque combinaison devient une classe :
+
+```ts
+// ❌ Avant — une classe par combinaison
+class ClientHttp { /* get(url) */ }
+class ClientHttpAvecLog extends ClientHttp { /* ... */ }
+class ClientHttpAvecRetry extends ClientHttp { /* ... */ }
+class ClientHttpAvecLogEtRetry extends ClientHttpAvecLog { /* copie du retry 😬 */ }
+// Ajoutez un cache : 8 classes.
+```
+
+```ts
+// ✅ Après — des briques qu'on emboîte
+const chargerProduits = avecRetry(avecLog(getJson));
+const chargerProfil = avecLog(getJson); // pas de retry ici
+```
+
+Trois fonctions indépendantes, toutes les combinaisons possibles.
+C'est le pattern **Decorator**, détaillé au
+[chapitre sur les patterns de structure](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/).
+
+### Programmer vers une interface
+
+Dépendre de **ce que fait** un objet, pas de **ce qu'il est**.
+
+```ts
+// ❌ Avant — le panier est soudé à localStorage
+function sauvegarderPanier(lignes: LignePanier[]): void {
+  localStorage.setItem('panier', JSON.stringify(lignes));
+}
+
+// ✅ Après — n'importe quoi qui sait « écrire » convient
+interface Stockage {
+  ecrire(cle: string, valeur: string): void;
+}
+
+function sauvegarderPanier(lignes: LignePanier[], stockage: Stockage): void {
+  stockage.ecrire('panier', JSON.stringify(lignes));
+}
+// En prod : { ecrire: (cle, valeur) => localStorage.setItem(cle, valeur) }
+// En test : un objet qui garde les valeurs en mémoire.
+// Plus tard : une API, IndexedDB… sans toucher à sauvegarderPanier.
+```
+
+<CraftPrinciple
+  source="gof"
+  title="Les deux règles d'or du GoF"
+  principle="Programmez pour une interface, pas pour une implémentation. Préférez la composition d'objets à l'héritage de classe."
+>
+  Ces deux phrases, posées dès l'introduction du livre, expliquent la
+  majorité des patterns qui suivent. En TypeScript, l'« interface » est
+  littéralement un mot-clé, et la composition se fait avec des fonctions
+  qui en prennent d'autres en paramètre.
+</CraftPrinciple>
+
+### Responsabilité unique
+
+Une fonction (ou un module) ne devrait avoir **qu'une raison de changer**.
+Une fonction qui valide un formulaire, appelle l'API *et* met à jour le DOM
+changera si les règles de validation changent, si l'API change, *et* si le
+design change. Découpez : `validerInscription()`, `envoyerInscription()`,
+`afficherConfirmation()`. C'est le « module profond » (P07, vu avec
+[event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/))
+appliqué aux fonctions : chacune cache une seule décision.
+
+### Ouvert à l'extension, fermé à la modification
+
+Ajouter un cas ne devrait pas obliger à rouvrir une fonction qui marche.
+
+```ts
+// ❌ Avant — chaque nouveau mode de livraison modifie la fonction
+function fraisLivraison(mode: string, poidsKg: number): number {
+  if (mode === 'standard') return 4.9 + 0.5 * poidsKg;
+  else if (mode === 'express') return 9.9 + 1.2 * poidsKg;
+  else if (mode === 'retrait') return 0;
+  throw new Error(`Mode inconnu : ${mode}`);
+}
+
+// ✅ Après — on étend la table, la fonction ne bouge plus
+type ModeLivraison = 'standard' | 'express' | 'retrait';
+
+const tarifs: Record<ModeLivraison, (poidsKg: number) => number> = {
+  standard: (kg) => 4.9 + 0.5 * kg,
+  express: (kg) => 9.9 + 1.2 * kg,
+  retrait: () => 0,
+};
+
+function fraisLivraison(mode: ModeLivraison, poidsKg: number): number {
+  return tarifs[mode](poidsKg);
+}
+```
+
+Chaque fonction de la table est une **stratégie** de calcul
+(pattern Strategy, voir les
+[patterns de comportement](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/)).
+Essayez : ajoutez un mode « relais » sans toucher à `afficherFrais()`.
+
+<CodePlayground
+  client:load
+  title="Ouvert/fermé — une table de tarifs"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+## Le JS moderne rend certains patterns invisibles
+
+Le chapitre [Communication entre composants](/03-front-moderne/01-penser-en-composants/03-communication/)
+présentait Observer comme le seul pattern GoF indispensable en web.
+C'est vrai au sens où c'est **le seul que vous devrez écrire vous-même**
+régulièrement. Les autres ne disparaissent pas : ils sont **absorbés par le
+langage**. Il faut savoir les reconnaître, même quand ils ne portent pas de nom.
+
+| Outil du langage | Pattern absorbé | Ce qui disparaît |
+|---|---|---|
+| **Fonctions de première classe** | Strategy, Command | L'interface `ComparateurStrategy` avec une seule méthode : on passe une fonction |
+| **Modules ES** | Singleton, Module | La classe avec `getInstance()` : un module n'est évalué qu'une fois |
+| **Closures** | Encapsulation, Iterator | Les champs privés et les classes « porte-état » |
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "Casque, Clavier, Écran", correct: false },
+    { text: "Clavier, Casque, Écran", correct: false },
+    { text: "Écran, Casque, Clavier", correct: true },
+    { text: "Écran, Clavier, Casque", correct: false }
+  ]}
+  explanation="b.prix - a.prix est positif quand b est plus cher : b passe devant. On obtient l'ordre décroissant 199, 79, 49. sort() ne sait rien des prix : il délègue la décision à la fonction qu'on lui passe. C'est le pattern Strategy, réduit à un paramètre."
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "3 3", correct: false },
+    { text: "3 1", correct: true },
+    { text: "1 1", correct: false },
+    { text: "4 1", correct: false }
+  ]}
+  explanation="Chaque appel à creerCompteurVues() crée sa propre variable vues, capturée par la closure. vuesAccueil a été appelée deux fois avant le log, donc le troisième appel renvoie 3 ; vuesContact en est à son premier appel : 1. Pas de classe, pas de this, et pourtant un état privé par instance."
+/>
+
+## Sur-ingénierie : quand le pattern coûte plus qu'il ne rapporte
+
+```ts
+// ❌ Une Factory… pour deux lignes
+class BoutonFactory {
+  static creer(texte: string): HTMLButtonElement {
+    const bouton = document.createElement('button');
+    bouton.textContent = texte;
+    return bouton;
+  }
+}
+const valider = BoutonFactory.creer('Valider');
+
+// ✅ Ce qu'il fallait
+const envoyer = document.createElement('button');
+envoyer.textContent = 'Envoyer';
+```
+
+La classe n'ajoute ni choix entre plusieurs variantes, ni configuration
+cachée : elle ajoute seulement un nom à apprendre et un fichier à ouvrir.
+Un pattern se justifie quand il **cache une décision** ou **absorbe une
+variation qui existe déjà** (au moins deux ou trois cas réels).
+
+<CommonError title="La fièvre du pattern">
+  Juste après ce bloc, la tentation est forte de mettre un Singleton, une
+  Factory et un Builder dans le moindre projet. Les symptômes : des noms en
+  `-Factory`, `-Manager`, `-Builder` pour des objets qui n'ont qu'une forme,
+  des interfaces implémentées une seule fois « au cas où », trois fichiers à
+  traverser pour comprendre un clic. Les anti-patterns classiques suivent le
+  même chemin : le **marteau doré** (le même pattern partout), l'**objet
+  Dieu** (un module qui sait tout faire), le **Singleton partout** (de l'état
+  global déguisé).
+</CommonError>
+
+<CraftPrinciple
+  source="pragmatic"
+  number={26}
+  title="YAGNI — Résistez à la tentation"
+  principle="N'implémentez pas quelque chose dont vous n'avez pas besoin maintenant. Vous n'en aurez probablement jamais besoin."
+>
+  Un pattern s'introduit au moment où le problème apparaît, souvent pendant
+  un refactoring : le troisième `else if`, la deuxième source de données,
+  le premier test impossible à écrire. Pas avant.
+</CraftPrinciple>
+
+## La carte du bloc
+
+| Problème | Pattern | Où vous l'avez déjà vu |
+|---|---|---|
+| Créer des objets de types différents selon une donnée | [Factory](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/) | `document.createElement('li')` |
+| Construire étape par étape un objet à options | [Builder](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/) | `URLSearchParams.append()`, les query builders (Supabase, Knex) |
+| Une seule instance partagée | [Singleton](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/) | `document`, `window`, un module ES |
+| Une API externe qui ne parle pas votre langue | [Adapter](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/) | La fonction qui transforme le JSON de l'API |
+| Un sous-système trop bavard | [Facade](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/) | `fetch` devant HTTP, jQuery `$.ajax` |
+| Ajouter un comportement sans modifier la fonction | [Decorator](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/) | `memo(Composant)` en React |
+| Intercepter les lectures/écritures d'un objet | [Proxy](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/) | `reactive()` en Vue 3 |
+| Traiter pareil une feuille et un groupe | [Composite](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/) | L'arbre du DOM, un menu à sous-menus |
+| Prévenir plusieurs parties d'un changement | [Observer](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/) | `addEventListener`, les stores |
+| Choisir un algorithme à l'exécution | [Strategy](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/) | `sort(comparateur)` |
+| Faire passer une demande de maillon en maillon | [Chain of responsibility](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/) | La propagation (bubbling) des événements DOM |
+| Enchaîner des traitements sur une requête | [Middleware](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/) | `app.use()` dans Express |
+| Réutiliser de la logique entre composants | [Hook personnalisé](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/) | `useState`, `useEffect` |
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Quel pattern ce code utilise-t-il ?"
+  options={[
+    { text: "Factory — le bouton crée des toasts", correct: false },
+    { text: "Observer — plusieurs abonnés réagissent au même événement", correct: true },
+    { text: "Singleton — il n'y a qu'un bouton", correct: false },
+    { text: "Aucun, c'est juste du DOM", correct: false }
+  ]}
+  explanation="Le bouton est le sujet ; les trois fonctions sont des observateurs abonnés à l'événement click. Le bouton ne sait pas ce qu'elles font, et on peut en ajouter une quatrième sans toucher aux autres. « Juste du DOM » n'est pas faux : le DOM est construit sur ce pattern."
+/>
+
+<ExerciseBlock title="Refactoring — la commande qui fait tout" difficulty={2}>
+
+Cette fonction fonctionne, mais elle a trois raisons de changer et chaque
+nouveau code promo oblige à la rouvrir :
+
+```ts
+interface LignePanier { nom: string; prix: number; quantite: number; }
+
+function validerCommande(panier: LignePanier[], codePromo: string): void {
+  let total = 0;
+  for (const ligne of panier) total += ligne.prix * ligne.quantite;
+  if (codePromo === 'BIENVENUE') total = total * 0.9;
+  else if (codePromo === 'ETUDIANT') total = total * 0.8;
+  localStorage.setItem('derniereCommande', JSON.stringify({ panier, total }));
+  document.querySelector('#total')!.textContent = `${total.toFixed(2)} €`;
+}
+```
+
+1. Séparez le **calcul**, l'**enregistrement** et l'**affichage**.
+2. Rendez la liste des codes promo **ouverte à l'extension** (ajouter
+   `NOEL` ne doit modifier aucune fonction).
+3. N'écrivez **aucune classe**.
+
+<details>
+<summary>Solution</summary>
+
+```ts
+const promos: Record<string, (total: number) => number> = {
+  BIENVENUE: (t) => t * 0.9,
+  ETUDIANT: (t) => t * 0.8,
+  // NOEL: (t) => Math.max(0, t - 10),  ← une ligne, rien d'autre ne change
+};
+
+function calculerTotal(panier: LignePanier[], codePromo: string): number {
+  const brut = panier.reduce((somme, l) => somme + l.prix * l.quantite, 0);
+  const appliquer = promos[codePromo] ?? ((t: number) => t);
+  return appliquer(brut);
+}
+
+function enregistrerCommande(panier: LignePanier[], total: number): void {
+  localStorage.setItem('derniereCommande', JSON.stringify({ panier, total }));
+}
+
+function afficherTotal(total: number): void {
+  const cible = document.querySelector<HTMLElement>('#total');
+  if (cible) cible.textContent = `${total.toFixed(2)} €`;
+}
+
+function validerCommande(panier: LignePanier[], codePromo: string): void {
+  const total = calculerTotal(panier, codePromo);
+  enregistrerCommande(panier, total);
+  afficherTotal(total);
+}
+```
+
+`calculerTotal` est maintenant une fonction pure : testable sans navigateur.
+`validerCommande` devient une simple orchestration, lisible comme une phrase.
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity type="audit" level="collaborative" title="L'IA a-t-elle sur-conçu ?">
+
+Demandez à un assistant : *« Quel design pattern utiliser pour afficher
+"Bonjour, [prénom]" en haut de ma page, avec le prénom stocké dans
+localStorage ? Donne le code TypeScript. »*
+
+1. Notez le ou les patterns proposés, et comptez les lignes, classes et interfaces.
+2. Écrivez votre propre version sans pattern (3 à 5 lignes suffisent).
+3. Pour chaque élément ajouté par l'IA, répondez : **quelle variation réelle
+   absorbe-t-il ?** S'il n'y en a pas, c'est de la sur-ingénierie.
+4. Relancez avec : *« Cette page n'aura jamais d'autre source pour le prénom.
+   Simplifie. »* Comparez.
+
+Retenez : une IA à qui l'on demande un pattern en trouve toujours un.
+C'est à vous de dire si le problème en mérite un.
+
+</LLMActivity>
+
+<TeacherNote title="Ouvrir le bloc patterns">
+
+**Timing :** 1 h 30 (CM 45 min + TD 45 min). Le tableau « où vous l'avez
+déjà vu » est le meilleur point d'entrée : partir de `addEventListener`
+et de `sort` rassure, les étudiants découvrent qu'ils savent déjà.
+
+**Erreurs fréquentes :** confondre pattern et bibliothèque (« Redux est un
+pattern ») ; croire qu'un pattern exige des classes ; vouloir tout « patterniser »
+à la sortie du cours.
+
+**Évaluation possible :** donner 5 extraits de code (dont un sans pattern)
+et demander de nommer le pattern, le problème qu'il règle, et ce qu'il coûte.
+Valoriser la réponse « ici, aucun pattern n'est nécessaire » quand elle est justifiée.
+
+**Lien P18 :** le chapitre Communication présente Observer comme « le seul
+GoF indispensable ». Ce chapitre ne le contredit pas : il précise que les
+autres sont utiles comme **vocabulaire** et souvent déjà fournis par le langage.
+
+</TeacherNote>

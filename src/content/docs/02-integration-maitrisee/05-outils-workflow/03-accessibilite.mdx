@@ -1,0 +1,171 @@
+---
+title: Accessibilité WCAG
+description: "Rendre le web utilisable par tous — les quick wins essentiels"
+sidebar:
+  order: 11
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import * as code from '@/code/02-integration-maitrisee/05-outils-workflow/03-accessibilite';
+
+Un site inaccessible est un site qui ne fonctionne pas. Point.
+Même s'il est joli, même s'il marche pour vous — parce qu'il ne
+marche pas pour tout le monde.
+
+## L'accessibilité commence dès la conception
+
+<KeyConcept title="L'accessibilité n'est pas une couche finale">
+  Penser qu'on peut « rajouter l'accessibilité à la fin » est
+  l'erreur classique. Ça ne marche jamais. Si vous pensez
+  accessibilité dès le HTML, **80% du travail est fait**.
+  Si vous attendez la fin, il faut tout refaire.
+</KeyConcept>
+
+## Exemple révélateur
+
+<CodePlayground
+  client:load
+  title="Bouton : version inaccessible vs accessible"
+  template="static"
+  difficulty={1}
+  files={code.playground1}
+/>
+
+Visuellement, ces deux boutons se ressemblent. Fonctionnellement,
+c'est le jour et la nuit. **Utiliser les bons éléments HTML = 80%
+de l'accessibilité gratuite.**
+
+## L'accessibilité profite à tout le monde
+
+L'accessibilité ne concerne pas que le handicap :
+
+- 📱 **Utilisabilité mobile** — gros doigts, petits écrans
+- ⌨️ **Navigation clavier** — power users, bras cassé
+- 🌐 **SEO** — les robots sont des lecteurs d'écran simplifiés
+- 🎯 **Robustesse** — moins de bugs, code plus simple
+- 🚀 **Performance** — HTML sémantique = plus léger
+
+Un site accessible est généralement **plus simple, plus robuste,
+plus maintenable, plus performant**.
+
+## Les 10 quick wins
+
+On ne verra pas toute la norme WCAG — c'est un domaine immense.
+Mais ces 10 règles couvrent **80% des problèmes** :
+
+1. **`lang` sur `<html>`** — le lecteur d'écran sait quelle langue parler
+2. **`alt` sur toutes les images** — `alt=""` pour les décoratives, description sinon
+3. **Hiérarchie des titres** — h1 → h2 → h3, pas de saut
+4. **`<label>` + `for` sur les formulaires** — chaque input a son label
+5. **Contraste suffisant** — ratio 4.5:1 pour le texte (WCAG AA)
+6. **Focus visible** sur les éléments interactifs
+7. **Navigation au clavier** complète (Tab, Enter, Escape)
+8. **`<button>` au lieu de `<div onclick>`** — éléments natifs
+9. **Textes de liens descriptifs** — pas « cliquez ici »
+10. **`aria-live` pour les contenus dynamiques** — indiquer les changements
+
+<CommonError title="alt='' ≠ pas de alt">
+  `alt=""` = image décorative (ignorée par les lecteurs d'écran).
+  Pas de `alt` du tout = le lecteur d'écran lit le nom du fichier
+  (`DSC_0042.jpg`). Chaque image doit avoir un `alt`, même vide.
+</CommonError>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Quel problème d'accessibilité ce code contient-il ?"
+  options={[
+    { text: "Les liens ne sont pas dans une liste <ul>", correct: false },
+    { text: "L'image du 3e lien n'a pas d'alt → le lecteur d'écran ne sait pas où mène le lien", correct: true },
+    { text: "La nav n'a pas de rôle ARIA", correct: false },
+    { text: "Il n'y a aucun problème", correct: false }
+  ]}
+  explanation="Un lien qui ne contient qu'une image sans alt est invisible pour les lecteurs d'écran. L'utilisateur entend 'lien' mais ne sait pas vers quoi. Correction : <img src='blog-icon.png' alt='Blog'>. La nav a déjà un rôle implicite, et les liens dans une <ul> c'est une bonne pratique mais pas un blocage."
+/>
+
+## Le test du clavier
+
+L'exercice le plus simple et le plus révélateur :
+
+1. 🖱️ Ne touchez pas votre souris
+2. ⌨️ Naviguez avec **Tab** / **Shift+Tab**
+3. ↩️ Activez avec **Enter** / **Espace**
+4. ❌ Fermez avec **Escape**
+
+**Si vous ne pouvez pas tout faire au clavier, votre site n'est
+pas accessible.** C'est aussi simple que ça. Ce test fait partie
+de l'évaluation TD4.
+
+## 🤖 L'IA rate l'accessibilité
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="guided"
+  title="Le LLM oublie l'accessibilité"
+>
+  <p>
+    Demandez à un LLM de créer un formulaire de contact. Puis auditez :
+  </p>
+  <ul>
+    <li>Les <code>&lt;label&gt;</code> sont-ils associés aux inputs ?</li>
+    <li>Les messages d'erreur utilisent-ils <code>aria-live</code> ?</li>
+    <li>Le formulaire est-il navigable au clavier ?</li>
+    <li>Les contrastes respectent-ils WCAG AA (4.5:1) ?</li>
+  </ul>
+  <p>
+    Comptez les critères ratés. Vous serez surpris.
+  </p>
+</LLMActivity>
+
+<CraftPrinciple
+  source="pragmatic"
+  title="La règle du Boy Scout"
+  number="P11"
+  principle="Laissez le terrain de camping plus propre que vous ne l'avez trouvé."
+>
+  Chaque fois que vous touchez un fichier HTML, améliorez un détail
+  d'accessibilité : un `alt` manquant, un `label` oublié, un
+  `aria-label` sur un bouton icône. Si tout le monde fait ça,
+  l'accessibilité s'améliore progressivement sans effort titanesque.
+</CraftPrinciple>
+
+<TeacherNote title="Accessibilité — transversale + évaluation">
+
+**Au CM :** Section 5, ~15 min. Messages clés : « Un site
+inaccessible est cassé », exemple `<div>` vs `<button>`, test
+du clavier. Ton ferme mais pas moralisateur.
+
+**Transversal :** L'accessibilité est un critère dans CHAQUE TP :
+- TP2 : aria-expanded, Escape, focus après fermeture
+- TP3-TP4 : contenus dynamiques, aria-live
+- TP5 : audit complet de page cassée, tests croisés clavier
+
+**TD4 (examen sur machine) — Accessibilité (/3) :**
+- Navigation clavier (Tab sur filtres et boutons) : /0.5
+- Modale se ferme avec Escape : /0.5
+- `aria-expanded` ou `aria-hidden` corrects : /0.5
+- Focus visible : /0.5
+- Focus revient après fermeture modale : /0.5
+- `aria-live` sur la grille (bonus) : /0.5
+
+**Règle du plafond :** « Un site non navigable au clavier ne
+peut pas dépasser 10/20. » Concrètement : si les filtres ne
+sont pas atteignables par Tab (ce sont des `<span>`) ET que
+la modale ne se ferme pas avec Escape ET que le focus est
+invisible → plafond à 10.
+
+**TP5 (intégration complète) :** Les étudiants testent le site
+de leur voisin uniquement au clavier (Tab, Enter, Escape).
+La peer review est le meilleur exercice d'accessibilité.
+
+</TeacherNote>

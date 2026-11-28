@@ -1,0 +1,295 @@
+---
+title: Trier
+description: "Tri par sélection et par insertion à la main, puis sort, comparateurs, localeCompare et toSorted"
+sidebar:
+  order: 2
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/04-algorithmique/02-trier';
+
+« Trier par prix croissant », « les mieux notés d'abord », « ordre alphabétique » : chaque boutique,
+chaque tableau de résultats, chaque liste de contacts propose un tri. En JavaScript, une ligne suffit…
+à condition de savoir ce qu'elle fait. On commence donc par trier **à la main**, puis on passe à `sort`.
+
+## Pourquoi trier ?
+
+- **Afficher** : l'utilisateur choisit l'ordre (prix, date, popularité).
+- **Chercher vite** : la [recherche dichotomique](/02-integration-maitrisee/04-algorithmique/01-parcourir-rechercher-compter/)
+  exige une liste triée.
+- **Repérer** : une fois triés, les doublons sont côte à côte et le podium est en tête.
+
+<KeyConcept title="Trier = comparer deux éléments, encore et encore">
+  Tout algorithme de tri ne sait faire qu'une chose : comparer **deux** éléments et décider lequel passe devant.
+  Ce qui change d'un algorithme à l'autre, c'est **quelles paires** on compare et **combien** de fois.
+  La fonction qui compare deux éléments s'appelle le **comparateur**.
+</KeyConcept>
+
+## Le tri par sélection
+
+On cherche le plus petit élément de la partie non triée et on l'échange avec le premier élément de cette partie.
+La zone triée grandit d'une case à chaque tour.
+
+```ts
+function triSelection(liste: number[]): number[] {
+  const t = [...liste];                 // on travaille sur une copie
+  for (let i = 0; i < t.length - 1; i++) {
+    let iMin = i;                       // patron « recherche du minimum »
+    for (let j = i + 1; j < t.length; j++) {
+      if (t[j] < t[iMin]) iMin = j;
+    }
+    [t[i], t[iMin]] = [t[iMin], t[i]];  // échange par déstructuration
+  }
+  return t;
+}
+```
+
+| Tour | Minimum trouvé | Tableau après échange |
+|---|---|---|
+| départ | | [29, 9, 49, 19] |
+| i = 0 | 9 (indice 1) | [**9**, 29, 49, 19] |
+| i = 1 | 19 (indice 3) | [**9, 19**, 49, 29] |
+| i = 2 | 29 (indice 3) | [**9, 19, 29**, 49] |
+
+## Le tri par insertion
+
+C'est le tri des cartes à jouer : on prend l'élément suivant et on le fait glisser vers la gauche
+jusqu'à sa place dans la partie déjà triée.
+
+```ts
+function triInsertion(liste: number[]): number[] {
+  const t = [...liste];
+  for (let i = 1; i < t.length; i++) {
+    const courant = t[i];
+    let j = i - 1;
+    while (j >= 0 && t[j] > courant) {
+      t[j + 1] = t[j];   // on décale le plus grand vers la droite
+      j--;
+    }
+    t[j + 1] = courant;  // on dépose la carte dans le trou
+  }
+  return t;
+}
+```
+
+| Tour | Élément inséré | Tableau après insertion |
+|---|---|---|
+| départ | | [29, 9, 49, 19] |
+| i = 1 | 9 | [**9, 29**, 49, 19] |
+| i = 2 | 49 | [**9, 29, 49**, 19] (rien à décaler) |
+| i = 3 | 19 | [**9, 19, 29, 49**] (49 et 29 décalés) |
+
+Observez les deux tris sur la même liste, puis cliquez sur « Presque triée ». Le compteur de comparaisons
+est parlant : sur 10 prix, la sélection fait toujours 45 comparaisons, l'insertion n'en fait que 10 sur une
+liste presque triée. Le temps qu'un tri met à mesure que la liste grandit sera étudié au S3, dans
+[Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/).
+
+<CodePlayground client:load title="Sélection et insertion, en barres" template="static" difficulty={2} files={code.playground1} />
+
+Le playground est un bon exercice DOM : chaque algorithme produit une **liste d'étapes** (des photos du
+tableau), et `render()` affiche l'étape courante. C'est encore event → state → render.
+
+## sort et le comparateur
+
+En pratique, vous n'écrirez plus de tri à la main : `sort` fait mieux. Mais il faut lui donner un
+**comparateur** `(a, b) => nombre` :
+
+- résultat **négatif** → `a` passe avant `b` ;
+- résultat **positif** → `b` passe avant `a` ;
+- **zéro** → égalité, l'ordre d'origine est conservé.
+
+```ts
+interface Produit { nom: string; prix: number; note: number }
+
+produits.sort((a, b) => a.prix - b.prix);   // prix croissant
+produits.sort((a, b) => b.prix - a.prix);   // prix décroissant : on inverse a et b
+produits.sort((a, b) => b.note - a.note);   // mieux notés d'abord
+```
+
+<PredictionQuiz client:load code={code.quiz1}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "[1, 9, 10, 25, 100]", correct: false }, { text: "[1, 10, 100, 25, 9]", correct: true },
+    { text: "[100, 25, 10, 9, 1]", correct: false }, { text: "Une erreur TypeScript", correct: false }
+  ]}
+  explanation="Sans comparateur, sort convertit les éléments en chaînes et compare caractère par caractère : '10' < '100' < '25' < '9', comme dans un dictionnaire. Pour des nombres, il faut toujours (a, b) => a - b."
+/>
+
+<CommonError title="Oublier le comparateur, ou renvoyer un booléen">
+  `[10, 9, 1].sort()` donne `[1, 10, 9]` : tri **en chaînes**. Autre erreur classique, le comparateur
+  `(a, b) => a > b` renvoie `true`/`false` au lieu d'un nombre négatif ou positif. Dans Chrome et Node,
+  `[3, 1, 2].sort((a, b) => a > b)` renvoie `[3, 1, 2]` sans rien changer. Bonne nouvelle : TypeScript refuse
+  ce comparateur (un `boolean` n'est pas un `number`). Lisez ses erreurs, elles vous évitent ce bug.
+</CommonError>
+
+<PredictionQuiz client:load code={code.quiz2}
+  question="Qu'affichent les deux console.log ?"
+  options={[
+    { text: "[30, 10, 20] puis false", correct: false }, { text: "[10, 20, 30] puis true", correct: true },
+    { text: "[10, 20, 30] puis false", correct: false }, { text: "[30, 10, 20] puis true", correct: false }
+  ]}
+  explanation="sort trie le tableau SUR PLACE et renvoie ce même tableau. prix est modifié, et tries n'est pas une copie : c'est la même référence. Pour garder l'original intact, utilisez toSorted (voir plus bas)."
+/>
+
+## Trier sur plusieurs critères
+
+« Par catégorie, puis par prix » : on compare d'abord la catégorie ; en cas d'égalité (résultat 0),
+on passe au critère suivant. L'opérateur `||` fait exactement cela, car `0` est falsy.
+
+```ts
+produits.sort((a, b) =>
+  a.categorie.localeCompare(b.categorie, 'fr')  // 1er critère
+  || a.prix - b.prix                             // 2e critère, si même catégorie
+);
+```
+
+## Trier du texte : localeCompare
+
+<PredictionQuiz client:load code={code.quiz3}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "['Amiens', 'angers', 'Bordeaux', 'épinal', 'Évry']", correct: false },
+    { text: "['Amiens', 'Bordeaux', 'angers', 'Évry', 'épinal']", correct: true },
+    { text: "['angers', 'Amiens', 'Bordeaux', 'Évry', 'épinal']", correct: false },
+    { text: "['Amiens', 'angers', 'Bordeaux', 'Évry', 'épinal']", correct: false }
+  ]}
+  explanation="Sans comparateur, l'ordre suit les codes Unicode : toutes les majuscules sans accent (A-Z), puis les minuscules (a-z), puis les lettres accentuées. Avec (a, b) => a.localeCompare(b, 'fr'), on obtient l'ordre du dictionnaire : Amiens, angers, Bordeaux, épinal, Évry."
+/>
+
+`localeCompare` compare deux chaînes selon les règles d'une langue. Ses options règlent les cas délicats :
+
+```ts
+'ecole'.localeCompare('École', 'fr');                            // -1 : différentes
+'ecole'.localeCompare('École', 'fr', { sensitivity: 'base' });   // 0 : égales (ni casse ni accent)
+
+// Les nombres dans les noms de fichiers
+['photo10.jpg', 'photo9.jpg', 'photo1.jpg'].sort((a, b) =>
+  a.localeCompare(b, 'fr', { numeric: true }));   // photo1, photo9, photo10
+
+// Pour trier une longue liste, on crée le comparateur une seule fois
+const comparerFr = new Intl.Collator('fr', { sensitivity: 'base' }).compare;
+villes.sort(comparerFr);
+```
+
+`sensitivity: 'base'` sert aussi pour une recherche tolérante : « ecole » doit trouver « École ».
+
+## Stabilité
+
+Depuis ES2019, `sort` est **stable** : deux éléments égaux pour le comparateur gardent leur ordre d'origine.
+On peut donc trier en deux temps, le critère secondaire d'abord.
+
+```ts
+const inscrits = [
+  { nom: 'Awa', groupe: 'B' }, { nom: 'Hugo', groupe: 'A' },
+  { nom: 'Inès', groupe: 'B' }, { nom: 'Léa', groupe: 'A' },
+]; // déjà triés par nom
+
+inscrits.sort((a, b) => a.groupe.localeCompare(b.groupe));
+// Hugo (A), Léa (A), Awa (B), Inès (B) : dans chaque groupe, l'ordre alphabétique est conservé
+```
+
+## toSorted : trier sans modifier
+
+`toSorted` (ES2023) renvoie une **copie** triée et laisse l'original intact. C'est exactement ce qu'il faut
+avec le modèle [event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/) :
+l'état garde les produits dans leur ordre d'origine et le choix de tri ; le rendu calcule la vue triée.
+
+```ts
+function render(): void {
+  const visibles = state.produits.toSorted(comparateurs[state.tri]); // state.produits ne bouge pas
+  // … afficher visibles
+}
+```
+
+Revenir à « Pertinence » est alors gratuit : l'ordre d'origine n'a jamais été perdu.
+Essayez aussi l'option « sort sans comparateur » pour voir où finissent les noms en minuscules et accentués.
+
+<CodePlayground client:load title="Catalogue trié avec toSorted" template="static" difficulty={2} files={code.playground2} />
+
+<LLMActivity client:load type="verify" level="guided" title="Faire écrire un tri par l'IA, puis le casser">
+  <p>
+    Demandez à un LLM : <em>« Écris en TypeScript une fonction de tri par insertion qui trie des produits
+    par prix croissant. »</em> Puis, <strong>sans exécuter le code</strong> :
+  </p>
+  <ol>
+    <li>Tracez-la à la main sur trois prix, dans un tableau comme ceux de ce chapitre.</li>
+    <li>Vérifiez les cas limites : liste vide, un seul produit, deux produits au même prix, liste déjà triée.</li>
+    <li>La fonction modifie-t-elle le tableau reçu ? Est-ce dit dans son nom ou son commentaire ?</li>
+    <li>Cherchez une entrée qui la casse (indice : <code>while (j &gt; 0)</code> au lieu de <code>j &gt;= 0</code> oublie la première case).</li>
+  </ol>
+  <p>
+    Exécutez enfin la fonction sur vos cas et comparez avec <code>toSorted((a, b) =&gt; a.prix - b.prix)</code>.
+    Notez ce que vous avez trouvé que le LLM n'avait pas signalé.
+  </p>
+</LLMActivity>
+
+<ExerciseBlock title="Classement d'une promo" difficulty={2}>
+
+1. Écrivez `trierPar<T>(liste: T[], comparer: (a: T, b: T) => number): T[]`, un tri par insertion qui
+   ne modifie pas `liste` et accepte n'importe quel comparateur.
+2. Utilisez-le pour classer les étudiants par moyenne décroissante, puis par nom (ordre français) à moyenne égale.
+3. Vérifiez que vous obtenez le même résultat qu'avec `toSorted`.
+
+```ts
+interface Etudiant { nom: string; moyenne: number }
+const promo: Etudiant[] = [
+  { nom: 'Zoé', moyenne: 14 }, { nom: 'Émile', moyenne: 12.5 },
+  { nom: 'awa', moyenne: 14 }, { nom: 'Bastien', moyenne: 16 },
+];
+```
+
+<details>
+<summary>Voir une solution</summary>
+
+```ts
+function trierPar<T>(liste: T[], comparer: (a: T, b: T) => number): T[] {
+  const t = [...liste];
+  for (let i = 1; i < t.length; i++) {
+    const courant = t[i];
+    let j = i - 1;
+    while (j >= 0 && comparer(t[j], courant) > 0) {
+      t[j + 1] = t[j];
+      j--;
+    }
+    t[j + 1] = courant;
+  }
+  return t;
+}
+
+const classement = (a: Etudiant, b: Etudiant): number =>
+  b.moyenne - a.moyenne || a.nom.localeCompare(b.nom, 'fr');
+
+trierPar(promo, classement).map((e) => e.nom); // ['Bastien', 'awa', 'Zoé', 'Émile']
+promo.toSorted(classement).map((e) => e.nom);  // identique
+```
+
+Le `> 0` (et non `>= 0`) garde les égaux dans leur ordre : votre tri est stable, comme `sort`.
+
+</details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Trier — TD (1h30)">
+
+**Amorce débranchée (15 min) :** huit étudiants tiennent chacun une carte « prix ». Un neuvième trie la file
+en n'ayant le droit de comparer que **deux** cartes à la fois. On compte les comparaisons au tableau, avec
+la sélection puis l'insertion, sur une file mélangée puis presque triée.
+
+**Déroulé :** tracés papier (20 min) ; playground des barres, ajouter un compteur d'échanges (20 min) ;
+`sort`, comparateurs et quiz (15 min) ; exercice (20 min).
+
+**Erreurs fréquentes :** `sort()` sans comparateur sur des nombres ; `b - a` et `a - b` inversés ;
+oublier que `sort` modifie le tableau (et donc l'état) ; `localeCompare` sans la langue.
+
+**Évaluation possible :** donner un tableau et un algorithme, faire écrire l'état après chaque tour.
+
+</TeacherNote>

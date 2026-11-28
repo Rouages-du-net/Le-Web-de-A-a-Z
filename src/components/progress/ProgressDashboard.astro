@@ -1,0 +1,29 @@
+---
+// Construit la liste des chapitres à partir du contenu (au build),
+// puis délègue l'affichage de la progression au composant React.
+import { getCollection } from 'astro:content';
+import ProgressView, { type PartInfo } from './ProgressView';
+
+const PARTS: Record<string, string> = {
+  '01-fondations': '1. Les fondations (S1)',
+  '02-integration-maitrisee': "2. L'intégration maîtrisée (S2)",
+  '03-front-moderne': '3. Vers le front moderne (S3)',
+  '04-specialisation': '4. Spécialisation (S4)',
+  '05-autonomie-professionnelle': '5. Autonomie professionnelle (S5)',
+};
+
+const docs = await getCollection('docs');
+const parts: PartInfo[] = Object.entries(PARTS).map(([dir, label]) => ({
+  label,
+  pages: docs
+    .filter((d) => d.id.startsWith(`${dir}/`))
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((d) => ({
+      path: `/${d.id}/`,
+      title: d.data.title,
+      quizzes: (d.body?.match(/<PredictionQuiz\b/g) ?? []).length,
+    })),
+}));
+---
+
+<ProgressView client:only="react" parts={parts} />

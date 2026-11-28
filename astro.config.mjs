@@ -3,8 +3,80 @@ import starlight from '@astrojs/starlight';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 
+// Mesure d'audience Umami (auto-hébergé, sans cookie).
+// Activée seulement si les deux variables sont définies au moment du build.
+const umamiScript = process.env.PUBLIC_UMAMI_SRC; // adresse du script de l'instance Umami
+const umamiWebsiteId = process.env.PUBLIC_UMAMI_WEBSITE_ID;
+const siteUrl = process.env.SITE_URL || 'https://web-a-z.rouages.net';
+
+const head = [];
+if (umamiScript && umamiWebsiteId) {
+  head.push({
+    tag: 'script',
+    attrs: {
+      defer: true,
+      src: umamiScript,
+      'data-website-id': umamiWebsiteId,
+      // ne compte que le site en production (pas localhost ni les préversions)
+      'data-domains': new URL(siteUrl).hostname,
+    },
+  });
+}
+
+// Barre latérale : une partie par semestre, un groupe par chapitre.
+// (autogenerate seul afficherait les noms de dossiers bruts, ex. « 01-css-avance ».)
+const part = (dir, label, badge, chapters, collapsed = true) => ({
+  label,
+  badge,
+  collapsed,
+  items: [
+    { slug: dir },
+    ...Object.entries(chapters).map(([sub, chapterLabel]) => ({
+      label: chapterLabel,
+      autogenerate: { directory: `${dir}/${sub}` },
+    })),
+  ],
+});
+
+const sidebar = [
+  { label: 'Ma progression', link: '/progression/' },
+  { label: 'Prologue', autogenerate: { directory: '00-prologue' } },
+  part('01-fondations', '1. Les fondations', { text: 'S1', variant: 'note' }, {
+    '01-comment-fonctionne-le-web': 'Comment fonctionne le web',
+    '02-html-semantique': 'HTML sémantique',
+    '03-css-les-bases': 'CSS : les bases',
+    '04-javascript-premiers-pas': 'JavaScript : premiers pas',
+  }, false),
+  part('02-integration-maitrisee', "2. L'intégration maîtrisée", { text: 'S2', variant: 'tip' }, {
+    '01-css-avance': 'CSS avancé (Grid, animations, responsive)',
+    '02-typescript': 'TypeScript',
+    '03-js-evenementiel': 'JavaScript événementiel (en TypeScript)',
+    '04-algorithmique': 'Algorithmique',
+    '05-outils-workflow': 'Outils et workflow',
+  }),
+  part('03-front-moderne', '3. Vers le front moderne', { text: 'S3', variant: 'caution' }, {
+    '01-penser-en-composants': 'Penser en composants',
+    '02-du-vanilla-aux-frameworks': 'Du vanilla aux frameworks',
+    '03-serveur-et-donnees': 'Serveur et données',
+    '04-structures-et-complexite': 'Structures de données et complexité',
+    '05-patterns-de-conception': 'Patterns de conception',
+  }),
+  part('04-specialisation', '4. Spécialisation', { text: 'S4', variant: 'danger' }, {
+    '01-front-profondeur': 'Front en profondeur',
+    '02-back-profondeur': 'Back en profondeur',
+    '03-deploiement': 'Déploiement',
+  }),
+  part('05-autonomie-professionnelle', '5. Autonomie professionnelle', { text: 'S5', variant: 'success' }, {
+    '01-front-avance': 'Front avancé',
+    '02-back-avance': 'Back avancé',
+    '03-cybersecurite': 'Cybersécurité',
+    '04-projet-integrateur': 'Projet intégrateur',
+  }),
+  { label: 'Annexes', collapsed: true, autogenerate: { directory: 'annexes' } },
+];
+
 export default defineConfig({
-  site: 'https://le-web-de-a-a-z.vercel.app',
+  site: siteUrl,
   vite: {
     plugins: [tailwindcss()],
   },
@@ -12,6 +84,12 @@ export default defineConfig({
     starlight({
       title: 'Le Web de A à Z',
       description: 'Parcours interactif du développement web — BUT MMI',
+      head,
+      components: {
+        Head: './src/components/overrides/Head.astro',
+        ThemeSelect: './src/components/overrides/ThemeSelect.astro',
+        Footer: './src/components/overrides/Footer.astro',
+      },
       locales: {
         root: { label: 'Français', lang: 'fr' },
       },
@@ -20,52 +98,12 @@ export default defineConfig({
         replacesTitle: false,
       },
       social: {
-        github: 'https://github.com/FF-enseignement/Le-Web-de-A-a-Z',
+        github: 'https://github.com/Rouages-du-net/Le-Web-de-A-a-Z',
       },
-      sidebar: [
-        {
-          label: 'Prologue',
-          autogenerate: { directory: '00-prologue' },
-        },
-        {
-          label: '1. Les fondations',
-          badge: { text: 'S1', variant: 'note' },
-          collapsed: false,
-          autogenerate: { directory: '01-fondations' },
-        },
-        {
-          label: '2. L\'intégration maîtrisée',
-          badge: { text: 'S2', variant: 'tip' },
-          collapsed: true,
-          autogenerate: { directory: '02-integration-maitrisee' },
-        },
-        {
-          label: '3. Vers le front moderne',
-          badge: { text: 'S3', variant: 'caution' },
-          collapsed: true,
-          autogenerate: { directory: '03-front-moderne' },
-        },
-        {
-          label: '4. Spécialisation',
-          badge: { text: 'S4', variant: 'danger' },
-          collapsed: true,
-          autogenerate: { directory: '04-specialisation' },
-        },
-        {
-          label: '5. Autonomie professionnelle',
-          badge: { text: 'S5', variant: 'success' },
-          collapsed: true,
-          autogenerate: { directory: '05-autonomie-professionnelle' },
-        },
-        {
-          label: 'Annexes',
-          collapsed: true,
-          autogenerate: { directory: 'annexes' },
-        },
-      ],
+      sidebar,
       customCss: ['./src/assets/styles/custom.css'],
       editLink: {
-        baseUrl: 'https://github.com/VOTRE-COMPTE/le-web-de-a-a-z/edit/main/',
+        baseUrl: 'https://github.com/Rouages-du-net/Le-Web-de-A-a-Z/edit/main/',
       },
       lastUpdated: true,
       pagination: true,

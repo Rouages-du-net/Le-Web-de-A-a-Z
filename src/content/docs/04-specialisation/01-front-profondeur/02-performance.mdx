@@ -13,6 +13,7 @@ import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/04-specialisation/01-front-profondeur/02-performance';
 
 La performance n'est pas un luxe. 53% des visiteurs mobiles quittent une page qui met plus de 3 secondes à charger. Et Google pénalise les sites lents dans son classement.
 
@@ -21,6 +22,10 @@ La performance n'est pas un luxe. 53% des visiteurs mobiles quittent une page qu
 <KeyConcept title="Lighthouse = votre point de départ">
   Ouvrez les DevTools, onglet Lighthouse, lancez un audit. Le score et les recommandations concrètes vous disent exactement quoi améliorer. Ne devinez jamais — mesurez.
 </KeyConcept>
+
+La même règle vaut pour votre propre code : voir [Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/)
+(mesurer pour de vrai) et [Mémoïsation et cache](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/)
+(ne mémoïser que des calculs purs, et seulement là où la mesure le justifie).
 
 ### Les Core Web Vitals
 
@@ -53,7 +58,7 @@ Par ordre d'impact :
 
 **2. JavaScript** — Moins de JS = plus rapide.
 
-```js
+```ts
 // ❌ Importer toute la librairie
 import _ from 'lodash';
 
@@ -71,15 +76,49 @@ import { debounce } from 'lodash-es';
 .card { transition: transform 0.3s, opacity 0.3s; }
 ```
 
+**4. Ne pas refaire le travail** — mémoïser côté React, mettre en cache côté HTTP.
+
+```tsx
+import { useMemo, useState } from 'react';
+
+interface Produit { id: string; nom: string; prix: number }
+
+function Catalogue({ produits }: { produits: Produit[] }) {
+  const [recherche, setRecherche] = useState('');
+
+  // Recalculé seulement quand `produits` ou `recherche` change,
+  // pas à chaque rendu provoqué par un autre état du composant.
+  const resultats = useMemo(
+    () => produits.filter((p) => p.nom.toLowerCase().includes(recherche.toLowerCase())),
+    [produits, recherche],
+  );
+
+  return (/* … */ null);
+}
+```
+
+`useMemo` n'a d'intérêt que pour un calcul **coûteux et pur** : filtrer 50 produits
+ne justifie pas de l'ajouter partout. Mesurez d'abord avec l'onglet *Profiler* des
+React DevTools. Le React Compiler, un outil de build optionnel, peut ajouter ces mémoïsations
+automatiquement.
+
+Côté réseau, le **cache HTTP** évite de retélécharger : le serveur envoie un en-tête
+`Cache-Control` qui dit au navigateur combien de temps réutiliser la réponse.
+
+```http
+# Fichiers versionnés par le build (nom avec empreinte) : cache très long
+Cache-Control: public, max-age=31536000, immutable
+
+# Page HTML ou données qui changent : revalider à chaque fois
+Cache-Control: no-cache
+```
+
+Les mécanismes derrière (fonction pure, TTL, invalidation) sont expliqués en S3 dans
+[Mémoïsation et cache](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/).
+
 <PredictionQuiz
   client:load
-  code={`<!-- Page avec :
-  - 1 image hero de 3Mo (non optimisée, format PNG)
-  - 20 images de galerie chargées au load
-  - Une font Google Fonts (400 Ko)
-  - Un bundle JS de 500 Ko
-
-  Score Lighthouse Performance : 32/100 -->`}
+  code={code.quiz1}
   question="Quelle optimisation aura le plus grand impact ?"
   options={[
     { text: "Réduire le bundle JS de 500 Ko", correct: false },

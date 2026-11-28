@@ -12,6 +12,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/04-specialisation/03-deploiement/02-docker';
 
 « Ça marche sur ma machine » — le problème que Docker résout. Un conteneur Docker empaquette votre application avec **toutes ses dépendances**, garantissant un fonctionnement identique partout.
 
@@ -28,26 +29,33 @@ Avec Docker :
 ## Un Dockerfile minimal
 
 ```dockerfile
-# Image de base
-FROM node:22-alpine
-
-# Dossier de travail
+# --- Étape 1 : construire (TypeScript a besoin des devDependencies) ---
+FROM node:22-alpine AS build
 WORKDIR /app
 
 # Copier les fichiers de dépendances d'abord (cache Docker)
 COPY package*.json ./
-RUN npm ci --production
+RUN npm ci
 
-# Copier le code source
+# Copier le code source et compiler
 COPY . .
-
-# Construire
 RUN npm run build
 
-# Démarrer
-CMD ["npm", "start"]
+# --- Étape 2 : image finale, sans les outils de build ---
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY --from=build /app/dist ./dist
+
 EXPOSE 3000
+CMD ["npm", "start"]
 ```
+
+Deux étapes (*multi-stage build*) : la première installe tout et compile le TypeScript,
+la seconde ne garde que le JavaScript compilé (`dist/`) et les dépendances de production.
+L'image finale est plus légère et ne contient ni `tsc` ni le code source.
 
 ```bash
 # Construire l'image
@@ -63,12 +71,7 @@ docker run -p 3000:3000 mon-app
 
 <PredictionQuiz
   client:load
-  code={`# Dockerfile
-COPY package*.json ./
-RUN npm ci
-COPY . .
-
-# Pourquoi copier package.json AVANT le reste du code ?`}
+  code={code.quiz1}
   question="Pourquoi cette séparation en 2 COPY ?"
   options={[
     { text: "C'est une convention sans impact", correct: false },

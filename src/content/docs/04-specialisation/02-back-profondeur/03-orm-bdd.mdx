@@ -12,12 +12,13 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/04-specialisation/02-back-profondeur/03-orm-bdd';
 
 En S3, vous avez écrit du SQL brut. Les ORM (Object-Relational Mapping) ajoutent une couche de confort et de sécurité au-dessus de la base de données.
 
 ## SQL brut vs ORM
 
-```js
+```ts
 // SQL brut — puissant, direct, mais fragile
 const users = db.query(
   'SELECT u.*, COUNT(p.id) as post_count FROM users u LEFT JOIN posts p ON p.author_id = u.id WHERE u.role = ? GROUP BY u.id',
@@ -56,17 +57,7 @@ model Post {
 
 <PredictionQuiz
   client:load
-  code={`// Vous affichez une liste de 100 articles avec leur auteur
-// Version A :
-const posts = await prisma.post.findMany();
-for (const post of posts) {
-  const author = await prisma.user.findUnique({ where: { id: post.authorId } });
-}
-
-// Version B :
-const posts = await prisma.post.findMany({
-  include: { author: true }
-});`}
+  code={code.quiz1}
   question="Combien de requêtes SQL chaque version génère-t-elle ?"
   options={[
     { text: "A: 1, B: 1", correct: false },
@@ -80,6 +71,10 @@ const posts = await prisma.post.findMany({
 <CommonError title="Le problème N+1 — le piège classique des ORM">
   Boucler sur des résultats et faire une requête par itération est catastrophique en performance. Utilisez toujours `include` (Prisma) ou `populate` (Mongoose) pour charger les relations en une seule passe.
 </CommonError>
+
+Pourquoi c'est si coûteux : voir [Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/) (S3).
+Et pour que le reste de l'application ignore s'il y a Prisma ou du SQL derrière, rangez ces requêtes
+dans un [Repository](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/).
 
 ## Migrations
 

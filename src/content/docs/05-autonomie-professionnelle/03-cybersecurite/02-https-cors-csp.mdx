@@ -12,6 +12,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp';
 
 Les headers HTTP sont la **première ligne de défense** de votre application. Bien configurés, ils bloquent des catégories entières d'attaques sans une seule ligne de code applicatif.
 
@@ -21,7 +22,7 @@ HTTPS chiffre tout le trafic entre le navigateur et le serveur. Sans HTTPS, les 
 
 ## CORS — qui peut appeler votre API ?
 
-```js
+```ts
 // Express — configurer CORS
 import cors from 'cors';
 app.use(cors({
@@ -44,13 +45,7 @@ CSP dit au navigateur : « N'exécute QUE les scripts qui viennent de mon domain
 
 <PredictionQuiz
   client:load
-  code={`// Votre site est sur https://monsite.com
-// Votre API est sur https://api.monsite.com
-// Un script malveillant tente de faire :
-fetch('https://api.monsite.com/api/users', {
-  credentials: 'include'
-});
-// Depuis https://site-pirate.com`}
+  code={code.quiz1}
   question="Que se passe-t-il si CORS est bien configuré ?"
   options={[
     { text: "La requête aboutit — fetch fonctionne toujours", correct: false },
@@ -63,7 +58,7 @@ fetch('https://api.monsite.com/api/users', {
 
 ## Tout configurer en une ligne (Express)
 
-```js
+```ts
 import helmet from 'helmet';
 app.use(helmet()); // Configure 11 headers de sécurité d'un coup
 ```

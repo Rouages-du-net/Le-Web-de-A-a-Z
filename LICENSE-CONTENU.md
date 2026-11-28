@@ -1,0 +1,41 @@
+# Licence des contenus
+
+Les contenus du *Web de A à Z* sont mis à disposition sous la licence
+**Creative Commons Attribution – Partage dans les mêmes conditions 4.0
+International (CC BY-SA 4.0)**.
+Titulaire des droits : François Fournier et les contributeur·rices.
+
+- Résumé : <https://creativecommons.org/licenses/by-sa/4.0/deed.fr>
+- Texte juridique : <https://creativecommons.org/licenses/by-sa/4.0/legalcode.fr>
+
+Vous pouvez copier, distribuer, adapter et réutiliser ces contenus, y compris
+en cours et à des fins commerciales, à deux conditions :
+
+1. **Attribution** : citer *Le Web de A à Z* (<https://web-a-z.rouages.net>)
+   et indiquer si vous avez fait des modifications ;
+2. **Partage dans les mêmes conditions** : diffuser vos adaptations sous la
+   même licence.
+
+## Ce qui est un « contenu »
+
+- le texte des pages du livre (`src/content/docs/`) : chapitres, exercices,
+  quiz, activités IA, notes enseignant, glossaire, annexes ;
+- les textes des questions et explications écrits dans les composants ;
+- la documentation de `docs/` ;
+- le logo et les illustrations (`src/assets/`, `public/favicon.svg`).
+
+## Ce qui est du code (licence MIT, voir `LICENSE`)
+
+- les composants, styles et scripts du site (`src/components/`, `src/lib/`,
+  `src/assets/styles/`, `scripts/`, configuration) ;
+- **les exemples de code** : blocs de code des pages et fichiers de
+  `src/code/` (playgrounds, quiz, BugHunt). Les étudiant·es peuvent les
+  reprendre librement dans leurs projets.
+
+## Exceptions
+
+- **Citations et sources** : les extraits cités (livres de la bibliothèque du
+  développeur, principes attribués à leurs auteur·rices) et les documents liés
+  appartiennent à leurs auteur·rices.
+- **Dépendances** : les bibliothèques installées par npm (Astro, Starlight,
+  React, CodeMirror, sucrase…) gardent leurs propres licences.

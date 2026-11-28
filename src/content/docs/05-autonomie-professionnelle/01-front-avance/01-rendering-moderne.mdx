@@ -12,6 +12,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/01-rendering-moderne';
 
 En S3, vous avez construit des SPA. Mais tout n'est pas SPA. Le web moderne offre plusieurs stratégies de rendu, chacune avec ses forces.
 
@@ -39,30 +40,27 @@ Réseau social, app personnalisée   → SSR (contenu dynamique par user)
 
 ## En pratique
 
-```jsx
+```tsx
 // Next.js — même framework, 3 stratégies
 
 // SSG — page générée au build
-export async function generateStaticParams() {
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
   const posts = await getPosts();
   return posts.map(p => ({ slug: p.slug }));
 }
 
 // SSR — page générée à chaque requête
 // (comportement par défaut si données dynamiques)
-async function Page({ params }) {
-  const post = await getPost(params.slug); // exécuté côté serveur
+async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const post = await getPost(slug); // exécuté côté serveur
   return <article>{post.content}</article>;
 }
 ```
 
 <PredictionQuiz
   client:load
-  code={`// Un site de documentation technique (comme ce livre)
-// - Contenu mis à jour quelques fois par semaine
-// - Doit être rapide à charger
-// - 200+ pages à indexer par Google
-// - Pas de contenu personnalisé par utilisateur`}
+  code={code.quiz1}
   question="Quelle stratégie de rendu est la plus adaptée ?"
   options={[
     { text: "CSR (SPA React classique)", correct: false },

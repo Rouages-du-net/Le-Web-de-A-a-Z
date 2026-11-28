@@ -1,0 +1,428 @@
+---
+title: Patterns du web
+description: "Module, middleware, container/presentational, hooks, flux unidirectionnel, MVC, repository : les patterns nés de l'architecture web"
+sidebar:
+  order: 5
+  badge:
+    text: Agnostic
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/05-patterns-de-conception/05-patterns-du-web';
+
+Le catalogue du Gang of Four date de 1994, avant les applications web telles que vous les
+construisez. Depuis, l'écosystème a inventé ses propres solutions récurrentes, souvent
+**assemblées à partir des patterns des chapitres précédents** : un middleware est une chaîne de
+responsabilité, un store est un Observer, un hook personnalisé est un module de logique.
+
+<KeyConcept title="Un pattern du web répond à une contrainte du web">
+  Le réseau est lent et peut échouer (hooks de chargement, états `loading`/`error`), chaque
+  requête serveur traverse les mêmes vérifications (middleware), l'interface doit rester
+  synchronisée avec l'état (flux unidirectionnel), les données vivent ailleurs que le code
+  (repository). Reconnaître la contrainte aide à choisir le pattern.
+</KeyConcept>
+
+## Module : cacher beaucoup, exposer peu
+
+Un module ES est un fichier dont **seuls les `export` sont visibles**. Tout le reste est privé.
+Le [chapitre 2](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/) l'a montré
+comme Singleton naturel ; c'est surtout l'outil d'**encapsulation** de base en JavaScript.
+
+```ts
+// panier.ts — l'API publique tient en trois fonctions
+type Ligne = { id: number; prix: number; quantite: number };
+
+const lignes = new Map<number, Ligne>();              // privé : personne ne peut le casser
+const abonnes = new Set<(total: number) => void>();   // privé aussi
+
+function notifier(): void {
+  const total = calculerTotal();
+  abonnes.forEach((f) => f(total));
+}
+
+export function ajouter(id: number, prix: number): void {
+  const ligne = lignes.get(id);
+  lignes.set(id, { id, prix, quantite: (ligne?.quantite ?? 0) + 1 });
+  notifier();
+}
+
+export function calculerTotal(): number {
+  let total = 0;
+  for (const { prix, quantite } of lignes.values()) total += prix * quantite;
+  return total;
+}
+
+export function surChangement(f: (total: number) => void): () => void {
+  abonnes.add(f);
+  return () => abonnes.delete(f);
+}
+```
+
+Le reste de l'application ne peut ni vider la `Map` par erreur, ni oublier de prévenir les
+abonnés. On pourra demain remplacer la `Map` par `localStorage` sans toucher à un seul appelant.
+C'est le « module profond » d'Ousterhout (P07) : beaucoup de travail derrière une interface étroite.
+Un fichier `index.ts` qui ré-exporte seulement ce qui doit sortir d'un dossier joue le même rôle
+à l'échelle d'une fonctionnalité.
+
+<CraftPrinciple
+  source="philosophy"
+  title="Information hiding — ne montrez que le nécessaire"
+  number={14}
+  principle="La chose la plus importante pour bien concevoir un système est de décider quoi cacher."
+>
+  Avant d'écrire `export`, demandez-vous : « l'appelant en a-t-il besoin, ou est-ce un détail
+  que je voudrai changer plus tard ? » Chaque export est une promesse difficile à retirer.
+</CraftPrinciple>
+
+## Middleware : la chaîne de responsabilité côté serveur
+
+Toutes les routes d'une API ont besoin des mêmes traitements transversaux : journaliser, vérifier
+l'authentification, attraper les erreurs. Plutôt que de les répéter dans chaque route, on les place
+dans une **chaîne** que chaque requête traverse. Express écrit `app.use((req, res, next) => …)`,
+Koa `app.use(async (ctx, next) => …)`, Hono `app.use(async (c, next) => …)` ; le principe est le même. Voici un mini-pipeline :
+
+```ts
+type Requete = { methode: string; chemin: string; entetes: Record<string, string>; utilisateur?: string };
+type Reponse = { statut: number; corps: unknown };
+type Middleware = (req: Requete, next: () => Promise<Reponse>) => Promise<Reponse>;
+type Gestionnaire = (req: Requete) => Promise<Reponse>;
+
+function composer(middlewares: Middleware[], gestionnaire: Gestionnaire): Gestionnaire {
+  return (req) => {
+    const appeler = (i: number): Promise<Reponse> => {
+      const middleware = middlewares[i];
+      // chaque middleware reçoit « la suite de la chaîne » sous forme de fonction
+      return middleware ? middleware(req, () => appeler(i + 1)) : gestionnaire(req);
+    };
+    return appeler(0);
+  };
+}
+
+const authentification: Middleware = async (req, next) => {
+  if (req.entetes['authorization'] !== 'Bearer secret') {
+    return { statut: 401, corps: { erreur: 'Non authentifié' } }; // on court-circuite : pas de next()
+  }
+  req.utilisateur = 'alice';
+  return next();
+};
+
+const app = composer([gestionErreurs, journal, authentification], routes);
+```
+
+Le playground contient `gestionErreurs` (un `try/catch` autour de `next()`) et `journal` (qui mesure
+le temps **après** `next()`). Envoyez les trois requêtes, puis déplacez `gestionErreurs` en fin de
+tableau et relancez `/boum`.
+
+<CodePlayground
+  client:load
+  title="Middleware — un mini-pipeline de serveur"
+  template="static"
+  difficulty={3}
+  files={code.playground2}
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Dans quel ordre s'affichent les lignes ?"
+  options={[
+    { text: "A avant, A après, B avant, B après, route", correct: false },
+    { text: "A avant, B avant, route, A après, B après", correct: false },
+    { text: "A avant, B avant, route, B après, A après", correct: true },
+    { text: "route, B avant, A avant, B après, A après", correct: false }
+  ]}
+  explanation="C'est le modèle « en oignon » : chaque middleware fait sa partie « avant », appelle next() qui exécute toute la suite, puis fait sa partie « après » quand la suite est terminée. Le dernier entré est donc le premier ressorti, comme une pile d'appels. C'est pour cela que journal peut mesurer la durée totale, et que gestionErreurs doit être le plus à l'extérieur."
+/>
+
+<CommonError title="Oublier next(), ou le placer au mauvais endroit">
+  Un middleware qui n'appelle pas `next()` (et ne renvoie pas de réponse) laisse la requête
+  **pendue** : le navigateur attend jusqu'au timeout. Un middleware qui appelle `next()` sans
+  `await`/`return` laisse la suite s'exécuter sans lui : son `try/catch` n'attrape plus rien.
+  Et l'ordre compte : un `gestionErreurs` placé après la route ne voit jamais ses erreurs.
+  (En Express, le gestionnaire d'erreurs à quatre paramètres `(err, req, res, next)` se déclare
+  au contraire **en dernier** : lisez la documentation du framework utilisé.)
+</CommonError>
+
+## Container / Presentational et hooks personnalisés
+
+Un composant qui charge des données, gère les erreurs, lit `localStorage` **et** affiche une
+liste a trop de raisons de changer. Le pattern **Container / Presentational** sépare :
+
+- les composants **de présentation** : des props en entrée, du JSX en sortie, aucune idée d'où
+  viennent les données (faciles à réutiliser, à tester, à montrer dans un catalogue de composants) ;
+- les **containers** : ils savent où sont les données et branchent la présentation dessus.
+
+Depuis les hooks, la logique réutilisable se range plutôt dans des **hooks personnalisés** :
+des fonctions dont le nom commence par `use`, qui appellent d'autres hooks et ne rendent rien.
+Le découpage reste utile, mais l'auteur du pattern, Dan Abramov, a lui-même nuancé l'idée
+qu'il faille l'appliquer systématiquement depuis leur arrivée.
+
+```tsx
+// Même forme que useState : [valeur, setValeur], mais la valeur survit au rechargement
+function useLocalStorage<T>(cle: string, valeurInitiale: T): [T, (maj: T | ((actuel: T) => T)) => void] {
+  const [valeur, setValeur] = useState<T>(() => {
+    try {
+      const brut = localStorage.getItem(cle);
+      return brut === null ? valeurInitiale : (JSON.parse(brut) as T);
+    } catch {
+      return valeurInitiale; // JSON corrompu ou stockage indisponible
+    }
+  });
+  useEffect(() => {
+    localStorage.setItem(cle, JSON.stringify(valeur));
+  }, [cle, valeur]);
+  return [valeur, setValeur];
+}
+
+// Le container ne contient plus que du « branchement »
+const etat = useFetch<Produit[]>('/api/produits'); // { statut: 'chargement' | 'succes' | 'erreur', … }
+const [favoris, setFavoris] = useLocalStorage<number[]>('favoris', []);
+```
+
+Le générique `<T>` est ce qui rend un hook réutilisable : `useFetch<Commande[]>`, `useFetch<Profil>`…
+`useFetch`, dans le playground, renvoie l'union discriminée du [chapitre 4](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/)
+et reçoit aussi le **chargeur** en paramètre (une fausse API ici, `fetch`
+en production) : c'est l'[injection de dépendances](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/)
+appliquée à un hook. Ajoutez des favoris, cochez la panne, puis décochez-la : les favoris ont survécu.
+
+<CodePlayground
+  client:load
+  title="Container / Presentational + useFetch et useLocalStorage"
+  template="react"
+  difficulty={3}
+  files={code.playground1}
+/>
+
+<CraftPrinciple
+  source="philosophy"
+  title="La complexité descend, la simplicité monte"
+  number={15}
+  principle="Quand vous développez un module, prenez la complexité pour vous afin que vos utilisateurs n'aient pas à la gérer."
+>
+  `useFetch` absorbe l'annulation des réponses périmées, la conversion des erreurs et la
+  machine à états. Chaque composant qui l'utilise écrit une ligne au lieu de quinze.
+</CraftPrinciple>
+
+## Flux : les données dans un seul sens
+
+Au S2, vous avez appris [event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/).
+L'architecture **Flux**, proposée par Facebook en 2014, formalise ce cycle pour une application entière :
+
+```
+  vue ──(événement)──▶ action ──▶ reducer(état, action) ──▶ nouvel état ──▶ vue
+   ▲                                                                       │
+   └───────────────────────────────────────────────────────────────────────┘
+```
+
+Le **reducer** est une fonction pure `(état, action) => nouvel état`, exactement comme la fonction
+`transition` du [chapitre 4](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/).
+React la branche avec `useReducer` :
+
+```tsx
+type Ligne = { id: number; nom: string; quantite: number };
+type EtatPanier = { lignes: Ligne[] };
+type ActionPanier = { type: 'ajouter'; id: number; nom: string } | { type: 'retirer'; id: number } | { type: 'vider' };
+
+function panierReducer(etat: EtatPanier, action: ActionPanier): EtatPanier {
+  switch (action.type) {
+    case 'ajouter':
+      return { lignes: [...etat.lignes, { id: action.id, nom: action.nom, quantite: 1 }] }; // une copie, jamais push
+    case 'retirer':
+      return { lignes: etat.lignes.filter((l) => l.id !== action.id) };
+    case 'vider':
+      return { lignes: [] };
+  }
+}
+
+// Dans un composant
+const [etat, dispatch] = useReducer(panierReducer, { lignes: [] });
+// <button onClick={() => dispatch({ type: 'ajouter', id: 1, nom: 'Casque' })}>
+```
+
+Toutes les modifications possibles du panier sont lisibles dans **une seule fonction**, testable
+sans React. Les stores du [S4](/04-specialisation/01-front-profondeur/01-state-management/)
+(Redux, Zustand…) reprennent cette idée à l'échelle de l'application.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "false 1", correct: false },
+    { text: "false 2", correct: false },
+    { text: "true 2", correct: true },
+    { text: "true 1", correct: false }
+  ]}
+  explanation="Le reducer modifie l'objet reçu (push) et le renvoie : apres EST avant, et avant contient désormais 2 lignes. Avec useReducer, React compare l'ancien et le nouvel état par référence (Object.is) : même objet, donc pas de nouveau rendu. Le panier change en mémoire mais pas à l'écran. Un reducer doit toujours renvoyer une copie : { lignes: [...etat.lignes, action.nom] }."
+/>
+
+## MVC et MVVM : des ancêtres toujours présents
+
+**MVC** (Modèle-Vue-Contrôleur) est né à la fin des années 1970 autour de Smalltalk. Il sépare les
+données et règles (modèle), l'affichage (vue) et la réaction aux entrées (contrôleur). Il a surtout
+prospéré **côté serveur** : dans Laravel, Symfony ou Rails, une route appelle un contrôleur, qui
+interroge un modèle et rend une vue (un template HTML).
+
+**MVVM** (Modèle-Vue-VueModèle), popularisé par Microsoft au milieu des années 2000, ajoute une
+liaison automatique entre la vue et un objet d'état : modifier l'un met l'autre à jour.
+Le `v-model` de Vue ou les liaisons d'Angular en sont les héritiers.
+
+Les frameworks actuels ne se rangent pas proprement dans une case : un composant React mélange vue
+et logique d'interface, le modèle vit dans un store ou côté API. Retenez l'idée commune plutôt que
+les sigles : **séparer les données, leur affichage et la réaction aux actions**.
+
+## Repository : les données derrière une interface
+
+Côté serveur, le [chapitre sur l'architecture](/04-specialisation/02-back-profondeur/01-architecture/)
+place une couche **repository** entre la logique métier et la base. Le service ne sait pas s'il parle
+à PostgreSQL via un [ORM](/04-specialisation/02-back-profondeur/03-orm-bdd/) ou à un tableau en mémoire :
+il connaît une **interface**, qu'on lui **injecte**.
+
+```ts
+type Produit = { id: number; nom: string; prix: number; categorie: string };
+
+export interface ProduitRepository {
+  trouverParId(id: number): Promise<Produit | null>;
+  lister(categorie?: string): Promise<Produit[]>;
+  enregistrer(produit: Produit): Promise<void>;
+}
+
+// En production : une implémentation qui parle à la base (ici avec Prisma)
+import { prisma } from './db';
+
+export class ProduitRepositoryPrisma implements ProduitRepository {
+  trouverParId(id: number): Promise<Produit | null> {
+    return prisma.produit.findUnique({ where: { id } });
+  }
+  // … lister, enregistrer
+}
+
+// Le service reçoit le repository : il ne l'importe pas
+export type ServiceCatalogue = { appliquerPromo(id: number, pourcentage: number): Promise<Produit> };
+
+export function creerServiceCatalogue(repo: ProduitRepository): ServiceCatalogue {
+  return {
+    async appliquerPromo(id: number, pourcentage: number): Promise<Produit> {
+      if (pourcentage <= 0 || pourcentage >= 100) throw new Error('Pourcentage invalide');
+      const produit = await repo.trouverParId(id);
+      if (!produit) throw new Error(`Produit ${id} introuvable`);
+      const modifie = { ...produit, prix: Math.round(produit.prix * (100 - pourcentage)) / 100 };
+      await repo.enregistrer(modifie);
+      return modifie;
+    },
+  };
+}
+```
+
+Le bénéfice apparaît dans les tests : avec un **faux repository en mémoire**, on vérifie la règle
+de promotion sans base de données, sans réseau, en quelques millisecondes.
+
+<ExerciseBlock title="Exercice : un faux repository pour tester" difficulty={2}>
+
+  1. Écrivez `ProduitRepositoryEnMemoire implements ProduitRepository`, qui stocke les produits
+     dans une `Map<number, Produit>` remplie par le constructeur.
+  2. Créez un service avec ce repository et un casque à 80 €. Vérifiez avec `console.assert`
+     qu'une promo de 25 % donne 60 € **et** que le prix est bien enregistré dans le repository.
+  3. Vérifiez qu'un identifiant inconnu lève l'erreur « Produit 2 introuvable ».
+
+  <details>
+    <summary>💡 Voir la solution</summary>
+
+    ```ts
+    class ProduitRepositoryEnMemoire implements ProduitRepository {
+      private produits = new Map<number, Produit>();
+
+      constructor(initiaux: Produit[] = []) {
+        for (const p of initiaux) this.produits.set(p.id, p);
+      }
+      async trouverParId(id: number): Promise<Produit | null> {
+        return this.produits.get(id) ?? null;
+      }
+      async lister(categorie?: string): Promise<Produit[]> {
+        const tous = [...this.produits.values()];
+        return categorie ? tous.filter((p) => p.categorie === categorie) : tous;
+      }
+      async enregistrer(produit: Produit): Promise<void> {
+        this.produits.set(produit.id, produit);
+      }
+    }
+
+    const repo = new ProduitRepositoryEnMemoire([{ id: 1, nom: 'Casque', prix: 80, categorie: 'audio' }]);
+    const service = creerServiceCatalogue(repo);
+
+    const resultat = await service.appliquerPromo(1, 25);
+    console.assert(resultat.prix === 60, 'prix promo');
+    console.assert((await repo.trouverParId(1))?.prix === 60, 'prix enregistré');
+
+    try {
+      await service.appliquerPromo(2, 10);
+      console.assert(false, 'aurait dû échouer');
+    } catch (e) {
+      console.assert(e instanceof Error && e.message === 'Produit 2 introuvable');
+    }
+    ```
+
+    Le service n'a pas changé d'une ligne : seul le repository injecté diffère. En S4, ces
+    vérifications deviendront de vrais tests Vitest.
+  </details>
+
+</ExerciseBlock>
+
+## Conclusion du bloc : reconnaître les signaux
+
+Un pattern ne s'applique pas « parce que c'est propre » ; il répond à une **douleur** que vous
+constatez dans le code. Pas de signal, pas de pattern.
+
+| Signal dans votre code | Pattern à envisager |
+|---|---|
+| Plusieurs parties doivent réagir à un changement sans se connaître | Observer, store |
+| Un `switch` sur un « mode » qui grossit et se recopie | Strategy (`Record<Mode, fonction>`) |
+| Des booléens qui décrivent un même processus (`isLoading`, `isError`) | State : union discriminée + transitions |
+| « Il faudrait un bouton Annuler » | Command + deux piles |
+| Des données paginées, ou une structure à parcourir avec `for...of` | Iterator, générateur |
+| Une suite de vérifications à enchaîner dans un ordre précis | Chain of responsibility |
+| Le même `if (!user) return 401` en tête de chaque route | Middleware |
+| Le même couple `useState` + `useEffect` recopié dans plusieurs composants | Hook personnalisé |
+| Un composant qui charge, transforme **et** affiche | Container / Presentational, ou un hook |
+| Des `setState` dispersés qui modifient le même état de façon coordonnée | Reducer (`useReducer`) |
+| Un service impossible à tester sans la vraie base | Repository + injection de dépendances |
+| Le JSON d'une API externe se répand dans tout le code | [Adapter](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/) |
+| Des objets de types différents créés selon une donnée, à plusieurs endroits | [Factory](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/) |
+| Un fichier dont tout le monde importe tout | Module : réduire les `export` |
+
+<LLMActivity client:load type="compare" level="collaborative" title="Faire identifier, puis vérifier">
+  <p>
+    Ouvrez le code source d'un middleware réel, par exemple celui de <strong>cors</strong> pour
+    Express, ou un middleware intégré de Hono (dossier <code>src/middleware</code> de son dépôt).
+    Demandez à un assistant IA : <em>« Quels patterns de ce chapitre reconnais-tu ici ? Où est
+    l'appel à next, et que se passe-t-il avant et après ? »</em>
+  </p>
+  <p>
+    Vérifiez dans le code que chaque élément cité existe. Puis donnez-lui votre playground React
+    et demandez-lui de séparer encore davantage container et présentation : comparez sa proposition
+    avec la version actuelle et décidez, en une phrase argumentée, si le gain justifie le code ajouté.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Patterns du web — séance de 3 h, fin du bloc">
+
+**Découpage :** Module (20 min) ; Middleware + playground + quiz (50 min) ; hooks personnalisés et
+container/presentational (50 min) ; Flux et `useReducer` (30 min) ; MVC/MVVM en discussion
+(10 min) ; Repository + exercice (20 min). Le tableau des signaux peut servir de fiche de révision.
+
+**Erreurs fréquentes :** reducer qui mute l'état (quiz 2) ; middleware sans `return next()` ;
+hook personnalisé appelé dans une condition (règles des hooks) ; vouloir des containers partout.
+
+**Évaluation possible :** fournir un extrait de projet étudiant de 80 à 100 lignes et demander
+d'identifier **deux signaux** du tableau, le pattern correspondant, et de justifier aussi
+**un endroit où il ne faut rien changer**. Le dernier point est le plus discriminant.
+
+</TeacherNote>

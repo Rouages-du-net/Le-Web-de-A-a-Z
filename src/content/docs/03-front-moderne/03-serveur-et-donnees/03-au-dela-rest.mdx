@@ -12,6 +12,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/03-au-dela-rest';
 
 REST fonctionne. Mais le web évolue. Depuis 2023-2024, une nouvelle
 génération d'outils **brouille la frontière** entre client et serveur.
@@ -24,11 +25,16 @@ L'idée révolutionnaire : un composant qui s'exécute **sur le serveur**
 et envoie son HTML au client. Pas de JavaScript côté client pour
 ce composant — juste du HTML.
 
-```jsx
+```tsx
 // Ce composant s'exécute sur le SERVEUR
 // Pas de useState, pas de useEffect — pas de JS côté client
+interface User {
+  id: number;
+  name: string;
+}
+
 async function UserList() {
-  const users = await db.query('SELECT * FROM users');
+  const users: User[] = await db.query('SELECT * FROM users');
 
   return (
     <ul>
@@ -47,7 +53,7 @@ prêt au navigateur.
 Les Server Actions (Next.js, SolidStart) permettent d'appeler
 une fonction serveur **comme si c'était un appel local** :
 
-```jsx
+```tsx
 // Ce fichier est un composant CLIENT
 'use client';
 
@@ -63,12 +69,12 @@ function AddUserForm() {
 }
 ```
 
-```js
-// actions.js — ce code s'exécute sur le SERVEUR
+```ts
+// actions.ts — ce code s'exécute sur le SERVEUR
 'use server';
 
-export async function createUser(formData) {
-  const name = formData.get('name');
+export async function createUser(formData: FormData): Promise<void> {
+  const name = String(formData.get('name') ?? '');
   await db.insert('users', { name });
   // redirect, revalidate, etc.
 }
@@ -96,15 +102,7 @@ transport (la requête HTTP) de manière transparente.
 
 <PredictionQuiz
   client:load
-  code={`// Avec REST :
-// 1. Créer route POST /api/users dans Express
-// 2. Écrire le handler avec validation
-// 3. Côté client : fetch('/api/users', { method: 'POST', body: ... })
-// 4. Gérer loading, success, error
-
-// Avec Server Actions :
-// 1. Écrire une fonction 'use server'
-// 2. L'appeler dans le formulaire`}
+  code={code.quiz1}
   question="Quel est le principal avantage des Server Actions sur REST ?"
   options={[
     { text: "C'est plus performant", correct: false },

@@ -12,6 +12,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/04-optimisation-bundle';
 
 Votre app React fait 2 Mo de JavaScript. Sur mobile 4G, ça prend 8 secondes à charger. Voyons comment réduire ce poids.
 
@@ -19,7 +20,7 @@ Votre app React fait 2 Mo de JavaScript. Sur mobile 4G, ça prend 8 secondes à 
 
 **Tree shaking** — Le bundler supprime le code importé mais jamais utilisé.
 
-```js
+```ts
 // ❌ Importe TOUT lodash (500 Ko)
 import _ from 'lodash';
 _.debounce(fn, 300);
@@ -31,7 +32,7 @@ debounce(fn, 300);
 
 **Code splitting** — Au lieu d'un gros fichier, le bundler crée des chunks par route.
 
-```jsx
+```tsx
 // React — chaque route est un chunk séparé
 const BlogPage = lazy(() => import('./pages/Blog'));
 const ContactPage = lazy(() => import('./pages/Contact'));
@@ -39,7 +40,7 @@ const ContactPage = lazy(() => import('./pages/Contact'));
 
 **Lazy loading** — Les composants lourds ne sont chargés que quand l'utilisateur en a besoin.
 
-```jsx
+```tsx
 // Le composant carte Mapbox (1Mo) n'est chargé
 // que quand l'utilisateur scrolle jusqu'à la section carte
 const Map = lazy(() => import('./components/Map'));
@@ -51,11 +52,7 @@ const Map = lazy(() => import('./components/Map'));
 
 <PredictionQuiz
   client:load
-  code={`// Bundle analysis :
-// - react + react-dom : 140 Ko
-// - moment.js : 320 Ko (utilisé 1 fois pour formater une date)
-// - votre code : 80 Ko
-// Total : 540 Ko`}
+  code={code.quiz1}
   question="Quelle optimisation est la plus impactante ?"
   options={[
     { text: "Optimiser votre code (80 Ko)", correct: false },

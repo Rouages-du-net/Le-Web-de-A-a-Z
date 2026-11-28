@@ -1,0 +1,263 @@
+---
+title: La récursivité
+description: "Une fonction qui s'appelle elle-même : menus imbriqués, fils de commentaires, DOM et JSON en arbre"
+sidebar:
+  order: 3
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/02-integration-maitrisee/04-algorithmique/03-recursivite';
+
+Un menu dont les rubriques contiennent des sous-rubriques. Un commentaire qui reçoit des réponses, qui reçoivent
+elles-mêmes des réponses. Le DOM, où chaque élément contient des éléments. Ces données ont une forme
+d'**arbre**, et on ne sait pas à l'avance combien de niveaux elles ont. Une boucle seule ne suffit plus :
+il faut une fonction qui **s'appelle elle-même**.
+
+<KeyConcept title="Les deux ingrédients d'une fonction récursive">
+  1. Un **cas de base** : une situation si simple qu'on connaît la réponse sans calcul (liste vide, élément sans enfant).
+  2. Un **appel récursif sur un problème plus petit** : la fonction se rappelle sur une partie des données,
+  qui se rapproche à chaque fois du cas de base.
+  On fait confiance à l'appel récursif : « si je sais traiter les sous-rubriques, je sais traiter la rubrique ».
+</KeyConcept>
+
+## Le principe sur un exemple minuscule
+
+La somme d'une liste de prix, c'est le premier prix plus la somme **du reste**. Et la somme d'une liste vide vaut 0.
+
+```ts
+function somme(prix: number[]): number {
+  if (prix.length === 0) return 0;          // cas de base
+  return prix[0] + somme(prix.slice(1));    // problème plus petit : la liste sans son premier élément
+}
+
+somme([4, 2, 7]); // 13
+```
+
+Chaque appel attend la réponse du suivant. Les appels s'empilent, puis se dépilent dans l'ordre inverse :
+
+```
+somme([4, 2, 7]) = 4 + somme([2, 7])
+                       somme([2, 7]) = 2 + somme([7])
+                                           somme([7]) = 7 + somme([])
+                                                            somme([]) = 0     ← cas de base
+                                           somme([7]) = 7 + 0 = 7
+                       somme([2, 7]) = 2 + 7 = 9
+somme([4, 2, 7]) = 4 + 9 = 13
+```
+
+Pour une simple liste, une boucle `for` est plus claire. On garde cet exemple parce qu'il montre le mécanisme.
+
+## La pile d'appels
+
+Le navigateur range chaque appel en cours dans la **pile d'appels** (*call stack*) : un appel est posé
+dessus quand il commence, retiré quand il renvoie son résultat. Vous pouvez la voir :
+
+1. ajoutez `debugger;` dans le cas de base, ouvrez les DevTools, onglet **Sources** (Chrome) ou **Débogueur** (Firefox) ;
+2. rechargez : l'exécution s'arrête, et le panneau **Call Stack** (pile d'appels) liste quatre fois `somme` ;
+3. ou plus simplement, appelez `console.trace()` dans le cas de base.
+
+<PredictionQuiz client:load code={code.quiz1}
+  question="Dans quel ordre la console affiche-t-elle les messages ?"
+  options={[
+    { text: "avant 3, après 3, avant 2, après 2, avant 1, après 1", correct: false },
+    { text: "avant 3, avant 2, avant 1, après 1, après 2, après 3", correct: true },
+    { text: "avant 3, avant 2, avant 1, après 3, après 2, après 1", correct: false },
+    { text: "avant 3, avant 2, avant 1, puis rien", correct: false }
+  ]}
+  explanation="Chaque appel affiche « avant », puis attend que l'appel suivant soit entièrement terminé avant d'afficher « après ». compter(0) atteint le cas de base ; on dépile alors : compter(1) affiche « après 1 », puis compter(2), puis compter(3). Le dernier appelé est le premier à finir."
+/>
+
+## Rendre un menu imbriqué
+
+Une rubrique de menu a un titre, une URL et… une liste de rubriques. Le type est lui-même récursif :
+
+```ts
+interface Lien { titre: string; url: string; enfants: Lien[] }
+
+function rendreMenu(liens: Lien[]): HTMLUListElement {
+  const ul = document.createElement('ul');
+  for (const lien of liens) {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = lien.url;
+    a.textContent = lien.titre;
+    li.append(a);
+    if (lien.enfants.length > 0) li.append(rendreMenu(lien.enfants)); // sous-menu
+    ul.append(li);
+  }
+  return ul;
+}
+```
+
+Le cas de base est discret : une rubrique sans enfants ne déclenche aucun appel. La même fonction rend un menu
+à un niveau ou à dix niveaux, sans modification.
+
+<CodePlayground client:load title="Menu imbriqué et fil d'Ariane" template="static" difficulty={2} files={code.playground1} />
+
+## Compter : commentaires et nœuds du DOM
+
+Compter les éléments d'un arbre, c'est le patron compteur du [premier chapitre](/02-integration-maitrisee/04-algorithmique/01-parcourir-rechercher-compter/),
+où chaque enfant rapporte son propre total.
+
+```ts
+function compterElements(el: Element): number {
+  let total = 1;                          // l'élément lui-même
+  for (const enfant of el.children) {
+    total += compterElements(enfant);     // + tout ce que contient chaque enfant
+  }
+  return total;
+}
+
+compterElements(document.body); // même résultat que document.body.querySelectorAll('*').length + 1
+```
+
+<PredictionQuiz client:load code={code.quiz2}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "3", correct: false }, { text: "4", correct: false },
+    { text: "5", correct: true }, { text: "2", correct: false }
+  ]}
+  explanation="Chaque commentaire compte 1, plus le total de ses réponses. Tom vaut 1 + 1 + 1 = 3, Hugo vaut 1, et Inès vaut 1 + 3 + 1 = 5. Les deux « Inès » sont deux commentaires différents : on compte des nœuds, pas des auteurs."
+/>
+
+Le playground suivant rend un fil de discussion entier avec une seule fonction `rendreCommentaire`,
+et calcule pour chaque message le nombre de réponses et la profondeur du fil.
+
+<CodePlayground client:load title="Fil de commentaires en arbre" template="static" difficulty={2} files={code.playground2} />
+
+## Aplatir des catégories
+
+Un `<select>` ne sait pas afficher un arbre. On aplatit donc les catégories d'une boutique en une liste,
+en retenant le niveau de chaque catégorie pour l'indenter.
+
+```ts
+interface Categorie { nom: string; sousCategories: Categorie[] }
+interface LigneSelect { nom: string; niveau: number }
+
+function aplatir(categories: Categorie[], niveau = 0): LigneSelect[] {
+  const lignes: LigneSelect[] = [];
+  for (const c of categories) {
+    lignes.push({ nom: c.nom, niveau });
+    lignes.push(...aplatir(c.sousCategories, niveau + 1));
+  }
+  return lignes;
+}
+
+const options = aplatir(categories).map((l) => '— '.repeat(l.niveau) + l.nom);
+// ['Maison', '— Cuisine', '— — Ustensiles', '— Salon', 'Mode', '— Accessoires']
+```
+
+Pour un simple tableau de tableaux, `flat(Infinity)` fait le travail tout seul. Mais dès que l'arbre est fait
+d'objets, c'est à vous d'écrire la récursion.
+
+## Chercher dans un JSON imbriqué
+
+Une API renvoie un JSON dont vous ne connaissez pas toute la structure, et vous voulez toutes les valeurs
+de la clé `email`, où qu'elles soient. Les cas de base sont les valeurs simples : elles n'ont rien à explorer.
+
+```ts
+function trouverValeurs(donnee: unknown, cle: string): unknown[] {
+  if (Array.isArray(donnee)) {
+    return donnee.flatMap((element) => trouverValeurs(element, cle));
+  }
+  if (typeof donnee === 'object' && donnee !== null) {
+    const resultats: unknown[] = [];
+    for (const [k, v] of Object.entries(donnee)) {
+      if (k === cle) resultats.push(v);
+      resultats.push(...trouverValeurs(v, cle));
+    }
+    return resultats;
+  }
+  return []; // cas de base : chaîne, nombre, booléen, null
+}
+
+const reponse: unknown = JSON.parse(texteRecu);
+trouverValeurs(reponse, 'email'); // ['ines@exemple.fr', 'tom@exemple.fr', …]
+```
+
+Le type `unknown` oblige à vérifier la forme de chaque valeur avant de la parcourir : c'est exactement le
+raisonnement de la fonction.
+
+<CommonError title="Pas de cas de base, ou un problème qui ne rapetisse pas">
+  Sans cas de base, ou si l'appel récursif ne se rapproche pas du cas de base, les appels s'empilent sans fin
+  jusqu'à l'erreur `RangeError: Maximum call stack size exceeded` (Chrome, Node) ou
+  `InternalError: too much recursion` (Firefox). Troisième oubli fréquent : appeler `compter(r)` sans
+  **utiliser** son résultat (`total += compter(r)`). La fonction tourne, mais le total reste faux.
+</CommonError>
+
+<PredictionQuiz client:load code={code.quiz3}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "3", correct: false }, { text: "2", correct: false },
+    { text: "0", correct: false }, { text: "Une RangeError (pile dépassée)", correct: true }
+  ]}
+  explanation="etages(5) appelle etages(3), puis etages(1), puis etages(-1), etages(-3)… n ne vaut jamais exactement 0 : le cas de base est sauté. Une condition plus sûre serait if (n <= 0) return 0."
+/>
+
+## Quand préférer une boucle ?
+
+- **Les données sont plates** (une liste, un compteur) : la boucle est plus lisible et ne consomme pas la pile.
+- **La profondeur peut être énorme** : la pile d'appels est limitée (quelques milliers à quelques dizaines de
+  milliers d'appels selon le moteur). Dans Node, `somme` plante déjà sur une liste de 20 000 prix ;
+  une boucle, non.
+- **Les données sont un arbre** (menu, commentaires, DOM, JSON, dossiers) : la récursion est souvent la
+  solution la plus courte et la plus claire. Les arbres réels du web sont rarement profonds.
+
+Toute récursion peut se réécrire avec une boucle et une **pile** explicite. Vous verrez cette structure au S3,
+avec les arbres et les graphes.
+
+<ExerciseBlock title="Le fil d'Ariane" difficulty={3}>
+
+Dans le premier playground, complétez `chemin(liens, url)` : elle renvoie la liste des titres qui mènent à
+l'URL cherchée (`['Boutique', 'Papeterie', 'Stickers']` pour `/boutique/papeterie/stickers`), ou `null` si l'URL
+n'est pas dans le menu. Cliquez ensuite sur les liens du menu pour tester.
+
+Questions à se poser : quel est le cas où l'on a trouvé tout de suite ? Que faire du résultat de l'appel
+récursif s'il n'est pas `null` ?
+
+<details>
+<summary>Voir une solution</summary>
+
+```ts
+function chemin(liens: Lien[], url: string): string[] | null {
+  for (const lien of liens) {
+    if (lien.url === url) return [lien.titre];         // trouvé à ce niveau
+    const suite = chemin(lien.enfants, url);           // sinon, on cherche dans les enfants
+    if (suite !== null) return [lien.titre, ...suite]; // trouvé plus bas : on ajoute ce titre devant
+  }
+  return null; // ni ici ni dessous
+}
+```
+
+On retrouve la recherche linéaire avec arrêt anticipé, appliquée à chaque niveau. Le cas de base est
+`liens` vide : la boucle ne tourne pas et la fonction renvoie `null`.
+
+</details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Récursivité — TD (1h30)">
+
+**Amorce débranchée (15 min) :** la « pile humaine ». On imprime un menu imbriqué sur une feuille. L'enseignant
+demande à un étudiant « combien de liens sous Boutique ? ». Il ne compte que son niveau et délègue chaque
+sous-rubrique à un voisin, qui fait de même. Chacun note sur un post-it ce qu'il attend, puis rend sa réponse.
+Les post-its empilés sur la table, c'est la pile d'appels.
+
+**Déroulé :** somme et tracé au tableau (15 min) ; pile d'appels dans les DevTools (10 min) ;
+playgrounds menu et commentaires (25 min) ; exercice fil d'Ariane (25 min).
+
+**Erreurs fréquentes :** cas de base absent ou inatteignable ; résultat de l'appel récursif ignoré ;
+vouloir « tout voir » au lieu de faire confiance à l'appel récursif.
+
+**Évaluation possible :** donner un arbre de catégories et demander d'écrire `profondeurMax` ou
+`trouverParNom`, avec le tracé des appels pour un petit exemple.
+
+</TeacherNote>

@@ -13,6 +13,7 @@ import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import CodePlayground from "@/components/interactive/CodePlayground";
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/05-autonomie-professionnelle/02-back-avance/01-websockets';
 
 HTTP est unidirectionnel : le client demande, le serveur répond. Les WebSockets ouvrent un canal **bidirectionnel** permanent.
 
@@ -32,15 +33,21 @@ WebSocket: Client ←────── canal ouvert ──────→ Serve
 
 ## En pratique avec Socket.io
 
-```js
+```ts
 // Serveur
 import { Server } from 'socket.io';
+
+interface ChatMessage {
+  texte: string;
+  auteur: string;
+}
+
 const io = new Server(3001);
 
 io.on('connection', (socket) => {
   console.log('Utilisateur connecté');
 
-  socket.on('chat:message', (msg) => {
+  socket.on('chat:message', (msg: ChatMessage) => {
     io.emit('chat:message', msg); // broadcast à tous
   });
 
@@ -50,25 +57,23 @@ io.on('connection', (socket) => {
 });
 ```
 
-```js
-// Client
+```ts
+// Client (ChatMessage : même interface que côté serveur)
 import { io } from 'socket.io-client';
 const socket = io('http://localhost:3001');
 
-socket.on('chat:message', (msg) => {
+socket.on('chat:message', (msg: ChatMessage) => {
   afficherMessage(msg);
 });
 
-function envoyer(texte) {
+function envoyer(texte: string): void {
   socket.emit('chat:message', { texte, auteur: 'Alice' });
 }
 ```
 
 <PredictionQuiz
   client:load
-  code={`// 50 utilisateurs sont connectés au chat
-// Alice envoie un message
-// Le serveur fait : io.emit('chat:message', msg)`}
+  code={code.quiz1}
   question="Combien d'utilisateurs reçoivent le message ?"
   options={[
     { text: "1 (seulement Alice)", correct: false },
@@ -95,70 +100,5 @@ comprendre le concept avec une simulation côté client :
   title="Simulation de chat — pattern message (sans serveur)"
   template="static"
   difficulty={2}
-  files={{
-    '/index.html': `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <h1>💬 Chat simulé</h1>
-  <p class="note">Simulation locale — en vrai, les messages transiteraient par un serveur WebSocket.</p>
-  <div id="messages"></div>
-  <form id="form">
-    <input type="text" id="input" placeholder="Votre message..." autocomplete="off" required>
-    <button type="submit">Envoyer</button>
-  </form>
-  <script src="script.js"></script>
-</body>
-</html>`,
-    '/styles.css': `body { font-family: system-ui, sans-serif; max-width: 30rem; margin: 2rem auto; padding: 0 1rem; background: #f8fafc; }
-.note { font-size: 0.8rem; color: #9ca3af; font-style: italic; }
-#messages { height: 250px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; background: white; margin-bottom: 0.75rem; }
-.msg { padding: 0.4rem 0.75rem; margin-bottom: 0.4rem; border-radius: 12px; max-width: 80%; }
-.msg.user { background: #3b82f6; color: white; margin-left: auto; text-align: right; }
-.msg.bot { background: #e2e8f0; }
-.msg .author { font-size: 0.7rem; opacity: 0.7; }
-form { display: flex; gap: 0.5rem; }
-input { flex: 1; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 8px; }
-button { padding: 0.6rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer; }`,
-    '/script.js': `const messagesDiv = document.getElementById('messages');
-const form = document.getElementById('form');
-const input = document.getElementById('input');
-
-// Simulation de messages d'autres utilisateurs
-const bots = [
-  { name: 'Alice', messages: ['Salut !', 'Ça va ?', 'Cool le chat !', 'JS c\\'est top'] },
-  { name: 'Bob', messages: ['Hello', 'Qui est là ?', 'Bien joué', '👍'] },
-];
-
-function addMessage(text, author, isUser = false) {
-  const div = document.createElement('div');
-  div.className = 'msg ' + (isUser ? 'user' : 'bot');
-  div.innerHTML = '<div class="author">' + author + '</div>' + text;
-  messagesDiv.appendChild(div);
-  messagesDiv.scrollTop = messagesDiv.scrollHeight;
-}
-
-form.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const text = input.value.trim();
-  if (!text) return;
-
-  // Mon message
-  addMessage(text, 'Moi', true);
-  input.value = '';
-
-  // Simulation : un bot répond après 0.5-2s
-  const bot = bots[Math.floor(Math.random() * bots.length)];
-  const delay = 500 + Math.random() * 1500;
-  setTimeout(() => {
-    const msg = bot.messages[Math.floor(Math.random() * bot.messages.length)];
-    addMessage(msg, bot.name);
-  }, delay);
-});
-
-addMessage('Bienvenue dans le chat !', 'Système');`
-  }}
+  files={code.playground1}
 />

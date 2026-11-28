@@ -1,0 +1,93 @@
+---
+// Pied de page de Starlight précédé d'une case « J'ai terminé ce chapitre ».
+// Le même script coche les pages lues dans la barre latérale.
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+// Pas de case sur l'accueil, les pages de partie, les annexes ni la page de progression
+const id = Astro.locals.starlightRoute.id;
+const trackable = id.includes('/') && !id.startsWith('annexes');
+---
+
+{
+  trackable && (
+    <div class="page-progress not-content">
+      <label>
+        <input type="checkbox" class="page-progress-input" data-umami-event="page-read" />
+        <span>J'ai terminé ce chapitre</span>
+      </label>
+      <a href="/progression/">Voir ma progression →</a>
+    </div>
+  )
+}
+<Default><slot /></Default>
+<p class="licence">
+  Contenus sous licence
+  <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="license">CC BY-SA 4.0</a>,
+  exemples de code sous licence
+  <a href="https://github.com/Rouages-du-net/Le-Web-de-A-a-Z/blob/main/LICENSE">MIT</a>
+  — François Fournier et les contributeur·rices.
+</p>
+
+<script>
+  import {
+    PROGRESS_EVENT,
+    loadProgress,
+    normalizePath,
+    setPageRead,
+  } from '@/lib/progress';
+
+  const here = normalizePath(location.pathname);
+
+  function render() {
+    const { pages } = loadProgress();
+    const input = document.querySelector<HTMLInputElement>('.page-progress-input');
+    if (input) input.checked = Boolean(pages[here]);
+    document.querySelectorAll<HTMLAnchorElement>('#starlight__sidebar a[href]').forEach((a) => {
+      const path = normalizePath(new URL(a.href).pathname);
+      a.toggleAttribute('data-read', Boolean(pages[path]));
+    });
+  }
+
+  document.querySelector<HTMLInputElement>('.page-progress-input')?.addEventListener('change', (e) => {
+    setPageRead(here, (e.target as HTMLInputElement).checked);
+  });
+  window.addEventListener(PROGRESS_EVENT, render);
+  window.addEventListener('storage', render);
+  render();
+</script>
+
+<style>
+  .licence {
+    margin-top: 2rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+  .page-progress {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-top: 3rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+  }
+  .page-progress label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+    cursor: pointer;
+  }
+  .page-progress input {
+    width: 1.2rem;
+    height: 1.2rem;
+    accent-color: var(--sl-color-accent);
+  }
+  .page-progress a {
+    font-size: var(--sl-text-sm);
+  }
+</style>

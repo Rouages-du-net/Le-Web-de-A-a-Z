@@ -1,0 +1,360 @@
+---
+title: Boucles
+description: "for, for...of, while : répéter une action sans copier-coller"
+sidebar:
+  order: 3
+  badge:
+    text: R1.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/01-fondations/04-javascript-premiers-pas/03-boucles';
+
+Un panier contient 3 articles aujourd'hui, 40 demain. Une galerie,
+12 photos ou 200. Impossible d'écrire une ligne par élément : il faut
+dire à JavaScript « **pour chaque** article, fais ceci ». C'est le rôle
+des **boucles**. Combinées aux [conditions](/01-fondations/04-javascript-premiers-pas/02-conditions/),
+elles suffisent à écrire la plupart des algorithmes du quotidien.
+
+## for — la boucle à compteur
+
+```js
+for (let i = 1; i <= 5; i++) {
+  console.log(`Étape ${i} sur 5`);
+}
+// Étape 1 sur 5 … Étape 5 sur 5
+```
+
+<KeyConcept title="Les trois parties d'un for">
+  `for (départ; condition; pas)` :
+  1. **départ** (`let i = 1`) : exécuté une seule fois, avant tout ;
+  2. **condition** (`i <= 5`) : testée **avant chaque tour**, la boucle s'arrête dès qu'elle est fausse ;
+  3. **pas** (`i++`) : exécuté **à la fin de chaque tour**.
+
+  Le compteur s'appelle souvent `i` (pour « index ») ; c'est l'une
+  des rares exceptions où un nom d'une lettre est accepté.
+</KeyConcept>
+
+Pour parcourir un tableau, on part de l'index `0` et on s'arrête **avant** `length` :
+
+```js
+const produits = ['Carnet', 'Stylo', 'Trousse'];
+
+for (let i = 0; i < produits.length; i++) {
+  console.log(`${i + 1}. ${produits[i]}`);
+}
+// 1. Carnet   2. Stylo   3. Trousse
+```
+
+## for...of — parcourir un tableau (à privilégier)
+
+Quand vous voulez simplement **chaque élément**, sans vous soucier de
+l'index, `for...of` est plus court et ne peut pas se tromper de borne :
+
+```js
+for (const produit of produits) {
+  console.log(produit);
+}
+```
+
+Lisez-le : « pour chaque `produit` de `produits` ». Pas de compteur,
+pas de `[i]`, pas de `length`. Nommez le tableau au **pluriel** et
+l'élément au **singulier** : `for (const commentaire of commentaires)`
+se comprend sans effort, `for (const x of data)` non. Gardez le `for` classique quand vous
+avez **besoin de l'index** (numéroter, comparer avec la case voisine,
+parcourir à l'envers).
+
+`for...of` marche aussi sur une chaîne, caractère par caractère :
+`for (const lettre of 'web') { … }` donne `'w'`, `'e'`, `'b'`.
+
+## L'accumulateur : sommer, compter
+
+Le motif le plus fréquent : une variable **déclarée avant la boucle**,
+mise à jour **à chaque tour**, lue **après**.
+
+```js
+const panier = [
+  { nom: 'Carnet', prix: 4.5, quantite: 2 },
+  { nom: 'Stylo', prix: 12, quantite: 1 },
+];
+
+let total = 0;       // 1. initialiser avant
+let nbArticles = 0;
+
+for (const ligne of panier) {
+  total += ligne.prix * ligne.quantite;   // 2. accumuler (+= : « ajouter à »)
+  nbArticles += ligne.quantite;
+}
+
+console.log(total, nbArticles);           // 3. lire après → 21 3
+```
+
+<CodePlayground
+  client:load
+  title="Afficher un panier avec une boucle"
+  template="static"
+  difficulty={1}
+  files={code.playground1}
+/>
+
+Ce playground construit la liste avec `createElement` et `textContent`,
+que vous verrez en détail dans le chapitre [Le DOM](/01-fondations/04-javascript-premiers-pas/06-le-dom/).
+Retenez le principe : **des données dans un tableau, une boucle qui crée
+un élément HTML par donnée**. C'est le cœur de presque toutes les
+interfaces (listes de produits, fils d'actualité, résultats de recherche).
+
+<CommonError title="Construire du HTML avec innerHTML += dans une boucle">
+  `liste.innerHTML += '<li>' + nom + '</li>'` « marche », mais le
+  navigateur réanalyse toute la liste à chaque tour, et si `nom`
+  vient d'un utilisateur, il peut injecter du HTML (ou un script)
+  dans votre page. Au S1, prenez le réflexe `createElement` +
+  `textContent`.
+</CommonError>
+
+## while — quand on ne connaît pas le nombre de tours
+
+`while (condition)` répète **tant que** la condition est vraie. On
+l'utilise quand on ne sait pas à l'avance combien de tours il faudra.
+Exemple : proposer un pseudo libre à partir de celui que l'utilisateur
+voulait.
+
+```js
+const pseudosPris = ['alice', 'alice1', 'alice2'];
+const souhaite = 'alice';
+
+let propose = souhaite;
+let numero = 1;
+
+while (pseudosPris.includes(propose)) {  // includes : « le tableau contient-il… ? »
+  propose = souhaite + numero;
+  numero++;
+}
+
+console.log(propose); // 'alice3'
+```
+
+**do...while** est une variante qui exécute le bloc **au moins une fois**
+avant de tester la condition. Elle sert rarement ; vous la croiserez
+pour « tirer au sort jusqu'à obtenir une valeur différente de la
+précédente » :
+
+```js
+let nouvelleCouleur;
+do {
+  nouvelleCouleur = couleurs[Math.floor(Math.random() * couleurs.length)];
+} while (nouvelleCouleur === couleurActuelle);
+```
+
+<CommonError title="La boucle infinie">
+  Si la condition ne devient **jamais** fausse, la boucle ne s'arrête
+  pas et l'onglet se fige. Causes typiques : oublier `numero++` dans
+  le `while`, ou écrire `i--` au lieu de `i++`. Avant d'écrire un
+  `while`, demandez-vous : « quelle ligne, dans le bloc, finira par
+  rendre la condition fausse ? ». Si l'onglet est bloqué, fermez-le
+  (le gestionnaire des tâches du navigateur permet aussi
+  de l'arrêter).
+</CommonError>
+
+## break et continue
+
+- `break` **arrête** la boucle immédiatement (on a trouvé ce qu'on cherchait).
+- `continue` **saute** au tour suivant (cet élément ne nous intéresse pas).
+
+```js
+const stocks = [
+  { nom: 'Carnet', quantite: 12 },
+  { nom: 'Stylo', quantite: 0 },
+  { nom: 'Trousse', quantite: 3 },
+];
+
+// Le premier produit en rupture : inutile de continuer après
+for (const produit of stocks) {
+  if (produit.quantite === 0) {
+    console.log(`Rupture : ${produit.nom}`);
+    break;
+  }
+}
+
+// Afficher seulement les produits disponibles
+for (const produit of stocks) {
+  if (produit.quantite === 0) continue;   // on passe au suivant
+  console.log(produit.nom);
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Qu'affiche ce code ?"
+  options={[
+    { text: "47 1", correct: true },
+    { text: "47 0", correct: false },
+    { text: "12 1", correct: false },
+    { text: "47 4", correct: false }
+  ]}
+  explanation="Pour 0, on incrémente nbGratuits puis continue saute directement au tour suivant : la ligne total += p n'est pas exécutée. Les autres prix s'additionnent : 12 + 30 + 5 = 47. Un seul prix vaut 0 : nbGratuits = 1."
+/>
+
+## Boucles imbriquées
+
+Une boucle **dans** une boucle : pour chaque tour de la boucle externe,
+la boucle interne fait **tous** ses tours. C'est l'outil pour les
+grilles : rangées × places, lignes × colonnes d'un tableau, jours ×
+créneaux d'un agenda. Les données prennent souvent la forme d'un
+**tableau de tableaux** : `salle[r][p]` est la place `p` de la rangée `r`.
+
+<CodePlayground
+  client:load
+  title="Une salle de cinéma : boucles imbriquées"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que vaut nbSieges à la fin ?"
+  options={[
+    { text: "7", correct: false },
+    { text: "12", correct: true },
+    { text: "15", correct: false },
+    { text: "16", correct: false }
+  ]}
+  explanation="La boucle externe fait 3 tours (0, 1, 2). À chacun, la boucle interne fait 4 tours (1, 2, 3, 4, grâce au <=). 3 × 4 = 12 passages dans nbSieges++."
+/>
+
+Attention : `break` dans la boucle interne n'arrête **que** la boucle
+interne. La boucle externe passe à sa rangée suivante.
+
+## Les pièges classiques
+
+### Le décalage d'une case (off-by-one)
+
+Un tableau de 3 éléments a les index 0, 1 et 2. `i <= tableau.length`
+fait donc **un tour de trop**.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Que s'affiche-t-il à la dernière ligne ?"
+  options={[
+    { text: "2 poire", correct: false },
+    { text: "3 poire", correct: false },
+    { text: "3 undefined", correct: true },
+    { text: "Une erreur : index hors du tableau", correct: false }
+  ]}
+  explanation="Avec <=, la boucle tourne pour i = 0, 1, 2 et 3. fruits[3] n'existe pas : JavaScript ne plante pas, il renvoie undefined. Le bug passe donc souvent inaperçu… jusqu'à ce qu'on lise une propriété de cet undefined (fruits[3].length) : là, erreur. Avec for...of, ce piège n'existe pas."
+/>
+
+### Modifier le tableau qu'on parcourt
+
+```js
+const panier = ['stylo', 'gomme', 'gomme', 'cahier'];
+
+// ❌ Retirer les gommes pendant le parcours
+for (let i = 0; i < panier.length; i++) {
+  if (panier[i] === 'gomme') {
+    panier.splice(i, 1);   // retire 1 élément à l'index i
+  }
+}
+console.log(panier); // ['stylo', 'gomme', 'cahier'] : une gomme a survécu !
+```
+
+En retirant l'élément d'index 1, tout se décale : la deuxième gomme
+passe à l'index 1… mais `i` passe à 2 et la saute. La solution simple :
+**construire un nouveau tableau** plutôt que modifier l'ancien.
+
+```js
+// ✅ On garde ce qui nous intéresse dans un nouveau tableau
+const sansGommes = [];
+for (const article of panier) {
+  if (article !== 'gomme') {
+    sansGommes.push(article);
+  }
+}
+```
+
+Au S2, `filter`, `map` et `forEach` feront ce travail en une ligne (voir
+[Tableaux et objets](/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets/)).
+Mais ce sont des boucles déguisées : comprendre `for...of` d'abord,
+c'est comprendre ce qu'elles font.
+
+<ExerciseBlock title="Exercice : le récapitulatif de commande" difficulty={2}>
+
+À partir de ce tableau :
+
+```js
+const panier = [
+  { nom: 'T-shirt MMI', prix: 15, quantite: 2 },
+  { nom: 'Tote bag', prix: 8, quantite: 1 },
+  { nom: 'Sweat MMI', prix: 32, quantite: 1 },
+];
+```
+
+1. Affichez dans la console une ligne par article : « 2 × T-shirt MMI = 30 € ».
+2. Calculez le sous-total et le nombre total d'articles.
+3. La livraison coûte 4,90 €, mais elle est **offerte à partir de 50 €** d'achat.
+   Affichez le total à payer.
+
+<details>
+<summary>Voir la solution</summary>
+
+```js
+let sousTotal = 0;
+let nbArticles = 0;
+
+for (const ligne of panier) {
+  const montant = ligne.prix * ligne.quantite;
+  console.log(`${ligne.quantite} × ${ligne.nom} = ${montant} €`);
+  sousTotal += montant;
+  nbArticles += ligne.quantite;
+}
+
+const livraison = sousTotal >= 50 ? 0 : 4.9;
+console.log(`${nbArticles} articles, sous-total ${sousTotal} €`);
+console.log(`Total à payer : ${sousTotal + livraison} €`);
+// 4 articles, sous-total 70 € → Total à payer : 70 €
+```
+
+La boucle **accumule**, la condition **après** la boucle décide de la
+livraison : on ne peut pas savoir si on dépasse 50 € avant d'avoir tout
+additionné.
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Le prochain chapitre range ces boucles dans des
+[fonctions](/01-fondations/04-javascript-premiers-pas/04-fonctions/)
+réutilisables (`calculerTotal(panier)`). Puis
+[Algorithmes pas à pas](/01-fondations/04-javascript-premiers-pas/05-algorithmes-pas-a-pas/)
+combinera conditions, boucles et fonctions pour résoudre de vrais petits problèmes.
+
+<TeacherNote title="Boucles — séance d'environ 2 h">
+
+**Déroulé :** `for` et ses 3 parties dessinées au tableau (20 min) →
+`for...of`, accumulateur, playground panier (30 min) → `while`, `break`,
+`continue` (20 min) → boucles imbriquées, salle de cinéma (20 min) →
+pièges (quiz off-by-one, `splice` en direct) et exercice.
+
+**Erreurs fréquentes :**
+- Accumulateur déclaré **dans** la boucle (`let total = 0;` remis à zéro à chaque tour).
+- `i <= tableau.length` ; `for (const i of produits)` puis `produits[i]` (mélange des deux syntaxes).
+- `for...in` trouvé en ligne : il parcourt les **clés** (`'0'`, `'1'`…), pas les valeurs. À éviter sur les tableaux.
+
+**Activité débranchée (10 min) :** un étudiant « exécute » une boucle au
+tableau, les autres annoncent la valeur des variables à chaque tour.
+Prépare directement le traçage du chapitre Algorithmes pas à pas.
+
+**Évaluation :** boucle à trous (borne, accumulateur, condition) + prédire la sortie d'une boucle imbriquée.
+
+</TeacherNote>

@@ -13,6 +13,7 @@ import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/01-fondations/01-comment-fonctionne-le-web/02-html-structure';
 
 HTML (HyperText Markup Language) est le langage qui **structure**
 le contenu du web. Ce n'est pas un langage de programmation — c'est
@@ -26,21 +27,7 @@ un langage de **balisage** : il dit au navigateur ce que le contenu
   title="Page HTML minimale"
   template="static"
   difficulty={1}
-  files={{
-    '/index.html': `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ma première page</title>
-</head>
-<body>
-  <h1>Bonjour le web !</h1>
-  <p>Ceci est ma première page HTML.</p>
-  <p>Modifiez ce texte et observez le résultat →</p>
-</body>
-</html>`
-  }}
+  files={code.playground1}
 />
 
 Chaque élément a un rôle : `<!DOCTYPE html>` dit au navigateur
@@ -73,9 +60,7 @@ auto-fermantes :
 
 <PredictionQuiz
   client:load
-  code={`<h1>Titre principal</h1>
-<h3>Sous-titre</h3>
-<p>Du contenu.</p>`}
+  code={code.quiz1}
   question="Quel problème ce code contient-il ?"
   options={[
     { text: "Il manque un <h2> — on saute du h1 au h3", correct: true },

@@ -6,13 +6,15 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 
 ## Chiffres clés
 
-- **77 pages** de contenu (~12 200 lignes MDX)
-- 🎮 **41 playgrounds** interactifs (Sandpack — code modifiable dans le navigateur)
-- 🧩 **57 quiz prédictifs**
-- 🤖 **15 activités LLM** (progression Découverte → Expert)
+- **97 pages** de contenu (~16 900 lignes MDX)
+- 🎮 **75 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **113 quiz prédictifs**
+- 🤖 **27 activités LLM** (progression Découverte → Expert)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
-- 📎 **7 annexes** : glossaire (50 termes), cheatsheets CSS/JS/Git, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
+- 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
+- 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
+- 📎 **7 annexes** : glossaire (113 termes), cheatsheets CSS/JS/Git, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
 
 ## Stack technique
 
@@ -20,7 +22,8 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 |---|---|
 | [Astro 5](https://astro.build) + [Starlight](https://starlight.astro.build) | Générateur de site (SSG) et thème documentation |
 | React 19 | Composants interactifs (playgrounds, quiz) |
-| [Sandpack](https://sandpack.codesandbox.io/) | Éditeurs de code exécutables dans le navigateur |
+| [CodeMirror 6](https://codemirror.net/) | Éditeur des playgrounds (aperçu dans une iframe isolée, `src/components/interactive/playground/`) |
+| [sucrase](https://github.com/alangpierce/sucrase) + [esm.sh](https://esm.sh) | Playgrounds React : TSX/JSX compilé dans le navigateur, React chargé depuis esm.sh |
 | Tailwind 4 (via `@tailwindcss/vite`) | Utilitaires CSS |
 
 ## Démarrage
@@ -30,9 +33,89 @@ npm install
 npm run dev        # http://localhost:4321
 npm run build      # build de production dans dist/
 npm run preview    # prévisualiser le build
+npm run check      # types et diagnostics Astro
+npm run check:links  # liens internes du build (après npm run build)
 ```
 
-> **Note** : le build n'a pas encore été validé de bout en bout — c'est le premier chantier recommandé après le clonage. Voir `docs/RAPPORT-REVUE.md`.
+Le workflow `.github/workflows/tests.yml` lance ces vérifications sur chaque pull request.
+
+## Déploiement (cPanel o2switch)
+
+Le site est 100 % statique : `npm run build` produit `dist/` (`.htaccess` inclus), servi à la racine du
+sous-domaine `web-a-z.rouages.net`. Le workflow `.github/workflows/deploy.yml` (« Déployer sur cPanel »)
+le publie **automatiquement par FTPS à chaque push sur `main`** (ou à la main depuis l'onglet Actions) :
+vérification des types → compilation → vérification des liens → envoi. Si une étape échoue, rien n'est envoyé
+et le site en ligne reste dans son état précédent. Seuls les fichiers modifiés sont renvoyés
+(état conservé sur le serveur dans `.ftp-deploy-sync-state.json`).
+
+| Réglage GitHub (Settings → Secrets and variables → Actions) | Type | Rôle |
+|---|---|---|
+| `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` | secret | compte FTP cPanel limité au dossier du sous-domaine |
+| `FTP_SERVER_DIR` | secret (facultatif) | dossier distant (défaut : racine du compte FTP) |
+| `PUBLIC_UMAMI_SRC` | variable | adresse du script de l'instance Umami |
+| `PUBLIC_UMAMI_WEBSITE_ID` | variable | identifiant du site dans Umami |
+
+L'URL publique est `https://web-a-z.rouages.net` par défaut (`SITE_URL` pour la changer au build).
+
+### Statistiques Umami
+
+Le script Umami n'est ajouté que si `PUBLIC_UMAMI_SRC` **et** `PUBLIC_UMAMI_WEBSITE_ID` sont définis au build,
+et il ne compte que le domaine du site (pas `localhost`). En local :
+
+```bash
+PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx npm run build
+```
+
+Événements envoyés : `playground-reset`, `playground-console`, `playground-fullscreen`,
+`playground-codesandbox`, `quiz-answer` (propriétés `result` = correct/incorrect et `question`),
+`page-read` et `teacher-mode-toggle`.
+
+## Mode enseignant et progression
+
+- **Notes enseignant** (`<TeacherNote>`) : masquées par défaut. Le bouton « 👨‍🏫 Notes enseignant » de l'en-tête
+  les affiche (choix mémorisé dans le navigateur). Un lien avec `?enseignant=1` les active directement,
+  `?enseignant=0` les désactive. Ce n'est **pas** une protection : le contenu reste dans le HTML et le dépôt est public.
+- **Progression** (`/progression/`) : case « J'ai terminé ce chapitre » en bas de chaque chapitre, coches dans la
+  barre latérale, réponses aux quiz retenues (bouton « Réessayer »). Tout est stocké en `localStorage`
+  (`src/lib/progress.ts`), rien n'est envoyé à un serveur.
+
+Ces fonctions passent par des surcharges de composants Starlight dans `src/components/overrides/`.
+
+## Playgrounds
+
+- **HTML/CSS/JS** (`template="static"`) : `index.html` est assemblé avec `styles.css` et `script.js`
+  puis affiché dans une iframe `sandbox` (origine opaque : le code ne peut pas accéder au livre ni à la
+  progression). Aucun service externe. `localStorage` y est simulé en mémoire.
+- **TypeScript** : `<script src="script.ts">` est accepté dans un playground HTML. Les types sont retirés
+  avant exécution, **sans vérification de types** (comme Vite/esbuild). Convention du livre : `script.js` au S1,
+  `script.ts` à partir du groupe TypeScript du S2 (2.2) ; le CSS avancé (2.1), qui le précède, reste en `script.js`.
+- **React** (`template="react"`) : un fichier `App.js`, `App.jsx` ou `App.tsx` avec `export default`. Le JSX est compilé par sucrase
+  dans la page ; seul React est téléchargé depuis esm.sh (version fixée dans `playground/preview.ts`).
+  Le livre n'utilise que `App.tsx` (React uniquement en TSX).
+- La console capture `console.*` et les erreurs (avec fichier et ligne).
+- « Ouvrir dans CodeSandbox » envoie une copie à codesandbox.io uniquement si l'étudiant clique.
+
+## Écrire un exemple interactif
+
+Le code des playgrounds, quiz, BugHunt et AICodeReview vit dans `src/code/`, avec un module par page
+(même chemin que la page MDX). **Ne pas écrire de code multiligne directement dans un attribut MDX** :
+MDX retire jusqu'à 2 espaces d'indentation par ligne dans les expressions JSX, ce qui casse l'indentation affichée.
+
+```ts
+// src/code/02-integration-maitrisee/01-css-avance/01-grid.ts
+export const playground1: Record<string, string> = {
+  '/index.html': `<div class="grille">
+  <p>indentation conservée</p>
+</div>`,
+  '/styles.css': `.grille { display: grid; }`,
+};
+```
+
+```mdx
+import * as code from '@/code/02-integration-maitrisee/01-css-avance/01-grid';
+
+<CodePlayground client:load title="Grid" template="static" files={code.playground1} />
+```
 
 ## Structure
 
@@ -40,12 +123,24 @@ npm run preview    # prévisualiser le build
 src/
 ├── content/docs/
 │   ├── 00-prologue/              # Philosophie, carte du parcours, contrat IA
-│   ├── 01-fondations/            # S1 — HTML, CSS, JS premiers pas (15 pages)
-│   ├── 02-integration-maitrisee/ # S2 — Grid, JS événementiel, Git, a11y (12 pages)
-│   ├── 03-front-moderne/         # S3 — Composants, frameworks, REST, RSC (12 pages)
+│   ├── 01-fondations/            # S1 — HTML, CSS, JS premiers pas (18 pages)
+│   │   └── 04-javascript-premiers-pas/  # variables, conditions, boucles, fonctions, algorithmes, DOM, événements
+│   ├── 02-integration-maitrisee/ # S2 — en TypeScript (20 pages)
+│   │   ├── 01-css-avance/
+│   │   ├── 02-typescript/
+│   │   ├── 03-js-evenementiel/   # code en TypeScript
+│   │   ├── 04-algorithmique/
+│   │   └── 05-outils-workflow/   # Git, collaboratif, accessibilité
+│   ├── 03-front-moderne/         # S3 — React en TSX (20 pages)
+│   │   ├── 01-penser-en-composants/
+│   │   ├── 02-du-vanilla-aux-frameworks/
+│   │   ├── 03-serveur-et-donnees/
+│   │   ├── 04-structures-et-complexite/
+│   │   └── 05-patterns-de-conception/
 │   ├── 04-specialisation/        # S4 — Tests, sécurité, CI/CD, déploiement (12 pages)
 │   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, OWASP, projet (14 pages)
 │   └── annexes/                  # Glossaire, cheatsheets, mapping AC (7 pages)
+├── code/                         # Code des exemples interactifs (un module .ts par page)
 ├── components/
 │   ├── pedagogy/                 # TeacherNote, KeyConcept, CraftPrinciple... (Astro)
 │   ├── interactive/              # CodePlayground, PredictionQuiz, BugHunt... (React)
@@ -60,7 +155,7 @@ docs/
 ## Principes éditoriaux
 
 1. **Un concept à la fois** — charge cognitive maîtrisée, théorie et pratique alternées
-2. **Le pourquoi avant le comment** — le modèle `event → state → render` appris en vanilla avant les frameworks
+2. **Le pourquoi avant le comment** — le modèle `event → state → render` appris en vanilla (TypeScript) avant les frameworks
 3. **Tronc + branches** — concepts framework-agnostic, exemples React/Vue/Svelte côte à côte
 4. **LLM structurés, pas interdits** — 5 niveaux d'usage alignés sur la montée en compétence
 5. **Les règles sont un début** — P30 clôt le livre sur le jugement, pas l'obéissance
@@ -69,13 +164,19 @@ docs/
 
 ## Feuille de route
 
-- [ ] `npm run build` — valider la compilation de bout en bout
-- [ ] Déploiement (Vercel/Netlify)
-- [ ] Remplacer `VOTRE-COMPTE` dans `astro.config.mjs` (editLink, social)
+- [x] `npm run build` — valider la compilation de bout en bout
+- [x] Déploiement sur o2switch (https://web-a-z.rouages.net)
+- [x] Remplacer `VOTRE-COMPTE` dans `astro.config.mjs` (editLink, social)
 - [ ] Cheatsheets téléchargeables en PDF dans `public/downloads/`
 - [ ] Playgrounds Vue/Svelte (liens vers les REPL officiels)
-- [ ] Choisir une licence (contenu pédagogique : CC BY-NC-SA suggéré ; code : MIT)
 
 ## Contexte
 
 Développé pour l'IUT Clermont Auvergne (site de Vichy). La Partie 2 intègre le matériel réel du cours R2.12 (CM, TD1-TD4, TP1-TP5, mémos JavaScript).
+
+## Licences
+
+- **Contenus** (textes des pages, exercices, quiz, notes enseignant, glossaire, `docs/`, logo) :
+  [CC BY-SA 4.0](LICENSE-CONTENU.md) — réutilisables en cours, avec attribution et partage dans les mêmes conditions.
+- **Code** (composants, scripts, configuration) **et exemples de code** (blocs de code, `src/code/`) : [MIT](LICENSE).
+- Exceptions (citations, dépendances npm) : voir [LICENSE-CONTENU.md](LICENSE-CONTENU.md).

@@ -12,6 +12,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
+import * as code from '@/code/03-front-moderne/02-du-vanilla-aux-frameworks/02-premiers-pas-framework';
 
 ## Pourquoi un framework ?
 
@@ -30,20 +31,20 @@ problèmes majeurs : **tout le DOM est reconstruit** à chaque rendu
 
 ## Le compteur — dans chaque approche
 
-### Vanilla JS (ce que vous savez déjà)
+### Vanilla TypeScript (ce que vous savez déjà)
 
-```js
+```ts
 let count = 0;
-const el = document.getElementById('count');
-document.getElementById('btn').addEventListener('click', () => {
+const el = document.querySelector<HTMLSpanElement>('#count')!;
+document.querySelector<HTMLButtonElement>('#btn')!.addEventListener('click', () => {
   count++;
-  el.textContent = count; // rendu manuel
+  el.textContent = String(count); // rendu manuel
 });
 ```
 
 ### React
 
-```jsx
+```tsx
 import { useState } from 'react';
 
 function Counter() {
@@ -59,9 +60,9 @@ function Counter() {
 ### Vue (Composition API)
 
 ```vue
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
-const count = ref(0);
+const count = ref<number>(0);
 </script>
 
 <template>
@@ -74,7 +75,7 @@ const count = ref(0);
 ### Svelte
 
 ```svelte
-<script>
+<script lang="ts">
 let count = $state(0);
 </script>
 
@@ -86,6 +87,9 @@ let count = $state(0);
 Remarquez : **le concept est identique dans les 4 versions.** État,
 événement, rendu. Seule la syntaxe change. Et dans les 3 frameworks,
 le rendu est **automatique** — pas de `render()` à appeler.
+Comment Vue sait-il qu'une valeur a changé ? Il intercepte les lectures et les écritures ;
+pour les objets (`reactive()`), il le fait avec un
+[Proxy](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/).
 
 ## Essayez en React
 
@@ -94,42 +98,7 @@ le rendu est **automatique** — pas de `render()` à appeler.
   title="Premier composant React — compteur"
   template="react"
   difficulty={2}
-  files={{
-    '/App.js': `import { useState } from 'react';
-
-export default function App() {
-  const [count, setCount] = useState(0);
-
-  return (
-    <div style={{ fontFamily: 'system-ui', padding: '2rem', textAlign: 'center' }}>
-      <h1>Mon premier composant React</h1>
-      <p style={{ fontSize: '3rem', fontWeight: 'bold', color: '#1e40af' }}>
-        {count}
-      </p>
-      <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-        <button
-          onClick={() => setCount(count - 1)}
-          style={{ fontSize: '1.5rem', padding: '0.5rem 1rem' }}
-        >
-          −
-        </button>
-        <button
-          onClick={() => setCount(count + 1)}
-          style={{ fontSize: '1.5rem', padding: '0.5rem 1rem' }}
-        >
-          +
-        </button>
-      </div>
-      <button
-        onClick={() => setCount(0)}
-        style={{ marginTop: '1rem', padding: '0.5rem 1rem' }}
-      >
-        Réinitialiser
-      </button>
-    </div>
-  );
-}`
-  }}
+  files={code.playground1}
 />
 
 Modifiez ce playground :
@@ -146,7 +115,7 @@ Modifiez ce playground :
   C'est exactement ce que fait un framework : React prend la
   complexité du DOM diffing, du batching des mises à jour, de la
   réconciliation — pour que vous n'ayez qu'à écrire des fonctions
-  qui retournent du JSX. Comprendre ce principe, c'est comprendre
+  qui retournent du TSX. Comprendre ce principe, c'est comprendre
   *pourquoi* les frameworks existent.
 </CraftPrinciple>
 
@@ -162,7 +131,7 @@ disparu ? » → `addEventListener` et `render()`.
 
 **Choix de l'IUT :** Ce chapitre montre les 3 frameworks côte à
 côte. À partir d'ici, l'enseignant se concentre sur un seul.
-Les playgrounds Sandpack supportent React nativement — pour Vue
+Les playgrounds du livre exécutent React (en TSX) directement — pour Vue
 et Svelte, utiliser des liens vers les playgrounds officiels
 (Vue SFC Playground, Svelte REPL).
 

@@ -12,6 +12,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/04-specialisation/03-deploiement/03-deploiement';
 
 Votre code est testé, sécurisé, performant. Il est temps de le mettre en ligne — pour de vrai.
 
@@ -54,11 +55,7 @@ const secret = process.env.JWT_SECRET;
 
 <PredictionQuiz
   client:load
-  code={`# Votre .env contient :
-DATABASE_URL=postgresql://user:password@localhost:5432/mydb
-JWT_SECRET=abc123
-
-# Vous faites git add . && git push`}
+  code={code.quiz1}
   question="Quel est le problème ?"
   options={[
     { text: "Rien — .env est ignoré par Git par défaut", correct: false },

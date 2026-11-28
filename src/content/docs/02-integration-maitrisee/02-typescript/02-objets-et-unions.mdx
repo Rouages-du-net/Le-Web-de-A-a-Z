@@ -1,0 +1,384 @@
+---
+title: Objets et unions
+description: "Décrire la forme des données : interface, type, unions et narrowing"
+sidebar:
+  order: 2
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/02-integration-maitrisee/02-typescript/02-objets-et-unions';
+
+Les données d'une application web sont des **objets** : un produit, une
+commande, un utilisateur, une notification. Typer ces objets, c'est
+écrire **une fois** la forme des données, puis laisser TypeScript vérifier
+chaque endroit où vous les utilisez.
+
+## Décrire un objet : `interface` et `type`
+
+```ts
+interface Produit {
+  id: number;
+  nom: string;
+  prix: number;
+  categorie: string;
+}
+
+const clavier: Produit = {
+  id: 1,
+  nom: 'Clavier mécanique',
+  prix: 49,
+  categorie: 'peripherique',
+};
+```
+
+Si une propriété manque, est mal orthographiée ou a le mauvais type,
+TypeScript le signale. Et dans l'éditeur, `clavier.` propose les quatre
+propriétés.
+
+Le mot-clé `type` permet d'écrire la même chose :
+
+```ts
+type Produit = {
+  id: number;
+  nom: string;
+  prix: number;
+  categorie: string;
+};
+```
+
+### Lequel choisir ?
+
+- `interface` ne décrit **que des objets**, et peut être étendue
+  (`interface ProduitNumerique extends Produit { … }`).
+- `type` peut **tout nommer** : un objet, mais aussi une union
+  (`'carte' | 'paypal'`), un tableau, une fonction.
+
+Les deux conviennent pour un objet. **Convention du livre** : `interface`
+pour la forme d'un objet (un produit, les props d'un composant React),
+`type` pour les unions et le reste. L'important est d'être cohérent dans
+un même projet.
+
+## Propriétés optionnelles et `readonly`
+
+```ts
+interface Produit {
+  readonly id: number; // ne doit jamais changer après création
+  nom: string;
+  prix: number;
+  remise?: number;     // optionnelle : number | undefined
+}
+```
+
+- `remise?` : la propriété peut être absente. Son type devient
+  `number | undefined`, et TypeScript vous obligera à traiter le cas
+  `undefined`.
+- `readonly id` : toute réaffectation de `id` est une erreur. Un
+  identifiant qui change en cours de route, c'est un bug garanti.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="TypeScript accepte-t-il ce code ?"
+  options={[
+    { text: "Oui : remise est un number", correct: false },
+    { text: "Non : p.remise est peut-être undefined", correct: true },
+    { text: "Oui : undefined est converti en 0", correct: false },
+    { text: "Non : une interface ne peut pas avoir de propriété optionnelle", correct: false }
+  ]}
+  explanation="Erreur TS18048 : 'p.remise' is possibly 'undefined'. En JavaScript, 49 - undefined donnerait NaN. Correction : p.prix - (p.remise ?? 0). L'opérateur ?? fournit une valeur par défaut si la valeur est null ou undefined."
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Combien d'erreurs TypeScript signale-t-il ?"
+  options={[
+    { text: "Aucune", correct: false },
+    { text: "Une : la ligne clavier.id = 2", correct: true },
+    { text: "Deux : on ne peut modifier aucune propriété d'un const", correct: false },
+    { text: "Une : la ligne clavier.nom = …", correct: false }
+  ]}
+  explanation="const empêche de réaffecter la variable clavier, pas de modifier ses propriétés : clavier.nom = … est accepté. En revanche id est readonly : erreur TS2540, Cannot assign to 'id' because it is a read-only property."
+/>
+
+## Tableaux d'objets : un catalogue
+
+```ts
+const catalogue: Produit[] = [
+  { id: 1, nom: 'Clavier mécanique', prix: 49 },
+  { id: 2, nom: 'Souris sans fil', prix: 29, remise: 5 },
+  { id: 3, nom: 'Écran 27 pouces', prix: 299 },
+];
+
+for (const produit of catalogue) {
+  console.log(produit.nom.toUpperCase()); // produit est un Produit
+}
+```
+
+Annotez le tableau **une fois** (`Produit[]`) : chaque élément est vérifié,
+et chaque variable qui en sort est connue. Les méthodes `map`, `filter`
+ou `find` sont détaillées au chapitre
+[Tableaux et objets](/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets/).
+
+## Unions de littéraux : des valeurs autorisées
+
+Un statut de commande ne peut pas valoir n'importe quelle chaîne. Une
+**union de littéraux** liste les seules valeurs permises :
+
+```ts
+type Statut = 'en-attente' | 'payee' | 'expediee';
+
+interface Commande {
+  readonly id: number;
+  total: number;
+  statut: Statut;
+}
+
+const commande: Commande = { id: 101, total: 78, statut: 'payee' };
+commande.statut = 'expédiée'; // ❌ accent : '"expédiée"' n'est pas un Statut
+```
+
+L'autocomplétion propose les trois valeurs, et une faute de frappe devient
+une erreur au lieu d'un bug silencieux.
+
+<KeyConcept title="Unions de littéraux plutôt qu'enum">
+  TypeScript possède aussi un mot-clé `enum`. Ce livre ne l'utilise pas :
+  une union de chaînes fait le même travail, reste du JavaScript ordinaire
+  une fois les types effacés, et se lit directement dans les données JSON
+  (`"statut": "payee"`). Vous croiserez des `enum` dans du code existant :
+  sachez les lire, préférez les unions pour écrire.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="TypeScript accepte-t-il ce code ?"
+  options={[
+    { text: "Oui : 'livree' est une string", correct: false },
+    { text: "Non : 'livree' ne fait pas partie de l'union Statut", correct: true },
+    { text: "Oui, mais avec un avertissement", correct: false },
+    { text: "Non : il faut écrire Statut.livree", correct: false }
+  ]}
+  explanation="Erreur TS2322 : le littéral 'livree' n'est pas assignable au type Statut (is not assignable to type 'Statut'). Le type Statut n'accepte que trois chaînes précises. Pour autoriser 'livree', il faut l'ajouter à l'union, et TypeScript vous montrera alors tous les endroits du code qui doivent le gérer."
+/>
+
+## Le narrowing : affiner un type par un test
+
+Quand une valeur peut avoir plusieurs types, TypeScript **suit vos `if`**
+et affine le type dans chaque branche. C'est le *narrowing*
+(« rétrécissement »).
+
+```ts
+function afficherPrix(prix: number | string): string {
+  if (typeof prix === 'number') {
+    return prix.toFixed(2) + ' €'; // ici : number
+  }
+  return prix;                      // ici : string
+}
+```
+
+Les tests que TypeScript comprend :
+
+| Test | Exemple | Usage |
+| --- | --- | --- |
+| `typeof` | `typeof x === 'string'` | Types primitifs |
+| Égalité | `statut === 'payee'` | Littéraux, `null` |
+| `in` | `'email' in contact` | Présence d'une propriété |
+| Vérité | `if (el)` / `if (!el) return;` | Éliminer `null` et `undefined` |
+| `instanceof` | `cible instanceof HTMLInputElement` | Classes (DOM), voir [chapitre 4](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/) |
+
+### `null` et la sortie anticipée
+
+Le cas le plus fréquent dans le navigateur :
+
+```ts
+const panier = document.querySelector<HTMLElement>('#panier'); // HTMLElement | null
+
+function afficherPanier(): void {
+  if (!panier) return;   // si null : on sort
+  panier.textContent = '3 articles'; // ici : HTMLElement
+}
+```
+
+Après `if (!panier) return;`, TypeScript sait que `panier` n'est plus
+`null`. Cette **garde** en début de fonction garde le reste du code à plat,
+sans `if` imbriqués.
+
+## Unions discriminées : un champ pour les distinguer
+
+Un paiement par carte n'a pas les mêmes informations qu'un paiement
+PayPal. On décrit chaque variante, et un champ commun (`type`) dit
+laquelle on a :
+
+```ts
+type Paiement =
+  | { type: 'carte'; derniersChiffres: string }
+  | { type: 'paypal'; email: string }
+  | { type: 'virement'; reference: string };
+
+function decrirePaiement(paiement: Paiement): string {
+  if (paiement.type === 'carte') {
+    return 'Carte **** ' + paiement.derniersChiffres; // ✅ connu ici
+  }
+  return paiement.email; // ❌ paiement peut encore être un virement
+}
+```
+
+Le champ discriminant (`type`, `status`, `kind`…) est un **littéral
+différent dans chaque variante**. Tester sa valeur suffit à TypeScript
+pour savoir quelles propriétés existent. Vous retrouverez ce motif pour
+l'état d'un chargement réseau (`'chargement' | 'succes' | 'erreur'`) et
+dans les actions d'un état global React au S3.
+
+### L'exhaustivité avec `never`
+
+Un `switch` sur le champ discriminant traite chaque cas. Ajoutez un
+`default` qui affecte la valeur à une variable de type `never` (« aucune
+valeur possible ») : si un jour une variante est ajoutée sans être traitée,
+cette ligne devient une erreur.
+
+```ts
+function libelleStatut(statut: Statut): string {
+  switch (statut) {
+    case 'en-attente': return 'En attente de paiement';
+    case 'payee':      return 'Payée';
+    case 'expediee':   return 'Expédiée';
+    default: {
+      const impossible: never = statut; // tous les cas sont traités
+      return impossible;
+    }
+  }
+}
+```
+
+Le jour où quelqu'un ajoute `'livree'` à `Statut`, TypeScript affiche :
+`Type '"livree"' is not assignable to type 'never'`, précisément sur la
+fonction à compléter. Le compilateur devient votre liste de tâches.
+
+<CodePlayground
+  client:load
+  title="Suivi de commandes : statuts et paiements typés"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+<CommonError title="Typer un statut avec string">
+  `statut: string` accepte `'payée'`, `'Payee'`, `'payé'`… autant de
+  bugs qui passent tous les contrôles. Dès qu'une valeur ne peut prendre
+  qu'un nombre fini de formes, écrivez l'union. Même chose pour une
+  variante d'objet : un seul objet avec plein de propriétés optionnelles
+  (`email?`, `derniersChiffres?`, `reference?`) est moins sûr qu'une union
+  discriminée, car rien n'empêche alors un paiement « carte » sans numéro.
+</CommonError>
+
+<CraftPrinciple
+  source="readable-code"
+  title="Des noms qui racontent une histoire"
+  number="P01"
+  principle="Mettez de l'information dans vos noms."
+>
+  Un type est un nom. `Statut` vaut mieux que `string`, `Commande[]` vaut
+  mieux que `object[]`. Nommer la forme de vos données, c'est les
+  documenter pour vos collègues, pour vous dans trois mois, et pour
+  l'éditeur qui en tire l'autocomplétion.
+</CraftPrinciple>
+
+<ExerciseBlock title="Typer des notifications" difficulty={2}>
+
+Une application affiche trois sortes de notifications :
+- un **succès** avec un `message` ;
+- une **erreur** avec un `message` et un `code` numérique (ex. 404) ;
+- une **promo** avec un `titre` et un `pourcentage`.
+
+1. Écrivez le type `NotificationSite` sous forme d'union discriminée par un
+   champ `type`.
+2. Écrivez `function texteNotification(n: NotificationSite): string` avec un
+   `switch` exhaustif (garde `never`). Évitez le nom `Notification`, déjà pris par
+   l'API de notifications du navigateur.
+3. Créez un tableau `NotificationSite[]` de trois éléments et affichez leurs
+   textes avec `console.log`.
+4. Ajoutez une variante `rappel` (avec `date: string`) : vérifiez dans le
+   TypeScript Playground que l'erreur apparaît bien dans le `switch`.
+
+<details>
+<summary>Solution</summary>
+
+```ts
+type NotificationSite =
+  | { type: 'succes'; message: string }
+  | { type: 'erreur'; message: string; code: number }
+  | { type: 'promo'; titre: string; pourcentage: number };
+
+function texteNotification(n: NotificationSite): string {
+  switch (n.type) {
+    case 'succes':
+      return '✅ ' + n.message;
+    case 'erreur':
+      return '❌ ' + n.message + ' (code ' + n.code + ')';
+    case 'promo':
+      return '🏷️ ' + n.titre + ' : -' + n.pourcentage + ' %';
+    default: {
+      const impossible: never = n;
+      return impossible;
+    }
+  }
+}
+
+const notifications: NotificationSite[] = [
+  { type: 'succes', message: 'Produit ajouté au panier' },
+  { type: 'erreur', message: 'Page introuvable', code: 404 },
+  { type: 'promo', titre: 'Soldes', pourcentage: 30 },
+];
+
+for (const n of notifications) {
+  console.log(texteNotification(n));
+}
+```
+
+Avec la variante `rappel` ajoutée, la ligne `const impossible: never = n;`
+est soulignée : `n` peut encore être un rappel à cet endroit.
+
+</details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Objets et unions (2h)">
+
+**Déroulé suggéré :**
+1. `interface Produit` et autocomplétion en direct dans VS Code (15 min).
+2. Optionnel, `readonly`, quiz (15 min).
+3. Unions de littéraux : partir d'un bug réel `'payée'` vs `'payee'` (15 min).
+4. Narrowing et garde `if (!el) return;` (20 min).
+5. Unions discriminées + `never` avec le playground (25 min) : faire
+   ajouter `'livree'` et observer l'erreur dans le TypeScript Playground.
+6. Exercice notifications (30 min).
+
+**Erreurs fréquentes :**
+- Confondre `const` (variable non réaffectable) et `readonly` (propriété non modifiable).
+- Oublier que `remise?: number` signifie `number | undefined`.
+- Choisir un champ discriminant qui n'est pas un littéral (`type: string`) :
+  le narrowing ne fonctionne plus.
+
+**Évaluation possible :** fournir un JSON réel (une réponse d'API de
+commandes) et demander d'en écrire les types, avec au moins une union
+de littéraux et une union discriminée justifiées.
+
+</TeacherNote>
+
+## Et ensuite
+
+Vos données ont une forme. Le
+[chapitre suivant](/02-integration-maitrisee/02-typescript/03-fonctions-et-generiques/)
+type ce qui les manipule : les **fonctions**, les callbacks, et les
+**génériques** qui permettent d'écrire une fonction utile pour n'importe
+quel type de liste.

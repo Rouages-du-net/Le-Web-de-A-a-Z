@@ -1,0 +1,445 @@
+---
+title: Patterns de structure
+description: "Adapter, Facade, Decorator, Proxy, Composite — assembler des morceaux qui n'ont pas été prévus ensemble"
+sidebar:
+  order: 3
+  badge:
+    text: Agnostic
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure';
+
+Une appli web passe son temps à brancher des choses qui n'ont pas été
+conçues pour aller ensemble : une API externe et vos composants,
+`fetch` et votre gestion d'erreurs, une fonction et un cache.
+Les patterns de structure sont des **pièces d'adaptation** : ils posent
+une enveloppe autour de l'existant sans le réécrire.
+
+<KeyConcept title="Envelopper plutôt que modifier">
+  Les cinq patterns de ce chapitre ont la même forme : un objet ou une
+  fonction **devant** un autre. Ce qui change, c'est l'intention.
+  L'**Adapter** change la *forme*, la **Facade** *simplifie*,
+  le **Decorator** *ajoute un comportement*, le **Proxy** *contrôle l'accès*,
+  le **Composite** fait *traiter pareil* un élément et un groupe.
+</KeyConcept>
+
+## Adapter — traduire une API externe
+
+### Le problème
+
+Votre Pokédex consomme la PokéAPI. Ses noms de champs, ses unités (taille
+en décimètres, poids en hectogrammes) et sa structure imbriquée se
+retrouvent dans tous vos composants :
+
+```ts
+// ❌ Avant — la forme de l'API fuit partout
+carte.querySelector('img')!.src = data.sprites.front_default;
+taille.textContent = `${data.height / 10} m`;            // dans CartePokemon
+filtre = liste.filter((p) => p.types[0].type.name === t); // dans Filtres
+// Si l'API renomme un champ, ou si vous changez d'API : 15 fichiers à modifier.
+```
+
+### Le pattern
+
+Un **Adapter** convertit l'interface qu'on reçoit en celle qu'on attend.
+Une seule fonction connaît les noms de champs externes ; le reste de
+l'appli ne voit que **votre** modèle.
+
+```ts
+// La forme externe : décrite une fois, utilisée une fois
+interface PokemonApi {
+  id: number;
+  name: string;
+  height: number;   // décimètres
+  weight: number;   // hectogrammes
+  sprites: { front_default: string | null };
+  types: { slot: number; type: { name: string } }[];
+}
+
+// Votre modèle : vos noms, vos unités
+export interface Pokemon {
+  id: number;
+  nom: string;
+  image: string | null;
+  types: string[];
+  tailleM: number;
+  poidsKg: number;
+}
+
+export function adapterPokemon(api: PokemonApi): Pokemon {
+  return {
+    id: api.id,
+    nom: api.name.charAt(0).toUpperCase() + api.name.slice(1),
+    image: api.sprites.front_default,
+    types: [...api.types].sort((a, b) => a.slot - b.slot).map((t) => t.type.name),
+    tailleM: api.height / 10,
+    poidsKg: api.weight / 10,
+  };
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "pikachu : 4 m, 60 kg", correct: false },
+    { text: "Pikachu : 4 m, 60 kg", correct: false },
+    { text: "Pikachu : 0.4 m, 6 kg", correct: true },
+    { text: "Pikachu : 0,4 m, 6 kg", correct: false }
+  ]}
+  explanation="L'Adapter met la majuscule et convertit les unités : 4 dm = 0.4 m, 60 hg = 6 kg. L'interpolation d'un nombre utilise le point décimal (0.4) : pour la virgule française, il faudrait toLocaleString('fr-FR') — dans l'affichage, pas dans l'Adapter."
+/>
+
+**Quand l'utiliser :** dès qu'une donnée externe (API, CSV, ancien format
+de `localStorage`) entre dans l'appli. **Quand c'est trop :** votre propre
+API, dont vous contrôlez déjà le format — à moins qu'elle soit en `snake_case`
+et votre front en `camelCase`.
+
+## Facade — une porte d'entrée simple
+
+### Le problème
+
+Un appel `fetch` correct, c'est vérifier `res.ok`, lire le JSON, gérer le
+délai d'attente, produire une erreur utile. Recopié à chaque appel, ce code
+est soit dupliqué, soit oublié (le `catch` vide que P08 dénonce).
+
+### Le pattern
+
+Une **Facade** offre une interface simple devant un sous-système bavard.
+
+```ts
+export class ErreurApi extends Error {
+  readonly statut: number;
+  constructor(statut: number, message: string) {
+    super(message);
+    this.name = 'ErreurApi';
+    this.statut = statut;
+  }
+}
+
+export async function getJson<T>(url: string, timeoutMs = 8000): Promise<T> {
+  const res = await fetch(url, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw new ErreurApi(res.status, `HTTP ${res.status} sur ${url}`);
+  return (await res.json()) as T; // confiance aveugle : validez avec Zod si la source est externe
+}
+
+// ✅ Après — l'appelant écrit une ligne
+const brut = await getJson<PokemonApi>('https://pokeapi.co/api/v2/pokemon/pikachu');
+const pikachu = adapterPokemon(brut); // Facade + Adapter, le duo classique
+```
+
+Même idée devant `localStorage`, qui ne stocke que des chaînes et peut
+lever une erreur (quota plein, navigation privée) :
+
+```ts
+export const stockage = {
+  lire<T>(cle: string, defaut: T): T {
+    try {
+      const brut = localStorage.getItem(cle);
+      return brut === null ? defaut : (JSON.parse(brut) as T);
+    } catch {
+      return defaut; // JSON corrompu ou stockage inaccessible
+    }
+  },
+  ecrire(cle: string, valeur: unknown): void {
+    try {
+      localStorage.setItem(cle, JSON.stringify(valeur));
+    } catch (err) {
+      console.warn(`Impossible d'enregistrer « ${cle} »`, err);
+    }
+  },
+};
+
+const favoris = stockage.lire<number[]>('favoris', []);
+```
+
+<CraftPrinciple
+  source="philosophy"
+  number={7}
+  title="Modules profonds, interfaces étroites"
+  principle="Les meilleurs modules sont ceux qui offrent une fonctionnalité puissante derrière une interface simple."
+>
+  Une Facade est un module profond par construction : deux paramètres
+  (`url`, `timeoutMs`), et derrière, les en-têtes, l'annulation, le statut
+  HTTP, la conversion JSON et une erreur typée. Une Facade qui exposerait
+  autant d'options que `fetch` serait une Facade « peu profonde » : inutile.
+</CraftPrinciple>
+
+**Adapter ou Facade ?** L'Adapter fait correspondre une interface à une autre
+**qui existe déjà** (votre modèle `Pokemon`). La Facade **invente** une
+interface plus simple. Dans la pratique, on les trouve souvent côte à côte.
+
+## Decorator — ajouter un comportement en enveloppant
+
+### Le problème
+
+On veut journaliser certains appels, réessayer ceux qui échouent, et mettre
+en cache les résultats. Écrire tout ça dans `chargerMeteo` mélange le métier
+et la plomberie, et il faudra le refaire dans `chargerProduits`.
+
+### Le pattern
+
+Un **Decorator** enveloppe une fonction et renvoie une fonction de **même
+signature**, avec un comportement en plus. En JS, c'est une **fonction d'ordre
+supérieur** :
+
+```ts
+type FonctionAsync<A extends unknown[], R> = (...args: A) => Promise<R>;
+
+function avecRetry<A extends unknown[], R>(fn: FonctionAsync<A, R>, tentatives = 3): FonctionAsync<A, R> {
+  return async (...args) => {
+    let derniere: unknown;
+    for (let essai = 1; essai <= tentatives; essai++) {
+      try {
+        return await fn(...args);
+      } catch (err) {
+        derniere = err;
+      }
+    }
+    throw derniere;
+  };
+}
+
+// avecLog et avecCache suivent le même modèle (voir le playground)
+const chargerMeteo = avecCache(avecLog('chargerMeteo', avecRetry(chargerMeteoBrut)));
+```
+
+Comme la signature ne change pas, les décorateurs **s'empilent** dans
+n'importe quel ordre — et l'ordre a un sens : ici, le cache répond avant même
+que le log ne voie l'appel, et le log ne voit qu'un appel même s'il y a trois essais.
+
+<CodePlayground
+  client:load
+  title="Decorator — avecLog, avecRetry, avecCache"
+  template="static"
+  difficulty={3}
+  files={code.playground1}
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Combien de fois chercherMeteo a-t-elle réellement été exécutée ?"
+  options={[
+    { text: "4", correct: false },
+    { text: "3", correct: false },
+    { text: "2", correct: true },
+    { text: "1", correct: false }
+  ]}
+  explanation="Le premier chercher('Lyon') appelle la fonction et met sa promesse en cache. Le second, lancé dans le même Promise.all, trouve déjà cette promesse : pas de nouvel appel, même si la première n'est pas terminée. Brest fait le deuxième appel. Le dernier Lyon sort du cache. Total : 2. Mettre la promesse en cache (et non le résultat) évite les requêtes en double lancées en parallèle."
+/>
+
+<CommonError title="Le cache qui garde les erreurs">
+  Si `avecCache` stocke la promesse sans précaution, une requête qui
+  **échoue** une fois restera en cache : chaque appel suivant renverra la même
+  erreur, même quand le réseau est revenu. Retirez l'entrée en cas d'échec
+  (`promesse.catch(() => cache.delete(cle))`), et pensez à une durée de vie
+  si les données changent (une météo vieille de trois heures est fausse).
+  Autre piège : `JSON.stringify(args)` comme clé ne marche que pour des
+  arguments sérialisables — pas pour des fonctions ou des éléments du DOM.
+  Expiration, taille maximale, invalidation : tout cela est traité dans
+  [Mémoïsation et cache](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/).
+</CommonError>
+
+En React, un **HOC** (`memo(Composant)`, par exemple) est un Decorator de
+composant. Les décorateurs `@` de TypeScript, utilisés par Angular ou NestJS,
+sont une syntaxe dédiée à la même idée, appliquée aux classes et à leurs méthodes.
+
+## Proxy — intercepter les accès à un objet
+
+### Le problème
+
+Vous voulez qu'**aucune** écriture dans l'état d'un formulaire ne passe sans
+validation, ou savoir **qui** modifie quoi. Ajouter un `if` avant chaque
+affectation est fragile : il suffit d'en oublier un.
+
+### Le pattern
+
+Un **Proxy** se place devant un objet et intercepte les opérations.
+JavaScript fournit l'objet natif `Proxy` : on lui donne une cible et des
+« pièges » (`get`, `set`, `deleteProperty`…).
+
+```ts
+interface Profil { pseudo: string; age: number; }
+
+function avecValidation(profil: Profil): Profil {
+  return new Proxy(profil, {
+    set(cible, cle, valeur) {
+      if (cle === 'age' && (typeof valeur !== 'number' || valeur < 13)) {
+        throw new RangeError(`Âge refusé : ${valeur}`);
+      }
+      console.log(`écriture de ${String(cle)}`); // traçage
+      return Reflect.set(cible, cle, valeur);    // l'écriture normale
+    },
+  });
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Qu'affiche la console (deux lignes) ?"
+  options={[
+    { text: "Âge refusé : 11 puis lea_dev 19", correct: true },
+    { text: "Âge refusé : 11 puis lea_dev 11", correct: false },
+    { text: "Âge refusé : 11 puis lea 19", correct: false },
+    { text: "lea_dev 11 (le Proxy ne voit pas les affectations directes)", correct: false }
+  ]}
+  explanation="Le Proxy intercepte TOUTES les affectations, même écrites « normalement ». pseudo passe la validation et est écrit. age = 11 lève l'erreur avant Reflect.set : la cible n'est jamais modifiée, l'âge reste 19."
+/>
+
+**C'est le cœur de la réactivité de Vue 3** : `reactive()` renvoie un Proxy.
+Le piège `get` note quels composants lisent quelle propriété, le piège `set`
+prévient ces composants qu'il faut se re-rendre — un Observer branché
+automatiquement.
+
+<CodePlayground
+  client:load
+  title="Proxy — un état qui se valide et se re-rend seul"
+  template="static"
+  difficulty={3}
+  files={code.playground2}
+/>
+
+**Quand c'est trop :** un Proxy rend les écritures « magiques » ; pour valider
+un seul champ à un seul endroit, une fonction `modifierAge()` est plus lisible.
+
+## Composite — un élément ou un groupe, même traitement
+
+Un menu contient des liens et des sous-menus, qui contiennent des liens et
+des sous-menus… Le **Composite** donne la **même interface** à la feuille et
+au groupe, pour qu'une fonction récursive traite l'arbre sans se demander
+à quel niveau elle est.
+
+```ts
+type ElementMenu =
+  | { type: 'lien'; libelle: string; url: string }
+  | { type: 'groupe'; libelle: string; enfants: ElementMenu[] };
+
+function compterLiens(element: ElementMenu): number {
+  if (element.type === 'lien') return 1;
+  return element.enfants.reduce((total, enfant) => total + compterLiens(enfant), 0);
+}
+```
+
+Le DOM lui-même est un Composite : `element.remove()` ou `textContent`
+fonctionnent sur un `<li>` comme sur un `<ul>` entier. Les arbres et leur
+parcours sont détaillés dans le chapitre
+[Structures de données](/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees/).
+
+<ExerciseBlock title="Refactoring — l'API météo qui fuit" difficulty={3}>
+
+Cette fonction mélange l'appel réseau, la forme de l'API (format inspiré
+d'Open-Meteo) et l'affichage :
+
+```ts
+async function afficherMeteo(lat: number, lon: number): Promise<void> {
+  const res = await fetch(
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m`,
+  );
+  const data = await res.json();
+  document.querySelector('#temp')!.textContent = `${Math.round(data.current.temperature_2m)} °C`;
+  document.querySelector('#vent')!.textContent = `${data.current.wind_speed_10m} km/h`;
+  if (data.current.wind_speed_10m > 50) document.body.classList.add('alerte-vent');
+}
+```
+
+1. Utilisez la Facade `getJson` (statut HTTP vérifié).
+2. Écrivez un Adapter vers `interface Meteo { temperatureC: number; ventKmh: number; mesureeLe: Date }`.
+3. Décorez le chargement avec `avecCache` pour ne pas rappeler l'API pour la même ville.
+4. L'affichage ne doit plus contenir aucun nom de champ de l'API.
+
+<details>
+<summary>Solution</summary>
+
+```ts
+interface MeteoApi {
+  current: { time: string; temperature_2m: number; wind_speed_10m: number };
+}
+
+export interface Meteo {
+  temperatureC: number;
+  ventKmh: number;
+  mesureeLe: Date;
+}
+
+function adapterMeteo(api: MeteoApi): Meteo {
+  return {
+    temperatureC: api.current.temperature_2m,
+    ventKmh: api.current.wind_speed_10m,
+    mesureeLe: new Date(api.current.time),
+  };
+}
+
+const chargerMeteo = avecCache(async (lat: number, lon: number): Promise<Meteo> => {
+  const params = new URLSearchParams({
+    latitude: String(lat),
+    longitude: String(lon),
+    current: 'temperature_2m,wind_speed_10m',
+  });
+  const brut = await getJson<MeteoApi>(`https://api.open-meteo.com/v1/forecast?${params}`);
+  return adapterMeteo(brut);
+});
+
+async function afficherMeteo(lat: number, lon: number): Promise<void> {
+  const meteo = await chargerMeteo(lat, lon);
+  document.querySelector('#temp')!.textContent = `${Math.round(meteo.temperatureC)} °C`;
+  document.querySelector('#vent')!.textContent = `${meteo.ventKmh} km/h`;
+  document.body.classList.toggle('alerte-vent', meteo.ventKmh > 50);
+}
+```
+
+Changer de fournisseur météo ne touche plus que `MeteoApi`, `adapterMeteo`
+et l'URL. Le `toggle` corrige au passage un bug : l'ancienne version ne
+retirait jamais la classe d'alerte quand le vent retombait.
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity type="verify" level="collaborative" title="Un cache écrit par l'IA">
+
+Demandez à un assistant : *« Écris en TypeScript une fonction avecCache qui
+met en cache le résultat d'une fonction asynchrone. »*
+
+1. Vérifiez trois cas avec le playground ci-dessus : deux appels **en
+   parallèle** avec le même argument (un ou deux appels réseau ?) ; un appel
+   qui **échoue** puis réussit (l'erreur reste-t-elle en cache ?) ; deux
+   arguments différents (la clé les distingue-t-elle ?).
+2. Le code renvoie-t-il une fonction de **même signature** que l'originale ?
+   Sinon, ce n'est plus un Decorator empilable.
+3. L'IA a-t-elle créé une classe `CacheManager` ? Discutez : quelle variation
+   cette classe absorbe-t-elle par rapport à une closure et une `Map` ?
+
+</LLMActivity>
+
+<TeacherNote title="Patterns de structure — en pratique">
+
+**Timing :** 2 h. Adapter + Facade ensemble (45 min, avec la PokéAPI en
+direct si le réseau le permet), Decorator (40 min : faire prédire le journal
+avant de cliquer, puis inverser l'ordre des décorateurs), Proxy (25 min),
+Composite (10 min, en renvoi vers le chapitre arbres).
+
+**Erreurs fréquentes :** un Adapter appelé à moitié (le composant utilise le
+modèle interne *et* encore deux champs bruts) ; confondre Adapter et Facade
+(c'est l'intention qui les distingue) ; un décorateur qui change la signature
+et ne peut plus s'empiler ; oublier `return Reflect.set(...)` dans un piège `set`.
+
+**Évaluation possible :** sur le projet de l'étudiant, identifier l'endroit
+où la forme d'une API externe fuit dans les composants, et le corriger par
+un Adapter, avec un commit dédié dont le message nomme le pattern.
+
+</TeacherNote>

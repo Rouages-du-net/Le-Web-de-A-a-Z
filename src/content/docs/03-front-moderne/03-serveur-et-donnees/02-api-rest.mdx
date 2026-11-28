@@ -16,7 +16,9 @@ import CodePlayground from '@/components/interactive/CodePlayground';
 
 En S2, vous avez consommé une API (JSONPlaceholder). Maintenant,
 vous allez en **concevoir** une. Une API REST, c'est un contrat
-entre le front et le back.
+entre le front et le back. Côté front, on la consomme de préférence à travers
+une seule fonction qui simplifie les appels et traduit les réponses vers votre modèle :
+une Facade et un Adapter ([Patterns de structure](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/)).
 
 ## Les conventions REST
 
@@ -40,31 +42,37 @@ DELETE /api/users/42       → supprimer l'utilisateur 42
 
 ## Un serveur Express minimal
 
-```js
-import express from 'express';
+```ts
+import express, { type Request, type Response } from 'express';
 const app = express();
 app.use(express.json());
 
-let users = [
+interface User {
+  id: number;
+  name: string;
+}
+
+let users: User[] = [
   { id: 1, name: 'Alice' },
   { id: 2, name: 'Bob' },
 ];
 
-// CRUD complet en 20 lignes
-app.get('/api/users', (req, res) => res.json(users));
+// CRUD complet en une trentaine de lignes
+app.get('/api/users', (req: Request, res: Response) => res.json(users));
 
-app.get('/api/users/:id', (req, res) => {
+app.get('/api/users/:id', (req: Request, res: Response) => {
   const user = users.find(u => u.id === Number(req.params.id));
   user ? res.json(user) : res.status(404).json({ error: 'Not found' });
 });
 
-app.post('/api/users', (req, res) => {
-  const user = { id: Date.now(), ...req.body };
+app.post('/api/users', (req: Request, res: Response) => {
+  const { name } = req.body as Pick<User, 'name'>;
+  const user: User = { id: Date.now(), name };
   users.push(user);
   res.status(201).json(user);
 });
 
-app.delete('/api/users/:id', (req, res) => {
+app.delete('/api/users/:id', (req: Request, res: Response) => {
   users = users.filter(u => u.id !== Number(req.params.id));
   res.status(204).end();
 });
@@ -72,7 +80,7 @@ app.delete('/api/users/:id', (req, res) => {
 app.listen(3000, () => console.log('API sur http://localhost:3000'));
 ```
 
-Vingt lignes. C'est une API REST complète avec CRUD.
+Une trentaine de lignes, types compris. C'est une API REST complète avec CRUD.
 
 <CommonError title="Pas de gestion d'erreur = API fragile">
   L'API ci-dessus fonctionne en démo, mais en production, chaque

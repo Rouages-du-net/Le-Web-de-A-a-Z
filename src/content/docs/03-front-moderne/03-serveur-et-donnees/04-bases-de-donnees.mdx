@@ -12,8 +12,9 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees';
 
-Jusqu'ici, vos données vivaient en mémoire (variables JS) ou dans
+Jusqu'ici, vos données vivaient en mémoire (variables TypeScript) ou dans
 des fichiers JSON. Quand le serveur redémarre, tout disparaît. Une
 **base de données** résout ça : les données persistent.
 
@@ -49,22 +50,23 @@ DELETE FROM users WHERE id = 1;
 
 ## Du SQL au code serveur
 
-```js
+```ts
 // Avec un ORM léger (ex: better-sqlite3, Drizzle)
-const users = db.query('SELECT * FROM users').all();
+const users = db.query('SELECT * FROM users').all() as User[];
 
-// Avec un ORM complet (ex: Prisma)
+// Avec un ORM complet (ex: Prisma) — le type User est généré pour vous
 const users = await prisma.user.findMany();
 
 // Les deux font la même chose — l'ORM traduit en SQL
 ```
 
+Piège classique : lancer une requête par élément d'une liste (1 requête pour les articles,
+puis 1 par article pour son auteur). C'est le problème N+1, expliqué dans
+[Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/).
+
 <PredictionQuiz
   client:load
-  code={`SELECT name, email FROM users
-WHERE created_at > '2026-01-01'
-ORDER BY name ASC
-LIMIT 10;`}
+  code={code.quiz1}
   question="Que fait cette requête SQL ?"
   options={[
     { text: "Supprime les 10 premiers utilisateurs de 2026", correct: false },
@@ -76,7 +78,7 @@ LIMIT 10;`}
 />
 
 <CommonError title="N'injectez JAMAIS de données utilisateur dans le SQL">
-  ```js
+  ```ts
   // ❌ INJECTION SQL — ne faites JAMAIS ça
   db.query(`SELECT * FROM users WHERE name = '${userInput}'`);
 

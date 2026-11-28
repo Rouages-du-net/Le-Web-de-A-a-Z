@@ -1,0 +1,354 @@
+---
+title: "Le modèle event → state → render"
+description: Le pattern fondamental de toute application web interactive
+sidebar:
+  order: 5
+  badge:
+    text: Concept clé
+    variant: tip
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import LLMWarning from '@/components/pedagogy/LLMWarning.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/02-integration-maitrisee/03-js-evenementiel/01-event-state-render';
+
+Ce chapitre est **le plus important de toute la Partie 2**, et
+probablement l'un des plus importants de tout votre parcours.
+
+<KeyConcept title="À partir d'ici, le code est en TypeScript">
+  Tous les exemples de ce groupe sont écrits en **TypeScript** : le même
+  JavaScript que le navigateur exécute, avec des types en plus (`interface`,
+  unions, `querySelector<HTMLButtonElement>(…)`). Si ces notations vous
+  semblent floues, relisez d'abord [Pourquoi TypeScript ?](/02-integration-maitrisee/02-typescript/01-pourquoi-typescript/)
+  et les chapitres qui suivent.
+</KeyConcept>
+
+## JavaScript ne sert pas à « faire joli »
+
+À la base, JavaScript sert à **réagir aux actions** et **gérer des
+états**. C'est tout. Mais c'est énorme.
+
+Posez-vous toujours cette question : « Ai-je besoin de JavaScript ici ? »
+
+- ✅ Il y a une **interaction utilisateur** (clic, saisie, scroll)
+- ✅ Il y a un **changement d'état** (ouvert/fermé, affiché/caché)
+- ✅ Il y a une **logique conditionnelle** (si X alors Y)
+- ✅ Il faut **communiquer avec un serveur** (API, formulaire)
+
+Sans interaction ni état, JavaScript est inutile. Une page purement
+informative ne nécessite aucune ligne de JS (ni de TS).
+
+> 💡 **Le JavaScript ne remplace pas le CSS. Il gère ce qui *change*.**
+> Le CSS gère l'apparence, le JS gère le comportement.
+
+<TeacherNote title="Démonstration CSS seul vs CSS + JS">
+
+**Durée :** 15 minutes
+
+Projeter deux pages côte à côte (cf. TD3 Phase 1) :
+
+**Page A — CSS seul :** navigation `:hover`, transitions, checkbox hack.
+Limites : pas de menu burger, pas de modale, pas de formulaire dynamique.
+
+**Page B — CSS + JS :** menu burger, modale, contenu dynamique.
+
+**Question collective :** « Qu'est-ce que le CSS ne peut pas faire ? »
+
+Réponses attendues :
+- Ne peut pas réagir à un clic (sauf checkbox hack, limité)
+- Ne peut pas mémoriser un état
+- Ne peut pas modifier le contenu
+- Ne peut pas communiquer avec un serveur
+
+</TeacherNote>
+
+## Le modèle mental : événement → état → rendu
+
+C'est **le concept le plus important** de toute la partie JavaScript du semestre.
+Tout le reste en découle.
+
+<KeyConcept title="Le cycle event → state → render">
+  1. Un **événement** se produit — « il s'est passé quelque chose »
+  2. L'événement **modifie l'état** — « où en est-on ? »
+  3. L'état modifié **déclenche un rendu** — « qu'est-ce qui change à l'écran ? »
+
+  La règle d'or : **jamais de modification du DOM dans un listener**.
+  Le listener modifie l'état, et l'état déclenche le rendu.
+</KeyConcept>
+
+### Exemples concrets
+
+**Menu burger :**
+1. **Événement** : clic sur le bouton ☰
+2. **État** : `menuOuvert` passe de `false` à `true`
+3. **Rendu** : la classe `.is-open` est ajoutée au menu → le CSS fait le reste
+
+**Thème sombre :**
+1. **Événement** : clic sur le bouton 🌙
+2. **État** : `themeSombre` passe de `false` à `true`
+3. **Rendu** : la classe `.dark` est ajoutée au `<body>` → les variables CSS changent
+
+**Compteur de likes :**
+1. **Événement** : clic sur ❤️
+2. **État** : `likes` passe de 3 à 4
+3. **Rendu** : le texte « 3 likes » devient « 4 likes »
+
+> 💡 **Ce modèle est universel.** React, Vue, Svelte — tous les
+> frameworks modernes fonctionnent sur ce principe. En le comprenant
+> maintenant sans framework (TypeScript « vanilla »), vous comprendrez *pourquoi* les
+> frameworks existent, pas juste *comment* les utiliser.
+
+## Le DOM : votre interface avec la page
+
+Le **DOM** (Document Object Model) = la page Web vue par JavaScript.
+Quand le navigateur charge votre HTML, il construit un **arbre** en
+mémoire. Chaque balise devient un **nœud**. JavaScript peut lire,
+modifier, ajouter ou supprimer ces nœuds.
+
+```
+document
+└── html
+    ├── head
+    │   └── title
+    └── body
+        ├── header
+        │   └── nav → ul → li, li, li
+        └── main
+            └── section → h1 → "Bienvenue"
+```
+
+### Les 4 briques fondamentales
+
+```ts
+// 1. SÉLECTIONNER (le type entre chevrons dit ce qu'on attend)
+const titre = document.querySelector<HTMLHeadingElement>('h1');
+const liens = document.querySelectorAll<HTMLAnchorElement>('nav a');
+
+// 2. ÉCOUTER
+bouton.addEventListener('click', () => { /* ... */ });
+
+// 3. MODIFIER LE CONTENU
+// querySelector renvoie HTMLHeadingElement | null : on vérifie d'abord
+if (titre) {
+  titre.textContent = 'Nouveau titre';
+}
+
+// 4. MODIFIER LES CLASSES
+menu.classList.add('is-open');
+menu.classList.toggle('is-visible');
+```
+
+> Les sélecteurs sont **identiques au CSS** : `'h1'`, `'.classe'`,
+> `'#id'`, `'nav ul li'`... Si vous savez cibler un élément en CSS,
+> vous savez le cibler en JS/TS.
+
+## Premier exemple : le menu burger
+
+<CodePlayground
+  client:load
+  title="Menu burger — event → state → render"
+  template="static"
+  difficulty={1}
+  files={code.playground1}
+/>
+
+Analysez ce code avec le modèle :
+
+1. **Événement** : clic sur `.menu-btn`
+2. **État** : `menu.hidden` passe de `true` à `false` (ou l'inverse)
+3. **Rendu** : le navigateur affiche ou masque le menu automatiquement
+
+## Deuxième exemple : le compteur
+
+<CodePlayground
+  client:load
+  title="Compteur — event → state → render séparés"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+Remarquez la structure **clairement séparée** en 3 blocs :
+**état**, **rendu**, **événements**. Cette discipline est la
+clé d'un code maintenable.
+
+Notez aussi `String(state.count)` : `textContent` attend une
+chaîne, et TypeScript refuse qu'on lui donne un `number`. En
+JavaScript, la conversion se ferait en silence.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Qu'affiche render() si on l'appelle avant le premier clic ?"
+  options={[
+    { text: "Rien — le DOM n'est pas encore prêt", correct: false },
+    { text: "0", correct: true },
+    { text: "undefined", correct: false },
+    { text: "Erreur", correct: false }
+  ]}
+  explanation="state.count est initialisé à 0. Appeler render() au chargement affiche cette valeur. C'est une bonne pratique : toujours faire un render() initial pour synchroniser le DOM avec l'état."
+/>
+
+## 🧩 Quiz prédiction
+
+Avant de continuer, testez votre compréhension du modèle.
+Pour chaque extrait, identifiez : l'événement, l'état, le rendu.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que fait ce code quand on clique sur .menu-btn ?"
+  options={[
+    { text: "Supprime le menu", correct: false },
+    { text: "Ajoute OU retire la classe is-open (toggle)", correct: true },
+    { text: "Ajoute la classe is-open (une seule fois)", correct: false },
+    { text: "Change le texte du bouton", correct: false }
+  ]}
+  explanation="classList.toggle ajoute la classe si elle est absente, la retire si elle est présente. Le CSS définit ce que .is-open affiche. C'est le pattern event→state→render : le clic (event) change la classe (state), le CSS fait le rendu."
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Que construit ce code ?"
+  options={[
+    { text: "Un carrousel d'images", correct: false },
+    { text: "Un menu de navigation", correct: false },
+    { text: "Un accordéon FAQ (chaque question montre/cache sa réponse)", correct: true },
+    { text: "Un formulaire de recherche", correct: false }
+  ]}
+  explanation="querySelectorAll + forEach = appliquer un listener à PLUSIEURS éléments. Chaque clic sur une question toggle la classe .is-visible de l'élément suivant (la réponse). C'est un accordéon FAQ classique."
+/>
+
+## Variables : const et let
+
+```ts
+// const = ne change jamais (réflexe par défaut)
+const PI = 3.14159;
+const button = document.querySelector<HTMLButtonElement>('button');
+
+// let = peut changer (uniquement quand nécessaire)
+let compteur = 0;
+compteur++; // ✅
+
+// var = ancien, à éviter
+// var ancienne = 'Ne plus utiliser';
+```
+
+Règle simple : **toujours `const`** par défaut. Si vous devez
+vraiment modifier la valeur, utilisez `let`. Jamais `var`.
+
+## État : la mémoire de votre application
+
+Un **état** est une variable qui représente « où on en est » :
+
+```ts
+let menuOuvert = false;            // inféré : boolean
+let compteur = 0;                  // inféré : number
+let utilisateur: string | null = null;
+let taches: string[] = [];
+```
+
+L'inférence suffit pour `false` et `0`. En revanche, `null` et `[]`
+ne disent rien de ce qu'ils contiendront plus tard : c'est là qu'une
+annotation est utile. Le plus souvent, on regroupe l'état dans un
+objet décrit par une `interface` :
+
+```ts
+interface State {
+  menuOuvert: boolean;
+  compteur: number;
+  utilisateur: string | null;
+}
+
+const state: State = { menuOuvert: false, compteur: 0, utilisateur: null };
+```
+
+Avec `const`, on ne peut pas remplacer l'objet `state`, mais on
+peut modifier ses propriétés (`state.compteur += 1`) : c'est
+exactement ce qu'on veut.
+
+La règle fondamentale : **quand l'état change, l'interface doit
+changer aussi.** Si vous modifiez l'état sans mettre à jour
+l'affichage, votre page ment à l'utilisateur.
+
+<CommonError title="Modifier l'état sans mettre à jour le DOM">
+  Le piège classique du débutant : changer une variable mais oublier
+  d'appeler `render()`. L'état dit « 5 likes » mais l'écran affiche
+  toujours « 3 likes ». C'est pour ça que la discipline
+  event → state → **render** est cruciale — le render n'est pas optionnel.
+</CommonError>
+
+## Pourquoi ce pattern prépare aux frameworks
+
+Ce que vous faites manuellement ici, les frameworks l'automatisent :
+
+| Vanilla TS (vous) | React | Vue |
+|---|---|---|
+| `const state: State = {...}` | `useState<State>(...)` | `ref<State>(...)` |
+| `render()` manuel | re-render automatique | re-render automatique |
+| `addEventListener` | `onClick={...}` | `@click="..."` |
+
+La mécanique est **identique**. React et Vue automatisent
+l'appel à `render()` — mais le modèle mental reste le même.
+Si vous comprenez bien maintenant, les frameworks seront logiques.
+Au S3, ce modèle porte un nom : [Flux](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/),
+les données dans un seul sens ; et un état qui ne prend que quelques valeurs
+connues devient une machine à états (pattern [State](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/)).
+
+<CraftPrinciple
+  source="philosophy"
+  title="Modules profonds, interfaces étroites"
+  number="P07"
+  principle="Les meilleurs modules sont ceux qui offrent une fonctionnalité puissante derrière une interface simple."
+>
+  `render()` est un module profond parfait : vous l'appelez sans argument,
+  et il sait quoi faire grâce à l'état. Pas besoin de lui passer
+  17 paramètres — il lit l'état global et met à jour tout le DOM.
+  C'est exactement ce que fait React avec son re-render automatique.
+</CraftPrinciple>
+
+<LLMWarning>
+  Si vous demandez à un LLM de créer un menu interactif, il mélangera
+  probablement la logique d'état et la manipulation DOM dans les
+  mêmes fonctions. Le code marchera, mais vous n'aurez rien appris
+  du pattern event→state→render — et vous serez perdu en S3 avec React.
+  Écrivez-le d'abord vous-même !
+</LLMWarning>
+
+<TeacherNote title="event → state → render — Le chapitre pivot">
+
+**Durée estimée :** 45-60 minutes (TD3 Phases 1-4)
+
+**C'est le chapitre qui justifie tout le cursus R2.12.** Si les
+étudiants comprennent ce pattern, le passage à React/Vue en S3
+sera fluide.
+
+**Déroulé TD3 recommandé :**
+1. Démonstration CSS seul vs CSS+JS (Phase 1) — 15 min
+2. Présentation du modèle avec schéma (Phase 2) — 20 min
+3. DOM et sélecteurs en live console (Phase 3) — 15 min
+4. Quiz prédiction gamifié (Phase 4) — 15 min
+5. Les 4 briques fondamentales (Phase 5) — 25 min
+
+**Erreurs fréquentes :**
+- Modifier le DOM directement dans le listener (réflexe de S1)
+- Oublier d'appeler `render()` après modification de l'état
+- État = variables éparses au lieu d'un objet structuré
+- Écrire `textContent = state.count` : TypeScript le refuse (un `number`
+  n'est pas une `string`). Bonne occasion de montrer que l'erreur est
+  signalée dans l'éditeur, avant même d'ouvrir le navigateur
+
+**Signal de compréhension :** Quand un étudiant dit « Ah, c'est
+comme quand React re-render ! » — c'est gagné.
+
+**Question de compréhension type (diagnostic TD4) :**
+« Pourquoi séparer l'état du rendu ? »
+Réponse attendue : prévisibilité, maintenabilité, préparation frameworks.
+
+</TeacherNote>

@@ -13,6 +13,7 @@ import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import CodePlayground from "@/components/interactive/CodePlayground";
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/04-specialisation/01-front-profondeur/01-state-management';
 
 En S3, vous avez vu le problème du prop drilling et l'introduction aux stores. Maintenant, on passe à la pratique avec les outils professionnels.
 
@@ -32,19 +33,12 @@ Les signaux sont clairs : vous passez les mêmes props à travers 3+ niveaux, pl
   Un store centralise l'état, expose des actions pour le modifier, et notifie automatiquement les composants qui l'utilisent. C'est le pattern Observer (P18) formalisé dans un outil.
 </KeyConcept>
 
+Pour le mécanisme en détail, relisez [Patterns de comportement](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/)
+(Observer) et [Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/) (Flux : actions, reducer, données dans un seul sens).
+
 <PredictionQuiz
   client:load
-  code={`// Zustand store
-const useCartStore = create((set) => ({
-  items: [],
-  addItem: (item) => set((state) => ({
-    items: [...state.items, item]
-  })),
-}));
-
-// Composant A appelle addItem
-// Composant B lit items
-// Les deux composants sont dans des branches différentes de l'arbre`}
+  code={code.quiz1}
   question="Comment Composant B sait-il que items a changé ?"
   options={[
     { text: "Il faut appeler render() manuellement", correct: false },
@@ -71,71 +65,7 @@ const useCartStore = create((set) => ({
   title="Panier d'achat — état partagé sans prop drilling"
   template="react"
   difficulty={3}
-  files={{
-    '/App.js': `import { useState, createContext, useContext } from 'react';
-
-// STORE simplifié (même principe que Zustand)
-const CartContext = createContext();
-
-function CartProvider({ children }) {
-  const [items, setItems] = useState([]);
-  const addItem = (product) => setItems(prev => [...prev, product]);
-  const removeItem = (id) => setItems(prev => prev.filter(i => i.id !== id));
-  const total = items.reduce((sum, i) => sum + i.price, 0);
-  return (
-    <CartContext.Provider value={{ items, addItem, removeItem, total }}>
-      {children}
-    </CartContext.Provider>
-  );
-}
-const useCart = () => useContext(CartContext);
-
-// HEADER — lit le panier (pas de props !)
-function Header() {
-  const { items, total } = useCart();
-  return (
-    <header style={{ background: '#1e293b', color: 'white', padding: '1rem', display: 'flex', justifyContent: 'space-between' }}>
-      <strong>MonShop</strong>
-      <span>🛒 {items.length} article(s) — {total.toFixed(2)}€</span>
-    </header>
-  );
-}
-
-// PRODUIT — écrit dans le panier (pas de props !)
-function ProductCard({ product }) {
-  const { addItem } = useCart();
-  return (
-    <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, padding: '1rem', textAlign: 'center' }}>
-      <div style={{ fontSize: '2rem' }}>{product.emoji}</div>
-      <strong>{product.name}</strong>
-      <div style={{ color: '#3b82f6', fontWeight: 'bold' }}>{product.price}€</div>
-      <button onClick={() => addItem(product)}
-        style={{ marginTop: '0.5rem', padding: '0.4rem 0.8rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: 6, cursor: 'pointer' }}>
-        Ajouter
-      </button>
-    </div>
-  );
-}
-
-const products = [
-  { id: 1, name: 'Clavier', price: 49, emoji: '⌨️' },
-  { id: 2, name: 'Souris', price: 29, emoji: '🖱️' },
-  { id: 3, name: 'Écran', price: 299, emoji: '🖥️' },
-];
-
-export default function App() {
-  return (
-    <CartProvider>
-      <div style={{ fontFamily: 'system-ui', background: '#f8fafc', minHeight: '100vh' }}>
-        <Header />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', padding: '1.5rem', maxWidth: '40rem', margin: '0 auto' }}>
-          {products.map(p => <ProductCard key={p.id} product={p} />)}
-        </div>
-      </div>
-    </CartProvider>
-  );
-}`
-  }}
+  files={code.playground1}
 />
 
 Header et ProductCard **ne sont pas liés par des props** — ils

@@ -1,0 +1,288 @@
+---
+title: Tableaux et objets
+description: "Manipuler les données — map, filter, rendu dynamique"
+sidebar:
+  order: 7
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets';
+
+On passe un cap. Après le code « toggle de classes », on entre dans
+le code qui **manipule des données et génère du contenu dynamiquement**.
+Les données de vos applications sont des **tableaux d'objets** —
+une liste de projets, des messages, des tâches — tout est
+`[{...}, {...}, {...}]`. En TypeScript, on décrit la forme de ces
+objets une fois pour toutes avec une `interface`, et le tableau
+devient un `Projet[]` (voir [Objets et unions](/02-integration-maitrisee/02-typescript/02-objets-et-unions/)).
+
+> 💡 Ce chapitre pose les bases du modèle « données → rendu » —
+> le même modèle que React, Vue, et tous les frameworks modernes.
+
+## Données → affichage
+
+Le pattern fondamental : une **fonction de rendu** prend un tableau
+de données et génère le HTML correspondant.
+
+<CodePlayground
+  client:load
+  title="Rendu dynamique — liste de projets"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+<KeyConcept title="Ce que TypeScript vous apporte ici">
+  Dans ce playground, les tags sont une union : `type Tag = 'HTML' | 'CSS' | 'JS' | 'API'`.
+  Écrivez `tags: ["Js"]` dans un projet : l'éditeur souligne l'erreur
+  immédiatement. Sans types, la faute de frappe passerait inaperçue et
+  le projet disparaîtrait simplement du filtre « JS », sans aucun message.
+</KeyConcept>
+
+## Les méthodes essentielles
+
+<KeyConcept title="map, filter — la paire indispensable">
+  `map` → transforme chaque élément (« la même liste, mais modifiée »).
+  `filter` → garde certains éléments (« seulement ceux qui... »).
+  Combinées en chaîne `.filter().map()`, elles résolvent 90% des
+  problèmes de manipulation de données.
+</KeyConcept>
+
+```ts
+const noms = projets.map(p => p.titre);
+// → ["Portfolio", "Blog tech", "App météo", ...]  (type inféré : string[])
+
+const jsOnly = projets.filter(p => p.tags.includes("JS"));
+// → [{titre: "Blog tech"...}, {titre: "App météo"...}, ...]
+
+// Chaînage : filtrer PUIS transformer
+const nomsJS = projets
+  .filter(p => p.tags.includes("JS"))
+  .map(p => p.titre);
+// → ["Blog tech", "App météo", "Mini-jeu"]
+```
+
+Aucune annotation dans ces lignes : TypeScript sait que `projets`
+est un `Projet[]`, donc que `p` est un `Projet` et que `p.titre`
+est une `string`. Inutile d'écrire `(p: Projet) => …`.
+
+Sous le capot, `map` et `filter` sont des [boucles](/01-fondations/04-javascript-premiers-pas/03-boucles/)
+déguisées : un parcours du tableau avec un nouveau tableau qu'on remplit au fil des tours.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Que contient résultat ?"
+  options={[
+    { text: "['Clavier', 'Souris', 'Écran', 'Câble']", correct: false },
+    { text: "['Clavier', 'Souris', 'Écran']", correct: true },
+    { text: "[49, 29, 299]", correct: false },
+    { text: "3", correct: false }
+  ]}
+  explanation="filter garde Clavier (49), Souris (29) et Écran (299) — le Câble (9) est exclu. Puis map extrait les noms. Le chaînage .filter().map() est un pattern extrêmement courant."
+/>
+
+## Destructuring et spread
+
+```ts
+// Destructuring — extraire des propriétés
+const { titre, tags } = projet;
+// équivalent de : const titre = projet.titre;
+
+// Spread — copier et étendre
+const nouveauTableau = [...projets, nouveauProjet];
+const copieModifiee = { ...projet, titre: "Nouveau titre" };
+```
+
+<CommonError title="Mutation vs copie — le piège du state">
+  `state.items.push(newItem)` **modifie** le tableau existant.
+  `state.items = [...state.items, newItem]` **crée un nouveau** tableau.
+  La différence est fondamentale pour React (qui détecte les
+  changements par *référence*, pas par contenu).
+</CommonError>
+
+## Exercice : ajouter via un formulaire
+
+Le pattern complet données → rendu → ajout → re-rendu :
+
+<CodePlayground
+  client:load
+  title="Ajouter un projet via formulaire"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+## Méthodes de tableau avancées
+
+### some et every — tester une condition
+
+```ts
+projets.some(p => p.annee === 2025);   // true — au moins un
+projets.every(p => p.annee === 2026);  // false — pas tous
+```
+
+### reduce — accumuler une valeur
+
+```ts
+const nombres = [10, 20, 30];
+const total = nombres.reduce((acc, n) => acc + n, 0); // 60
+
+// Compter par année : on précise le type de l'accumulateur
+const parAnnee = projets.reduce<Record<number, number>>((acc, p) => {
+  acc[p.annee] = (acc[p.annee] || 0) + 1;
+  return acc;
+}, {});
+// { 2025: 1, 2026: 2 }
+```
+
+Pourquoi `<Record<number, number>>` ? Parce que la valeur de départ
+`{}` ne dit rien de ce qu'elle contiendra : sans précision,
+TypeScript refuse `acc[p.annee]`. On lui annonce donc « un objet
+dont les clés et les valeurs sont des nombres ». Le type `Record` et les génériques comme
+`reduce&lt;…&gt;` sont détaillés dans [Fonctions et génériques](/02-integration-maitrisee/02-typescript/03-fonctions-et-generiques/) ;
+les schémas d'accumulation (total, compteur, regroupement) dans
+[Parcourir, rechercher, compter](/02-integration-maitrisee/04-algorithmique/01-parcourir-rechercher-compter/).
+
+### flatMap — aplatir un cran
+
+```ts
+const tousLesTags = projets.flatMap(p => p.tags);
+// ['HTML', 'CSS', 'JS', 'API', 'JS', 'API']
+```
+
+## Set — valeurs uniques
+
+Un `Set` est comme un tableau, mais **sans doublons**.
+
+```ts
+const tags = new Set(['HTML', 'CSS', 'JS', 'HTML', 'CSS']);
+// Set { 'HTML', 'CSS', 'JS' } — doublons supprimés
+
+// Usage typique : extraire les valeurs uniques
+const tagsUniques = [...new Set(projets.flatMap(p => p.tags))];
+// ['HTML', 'CSS', 'JS', 'API']
+```
+
+Quand choisir un `Set`, une `Map`, un objet ou un tableau : voir
+[Structures de données](/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees/) au S3.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que vaut uniques.length ?"
+  options={[
+    { text: "5", correct: false },
+    { text: "3", correct: true },
+    { text: "2", correct: false },
+    { text: "Erreur", correct: false }
+  ]}
+  explanation="Set supprime les doublons : 'pomme' et 'banane' n'apparaissent qu'une fois. Il reste 3 valeurs uniques : pomme, banane, cerise."
+/>
+
+<CraftPrinciple
+  source="philosophy"
+  title="La complexité vient de l'accumulation"
+  number="P12"
+  principle="La complexité est une maladie incrémentale. Elle n'arrive pas d'un coup, mais s'accumule en petits morceaux."
+>
+  Une variable globale de plus, une fonction de 5 lignes qui en
+  gagne 10, un `if` imbriqué dans un `if`... Aucun de ces ajouts
+  n'est grave seul. C'est leur accumulation qui rend le code
+  incompréhensible. Les méthodes comme `filter` et `map` combattent
+  cette accumulation : chaque transformation reste petite et nommée.
+</CraftPrinciple>
+
+## Valeurs falsy et truthy
+
+À l'exécution, JavaScript (donc votre code TypeScript une fois
+compilé) considère certaines valeurs comme `false` dans un contexte
+booléen :
+
+```ts
+// Falsy : false, 0, '', null, undefined, NaN
+// Tout le reste est truthy (y compris [] et {} !)
+
+const panier: string[] = [];
+if (panier) console.log('oui');         // "oui" — tableau vide est truthy !
+if (panier.length) console.log('oui');  // rien — 0 est falsy
+```
+
+Les types ne changent rien à ces règles : un `string[]` vide reste
+truthy. C'est pour cela qu'on teste `panier.length`.
+
+### Nullish coalescing : `??` vs `||`
+
+```ts
+// || → valeur par défaut si falsy (0, '', false comptent comme "vide")
+const portAvecOu = config.port || 3000;
+// Si port est 0 → 3000 (⚠️ 0 est falsy, mais c'est un port valide !)
+
+// ?? → valeur par défaut SEULEMENT si null ou undefined
+const portAvecNullish = config.port ?? 3000;
+// Si port est 0 → 0 ✅
+// Si port est null → 3000
+```
+
+### Chaînage optionnel : `?.`
+
+Accéder à une propriété sans planter si un intermédiaire est
+`null` ou `undefined` :
+
+```ts
+const ville = utilisateur?.adresse?.ville;
+// Si utilisateur est null → undefined (pas d'erreur)
+
+// Combinaison courante : ?. + ??
+const capitale = pays?.capital?.[0] ?? 'Inconnue';
+```
+
+### Ternaire
+
+```ts
+const message = age >= 18 ? 'Majeur' : 'Mineur';
+
+// Utile dans les templates
+carte.innerHTML = `
+  <p>Capitale : ${pays.capital ? pays.capital[0] : 'Inconnue'}</p>
+`;
+```
+
+<TeacherNote title="Tableaux et objets — TP3 (2h)">
+
+**Amorce :** 🧩 Bug Hunt (10 min) — code cassé, 3 bugs de typo
+(querySeletorAll, addEventlistener, classlist). En `.ts`, l'éditeur
+les souligne tous les trois : faire constater la différence avec
+le même code en `.js`.
+
+**Progression TP3 :**
+1. Bug Hunt amorce — 10 min
+2. Données → affichage (`forEach` + `createElement`) — 30 min
+3. Filtrage interactif (`.filter()`) — 30 min
+4. Ajout via formulaire — 20 min
+5. localStorage (persistance) — 20 min
+6. Synthèse — 10 min
+
+**Concepts nouveaux introduits :**
+`createElement`, template literals, `.map()`, `.join('')`,
+`.filter()`, `.includes()`, `dataset`, `localStorage`.
+
+**Erreurs fréquentes :**
+- Confondre `map` et `forEach` (map retourne, forEach non)
+- Oublier le `return` dans une arrow multiligne `{}`
+- Ne pas vider le conteneur avant un re-rendu
+- Annoter partout (`(p: Projet) => …`) alors que l'inférence suffit ;
+  l'annotation utile est sur les données (`Projet[]`) et sur `reduce`
+
+**Lien SAÉ 2.03 :** Ce TP prépare le projet « site web avec
+source de données ».
+
+</TeacherNote>

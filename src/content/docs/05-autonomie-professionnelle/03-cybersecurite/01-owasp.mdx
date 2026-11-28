@@ -13,6 +13,7 @@ import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/01-owasp';
 
 En S4, vous avez couvert les 5 failles les plus courantes. En S5, on vise le **OWASP Top 10 complet** et les audits professionnels.
 
@@ -35,17 +36,7 @@ En S4, vous avez couvert les 5 failles les plus courantes. En S5, on vise le **O
 
 <PredictionQuiz
   client:load
-  code={`// API endpoint
-app.get('/api/users/:id/documents', async (req, res) => {
-  const docs = await db.query(
-    'SELECT * FROM documents WHERE user_id = ?',
-    [req.params.id]
-  );
-  res.json(docs);
-});
-
-// L'utilisateur connecté est Alice (id: 42)
-// Elle appelle GET /api/users/99/documents`}
+  code={code.quiz1}
   question="Quel problème de sécurité ?"
   options={[
     { text: "Injection SQL", correct: false },

@@ -14,6 +14,7 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 
 import CodePlayground from '@/components/interactive/CodePlayground';
+import * as code from '@/code/04-specialisation/01-front-profondeur/04-design-systems';
 
 Un design system est un ensemble de **composants réutilisables** avec des règles de design et de code documentées. C'est l'aboutissement des variables CSS du S2, des composants du S3, et de la maturité du S4.
 
@@ -34,7 +35,7 @@ Un composant de design system a :
 - De la **documentation** — exemples d'usage, playground (Storybook)
 - Des **tests** — au minimum le rendu de chaque variante
 
-```jsx
+```tsx
 // ❌ API surprenante
 <Button
   isPrimary={true}
@@ -52,88 +53,12 @@ Un composant de design system a :
   title="Design system — composant Button avec variantes"
   template="react"
   difficulty={3}
-  files={{
-    '/App.js': `const variants = {
-  primary: { bg: '#3b82f6', color: 'white', border: 'none' },
-  secondary: { bg: 'white', color: '#1f2937', border: '1px solid #cbd5e1' },
-  danger: { bg: '#dc2626', color: 'white', border: 'none' },
-};
-
-const sizes = {
-  sm: { padding: '0.3rem 0.6rem', fontSize: '0.8rem' },
-  md: { padding: '0.5rem 1rem', fontSize: '0.9rem' },
-  lg: { padding: '0.7rem 1.5rem', fontSize: '1.1rem' },
-};
-
-function Button({ variant = 'primary', size = 'md', disabled = false, children, onClick }) {
-  const v = variants[variant];
-  const s = sizes[size];
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      style={{
-        ...v, ...s,
-        borderRadius: 6,
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.5 : 1,
-        fontFamily: 'system-ui',
-        transition: 'opacity 0.2s',
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
-export default function App() {
-  return (
-    <div style={{ fontFamily: 'system-ui', padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      <h1>Design System — Button</h1>
-      <div>
-        <h3>Variantes</h3>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Button variant="primary">Primary</Button>
-          <Button variant="secondary">Secondary</Button>
-          <Button variant="danger">Danger</Button>
-        </div>
-      </div>
-      <div>
-        <h3>Tailles</h3>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <Button size="sm">Small</Button>
-          <Button size="md">Medium</Button>
-          <Button size="lg">Large</Button>
-        </div>
-      </div>
-      <div>
-        <h3>États</h3>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <Button>Normal</Button>
-          <Button disabled>Disabled</Button>
-        </div>
-      </div>
-      <div>
-        <h3>Combinaisons</h3>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Button variant="danger" size="sm">Supprimer</Button>
-          <Button variant="secondary" size="lg">Annuler</Button>
-          <Button variant="primary" size="lg">Confirmer</Button>
-        </div>
-      </div>
-    </div>
-  );
-}`
-  }}
+  files={code.playground1}
 />
 
 <PredictionQuiz
   client:load
-  code={`// Composant Button avec ces props :
-// variant: 'primary' | 'secondary' | 'danger'
-// size: 'sm' | 'md' | 'lg'
-// disabled: boolean
-// children: ReactNode`}
+  code={code.quiz1}
   question="Combien de combinaisons visuelles différentes ce bouton peut-il avoir ?"
   options={[
     { text: "3 (une par variant)", correct: false },

@@ -11,6 +11,7 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/03-rgpd';
 
 Le RGPD n'est pas qu'un sujet juridique. C'est un **sujet technique** : quelles données vous collectez, où vous les stockez, combien de temps, et comment l'utilisateur peut les supprimer.
 
@@ -42,12 +43,7 @@ Pour chaque fonctionnalité qui manipule des données personnelles :
 
 <PredictionQuiz
   client:load
-  code={`// Votre site utilise :
-// - Google Analytics (serveurs US)
-// - Stripe pour les paiements (conforme RGPD)
-// - Un hébergeur français (OVH)
-// - Un formulaire d'inscription avec nom, email, date de naissance, numéro de téléphone
-// Le site est un blog avec newsletter`}
+  code={code.quiz1}
   question="Quel est le problème RGPD le plus évident ?"
   options={[
     { text: "Google Analytics sur serveurs US (transfert hors UE sans garanties suffisantes)", correct: false },
