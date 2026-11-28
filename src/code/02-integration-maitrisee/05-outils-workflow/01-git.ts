@@ -1,4 +1,4 @@
-// Code des exemples interactifs de la page `02-integration-maitrisee/03-outils-workflow/01-git.mdx`.
+// Code des exemples interactifs de la page `02-integration-maitrisee/05-outils-workflow/01-git.mdx`.
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 

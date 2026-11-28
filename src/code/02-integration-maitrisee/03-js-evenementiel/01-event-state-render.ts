@@ -1,4 +1,4 @@
-// Code des exemples interactifs de la page `02-integration-maitrisee/02-js-evenementiel/01-event-state-render.mdx`.
+// Code des exemples interactifs de la page `02-integration-maitrisee/03-js-evenementiel/01-event-state-render.mdx`.
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 

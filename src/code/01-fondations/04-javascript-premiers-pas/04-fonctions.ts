@@ -1,4 +1,4 @@
-// Code des exemples interactifs de la page `01-fondations/04-javascript-premiers-pas/02-fonctions.mdx`.
+// Code des exemples interactifs de la page `01-fondations/04-javascript-premiers-pas/04-fonctions.mdx`.
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 

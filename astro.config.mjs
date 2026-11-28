@@ -49,13 +49,17 @@ const sidebar = [
   }, false),
   part('02-integration-maitrisee', "2. L'intégration maîtrisée", { text: 'S2', variant: 'tip' }, {
     '01-css-avance': 'CSS avancé (Grid, animations, responsive)',
-    '02-js-evenementiel': 'JavaScript événementiel',
-    '03-outils-workflow': 'Outils et workflow',
+    '02-typescript': 'TypeScript',
+    '03-js-evenementiel': 'JavaScript événementiel (en TypeScript)',
+    '04-algorithmique': 'Algorithmique',
+    '05-outils-workflow': 'Outils et workflow',
   }),
   part('03-front-moderne', '3. Vers le front moderne', { text: 'S3', variant: 'caution' }, {
     '01-penser-en-composants': 'Penser en composants',
     '02-du-vanilla-aux-frameworks': 'Du vanilla aux frameworks',
     '03-serveur-et-donnees': 'Serveur et données',
+    '04-structures-et-complexite': 'Structures de données et complexité',
+    '05-patterns-de-conception': 'Patterns de conception',
   }),
   part('04-specialisation', '4. Spécialisation', { text: 'S4', variant: 'danger' }, {
     '01-front-profondeur': 'Front en profondeur',

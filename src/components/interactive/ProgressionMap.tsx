@@ -41,8 +41,8 @@ const parts: Part[] = [
     description: 'CSS avancé, JS événementiel, Git',
     chapters: [
       { id: '2.1', title: 'CSS avancé', status: 'available', url: '/02-integration-maitrisee/01-css-avance/01-grid/' },
-      { id: '2.2', title: 'JavaScript événementiel', status: 'available', url: '/02-integration-maitrisee/02-js-evenementiel/01-event-state-render/' },
-      { id: '2.3', title: 'Outils et workflow', status: 'available', url: '/02-integration-maitrisee/03-outils-workflow/01-git/' },
+      { id: '2.2', title: 'JavaScript événementiel', status: 'available', url: '/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/' },
+      { id: '2.3', title: 'Outils et workflow', status: 'available', url: '/02-integration-maitrisee/05-outils-workflow/01-git/' },
     ],
   },
   {
