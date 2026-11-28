@@ -1,0 +1,350 @@
+---
+title: Conditions
+description: "if, else, opérateurs de comparaison et logiques, switch : faire décider le programme"
+sidebar:
+  order: 2
+  badge:
+    text: R1.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/01-fondations/04-javascript-premiers-pas/02-conditions';
+
+Avec les [variables](/01-fondations/04-javascript-premiers-pas/01-variables-types/),
+vous savez stocker de l'information. Un site, lui, doit **décider** :
+afficher « Bonjour » ou « Bonsoir », accepter ou refuser un formulaire,
+colorer une commande en vert ou en rouge. C'est le rôle des **conditions**.
+
+## if / else — choisir entre deux chemins
+
+```js
+const heure = new Date().getHours(); // un nombre entre 0 et 23
+
+if (heure < 18) {
+  console.log('Bonjour !');
+} else {
+  console.log('Bonsoir !');
+}
+```
+
+Entre les parenthèses, une **expression qui vaut `true` ou `false`**.
+Si elle est vraie, le premier bloc s'exécute ; sinon, le bloc `else`.
+Le `else` est facultatif.
+
+## else if — plus de deux cas
+
+Un cinéma pratique des tarifs selon l'âge :
+
+```js
+const age = 15;
+let tarif;
+
+if (age < 12) {
+  tarif = 5;
+} else if (age < 26) {
+  tarif = 7;
+} else if (age >= 65) {
+  tarif = 6;
+} else {
+  tarif = 10;
+}
+```
+
+<KeyConcept title="Une seule branche, la première qui est vraie">
+  JavaScript teste les conditions **de haut en bas** et s'arrête à la
+  **première vraie**. Les suivantes ne sont même pas lues. Pour un
+  enfant de 8 ans, `age < 26` est vrai aussi, mais on n'y arrive
+  jamais : `age < 12` a déjà gagné. L'**ordre** des `else if` fait
+  donc partie de la logique.
+</KeyConcept>
+
+<CodePlayground
+  client:load
+  title="Un message selon l'heure"
+  template="static"
+  difficulty={1}
+  files={code.playground1}
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Le panier fait 80 €. Que vaut livraison ?"
+  options={[
+    { text: "0", correct: false },
+    { text: "4.9", correct: true },
+    { text: "6.9", correct: false },
+    { text: "undefined", correct: false }
+  ]}
+  explanation="80 >= 30 est vrai : la première branche gagne et les autres sont ignorées. La livraison gratuite (>= 60) n'est jamais atteinte. Il faut tester le cas le plus restrictif en premier : d'abord >= 60, puis >= 30."
+/>
+
+## Les opérateurs de comparaison
+
+| Opérateur | Sens | Exemple vrai |
+|---|---|---|
+| `===` | strictement égal (valeur **et** type) | `5 === 5` |
+| `!==` | strictement différent | `'5' !== 5` |
+| `<` `>` | inférieur, supérieur | `3 < 10` |
+| `<=` `>=` | inférieur ou égal, supérieur ou égal | `18 >= 18` |
+
+Il existe aussi `==` et `!=`, qui **convertissent** les types avant de
+comparer : `'5' == 5` est vrai, `0 == ''` aussi, `null == undefined`
+aussi. Ces conversions surprennent tout le monde. Règle du livre :
+**toujours `===` et `!==`**.
+
+<CommonError title="Comparer ce qui sort d'un input">
+  `input.value` est **toujours une chaîne**, même pour un
+  `type="number"`. Or deux chaînes se comparent **caractère par
+  caractère**, comme dans un dictionnaire : `'10' > '9'` est
+  **faux**, car `'1'` vient avant `'9'`. Et `'10' === 10` est faux
+  aussi (une chaîne n'est pas un nombre). Réflexe : convertissez dès
+  la lecture, `const age = Number(input.value);`.
+</CommonError>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Qu'affichent ces trois console.log ?"
+  options={[
+    { text: "true, true, true", correct: false },
+    { text: "false, true, false", correct: true },
+    { text: "true, true, false", correct: false },
+    { text: "false, false, false", correct: false }
+  ]}
+  explanation="'10' > '9' compare deux chaînes caractère par caractère : '1' est avant '9', donc false. Number('10') > 9 compare deux nombres : true. '10' === 10 compare une chaîne et un nombre avec ===, qui ne convertit rien : false."
+/>
+
+## Les opérateurs logiques : &&, ||, !
+
+| Opérateur | Se lit | Vrai si… |
+|---|---|---|
+| `a && b` | « a **et** b » | les deux sont vrais |
+| `a \|\| b` | « a **ou** b » | au moins un est vrai |
+| `!a` | « **non** a » | a est faux |
+
+```js
+const pseudo = 'Lou';
+const age = 17;
+const estAdmin = false;
+
+if (pseudo.length >= 3 && age >= 13) { /* inscription possible */ }
+if (age >= 18 || estAdmin) { /* accès à la page réservée */ }
+if (!estAdmin) { /* masquer le bouton « Supprimer » */ }
+```
+
+### Nommer ses conditions
+
+Quand une condition s'allonge, elle devient illisible :
+
+```js
+// ❌ Il faut tout décoder pour comprendre
+if (pseudo.length >= 3 && pseudo.length <= 20 && age >= 13 && cgu) { }
+
+// ✅ Chaque morceau a un nom, la condition se lit comme une phrase
+const pseudoValide = pseudo.length >= 3 && pseudo.length <= 20;
+const ageValide = age >= 13;
+
+if (pseudoValide && ageValide && cgu) { }
+```
+
+<CraftPrinciple
+  source="readable-code"
+  title="Le code se lit comme une conversation"
+  number="P02"
+  principle="Le code devrait être écrit pour minimiser le temps qu'il faut à quelqu'un d'autre pour le comprendre."
+>
+  `if (pseudoValide && ageValide && cguCochees)` se lit à voix haute.
+  Une variable booléenne bien nommée coûte une ligne et fait gagner
+  du temps à chaque relecture. Préfixes utiles : `est…`, `a…`,
+  `…Valide`, `peut…` (`estConnecte`, `aDesArticles`, `peutCommander`).
+</CraftPrinciple>
+
+<CodePlayground
+  client:load
+  title="Valider un formulaire d'inscription"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+## Le ternaire : un if/else en une ligne
+
+Quand il s'agit simplement de **choisir une valeur** parmi deux :
+
+```js
+const nbArticles = 3;
+const libelle = nbArticles > 1 ? 'articles' : 'article';
+// condition ? valeur si vrai : valeur si faux
+```
+
+Gardez-le pour les cas courts. Dès qu'il y a plusieurs instructions ou
+un ternaire dans un ternaire, revenez au `if`. Le ternaire et les
+valeurs « truthy / falsy » sont approfondis en S2, dans
+[Tableaux et objets](/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets/).
+
+## switch — une valeur, plusieurs cas
+
+Quand on compare **une même variable** à une liste de valeurs précises,
+`switch` est plus lisible qu'une suite de `else if`. Exemple : la classe
+CSS d'un badge selon le statut d'une commande.
+
+```js
+const statut = 'expediee';
+let classe;
+
+switch (statut) {
+  case 'en-preparation':
+    classe = 'badge-attente';
+    break;
+  case 'expediee':
+  case 'en-livraison':        // deux cas regroupés : même traitement
+    classe = 'badge-en-route';
+    break;
+  case 'livree':
+    classe = 'badge-ok';
+    break;
+  default:                    // aucun cas ne correspond
+    classe = 'badge-inconnu';
+}
+```
+
+- `switch` compare avec `===` (donc attention au type, encore).
+- `break` **sort** du `switch`. Sans lui, l'exécution continue dans le cas suivant.
+- Des `case` empilés sans instruction partagent le même code.
+- `default` attrape tout le reste : prévoyez-le toujours.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Qu'affiche ce code ?"
+  options={[
+    { text: "Expédiée. ", correct: false },
+    { text: "Expédiée. Livrée. ", correct: true },
+    { text: "Préparation. Expédiée. Livrée. ", correct: false },
+    { text: "Expédiée. Livrée. Inconnu. ", correct: false }
+  ]}
+  explanation="switch saute directement au case 'expediee'. Sans break, il « tombe » dans le case suivant ('livree') et s'arrête au break. Le case 'en-preparation' est au-dessus : il n'est jamais exécuté. Le default est après le break : ignoré."
+/>
+
+<CommonError title="Le break oublié">
+  Oublier un `break` ne provoque aucune erreur : le code « tombe »
+  silencieusement dans le cas suivant. C'est l'un des bugs les plus
+  sournois du `switch`. Relisez chaque `case` : se termine-t-il par
+  `break` (ou `return`) ?
+</CommonError>
+
+### Quand préférer un objet de correspondance
+
+Si chaque cas ne fait qu'**associer une valeur à une autre**, un objet
+est encore plus court :
+
+```js
+const classesParStatut = {
+  'en-preparation': 'badge-attente',
+  'expediee': 'badge-en-route',
+  'livree': 'badge-ok',
+};
+
+const classe = classesParStatut[statut] || 'badge-inconnu';
+```
+
+Gardez `switch` quand les cas exécutent des **instructions différentes**
+(afficher un message, appeler une fonction…) ; l'objet quand il s'agit
+d'une simple **table de traduction**.
+
+## Clauses de garde : sortir tôt
+
+Vous verrez les fonctions au [chapitre 4](/01-fondations/04-javascript-premiers-pas/04-fonctions/).
+Retenez déjà ce réflexe : dans une fonction, traitez **d'abord** les cas
+invalides et sortez avec `return`. Le cas normal reste en bas, sans
+imbrication.
+
+```js
+// ❌ Sans garde, les if s'imbriquent en « pyramide » :
+// if (commande) { if (commande.articles.length > 0) { … } else { … } } else { … }
+
+// ✅ Clauses de garde : on élimine les cas à problème, puis le cas normal
+function messageCommande(commande) {
+  if (!commande) return 'Aucune commande';
+  if (commande.articles.length === 0) return 'Panier vide';
+
+  return `Commande de ${commande.articles.length} article(s)`;
+}
+```
+
+<ExerciseBlock title="Exercice : la billetterie du cinéma" difficulty={2}>
+
+Écrivez le code qui calcule le prix d'une place à partir de deux
+variables `age` (nombre) et `estEtudiant` (booléen) :
+
+1. Si l'âge est négatif ou supérieur à 120 : afficher « Âge invalide » (et rien d'autre).
+2. Moins de 12 ans : 5 €.
+3. Étudiant **ou** moins de 26 ans : 7 €.
+4. 65 ans et plus : 6 €.
+5. Sinon : 10 €.
+
+Affichez le résultat avec `console.log`, par exemple « Tarif : 7 € ».
+Testez au moins avec 8, 25, 30 (étudiant), 30 (non étudiant), 70 et -3.
+
+<details>
+<summary>Voir la solution</summary>
+
+```js
+const age = 30;
+const estEtudiant = true;
+let message;
+
+if (age < 0 || age > 120) {
+  message = 'Âge invalide';
+} else if (age < 12) {
+  message = 'Tarif : 5 €';
+} else if (estEtudiant || age < 26) {
+  message = 'Tarif : 7 €';
+} else if (age >= 65) {
+  message = 'Tarif : 6 €';
+} else {
+  message = 'Tarif : 10 €';
+}
+console.log(message);
+```
+
+Remarquez l'ordre : le cas invalide d'abord, puis les moins de 12 ans
+**avant** la règle étudiant / moins de 26 ans (sinon un enfant paierait 7 €).
+Un étudiant de 70 ans paie ici 7 € : c'est un choix, discutez-en.
+Dans une fonction, le premier test deviendrait une clause de garde.
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Une condition s'exécute **une fois**. Pour répéter une action sur chaque
+produit d'un panier, il faut les [boucles](/01-fondations/04-javascript-premiers-pas/03-boucles/).
+
+<TeacherNote title="Conditions — séance d'environ 1 h 30">
+
+**Déroulé :** `if/else` + playground heure (20 min) → comparaisons et
+piège de `input.value`, quiz en vote à main levée (20 min) → `&&`, `||`, `!`,
+booléens nommés, playground formulaire (25 min) → `switch` et objet de
+correspondance (15 min) → exercice billetterie.
+
+**Erreurs fréquentes :**
+- `if (age = 18)` : affectation au lieu de comparaison (toujours vrai ici). À montrer en direct.
+- Comparer `input.value` sans `Number()`, surtout avec des nombres à 2 chiffres.
+- Mauvais ordre des `else if` (le cas général avant le cas particulier).
+- `if (statut === 'livree' || 'expediee')` : le second membre est une chaîne, donc toujours « vrai ». Il faut répéter `statut === …`.
+
+**Idée d'évaluation :** donner un tableau de cas (âge, étudiant ou non,
+tarif attendu) et demander d'écrire le code qui passe tous les cas,
+y compris les limites (12, 26, 65).
+
+</TeacherNote>

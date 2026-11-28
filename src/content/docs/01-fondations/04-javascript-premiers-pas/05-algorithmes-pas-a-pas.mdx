@@ -1,0 +1,374 @@
+---
+title: Algorithmes pas à pas
+description: "Décomposer un problème, l'écrire en français, le tracer à la main, le tester et le déboguer"
+sidebar:
+  order: 5
+  badge:
+    text: R1.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import BugHunt from '@/components/interactive/BugHunt';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/01-fondations/04-javascript-premiers-pas/05-algorithmes-pas-a-pas';
+
+Vous connaissez les [conditions](/01-fondations/04-javascript-premiers-pas/02-conditions/),
+les [boucles](/01-fondations/04-javascript-premiers-pas/03-boucles/) et les
+[fonctions](/01-fondations/04-javascript-premiers-pas/04-fonctions/). Il reste le plus
+difficile : devant une page blanche, **savoir quoi écrire**. Ce chapitre
+donne une méthode, puis l'applique à quatre petits problèmes réels.
+
+Un **algorithme**, c'est une suite d'étapes précises qui transforme des
+**entrées** (un panier, un texte, un mot de passe) en un **résultat**
+(un prix, un nombre de mots, une liste d'erreurs). Une recette de cuisine,
+mais pour un ordinateur qui ne devine rien.
+
+## La méthode en cinq étapes
+
+1. **Comprendre** : quelles sont les entrées ? Quel est le résultat attendu ? Écrivez 2 ou 3 exemples à la main.
+2. **Écrire en français** (pseudo-code) : les étapes, sans syntaxe JavaScript.
+3. **Coder** : traduire chaque ligne de français en une ou deux lignes de code.
+4. **Tracer** : exécuter le code « à la main », tour par tour, sur un exemple.
+5. **Tester les cas limites** : tableau vide, un seul élément, valeurs égales, texte vide…
+
+<KeyConcept title="D'abord en français, ensuite en JavaScript">
+  Si vous ne savez pas expliquer la solution **en français**, vous ne
+  saurez pas l'écrire en JavaScript. Le pseudo-code n'a pas de syntaxe
+  officielle : des phrases courtes, une par étape, avec « pour chaque »,
+  « si », « sinon », « renvoyer ». C'est aussi la meilleure façon de
+  demander de l'aide (à un camarade, à un enseignant ou à une IA).
+</KeyConcept>
+
+## Problème 1 — Le prix le plus élevé
+
+**Entrée** : un tableau de prix. **Résultat** : le plus grand.
+Exemple : `[19, 42, 7, 42]` donne `42`.
+
+**En français :**
+
+```txt
+si le tableau est vide → renvoyer null (il n'y a pas de maximum)
+retenir le premier prix comme « maximum provisoire »
+pour chaque prix du tableau :
+    si ce prix est plus grand que le maximum provisoire :
+        il devient le nouveau maximum
+renvoyer le maximum
+```
+
+**En JavaScript :**
+
+```js
+function prixMaximum(prix) {
+  if (prix.length === 0) return null;
+
+  let max = prix[0];
+  for (const p of prix) {
+    if (p > max) {
+      max = p;
+    }
+  }
+  return max;
+}
+```
+
+**Tracer à la main** : un tableau avec une ligne par tour et une colonne
+par variable. C'est fastidieux la première fois, puis ça devient un réflexe.
+
+| Tour | `p` | `p > max` ? | `max` après le tour |
+|---|---|---|---|
+| départ | — | — | 19 |
+| 1 | 19 | non | 19 |
+| 2 | 42 | **oui** | 42 |
+| 3 | 7 | non | 42 |
+| 4 | 42 | non (égal) | 42 |
+
+**Cas limites** : `[]` renvoie `null` (grâce à la clause de garde) ;
+`[5]` renvoie `5` ; `[42, 42]` renvoie `42`.
+
+<CommonError title="Initialiser le maximum à 0">
+  `let max = 0;` semble marcher… jusqu'au jour où toutes les valeurs
+  sont négatives (des variations de température, des soldes de compte) :
+  la fonction renvoie `0`, une valeur qui **n'est même pas dans le
+  tableau**. Et pour un tableau vide, elle renvoie `0` au lieu de
+  signaler qu'il n'y a rien. Partez toujours d'un **vrai élément** du tableau.
+</CommonError>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Tracez la boucle. Qu'affiche le console.log ?"
+  options={[
+    { text: "15 1", correct: true },
+    { text: "15 2", correct: false },
+    { text: "15 3", correct: false },
+    { text: "12 0", correct: false }
+  ]}
+  explanation="max part de 12. Tour 1 : 12 > 12 ? non. Tour 2 : 8 > 12 ? non. Tour 3 : 15 > 12 ? oui, max = 15 et nbChangements = 1. Tour 4 : 15 > 15 ? non (> est strict). Résultat : 15 1."
+/>
+
+## Problème 2 — Compter les mots et les voyelles
+
+Un compteur sous une zone de texte, comme sur les réseaux sociaux.
+
+**Voyelles, en français :** pour chaque caractère du texte mis en
+minuscules, si c'est une voyelle (accentuée ou non), ajouter 1 au compteur.
+
+**Mots :** la tentation est de compter les espaces et d'ajouter 1. Mais
+avec deux espaces d'affilée, ou des espaces au début, le compte est faux.
+Une meilleure idée : **compter les débuts de mot**. Un mot commence quand
+on lit un caractère qui n'est pas un espace **alors qu'on n'était pas
+dans un mot**.
+
+```txt
+nbMots ← 0, dansUnMot ← faux
+pour chaque caractère :
+    si c'est un espace ou un retour à la ligne → dansUnMot ← faux
+    sinon, si on n'était pas dans un mot → nbMots + 1, dansUnMot ← vrai
+renvoyer nbMots
+```
+
+<CodePlayground
+  client:load
+  title="Compteur de mots et de voyelles"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Avec la fonction compterMots du playground, qu'affichent ces deux lignes ?"
+  options={[
+    { text: "2 puis 0", correct: true },
+    { text: "7 puis 0", correct: false },
+    { text: "2 puis 1", correct: false },
+    { text: "3 puis 1", correct: false }
+  ]}
+  explanation="Seuls deux caractères déclenchent un « début de mot » : le L (on n'était pas dans un mot) et le w (les espaces avant ont remis dansUnMot à faux). Les espaces multiples ne comptent pas. Pour un texte vide, la boucle ne fait aucun tour : 0. Compter les espaces + 1 aurait donné 1 pour le texte vide, ce qui est faux."
+/>
+
+## Problème 3 — FizzBuzz, version web
+
+Un classique des entretiens d'embauche : pour les nombres de 1 à 30,
+afficher « Fizz » pour les multiples de 3, « Buzz » pour les multiples
+de 5, « FizzBuzz » pour les multiples des deux, et le nombre sinon.
+On utilise l'opérateur `%` (reste de la division) : `n % 3 === 0`
+signifie « n est divisible par 3 ».
+
+Décomposition : **une fonction** qui décide du texte pour **un** nombre,
+**une boucle** qui l'appelle pour chaque nombre et crée une case dans la page.
+Séparer « décider » et « afficher » rend chaque morceau testable seul.
+
+<CodePlayground
+  client:load
+  title="FizzBuzz version web"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Les tests sont dans un autre ordre. Qu'affiche ce code ?"
+  options={[
+    { text: "FizzBuzz Buzz", correct: false },
+    { text: "Fizz Buzz", correct: true },
+    { text: "Fizz Fizz", correct: false },
+    { text: "15 10", correct: false }
+  ]}
+  explanation="15 est divisible par 3 : le premier if renvoie 'Fizz' et la fonction s'arrête (return). Le test FizzBuzz n'est jamais atteint. Pour 10, ce n'est pas un multiple de 3, mais de 5 : 'Buzz'. Comme pour les else if, le cas le plus particulier doit passer en premier."
+/>
+
+## Déboguer : voir ce que fait vraiment le code
+
+Quand le résultat est faux, ne modifiez pas le code au hasard.
+**Regardez** les valeurs, au bon endroit.
+
+### console.log ciblé
+
+```js
+for (const p of prix) {
+  console.log('tour', { p, max });   // un objet : nom ET valeur de chaque variable
+  if (p > max) max = p;
+}
+```
+
+Placez le `console.log` **dans** la boucle, juste avant la décision, et
+affichez les variables sous forme d'objet `{ p, max }` : la console
+indique leur nom. Retirez ces lignes une fois le bug trouvé.
+
+### debugger et les DevTools
+
+Écrivez `debugger;` sur une ligne, ouvrez les DevTools (F12) et rechargez :
+l'exécution **s'arrête** à cette ligne, dans l'onglet *Sources* (Chrome)
+ou *Débogueur* (Firefox). Vous voyez alors la valeur de chaque variable
+et pouvez avancer **ligne par ligne** (bouton « Step over »). C'est le
+traçage à la main… fait par le navigateur. Revoyez au besoin le chapitre
+[DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/).
+
+<CraftPrinciple
+  source="pragmatic"
+  title="N'ayez pas peur d'expérimenter"
+  number="P05"
+  principle="Pensez à votre travail. Prenez la responsabilité de votre craft."
+>
+  Un bug n'est pas une fatalité, c'est une question : « qu'est-ce que
+  le code fait vraiment ? ». Formulez une hypothèse (« je pense que
+  `total` vaut déjà n'importe quoi au premier tour »), vérifiez-la avec
+  un `console.log` ou un point d'arrêt, puis corrigez. Changer des
+  lignes au hasard en espérant que ça tombe en marche n'apprend rien.
+</CraftPrinciple>
+
+<BugHunt
+  client:load
+  title="3 bugs dans un résumé de panier"
+  language="javascript"
+  code={code.bugHunt1}
+  bugs={[
+    { line: 2, description: "L'accumulateur total n'est pas initialisé : il vaut undefined, et undefined + un nombre donne NaN. Il faut let total = 0;", hint: "Que vaut une variable déclarée sans valeur ? Et undefined + 10 ?" },
+    { line: 4, description: "i <= panier.length fait un tour de trop : au dernier tour, panier[i] vaut undefined et article.prix provoque une erreur. Il faut i < panier.length (ou un for...of).", hint: "Un tableau de 3 éléments a-t-il un index 3 ?" },
+    { line: 7, description: "= est une affectation, pas une comparaison : la condition met enPromo à true et vaut toujours true. Il faut === (ou simplement if (article.enPromo)).", hint: "Combien de signes = pour comparer ?" }
+  ]}
+/>
+
+## Problème 4 (exercice) — Vérifier un mot de passe
+
+<ExerciseBlock title="Exercice : la règle du mot de passe" difficulty={2}>
+
+Écrivez une fonction `verifierMotDePasse(mdp)` qui renvoie un **tableau
+d'erreurs** (vide si tout va bien). Règles : au moins 12 caractères, au
+moins un chiffre, au moins une majuscule.
+
+1. Écrivez d'abord le pseudo-code.
+2. Codez la fonction. Indice : pour un caractère `c`, `c >= '0' && c <= '9'`
+   teste un chiffre (comparaison de chaînes d'un seul caractère), et
+   `c !== c.toLowerCase()` teste une majuscule (accents compris).
+3. Tracez-la à la main sur `'Web2026'`.
+4. Testez les cas limites : `''`, exactement 12 caractères, `'MOTDEPASSE12'`.
+
+<details>
+<summary>Voir la solution</summary>
+
+```txt
+erreurs ← liste vide
+si la longueur < 12 → ajouter « au moins 12 caractères »
+aUnChiffre ← faux, aUneMajuscule ← faux
+pour chaque caractère :
+    si c'est un chiffre → aUnChiffre ← vrai
+    si c'est une majuscule → aUneMajuscule ← vrai
+si pas de chiffre → ajouter « au moins un chiffre »
+si pas de majuscule → ajouter « au moins une majuscule »
+renvoyer erreurs
+```
+
+```js
+function verifierMotDePasse(mdp) {
+  const erreurs = [];
+  if (mdp.length < 12) erreurs.push('au moins 12 caractères');
+
+  let aUnChiffre = false;
+  let aUneMajuscule = false;
+  for (const c of mdp) {
+    if (c >= '0' && c <= '9') aUnChiffre = true;
+    if (c !== c.toLowerCase()) aUneMajuscule = true;
+  }
+
+  if (!aUnChiffre) erreurs.push('au moins un chiffre');
+  if (!aUneMajuscule) erreurs.push('au moins une majuscule');
+  return erreurs;
+}
+
+verifierMotDePasse('Web2026');      // ['au moins 12 caractères']
+verifierMotDePasse('');             // les 3 erreurs
+verifierMotDePasse('MOTDEPASSE12'); // [] : 12 caractères, chiffre, majuscule
+```
+
+Remarquez les **drapeaux** (`aUnChiffre`, `aUneMajuscule`) : des booléens
+qui passent à `true` dès qu'on a trouvé, et qu'on lit après la boucle.
+Renvoyer **toutes** les erreurs (plutôt que la première) permet
+d'afficher une liste complète sous le champ du formulaire.
+
+</details>
+
+</ExerciseBlock>
+
+## Pour aller plus loin — Mélanger une liste (Fisher-Yates)
+
+Pour un quiz dont l'ordre des questions change, ou une galerie aléatoire.
+On parcourt le tableau **depuis la fin** ; à chaque position `i`, on tire
+au hasard une position `j` entre 0 et `i`, et on échange les deux cases.
+
+```js
+function melanger(liste) {
+  const copie = liste.slice();               // on ne modifie pas l'original
+  for (let i = copie.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1)); // entier entre 0 et i
+    const temp = copie[i];                   // échange avec une variable temporaire
+    copie[i] = copie[j];
+    copie[j] = temp;
+  }
+  return copie;
+}
+```
+
+Tracez-le sur `['A', 'B', 'C']` en choisissant vous-même les tirages
+(par exemple `j = 0` puis encore `j = 0`) : vous obtenez `['B', 'C', 'A']`.
+L'astuce trouvée sur Internet, `liste.sort(() => Math.random() - 0.5)`,
+est plus courte mais ne donne **pas** tous les ordres avec la même
+probabilité. Les algorithmes classiques (recherche, tri, récursivité)
+seront étudiés au S2.
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="discovery"
+  title="L'IA a une solution : la comprenez-vous ?"
+>
+  <p>
+    Demandez à une IA : <em>« Écris une fonction JavaScript qui renvoie le
+    deuxième prix le plus élevé d'un tableau de prix. »</em>
+  </p>
+  <p>
+    Sans exécuter le code, <strong>tracez-le à la main</strong> (tableau
+    d'état des variables, tour par tour) sur ces entrées :
+    <code>[20, 50, 10]</code>, <code>[50, 50, 10]</code>, <code>[5]</code> et <code>[]</code>.
+  </p>
+  <ul>
+    <li>Pouvez-vous expliquer chaque ligne en français ?</li>
+    <li>Pour <code>[50, 50, 10]</code>, renvoie-t-elle 50 ou 10 ? Qu'aviez-vous en tête ?</li>
+    <li>Que se passe-t-il pour un tableau vide ou d'un seul élément ?</li>
+  </ul>
+  <p>
+    Vérifiez ensuite vos traces en exécutant le code. Si une ligne vous
+    reste obscure, vous ne pouvez pas encore utiliser cette solution :
+    redemandez une version plus simple, ou écrivez la vôtre.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Algorithmes pas à pas — séance d'environ 2 h">
+
+**Déroulé :** méthode + problème 1 tracé **au tableau** avec la classe
+(25 min) → problème 2 : faire proposer « espaces + 1 », puis le casser avec
+des cas limites (25 min) → FizzBuzz + `debugger` en direct (25 min) →
+Bug Hunt en binômes (10 min) → exercice mot de passe, pseudo-code relevé
+avant le code. Fisher-Yates : optionnel, pour les plus rapides.
+
+**Erreurs fréquentes :**
+- Coder directement sans exemple ni pseudo-code, puis « tester jusqu'à ce que ça marche ».
+- Oublier les cas limites (tableau vide, égalités).
+- `console.log` placé après la boucle au lieu de dedans.
+
+**Idée d'évaluation :** sur papier, un problème court (ex. « le produit le
+moins cher en stock ») : pseudo-code, code, trace sur un exemple fourni,
+et deux cas limites argumentés. La trace compte autant que le code.
+
+</TeacherNote>
