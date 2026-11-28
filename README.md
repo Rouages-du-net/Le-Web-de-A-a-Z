@@ -79,7 +79,9 @@ Ces fonctions passent par des surcharges de composants Starlight dans `src/compo
 - **HTML/CSS/JS** (`template="static"`) : `index.html` est assemblé avec `styles.css` et `script.js`
   puis affiché dans une iframe `sandbox` (origine opaque : le code ne peut pas accéder au livre ni à la
   progression). Aucun service externe. `localStorage` y est simulé en mémoire.
-- **React** (`template="react"`) : un fichier `App.js` avec `export default`. Le JSX est compilé par sucrase
+- **TypeScript** : `<script src="script.ts">` est accepté dans un playground HTML. Les types sont retirés
+  avant exécution, **sans vérification de types** (comme Vite/esbuild).
+- **React** (`template="react"`) : un fichier `App.js`, `App.jsx` ou `App.tsx` avec `export default`. Le JSX est compilé par sucrase
   dans la page ; seul React est téléchargé depuis esm.sh (version fixée dans `playground/preview.ts`).
 - La console capture `console.*` et les erreurs (avec fichier et ligne).
 - « Ouvrir dans CodeSandbox » envoie une copie à codesandbox.io uniquement si l'étudiant clique.

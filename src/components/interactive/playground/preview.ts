@@ -79,8 +79,31 @@ function injectInHead(doc: string, html: string) {
   return html + doc;
 }
 
-/** Playground HTML/CSS/JS : on intègre les fichiers locaux directement dans index.html. */
-export function buildStaticPreview(files: Files, id: string): string {
+const isTypeScript = (path: string) => /\.tsx?$/.test(path);
+
+/** Fichier d'entrée d'un playground React (TypeScript accepté). */
+export const reactEntry = (files: Files) =>
+  ['/App.tsx', '/App.ts', '/App.jsx', '/App.js'].find((f) => f in files) ?? '/App.js';
+
+/** Retire les types TypeScript (et compile le JSX si demandé), sans vérifier les types. */
+async function compile(source: string, path: string, jsx: boolean) {
+  const { transform } = await import('sucrase');
+  const transforms: ('jsx' | 'typescript')[] = [];
+  if (isTypeScript(path)) transforms.push('typescript');
+  if (jsx) transforms.push('jsx');
+  return transform(source, {
+    transforms,
+    jsxRuntime: 'automatic',
+    production: true,
+    filePath: path,
+  }).code;
+}
+
+/**
+ * Playground HTML/CSS/JS : on intègre les fichiers locaux directement dans index.html.
+ * Un <script src="script.ts"> est accepté : les types sont retirés avant exécution.
+ */
+export async function buildStaticPreview(files: Files, id: string): Promise<string> {
   let doc = files['/index.html'] ?? '<!DOCTYPE html><html><head></head><body></body></html>';
 
   // <link rel="stylesheet" href="styles.css"> → <style>…</style>
@@ -91,37 +114,46 @@ export function buildStaticPreview(files: Files, id: string): string {
   });
 
   // <script src="script.js"></script> → <script>…</script>
-  doc = doc.replace(
-    /<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi,
-    (tag, before, src, after) => {
-      const js = fileFor(files, src);
-      if (js === undefined) return tag;
-      // sourceURL : les erreurs indiquent « script.js, ligne N » et non la ligne du document assemblé
-      const name = src.replace(/^\.?\//, '');
-      return `<script${before}${after}>${escapeTag(js, 'script')}\n//# sourceURL=${name}\n</script>`;
-    },
-  );
+  const scriptTag = /<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi;
+  const replacements = new Map<string, string>();
+  for (const [tag, before, src, after] of doc.matchAll(scriptTag)) {
+    let js = fileFor(files, src);
+    if (js === undefined) continue;
+    const name = src.replace(/^\.?\//, '');
+    if (isTypeScript(name)) {
+      try {
+        js = await compile(js, name, false);
+      } catch (err) {
+        const message = (err instanceof Error ? err.message : String(err)).replace(/^Error transforming \S+: /, '');
+        js = `console.error(${JSON.stringify(`SyntaxError: ${name} : ${message}`)});`;
+      }
+    }
+    // sourceURL : les erreurs indiquent « script.js, ligne N » et non la ligne du document assemblé
+    replacements.set(tag, `<script${before}${after}>${escapeTag(js, 'script')}\n//# sourceURL=${name}\n</script>`);
+  }
+  doc = doc.replace(scriptTag, (tag) => replacements.get(tag) ?? tag);
 
   return injectInHead(doc, prelude(id));
 }
 
-/** Playground React : App.js compilé (JSX → JS) dans la page, React chargé depuis esm.sh. */
+/**
+ * Playground React : App.js / App.jsx / App.tsx compilé dans la page
+ * (JSX → JS, types TypeScript retirés sans vérification), React chargé depuis esm.sh.
+ */
 export async function buildReactPreview(files: Files, id: string): Promise<string> {
-  const { transform } = await import('sucrase');
-  const source = files['/App.js'] ?? files['/App.jsx'] ?? '';
+  const entry = reactEntry(files);
+  const name = entry.slice(1);
+  const source = files[entry] ?? '';
   const css = files['/styles.css'] ?? '';
 
   let code: string;
   try {
-    code = transform(source, {
-      transforms: ['jsx'],
-      jsxRuntime: 'automatic',
-      production: true,
-    }).code;
+    code = await compile(source, entry, true);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    code = `throw new SyntaxError(${JSON.stringify(`App.js : ${message}`)});`;
+    const message = (err instanceof Error ? err.message : String(err)).replace(/^Error transforming \S+: /, '');
+    code = `throw new SyntaxError(${JSON.stringify(`${name} : ${message}`)});`;
   }
+  code += `\n//# sourceURL=${name}`;
 
   const importMap = {
     imports: {
@@ -154,7 +186,7 @@ ${prelude(id)}
       import('react-dom/client'),
       import('react'),
     ]);
-    if (typeof App !== 'function') throw new Error('App.js doit exporter un composant par défaut (export default function App…)');
+    if (typeof App !== 'function') throw new Error(${JSON.stringify(name)} + ' doit exporter un composant par défaut (export default function App…)');
     createRoot(document.getElementById('root')).render(createElement(App));
   } catch (err) {
     console.error(err);
@@ -176,15 +208,20 @@ export async function openInCodeSandbox(files: Files, template: 'static' | 'reac
   for (const [path, content] of Object.entries(files)) {
     sandboxFiles[path.replace(/^\//, '')] = { content };
   }
+  const entry = template === 'react' ? reactEntry(files) : '/index.html';
   if (template === 'react') {
-    sandboxFiles['index.js'] = {
-      content: `import { createRoot } from 'react-dom/client';\nimport App from './App';\n\ncreateRoot(document.getElementById('root')).render(<App />);\n`,
+    const ts = isTypeScript(entry);
+    sandboxFiles[ts ? 'index.tsx' : 'index.js'] = {
+      content: `import { createRoot } from 'react-dom/client';\nimport App from './App';\n\ncreateRoot(document.getElementById('root')${ts ? '!' : ''}).render(<App />);\n`,
     };
     sandboxFiles['public/index.html'] = { content: '<div id="root"></div>' };
     sandboxFiles['package.json'] = {
       content: JSON.stringify({
-        main: 'index.js',
+        main: ts ? 'index.tsx' : 'index.js',
         dependencies: { react: REACT_VERSION, 'react-dom': REACT_VERSION, 'react-scripts': '5.0.1' },
+        ...(ts && {
+          devDependencies: { typescript: '5.6.3', '@types/react': '19.1.0', '@types/react-dom': '19.1.0' },
+        }),
       }),
     };
   }
@@ -207,7 +244,7 @@ export async function openInCodeSandbox(files: Files, template: 'static' | 'reac
     .replace(/\//g, '_')
     .replace(/=+$/, '');
   add('parameters', parameters);
-  add('query', `file=/${template === 'react' ? 'App.js' : 'index.html'}`);
+  add('query', `file=${entry}`);
   document.body.appendChild(form);
   form.submit();
   form.remove();

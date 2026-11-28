@@ -11,7 +11,8 @@ import {
 
 interface CodePlaygroundProps {
   title?: string;
-  /** 'static' / 'vanilla' : HTML, CSS et JS. 'react' : un fichier App.js. */
+  /** 'static' / 'vanilla' : HTML, CSS et JS (script.ts accepté).
+   *  'react' : un fichier App.js, App.jsx ou App.tsx. */
   template?: 'vanilla' | 'react' | 'static';
   /** Fichiers du playground. Les définir dans `src/code/…` (voir README) :
    *  MDX retire l'indentation des chaînes écrites directement dans la page. */
@@ -60,7 +61,7 @@ export default function CodePlayground({
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const doc = kind === 'react' ? await buildReactPreview(files, id) : buildStaticPreview(files, id);
+      const doc = kind === 'react' ? await buildReactPreview(files, id) : await buildStaticPreview(files, id);
       if (!cancelled) {
         setLogs([]);
         setSrcDoc(doc);
