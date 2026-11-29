@@ -1,0 +1,81 @@
+---
+// Page 404 personnalisée, servie par Apache (ErrorDocument 404 /404.html dans public/.htaccess).
+// La route 404 de Starlight est désactivée (disable404Route dans astro.config.mjs) : une
+// entrée docs/404 entrait en conflit avec la route générique des pages sous Astro 7.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Page introuvable',
+    description: "Cette page n'existe pas ou plus. Retrouvez votre chemin dans le livre.",
+    template: 'splash',
+    editUrl: false,
+    pagefind: false,
+    hero: {
+      title: 'Page introuvable',
+      tagline: "Le serveur a répondu 404 : l'adresse demandée ne correspond à aucune page du livre.",
+      actions: [
+        { text: "Retour à l'accueil", link: '/', icon: 'right-arrow', variant: 'primary' },
+        { text: 'Carte du parcours', link: '/00-prologue/03-carte-du-parcours/', variant: 'secondary' },
+      ],
+    },
+  }}
+>
+  <h2>Que s'est-il passé ?</h2>
+  <p>Trois causes fréquentes :</p>
+  <ul>
+    <li>
+      <strong>Une faute de frappe dans l'adresse.</strong> Vérifiez la barre d'adresse : un tiret ou
+      une barre oblique de trop suffit.
+    </li>
+    <li>
+      <strong>Un lien ancien.</strong> Le livre évolue ; si vous suivez un lien enregistré il y a
+      longtemps, la page a peut-être changé de place.
+    </li>
+    <li>
+      <strong>Une page qui n'existe pas encore.</strong> Certains liens d'exercices ou de supports de
+      cours pointent vers du contenu à venir.
+    </li>
+  </ul>
+
+  <h2>Retrouver une page</h2>
+  <ul>
+    <li>
+      Utilisez la <strong>recherche</strong> en haut de la page (raccourci <kbd>Ctrl</kbd> +
+      <kbd>K</kbd>, ou <kbd>⌘</kbd> + <kbd>K</kbd> sur Mac).
+    </li>
+    <li>
+      Reprenez depuis une partie :
+      <a href="/01-fondations/">S1 — Les fondations</a> ·
+      <a href="/02-integration-maitrisee/">S2 — L'intégration maîtrisée</a> ·
+      <a href="/03-front-moderne/">S3 — Vers le front moderne</a> ·
+      <a href="/04-specialisation/">S4 — Spécialisation</a> ·
+      <a href="/05-autonomie-professionnelle/">S5 — Autonomie professionnelle</a> ·
+      <a href="/annexes/glossaire/">Annexes</a>
+    </li>
+    <li>Consultez <a href="/progression/">votre progression</a> pour revenir au dernier chapitre lu.</li>
+  </ul>
+
+  <h2>Un lien cassé dans le livre ?</h2>
+  <p>
+    Si vous êtes arrivé ici en cliquant sur un lien du livre, c'est une erreur de notre côté.
+    Signalez-la avec le formulaire
+    <a href="https://github.com/Rouages-du-net/Le-Web-de-A-a-Z/issues/new?template=erreur.yml">« Signaler une erreur »</a>
+    en indiquant la page d'où vous veniez : nous la corrigerons.
+  </p>
+
+  <p class="note-404">
+    Au passage : cette page est servie avec le code d'état HTTP 404, comme il se doit. Une page
+    « introuvable » qui répondrait 200 tromperait les moteurs de recherche et les outils de
+    vérification de liens (voir <a href="/03-front-moderne/02-du-vanilla-aux-frameworks/03-routage/">Routage côté client</a>).
+  </p>
+</StarlightPage>
+
+<style>
+  .note-404 {
+    font-size: 0.85rem;
+    color: var(--sl-color-gray-3);
+    margin-top: 2rem;
+  }
+</style>
