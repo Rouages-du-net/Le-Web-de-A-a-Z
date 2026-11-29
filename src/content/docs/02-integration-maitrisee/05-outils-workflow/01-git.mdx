@@ -1,6 +1,6 @@
 ---
-title: "Git, les bases"
-description: "Versionner son code, ne plus perdre son travail, et le mettre en ligne sur GitHub Pages"
+title: "Git au quotidien et mise en ligne"
+description: "Des commits utiles, un portfolio organisé, annuler sans paniquer, et publier un projet Vite sur GitHub Pages"
 sidebar:
   order: 9
   badge:
@@ -15,14 +15,26 @@ import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/02-integration-maitrisee/05-outils-workflow/01-git';
 
-Vous avez un dossier `projet-final`, `projet-final-v2`,
-`projet-final-FINAL-VRAI`. Stop. Git résout ce problème.
+Vous utilisez Git depuis le S1 : le chapitre
+[Git, premiers pas](/01-fondations/01-comment-fonctionne-le-web/04-git-premiers-pas/)
+a posé l'installation, les trois zones, les premières commandes et la
+publication d'un site statique. Ce chapitre en fait un outil de travail
+quotidien, adapté aux projets du S2 : ceux qui passent par Vite et une
+étape de build.
 
-## Pourquoi Git ?
+## Rappel express
 
-Git est une **machine à remonter le temps** pour votre code. Il
-enregistre chaque modification, vous permet de revenir en arrière,
-et rend la collaboration possible.
+```bash
+git status                       # l'état, avant et après chaque action
+git add index.html src/main.ts   # préparer (l'index)
+git commit -m "Ajoute le menu burger accessible au clavier"
+git log --oneline                # l'historique
+git push                         # envoyer sur GitHub
+```
+
+Dossier de travail, index, dépôt : `git add` choisit ce qui entre dans
+le prochain commit, `git commit` l'enregistre. Si l'une de ces lignes
+vous paraît floue, relisez le chapitre du S1 avant de continuer.
 
 <CraftPrinciple
   source="pragmatic"
@@ -35,58 +47,27 @@ et rend la collaboration possible.
   expérimenter davantage. C'est la **réversibilité** qui libère.
 </CraftPrinciple>
 
-## Les 3 zones de Git
-
-<KeyConcept title="Working directory → Staging → Repository">
-  Git a 3 zones :
-  1. **Working directory** — vos fichiers tels que vous les voyez
-  2. **Staging area** — ce que vous préparez pour le prochain commit (`git add`)
-  3. **Repository** — l'historique complet de votre projet (`git commit`)
-
-  `git add` = « je prépare ». `git commit` = « j'enregistre ».
-</KeyConcept>
-
-## Les commandes essentielles
-
-```bash
-# Initialiser un projet
-git init
-
-# Voir l'état de vos fichiers
-git status
-
-# Préparer des fichiers pour le commit
-git add src/style.css src/main.ts
-git add .                    # tout d'un coup (attention !)
-
-# Enregistrer un snapshot
-git commit -m "feat: ajout du menu burger avec accessibilité clavier"
-
-# Voir l'historique
-git log --oneline
-
-# Envoyer sur GitHub
-git push origin main
-```
-
-<CommonError title="git add . — attention aux fichiers indésirables">
-  `git add .` ajoute TOUT, y compris `node_modules/`, `.env`, les
-  fichiers temporaires. Créez un `.gitignore` AVANT votre premier commit.
-</CommonError>
-
 ## Messages de commit utiles
 
-Un bon message de commit dit **quoi** a changé et **pourquoi** :
+Au S1, vous écriviez un message court, au présent. Au S2, ajoutez un
+**type** en tête : il dit en un mot la nature du changement, et
+l'historique devient filtrable d'un coup d'œil (`feat` pour une
+fonctionnalité, `fix` pour une correction, `style`, `refactor`,
+`docs`… voir la [cheatsheet Git](/annexes/cheatsheet-git/)). Le message
+dit **quoi** a changé et, si ce n'est pas évident, **pourquoi** :
 
 ```bash
-# ❌ Inutile
+# Inutile
 git commit -m "fix"
 git commit -m "modifications du 15 mars"
 
-# ✅ Précis et actionnable
+# Précis et actionnable
 git commit -m "fix: résout le crash au chargement quand l'API est indisponible"
 git commit -m "feat: ajout du filtre par tag sur la page projets"
 ```
+
+Un historique lisible sert surtout le jour où quelque chose casse :
+il faut retrouver le commit fautif et voir ce qu'il a changé.
 
 <PredictionQuiz
   client:load
@@ -98,7 +79,7 @@ git commit -m "feat: ajout du filtre par tag sur la page projets"
     { text: "git diff HEAD~1", correct: true },
     { text: "git undo", correct: false }
   ]}
-  explanation="git diff HEAD~1 montre les différences entre le dernier commit et l'avant-dernier. C'est la première étape pour comprendre ce qui a cassé. git status montre l'état actuel (non commité), git log montre l'historique."
+  explanation="git diff HEAD~1 montre les différences entre l'avant-dernier commit et l'état actuel ; sans modification en cours, ce sont exactement les changements du dernier commit. C'est la première étape pour comprendre ce qui a cassé. git status montre l'état actuel (non commité), git log montre l'historique."
 />
 
 ## GitHub — votre portfolio
@@ -130,10 +111,11 @@ de votre usage de l'IA (prompts significatifs, ce qui a marché ou non).
 Ce n'est pas de la surveillance — c'est un exercice de **recul critique**
 sur l'IA comme outil professionnel.
 
-## Le fichier .gitignore
+## Le .gitignore d'un projet Vite
 
-Avant votre premier commit, créez un `.gitignore` pour exclure
-les fichiers qui n'ont rien à faire dans votre historique :
+Le `.gitignore` du S1 (fichiers du système, réglages de l'éditeur) ne
+suffit plus : un projet Vite produit des dossiers qui se régénèrent et
+peut contenir des secrets. Complétez-le avant le premier commit :
 
 ```
 # Dépendances (des milliers de fichiers !)
@@ -155,6 +137,9 @@ Thumbs.db
 .vscode/settings.json
 ```
 
+`node_modules/` se reconstruit avec `npm install` à partir de
+`package.json` et `package-lock.json`, qui eux sont commités.
+
 <PredictionQuiz
   client:load
   code={code.quiz2}
@@ -168,14 +153,62 @@ Thumbs.db
   explanation="Sans .gitignore, git add . ajoute TOUT. Votre clé API sera visible publiquement sur GitHub, et votre repo pèsera 150 Mo inutilement. Créez TOUJOURS un .gitignore avant le premier commit."
 />
 
+<CommonError title="git add . dans un projet Vite">
+  `git add .` ajoute TOUT, y compris `node_modules/`, `.env`, les
+  fichiers temporaires. Créez un `.gitignore` AVANT votre premier commit,
+  et relisez `git status` avant de commiter.
+</CommonError>
+
+## Annuler sans paniquer
+
+Le bon outil dépend d'une question : le changement est-il déjà
+**commité** ? Déjà **poussé** ?
+
+```bash
+# Pas encore commité : revenir à la version du dernier commit
+git restore src/style.css
+
+# Ajouté à l'index par erreur : le retirer de l'index (le fichier reste modifié)
+git restore --staged .env
+
+# Commité mais PAS encore poussé : corriger le dernier commit
+git add src/main.ts              # le fichier oublié
+git commit --amend -m "feat: ajout du filtre par tag sur la page projets"
+
+# Commité ET poussé : créer un commit qui défait le précédent
+git revert HEAD
+```
+
+`git restore` sur un fichier modifié efface vos changements non commités :
+ils ne sont enregistrés nulle part. `git commit --amend` **remplace** le
+dernier commit par un nouveau ; c'est sans risque tant que personne ne
+l'a récupéré, donc avant le push. Une fois le commit poussé, `git revert`
+est la voie sûre : il ajoute un commit inverse, l'historique partagé
+reste intact.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz4}
+  question="Quelle commande annule ce commit sans réécrire l'historique déjà poussé ?"
+  options={[
+    { text: "git restore src/menu.ts", correct: false },
+    { text: "git commit --amend", correct: false },
+    { text: "git revert HEAD", correct: true },
+    { text: "Supprimer le dépôt GitHub et le recréer", correct: false }
+  ]}
+  explanation="Le commit est poussé : il est sur GitHub et peut-être déjà récupéré par un camarade. git revert HEAD crée un nouveau commit qui défait exactement le dernier, sans toucher aux précédents ; un git push suffit ensuite. git commit --amend remplacerait un commit déjà publié, et le push suivant serait refusé. git restore ne touche qu'aux modifications non commitées, or il n'y en a pas."
+/>
+
 ## Mettre en ligne avec GitHub Pages
 
-Un projet qui ne tourne que sur votre machine ne se montre à personne.
-GitHub Pages héberge gratuitement un **site statique** (HTML, CSS,
-JavaScript, images) à partir d'un dépôt GitHub. C'est une solution
-d'hébergement standard : pas de serveur à administrer, une adresse
-publique du type `https://<compte>.github.io/<depot>/` à mettre dans
-votre CV ou à envoyer à un jury.
+Au S1, vous avez publié vos pages avec **Deploy from a branch** :
+GitHub servait les fichiers du dépôt tels quels, ce qui suffit pour du
+HTML, du CSS et du JavaScript écrits à la main. Un projet Vite en
+TypeScript ne se publie pas ainsi : les fichiers du dépôt sont des
+sources, pas ce que le navigateur doit recevoir. GitHub Pages reste la
+solution d'hébergement standard, gratuite, avec une adresse du type
+`https://<compte>.github.io/<depot>/` ; seule la source de publication
+change.
 
 <KeyConcept title="On publie le build, pas les sources">
   Le navigateur ne lit pas TypeScript : il faut publier le résultat de
@@ -280,29 +313,42 @@ documentation de Vite. Au S4, le chapitre
 [Déploiement](/04-specialisation/03-deploiement/03-deploiement/) passe aux
 applications avec serveur, secrets et nom de domaine.
 
-<TeacherNote title="Git — introduction progressive">
+<TeacherNote title="Git au S2 — reprise et mise en ligne avec build">
 
-**Approche :** NE PAS commencer par la théorie des DAG ou des objets
-Git. Commencer par `init`, `add`, `commit`, `push`. La théorie
-viendra quand ils seront à l'aise.
+**Positionnement :** Git n'est plus introduit au S2 : il est **repris**
+depuis le chapitre 1.1.4 (installation, trois zones, `init`/`add`/`commit`/`push`,
+GitHub Pages en *Deploy from a branch*). Les étudiants qui arrivent sans
+cette base (réorientation, S1 ailleurs) font le chapitre du S1 en
+autonomie avant le TD1.
 
-**Timing :** Git est introduit en début de semestre (après le CM)
-et utilisé à chaque séance pour les livrables. Pas de séance
-dédiée — l'apprentissage est intégré au workflow.
+**Timing :** pas de séance dédiée. Git est utilisé à chaque séance pour
+les livrables ; les nouveautés du S2 se glissent au fil des TD :
+- TD1 (15 min) : dépôt `NOM-Prenom_R212_2026`, rappel express, messages
+  avec type.
+- Premier projet Vite (10 min) : `.gitignore` complété avant le premier
+  commit ; faire constater `node_modules/` dans `git status` sans lui.
+- Dès la première erreur réelle (15 min) : `git restore`, `--amend`
+  avant push, `git revert` après push ; quiz « annuler un commit poussé ».
 
-**Déroulé initial (TD1 ou TP1) :**
-1. Chaque étudiant crée un repo GitHub — 10 min
-2. Clone + premier commit — 10 min
-3. Modifier, add, commit, push — 10 min
-
-**NE PAS aborder en S2 :** rebase, cherry-pick, stash, submodules.
-Focus sur add/commit/push/pull + .gitignore.
+**NE PAS aborder en S2 :** rebase, cherry-pick, stash, submodules,
+`git reset --hard`. Focus sur add/commit/push/pull, `.gitignore` et les
+trois façons d'annuler.
 
 **Mise en ligne (AC14.04, 30 min) :** en fin de semestre, sur le projet
-de TP5 ou de SAÉ placé dans son propre dépôt. Faire constater la page
-blanche sans `base` avant de la corriger : c'est l'erreur que tous
-rencontreront. Un dépôt « un dossier par séance » ne se publie pas tel
-quel (plusieurs projets Vite) : n'en publier qu'un.
+de TP5 ou de SAÉ placé dans son propre dépôt. Faire le lien avec le S1 :
+même hébergeur, mais source *GitHub Actions* parce qu'il faut un build.
+Faire constater la page blanche sans `base` avant de la corriger : c'est
+le même problème de sous-dossier que les chemins absolus du S1. Un dépôt
+« un dossier par séance » ne se publie pas tel quel (plusieurs projets
+Vite) : n'en publier qu'un.
+
+**Erreurs fréquentes :**
+- `--amend` sur un commit déjà poussé, puis push refusé : revenir en
+  arrière et utiliser `git revert`.
+- `git restore` lancé sur un fichier dont on voulait garder les
+  modifications : elles sont perdues, d'où l'intérêt de commits fréquents.
+- `.env` déjà commité avant le `.gitignore` : l'ignorer ne le retire pas
+  de l'historique ; changer la clé.
 
 **Convention livrables :** Repository public, un dossier par séance,
 `rapport.md` obligatoire, nommage `NOM-Prenom_R212_2026`.

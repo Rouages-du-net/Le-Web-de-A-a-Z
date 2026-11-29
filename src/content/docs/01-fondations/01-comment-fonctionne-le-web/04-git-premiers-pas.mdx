@@ -1,0 +1,339 @@
+---
+title: Git, premiers pas
+description: Versionner ses pages dès le premier TP et publier un site statique sur GitHub Pages
+sidebar:
+  order: 4
+  badge:
+    text: R1.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/01-fondations/01-comment-fonctionne-le-web/04-git-premiers-pas';
+
+Vous écrirez vos premières pages dans les chapitres suivants. Avant
+cela, prenez un réflexe qui vous servira jusqu'au S5 : **enregistrer
+chaque étape de votre travail avec Git**, puis le mettre en ligne.
+
+## Pourquoi versionner ?
+
+Sans outil, un projet finit souvent ainsi : `index.html`,
+`index_v2.html`, `final_v3_vraiment_final.html`. Plus personne ne sait
+quelle version est la bonne, ni ce qui a changé entre deux fichiers.
+Et le jour où l'ordinateur tombe en panne, tout est perdu.
+
+**Git** est un logiciel de **gestion de versions**. Il enregistre des
+photographies successives de votre dossier, appelées **commits**. Il
+vous permet de :
+
+- **ne pas perdre votre travail** : une copie de l'historique vit aussi
+  sur GitHub ;
+- **revenir en arrière** : chaque commit reste consultable, même des
+  semaines plus tard ;
+- **montrer votre travail** : un enseignant, un jury ou un recruteur
+  voit vos pages et la façon dont elles ont été construites.
+
+Git fonctionne sur votre machine ; **GitHub** est un site qui héberge
+des dépôts Git en ligne. Les deux sont distincts : Git marche très bien
+sans GitHub.
+
+## Installer Git et se présenter
+
+Installez Git depuis le site officiel `git-scm.com` (sous Windows,
+gardez les options proposées par défaut ; sous macOS, Git est proposé
+à la première utilisation de la commande). Ouvrez ensuite un terminal,
+par exemple celui de VS Code, et vérifiez :
+
+```bash
+git --version
+```
+
+Chaque commit porte le nom et l'adresse de son auteur. Présentez-vous
+une seule fois par machine, avec l'adresse de votre compte GitHub :
+
+```bash
+git config --global user.name "Prénom Nom"
+git config --global user.email "prenom.nom@exemple.fr"
+git config --global init.defaultBranch main
+```
+
+La troisième ligne nomme `main` la branche principale des nouveaux
+dépôts, comme sur GitHub.
+
+## Les trois zones
+
+<KeyConcept title="Dossier de travail → index → dépôt">
+  1. Le **dossier de travail** : vos fichiers, tels que vous les modifiez dans l'éditeur.
+  2. L'**index** (*staging area*) : ce que vous préparez pour le prochain commit, avec `git add`.
+  3. Le **dépôt** : l'historique des commits, enregistré par `git commit` dans le dossier caché `.git`.
+
+  `git add` veut dire « je choisis ce que je photographie » ;
+  `git commit`, « je prends la photo ».
+</KeyConcept>
+
+Cette étape intermédiaire paraît superflue au début. Elle sert à
+composer un commit qui raconte **une seule chose**, même si vous avez
+touché à plusieurs fichiers.
+
+## Les cinq premières commandes
+
+Placez-vous dans le dossier de votre projet, puis :
+
+```bash
+git init                 # transforme le dossier en dépôt (une seule fois)
+git status               # que s'est-il passé depuis le dernier commit ?
+git add index.html style.css
+git commit -m "Ajoute la page d'accueil et sa feuille de style"
+git log --oneline        # l'historique, un commit par ligne
+```
+
+`git status` est la commande à taper **avant et après chaque action** :
+elle dit quels fichiers sont modifiés, lesquels sont prêts dans l'index,
+et souvent quelle commande lancer ensuite. Lisez ses messages, même en
+anglais.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Que fait git commit ?"
+  options={[
+    { text: "Il enregistre un commit contenant la nouvelle version de style.css", correct: false },
+    { text: "Il n'enregistre rien : aucun fichier n'est dans l'index", correct: true },
+    { text: "Il ajoute style.css automatiquement, puis enregistre le commit", correct: false },
+    { text: "Il enregistre un commit vide, avec seulement le message", correct: false }
+  ]}
+  explanation="git status indique « Changes not staged for commit » : style.css est modifié dans le dossier de travail, mais pas dans l'index. git commit n'enregistre que l'index, qui est vide ; Git répond « no changes added to commit » et ne crée aucun commit. Il fallait d'abord git add style.css."
+/>
+
+## Un bon message de commit
+
+Le message décrit ce que le commit **fait**, au présent, en français,
+en une ligne lisible sans ouvrir le code :
+
+```bash
+# À éviter : impossible de retrouver quoi que ce soit
+git commit -m "modif"
+git commit -m "ça marche enfin"
+
+# Utile
+git commit -m "Ajoute le menu de navigation"
+git commit -m "Corrige le lien cassé vers la page contact"
+```
+
+Faites des commits petits et fréquents : un par étape qui fonctionne.
+Dans six semaines, `git log --oneline` doit se lire comme le journal du
+projet.
+
+## Envoyer son dépôt sur GitHub
+
+Créez un compte sur GitHub, puis un nouveau dépôt vide (bouton de
+création de dépôt, souvent un « + » ou *New repository* ; les libellés
+de l'interface changent de temps en temps). Choisissez-le **public** :
+avec un compte gratuit, GitHub Pages publie les dépôts publics. GitHub
+affiche alors l'adresse du dépôt ; reliez-y votre dépôt local :
+
+```bash
+git remote add origin https://github.com/<compte>/<depot>.git
+git push -u origin main
+```
+
+`origin` est le nom habituel du dépôt distant. L'option `-u` mémorise
+le lien : les fois suivantes, `git push` suffit. Au premier envoi, Git
+vous demande de vous authentifier ; le mot de passe du compte n'est pas
+accepté dans le terminal, c'est une fenêtre de connexion ou un jeton
+d'accès qui s'en charge.
+
+Autre chemin, tout aussi valable : créer le dépôt sur GitHub avec un
+fichier README, puis le **cloner**, ce qui crée le dossier local déjà
+relié :
+
+```bash
+git clone https://github.com/<compte>/<depot>.git
+```
+
+## Le fichier .gitignore
+
+Certains fichiers n'ont rien à faire dans l'historique. Créez à la
+racine un fichier nommé exactement `.gitignore` :
+
+```bash
+# Fichiers créés par le système
+.DS_Store
+Thumbs.db
+
+# Réglages personnels de l'éditeur
+.vscode/
+```
+
+`.DS_Store` est créé par macOS, `Thumbs.db` par Windows. Au S2,
+quand vos projets auront une étape de compilation, vous y ajouterez
+`node_modules/` et `dist/`.
+
+<CommonError title="« git add . » qui embarque tout">
+  `git add .` ajoute **tout** le dossier : une vidéo de 300 Mo, le
+  fichier de notes où vous avez écrit un mot de passe, les fichiers du
+  système. Tapez `git status` avant de commiter et lisez la liste. En
+  cas de doute, nommez les fichiers (`git add index.html style.css`),
+  et créez le `.gitignore` avant le premier commit.
+</CommonError>
+
+## Ce que l'on ne pousse jamais
+
+Un dépôt public est lisible par tout le monde, historique compris. Ne
+poussez **jamais** de mot de passe, de clé d'accès à un service ni de
+données personnelles. Supprimer le fichier dans un commit suivant ne
+suffit pas : l'ancienne version reste dans l'historique. Si cela
+arrive, considérez le secret comme compromis et changez-le.
+
+## Publier avec GitHub Pages
+
+Au S1, vos sites sont du HTML, du CSS et du JavaScript que le
+navigateur lit tels quels : il n'y a rien à compiler. GitHub Pages peut
+donc publier directement les fichiers du dépôt :
+
+1. Dans le dépôt, ouvrez **Settings**, puis **Pages**.
+2. Comme source de publication, choisissez **Deploy from a branch**.
+3. Sélectionnez la branche `main` et le dossier racine (`/ (root)`),
+   puis enregistrez.
+4. Après quelques minutes, le site est en ligne à l'adresse
+   `https://<compte>.github.io/<depot>/`.
+
+Le fichier d'accueil doit s'appeler `index.html` et se trouver à la
+racine du dépôt. Chaque `git push` sur `main` republie le site.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="En local, la page s'affiche parfaitement. Que voit le visiteur sur GitHub Pages ?"
+  options={[
+    { text: "La page complète, avec son style et la photo", correct: false },
+    { text: "La photo, mais une page sans style", correct: true },
+    { text: "Le style, mais pas la photo", correct: false },
+    { text: "Une erreur 404 : la page n'est pas trouvée", correct: false }
+  ]}
+  explanation="Le site n'est pas à la racine du domaine mais dans le sous-dossier /portfolio/. Le chemin /style.css commence par une barre oblique : c'est un chemin absolu, calculé depuis la racine du domaine. Le navigateur demande https://lea.github.io/style.css, qui n'existe pas (404). Le chemin images/photo.jpg est relatif à la page : il devient https://lea.github.io/portfolio/images/photo.jpg, qui existe. Il fallait écrire style.css, sans barre oblique."
+/>
+
+Retenez la règle : dans un site publié depuis un dépôt, écrivez des
+**chemins relatifs** (`href="style.css"`, `src="images/photo.jpg"`,
+`href="contact.html"`), jamais `"/style.css"`. Vérifiez dans l'onglet
+Network des [DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/) :
+une ligne rouge en `404` signale un chemin faux.
+
+## Comprendre une erreur avec l'IA
+
+<LLMActivity
+  client:load
+  type="debug"
+  level="discovery"
+  title="Faire expliquer une erreur, puis vérifier"
+>
+  <p>
+    Dans un dossier neuf, lancez <code>git init</code> et
+    <code>git remote add origin</code> suivi de l'adresse d'un dépôt,
+    puis <code>git push -u origin main</code> sans avoir fait de
+    commit. Git répond
+    <code>error: src refspec main does not match any</code>.
+  </p>
+  <p>
+    Demandez à un LLM : <em>« Que signifie cette erreur Git ? »</em>
+    Ne tapez pas la commande qu'il propose : vérifiez d'abord son
+    explication avec <code>git status</code> et
+    <code>git log</code>. Que disent-ils ? L'explication de l'IA
+    correspond-elle à ce que vous voyez ?
+  </p>
+</LLMActivity>
+
+## À vous
+
+<ExerciseBlock title="Exercice : votre portfolio S1 en ligne" difficulty={1}>
+
+1. Créez un dossier `portfolio-s1` contenant un `index.html` (un titre,
+   votre nom, un paragraphe) et un `style.css` relié par un chemin relatif.
+2. Ajoutez le `.gitignore` de ce chapitre.
+3. Initialisez le dépôt et faites un premier commit.
+4. Créez un dépôt public `portfolio-s1` sur GitHub et poussez.
+5. Publiez-le avec GitHub Pages et ouvrez l'adresse obtenue.
+6. Changez la couleur du titre, commitez, poussez, rechargez la page en ligne.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+cd portfolio-s1
+git init
+git status                     # index.html, style.css, .gitignore non suivis
+git add index.html style.css .gitignore
+git commit -m "Crée la page d'accueil du portfolio"
+git remote add origin https://github.com/<compte>/portfolio-s1.git
+git push -u origin main
+```
+
+Puis **Settings → Pages**, *Deploy from a branch*, `main`, `/ (root)`.
+L'adresse est `https://<compte>.github.io/portfolio-s1/`.
+
+Pour l'étape 6 :
+
+```bash
+git add style.css
+git commit -m "Change la couleur du titre"
+git push
+```
+
+Si la page s'affiche sans style, vérifiez le `<link>` : `href="style.css"`
+et non `href="/style.css"`. La mise à jour peut prendre quelques minutes ;
+`git log --oneline` doit montrer vos deux commits.
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Vous rendrez désormais chaque TP par un `git push`. Au S2,
+[Git au quotidien et mise en ligne](/02-integration-maitrisee/05-outils-workflow/01-git/)
+reprend ces bases pour des projets qui passent par une étape de build.
+La suite immédiate donne du **sens** à vos balises :
+[Balises et sens](/01-fondations/02-html-semantique/01-balises-et-sens/).
+
+<TeacherNote title="Git au S1 — premier dépôt et première mise en ligne">
+
+**Durée :** 1 h 30, sur machine, chaque étudiant avec son compte GitHub
+(le faire créer avant la séance : la validation par courriel fait perdre du temps).
+
+**Déroulé :**
+- (10 min) Pourquoi versionner : montrer un dossier `final_v3_vraiment_final`,
+  puis un `git log --oneline` d'un vrai projet.
+- (15 min) Installation, `git --version`, les trois `git config`.
+  Vérifier avec `git config --global --list`.
+- (15 min) Les trois zones au tableau, puis `init`, `status`, `add`,
+  `commit`, `log` en direct ; quiz 1.
+- (15 min) Dépôt GitHub, `remote add`, premier `push`, authentification.
+- (10 min) `.gitignore`, ce qu'on ne pousse jamais.
+- (20 min) GitHub Pages, quiz 2 ; faire constater la page sans style
+  avec `href="/style.css"` avant de corriger.
+- (5 min) Mise en commun : chaque étudiant colle son adresse en ligne.
+
+**Erreurs fréquentes :**
+- `git init` lancé dans le dossier personnel ou sur le Bureau : tout le
+  disque devient « non suivi ». Supprimer le dossier `.git` créé par erreur.
+- Dépôt créé sur GitHub **avec** README, puis `git push` refusé car
+  l'historique distant diffère : préférer le dépôt vide, ou le clone.
+- `git commit` sans `-m` : l'éditeur Vim s'ouvre. Montrer `:q!` pour en
+  sortir, ou régler VS Code comme éditeur.
+- Branche nommée `master` (Git ancien ou `init.defaultBranch` oublié) :
+  `git branch -M main`.
+- Adresse e-mail de `user.email` différente de celle du compte GitHub :
+  les commits n'apparaissent pas liés au profil.
+- `index.html` dans un sous-dossier : Pages affiche une 404 à la racine.
+- Un dépôt nommé `<compte>.github.io` est servi à la racine du domaine :
+  le cas particulier qui masque le problème des chemins absolus.
+
+Couvre AC14.01 et AC14.04 au S1 ; le S2 (2.5.1) reprend Git pour des projets avec build.
+
+</TeacherNote>

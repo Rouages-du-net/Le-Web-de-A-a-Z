@@ -31,3 +31,16 @@ export const quiz3 = `// vite.config.ts : aucun réglage de base
 // dist/index.html, produit par npm run build, contient :
 //   <script type="module" src="/assets/index-abc123.js"></script>
 //   <link rel="stylesheet" href="/assets/index-def456.css">`;
+
+/** Annuler un commit déjà poussé */
+export const quiz4 = `$ git log --oneline
+a1b2c3d (HEAD -> main, origin/main) feat: menu déroulant au survol
+9f8e7d6 fix: contraste du bouton d'envoi
+4c5d6e7 feat: page projets
+
+$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+nothing to commit, working tree clean
+
+# Le dernier commit, déjà poussé, casse le menu au clavier.`;
