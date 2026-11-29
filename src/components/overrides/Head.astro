@@ -18,3 +18,37 @@ import Default from '@astrojs/starlight/components/Head.astro';
     } catch {}
   })();
 </script>
+<script is:inline>
+  // Bouton de recherche de Starlight : son nom accessible (« Rechercher ») ne contient
+  // pas le raccourci affiché (« Ctrl K »). WCAG 2.5.3 Étiquette dans le nom.
+  addEventListener('DOMContentLoaded', () => {
+    const bouton = document.querySelector('button[data-open-modal]');
+    const raccourci = bouton?.querySelector('kbd');
+    if (!bouton || !raccourci) return;
+    // Starlight 0.43 colle le libellé et le raccourci (« RechercherCtrlK ») : on rétablit l'espace.
+    const prev = raccourci.previousSibling;
+    if (prev && !(prev.nodeType === Node.TEXT_NODE && /\s$/.test(prev.textContent))) {
+      raccourci.before(document.createTextNode(' '));
+    }
+    // Le nom reprend le texte affiché (« Rechercher » puis les touches, accolées
+    // dans des <kbd> voisins : « CtrlK »), quand le raccourci est visible.
+    const majNom = () => {
+      const affiche = getComputedStyle(raccourci).display !== 'none';
+      const touches = raccourci.textContent.replace(/\s+/g, '');
+      bouton.setAttribute('aria-label', affiche && touches ? `Rechercher ${touches}` : 'Rechercher');
+    };
+    majNom();
+    setTimeout(majNom, 0); // après le script de Starlight qui affiche le raccourci
+    addEventListener('resize', majNom);
+  });
+</script>
+<script is:inline>
+  // Tableaux et blocs de code qui débordent : zone défilante atteignable au clavier
+  // (WCAG 2.1.1). Seuls ceux qui débordent vraiment reçoivent un arrêt de tabulation.
+  addEventListener('load', () => {
+    for (const el of document.querySelectorAll('.sl-markdown-content table, .sl-markdown-content pre')) {
+      if (el.hasAttribute('tabindex') || el.closest('astro-island')) continue;
+      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) el.tabIndex = 0;
+    }
+  });
+</script>

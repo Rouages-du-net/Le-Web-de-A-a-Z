@@ -12,7 +12,9 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
 
 import CodePlayground from '@/components/interactive/CodePlayground';
 import * as code from '@/code/03-front-moderne/01-penser-en-composants/02-props-etat-cycle';
@@ -20,6 +22,11 @@ import * as code from '@/code/03-front-moderne/01-penser-en-composants/02-props-
 Avant d'ouvrir la documentation de React, Vue ou Svelte, comprenez
 les **3 concepts** qui existent dans chaque framework. Ils ne
 changent jamais — seule la syntaxe change.
+
+Le fil rouge de ce chapitre reste la boutique du BDE du
+[chapitre précédent](/03-front-moderne/01-penser-en-composants/01-decomposer/) :
+une carte qui affiche un produit, un bouton qui compte, un minuteur
+d'offre flash.
 
 ## Props — les données d'entrée
 
@@ -29,9 +36,9 @@ composant ne les modifie jamais.
 
 ```
 // Concept (pseudo-code)
-<UserCard name="Alice" role="étudiante" />
+<CarteMembre nom="Alice" poste="étudiante" />
 
-// Le composant UserCard REÇOIT name et role
+// Le composant CarteMembre REÇOIT nom et poste
 // Il les UTILISE pour son rendu
 // Il ne les MODIFIE PAS
 ```
@@ -40,13 +47,35 @@ En vanilla TypeScript, c'est exactement un argument de fonction :
 
 ```ts
 // Votre render() du S2 recevait déjà des "props" !
-function renderCard(name: string, role: string): string {
-  return `<div class="card">
-    <h3>${name}</h3>
-    <p>${role}</p>
+function afficherCarte(nom: string, poste: string): string {
+  return `<div class="carte">
+    <h3>${nom}</h3>
+    <p>${poste}</p>
   </div>`;
 }
 ```
+
+En React, les props arrivent dans **un seul objet**, que l'on
+déstructure dans la signature et que l'on type avec une interface.
+Une prop optionnelle reçoit une valeur par défaut au même endroit :
+
+```tsx
+interface BadgePromoProps {
+  remise: number;          // obligatoire : TypeScript le réclamera
+  libelle?: string;        // optionnelle
+}
+
+function BadgePromo({ remise, libelle = 'Promo' }: BadgePromoProps) {
+  return <span className="badge">{libelle} -{remise} %</span>;
+}
+
+// <BadgePromo remise={20} />  →  « Promo -20 % »
+```
+
+Pourquoi la lecture seule ? Parce que la donnée **appartient au parent**.
+Si `BadgePromo` écrivait `remise = 30`, le parent n'en saurait rien :
+deux vérités pour une même donnée. Pour changer une valeur reçue, un
+composant la **demande** à son parent (chapitre suivant).
 
 ## État — la mémoire interne
 
@@ -64,8 +93,8 @@ La différence en framework : le re-rendu est **automatique**.
 
 | Concept | Vanilla TS (S2) | React | Vue | Svelte |
 |---|---|---|---|---|
-| État | `let count = 0` | `useState(0)` | `ref(0)` | `let count = $state(0)` |
-| Modification | `count++; render()` | `setCount(c => c+1)` | `count.value++` | `count++` |
+| État | `let compteur = 0` | `useState(0)` | `ref(0)` | `let compteur = $state(0)` |
+| Modification | `compteur++; render()` | `setCompteur(c => c+1)` | `compteur.value++` | `compteur++` |
 | Re-rendu | **Manuel** (`render()`) | **Automatique** | **Automatique** | **Automatique** |
 
 <KeyConcept title="Le framework = render() automatique">
@@ -77,11 +106,62 @@ La différence en framework : le re-rendu est **automatique**.
 
 <CodePlayground
   client:load
-  title="Props + État en React — UserCard"
+  title="Props + État en React — CarteMembre"
   template="react"
   difficulty={2}
   files={code.playground1}
 />
+
+Chaque `CarteMembre` a **son propre** compteur : l'état appartient à une
+instance du composant, pas à la fonction. Cliquez sur la carte d'Alice,
+celle de Bob ne bouge pas.
+
+### L'état est une photo, pas une variable
+
+`useState` renvoie une paire : la valeur **pour ce rendu**, et la
+fonction qui demande un nouveau rendu avec une autre valeur. Appeler
+`setLikes` ne modifie pas `likes` tout de suite : la variable garde sa
+valeur jusqu'à la fin du gestionnaire, et React **regroupe** les
+mises à jour d'un même événement avant de re-rendre une seule fois.
+
+```tsx
+// likes vaut 0 pendant tout ce gestionnaire
+function ajouterTrois() {
+  setLikes(likes + 1);  // demande 0 + 1
+  setLikes(likes + 1);  // demande encore 0 + 1
+  setLikes(likes + 1);  // et encore : un seul rendu, likes vaut 1
+}
+
+function ajouterTroisVraiment() {
+  setLikes((n) => n + 1);  // 0 → 1
+  setLikes((n) => n + 1);  // 1 → 2
+  setLikes((n) => n + 1);  // 2 → 3 : un seul rendu, likes vaut 3
+}
+```
+
+La **mise à jour fonctionnelle** (`n => n + 1`) reçoit la valeur la plus
+récente au lieu de celle capturée par le rendu. Prenez l'habitude de
+l'utiliser dès que la nouvelle valeur dépend de l'ancienne.
+
+### Dériver plutôt que dupliquer
+
+Tout ce qui peut se **calculer** à partir des props et de l'état ne doit
+pas être stocké dans un état. Le prix total d'une ligne de panier, c'est
+`prixUnitaire * quantite` : on le calcule pendant le rendu, à chaque
+rendu. C'est moins coûteux que les bugs d'un état qui oublie de suivre l'autre.
+
+<CommonError title="Synchroniser deux états avec un effet">
+  ```tsx
+  const [quantite, setQuantite] = useState(1);
+  const [total, setTotal] = useState(prixUnitaire);   // ❌ copie calculable
+  useEffect(() => setTotal(prixUnitaire * quantite), [prixUnitaire, quantite]);
+
+  const total = prixUnitaire * quantite;              // ✅ état dérivé
+  ```
+  La première version rend deux fois à chaque clic, et le premier rendu
+  calcule une quantité à jour avec un total périmé. La seconde est plus
+  courte, toujours juste, et ne fait qu'un rendu.
+</CommonError>
 
 ## Cycle de vie — quand les choses se passent
 
@@ -100,6 +180,35 @@ En vanilla TypeScript, vous gériez ça implicitement. En framework, des
 hooks dédiés existent : `useEffect` (React), `onMounted` (Vue),
 `onMount` (Svelte).
 
+### En React : se synchroniser, puis nettoyer
+
+Avec les composants fonctions, React vous invite à penser moins en
+« moments » qu'en **synchronisation** : un effet relie votre composant à
+quelque chose qui vit **hors de React** (un minuteur, un abonnement, une
+connexion, une API du navigateur). Il s'exécute après le rendu, et
+renvoie une fonction de **nettoyage** qui défait ce qu'il a fait.
+
+<CodePlayground
+  client:load
+  title="Minuteur d'offre flash — useEffect et nettoyage"
+  template="react"
+  difficulty={2}
+  showConsole
+  files={code.playground2}
+/>
+
+Masquez le minuteur : la console affiche le nettoyage, l'intervalle
+s'arrête. Réaffichez-le : un nouveau composant est monté, avec un état
+neuf à 90 secondes. Le tableau de dépendances `[]` signifie « se
+synchroniser au montage, se désynchroniser au démontage ».
+
+Dans un projet Vite, `main.tsx` enveloppe l'application dans
+`<StrictMode>`. En **développement uniquement**, React y monte chaque
+composant, le démonte puis le remonte aussitôt : vous verrez « démarrage,
+arrêt, démarrage » dans la console. Ce n'est pas un bug, c'est un test :
+un effet correctement nettoyé y résiste sans que l'utilisateur remarque
+rien.
+
 <PredictionQuiz
   client:load
   code={code.quiz1}
@@ -113,6 +222,36 @@ hooks dédiés existent : `useEffect` (React), `onMounted` (Vue),
   explanation="Un setInterval non nettoyé continue de tourner même quand le composant n'est plus visible. C'est une 'fuite mémoire'. En React : return d'une cleanup dans useEffect. En Vue : onUnmounted. En vanilla : vous deviez y penser vous-même."
 />
 
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche ce composant après 5 secondes ?"
+  options={[
+    { text: "55 s", correct: false },
+    { text: "59 s", correct: true },
+    { text: "60 s", correct: false },
+    { text: "Le compteur descend de 2 en 2", correct: false }
+  ]}
+  explanation="Avec [] l'effet ne s'exécute qu'après le premier rendu. La flèche passée à setInterval capture la variable secondes de CE rendu, qui vaut 60. Chaque seconde, elle demande donc 60 - 1 = 59 : le premier tick fait passer l'affichage à 59, les suivants redemandent 59, une valeur identique, et l'écran reste figé. C'est une closure périmée. Correction : setSecondes((s) => s - 1), qui reçoit la valeur courante à chaque tick, comme dans le playground."
+/>
+
+### Vous n'avez peut-être pas besoin d'un effet
+
+Le titre vient d'une page de la documentation officielle,
+[You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect),
+à lire en entier. Retenez trois cas où `useEffect` est la mauvaise réponse :
+
+- **Calculer une valeur** à partir des props ou de l'état : calculez-la
+  pendant le rendu (section précédente).
+- **Réagir à une action de l'utilisateur** (ajouter au panier, envoyer un
+  formulaire) : le code va dans le gestionnaire d'événement, là où vous
+  savez *pourquoi* il s'exécute.
+- **Réinitialiser l'état quand une prop change** : donnez au composant une
+  `key` différente, React le remontera avec un état neuf.
+
+Un effet sans système extérieur à synchroniser est presque toujours un
+détour.
+
 <CraftPrinciple
   source="philosophy"
   title="Information hiding — ne montrez que le nécessaire"
@@ -125,6 +264,67 @@ hooks dédiés existent : `useEffect` (React), `onMounted` (Vue),
   est sélectionnée. Props = interface publique. État = détail privé.
 </CraftPrinciple>
 
+## Exercice
+
+<ExerciseBlock title="Le total qui court derrière la quantité" difficulty={2}>
+  La ligne de panier ci-dessous fonctionne… presque. Ouvrez la console.
+
+  1. Cliquez sur « + » : combien de lignes `rendu` apparaissent par clic ?
+     Que vaut `total` dans la première ?
+  2. Supprimez l'état `total` et l'effet : remplacez-les par un état dérivé.
+  3. Utilisez des mises à jour fonctionnelles, et empêchez la quantité de
+     descendre sous 1.
+  4. Affichez le total au format monétaire français (`toLocaleString`).
+
+  <CodePlayground
+    client:load
+    title="Exercice : LignePanier"
+    template="react"
+    difficulty={2}
+    showConsole
+    files={code.playground3}
+  />
+
+  <details>
+  <summary>Solution</summary>
+
+  Deux rendus par clic : le premier avec la nouvelle quantité et l'ancien
+  total, le second après que l'effet a appelé `setTotal`. Le premier est
+  incohérent, même si l'écran n'a pas toujours le temps de le montrer.
+
+  ```tsx
+  function LignePanier({ nom, prixUnitaire }: LignePanierProps) {
+    const [quantite, setQuantite] = useState(1);
+    const total = prixUnitaire * quantite;  // dérivé, toujours juste
+
+    return (
+      <li>
+        <span>{nom}</span>
+        <button type="button" onClick={() => setQuantite((q) => Math.max(1, q - 1))}>−</button>
+        <span>{quantite}</span>
+        <button type="button" onClick={() => setQuantite((q) => q + 1)}>+</button>
+        <strong>{total.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}</strong>
+      </li>
+    );
+  }
+  ```
+
+  Un seul rendu par clic, plus d'import de `useEffect`. `Math.max(1, …)`
+  garde la règle « au moins un article » dans la mise à jour elle-même.
+  </details>
+</ExerciseBlock>
+
+<LLMActivity client:load type="audit" level="collaborative" title="Chaque effet doit se justifier">
+  Prenez un composant React de votre projet, ou demandez à une IA d'en
+  générer un qui charge et filtre une liste de produits. Demandez-lui
+  ensuite de classer chaque `useEffect` : synchronisation avec un système
+  extérieur, ou calcul et réaction à un événement déguisés ?
+
+  Vérifiez chaque verdict avec les trois cas de ce chapitre. L'IA
+  a-t-elle repéré les effets qui recopient un état ? Chaque effet conservé
+  a-t-il un nettoyage qui résiste au double montage de StrictMode ?
+</LLMActivity>
+
 <TeacherNote title="Props/état/cycle de vie — le chapitre pont">
 
 **Ce chapitre est le pont entre S2 et le framework choisi.**
@@ -136,5 +336,24 @@ pédagogique central. Le projeter et le parcourir colonne par colonne.
 
 **NE PAS commencer par la syntaxe framework.** Commencer par les
 concepts avec du pseudo-code, puis montrer le tableau.
+
+**Déroulé recommandé (séance de 2 h) :**
+1. Props : pseudo-code, `afficherCarte` du S2, puis `BadgePromo` typé — 15 min
+2. État : tableau comparatif, playground `CarteMembre` — 15 min
+3. « L'état est une photo » : faire prédire `ajouterTrois` avant de l'exécuter — 15 min
+4. État dérivé et erreur de l'effet de synchronisation — 10 min
+5. Cycle de vie : playground du minuteur, console ouverte, quiz 1 et 2 — 20 min
+6. Lecture guidée de « You Might Not Need an Effect » (trois cas) — 10 min
+7. Exercice `LignePanier`, puis activité IA — 35 min
+
+**Erreurs fréquentes :**
+- Modifier une prop (`props.remise = 30`) ou muter un objet d'état au lieu
+  d'en créer un nouveau.
+- Lire l'état juste après `setX` en s'attendant à la nouvelle valeur.
+- `setX(x + 1)` dans un intervalle ou plusieurs fois de suite : closure
+  périmée, regroupement des mises à jour.
+- Stocker dans un état ce qui se calcule, puis le « synchroniser » avec un effet.
+- Oublier le nettoyage, ou croire à un bug quand StrictMode double l'effet
+  en développement.
 
 </TeacherNote>

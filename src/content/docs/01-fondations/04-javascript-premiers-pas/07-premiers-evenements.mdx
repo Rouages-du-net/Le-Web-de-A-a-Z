@@ -12,13 +12,20 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/01-fondations/04-javascript-premiers-pas/07-premiers-evenements';
 
-Vous savez sélectionner des éléments dans le DOM. Maintenant,
-faisons-les **réagir**. Un clic, une saisie, une touche —
-le navigateur détecte tout. Il suffit de lui dire quoi faire.
+Vous savez sélectionner des éléments dans le [DOM](/01-fondations/04-javascript-premiers-pas/06-le-dom/)
+et les modifier. Maintenant, faisons-les **réagir**. Un clic, une saisie,
+une touche — le navigateur détecte tout. Il suffit de lui dire quoi faire.
+
+Jusqu'ici, vos scripts s'exécutaient **une fois**, de haut en bas, au
+chargement de la page. Avec les événements, une partie du code attend :
+elle ne s'exécute que lorsque l'utilisateur agit, et autant de fois qu'il
+agit.
 
 ## addEventListener — écouter une action
 
@@ -28,6 +35,32 @@ le navigateur détecte tout. Il suffit de lui dire quoi faire.
   exécute cette fonction. » C'est le mécanisme fondamental de
   toute interactivité web.
 </KeyConcept>
+
+`addEventListener` prend deux arguments :
+
+1. le **type d'événement**, une chaîne : `'click'`, `'input'`, `'submit'`, `'keydown'`… ;
+2. la **fonction à appeler** quand l'événement se produit. On l'appelle
+   un *écouteur* (*listener*) ou une fonction de rappel (*callback*).
+
+Comme vu dans le chapitre [Fonctions](/01-fondations/04-javascript-premiers-pas/04-fonctions/),
+une fonction est une valeur : on la **donne** au navigateur, qui
+l'appellera plus tard. Vous pouvez donner le nom d'une fonction déclarée,
+ou écrire une fonction fléchée directement à cet endroit :
+
+```js
+const bouton = document.querySelector('#bouton-aide');
+
+// Une fonction déclarée, passée par son nom (sans parenthèses)
+function afficherAide() {
+  console.log("Voici l'aide");
+}
+bouton.addEventListener('click', afficherAide);
+
+// Ou une fonction fléchée écrite sur place
+bouton.addEventListener('click', () => {
+  console.log('Clic reçu');
+});
+```
 
 <CodePlayground
   client:load
@@ -41,6 +74,58 @@ Remarquez la structure : **sélectionner** → **stocker un état** →
 **écouter** → **modifier l'état** → **mettre à jour l'affichage**.
 C'est déjà le début du pattern event → state → render que vous
 approfondirez en Partie 2.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Qu'affiche la console après 3 clics ?"
+  options={[
+    { text: "1, 2, 3 (un log par clic)", correct: true },
+    { text: "3 (une seule fois)", correct: false },
+    { text: "0, 1, 2", correct: false },
+    { text: "Rien — le listener ne fonctionne qu'une fois", correct: false }
+  ]}
+  explanation="Chaque clic exécute la fonction : nbClics passe à 1, puis 2, puis 3. À chaque exécution, console.log affiche la valeur courante. Le listener reste actif indéfiniment (sauf si on le retire explicitement)."
+/>
+
+La variable `nbClics` est déclarée **hors** de la fonction : elle survit
+d'un clic à l'autre. Déclarée **dans** la fonction, elle serait recréée à
+zéro à chaque clic, et la console afficherait `1` trois fois.
+
+<CommonError title="Les parenthèses de trop">
+  `bouton.addEventListener('click', afficherAide())` **appelle**
+  `afficherAide` immédiatement, au chargement, et donne au navigateur
+  **son résultat** au lieu de la fonction. Sans parenthèses,
+  `afficherAide` désigne la fonction elle-même : c'est ce qu'il faut
+  transmettre. Les parenthèses, c'est le navigateur qui les ajoutera,
+  au moment du clic.
+</CommonError>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Le script se charge, puis l'utilisateur clique 2 fois. Qu'affiche la console ?"
+  options={[
+    { text: "Bonjour, Bonjour (un par clic)", correct: false },
+    { text: "Bonjour une seule fois, au chargement, puis plus rien", correct: true },
+    { text: "Bonjour, Bonjour, Bonjour", correct: false },
+    { text: "Rien du tout", correct: false }
+  ]}
+  explanation="À cause des parenthèses, direBonjour() s'exécute dès la lecture de la ligne addEventListener : la console affiche Bonjour une fois. La fonction ne renvoie rien, donc son résultat vaut undefined, et c'est undefined qui est donné comme écouteur. Le navigateur n'a aucune fonction à appeler : les clics ne produisent rien, et aucune erreur ne s'affiche."
+/>
+
+## L'objet event
+
+Quand le navigateur appelle votre écouteur, il lui passe un argument :
+un **objet `event`** qui décrit ce qui vient de se passer. Pour le
+récupérer, il suffit de prévoir un paramètre :
+
+- `event.target` est **l'élément** sur lequel l'événement s'est produit
+  (le bouton cliqué, le champ modifié) ;
+- `event.key` indique la touche pressée, pour les événements clavier
+  (`'Enter'`, `'Escape'`, `'a'`…) ;
+- `event.preventDefault()` **empêche le comportement par défaut** du
+  navigateur, par exemple le rechargement de la page à l'envoi d'un formulaire.
 
 ## Les événements courants
 
@@ -65,18 +150,36 @@ form.addEventListener('submit', (event) => {
 });
 ```
 
-<PredictionQuiz
+`'input'` se déclenche à **chaque caractère** saisi ou effacé : c'est lui
+qui permet un compteur de caractères ou une recherche en direct. Pour un
+`<select>` ou une case à cocher, on écoute souvent `'change'`.
+
+`'click'` fonctionne aussi au clavier sur un vrai `<button>` : avec la
+touche Entrée ou Espace, le navigateur déclenche le même événement. C'est
+l'une des raisons pour lesquelles un élément cliquable doit être un
+`<button>`, et non une `<div>` (voir
+[Accessibilité dès le départ](/01-fondations/02-html-semantique/02-accessibilite/)).
+
+## Formulaires : écouter submit
+
+Pour un formulaire, écoutez **`submit` sur le `<form>`**, pas `click` sur
+le bouton. L'événement `submit` se déclenche aussi quand l'utilisateur
+appuie sur Entrée dans un champ. Par défaut, le navigateur envoie alors le
+formulaire et **recharge la page** : tout ce que votre script a affiché
+disparaît. `event.preventDefault()` annule ce comportement, et votre code
+prend le relais.
+
+<CodePlayground
   client:load
-  code={code.quiz1}
-  question="Qu'affiche la console après 3 clics ?"
-  options={[
-    { text: "1, 2, 3 (un log par clic)", correct: true },
-    { text: "3 (une seule fois)", correct: false },
-    { text: "0, 1, 2", correct: false },
-    { text: "Rien — le listener ne fonctionne qu'une fois", correct: false }
-  ]}
-  explanation="Chaque clic exécute la fonction : count passe à 1, puis 2, puis 3. À chaque exécution, console.log affiche la valeur courante. Le listener reste actif indéfiniment (sauf si on le retire explicitement)."
+  title="Ajouter une tâche avec un formulaire"
+  template="static"
+  difficulty={2}
+  files={code.playground3}
 />
+
+Tout le chapitre précédent est là : `value` lu puis nettoyé avec `trim()`,
+une clause de garde si le champ est vide, `createElement` et `textContent`
+pour la nouvelle tâche, `append` pour l'afficher.
 
 ## classList — le lien entre JS et CSS
 
@@ -92,10 +195,16 @@ visuellement.**
   files={code.playground2}
 />
 
+Le bouton porte l'attribut `aria-pressed`, mis à jour à chaque clic : un
+lecteur d'écran peut ainsi annoncer si le bouton est enfoncé (mode sombre
+actif) ou non. Pour un bouton qui **ouvre ou ferme** une zone (un menu, une
+réponse de FAQ), l'attribut équivalent est `aria-expanded`. Dans les deux
+cas, le JavaScript qui change la classe change aussi l'attribut.
+
 <CommonError title="element.style vs classList">
   ❌ `element.style.backgroundColor = 'blue'` mélange JS et CSS.
-  ✅ `element.classList.add('is-active')` sépare les responsabilités.
-  Le CSS définit `.is-active { background: blue; }`, le JS ne fait
+  ✅ `element.classList.add('actif')` sépare les responsabilités.
+  Le CSS définit `.actif { background: blue; }`, le JS ne fait
   qu'ajouter/retirer la classe. Plus propre, plus maintenable.
 </CommonError>
 
@@ -110,9 +219,91 @@ visuellement.**
   ça explique le *pourquoi*. Commentez l'intention, pas la mécanique.
 </CraftPrinciple>
 
+<ExerciseBlock title="Exercice : le compteur de caractères" difficulty={2}>
+
+Sous une zone de texte limitée à 140 caractères, affichez « 37 / 140 » en
+direct pendant la saisie.
+
+```html
+<label for="avis">Votre avis</label>
+<textarea id="avis" rows="4"></textarea>
+<p id="compteur-avis">0 / 140</p>
+<button id="publier" type="button">Publier</button>
+```
+
+1. Écoutez l'événement `input` du `<textarea>` et lisez sa longueur avec
+   `event.target.value.length`.
+2. Mettez à jour le paragraphe avec `textContent`.
+3. Au-delà de 140 caractères, ajoutez la classe `trop-long` au compteur
+   (à définir en rouge dans le CSS) et désactivez le bouton
+   (`bouton.disabled = true`). Revenez à la normale en dessous.
+
+<details>
+<summary>Voir la solution</summary>
+
+```js
+const LIMITE = 140;
+const zoneAvis = document.querySelector('#avis');
+const compteur = document.querySelector('#compteur-avis');
+const boutonPublier = document.querySelector('#publier');
+
+zoneAvis.addEventListener('input', (event) => {
+  const nbCaracteres = event.target.value.length;
+  const estTropLong = nbCaracteres > LIMITE;
+
+  compteur.textContent = `${nbCaracteres} / ${LIMITE}`;
+  compteur.classList.toggle('trop-long', estTropLong);
+  boutonPublier.disabled = estTropLong;
+});
+```
+
+Le booléen nommé `estTropLong` sert deux fois, et la condition se lit
+comme une phrase. `classList.toggle(classe, condition)` ajoute la classe
+si la condition est vraie et la retire sinon : pas besoin de `if`/`else`.
+La limite est rangée dans une constante : pour passer à 280 caractères,
+une seule ligne change.
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="discovery"
+  title="Un bouton « Afficher l'aide » écrit par une IA"
+>
+  <p>
+    Demandez à une IA : <em>« Écris en JavaScript un bouton qui affiche ou
+    masque un paragraphe d'aide quand on clique dessus. »</em>
+  </p>
+  <p>Avant de copier quoi que ce soit, vérifiez dans sa réponse :</p>
+  <ul>
+    <li>L'élément cliquable est-il un vrai <code>&lt;button&gt;</code>, ou une <code>&lt;div&gt;</code> ?</li>
+    <li>L'attribut <code>aria-expanded</code> est-il présent et mis à jour à chaque clic ?</li>
+    <li>Le code utilise-t-il <code>classList</code> (ou l'attribut <code>hidden</code>), ou modifie-t-il directement <code>style</code> ?</li>
+    <li>Pouvez-vous expliquer chaque ligne, et dire à quel moment chaque fonction s'exécute ?</li>
+  </ul>
+  <p>
+    Testez ensuite le bouton au clavier seulement (Tab, puis Entrée). Si
+    un point manque, corrigez-le vous-même plutôt que de redemander.
+  </p>
+</LLMActivity>
+
+## Et ensuite ?
+
+Vous avez maintenant toutes les briques du S1 : des
+[variables](/01-fondations/04-javascript-premiers-pas/01-variables-types/)
+pour l'état, des conditions et des boucles pour la logique, des fonctions
+pour l'organiser, le DOM pour l'afficher et les événements pour réagir.
+Au S2, le chapitre
+[Le modèle event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/)
+donne un nom et une méthode à la structure que vous venez d'utiliser, et
+le code passe en TypeScript.
+
 <TeacherNote title="Premiers événements — pont vers la Partie 2">
 
-**Durée estimée :** 30 minutes
+**Durée estimée :** environ 1 h 30
 
 **C'est le dernier chapitre de la Partie 1.** Son rôle est de poser
 les bases pour le modèle event → state → render de la Partie 2.
@@ -123,13 +314,25 @@ met à jour ». La formalisation viendra en 2.2.1.
 
 **Progression :**
 1. addEventListener + console.log — 10 min
-2. Compteur avec textContent — 10 min
-3. classList.toggle (dark mode) — 10 min
+2. Compteur avec textContent, quiz du compteur — 15 min
+3. Parenthèses de trop : faire voter sur le quiz, puis démontrer en direct — 10 min
+4. Objet `event`, `input` et `keydown` — 10 min
+5. Formulaire `submit` + `preventDefault` (montrer d'abord le rechargement sans) — 15 min
+6. classList.toggle (dark mode), `aria-pressed` / `aria-expanded` — 10 min
+7. Exercice compteur de caractères — 20 min
 
 **Erreurs fréquentes :**
 - Oublier les `()` dans `addEventListener('click', maFonction)`
   (pas `maFonction()` qui l'exécute immédiatement)
 - Mettre le `<script>` dans le `<head>` sans `defer` → les éléments
   n'existent pas encore
+- Écrire `'onclick'` ou `'Click'` comme type : aucune erreur, mais rien ne se passe
+- Écouter `click` sur le bouton d'un formulaire au lieu de `submit` sur le `<form>`, ou oublier `preventDefault`
+- Déclarer la variable d'état dans l'écouteur : remise à zéro à chaque clic
+- Rendre une `<div>` cliquable : inaccessible au clavier
+
+**Idée d'évaluation :** un mini-projet en TP (liste de tâches, compteur,
+thème clair/sombre) évalué sur : vrais boutons, `textContent`,
+`classList`, aucun `style` en JavaScript, code expliqué à l'oral.
 
 </TeacherNote>

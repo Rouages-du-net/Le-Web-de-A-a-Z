@@ -42,7 +42,7 @@ export default function LLMActivity({ type, level, title, children }: LLMActivit
       <div className="llm-activity-header" data-level={level}>
         <span>{typeIcons[type]}</span>
         <span>{typeLabels[type]}</span>
-        <span style={{ marginLeft: 'auto', fontSize: '0.75rem', opacity: 0.9 }}>
+        <span style={{ marginLeft: 'auto', fontSize: '0.75rem' }}>
           {levelLabels[level]}
         </span>
       </div>

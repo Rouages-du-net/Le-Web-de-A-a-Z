@@ -1,0 +1,325 @@
+---
+title: Graphismes interactifs
+description: "Canvas 2D, boucle d'animation, Three.js, WebGPU et WebXR"
+sidebar:
+  order: 5
+  badge:
+    text: R5.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/05-graphismes-interactifs';
+
+Un jeu pour un musée, la visite 3D d'un produit, des milliers de points animés : ces dispositifs
+sortent du cadre habituel de la page. Ce chapitre ne remplace pas un cours de jeu vidéo ou de 3D. Il
+en donne les bases **web**, et le jugement pour choisir la bonne technique et livrer un résultat
+accessible et fluide.
+
+## Quand sortir du DOM
+
+Jusqu'ici, tout ce que vous affichiez était un élément du DOM (ou du SVG, qui en fait partie). Le
+navigateur s'occupe de la mise en page, du dessin, du focus, des événements et de l'accessibilité.
+Avec un `<canvas>`, vous recevez une surface de pixels et vous faites **tout** vous-même : le
+navigateur ne sait plus qu'il y a un bouton, un personnage ou un texte à l'intérieur.
+
+| Critère | DOM / SVG | Canvas 2D | WebGL / WebGPU |
+|---|---|---|---|
+| **Nombre d'objets** | Modéré : chaque objet est un nœud, avec styles et mise en page | Élevé : on redessine des pixels, sans nœud par objet | Très élevé : le calcul est confié à la carte graphique |
+| **Accessibilité** | Native (arbre d'accessibilité, focus) | Aucune : tout est à reconstruire à côté | Aucune : tout est à reconstruire à côté |
+| **Interactions** | Un écouteur par élément, focus clavier | À calculer : quel objet est sous le pointeur ? | À calculer en 3D (lancer de rayon) |
+| **Coût de développement** | Faible | Moyen | Élevé, une bibliothèque est presque indispensable |
+| **Cas typiques** | Interfaces, graphiques simples, icônes animées | Jeux 2D, dessin, nuages de points | 3D, effets visuels, très grands volumes |
+
+La règle d'arbitrage : restez dans le DOM tant qu'il tient la charge. Un graphique de vingt barres
+en SVG est accessible et cliquable pour presque rien ; le même en canvas vous oblige à tout
+réécrire. Passez au canvas quand le nombre d'objets ou la fréquence de mise à jour rend le DOM trop
+lent, **mesure à l'appui**, et à WebGL quand il vous faut de la 3D ou une puissance de calcul que le
+Canvas 2D n'a pas.
+
+## Canvas 2D et la boucle d'animation
+
+Un jeu ou une animation sur canvas repose sur une **boucle** : avant chaque image affichée, on met
+à jour l'état, puis on redessine tout. C'est le modèle
+[event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/) du S2,
+avec une différence : le rendu n'attend plus un événement, il a lieu à chaque image. Les événements
+clavier et pointeur ne déplacent rien directement ; ils modifient l'état (« la flèche gauche est
+enfoncée »), et la mise à jour suivante en tient compte.
+
+`requestAnimationFrame(callback)` demande au navigateur d'appeler `callback` avant la prochaine
+image. Le rappel reçoit l'instant courant en millisecondes ; on en déduit le **temps écoulé** depuis
+l'image précédente, souvent noté `dt` (*delta time*). Pourquoi est-ce indispensable ? Parce que la
+fréquence des images dépend de l'écran et de la charge de la machine.
+
+<PredictionQuiz
+  client:load
+  code={code.quizDeltaTime}
+  language="typescript"
+  question="Pendant une seconde, de combien de pixels le fruit descend-il sur un écran à 60 Hz, puis à 120 Hz ?"
+  options={[
+    { text: "A : 120 puis 120 ; B : 120 puis 240", correct: false },
+    { text: "A : 120 puis 240 ; B : 120 puis 120", correct: true },
+    { text: "A et B : 120 puis 240", correct: false },
+    { text: "A et B : 120 puis 120", correct: false }
+  ]}
+  explanation="Version A : 2 pixels par image. À 60 Hz, 60 × 2 = 120 pixels ; à 120 Hz, 120 × 2 = 240 pixels. Le jeu va deux fois plus vite sur l'écran le plus rapide, et ralentit dès que la machine peine. Version B : à 60 Hz, dt vaut 1/60 s et chaque image ajoute 120 × 1/60 = 2 pixels, soit 120 pixels en 60 images ; à 120 Hz, chaque image ajoute 1 pixel, soit encore 120 pixels. La vitesse s'exprime en pixels par seconde, plus en pixels par image."
+/>
+
+Deux précautions complètent le temps écoulé. Au premier appel, il n'y a pas d'image précédente :
+`dt` vaut zéro. Après une longue interruption (onglet en arrière-plan, point d'arrêt du débogueur),
+l'écart peut atteindre plusieurs secondes et téléporter les objets : on le **borne**, par exemple à
+un dixième de seconde.
+
+Reste la netteté. Un canvas a deux tailles : sa taille d'affichage, fixée en CSS, et la taille de
+son tampon de pixels, fixée par ses attributs `width` et `height`. Sur un écran à haute densité,
+`window.devicePixelRatio` vaut 2 ou plus : un pixel CSS correspond à plusieurs pixels physiques.
+
+<CommonError title="Un canvas flou sur écran haute densité">
+  Si le tampon a la même taille que l'affichage en pixels CSS, le navigateur l'étire sur l'écran et le dessin devient flou. Donnez au tampon la taille d'affichage multipliée par `devicePixelRatio`, puis appelez `ctx.setTransform(ratio, 0, 0, ratio, 0, 0)` pour continuer à dessiner en pixels CSS. Refaites ce calcul au redimensionnement : modifier `width` ou `height` efface le canvas et réinitialise son contexte.
+</CommonError>
+
+Le mini-jeu ci-dessous rassemble ces éléments : un état unique, une mise à jour avec `dt`, un dessin
+complet à chaque image, le clavier **et** le pointeur, une pause. Cliquez dans l'aperçu avant
+d'utiliser les flèches : le clavier n'atteint l'iframe que si elle a le focus.
+
+<CodePlayground
+  client:load
+  title="Attrape-fruits en Canvas 2D"
+  template="static"
+  files={code.playgroundJeu}
+  activeFile="/script.ts"
+  difficulty={3}
+/>
+
+Observez deux choix. Les touches sont mémorisées dans l'état au `keydown` et oubliées au `keyup` :
+déplacer le panier dans l'écouteur dépendrait de la répétition automatique du clavier, saccadée. Et
+la boucle s'arrête vraiment en pause (`cancelAnimationFrame`) au lieu de tourner pour rien.
+
+## La 3D avec Three.js
+
+WebGL donne accès à la carte graphique, mais à très bas niveau : un simple cube éclairé demande
+d'écrire des programmes pour la carte graphique (*shaders*). En pratique, on passe par une bibliothèque.
+**Three.js** est la plus répandue ; Babylon.js et PlayCanvas en sont des alternatives.
+
+<KeyConcept title="Les six briques d'une scène Three.js">
+  Une **scène** contient les objets. Une **caméra** la regarde (`PerspectiveCamera` imite l'œil : ce qui est loin paraît petit). Un **moteur de rendu** (`WebGLRenderer`) dessine ce que voit la caméra dans un canvas. Un **maillage** (`Mesh`) associe une **géométrie** (la forme) et un **matériau** (l'aspect). Les **lumières** éclairent les matériaux qui y réagissent, comme `MeshStandardMaterial`. Une **boucle** met à jour et redessine à chaque image.
+</KeyConcept>
+
+Le playground charge Three.js en module depuis esm.sh, avec une **version figée** dans l'URL :
+`three@0.170.0` est un exemple de version figée. Sans version, le CDN servirait la dernière publiée,
+et votre code pourrait casser du jour au lendemain. Dans un projet, installez le paquet avec npm
+(le fichier de verrouillage fixe la version) et lisez la documentation de **cette** version : l'API
+évolue d'une version à l'autre.
+
+<CodePlayground
+  client:load
+  title="Un cube Three.js piloté par un curseur"
+  template="static"
+  files={code.playgroundThree}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+On retrouve la boucle du Canvas 2D : `setAnimationLoop` joue le rôle de `requestAnimationFrame`, et
+la rotation s'exprime en radians par seconde grâce à `dt`. Le redimensionnement a deux faces :
+`setSize` ajuste le canvas, et la caméra doit connaître le nouveau rapport largeur/hauteur
+(`aspect` puis `updateProjectionMatrix()`), sinon l'image est déformée. `setPixelRatio` traite la
+netteté ; il est borné à 2, car chaque doublement de densité multiplie par quatre le nombre de
+pixels à calculer.
+
+Dernier point, invisible dans un playground : la **mémoire graphique**. Géométries, matériaux et
+textures occupent de la mémoire sur la carte graphique, que le ramasse-miettes de JavaScript ne
+libère pas seul. Quand vous retirez une scène (changement de route dans une application React, par
+exemple), appelez `dispose()` sur les géométries, matériaux, textures et sur le moteur de rendu.
+
+## WebGPU et WebXR
+
+**WebGPU** est une API graphique et de calcul plus récente que WebGL, pensée pour les cartes
+graphiques actuelles. Elle permet aussi le calcul général sur la carte graphique (simulation,
+traitement d'images, apprentissage automatique). Son support varie selon les navigateurs et les
+systèmes : vérifiez-le sur MDN et caniuse au moment de votre projet, et prévoyez une solution de
+repli. Three.js propose un moteur de rendu WebGPU à côté de son moteur WebGL ; sa documentation
+indique l'état de ce support.
+
+**WebXR** donne accès à la réalité virtuelle et à la réalité augmentée dans le navigateur : position
+de la tête, manettes, affichage stéréoscopique. Il exige un contexte sécurisé (HTTPS, ou `localhost`
+en développement) et souvent un casque ; sur ordinateur, des émulateurs existent pour tester. Les deux
+API se détectent avant usage :
+
+```ts
+// WebGPU : requestAdapter() peut renvoyer null même si l'API existe
+const webgpuDisponible = 'gpu' in navigator && (await navigator.gpu.requestAdapter()) !== null;
+
+// WebXR : une session immersive est-elle possible sur cet appareil ?
+const vrDisponible = 'xr' in navigator && (await navigator.xr.isSessionSupported('immersive-vr'));
+```
+
+Dans les deux cas, gardez la même exigence qu'ailleurs : une expérience immersive doit rester
+facultative, avec une version classique pour qui n'a ni casque ni navigateur compatible.
+
+## Accessibilité et performance d'un canvas
+
+<PredictionQuiz
+  client:load
+  code={code.quizLecteurEcran}
+  language="html"
+  question="Que peut lire un lecteur d'écran dans ce canvas ?"
+  options={[
+    { text: "« Score : 12 — Niveau 3 », puisque c'est du texte", correct: false },
+    { text: "Le texte, puis la barre de vie décrite comme un rectangle", correct: false },
+    { text: "Rien d'utile : le texte dessiné n'est que des pixels", correct: true },
+    { text: "Tout, à condition que l'utilisateur zoome", correct: false }
+  ]}
+  explanation="fillText ne crée aucun nœud : le navigateur trace des pixels et oublie qu'il s'agissait de texte. L'arbre d'accessibilité ne contient qu'un élément canvas sans nom ni contenu. Pour qu'un lecteur d'écran sache quelque chose, il faut le lui dire en HTML : un nom accessible sur le canvas, et l'information importante (score, état de la partie) dans le DOM à côté."
+/>
+
+Pour un lecteur d'écran, un canvas est une **image** : donnez-lui `role="img"` et un `aria-label`
+qui décrit ce qu'il montre. Le contenu placé entre les balises `<canvas>` n'est qu'un repli pour les
+navigateurs sans canvas. Les commandes sont de **vrais** `<button>` et curseurs, hors du canvas :
+focalisables et annoncés sans effort. L'information qui change (score, fin de partie) va dans le
+DOM, et les annonces passent par une région `role="status"` utilisée avec parcimonie : le mini-jeu
+n'annonce que les pauses, pas chaque point. Quand le dispositif ne peut pas être rendu accessible
+(une visite 3D), proposez une **alternative** équivalente : photos décrites, fiche produit.
+
+Le mouvement a ses propres règles. Respectez `prefers-reduced-motion` : le cube démarre à l'arrêt
+quand l'utilisateur l'a demandé, et une animation décorative peut tout simplement être supprimée.
+Mettez en pause quand l'onglet est caché (événement `visibilitychange`) : la plupart des navigateurs
+ralentissent ou suspendent déjà `requestAnimationFrame` dans un onglet en arrière-plan, mais un jeu
+qui reprend seul au retour surprend le joueur. Les préférences système sont aussi traitées dans
+[Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/).
+
+Côté performance, mesurez dans l'onglet Performance des DevTools (voir
+[Performance](/04-specialisation/01-front-profondeur/02-performance/)), sur une machine modeste ou
+avec le processeur ralenti. Causes classiques d'images trop longues : des objets créés à chaque
+image (le ramasse-miettes finit par interrompre la boucle), la lecture de la mise en page du DOM
+dans la boucle, un tampon trop grand pour l'appareil.
+
+## Exercice
+
+<ExerciseBlock title="Vies, fin de partie et difficulté" difficulty={3}>
+  Dans le playground Attrape-fruits, donnez trois vies au joueur : chaque fruit manqué en retire une.
+  À zéro, la partie s'arrête, le canvas affiche « Partie terminée », la région `role="status"`
+  l'annonce et le bouton devient « Recommencer ». Faites aussi accélérer le jeu avec le score : des
+  fruits plus rapides et plus fréquents, avec une limite.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // Dans l'état
+  vies: 3,
+  termine: false,
+
+  // L'affichage du score montre les vies
+  const texteScore = (): string => 'Score : ' + etat.score + ' · Vies : ' + etat.vies;
+
+  // Dans mettreAJour : apparition d'un fruit
+  etat.fruits.push({
+    x: RAYON + Math.random() * (etat.largeur - 2 * RAYON),
+    y: -RAYON,
+    vitesse: 120 + etat.score * 5 + Math.random() * 80,
+  });
+  etat.avantProchainFruit = Math.max(0.4, 0.9 - etat.score * 0.02);
+
+  // Dans mettreAJour : un fruit manqué coûte une vie
+  else if (fruit.y - RAYON > etat.hauteur) {
+    etat.manques++;
+    etat.vies = Math.max(0, etat.vies - 1);
+  }
+  // … après la boucle sur les fruits
+  etat.fruits = restants;
+  if (etat.vies === 0) terminer();
+
+  // Dans dessiner
+  const message = etat.termine ? 'Partie terminée' : debut ? 'Appuyez sur Jouer' : 'Pause';
+  ctx.fillText(message, etat.largeur / 2, etat.hauteur / 2);
+
+  function terminer(): void {
+    mettreEnPause();
+    etat.termine = true;
+    boutonPause.textContent = 'Recommencer';
+    annonce.textContent = 'Partie terminée. ' + texteScore() + '.';
+    dessiner();
+  }
+
+  function reinitialiser(): void {
+    Object.assign(etat, { fruits: [], score: 0, manques: 0, vies: 3, termine: false, avantProchainFruit: 0 });
+    reprendre();
+  }
+
+  // Remplace l'écouteur du bouton
+  boutonPause.addEventListener('click', () => {
+    if (etat.termine) reinitialiser();
+    else if (etat.enPause) reprendre();
+    else mettreEnPause();
+  });
+  ```
+
+  `terminer()` est appelée pendant `mettreAJour`, donc au milieu d'une image : comme `boucle()` ne
+  redemande une image que si le jeu n'est pas en pause, la boucle s'arrête proprement. `Math.max`
+  empêche les vies de passer sous zéro si deux fruits tombent dans la même image, et plafonne la
+  cadence : sans limite, le jeu deviendrait injouable.
+  </details>
+</ExerciseBlock>
+
+## Vérifier du code 3D généré
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="expert"
+  title="Auditer une scène Three.js générée par une IA"
+>
+  <p>
+    Demandez à une IA : « Écris en TypeScript une scène Three.js avec un cube qui tourne, des
+    contrôles pour le faire pivoter à la souris, et le nettoyage quand le composant React est démonté. »
+    Puis auditez la réponse, documentation officielle de Three.js ouverte à la version utilisée.
+  </p>
+  <p>
+    <strong>Version importée :</strong> l'import fixe-t-il une version ? Les chemins d'import des
+    modules complémentaires (contrôles de caméra, chargeurs) correspondent-ils à cette version ?
+    <strong>API inventée ou périmée :</strong> cherchez chaque classe et chaque méthode dans la
+    documentation ; une IA mélange volontiers des exemples d'époques différentes, avec des classes
+    retirées depuis longtemps comme <code>THREE.Geometry</code>.
+    <strong>Fuite mémoire :</strong> au démontage, la boucle est-elle arrêtée
+    (<code>setAnimationLoop(null)</code>), les écouteurs retirés, et <code>dispose()</code> appelé sur
+    les géométries, matériaux, textures et le moteur de rendu ?
+    <strong>Le reste :</strong> temps écoulé, redimensionnement de la caméra, <code>setPixelRatio</code>
+    borné, nom accessible et mouvement réduit.
+  </p>
+  <p>
+    Livrable : un tableau « ligne, problème, preuve (lien vers la documentation), correction ». Montez
+    et démontez le composant plusieurs fois en surveillant la mémoire dans les DevTools pour confirmer
+    vos soupçons de fuite.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Graphismes interactifs — S5 DWeb-DI">
+
+**Déroulé suggéré (2 h, TP) :**
+1. Arbitrage DOM / Canvas / WebGL : discussion à partir de trois projets (datavisualisation, jeu de quiz, visite 3D) — 10 min
+2. Boucle d'animation et quiz sur le temps écoulé ; démonstration en forçant une fréquence basse avec le ralentissement CPU des DevTools — 15 min
+3. Playground Attrape-fruits : lecture guidée état → mise à jour → dessin, `devicePixelRatio` — 20 min
+4. Exercice vies et difficulté — 25 min
+5. Three.js : les six briques, playground du cube, changement de couleur ou de géométrie par les étudiants — 20 min
+6. Accessibilité et performance : quiz lecteur d'écran, test au lecteur d'écran du mini-jeu, profil dans l'onglet Performance — 20 min
+7. WebGPU, WebXR et activité LLM (à terminer en autonomie) — 10 min
+
+**Erreurs fréquentes :**
+- Vitesse exprimée en pixels par image : le jeu change d'allure selon l'écran.
+- Déplacer les objets dans l'écouteur `keydown` au lieu de mémoriser l'état des touches.
+- Canvas flou faute de `devicePixelRatio`, ou image déformée après redimensionnement (caméra non mise à jour).
+- Importer Three.js sans version, ou copier un exemple écrit pour une autre version.
+- Oublier les lumières avec `MeshStandardMaterial` : le cube reste noir.
+- Contrôles dessinés dans le canvas au lieu de vrais boutons ; aucune alternative au dispositif.
+- Boucle qui tourne en pause ou après démontage, objets non libérés par `dispose()`.
+
+Couvre AC34.03 en partie ; le reste relève de R5.DWeb-DI.07 (moteurs de jeu, réalité virtuelle).
+
+</TeacherNote>

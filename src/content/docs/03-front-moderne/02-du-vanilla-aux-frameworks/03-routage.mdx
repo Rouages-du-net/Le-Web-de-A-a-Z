@@ -32,14 +32,177 @@ SPA avec routeur :
   /blog     → JS remplace par le composant Blog (pas de rechargement)
 ```
 
-Le routeur côté client utilise l'API `History` du navigateur
-(`pushState`) pour changer l'URL sans requête au serveur.
-
 <KeyConcept title="Le routeur = un switch sur l'URL">
   Un routeur côté client est conceptuellement simple : il écoute
   les changements d'URL et affiche le composant qui correspond.
   C'est un `if/else` glorifié.
 </KeyConcept>
+
+Pourquoi tenir à l'URL, puisque le JavaScript pourrait changer le contenu
+sans y toucher ? Parce que l'URL est la mémoire de l'utilisateur : c'est
+elle qu'il met en favori, partage, ou retrouve avec le bouton Précédent.
+Une SPA qui ne la met pas à jour affiche toujours la même adresse, et un
+lien partagé ramène systématiquement à l'accueil.
+
+Deux techniques permettent de changer l'URL sans recharger la page :
+
+- **Le fragment** (`/#/blog`) : tout ce qui suit le `#` n'est jamais
+  envoyé au serveur, et le navigateur ne recharge pas la page quand il
+  change. On écoute l'événement `hashchange`. C'est simple et sans
+  configuration serveur, mais les adresses sont moins lisibles.
+- **L'API History** (`/blog`) : des adresses propres, utilisées par les
+  routeurs des frameworks par défaut. Elle demande un peu plus de travail
+  côté client et une configuration côté serveur.
+
+## L'API History : pushState et popstate
+
+Un routeur fondé sur l'API History tient en trois morceaux :
+
+```ts
+// 1. Changer l'URL sans requête, puis afficher la page
+function naviguer(chemin: string): void {
+  history.pushState({}, '', chemin); // nouvelle entrée dans l'historique
+  afficher(chemin);                  // pushState n'affiche rien tout seul
+}
+
+// 2. Intercepter les clics sur les liens internes
+document.addEventListener('click', (event) => {
+  const lien = (event.target as Element).closest('a');
+  if (!lien || lien.origin !== location.origin) return;                         // lien externe
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return; // nouvel onglet
+  event.preventDefault();                                                       // pas de requête
+  naviguer(lien.pathname);
+});
+
+// 3. Réagir aux boutons Précédent et Suivant du navigateur
+window.addEventListener('popstate', () => afficher(location.pathname));
+
+afficher(location.pathname); // premier affichage, selon l'adresse demandée
+```
+
+`history.pushState(état, titre, url)` remplace l'adresse affichée et
+ajoute une entrée à l'historique, **sans aucune requête**. Le deuxième
+argument est ignoré par les navigateurs, on passe une chaîne vide.
+`popstate`, lui, se déclenche quand l'utilisateur **parcourt**
+l'historique, avec Précédent ou Suivant. Les deux ne se répondent pas :
+appeler `pushState` ne déclenche pas `popstate`, c'est donc à votre code
+d'afficher la nouvelle page juste après.
+
+Le test des touches mérite une remarque : Ctrl+clic (ou Cmd+clic sur Mac)
+ouvre un lien dans un nouvel onglet. Un routeur qui intercepte ces clics
+casse un geste que vos utilisateurs pratiquent sans y penser.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Combien de lignes la console affiche-t-elle ?"
+  options={[
+    { text: "Deux : avant / puis après /blog", correct: true },
+    { text: "Trois : avant /, popstate /blog, après /blog", correct: false },
+    { text: "Deux : avant / puis après / (l'URL ne change qu'au rechargement)", correct: false },
+    { text: "Une seule : pushState recharge la page", correct: false }
+  ]}
+  explanation="pushState change immédiatement l'adresse : location.pathname vaut /blog dès la ligne suivante, d'où « après /blog ». Mais pushState ne déclenche jamais popstate : cet événement n'arrive que lorsque l'utilisateur parcourt l'historique (Précédent, Suivant, ou history.back() en code). Aucune ligne popstate n'apparaît, et aucune page n'est rechargée."
+/>
+
+## Le routeur en action
+
+Le playground assemble ces morceaux avec une **table de routes** : chaque
+entrée associe un motif d'URL à une fonction qui construit la page. La
+route `/blog/:id` est **paramétrée** : la partie variable de l'adresse
+(`1`, `2`) est capturée et sert à retrouver l'article. Une adresse qui ne
+correspond à rien, ou un article inexistant, affiche une page
+« introuvable ».
+
+<CodePlayground
+  client:load
+  title="Mini SPA router — vanilla TypeScript"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+Une limite propre au livre : les playgrounds tournent dans un bac à sable
+qui interdit de modifier l'adresse. Le code enregistre donc le chemin dans
+l'**état** de l'entrée d'historique (le premier argument de `pushState`)
+et l'affiche dans la barre grise ; le bouton « Précédent » appelle
+`history.back()`, qui déclenche `popstate`. Sur un vrai site, on passe le
+chemin en troisième argument, comme dans l'exemple de la section
+précédente. Les vrais routeurs (React Router, Vue Router) font la même
+chose avec plus de fonctionnalités (routes imbriquées, chargement à la
+demande, redirections).
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Que se passe-t-il côté réseau (onglet Network des DevTools) ?"
+  options={[
+    { text: "Une requête HTTP vers /contact", correct: false },
+    { text: "Aucune requête de page — le JS remplace le contenu localement", correct: true },
+    { text: "Le navigateur recharge la page", correct: false },
+    { text: "Une requête AJAX pour charger contact.html", correct: false }
+  ]}
+  explanation="Dans une SPA, le routeur change l'URL avec l'API History (ou le fragment #) SANS demander de nouvelle page au serveur : le JS remplace le composant affiché. Le code de la page Contact peut néanmoins déclencher ses propres requêtes, par exemple un fetch pour charger des données, ou le téléchargement d'un morceau de JavaScript chargé à la demande. C'est pour ça que les SPA sont rapides à naviguer — mais attention au SEO et au premier chargement."
+/>
+
+## Recharger la page : le serveur doit suivre
+
+Naviguez jusqu'à `/blog/2`, puis appuyez sur F5. Cette fois, le navigateur
+ne passe pas par votre JavaScript : il demande `/blog/2` au serveur. Or
+le serveur ne possède qu'un fichier, `index.html`. Sans configuration, il
+répond **404**, alors que la même adresse fonctionnait une seconde plus
+tôt.
+
+La solution est une **réécriture** : toute adresse qui ne correspond pas à
+un fichier réel (image, CSS, script) renvoie `index.html`. Le routeur
+démarre, lit `location.pathname` et affiche la bonne page. Sur un serveur
+Apache, comme ceux de nombreux hébergeurs mutualisés, cela s'écrit dans
+un fichier `.htaccess` :
+
+```apache
+# Toute adresse qui n'est ni un fichier ni un dossier réel sert index.html
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ /index.html [L]
+```
+
+Les plateformes d'hébergement ont chacune leur réglage équivalent ;
+cherchez « SPA fallback » ou « rewrite » dans leur documentation. Le
+routage par fragment (`/#/blog`) échappe à ce problème, puisque le
+serveur ne reçoit jamais que `/`.
+
+<CommonError title="La page introuvable qui répond 200">
+  Avec la réécriture, le serveur renvoie `index.html` pour **toutes** les
+  adresses, y compris `/n-importe-quoi`. C'est votre routeur qui affiche
+  « Page introuvable », mais la réponse HTTP porte le code **200** : pour
+  un moteur de recherche, la page existe. Ne supprimez donc pas la route
+  « introuvable » de votre table en pensant que le serveur s'en charge, et
+  retenez que cette limite est une des raisons du rendu côté serveur (S5).
+</CommonError>
+
+## Annoncer le changement de page
+
+Quand une page classique se charge, un lecteur d'écran annonce son titre
+et place l'utilisateur en haut du document. Une SPA ne recharge rien : si
+vous ne faites rien, l'utilisateur qui vient d'activer un lien ne reçoit
+aucune nouvelle, et son focus reste sur le lien, dans le menu. Le
+playground applique trois règles :
+
+1. **Mettre à jour `document.title`** à chaque page. C'est le titre de
+   l'onglet, celui de l'entrée d'historique, et souvent la première
+   information lue.
+2. **Déplacer le focus** sur le titre principal de la nouvelle page. Un
+   `<h1>` ne reçoit pas le focus par défaut : l'attribut `tabindex="-1"`
+   le permet par script, sans l'ajouter au parcours de la touche Tab. On
+   ne le fait pas au premier chargement, où le navigateur gère déjà tout.
+3. **Marquer le lien courant** avec `aria-current="page"`, que les
+   lecteurs d'écran annoncent, et que le CSS peut cibler.
+
+Une quatrième règle est en amont : naviguer avec de **vrais liens**
+`<a href="/blog">`. Un `<div>` ou un `<button>` cliquable ne s'ouvre pas
+dans un nouvel onglet, ne s'affiche pas au survol dans la barre d'état et
+n'est pas annoncé comme un lien.
 
 ## En pratique
 
@@ -51,32 +214,43 @@ Le routeur côté client utilise l'API `History` du navigateur
 | Vanilla | Vous écrivez le switch vous-même |
 
 Le concept est identique : une **table de correspondance** URL → composant.
+Avec React Router, la table s'écrit en TSX (paquet `react-router` depuis
+la version 7, `react-router-dom` avant) :
 
-<CodePlayground
-  client:load
-  title="Mini SPA router — vanilla TypeScript"
-  template="static"
-  difficulty={2}
-  files={code.playground1}
-/>
+```tsx
+import { BrowserRouter, Link, Route, Routes, useParams } from 'react-router';
 
-Cliquez sur les liens : l'URL change (#/blog), le contenu change,
-mais la page **ne recharge jamais**. C'est le principe d'une SPA.
-Les vrais routeurs (React Router, Vue Router) font la même chose
-avec plus de fonctionnalités (paramètres, guards, lazy loading).
+function Article() {
+  const { id } = useParams(); // la partie variable : "2" pour /blog/2
+  return <h1>Article {id}</h1>;
+}
 
-<PredictionQuiz
-  client:load
-  code={code.quiz1}
-  question="Que se passe-t-il côté réseau (onglet Network des DevTools) ?"
-  options={[
-    { text: "Une requête HTTP vers /contact", correct: false },
-    { text: "Aucune requête — le JS remplace le contenu localement", correct: true },
-    { text: "Le navigateur recharge la page", correct: false },
-    { text: "Une requête AJAX pour charger contact.html", correct: false }
-  ]}
-  explanation="Dans une SPA, le routeur utilise l'API History pour changer l'URL SANS requête au serveur. Le JS remplace le composant affiché. C'est pour ça que les SPA sont rapides à naviguer — mais attention au SEO et au premier chargement."
-/>
+export default function App() {
+  return (
+    <BrowserRouter>
+      <nav>
+        <Link to="/">Accueil</Link> <Link to="/blog">Blog</Link>
+      </nav>
+      <Routes>
+        <Route path="/" element={<Accueil />} />
+        <Route path="/blog" element={<Blog />} />
+        <Route path="/blog/:id" element={<Article />} />
+        <Route path="*" element={<Introuvable />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+Vous retrouvez chaque pièce du playground : `<Link>` produit un vrai
+`<a href>` dont le clic est intercepté, `:id` est un paramètre, `*` la
+route de secours. Vue Router déclare la même table en TypeScript
+(`{ path: '/blog/:id', component: Article }`) et l'affiche avec
+`<RouterView />`. SvelteKit la déduit des dossiers : le fichier
+`src/routes/blog/[id]/+page.svelte` répond à `/blog/2`. En React 19, un
+`<title>` écrit dans un composant est placé automatiquement dans le
+`<head>` ; pour le focus, consultez la documentation de votre routeur,
+car tous ne le déplacent pas pour vous.
 
 <CommonError title="SPA ≠ toujours la bonne solution">
   Les SPA sont excellentes pour les applications (dashboards, outils).
@@ -84,6 +258,49 @@ avec plus de fonctionnalités (paramètres, guards, lazy loading).
   vitrine) où le SSR/SSG est plus adapté. Vous verrez ces
   alternatives en Partie 5 (SSR, SSG, ISR).
 </CommonError>
+
+## Exercice
+
+Dans le playground, ajoutez une section « Projets » :
+
+1. Un lien « Projets » dans la navigation, vers `/projets`, qui liste deux
+   projets.
+2. Une route paramétrée `/projets/:slug` (par exemple `/projets/portfolio`)
+   dont le slug ne contient que des minuscules, des chiffres et des tirets.
+3. Un slug inconnu affiche la page introuvable.
+4. Vérifiez au clavier : après avoir activé un lien avec Entrée, une
+   pression sur Tab doit mener au premier lien **de la nouvelle page**.
+
+<details>
+<summary>Solution</summary>
+
+```ts
+const projets: Record<string, string> = {
+  portfolio: 'Portfolio responsive',
+  'jeu-memoire': 'Jeu de mémoire en TypeScript',
+};
+
+// À ajouter dans le tableau routes
+{
+  motif: /^\/projets$/,
+  page: () => ({
+    titre: 'Projets',
+    html: '<ul>' + Object.entries(projets)
+      .map(([slug, nom]) => `<li><a href="/projets/${slug}">${nom}</a></li>`)
+      .join('') + '</ul>',
+  }),
+},
+{
+  motif: /^\/projets\/([a-z0-9-]+)$/,
+  page: ([slug]) => (projets[slug] ? { titre: projets[slug], html: '<p><a href="/projets">Tous les projets</a></p>' } : null),
+},
+```
+
+Et dans le `<nav>` : `<a href="/projets">Projets</a>`. Le point 4 fonctionne
+sans rien ajouter : `afficher` place le focus sur le `<h1>` de la nouvelle
+page, et Tab part de là. Sans `focus()`, Tab vous mènerait au lien suivant
+du menu.
+</details>
 
 <TeacherNote title="Routage — selon le framework choisi">
 
@@ -96,5 +313,25 @@ avec plus de fonctionnalités (paramètres, guards, lazy loading).
 **Ne pas sur-investir sur le routage en S3.** Le concept (URL →
 composant) suffit. Les subtilités (nested routes, guards,
 lazy loading) arrivent en S4.
+
+**Timing :** 1h30.
+1. Site classique contre SPA, onglet Réseau ouvert sur un vrai site — 10 min
+2. Fragment contre API History, trois morceaux du routeur, quiz `popstate` — 20 min
+3. Playground et quiz réseau — 15 min
+4. Démonstration du 404 au rechargement sur un hébergement réel, `.htaccess` — 15 min
+5. Accessibilité : parcours au clavier, puis avec un lecteur d'écran si possible — 10 min
+6. Exercice — 20 min
+
+**Note sur le playground :** l'iframe sandboxée interdit `pushState` avec
+une URL (origine opaque), d'où l'état seul. C'est l'occasion de montrer
+que `history.state` existe.
+
+**Erreurs fréquentes :**
+- Attendre que `pushState` déclenche `popstate` (quiz).
+- Découvrir le 404 au rechargement le jour de la mise en ligne.
+- Naviguer avec des `<div onClick>` au lieu de liens.
+- Oublier `document.title` : tous les onglets et l'historique affichent
+  le même titre.
+- Intercepter tous les clics, y compris Ctrl+clic et liens externes.
 
 </TeacherNote>

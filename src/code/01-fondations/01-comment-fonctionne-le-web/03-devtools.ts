@@ -2,8 +2,27 @@
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 
-/** Environ combien de requêtes HTTP pour charger google.com ? */
-export const quiz1 = `// Vous ouvrez l'onglet Network des DevTools
-// et rechargez la page d'accueil de google.com
-//
-// Question : Combien de requêtes HTTP environ ?`;
+/** Code source ou DOM : combien de <li> ? */
+export const quiz1 = `<!-- Fichier liste.html envoyé par le serveur -->
+<ul id="courses">
+  <li>Pain</li>
+</ul>
+
+<script>
+  const article = document.createElement('li');
+  article.textContent = 'Lait';
+  document.querySelector('#courses').append(article);
+</script>`;
+
+/** Que répond la console ? */
+export const quiz2 = `<!-- La page ouverte -->
+<nav>
+  <a href="/">Accueil</a>
+  <a href="/projets/">Projets</a>
+</nav>
+<h1>Mes projets</h1>
+<p>Voir aussi <a href="/contact/">la page contact</a>.</p>
+
+// Dans la console :
+document.querySelectorAll('a').length
+document.querySelector('a').textContent`;

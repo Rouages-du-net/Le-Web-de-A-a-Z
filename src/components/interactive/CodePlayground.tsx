@@ -137,18 +137,17 @@ export default function CodePlayground({
             aria-label="Réinitialiser le code"
             data-umami-event="playground-reset"
           >
-            ↺ <span className="pg-label">Réinitialiser</span>
+            <span aria-hidden="true">↺</span> <span className="pg-label">Réinitialiser</span>
           </button>
           <button
             type="button"
             className="playground-btn"
             aria-pressed={consoleVisible}
-            aria-label="Console"
             title="Afficher la console"
             onClick={() => setConsoleVisible(!consoleVisible)}
             data-umami-event="playground-console"
           >
-            {consoleVisible ? '▼' : '▶'} <span className="pg-label">Console</span>
+            <span aria-hidden="true">{consoleVisible ? '▼' : '▶'}</span> <span className="pg-label">Console</span>
             {logs.length > 0 && (
               <span className={`pg-badge${errors ? ' is-error' : ''}`}>{logs.length}</span>
             )}
@@ -157,12 +156,11 @@ export default function CodePlayground({
             type="button"
             className="playground-btn"
             aria-pressed={fullscreen}
-            aria-label="Plein écran"
             onClick={toggleFullscreen}
             title={fullscreen ? 'Quitter le plein écran (Échap)' : 'Plein écran'}
             data-umami-event="playground-fullscreen"
           >
-            {fullscreen ? '⤡' : '⤢'}{' '}
+            <span aria-hidden="true">{fullscreen ? '⤡' : '⤢'}</span>{' '}
             <span className="pg-label">{fullscreen ? 'Réduire' : 'Plein écran'}</span>
           </button>
           <button
@@ -173,7 +171,7 @@ export default function CodePlayground({
             onClick={() => openInCodeSandbox(files, kind)}
             data-umami-event="playground-codesandbox"
           >
-            ↗ <span className="pg-label">CodeSandbox</span>
+            <span aria-hidden="true">↗</span> <span className="pg-label">CodeSandbox</span>
           </button>
         </div>
       </div>
@@ -227,7 +225,7 @@ export default function CodePlayground({
       </div>
 
       {consoleVisible && (
-        <div className="pg-console" role="log" aria-label="Console">
+        <div className="pg-console" role="log" aria-label="Console" tabIndex={0}>
           {logs.length === 0 ? (
             <div className="pg-console-empty">Rien dans la console pour l'instant.</div>
           ) : (

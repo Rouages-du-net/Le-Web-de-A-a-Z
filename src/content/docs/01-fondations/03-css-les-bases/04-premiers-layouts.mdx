@@ -10,28 +10,147 @@ sidebar:
 
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/01-fondations/03-css-les-bases/04-premiers-layouts';
 
-Vous connaissez le modèle de boîte et Flexbox. Il est temps de
-les combiner pour construire un **layout de page complet**.
+Vous connaissez les [sélecteurs](/01-fondations/03-css-les-bases/01-selecteurs-cascade/),
+le [modèle de boîte](/01-fondations/03-css-les-bases/02-modele-de-boite/)
+et [Flexbox](/01-fondations/03-css-les-bases/03-flexbox/). Il est temps
+de les combiner pour construire un **layout de page complet** : un
+en-tête avec une navigation, un contenu principal lisible, une rangée de
+cartes et un pied de page.
+
+## Une méthode en cinq étapes
+
+Une mise en page ne commence pas par le CSS. Procédez toujours dans cet
+ordre, et vérifiez le rendu à chaque étape :
+
+1. **Le HTML sémantique d'abord** : `header`, `nav`, `main`, `section`,
+   `article`, `footer` (voir [Balises et sens](/01-fondations/02-html-semantique/01-balises-et-sens/)).
+   Affichée sans CSS, la page doit déjà se lire dans le bon ordre.
+2. **Une base commune** : `box-sizing: border-box` pour tous les
+   éléments, `margin: 0` sur le `body`.
+3. **La typographie** : police, couleur du texte et `line-height` sur le
+   `body`. Elles s'héritent : vous ne les écrirez qu'une fois.
+4. **Les grandes zones** : en-tête, contenu, pied de page.
+5. **Les composants** : la navigation, les cartes, les boutons.
+
+Cet ordre suit aussi celui du fichier CSS : du plus général au plus
+particulier. Quelqu'un qui ouvre votre feuille de style la comprend en
+la lisant de haut en bas.
 
 ## Le layout minimal
 
 <CodePlayground
   client:load
-  title="Layout de page — header + main + footer"
+  title="Layout de page : header + main + footer"
   template="static"
   difficulty={2}
   files={code.playground1}
 />
 
+Lisez le fichier `styles.css` du playground en suivant la méthode. Le
+`body` devient un conteneur flex en colonne, d'au moins la hauteur de la
+fenêtre. Le `header` est lui-même un conteneur flex en ligne :
+`space-between` envoie le titre à gauche et la navigation à droite. Le
+`main` reçoit `flex: 1`. La `.grille` d'articles passe à la ligne avec
+`flex-wrap`.
+
 <KeyConcept title="Flexbox sur le body = footer collé en bas">
   `body { display: flex; flex-direction: column; min-height: 100vh; }`
   combiné avec `main { flex: 1; }` colle automatiquement le footer
   en bas de page, même quand le contenu est court. Pas de hack,
-  juste du Flexbox.
+  juste du Flexbox : en colonne, l'axe principal est vertical, et
+  `main` absorbe tout l'espace libre en hauteur.
 </KeyConcept>
+
+Pour le vérifier, supprimez deux articles dans le HTML : le pied de page
+reste en bas de l'aperçu. Retirez ensuite `flex: 1` du `main` : il
+remonte juste sous le contenu.
+
+## Limiter la largeur du contenu
+
+Sur un grand écran, un texte qui s'étale sur toute la largeur devient
+pénible à lire : l'œil peine à retrouver le début de la ligne suivante.
+Le playground limite donc le `main` :
+
+```css
+main {
+  max-width: 60rem;  /* jamais plus large que 60rem */
+  width: 100%;       /* mais toute la largeur sur un petit écran */
+  margin: 0 auto;    /* centré horizontalement */
+  padding: 2rem 1.5rem;
+}
+```
+
+`max-width` plutôt que `width` : sur un téléphone, la zone rétrécit au
+lieu de déborder. Le padding latéral évite que le texte ne colle aux
+bords de l'écran. Le `width: 100%` est nécessaire ici parce que `main`
+est un élément flex centré par des marges `auto` : dans ce cas, il ne
+s'étire plus et se contenterait de la largeur de son contenu.
+
+Pensez aussi au **contraste** : un texte gris clair sur fond blanc est
+élégant sur une maquette et illisible au soleil. Les couleurs du
+playground (`#1f2937` sur `#f8fafc`, `#93c5fd` sur `#1e293b`) restent
+bien contrastées. Vérifiez les vôtres dans les DevTools : dans l'onglet
+Styles de Chrome, cliquez sur le petit carré de couleur de la propriété
+`color`, le sélecteur affiche le ratio de contraste avec le fond.
+
+## Des cartes qui passent à la ligne
+
+Avec `flex: 1 1 250px`, chaque article **part** de 250px, puis grandit
+pour remplir la ligne. Quand il n'y a plus la place pour un article de
+250px supplémentaire, `flex-wrap: wrap` le renvoie à la ligne suivante,
+où il grandit à son tour. Résultat : trois cartes par ligne sur un
+ordinateur, une seule sur un téléphone, sans écrire une seule règle
+spécifique aux petits écrans.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Comment se placent les trois articles dans cette grille de 552px ?"
+  options={[
+    { text: "Trois sur une ligne, de 173px chacun", correct: false },
+    { text: "Deux de 268px sur la première ligne, le troisième seul en dessous, sur 552px", correct: true },
+    { text: "Deux de 250px sur la première ligne, le troisième de 250px en dessous", correct: false },
+    { text: "Les trois empilés, de 552px chacun", correct: false }
+  ]}
+  explanation="Trois articles demanderaient 250 × 3 + 16 × 2 = 782px : trop large. Deux tiennent : 250 + 16 + 250 = 516px. Il reste 552 − 516 = 36px, partagés à égalité : 268px chacun. Le troisième passe à la ligne ; seul, il grandit sur toute la largeur, 552px. Chaque ligne d'un conteneur qui passe à la ligne partage son propre espace libre."
+/>
+
+Ce comportement couvre déjà beaucoup de besoins. Pour aller plus loin
+(changer la mise en page selon la largeur de l'écran, aligner des cartes
+sur des colonnes communes), vous verrez au S2 le
+[responsive](/02-integration-maitrisee/01-css-avance/03-responsive/) et
+[CSS Grid](/02-integration-maitrisee/01-css-avance/01-grid/).
+
+<CommonError title="Des largeurs fixes en pixels">
+  `width: 1200px` sur le contenu ou `width: 400px` sur chaque carte : la
+  page est parfaite sur votre écran, et une barre de défilement
+  horizontale apparaît sur un téléphone. Remplacez les `width` par des
+  `max-width`, et laissez Flexbox calculer la largeur des cartes avec une
+  `flex-basis`. Testez toujours en réduisant la fenêtre, ou avec le mode
+  appareil des DevTools.
+</CommonError>
+
+## Une navigation utilisable au clavier
+
+La navigation du playground garde ses liens soulignés au survol et
+ajoute un contour au focus :
+
+```css
+nav a:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 3px;
+}
+```
+
+Cliquez dans l'aperçu, puis appuyez sur Tab : chaque lien s'entoure à
+son tour. Un layout n'est terminé que si vous pouvez le parcourir sans
+souris (voir [Accessibilité](/01-fondations/02-html-semantique/02-accessibilite/)).
 
 ## Le barème : sémantique > pixel-perfect
 
@@ -40,7 +159,126 @@ soit parfait. C'est que la **structure soit logique**, que le
 **responsive fonctionne** (réduisez la fenêtre !), et que le
 **HTML soit sémantique**.
 
-<TeacherNote title="Premiers layouts — évaluation S1">
+<ExerciseBlock title="Exercice : la page d'un festival" difficulty={2}>
+
+Le playground ci-dessous contient le HTML d'une page de festival et une
+feuille de style vide. Écrivez le CSS en suivant la méthode :
+
+1. Base commune et typographie lisible sur le `body`.
+2. Pied de page collé en bas, même avec peu de contenu.
+3. En-tête : nom du festival à gauche, menu à droite, centrés
+   verticalement ; le menu passe dessous sur un écran étroit.
+4. Contenu limité à 60rem et centré.
+5. Les trois cartes côte à côte sur grand écran, empilées sur un téléphone.
+6. Un `:focus-visible` visible sur les liens.
+
+<CodePlayground
+  client:load
+  title="Exercice : la page d'un festival"
+  template="static"
+  difficulty={2}
+  files={code.exercice1}
+/>
+
+<details>
+<summary>Solution</summary>
+
+```css
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+  color: #1f2937;
+  background: #ffffff;
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: #312e81;
+  color: #ffffff;
+}
+
+.nom-festival { margin: 0; font-weight: bold; }
+
+.menu {
+  display: flex;
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.menu a { color: #ffffff; }
+
+.menu a:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 3px;
+}
+
+.contenu {
+  flex: 1;
+  width: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.cartes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.carte {
+  flex: 1 1 15rem;
+  padding: 1.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.carte h3 { margin-top: 0; }
+
+.pied {
+  padding: 1rem 1.5rem;
+  background: #312e81;
+  color: #ffffff;
+  text-align: center;
+}
+```
+
+Quatre conteneurs flex : le `body` (colonne, pour le pied de page),
+`.entete` et `.menu` (en ligne), `.cartes` (en ligne, avec passage à la
+ligne). Vérifiez dans l'onglet Éléments : chacun porte le badge **flex**.
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Votre page est structurée, lisible et s'adapte à la largeur de l'écran.
+Il lui manque l'interactivité : c'est le rôle de JavaScript, à partir des
+[variables](/01-fondations/04-javascript-premiers-pas/01-variables-types/).
+
+<TeacherNote title="Premiers layouts — séance d'environ 2 h, évaluation S1">
+
+**Déroulé :** méthode en cinq étapes, page affichée sans CSS (10 min) →
+lecture commentée du playground, supprimer des articles et retirer
+`flex: 1` du `main` (20 min) → `max-width` et contraste, démonstration
+de l'outil de contraste des DevTools (10 min) → cartes en `flex-wrap`,
+quiz calculé au tableau, redimensionner l'aperçu (15 min) → navigation
+au clavier (5 min) → exercice du festival (50 min) → correction collective
+en ne montrant que les points qui ont posé problème (10 min).
 
 **Barème recommandé pour un TP layout :**
 - Structure HTML sémantique : /6
@@ -51,5 +289,13 @@ soit parfait. C'est que la **structure soit logique**, que le
 **Le rendu graphique n'est PAS prioritaire.** Un layout sobre
 et fonctionnel vaut mieux qu'un layout joli mais cassé au
 responsive ou mal structuré.
+
+**Erreurs fréquentes :**
+- Commencer par le CSS, puis empiler des `div` pour obtenir l'effet visuel voulu.
+- Largeurs fixes en pixels, d'où un défilement horizontal sur téléphone.
+- `height: 100vh` au lieu de `min-height: 100vh` sur le `body` : la page ne grandit plus avec le contenu, qui déborde.
+- Oublier `width: 100%` sur un `main` centré par `margin: 0 auto` dans le `body` flex : il se rétracte à la largeur de son contenu.
+- Garder la marge par défaut du `body`, d'où une bande blanche autour de l'en-tête.
+- Liens clairs sur fond clair, ou focus supprimé : faire passer le test du clavier.
 
 </TeacherNote>

@@ -23,16 +23,16 @@ export const playground1: Record<string, string> = {
   padding: 1.5rem;
   background: #f8fafc;
 }
-.loading { color: #6b7280; font-style: italic; }
-.error { color: #dc2626; background: #fef2f2; padding: 1rem; border-radius: 8px; }
-.user {
+.chargement { color: #6b7280; font-style: italic; }
+.erreur { color: #dc2626; background: #fef2f2; padding: 1rem; border-radius: 8px; }
+.utilisateur {
   background: white;
   padding: 1rem;
   margin-bottom: 0.5rem;
   border-radius: 8px;
   border: 1px solid #e2e8f0;
 }
-.user strong { color: #1e40af; }`,
+.utilisateur strong { color: #1e40af; }`,
     '/script.ts': `// TYPE — on ne décrit que les champs qu'on utilise
 interface Utilisateur {
   name: string;
@@ -44,7 +44,7 @@ const conteneur = document.querySelector<HTMLDivElement>('#liste')!;
 
 async function chargerUtilisateurs(): Promise<void> {
   // État 1 : CHARGEMENT
-  conteneur.innerHTML = '<p class="loading">Chargement...</p>';
+  conteneur.innerHTML = '<p class="chargement">Chargement...</p>';
 
   try {
     const reponse = await fetch(
@@ -61,12 +61,12 @@ async function chargerUtilisateurs(): Promise<void> {
 
     // État 2 : SUCCÈS
     conteneur.innerHTML = '';
-    utilisateurs.forEach((user) => {
+    utilisateurs.forEach((utilisateur) => {
       const div = document.createElement('div');
-      div.classList.add('user');
+      div.classList.add('utilisateur');
       div.innerHTML = \`
-        <strong>\${user.name}</strong>
-        <br><small>\${user.email} · \${user.company.name}</small>
+        <strong>\${utilisateur.name}</strong>
+        <br><small>\${utilisateur.email} · \${utilisateur.company.name}</small>
       \`;
       conteneur.append(div);
     });
@@ -75,7 +75,7 @@ async function chargerUtilisateurs(): Promise<void> {
     // État 3 : ERREUR — erreur est de type unknown : on vérifie
     const message = erreur instanceof Error ? erreur.message : String(erreur);
     conteneur.innerHTML = \`
-      <p class="error">
+      <p class="erreur">
         Impossible de charger les données : \${message}
       </p>
     \`;
@@ -120,18 +120,18 @@ input:focus {
   border-color: #3b82f6;
   outline: none;
 }
-.user {
+.utilisateur {
   background: white;
   padding: 0.75rem 1rem;
   margin-bottom: 0.5rem;
   border-radius: 6px;
   border: 1px solid #e2e8f0;
 }
-.user strong { color: #1e40af; }
-.user small { color: #6b7280; }
-.loading { color: #6b7280; font-style: italic; }
-.error { color: #dc2626; }
-.empty { color: #9ca3af; }`,
+.utilisateur strong { color: #1e40af; }
+.utilisateur small { color: #6b7280; }
+.chargement { color: #6b7280; font-style: italic; }
+.erreur { color: #dc2626; }
+.vide { color: #9ca3af; }`,
     '/script.ts': `// TYPE
 interface Utilisateur {
   name: string;
@@ -140,7 +140,7 @@ interface Utilisateur {
 }
 
 // ÉTAT
-let users: Utilisateur[] = [];
+let utilisateurs: Utilisateur[] = [];
 
 // SÉLECTION
 const liste = document.querySelector<HTMLDivElement>('#liste')!;
@@ -149,21 +149,21 @@ const recherche = document.querySelector<HTMLInputElement>('#recherche')!;
 // RENDU
 function render(filtre = ''): void {
   const filtres = filtre
-    ? users.filter((u) =>
+    ? utilisateurs.filter((u) =>
         u.name.toLowerCase().includes(filtre.toLowerCase()) ||
         u.email.toLowerCase().includes(filtre.toLowerCase())
       )
-    : users;
+    : utilisateurs;
 
   if (filtres.length === 0 && filtre) {
-    liste.innerHTML = '<p class="empty">Aucun résultat</p>';
+    liste.innerHTML = '<p class="vide">Aucun résultat</p>';
     return;
   }
 
   liste.innerHTML = '';
   filtres.forEach((u) => {
     const div = document.createElement('div');
-    div.classList.add('user');
+    div.classList.add('utilisateur');
     div.innerHTML = \`<strong>\${u.name}</strong><br><small>\${u.email} · \${u.company.name}</small>\`;
     liste.append(div);
   });
@@ -177,16 +177,16 @@ recherche.addEventListener('input', () => {
 
 // FETCH — chargement initial
 async function charger(): Promise<void> {
-  liste.innerHTML = '<p class="loading">Chargement...</p>';
+  liste.innerHTML = '<p class="chargement">Chargement...</p>';
 
   try {
     const r = await fetch('https://jsonplaceholder.typicode.com/users');
     if (!r.ok) throw new Error(\`HTTP \${r.status}\`);
-    users = await r.json();
+    utilisateurs = await r.json();
     render();
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    liste.innerHTML = \`<p class="error">Erreur : \${message}</p>\`;
+    liste.innerHTML = \`<p class="erreur">Erreur : \${message}</p>\`;
   }
 }
 
@@ -195,8 +195,8 @@ charger();`
 
 /** Qu'affiche la console ? */
 export const quiz1 = `fetch('https://api.example.com/produits')
-  .then(response => response.json())
-  .then(data => console.log(data.length))
-  .catch(err => console.log('Erreur !'));
+  .then(reponse => reponse.json())
+  .then(donnees => console.log(donnees.length))
+  .catch(erreur => console.log('Erreur !'));
 
 // Le serveur répond avec un code HTTP 404.`;

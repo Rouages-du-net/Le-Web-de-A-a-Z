@@ -13,22 +13,60 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import CodePlayground from '@/components/interactive/CodePlayground';
+import BugHunt from '@/components/interactive/BugHunt';
 import * as code from '@/code/02-integration-maitrisee/05-outils-workflow/03-accessibilite';
 
 Un site inaccessible est un site qui ne fonctionne pas. Point.
 Même s'il est joli, même s'il marche pour vous — parce qu'il ne
 marche pas pour tout le monde.
 
+L'accessibilité est le fil rouge du semestre (`aria-expanded` sur le
+menu burger, `<dialog>` pour la modale). Ce chapitre donne le cadre
+officiel qui justifie ces réflexes, et une **méthode d'audit** à
+appliquer à chaque rendu.
+
 ## L'accessibilité commence dès la conception
 
 <KeyConcept title="L'accessibilité n'est pas une couche finale">
   Penser qu'on peut « rajouter l'accessibilité à la fin » est
   l'erreur classique. Ça ne marche jamais. Si vous pensez
-  accessibilité dès le HTML, **80% du travail est fait**.
-  Si vous attendez la fin, il faut tout refaire.
+  accessibilité dès le HTML, **l'essentiel du travail est fait**.
+  Si vous attendez la fin, il faut souvent tout refaire.
 </KeyConcept>
+
+## Le cadre : WCAG et RGAA
+
+Les **WCAG** (*Web Content Accessibility Guidelines*), publiées par le W3C,
+sont la référence internationale. La version actuelle, **WCAG 2.2**, est
+organisée en critères de succès testables, chacun classé dans un niveau :
+**A** (le minimum), **AA** (le niveau visé par les lois et les contrats),
+**AAA** (le plus exigeant, rarement atteignable sur un site entier). Dans
+ce livre, la cible est **le niveau AA**.
+
+Les critères sont rangés sous quatre principes, souvent résumés par
+l'acronyme **POUR** :
+
+- **Perceptible** : texte alternatif des images, contrastes suffisants.
+- **Utilisable** : tout se commande au clavier, le focus reste visible.
+- **Compréhensible** : langue déclarée, libellés clairs, erreurs expliquées.
+- **Robuste** : un code assez propre pour que les technologies
+  d'assistance (lecteurs d'écran, commande vocale) le comprennent.
+
+Chaque critère porte un numéro : le premier chiffre est le principe. Ceux
+que vous rencontrerez le plus au S2 : **1.1.1 Contenu non textuel**
+(les `alt`), **1.4.3 Contraste minimum**, **2.1.1 Clavier**,
+**2.4.7 Focus visible**, et deux critères ajoutés par la version 2.2,
+**2.4.11 Focus non masqué (minimum)** et **2.5.8 Taille de la cible
+(minimum)**.
+
+En France, le **RGAA** (Référentiel général d'amélioration de
+l'accessibilité) traduit les WCAG en une liste de critères et de tests
+pas à pas. C'est lui qu'appliquent les audits des sites publics, soumis
+à une obligation légale d'accessibilité. Chaque critère RGAA renvoie à
+des critères WCAG.
 
 ## Exemple révélateur
 
@@ -41,18 +79,20 @@ marche pas pour tout le monde.
 />
 
 Visuellement, ces deux boutons se ressemblent. Fonctionnellement,
-c'est le jour et la nuit. **Utiliser les bons éléments HTML = 80%
-de l'accessibilité gratuite.**
+c'est le jour et la nuit. **Utiliser les bons éléments HTML, c'est
+obtenir gratuitement une grande part de l'accessibilité** : le `<button>`
+est atteignable par Tab, activable par Entrée et Espace, et annoncé comme
+« bouton », sans une ligne de script en plus.
 
 ## L'accessibilité profite à tout le monde
 
 L'accessibilité ne concerne pas que le handicap :
 
-- 📱 **Utilisabilité mobile** — gros doigts, petits écrans
-- ⌨️ **Navigation clavier** — power users, bras cassé
-- 🌐 **SEO** — les robots sont des lecteurs d'écran simplifiés
-- 🎯 **Robustesse** — moins de bugs, code plus simple
-- 🚀 **Performance** — HTML sémantique = plus léger
+- **Utilisabilité mobile** : doigts imprécis, petits écrans
+- **Navigation clavier** : utilisateurs avancés, poignet dans le plâtre
+- **Référencement** : les moteurs lisent eux aussi titres, liens et `alt`
+- **Robustesse** : des éléments natifs, c'est moins de code à déboguer
+- **Performance** : du HTML sémantique remplace des couches de `<div>` et de script
 
 Un site accessible est généralement **plus simple, plus robuste,
 plus maintenable, plus performant**.
@@ -60,22 +100,28 @@ plus maintenable, plus performant**.
 ## Les 10 quick wins
 
 On ne verra pas toute la norme WCAG — c'est un domaine immense.
-Mais ces 10 règles couvrent **80% des problèmes** :
+Mais ces 10 règles couvrent **les problèmes les plus fréquents** :
 
 1. **`lang` sur `<html>`** — le lecteur d'écran sait quelle langue parler
-2. **`alt` sur toutes les images** — `alt=""` pour les décoratives, description sinon
+2. **`alt` sur toutes les images** — `alt=""` pour les décoratives, description sinon (1.1.1)
 3. **Hiérarchie des titres** — h1 → h2 → h3, pas de saut
 4. **`<label>` + `for` sur les formulaires** — chaque input a son label
-5. **Contraste suffisant** — ratio 4.5:1 pour le texte (WCAG AA)
-6. **Focus visible** sur les éléments interactifs
-7. **Navigation au clavier** complète (Tab, Enter, Escape)
+5. **Contraste suffisant** — ratio 4,5:1 pour le texte courant, 3:1 pour le grand texte (1.4.3)
+6. **Focus visible** sur les éléments interactifs (2.4.7)
+7. **Navigation au clavier** complète : Tab, Entrée, Échap (2.1.1)
 8. **`<button>` au lieu de `<div onclick>`** — éléments natifs
 9. **Textes de liens descriptifs** — pas « cliquez ici »
 10. **`aria-live` pour les contenus dynamiques** — indiquer les changements
 
+La version 2.2 ajoute deux points. **2.4.11** : l'élément qui reçoit le
+focus ne doit pas être **entièrement caché**, par exemple sous un en-tête
+`position: sticky` ; `scroll-padding-top` sur `html` réserve sa place.
+**2.5.8** : les cibles cliquables mesurent au moins **24 × 24 pixels CSS**,
+avec des exceptions comme les liens au fil d'un texte.
+
 <CommonError title="alt='' ≠ pas de alt">
   `alt=""` = image décorative (ignorée par les lecteurs d'écran).
-  Pas de `alt` du tout = le lecteur d'écran lit le nom du fichier
+  Pas de `alt` du tout = le lecteur d'écran peut lire le nom du fichier
   (`DSC_0042.jpg`). Chaque image doit avoir un `alt`, même vide.
 </CommonError>
 
@@ -89,23 +135,132 @@ Mais ces 10 règles couvrent **80% des problèmes** :
     { text: "La nav n'a pas de rôle ARIA", correct: false },
     { text: "Il n'y a aucun problème", correct: false }
   ]}
-  explanation="Un lien qui ne contient qu'une image sans alt est invisible pour les lecteurs d'écran. L'utilisateur entend 'lien' mais ne sait pas vers quoi. Correction : <img src='blog-icon.png' alt='Blog'>. La nav a déjà un rôle implicite, et les liens dans une <ul> c'est une bonne pratique mais pas un blocage."
+  explanation="Un lien qui ne contient qu'une image sans alt n'a pas de nom accessible. L'utilisateur entend 'lien' (parfois suivi du nom du fichier) mais ne sait pas vers quoi. Correction : <img src='blog-icon.png' alt='Blog'>. La nav a déjà un rôle implicite, et les liens dans une <ul> c'est une bonne pratique mais pas un blocage."
 />
 
-## Le test du clavier
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Lesquels respectent le critère 1.4.3 Contraste minimum (niveau AA) ?"
+  options={[
+    { text: "b uniquement", correct: true },
+    { text: "b et c", correct: false },
+    { text: "Les trois : le texte est lisible à l'écran", correct: false },
+    { text: "Aucun : il faut au moins 7:1", correct: false }
+  ]}
+  explanation="Pour du texte courant, le niveau AA exige un rapport d'au moins 4,5:1. Seul b (4,54:1) passe, de justesse. c (3,68:1) ne suffirait que pour du grand texte, où le seuil est de 3:1. a (2,54:1) échoue dans tous les cas. Le seuil de 7:1 correspond au niveau AAA (critère 1.4.6), pas au niveau AA."
+/>
+
+### Bug Hunt : un formulaire qui exclut
+
+<BugHunt
+  client:load
+  title="5 problèmes d'accessibilité dans un formulaire d'inscription"
+  language="html"
+  code={code.bugHunt1}
+  bugs={[
+    { line: 2, description: "Pas d'attribut lang : le lecteur d'écran lit le français avec la voix de la langue du système.", hint: "Écrivez <html lang=\"fr\">." },
+    { line: 9, description: "Saut de niveau h1 → h3 : la structure annoncée au lecteur d'écran est incohérente.", hint: "Utilisez un <h2>, et réglez la taille en CSS." },
+    { line: 10, description: "Le champ n'a pas de label : le placeholder disparaît à la saisie et n'est pas un libellé fiable.", hint: "Ajoutez <label for=\"email\">Adresse e-mail</label> et id=\"email\" sur l'input." },
+    { line: 11, description: "Une <div> cliquable n'est ni atteignable au clavier ni annoncée comme bouton (2.1.1).", hint: "Remplacez-la par <button type=\"submit\"> dans un <form>." },
+    { line: 12, description: "« cliquez ici » ne dit pas où mène le lien, or les lecteurs d'écran permettent de lister les liens hors contexte.", hint: "Écrivez par exemple <a href=\"/rgpd\">Politique de protection des données</a>." }
+  ]}
+/>
+
+## Auditer une page : la méthode
+
+Un audit est une série de tests courts, chacun révélant des problèmes
+que les autres ne voient pas.
+
+### 1. Le test du clavier
 
 L'exercice le plus simple et le plus révélateur :
 
-1. 🖱️ Ne touchez pas votre souris
-2. ⌨️ Naviguez avec **Tab** / **Shift+Tab**
-3. ↩️ Activez avec **Enter** / **Espace**
-4. ❌ Fermez avec **Escape**
+1. Ne touchez pas votre souris
+2. Naviguez avec **Tab** / **Shift+Tab**
+3. Activez avec **Entrée** / **Espace**
+4. Fermez avec **Échap**
 
 **Si vous ne pouvez pas tout faire au clavier, votre site n'est
 pas accessible.** C'est aussi simple que ça. Ce test fait partie
-de l'évaluation TD4.
+de l'évaluation TD4. Pendant le parcours, vérifiez aussi que vous voyez
+**toujours** où est le focus, et que l'ordre de tabulation suit l'ordre
+de lecture.
 
-## 🤖 L'IA rate l'accessibilité
+### 2. Le zoom à 200 %
+
+Avec `Ctrl` + `+` (ou `Cmd` + `+`), zoomez jusqu'à 200 % : le texte doit
+rester lisible, sans chevauchement ni contenu coupé. Une mise en page en
+`rem` avec Grid ou Flexbox passe en général ; des hauteurs fixes en pixels
+cassent vite.
+
+### 3. Le lecteur d'écran
+
+**NVDA** est gratuit sous Windows, **VoiceOver** est intégré à macOS et
+iOS. Écoutez la page quelques minutes : les titres forment-ils un plan ?
+Liens et boutons ont-ils un nom compréhensible ? Les champs annoncent-ils
+leur libellé ?
+
+### 4. Les outils automatiques, et leurs limites
+
+L'extension **axe DevTools** et le rapport **Lighthouse** (DevTools de
+Chrome) détectent en quelques secondes une partie des problèmes :
+contrastes, `alt` manquants, champs sans label. Corrigez tout ce qu'ils
+signalent, mais retenez leur limite : ils voient qu'un `alt` existe, pas
+qu'il décrit la bonne chose, et ne savent pas si une modale se ferme avec
+Échap.
+**Un score de 100 ne prouve pas qu'un site est accessible** : il prouve
+seulement que les tests automatiques n'ont rien trouvé.
+
+### 5. Noter et prioriser
+
+Une ligne par problème : page, constat, critère, correction, gravité.
+Un bouton inutilisable au clavier bloque ; un contraste un peu faible
+gêne. Corrigez les blocages d'abord.
+
+<ExerciseBlock title="Auditer et réparer la page des ateliers" difficulty={2}>
+
+La page ci-dessous contient **six** problèmes d'accessibilité. Testez au
+clavier, lisez le code, vérifiez les contrastes dans l'inspecteur des
+DevTools.
+
+<CodePlayground
+  client:load
+  title="Page des ateliers : audit et corrections"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+1. Listez les six problèmes avec, pour chacun, le critère ou la règle concernée.
+2. Corrigez-les dans le playground, sans changer l'apparence générale de la page.
+3. Refaites le test du clavier : tout doit être atteignable et le focus toujours visible.
+
+<details>
+<summary>Solution</summary>
+
+1. **Bouton de recherche sans nom** : l'emoji seul n'est pas un libellé
+   fiable. Ajoutez `aria-label="Rechercher"` sur le `<button>`.
+2. **Focus supprimé** : `outline: none` sur `:focus` viole 2.4.7.
+   Supprimez la règle, ou remplacez-la par un style
+   `:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }`.
+3. **Contraste insuffisant** : `#9ca3af` sur blanc donne 2,54:1 (1.4.3).
+   Passez à `#4b5563`, soit 7,56:1.
+4. **Liens « En savoir plus » identiques** : hors contexte, rien ne les
+   distingue. Écrivez « Découvrir l'atelier CSS Grid », « Découvrir
+   l'atelier Modales ».
+5. **`<div>` cliquable** : inaccessible au clavier (2.1.1). Remplacez-la
+   par `<button type="button" class="inscrire">` ; le script fonctionne
+   tel quel, car `HTMLButtonElement` est un `HTMLElement`.
+6. **Message non annoncé** : le texte qui apparaît dans `#message` n'est
+   pas lu par le lecteur d'écran. Ajoutez `role="status"` (qui implique
+   `aria-live="polite"`) sur le paragraphe, présent dès le chargement.
+
+</details>
+
+</ExerciseBlock>
+
+## L'IA rate l'accessibilité
 
 <LLMActivity
   client:load
@@ -139,6 +294,13 @@ de l'évaluation TD4.
   l'accessibilité s'améliore progressivement sans effort titanesque.
 </CraftPrinciple>
 
+## Et ensuite
+
+Au S5, le chapitre
+[Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/)
+approfondit les composants complexes, les motifs ARIA et l'audit
+complet. D'ici là, testez chaque composant au clavier dès sa création.
+
 <TeacherNote title="Accessibilité — transversale + évaluation">
 
 **Au CM :** Section 5, ~15 min. Messages clés : « Un site
@@ -149,6 +311,22 @@ du clavier. Ton ferme mais pas moralisateur.
 - TP2 : aria-expanded, Escape, focus après fermeture
 - TP3-TP4 : contenus dynamiques, aria-live
 - TP5 : audit complet de page cassée, tests croisés clavier
+
+**Déroulé suggéré en TP5 (sur les 2h) :**
+1. Rappel POUR et méthode d'audit en 5 étapes (10 min)
+2. Exercice « page des ateliers » en binôme (25 min), correction collective (10 min)
+3. Tests croisés : chacun audite le site du voisin au clavier, puis zoom 200 %,
+   puis axe ou Lighthouse, et remplit la grille page / problème / critère /
+   correction / gravité (25 min)
+4. Le reste de la séance sert à l'intégration complète du TP5
+
+**Erreurs fréquentes :**
+- `outline: none` « parce que c'est moche », sans style de remplacement
+- Croire qu'un score Lighthouse de 100 vaut audit
+- Le placeholder utilisé comme label
+- Ajouter de l'ARIA sur une `<div>` (`role="button"`) au lieu d'utiliser `<button>`
+- `aria-live` ajouté au moment où le message apparaît : la zone doit exister avant
+- Citer un critère au hasard : faire vérifier le numéro dans la référence rapide WCAG du W3C
 
 **TD4 (examen sur machine) — Accessibilité (/3) :**
 - Navigation clavier (Tab sur filtres et boutons) : /0.5

@@ -11,6 +11,7 @@ sidebar:
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import BugHunt from '@/components/interactive/BugHunt';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
@@ -21,7 +22,14 @@ passons aux **vrais patterns d'interaction** : menu burger, modale,
 accordéon. La règle reste la même : **JS gère le comportement,
 CSS gère l'apparence.**
 
-## Le pattern classList — JS déclenche, CSS anime
+Ces trois composants se retrouvent sur presque tous les sites, et ils
+sont presque toujours mal faits de la même manière : ils marchent à la
+souris et pas au clavier, ou ils changent à l'écran sans que le lecteur
+d'écran en soit informé. Ce chapitre vous donne, pour chacun, une version
+qui fonctionne **pour tout le monde**, et les quelques outils du DOM qui
+la rendent simple à écrire.
+
+## Le pattern classList : JS déclenche, CSS anime
 
 <KeyConcept title="classList, pas element.style">
   Ne modifiez jamais les styles directement en JS (`element.style.color = ...`).
@@ -32,11 +40,18 @@ CSS gère l'apparence.**
 
 ```ts
 // ✅ JS ajoute une classe — CSS définit l'apparence
-menu.classList.toggle('is-open');
+menu.classList.toggle('ouvert');
 
 // ❌ JS écrit du style — mélange des responsabilités
 menu.style.display = 'block';
 ```
+
+`classList` offre quatre méthodes : `add`, `remove`, `contains` et
+`toggle`. Cette dernière accepte un second argument booléen qui **force**
+le résultat : `toggle('ouvert', true)` ajoute toujours la classe,
+`toggle('ouvert', false)` la retire toujours. C'est pratique quand
+l'état vient d'ailleurs (une variable, un attribut) et que vous voulez
+seulement l'afficher.
 
 ### Menu burger accessible
 
@@ -49,19 +64,25 @@ menu.style.display = 'block';
 />
 
 Trois couches d'accessibilité dans ce code :
-- `aria-expanded` informe les lecteurs d'écran de l'état du menu
-- `Escape` ferme le menu (convention universelle)
-- `bouton.focus()` remet le focus au bon endroit après fermeture
+- `aria-expanded` informe les lecteurs d'écran de l'état du menu ;
+- `Escape` ferme le menu (convention universelle) ;
+- `bouton.focus()` remet le focus au bon endroit après fermeture.
+
+Le bouton porte aussi `aria-controls="menu"` : il désigne, par son `id`,
+l'élément qu'il ouvre et ferme. Le couple `aria-expanded` + `aria-controls`
+est la signature de tous les boutons « bascule » de ce chapitre.
 
 Côté types, deux détails : `querySelector<HTMLButtonElement>(…)!`
 annonce le type de l'élément (et affirme qu'il existe), et
-`setAttribute` exige une chaîne, d'où `String(isOpen)`. Le paramètre
+`setAttribute` exige une chaîne, d'où `String(estOuvert)`. Le paramètre
 `event` du listener `keydown`, lui, est déduit tout seul :
 TypeScript sait que c'est un `KeyboardEvent`, donc `event.key` existe.
-Pour le `!` face à une garde `if`, `instanceof` sur `event.target` et la délégation
-d'événements, voir [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/).
+Le `!` est acceptable ici parce que le bouton est écrit en dur dans le
+HTML. Dès que l'élément peut manquer, préférez une garde
+`if (!bouton) return;`, comme dans la modale plus bas. Pour le détail,
+voir [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/).
 
-### createElement — construire du DOM dynamiquement
+## Construire du DOM dynamiquement
 
 Quand les données viennent d'un tableau ou d'une API, vous devez
 **créer le HTML depuis votre code TypeScript**. Deux approches :
@@ -69,11 +90,11 @@ Quand les données viennent d'un tableau ou d'une API, vous devez
 ```ts
 // Approche 1 : createElement (sûr, toujours)
 const li = document.createElement('li');
-li.textContent = tache.text; // ✅ texte brut, pas de XSS
-container.append(li);
+li.textContent = tache.texte; // ✅ texte brut, pas de XSS
+conteneur.append(li);
 
 // Approche 2 : innerHTML (rapide, mais attention)
-container.innerHTML = `<li>${tache.text}</li>`; // ⚠️ risque XSS si tache.text vient de l'utilisateur
+conteneur.innerHTML = `<li>${tache.texte}</li>`; // ⚠️ risque XSS si tache.texte vient de l'utilisateur
 ```
 
 <CommonError title="innerHTML vs textContent — sécurité !">
@@ -83,7 +104,7 @@ container.innerHTML = `<li>${tache.text}</li>`; // ⚠️ risque XSS si tache.te
   utilisateur, `createElement` pour construire du HTML dynamique.
 </CommonError>
 
-## 🎮 Bug Hunt — Trouvez les 4 erreurs !
+### Bug Hunt : trouvez les 4 erreurs
 
 Un seul de ces bugs aurait été signalé par TypeScript avant même
 l'exécution. Les trois autres sont des erreurs de logique : à vous
@@ -95,9 +116,9 @@ de les trouver.
   language="typescript"
   code={code.bugHunt1}
   bugs={[
-    { line: 7, description: "Le container n'est jamais vidé avant le rendu → les éléments s'accumulent à chaque appel de render()", hint: "Ajoutez container.innerHTML = '' avant la boucle" },
+    { line: 7, description: "Le conteneur n'est jamais vidé avant le rendu → les éléments s'accumulent à chaque appel de render()", hint: "Ajoutez conteneur.innerHTML = '' avant la boucle" },
     { line: 9, description: "innerHTML avec du texte utilisateur = risque XSS", hint: "Utilisez textContent à la place" },
-    { line: 15, description: "splice(task, 1) — task est un objet Task, pas un index. TypeScript l'aurait signalé : « Argument of type 'Task' is not assignable to parameter of type 'number' ».", hint: "Utilisez state.tasks.indexOf(task) ou filtrez avec .filter()" },
+    { line: 15, description: "splice(tache, 1) — tache est un objet Tache, pas un index. TypeScript l'aurait signalé : « Argument of type 'Tache' is not assignable to parameter of type 'number' ».", hint: "Utilisez etat.taches.indexOf(tache) ou filtrez avec .filter()" },
     { line: 16, description: "Après la modification de l'état, on affiche un message… mais render() n'est jamais appelé : l'écran ne suit pas l'état", hint: "Remplacez le console.log par render() pour re-synchroniser le DOM" }
   ]}
 />
@@ -105,15 +126,138 @@ de les trouver.
 <PredictionQuiz
   client:load
   code={code.quiz1}
-  question="Combien de <li> dans le container après ces 3 opérations ?"
+  question="Combien de <li> dans le conteneur après ces 3 opérations ?"
   options={[
     { text: "3", correct: false },
     { text: "1", correct: true },
     { text: "2", correct: false },
     { text: "0", correct: false }
   ]}
-  explanation="innerHTML = '...' REMPLACE tout le contenu. Les 2 <li> ajoutés par appendChild disparaissent. C'est pourquoi container.innerHTML = '' en début de render() est un moyen simple de repartir de zéro."
+  explanation="innerHTML = '...' REMPLACE tout le contenu. Les 2 <li> ajoutés par appendChild disparaissent. C'est pourquoi conteneur.innerHTML = '' en début de render() est un moyen simple de repartir de zéro."
 />
+
+## Un seul écouteur pour toute une liste : la délégation
+
+Dans le Bug Hunt, chaque bouton « Supprimer » reçoit son propre écouteur,
+recréé à chaque rendu. Cela fonctionne, mais une liste de cent tâches
+porte alors cent écouteurs, et un bouton ajouté plus tard n'en a aucun.
+La **délégation d'événements** inverse la logique : un seul écouteur sur
+le parent, qui regarde ensuite **sur quoi** l'utilisateur a cliqué. Cela
+marche parce qu'un clic **remonte** (on dit qu'il « bouillonne ») de
+l'élément cliqué jusqu'au document, en passant par tous ses ancêtres.
+
+Deux outils rendent ce motif confortable :
+
+- **`dataset`** lit les attributs `data-*` : `data-id="7"` devient
+  `bouton.dataset.id`, et `data-tache-id` devient `dataset.tacheId`. La
+  valeur est **toujours une chaîne** (ou `undefined`), d'où le `Number(…)`.
+- **`closest(sélecteur)`** part de l'élément et remonte vers ses ancêtres
+  jusqu'au premier qui correspond au sélecteur, ou renvoie `null`.
+
+```ts
+interface Tache { id: number; texte: string }
+
+let taches: Tache[] = [
+  { id: 1, texte: 'Réviser Grid' },
+  { id: 2, texte: 'Finir la modale' },
+];
+const liste = document.querySelector<HTMLUListElement>('#taches');
+
+function render(): void {
+  if (!liste) return;
+  liste.innerHTML = '';
+  for (const tache of taches) {
+    const li = document.createElement('li');
+    li.textContent = tache.texte + ' ';
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.textContent = 'Supprimer';
+    bouton.dataset.action = 'supprimer'; // → data-action="supprimer"
+    bouton.dataset.id = String(tache.id); // dataset n'accepte que des chaînes
+    li.append(bouton);
+    liste.append(li);
+  }
+}
+
+// Un seul écouteur, posé une fois, valable pour tous les boutons présents et futurs
+liste?.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return;
+  const bouton = event.target.closest<HTMLButtonElement>('[data-action="supprimer"]');
+  if (!bouton) return; // clic ailleurs dans la liste : on ignore
+
+  const id = Number(bouton.dataset.id);
+  taches = taches.filter((t) => t.id !== id); // event → state
+  render();                                     // state → render
+});
+
+render();
+```
+
+Remarquez que `render()` peut vider et reconstruire la liste autant de
+fois qu'il le faut : l'écouteur est sur le `<ul>`, qui, lui, ne bouge pas.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que s'affiche-t-il dans la console ?"
+  options={[
+    { text: "7", correct: false },
+    { text: "undefined", correct: true },
+    { text: "×", correct: false },
+    { text: "Rien : la garde instanceof fait sortir la fonction", correct: false }
+  ]}
+  explanation="event.target est l'élément le plus profond sous le pointeur : ici le <span class='icone'>, qui est bien un HTMLElement (la garde laisse passer). Ce span n'a pas d'attribut data-id, donc dataset.id vaut undefined. Correction : event.target.closest<HTMLButtonElement>('button[data-id]')?.dataset.id remonte jusqu'au bouton et affiche la chaîne '7'."
+/>
+
+## La modale : `<dialog>` et `showModal()`
+
+Une modale bien faite doit faire beaucoup de choses : passer au-dessus
+de la page, empêcher d'interagir avec ce qu'il y a derrière, placer le
+focus à l'intérieur, se fermer avec Échap, puis rendre le focus au bouton
+qui l'a ouverte. Écrite à la main avec une `<div>`, c'est une
+cinquantaine de lignes fragiles. L'élément HTML **`<dialog>`** fait
+l'essentiel tout seul, à condition de l'ouvrir avec **`showModal()`**
+(et non `show()`, qui ouvre une boîte non modale).
+
+<CodePlayground
+  client:load
+  title="Modale accessible avec dialog et showModal()"
+  template="static"
+  difficulty={2}
+  files={code.playground3}
+/>
+
+Ce que `showModal()` vous offre :
+
+- **la couche supérieure** : la modale s'affiche au-dessus de tout, sans
+  bataille de `z-index`, et le pseudo-élément `::backdrop` stylise le fond ;
+- **une page inerte** : derrière la modale, rien n'est cliquable ni
+  atteignable au clavier, et les lecteurs d'écran ne lisent plus que la
+  modale. C'est ce qu'il fallait autrefois programmer à la main avec un
+  « piège à focus » ;
+- **le focus déplacé** dans la modale, sur le premier élément focusable
+  (ou sur celui qui porte l'attribut `autofocus`) ;
+- **Échap** ferme la modale sans une ligne de code de votre part.
+
+Il vous reste trois choses à écrire : le bouton « Fermer », la fermeture
+au clic sur le fond, et le **retour du focus**. Les navigateurs récents
+tendent à le rendre d'eux-mêmes, mais ne comptez pas dessus : écoutez
+l'événement `close`, qui se déclenche quelle que soit la manière de
+fermer, et appelez `ouvrir.focus()`. Le titre de la modale est relié par
+`aria-labelledby`, pour que le lecteur d'écran annonce « Portfolio MMI,
+boîte de dialogue » à l'ouverture.
+
+Pour le clic sur le fond, l'astuce est dans le CSS : le `<dialog>` n'a pas
+de `padding`, tout son contenu est dans `.modale-contenu`. Un clic dont la
+cible est le `<dialog>` lui-même ne peut donc venir que du fond.
+
+<KeyConcept title="L'attribut inert">
+  Ce que `showModal()` fait au reste de la page, l'attribut HTML `inert`
+  le fait à n'importe quel élément : `panneau.inert = true` le retire du
+  parcours clavier, des clics et des lecteurs d'écran. Il sert pour un
+  menu latéral fermé, un carrousel hors champ, ou la réponse repliée
+  d'un accordéon, comme dans l'exercice ci-dessous.
+</KeyConcept>
 
 ## Exercice : Accordéon FAQ
 
@@ -132,33 +276,116 @@ Remarquez : le CSS fait **toute l'animation** (transition sur `max-height`).
 Le JS ne fait que toggle les classes. C'est le pattern « JS déclenche,
 CSS anime » vu au chapitre Animations.
 
+Un détail compte beaucoup : une réponse « fermée » par `max-height: 0`
+est invisible, mais elle **existe toujours** pour le clavier et le lecteur
+d'écran. Un lien qu'elle contiendrait recevrait le focus, et le texte
+serait lu comme s'il était affiché. D'où `inert` sur chaque réponse fermée,
+dans le HTML de départ comme dans le script. Le bouton retrouve sa réponse
+par `aria-controls` et `getElementById`, plutôt que par
+`nextElementSibling` : le lien entre les deux est écrit dans le HTML, et
+une réorganisation du balisage ne casse rien.
+
+<ExerciseBlock title="Un accordéon exclusif, par délégation" difficulty={2}>
+
+Repartez du playground de l'accordéon et modifiez uniquement `script.ts` :
+
+1. Remplacez les trois écouteurs par **un seul**, posé sur `.faq`, qui
+   retrouve la question cliquée avec `closest`.
+2. Écrivez une fonction `basculer(question: HTMLButtonElement, ouvrir: boolean): void`
+   qui met à jour les classes, `aria-expanded` et `inert` (pensez au second
+   argument de `classList.toggle`).
+3. Rendez l'accordéon **exclusif** : ouvrir une question referme les autres ;
+   recliquer sur la question ouverte la referme.
+4. Testez au clavier uniquement : Tab jusqu'à une question, Entrée, Tab.
+   Le focus ne doit jamais tomber dans une réponse fermée.
+
+<details>
+<summary>Solution</summary>
+
+```ts
+const faq = document.querySelector<HTMLElement>('.faq');
+
+function basculer(question: HTMLButtonElement, ouvrir: boolean): void {
+  const reponse = document.getElementById(question.getAttribute('aria-controls') ?? '');
+  if (!reponse) return;
+  question.classList.toggle('ouvert', ouvrir);
+  reponse.classList.toggle('visible', ouvrir);
+  question.setAttribute('aria-expanded', String(ouvrir));
+  reponse.inert = !ouvrir;
+}
+
+function initFaq(): void {
+  if (!faq) return;
+
+  faq.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const question = event.target.closest<HTMLButtonElement>('.faq-question');
+    if (!question) return;
+
+    // L'état est lu dans le DOM, à un seul endroit : aria-expanded
+    const dejaOuverte = question.getAttribute('aria-expanded') === 'true';
+    faq.querySelectorAll<HTMLButtonElement>('.faq-question')
+      .forEach((q) => basculer(q, false));
+    if (!dejaOuverte) basculer(question, true);
+  });
+}
+
+initFaq();
+```
+
+Lire `aria-expanded` plutôt que la classe `ouvert` évite d'avoir deux
+sources de vérité : si les deux divergeaient, c'est l'attribut que
+le lecteur d'écran annoncerait.
+
+</details>
+
+</ExerciseBlock>
+
+Avant de livrer un composant interactif, faites toujours le test du
+chapitre [Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/) :
+la souris débranchée, tout doit rester utilisable.
+
 <TeacherNote title="DOM avancé — TP2 (2h)">
 
 **C'est le premier vrai TP de code DOM (en TypeScript).** L'approche est très guidée :
 le HTML et le CSS sont fournis, l'étudiant ne code que le script `.ts`.
 
 **Progression TP2 :**
-1. Menu burger (30 min) — toggle + Escape + aria-expanded
-2. Modale accessible (40 min) — open/close + piège focus + overlay
-3. Accordéon FAQ (20 min) — querySelectorAll + forEach
-4. 🧩 Défi chrono (10 min) — menu burger en 8 lignes max
-5. Synthèse (20 min) — les 3 patterns, bilan accessibilité
+1. Menu burger (25 min) — toggle + Escape + aria-expanded + aria-controls
+2. Modale accessible (35 min) — `<dialog>`, `showModal()`, fermeture sur le
+   fond, retour du focus sur l'événement `close`
+3. Accordéon FAQ (30 min) — querySelectorAll + forEach, puis exercice
+   exclusif par délégation (`closest`, `dataset`) pour les plus rapides
+4. Défi chrono (10 min) — menu burger en 8 lignes max
+5. Synthèse (20 min) — les 3 patterns, bilan accessibilité : chaque binôme
+   fait le test du clavier sur le travail du voisin
 
 **Règles du jeu TP2 :**
-- ❌ `element.style.xxx` interdit → `classList` uniquement
-- ❌ Pas de jQuery ni bibliothèque externe
-- ✅ Tester chaque interaction au clavier
-- ✅ Script dans un fichier `.ts` séparé
+- `element.style.xxx` interdit → `classList` uniquement
+- Pas de jQuery ni bibliothèque externe
+- Tester chaque interaction au clavier
+- Script dans un fichier `.ts` séparé
 
 **Erreurs fréquentes :**
 - `querySelector` au lieu de `querySelectorAll` pour plusieurs éléments
 - Oublier `aria-expanded` sur les boutons toggle
 - Ne pas gérer la fermeture avec Escape
+- Ouvrir le `<dialog>` avec `show()` : pas de fond, pas de page inerte,
+  pas de fermeture par Échap
+- Mettre du `padding` sur le `<dialog>` puis fermer au clic sur `event.target === modale` :
+  un clic dans la marge intérieure ferme la modale
+- `event.target.dataset.id` sans `closest` : renvoie `undefined` dès que le
+  bouton contient une icône ou un `<span>` (cf. quiz 2)
 - Mettre des `!` partout sans réfléchir : le `!` est une promesse
   (« cet élément existe »), à réserver aux éléments présents dans le HTML
 
-**Bug Hunt :** sur les 4 bugs, un seul (`splice(task, 1)`) est
+**Bug Hunt :** sur les 4 bugs, un seul (`splice(tache, 1)`) est
 attrapé par TypeScript. Bon moment pour rappeler que les types
 n'empêchent ni les bugs de logique ni les failles XSS.
+
+**Point de vigilance :** l'ancienne version du TP construisait une modale
+en `<div>` avec piège à focus manuel. Si des fiches de départ la proposent
+encore, faire comparer les deux : c'est une bonne illustration de
+« utiliser le natif d'abord ».
 
 </TeacherNote>

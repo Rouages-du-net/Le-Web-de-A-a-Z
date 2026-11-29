@@ -11,6 +11,7 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/01-fondations/01-comment-fonctionne-le-web/03-devtools';
@@ -18,6 +19,27 @@ import * as code from '@/code/01-fondations/01-comment-fonctionne-le-web/03-devt
 Les DevTools du navigateur (`F12` ou `Ctrl+Shift+I`) sont l'outil
 le plus important du développeur web. Vous les utiliserez **à chaque
 séance**, du S1 au S5.
+
+**DevTools** abrège *Developer Tools*, « outils de développement » :
+des panneaux intégrés aux navigateurs, qui montrent ce que le navigateur
+a reçu, ce qu'il en a compris et ce qui a échoué. Ce chapitre est
+pratique : gardez une page ouverte et faites chaque manipulation.
+
+## Ouvrir les DevTools
+
+Dans Chrome, Edge et Firefox : touche `F12`, raccourci `Ctrl+Shift+I`
+(`Cmd+Option+I` sur Mac), ou clic droit sur un élément puis
+**Inspecter**, qui ouvre les DevTools directement sur cet élément.
+Safari demande d'activer d'abord les fonctionnalités de développement
+dans ses réglages avancés.
+
+Ce livre utilise les noms anglais des onglets de Chrome. Équivalents :
+
+| Chrome, Edge (anglais) | Chrome (français) | Firefox (français) |
+|---|---|---|
+| Elements | Éléments | Inspecteur |
+| Console | Console | Console |
+| Network | Réseau | Réseau |
 
 ## Les 3 onglets essentiels
 
@@ -34,6 +56,22 @@ Tapez `document.title` pour lire le titre de la page, ou
 observez : le HTML d'abord, puis les CSS, les JS, les images,
 les fonts... Chaque ligne est une requête au serveur.
 
+## Elements : inspecter et modifier
+
+L'onglet Elements affiche le DOM sous forme d'arbre : les petits
+triangles déplient un élément. Survolez une ligne, l'élément s'éclaire
+dans la page. Faites-le, sur la page de votre choix :
+
+1. Cliquez sur l'icône de sélection (flèche dans un carré, en haut à
+   gauche ; `Ctrl+Shift+C`), puis sur un titre de la page.
+2. Double-cliquez sur son texte dans l'arbre, tapez autre chose, `Entrée`.
+3. Le panneau **Styles** (**Règles** dans Firefox) liste les règles CSS
+   de l'élément. Cliquez sur une couleur et modifiez-la.
+4. Décochez la case devant une propriété : elle est désactivée, pas effacée.
+5. Sélectionnez un élément dans l'arbre, appuyez sur `Suppr` : il disparaît.
+6. Rechargez. Tout est revenu : vos modifications n'existaient que dans
+   votre navigateur.
+
 <KeyConcept title="Le DOM ≠ le code source">
   Le code source HTML (`Ctrl+U`) est le fichier original envoyé
   par le serveur. Le DOM (visible dans Elements) est la version
@@ -41,13 +79,85 @@ les fonts... Chaque ligne est une requête au serveur.
   Ils peuvent être très différents.
 </KeyConcept>
 
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Combien d'éléments <li> voyez-vous dans le code source (Ctrl+U), puis dans l'onglet Elements ?"
+  options={[
+    { text: "1 dans le code source, 1 dans Elements", correct: false },
+    { text: "1 dans le code source, 2 dans Elements", correct: true },
+    { text: "2 dans le code source, 2 dans Elements", correct: false },
+    { text: "2 dans le code source, 1 dans Elements", correct: false }
+  ]}
+  explanation="Le code source est le fichier tel que le serveur l'a envoyé : il contient un seul <li> (Pain), plus le texte du script. Le script s'exécute ensuite et ajoute un <li> (Lait) au DOM. L'onglet Elements montre le DOM après cette modification : deux <li>. Le fichier, lui, n'a pas changé."
+/>
+
 <CommonError title="'J'ai modifié le vrai site !'">
   Non. Les modifications dans les DevTools sont **locales et
   temporaires**. Rechargez la page, tout revient à l'original.
   C'est un bac à sable d'expérimentation — profitez-en.
 </CommonError>
 
-## 🤖 Vérifiez avec l'IA
+## Console : parler à la page
+
+La Console **affiche les messages** : erreurs en rouge, avertissements
+en jaune, et plus tard ceux de votre code (`console.log()`). Quand une
+page ne marche pas, regardez-la en premier.
+
+Elle **exécute aussi du JavaScript** sur la page ouverte : tapez une
+expression, `Entrée`, le résultat s'affiche. La flèche `↑` rappelle les
+commandes précédentes. Le langage viendra avec
+[Variables et types](/01-fondations/04-javascript-premiers-pas/01-variables-types/) ;
+pour l'instant, recopiez les commandes.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que répond la console aux deux commandes ?"
+  options={[
+    { text: "2, puis \"Accueil\"", correct: false },
+    { text: "3, puis \"Accueil\"", correct: true },
+    { text: "3, puis \"la page contact\"", correct: false },
+    { text: "3, puis les trois textes des liens", correct: false }
+  ]}
+  explanation="querySelectorAll('a') récupère tous les liens de la page, où qu'ils soient : les deux du <nav> et celui du paragraphe, soit 3. querySelector('a'), sans « All », ne renvoie que le premier lien rencontré dans l'ordre du document, celui dont le texte est « Accueil »."
+/>
+
+<CommonError title="Coller du code reçu dans la console">
+  Ne collez jamais dans la console un code qu'un inconnu vous envoie :
+  il s'exécute avec votre compte et peut voler vos données. C'est
+  pourquoi le navigateur peut bloquer le collage. Tapez les commandes
+  vous-même : vous les retiendrez mieux.
+</CommonError>
+
+## Network : voir passer les requêtes
+
+Vous avez croisé cet onglet dans
+[Le navigateur et les requêtes](/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes/).
+Il n'enregistre que ce qui se passe **pendant qu'il est ouvert** :
+ouvrez-le, puis rechargez. Chaque ligne est une requête ; colonnes utiles :
+
+- **Name** (nom) : le fichier demandé ;
+- **Status** (état) : le code d'état HTTP (`200`, `304`, `404`…) ;
+- **Type** : document HTML, feuille de style, script, image, police… ;
+- **Size** (taille) et **Time** (durée) : ce que le fichier a coûté.
+
+Les boutons de filtre (Doc, CSS, JS, Img…) n'affichent qu'un type de
+fichier ; la barre du bas résume le nombre de requêtes. La case
+**Disable cache** (**Désactiver le cache**) fait tout retélécharger,
+comme pour un premier visiteur.
+
+Faites-le : rechargez une page, triez par Status, cherchez les lignes
+en rouge : ce sont des requêtes qui ont échoué.
+
+## Le mode responsive
+
+DevTools ouverts, `Ctrl+Shift+M` bascule en **mode responsive**
+(*Toggle device toolbar* dans Chrome, *Vue adaptative* dans Firefox) :
+la page s'affiche dans un cadre redimensionnable ou à la taille d'un
+téléphone. Vous vous en servirez dès les chapitres sur le CSS.
+
+## Vérifiez avec l'IA
 
 <LLMActivity
   client:load
@@ -85,22 +195,49 @@ document.querySelectorAll('img').length
 document.querySelector('h1').textContent = "Piraté par moi !"
 ```
 
-<PredictionQuiz
-  client:load
-  code={code.quiz1}
-  question="Environ combien de requêtes HTTP pour charger google.com ?"
-  options={[
-    { text: "1 seule (le HTML)", correct: false },
-    { text: "5 à 10", correct: false },
-    { text: "30 à 50", correct: true },
-    { text: "Plus de 200", correct: false }
-  ]}
-  explanation="Même une page 'simple' comme Google charge le HTML, puis les CSS, les polices, les images, le JavaScript, les favicons, les requêtes de tracking... Ça monte vite à 30-50 requêtes. Essayez vous-même dans l'onglet Network !"
-/>
+Sur une page sans `<h1>`, le `?.` de la deuxième commande fait
+répondre `undefined` au lieu d'une erreur ; la dernière commande, elle,
+affichera un message rouge : lisez-le, c'est un bon entraînement.
+
+<ExerciseBlock title="Exercice : enquête sur un site" difficulty={1}>
+
+Sur un site que vous utilisez souvent, avec les DevTools uniquement :
+
+1. Quel est le code d'état de la requête du document HTML ? Son `Content-Type` ?
+2. Combien de requêtes la page déclenche-t-elle au total ? Combien
+   d'entre elles sont des images ?
+3. Quel est le texte du premier `<h1>` ? Y en a-t-il plusieurs ?
+4. Changez la couleur de fond de la page depuis le panneau Styles.
+5. Rechargez : que reste-t-il de vos modifications ?
+
+<details>
+<summary>Solution</summary>
+
+Les valeurs dépendent du site ; voici la méthode.
+
+1. Network, page rechargée : première ligne (type *document*), panneau
+   Headers. Le plus souvent `200` et `text/html; charset=utf-8`.
+2. Le total est dans la barre du bas de Network ; le filtre Img isole les images.
+3. Console : `document.querySelector('h1')?.textContent`, puis
+   `document.querySelectorAll('h1').length` pour le nombre.
+4. Elements, sélectionnez `<body>` ; dans Styles, cliquez dans la première
+   règle (`element.style` dans Chrome, `élément` dans Firefox) et tapez
+   `background: pink`.
+5. Rien : les modifications des DevTools sont locales.
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Vous savez suivre une page, l'écrire et l'inspecter. La suite donne du
+**sens** à vos balises :
+[Balises et sens](/01-fondations/02-html-semantique/01-balises-et-sens/).
 
 <TeacherNote title="DevTools — démonstration live">
 
-**Durée :** 15 minutes
+**Durée :** 45 minutes à 1 h
 
 **Démonstration impérative en live.** Ne pas juste montrer des
 screenshots — ouvrir les DevTools sur le projecteur et manipuler
@@ -110,8 +247,25 @@ en direct.
 2. Console : `document.title = "Piraté !"`, compter les images
 3. Network : recharger et observer le « waterfall » des requêtes
 
+**Déroulé :**
+- (5 min) Ouvrir les DevTools des trois façons ; tableau des noms d'onglets
+  selon le navigateur (beaucoup d'étudiants ont Firefox ou une interface en français).
+- (15 min) Elements : manipulation guidée en 6 étapes, quiz 1 (DOM et source).
+- (10 min) Console : lecture d'une erreur, commandes de base, quiz 2.
+- (10 min) Network : colonnes, filtres, désactiver le cache ; mode responsive.
+- (15 min) Exercice « enquête sur un site », mise en commun des résultats.
+
 **Exercice immédiat :** Chaque étudiant ouvre les DevTools sur
 un site de son choix et répond à 3 questions : combien de
-requêtes ? Quel est le titre du `<h1>` ? Combien de liens ?
+requêtes ? Quel est le texte du `<h1>` ? Combien de liens ?
+
+**Erreurs fréquentes :**
+- Ouvrir Network après le chargement et conclure « il n'y a aucune requête » :
+  il faut recharger panneau ouvert.
+- Chercher « Elements » dans Firefox (l'onglet s'appelle Inspecteur).
+- Taper du code dans le panneau Elements ou dans la barre d'adresse au lieu de la Console.
+- Coller des commandes et bloquer sur l'avertissement de collage : faire taper.
+- Confondre `querySelector` (le premier) et `querySelectorAll` (tous).
+- Croire que la page est modifiée « pour tout le monde ».
 
 </TeacherNote>

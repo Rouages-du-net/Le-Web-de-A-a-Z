@@ -12,22 +12,32 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes';
 
 Quand vous tapez une adresse dans votre navigateur et appuyez sur
-Entrée, une cascade d'événements se produit en quelques millisecondes.
+Entrée, une cascade d'événements se produit, souvent en moins d'une
+seconde. Ce chapitre suit le trajet d'une page, de l'adresse tapée
+jusqu'aux pixels affichés.
+
+Le **navigateur** (Chrome, Firefox, Edge, Safari) est le programme qui
+affiche les pages. Le **serveur** est un ordinateur, quelque part sur
+Internet, qui stocke les fichiers d'un site et les envoie à qui les
+demande. Le navigateur joue le rôle de **client** : il demande, le
+serveur répond.
 
 ## Que se passe-t-il quand vous visitez une page ?
 
 1. **Vous tapez une URL** (`https://example.com`)
 2. **Le navigateur résout le nom de domaine** en adresse IP via le DNS
-3. **Il envoie une requête HTTP** au serveur
-4. **Le serveur répond** avec du code HTML
-5. **Le navigateur parse le HTML** et découvre qu'il a besoin de CSS et de JS
-6. **Il télécharge ces fichiers** avec de nouvelles requêtes
-7. **Il construit la page** : DOM → CSSOM → Layout → Paint → Composite
-8. **Il exécute le JavaScript**, qui peut modifier la page
+3. **Il ouvre une connexion** avec le serveur (chiffrée, pour une adresse en `https`)
+4. **Il envoie une requête HTTP** au serveur
+5. **Le serveur répond** avec du code HTML
+6. **Le navigateur analyse le HTML** et découvre qu'il a besoin de CSS, d'images, de JS
+7. **Il télécharge ces fichiers** avec de nouvelles requêtes
+8. **Il construit la page** : DOM → CSSOM → Layout → Paint → Composite
+9. **Il exécute le JavaScript**, qui peut modifier la page
 
 <KeyConcept title="Le navigateur est un interpréteur">
   Le navigateur ne reçoit pas une « image » de la page. Il reçoit
@@ -36,15 +46,86 @@ Entrée, une cascade d'événements se produit en quelques millisecondes.
   n'importe quelle page web avec les DevTools.
 </KeyConcept>
 
+## Lire une URL
+
+Une **URL** (*Uniform Resource Locator*) est l'adresse complète d'une
+ressource (page, image, feuille de style) :
+
+```
+https://www.iut-exemple.fr/cours/html.html?groupe=2#exercices
+└─┬─┘   └───────┬────────┘└──────┬───────┘└───┬───┘└───┬────┘
+protocole  nom de domaine      chemin     paramètres  fragment
+```
+
+- Le **protocole** (`https`) dit comment dialoguer avec le serveur.
+  Le `s` signifie que l'échange est chiffré.
+- Le **nom de domaine** (`www.iut-exemple.fr`) désigne le serveur.
+- Le **chemin** (`/cours/html.html`) désigne la ressource voulue sur ce serveur.
+- Les **paramètres** (`?groupe=2`) transmettent des informations supplémentaires.
+- Le **fragment** (`#exercices`) pointe vers un endroit de la page.
+  Il n'est **pas envoyé** au serveur : le navigateur fait lui-même
+  défiler la page jusqu'à l'élément `id="exercices"`.
+
+Faites-le : regardez la barre d'adresse de cette page et repérez
+son protocole, son nom de domaine et son chemin.
+
+## Le DNS : l'annuaire d'Internet
+
+Sur Internet, les machines se trouvent par leur **adresse IP**, une
+suite de nombres comme `203.0.113.42`. Le **DNS** (*Domain Name System*)
+traduit le nom de domaine en adresse IP, comme le répertoire de votre
+téléphone traduit « Maman » en numéro. Les réponses sont gardées en
+mémoire quelque temps (on parle de **cache**) : à la visite suivante,
+la traduction est souvent immédiate.
+
+Le navigateur ouvre ensuite une connexion avec le serveur. Pour une
+adresse en `https`, il établit d'abord un canal chiffré (protocole
+**TLS**) : ce qui circule devient illisible pour les intermédiaires.
+
+<CommonError title="Confondre Internet et le web">
+  **Internet** est le réseau mondial qui relie les machines entre
+  elles. Le **web** est l'un des services qui l'utilisent : des pages
+  reliées par des liens et échangées avec HTTP. Vos e-mails ou vos
+  jeux en ligne passent aussi par Internet, sans être « le web ».
+</CommonError>
+
 ## HTTP en 30 secondes
 
-Chaque échange suit le protocole HTTP — le navigateur envoie une
-**requête**, le serveur renvoie une **réponse** avec un code :
+Chaque échange suit le protocole **HTTP** (*HyperText Transfer
+Protocol*) : le navigateur envoie une **requête**, le serveur renvoie
+une **réponse**. Voici une requête sous la forme texte de HTTP/1.1
+(HTTP/2 et HTTP/3, très utilisés aujourd'hui, transportent les mêmes
+informations autrement) :
 
-- `200` — tout va bien, voici le contenu
-- `301` — la page a déménagé (redirection permanente)
-- `404` — cette page n'existe pas
-- `500` — le serveur a un problème
+```http
+GET /cours/html.html HTTP/1.1
+Host: www.iut-exemple.fr
+Accept: text/html
+```
+
+La première ligne donne la **méthode** (`GET` : « donne-moi cette
+ressource ») et le chemin. Suivent des **en-têtes**, de la forme
+`Nom: valeur` ; `Host` rappelle le site visé. L'autre méthode courante,
+`POST`, sert à **envoyer** des données, par exemple un formulaire.
+
+La réponse commence par un **code d'état** (ou « code de statut »),
+puis des en-têtes, puis le contenu :
+
+```http
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html lang="fr">…
+```
+
+`Content-Type` indique ce que le navigateur reçoit : du HTML encodé en
+UTF-8. Les codes d'état se rangent en familles selon leur premier chiffre :
+
+- `2xx` — succès. `200` : tout va bien, voici le contenu
+- `3xx` — redirection. `301` : la page a déménagé (redirection permanente)
+- `4xx` — erreur du côté client. `404` : cette page n'existe pas
+- `5xx` — erreur du côté serveur. `500` : le serveur a un problème
 
 <PredictionQuiz
   client:load
@@ -56,7 +137,43 @@ Chaque échange suit le protocole HTTP — le navigateur envoie une
     { text: "500 Internal Server Error", correct: false },
     { text: "Le navigateur ne fait pas de requête", correct: false }
   ]}
-  explanation="Quand une page n'existe pas sur le serveur, celui-ci répond 404. Le navigateur affiche alors sa page d'erreur. Vous pouvez voir ce code dans l'onglet Network des DevTools."
+  explanation="Le navigateur fait bien la requête : il ne peut pas savoir à l'avance que la page manque. Le serveur fonctionne (donc pas de 500) mais ne trouve rien à ce chemin : il répond 404, une erreur de la famille 4xx, celle des demandes qui ne peuvent pas aboutir. La plupart des sites joignent une page d'erreur à cette réponse. Vous pouvez voir le code dans l'onglet Network (Réseau) des DevTools."
+/>
+
+## Faites-le : observer une vraie requête
+
+Les **DevTools** (outils de développement) sont intégrés au navigateur ;
+le [chapitre sur les DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/)
+les détaille. Regardez déjà passer les requêtes :
+
+1. Ouvrez un site que vous connaissez, puis appuyez sur `F12`.
+2. Cliquez sur l'onglet **Network** (Chrome, Edge) ou **Réseau** (Firefox).
+3. Rechargez la page (`F5`). Des lignes apparaissent : une par requête.
+4. Cliquez sur la toute première ligne, celle du document HTML.
+5. Dans le panneau **Headers** (**En-têtes** dans Firefox), repérez
+   la méthode, le code d'état et l'en-tête `Content-Type` de la réponse.
+6. Modifiez l'adresse pour viser une page qui n'existe pas
+   (ajoutez `/page-inventee` à la fin) et rechargez : quel code obtenez-vous ?
+
+## Une page, plusieurs requêtes
+
+Le HTML reçu ne contient pas tout. Il **référence** d'autres fichiers :
+une feuille de style avec `<link rel="stylesheet">`, des images avec
+`<img>`, des scripts avec `<script src>`. À chaque référence découverte,
+le navigateur envoie une nouvelle requête. Une page ordinaire en
+déclenche donc des dizaines, parfois davantage.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Combien de requêtes le navigateur envoie-t-il pour afficher cette page (sans compter l'icône d'onglet) ?"
+  options={[
+    { text: "1 : le fichier HTML contient tout", correct: false },
+    { text: "4", correct: false },
+    { text: "5", correct: true },
+    { text: "6", correct: false }
+  ]}
+  explanation="Une requête pour portfolio.html, puis une par fichier référencé : styles.css, portrait.jpg, projet.jpg et script.js. Total : 5. Le navigateur demande parfois aussi une icône d'onglet (favicon.ico), que la question écarte. Lors d'une visite suivante, certains fichiers peuvent venir du cache sans nouvelle requête."
 />
 
 ## Le pipeline de rendu
@@ -72,9 +189,22 @@ HTML  →  DOM (arbre de la structure)
 CSS   →  CSSOM (arbre des styles)
 ```
 
+- Le **DOM** (*Document Object Model*) : l'arbre des éléments, construit
+  à partir du HTML. Chaque balise devient un « nœud ».
+- Le **CSSOM** : l'équivalent pour les styles, construit à partir du CSS.
+- Le **Render Tree** (arbre de rendu) : les éléments visibles, avec leurs styles.
+- Le **Layout** (mise en page) : la position et la taille de chaque boîte.
+- Le **Paint** (peinture) : le dessin des textes, couleurs, bordures, images.
+- Le **Composite** (composition) : l'assemblage des couches dessinées.
+
+Un `<script>` classique interrompt la lecture du HTML le temps d'être
+téléchargé et exécuté : d'où les scripts placés en fin de `<body>` ou
+chargés avec l'attribut `defer`.
+
 Chaque étape a un coût. C'est pourquoi animer `margin` (Layout)
 est plus lent qu'animer `transform` (Composite) — vous comprendrez
-en détail en Partie 2.
+en détail en Partie 2, dans le chapitre sur les
+[animations CSS](/02-integration-maitrisee/01-css-avance/02-animations/).
 
 <CraftPrinciple
   source="pragmatic"
@@ -88,18 +218,70 @@ en détail en Partie 2.
   essayez de modifier le titre de cette page.
 </CraftPrinciple>
 
-<TeacherNote title="Navigateur et requêtes — 20 min">
+<ExerciseBlock title="Exercice : suivre une page à la trace" difficulty={1}>
+
+Votre camarade vous envoie le lien
+`https://www.festival-exemple.fr/programme/samedi.html#concerts`.
+La page `samedi.html` utilise une feuille de style et trois images.
+
+1. Découpez l'URL : protocole, nom de domaine, chemin, fragment.
+2. Quelle partie de l'URL le DNS traduit-il ? En quoi ?
+3. Écrivez la première ligne de la requête HTTP envoyée.
+4. Combien de requêtes faut-il au minimum pour afficher la page
+   (cache vide, sans compter l'icône d'onglet) ?
+5. Le serveur répond `301`. Que va faire le navigateur ?
+
+<details>
+<summary>Solution</summary>
+
+1. Protocole `https`, nom de domaine `www.festival-exemple.fr`,
+   chemin `/programme/samedi.html`, fragment `#concerts`.
+2. Le nom de domaine `www.festival-exemple.fr`, traduit en adresse IP.
+3. `GET /programme/samedi.html HTTP/1.1` : le fragment n'apparaît
+   pas, il n'est jamais envoyé au serveur.
+4. Cinq : le HTML, la feuille de style et les trois images.
+5. Il lit la nouvelle adresse dans l'en-tête `Location` de la réponse
+   et y envoie automatiquement une nouvelle requête.
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Vous savez maintenant ce que le serveur envoie : du texte HTML. Le
+chapitre suivant, [HTML, structure du web](/01-fondations/01-comment-fonctionne-le-web/02-html-structure/),
+vous apprend à écrire ce texte vous-même.
+
+<TeacherNote title="Navigateur et requêtes — séance d'environ 1 h">
+
+**Déroulé :**
+- (10 min) Les 9 étapes au tableau, en partant de la question
+  « Que se passe-t-il quand vous tapez une adresse ? ». Faire proposer
+  les étapes par les étudiants avant de les donner.
+- (10 min) Découpage d'URL sur 3 adresses réelles proposées par la salle.
+- (15 min) DNS et HTTP : requête/réponse, méthodes `GET`/`POST`,
+  familles de codes d'état, quiz 1 en vote à main levée.
+- (15 min) Démonstration live puis manipulation guidée « Observer une vraie
+  requête », quiz 2.
+- (10 min) Pipeline de rendu en survol (il sera repris en S2), exercice.
 
 **Démonstration recommandée :**
 1. Ouvrir les DevTools sur le site de l'IUT
-2. Onglet Network : recharger et observer les requêtes (souvent 30-50 !)
+2. Onglet Network : recharger et observer les requêtes (en général plusieurs dizaines)
 3. Onglet Elements : modifier un titre en direct
 4. Console : `document.title = "Piraté !"` → observer
 
-**Erreur fréquente :** Les étudiants pensent qu'ils « modifient
-le vrai site ». Expliquer que les modifications sont locales.
+**Erreurs fréquentes :**
+- Les étudiants pensent qu'ils « modifient le vrai site ». Expliquer que les
+  modifications sont locales.
+- Confondre Internet et le web, nom de domaine et URL complète.
+- Croire que le serveur envoie la page « en un seul bloc » : le quiz 2 sert à
+  faire tomber cette idée.
+- Croire qu'une erreur 404 signifie que le serveur est en panne (c'est le rôle du 5xx).
 
-**Question Wooclap :** « Combien de requêtes pour charger
-la page d'accueil de Google ? » (souvent 30-50)
+**Question Wooclap :** « Combien de requêtes pour charger la page d'accueil
+de tel site ? ». Faire voter, puis compter ensemble dans Network : le compteur
+en bas du panneau donne la réponse (elle varie selon le site et le cache).
 
 </TeacherNote>

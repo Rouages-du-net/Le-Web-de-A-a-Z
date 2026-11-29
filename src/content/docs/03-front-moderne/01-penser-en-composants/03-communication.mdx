@@ -12,7 +12,9 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
 
 import CodePlayground from '@/components/interactive/CodePlayground';
 import * as code from '@/code/03-front-moderne/01-penser-en-composants/03-communication';
@@ -25,14 +27,14 @@ universel et simple : **les données descendent** (props),
 
 ```
     ┌─── App ────────────────────┐
-    │  state = { items: [...] }  │
+    │  état = { taches: [...] }  │
     │                            │
-    │  ┌─── List ────────────┐   │
-    │  │  props: items       │   │
+    │  ┌─── Liste ───────────┐   │
+    │  │  props: taches      │   │
     │  │                     │   │
-    │  │  ┌── Item ──────┐   │   │
-    │  │  │ props: item  │   │   │
-    │  │  │ onClick ─────┼───┼───┼──→ App modifie state
+    │  │  ┌── Tache ─────┐   │   │
+    │  │  │ props: tache │   │   │
+    │  │  │ onClick ─────┼───┼───┼──→ App modifie l'état
     │  │  └──────────────┘   │   │
     │  └─────────────────────┘   │
     └────────────────────────────┘
@@ -59,9 +61,71 @@ l'état vivait dans le scope global, et les listeners modifiaient cet
   files={code.playground1}
 />
 
-L'état (`todos`) vit dans App. TodoItem **reçoit** les données
-(props ↓) et **signale** les actions (onToggle, onDelete ↑).
+L'état (`taches`) vit dans App. `LigneTache` **reçoit** les données
+(props ↓) et **signale** les actions (`onBasculer`, `onSupprimer` ↑).
 App modifie l'état, React re-rend automatiquement.
+
+Regardez le type de `onBasculer` : `(id: number) => void`. Un callback
+est une prop comme une autre, simplement sa valeur est une fonction.
+L'enfant décide **quand** l'appeler (au clic sur la case) ; le parent
+décide **ce qui se passe** (inverser `faite`). `LigneTache` ne sait même pas
+qu'il existe une liste : il pourrait servir dans une autre application.
+
+## Remonter l'état : deux frères qui doivent se parler
+
+Retour à la boutique du BDE. La page affiche le catalogue et, à côté,
+un résumé du panier. Un clic sur « Ajouter » dans une carte doit mettre
+à jour le résumé. Or la carte et le résumé sont **frères** : aucun ne
+contient l'autre, et une prop ne circule jamais entre frères.
+
+La méthode tient en quatre étapes :
+
+1. **Repérer** les composants qui lisent ou modifient la donnée : les
+   cartes (pour afficher « × 2 ») et le résumé (pour le total).
+2. **Trouver leur parent commun le plus proche** dans l'arbre : ici, `App`.
+3. **Y placer l'état** : `const [panier, setPanier] = useState<Panier>({})`.
+4. **Distribuer** la valeur vers le bas et un callback pour chaque action.
+
+<CodePlayground
+  client:load
+  title="Boutique du BDE — état remonté dans App"
+  template="react"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+Dans ce code, rien n'est stocké en double. Le panier ne contient que des
+quantités ; le nombre d'articles, le total et la liste filtrée par la
+recherche sont **dérivés** à chaque rendu. Et `ajouterAuPanier` utilise
+une mise à jour fonctionnelle : deux clics rapides donnent bien deux articles.
+
+### Nommer les callbacks
+
+La convention React est de nommer la **prop** `onQuelqueChose`
+(`onAjouter`, `onVider`) et la **fonction du parent** par ce qu'elle
+fait (`ajouterAuPanier`, `viderPanier`). Le callback transmet des
+**données** utiles au parent (un `id`, une valeur saisie), pas l'objet
+événement du DOM : le parent n'a pas à savoir qu'il s'agissait d'un clic.
+
+### Le composant contrôlé
+
+`Recherche` n'a pas d'état : il affiche la `valeur` reçue et signale
+chaque frappe avec `onChange`. On dit qu'il est **contrôlé** par son
+parent. C'est ce qui permet à `App` de filtrer le catalogue avec le texte
+saisi : la donnée vit là où elle est utilisée.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quels messages la console affiche-t-elle après le clic ?"
+  options={[
+    { text: "rendu ResumePanier", correct: false },
+    { text: "rendu Catalogue", correct: false },
+    { text: "rendu App, rendu ResumePanier", correct: false },
+    { text: "rendu App, rendu Catalogue, rendu ResumePanier, rendu PiedDePage", correct: true }
+  ]}
+  explanation="Le clic appelle onAjouter, donc setPanier : c'est App, propriétaire de l'état, qui est re-rendu. Quand un composant est re-rendu, React ré-exécute par défaut tous les composants qu'il renvoie, dans l'ordre : Catalogue, ResumePanier, puis PiedDePage, même sans props. Re-rendre ne veut pas dire toucher au DOM : React compare le résultat avec le rendu précédent et ne modifie que le texte du résumé. En développement, StrictMode appelle chaque rendu deux fois ; on raisonne ici sans lui. Éviter des rendus inutiles (memo) ne se justifie qu'après mesure."
+/>
 
 ## Les patterns de communication
 
@@ -72,8 +136,12 @@ App modifie l'état, React re-rend automatiquement.
 | **État partagé (store)** | Composants éloignés | Moyen |
 | **Context / Provide-Inject** | Données globales (thème, auth) | Moyen |
 
-En S3, vous utiliserez surtout les deux premiers. Les stores et
-le context arrivent quand l'application grandit (S4).
+En S3, vous utiliserez surtout les deux premiers. Le Context est
+présenté dans [État global](/03-front-moderne/02-du-vanilla-aux-frameworks/04-etat-global/),
+à réserver aux données vraiment globales (thème, utilisateur connecté) ;
+les stores arrivent au S4 avec
+[State management](/04-specialisation/01-front-profondeur/01-state-management/),
+quand l'application grandit.
 
 <CommonError title="Prop drilling — le piège à éviter">
   Passer une prop à travers 4 niveaux de composants juste pour
@@ -82,17 +150,34 @@ le context arrivent quand l'application grandit (S4).
   l'arbre, soit utiliser un store ou du context.
 </CommonError>
 
+Avant de sortir le Context, essayez de restructurer : passer un composant
+déjà construit en `children` évite souvent aux niveaux intermédiaires de
+relayer des props qu'ils n'utilisent pas.
+
+<CommonError title="Copier une prop dans l'état">
+  ```tsx
+  function CarteProduit({ produit, quantite }: CarteProduitProps) {
+    const [qte, setQte] = useState(quantite);  // ❌ copie figée au montage
+    return <span>× {qte}</span>;
+  }
+  ```
+  `useState` n'utilise sa valeur initiale qu'au **premier** rendu : quand
+  le parent passe une nouvelle `quantite`, la carte continue d'afficher
+  l'ancienne. Si la donnée appartient au parent, lisez la prop
+  directement et signalez les changements avec un callback.
+</CommonError>
+
 <PredictionQuiz
   client:load
   code={code.quiz1}
   question="Quel composant modifie l'état (la liste de tâches) ?"
   options={[
-    { text: "TodoItem — il sait quelle tâche supprimer", correct: false },
-    { text: "TodoList — il contient la liste", correct: false },
+    { text: "LigneTache — il sait quelle tâche supprimer", correct: false },
+    { text: "ListeTaches — il contient la liste", correct: false },
     { text: "App — l'état vit au niveau le plus haut qui en a besoin", correct: true },
     { text: "Le navigateur gère ça automatiquement", correct: false }
   ]}
-  explanation="L'état vit dans le composant 'propriétaire'. Si App possède la liste, c'est App qui la modifie. TodoItem envoie un événement 'supprimer(id)' qui remonte jusqu'à App. App modifie l'état, le re-rendu descend automatiquement."
+  explanation="L'état vit dans le composant 'propriétaire'. Si App possède la liste, c'est App qui la modifie. LigneTache envoie un événement 'supprimer(id)' qui remonte jusqu'à App. App modifie l'état, le re-rendu descend automatiquement."
 />
 
 <CraftPrinciple
@@ -112,6 +197,90 @@ nuance ce « seul indispensable » (c'est surtout le seul que vous écrirez vous
 [Patterns de comportement](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/)
 code un Observer complet : un `EventEmitter` typé, avec désabonnement.
 
+## Exercice
+
+<ExerciseBlock title="Filtrer les réservations de salles" difficulty={2}>
+  Le tableau de bord des réservations a une liste déroulante de statut,
+  mais changer le filtre ne change rien à la liste.
+
+  1. Expliquez avec l'arbre de composants pourquoi la liste ne peut pas
+     lire le filtre.
+  2. Remontez l'état dans `App` et rendez `FiltreStatut` contrôlé
+     (props `valeur` et `onChange`, typées).
+  3. Calculez la liste filtrée dans `App`, sans nouvel état.
+  4. Affichez au-dessus de la liste « 2 réservations sur 5 ».
+
+  <CodePlayground
+    client:load
+    title="Exercice : FiltreStatut et ListeReservations"
+    template="react"
+    difficulty={2}
+    files={code.playground3}
+  />
+
+  <details>
+  <summary>Solution</summary>
+
+  `FiltreStatut` et `ListeReservations` sont frères : l'état local du
+  premier est invisible pour le second. Leur parent commun est `App`.
+
+  ```tsx
+  interface FiltreStatutProps {
+    valeur: Filtre;
+    onChange: (filtre: Filtre) => void;
+  }
+
+  function FiltreStatut({ valeur, onChange }: FiltreStatutProps) {
+    return (
+      <label>
+        Statut{' '}
+        <select value={valeur} onChange={(e) => onChange(e.target.value as Filtre)}>
+          {(Object.keys(libellesFiltre) as Filtre[]).map((cle) => (
+            <option key={cle} value={cle}>{libellesFiltre[cle]}</option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+
+  export default function App() {
+    const [filtre, setFiltre] = useState<Filtre>('toutes');
+
+    // Dérivé : recalculé à chaque rendu, jamais stocké.
+    const visibles = filtre === 'toutes'
+      ? reservations
+      : reservations.filter((r) => r.statut === filtre);
+
+    return (
+      <main>
+        <h1>Réservations de salles</h1>
+        <FiltreStatut valeur={filtre} onChange={setFiltre} />
+        <p>{visibles.length} réservation(s) sur {reservations.length}</p>
+        <ListeReservations reservations={visibles} />
+      </main>
+    );
+  }
+  ```
+
+  `setFiltre` a déjà la bonne signature : on peut le passer tel quel comme
+  `onChange`. `ListeReservations` n'a pas changé : elle reçoit simplement
+  une autre liste. Le `as Filtre` reste nécessaire, car TypeScript type
+  `e.target.value` comme un `string` quelconque.
+  </details>
+</ExerciseBlock>
+
+<LLMActivity client:load type="debug" level="collaborative" title="Où doit vivre cet état ?">
+  Donnez à une IA le code de départ de l'exercice, sans la solution, et
+  demandez-lui pourquoi le filtre est sans effet. Proposez-vous-même une
+  correction, puis demandez-lui de la critiquer.
+
+  Vérifiez sa réponse : a-t-elle remonté l'état au parent commun le plus
+  proche, ou proposé un Context, un store, voire un `useEffect` pour
+  synchroniser deux états ? Si c'est le cas, demandez-lui de justifier ce
+  choix pour une page de cette taille, et comparez avec la méthode en
+  quatre étapes de ce chapitre.
+</LLMActivity>
+
 <TeacherNote title="Communication — après la décomposition">
 
 **Prérequis :** L'exercice de décomposition (3.1.1) doit être fait
@@ -122,6 +291,24 @@ tracer les flèches : « quelles données descendent ? quelles
 actions remontent ? » C'est un exercice papier, pas du code.
 
 **NE PAS introduire les stores ici.** Props + callbacks suffisent
-pour les applications S3. Les stores arrivent en S4.
+pour les applications S3. Le Context est vu en 3.2.4, pour le thème ;
+les stores arrivent en S4.
+
+**Déroulé recommandé (séance de 2 h) :**
+1. Flèches sur l'arbre papier du chapitre 3.1.1 — 15 min
+2. Playground des tâches : repérer props, callbacks, propriétaire de l'état, quiz 1 — 15 min
+3. Remonter l'état : la boutique, méthode en quatre étapes au tableau — 20 min
+4. Quiz 2 sur les re-rendus, vérifié en ajoutant des `console.log` au playground — 10 min
+5. Erreurs : prop drilling, copie de prop dans l'état — 10 min
+6. Exercice des réservations — 30 min
+7. Activité IA et mise en commun des propositions — 20 min
+
+**Erreurs fréquentes :**
+- Vouloir passer une donnée « d'un frère à l'autre » au lieu de la remonter.
+- Appeler le callback pendant le rendu : `onClick={onAjouter(id)}` au
+  lieu de `onClick={() => onAjouter(id)}`.
+- Copier une prop dans un `useState`, puis s'étonner qu'elle ne suive plus.
+- Remonter l'état trop haut « au cas où », ou sortir un Context pour deux niveaux.
+- Confondre re-rendu et modification du DOM, et vouloir tout mémoïser.
 
 </TeacherNote>

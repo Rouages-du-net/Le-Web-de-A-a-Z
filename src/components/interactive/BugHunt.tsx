@@ -79,7 +79,6 @@ export default function BugHunt({
           style={{
             marginLeft: 'auto',
             fontSize: '0.75rem',
-            opacity: 0.9,
           }}
         >
           {bugs.length} bug{bugs.length > 1 ? 's' : ''} à trouver
@@ -91,7 +90,7 @@ export default function BugHunt({
         style={{
           padding: '0.75rem 1rem',
           fontSize: '0.85rem',
-          background: '#fef2f2',
+          background: '#fef2f2', color: '#1f2937',
           borderBottom: '1px solid #e5e7eb',
         }}
       >
@@ -127,11 +126,20 @@ export default function BugHunt({
           }
 
           return (
-            <div
+            <button
+              type="button"
               key={i}
+              className="bughunt-line"
+              aria-pressed={isSelected}
+              disabled={revealed}
               onClick={() => toggleLine(lineNum)}
               style={{
                 display: 'flex',
+                width: '100%',
+                margin: 0,
+                border: 0,
+                font: 'inherit',
+                textAlign: 'left',
                 padding: '0.15rem 1rem 0.15rem 0',
                 cursor: revealed ? 'default' : 'pointer',
                 background: bgColor,
@@ -154,7 +162,7 @@ export default function BugHunt({
                   width: '3rem',
                   textAlign: 'right',
                   paddingRight: '1rem',
-                  color: '#6b7280',
+                  color: '#9aa2b1',
                   userSelect: 'none',
                   flexShrink: 0,
                 }}
@@ -185,7 +193,7 @@ export default function BugHunt({
                   ⚠️ pas un bug
                 </span>
               )}
-            </div>
+            </button>
           );
         })}
       </div>
@@ -248,7 +256,7 @@ export default function BugHunt({
           style={{
             padding: '0.75rem 1rem',
             borderTop: '1px solid #e5e7eb',
-            background: '#fffbeb',
+            background: '#fffbeb', color: '#1f2937',
             fontSize: '0.85rem',
           }}
         >

@@ -51,7 +51,7 @@ export default function PredictionQuiz({
 
   return (
     <div className="prediction-quiz">
-      <pre className="prediction-quiz-code">
+      <pre className="prediction-quiz-code" tabIndex={0}>
         <code>{code.trim()}</code>
       </pre>
 

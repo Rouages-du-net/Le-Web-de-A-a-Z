@@ -11,13 +11,46 @@ sidebar:
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/02-integration-maitrisee/01-css-avance/03-responsive';
 
-Plus de 60% du trafic web mondial vient des mobiles. Un site qui
-ne s'adapte pas aux petits écrans **exclut** la majorité de ses
-visiteurs.
+Vos visiteurs arrivent sur un téléphone tenu d'une main, une tablette,
+un ordinateur portable, un écran de bureau très large, et parfois avec
+un zoom à 200 % parce qu'ils lisent mal les petits caractères. Vous ne
+connaîtrez jamais la taille de leur écran. Un site **responsive**
+s'adapte à toutes ces situations à partir d'un seul HTML et d'un seul
+CSS.
+
+Ce chapitre suit l'ordre dans lequel vous construirez une page :
+d'abord le réglage indispensable du viewport, puis une base mobile,
+des unités qui s'adaptent seules, et enfin des points de rupture
+réservés aux vrais changements de structure.
+
+## Le préalable : la balise viewport
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1">
+```
+
+Sans cette ligne dans le `<head>`, un navigateur mobile suppose que la
+page a été conçue pour un écran d'ordinateur : il la met en page sur
+une largeur virtuelle de bureau, puis la réduit pour la faire tenir
+dans l'écran. Résultat : un texte minuscule, et vos media queries ne
+se déclenchent jamais, puisque la « largeur » vue par le CSS reste
+celle du bureau. `width=device-width` demande au navigateur d'utiliser
+la largeur réelle de l'appareil.
+
+<CommonError title="Bloquer le zoom">
+  Vous trouverez dans du code ancien ou généré
+  `maximum-scale=1` ou `user-scalable=no`. Ces valeurs empêchent de
+  zoomer avec deux doigts : une personne malvoyante ne peut plus agrandir
+  le texte. Le critère WCAG 1.4.4 (« Redimensionnement du texte »,
+  niveau AA) demande que le texte puisse être agrandi jusqu'à 200 %
+  sans perte de contenu. Gardez la balise minimale ci-dessus, rien de
+  plus.
+</CommonError>
 
 ## Mobile-first : la bonne approche
 
@@ -27,9 +60,13 @@ pour mobile, puis enrichir pour les grands écrans.**
 <KeyConcept title="Mobile-first = min-width">
   Écrivez vos styles pour mobile **par défaut**, puis ajoutez
   des `@media (min-width: ...)` pour les écrans plus grands.
-  C'est plus simple (on part du simple vers le complexe),
-  plus performant, et ça force à prioriser le contenu essentiel.
+  C'est plus simple (on part du simple vers le complexe), le CSS
+  de base reste court, et ça force à prioriser le contenu essentiel.
 </KeyConcept>
+
+Sur mobile, une page est presque toujours une seule colonne : le flux
+normal du HTML fait déjà l'essentiel du travail. Chaque media query
+**ajoute** ensuite une structure quand la place le permet.
 
 <CodePlayground
   client:load
@@ -39,35 +76,74 @@ pour mobile, puis enrichir pour les grands écrans.**
   files={code.playground1}
 />
 
+Choisissez vos points de rupture d'après **votre contenu**, pas d'après
+une liste d'appareils : élargissez la fenêtre, et placez une media query
+là où la mise en page commence à mal respirer (lignes trop longues,
+cartes trop étirées). Les navigateurs actuels acceptent aussi une
+syntaxe de plage plus lisible : `@media (width >= 768px)`.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Combien de colonnes affiche .grille dans une fenêtre de 1200px ?"
+  options={[
+    { text: "1 colonne (la règle de base)", correct: false },
+    { text: "2 colonnes", correct: true },
+    { text: "4 colonnes", correct: false },
+    { text: "Erreur : deux media queries se contredisent", correct: false }
+  ]}
+  explanation="À 1200px, les deux conditions sont vraies (1200 ≥ 1024 et 1200 ≥ 768). Les deux règles ont la même spécificité : c'est la dernière dans le fichier qui l'emporte, celle de 768px, donc 2 colonnes. En mobile-first, rangez toujours les media queries min-width de la plus petite à la plus grande."
+/>
+
 <CommonError title="max-width vs min-width">
-  `max-width` = desktop-first (vous *retirez* pour mobile) — ancien.
-  `min-width` = mobile-first (vous *ajoutez* pour desktop) — moderne.
-  Mobile-first avec `min-width` est la pratique standard.
+  `max-width` = desktop-first : vous écrivez le bureau, puis vous
+  *retirez* pour mobile, en écrasant des règles déjà posées.
+  `min-width` = mobile-first : vous *ajoutez* pour les grands écrans.
+  Mobile-first avec `min-width` est la pratique standard. Mélanger les
+  deux dans un même fichier crée vite des plages où aucune règle, ou
+  deux règles contradictoires, s'appliquent.
 </CommonError>
 
 ## Unités modernes et fluides
 
 Les media queries ne sont pas la seule arme. Le CSS moderne
-offre des fonctions qui s'adaptent **automatiquement**.
+offre des unités et des fonctions qui s'adaptent **automatiquement**.
 
 ### Unités relatives
 
 ```css
-font-size: 1rem;     /* 16px — relative à la racine */
-padding: 2rem;       /* 32px */
-width: 100vw;        /* largeur du viewport */
-max-width: 60ch;     /* ~60 caractères — largeur de lecture idéale */
+font-size: 1rem;     /* taille de texte de la racine : 16px par défaut */
+padding: 1.5em;      /* relative à la taille de texte de l'élément */
+width: 100%;         /* relative au parent */
+max-width: 60ch;     /* ~60 caractères — confortable pour la lecture */
+min-height: 100dvh;  /* hauteur visible de l'écran, barre d'adresse comprise */
 ```
+
+`rem` est l'unité de référence pour les tailles de texte et les
+espacements : si l'utilisateur augmente la taille de police par défaut
+de son navigateur, toute votre page suit. Une taille en `px` l'ignore.
+
+Méfiez-vous de `100vw` : cette largeur inclut la barre de défilement
+verticale quand le système en affiche une (c'est le cas par défaut sous
+Windows), et provoque alors un défilement horizontal. Pour occuper la
+largeur disponible, `width: 100%` suffit. De même, `100vh` sur mobile
+ne tient pas compte de la barre d'adresse qui apparaît et disparaît ;
+les unités `svh`, `lvh` et `dvh` ont été créées pour ce cas.
 
 ### clamp() — le responsive sans media queries
 
 ```css
 /* clamp(minimum, idéal, maximum) */
-font-size: clamp(1rem, 2vw, 2rem);
+font-size: clamp(1rem, 0.75rem + 1.5vw, 2rem);
 
-/* Le titre s'adapte tout seul entre 16px et 32px */
-/* Plus besoin de media queries pour la typo ! */
+/* La taille suit la largeur de l'écran, sans descendre */
+/* sous 1rem ni dépasser 2rem. Aucune media query. */
 ```
+
+La valeur idéale mélange volontairement `rem` et `vw`. Une taille
+exprimée **uniquement** en `vw` dépend de la largeur de la fenêtre et
+non de la taille de texte choisie : quand l'utilisateur zoome, elle ne
+grossit pas comme le reste. La part en `rem` garantit que le zoom agit.
 
 Autres fonctions utiles : `calc(100% - 2rem)`, `min(100%, 70rem)`,
 `max(1rem, 5vw)`. Le navigateur calcule pour vous.
@@ -90,19 +166,144 @@ Autres fonctions utiles : `calc(100% - 2rem)`, `min(100%, 70rem)`,
     { text: "3rem (le maximum de clamp)", correct: false },
     { text: "375px", correct: false }
   ]}
-  explanation="clamp(1.5rem, 4vw, 3rem) calcule 4vw = ~0.94rem, mais comme c'est inférieur au minimum (1.5rem), clamp retourne 1.5rem. C'est la magie de clamp : le texte ne sera jamais trop petit ni trop grand."
+  explanation="4vw vaut 4 % de 375px, soit 15px, c'est-à-dire 0.9375rem avec une racine à 16px. C'est inférieur au minimum (1.5rem) : clamp retourne donc 1.5rem. Le titre ne sera jamais plus petit que 1.5rem ni plus grand que 3rem."
 />
+
+## Images fluides
+
+Une image a une largeur intrinsèque : 1600 pixels, par exemple. Sur un
+écran de téléphone, elle déborde. Une règle de base, à mettre dans
+toutes vos feuilles de style, règle le problème :
+
+```css
+img {
+  max-width: 100%; /* jamais plus large que son conteneur */
+  height: auto;    /* conserve les proportions */
+}
+```
+
+Indiquez aussi `width` et `height` dans le HTML : le navigateur réserve
+la place de l'image avant son chargement, et le texte ne saute pas.
+
+Reste le poids : envoyer une image de 1600 pixels à un téléphone qui
+l'affiche sur 400 gaspille des données. `srcset` propose plusieurs
+fichiers, `sizes` indique la largeur d'affichage prévue, et le
+navigateur choisit :
+
+```html
+<img
+  src="atelier-800.jpg"
+  srcset="atelier-400.jpg 400w, atelier-800.jpg 800w, atelier-1600.jpg 1600w"
+  sizes="(min-width: 768px) 50vw, 100vw"
+  width="1600" height="900"
+  alt="Étudiants en atelier d'intégration">
+```
+
+Le descripteur `400w` donne la largeur réelle du fichier ; `sizes` dit
+« la moitié de l'écran au-delà de 768px, toute la largeur sinon ».
+
+## Requêtes de conteneur : un composant qui s'adapte à sa place
+
+Une media query interroge **l'écran**. Or une même carte peut se
+trouver dans une colonne principale large ou dans une barre latérale
+étroite, sur le même écran. Les **requêtes de conteneur**, prises en
+charge par tous les navigateurs majeurs depuis 2023, interrogent la
+largeur du **conteneur** :
+
+```css
+.colonne {
+  container-type: inline-size; /* ce bloc devient interrogeable */
+}
+
+@container (min-width: 24rem) {
+  .carte { grid-template-columns: 8rem 1fr; }
+}
+```
+
+La carte ne sait rien de la page : elle réagit à la place qu'on lui
+donne. C'est la bonne échelle pour un composant réutilisable.
+
+<CodePlayground
+  client:load
+  title="Requêtes de conteneur — une carte, deux colonnes"
+  template="static"
+  difficulty={2}
+  files={code.playground3}
+/>
+
+Règle d'usage : **media queries** pour la structure de la page (nombre
+de colonnes, navigation), **requêtes de conteneur** pour l'intérieur
+des composants.
 
 ## Le responsive est une conséquence
 
 C'est l'une des 5 règles d'or du CSS responsable (TD2) : **un bon
 CSS est souvent déjà responsive sans effort**. Si votre layout
-utilise Grid avec `fr`, Flexbox avec `flex-wrap`, et des unités
-relatives — il s'adapte naturellement.
+utilise [Grid](/02-integration-maitrisee/01-css-avance/01-grid/) avec
+`fr` et `repeat(auto-fit, minmax(…))`,
+[Flexbox](/01-fondations/03-css-les-bases/03-flexbox/) avec
+`flex-wrap`, et des unités relatives, il s'adapte naturellement.
 
 Les media queries ne devraient intervenir que pour les **changements
 de structure** (passer de 1 colonne à 3), pas pour ajuster chaque
 marge au pixel près.
+
+<ExerciseBlock title="Convertir une page desktop-first" difficulty={2}>
+
+Ce CSS a été écrit pour un écran de bureau :
+
+```css
+.conteneur { width: 1200px; margin: 0 auto; }
+.galerie   { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+h1         { font-size: 48px; }
+
+@media (max-width: 768px) {
+  .galerie { grid-template-columns: 1fr; }
+  h1       { font-size: 28px; }
+}
+```
+
+1. Réécrivez-le en mobile-first avec `min-width`.
+2. Supprimez la largeur fixe sans perdre la limite de 1200px.
+3. Remplacez les deux tailles du titre par un seul `clamp()` compatible
+   avec le zoom.
+4. Ajoutez la règle des images fluides.
+5. Vérifiez dans le mode responsive des DevTools à 375px, 768px et
+   1440px, puis avec un zoom à 200 %.
+
+<details>
+<summary>Solution</summary>
+
+```css
+img { max-width: 100%; height: auto; }
+
+.conteneur {
+  max-width: 1200px; /* limite, mais peut rétrécir */
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+.galerie {
+  display: grid;
+  grid-template-columns: 1fr; /* mobile par défaut */
+  gap: 1.25rem;
+}
+
+h1 { font-size: clamp(1.75rem, 1rem + 3vw, 3rem); }
+
+@media (min-width: 768px) {
+  .galerie { grid-template-columns: repeat(3, 1fr); }
+}
+```
+
+`width: 1200px` provoquait un défilement horizontal sous 1200px ;
+`max-width` laisse le bloc rétrécir. Le titre n'a plus besoin de media
+query. Variante sans aucune media query pour la galerie :
+`grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr))`.
+
+</details>
+
+</ExerciseBlock>
 
 <TeacherNote title="Responsive — CM + TD2 + TP1">
 
@@ -113,6 +314,17 @@ responsive. Vérifier en réduisant la fenêtre du navigateur.
 
 **En TP1 :** Premier layout complet responsive avec maquette.
 
+**Déroulé suggéré en TP1 (partie responsive, ~50 min) :**
+1. Démonstration live : la même page avec et sans balise viewport,
+   dans le mode responsive des DevTools (5 min).
+2. Playground mobile-first, puis quiz sur l'ordre des media queries (10 min).
+3. `clamp()` et zoom : faire zoomer à 200 % sur un titre en `vw` pur,
+   puis sur un titre `rem + vw` (10 min).
+4. Requêtes de conteneur avec le playground : changer les colonnes de
+   `.page` et observer les cartes (10 min).
+5. Exercice de conversion desktop-first, appliqué ensuite au layout du
+   TP (15 min).
+
 **Démonstration live :** Mode responsive des DevTools (Ctrl+Shift+M),
 montrer la même page à 375px, 768px et 1440px. Montrer les
 media queries qui s'activent dans le panneau Styles.
@@ -120,7 +332,12 @@ media queries qui s'activent dans le panneau Styles.
 **Astuce pédagogique :** Faire analyser un site connu (Apple,
 Spotify) en responsive. « Qu'est-ce qui change ? Qu'est-ce qui disparaît ? »
 
-**Erreur fréquente :** `width: 1200px` fixe au lieu de
-`max-width: 1200px` + `width: 100%`.
+**Erreurs fréquentes :**
+- `width: 1200px` fixe au lieu de `max-width: 1200px` + `width: 100%`.
+- Balise viewport oubliée : les media queries « ne marchent pas » sur téléphone.
+- Media queries `min-width` rangées dans le désordre.
+- `100vw` qui crée un défilement horizontal.
+- `user-scalable=no` copié depuis un modèle ou une réponse de LLM.
+- Une media query par écart de 20px : signe que la base n'est pas fluide.
 
 </TeacherNote>

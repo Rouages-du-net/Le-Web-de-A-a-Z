@@ -33,14 +33,14 @@ const part = (dir, label, badge, chapters, collapsed = true) => ({
     { slug: dir },
     ...Object.entries(chapters).map(([sub, chapterLabel]) => ({
       label: chapterLabel,
-      autogenerate: { directory: `${dir}/${sub}` },
+      items: [{ autogenerate: { directory: `${dir}/${sub}` } }],
     })),
   ],
 });
 
 const sidebar = [
   { label: 'Ma progression', link: '/progression/' },
-  { label: 'Prologue', autogenerate: { directory: '00-prologue' } },
+  { label: 'Prologue', items: [{ autogenerate: { directory: '00-prologue' } }] },
   part('01-fondations', '1. Les fondations', { text: 'S1', variant: 'note' }, {
     '01-comment-fonctionne-le-web': 'Comment fonctionne le web',
     '02-html-semantique': 'HTML sémantique',
@@ -72,7 +72,7 @@ const sidebar = [
     '03-cybersecurite': 'Cybersécurité',
     '04-projet-integrateur': 'Projet intégrateur',
   }),
-  { label: 'Annexes', collapsed: true, autogenerate: { directory: 'annexes' } },
+  { label: 'Annexes', collapsed: true, items: [{ autogenerate: { directory: 'annexes' } }] },
 ];
 
 export default defineConfig({
@@ -97,9 +97,9 @@ export default defineConfig({
         src: './src/assets/logo.svg',
         replacesTitle: false,
       },
-      social: {
-        github: 'https://github.com/Rouages-du-net/Le-Web-de-A-a-Z',
-      },
+      social: [
+        { icon: 'github', label: 'GitHub', href: 'https://github.com/Rouages-du-net/Le-Web-de-A-a-Z' },
+      ],
       sidebar,
       customCss: ['./src/assets/styles/custom.css'],
       editLink: {

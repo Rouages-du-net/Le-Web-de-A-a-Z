@@ -114,15 +114,15 @@ ajouté par l'attaquant. Tracez ce que produit la concaténation suivante.
 
 ```ts
 // ❌ L'utilisateur entre : ' OR 1=1 --
-db.query(`SELECT * FROM users WHERE email = '${userInput}'`);
-// Résultat : retourne TOUS les utilisateurs
+db.query(`SELECT * FROM clients WHERE email = '${saisie}'`);
+// Résultat : retourne TOUS les clients
 
 // ✅ Requête paramétrée
-db.query('SELECT * FROM users WHERE email = ?', [userInput]);
+db.query('SELECT * FROM clients WHERE email = ?', [saisie]);
 ```
 
 Avec une requête paramétrée, le texte SQL et les valeurs partent **séparément** vers la base :
-quoi que contienne `userInput`, il reste une valeur à comparer, jamais du code. Un ORM paramètre
+quoi que contienne `saisie`, il reste une valeur à comparer, jamais du code. Un ORM paramètre
 pour vous ses requêtes ordinaires. Mais il garde lui aussi des portes de sortie : avec Prisma,
 `$queryRaw` utilisé comme gabarit étiqueté (`` prisma.$queryRaw`… ${valeur}` ``) reste paramétré,
 alors que `$queryRawUnsafe` avec une chaîne construite à la main ne l'est pas. Le mot « Unsafe »
@@ -282,7 +282,7 @@ l'application laisse traîner.
 
 **Focus S4 :** XSS + injection SQL + auth cassée. CSRF et CORS en surface.
 
-**Exercice recommandé :** Donner un serveur Express volontairement vulnérable (5 failles). Les étudiants trouvent et corrigent en binômes. Les failles : innerHTML avec user data, SQL sans paramètres, mot de passe en clair, secret JWT en dur, pas de rate limiting. Le BugHunt du chapitre en est une version courte, côté serveur uniquement.
+**Exercice recommandé :** Donner un serveur Express volontairement vulnérable (5 failles). Les étudiants trouvent et corrigent en binômes. Les failles : innerHTML avec des données utilisateur, SQL sans paramètres, mot de passe en clair, secret JWT en dur, pas de rate limiting. Le BugHunt du chapitre en est une version courte, côté serveur uniquement.
 
 **Déroulé proposé (2h) :**
 1. Penser comme un attaquant : envoyer une requête avec `curl` qui contourne la validation HTML d'un formulaire — 10 min

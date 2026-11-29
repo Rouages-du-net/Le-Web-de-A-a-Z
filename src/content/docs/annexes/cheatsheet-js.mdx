@@ -13,7 +13,7 @@ let compteur = 0;          // peut changer
 // var → ancien, ne pas utiliser
 
 const fruits = ['pomme', 'banane'];   // tableau
-const user = { nom: 'Alice', age: 21 }; // objet
+const etudiant = { nom: 'Alice', age: 21 }; // objet
 ```
 
 ## Types et conversion
@@ -126,23 +126,23 @@ function prix(montant, tva = 0.20) {
 ## Tableaux — les méthodes essentielles
 
 ```js
-const items = [1, 2, 3, 4, 5];
+const nombres = [1, 2, 3, 4, 5];
 
 // Transformer chaque élément
-items.map(n => n * 2);           // [2, 4, 6, 8, 10]
+nombres.map(n => n * 2);           // [2, 4, 6, 8, 10]
 
 // Filtrer
-items.filter(n => n > 3);        // [4, 5]
+nombres.filter(n => n > 3);        // [4, 5]
 
 // Réduire à une seule valeur
-items.reduce((sum, n) => sum + n, 0);  // 15
+nombres.reduce((somme, n) => somme + n, 0);  // 15
 
 // Trouver
-items.find(n => n > 3);          // 4
-items.includes(3);               // true
+nombres.find(n => n > 3);          // 4
+nombres.includes(3);             // true
 
 // Chaînage
-items
+nombres
   .filter(n => n > 2)
   .map(n => n * 10);             // [30, 40, 50]
 ```
@@ -150,17 +150,17 @@ items
 ## Objets — destructuring et spread
 
 ```js
-const user = { nom: 'Alice', age: 21, ville: 'Paris' };
+const etudiant = { nom: 'Alice', age: 21, ville: 'Paris' };
 
 // Destructuring
-const { nom, age } = user;
+const { nom, age } = etudiant;
 
 // Spread — copier et étendre
-const updated = { ...user, age: 22 };
+const modifie = { ...etudiant, age: 22 };
 
 // Tableaux
 const [premier, ...reste] = [1, 2, 3];  // premier=1, reste=[2,3]
-const merged = [...arr1, ...arr2];
+const fusion = [...tableau1, ...tableau2];
 ```
 
 ## Set, falsy/truthy, opérateurs modernes
@@ -179,13 +179,13 @@ const port = config.port || 3000;    // 0 → 3000 (bug si 0 est valide)
 const port = config.port ?? 3000;    // 0 → 0 ✅
 
 // ?. → chaînage optionnel (pas d'erreur si null)
-const ville = user?.adresse?.ville;  // undefined si user est null
+const ville = etudiant?.adresse?.ville;  // undefined si etudiant est null
 
 // Combinaison courante
 const capitale = pays?.capital?.[0] ?? 'Inconnue';
 
 // Ternaire
-const msg = age >= 18 ? 'Majeur' : 'Mineur';
+const statut = age >= 18 ? 'Majeur' : 'Mineur';
 ```
 
 ## JSON
@@ -202,23 +202,23 @@ JSON.parse(texte)        // texte JSON → objet JS
 
 ```js
 // Sélectionner
-const el = document.querySelector('.card');
-const all = document.querySelectorAll('nav a');
+const el = document.querySelector('.carte');
+const liens = document.querySelectorAll('nav a');
 
 // Modifier le contenu
 el.textContent = 'Texte sûr';       // ✅ toujours sûr
-el.innerHTML = '<b>HTML</b>';         // ⚠️ risque XSS avec user input
+el.innerHTML = '<b>HTML</b>';         // ⚠️ risque XSS avec une saisie utilisateur
 
 // Classes
-el.classList.add('active');
-el.classList.remove('active');
-el.classList.toggle('active');
-el.classList.contains('active');      // true/false
+el.classList.add('actif');
+el.classList.remove('actif');
+el.classList.toggle('actif');
+el.classList.contains('actif');      // true/false
 
 // Créer et ajouter
 const div = document.createElement('div');
 div.textContent = 'Nouveau';
-container.append(div);
+conteneur.append(div);
 
 // Attributs
 el.setAttribute('aria-expanded', 'true');
@@ -230,7 +230,7 @@ el.dataset.id;                        // raccourci pour data-id
 
 ```js
 // Écouter
-button.addEventListener('click', (event) => {
+bouton.addEventListener('click', (event) => {
   console.log(event.target);          // l'élément cliqué
 });
 
@@ -253,17 +253,17 @@ form.addEventListener('submit', (e) => {
 // GET — lire des données
 async function charger() {
   try {
-    const response = await fetch('https://api.example.com/users');
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Erreur:', error.message);
+    const reponse = await fetch('https://api.example.com/etudiants');
+    if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+    const donnees = await reponse.json();
+    return donnees;
+  } catch (erreur) {
+    console.error('Erreur:', erreur.message);
   }
 }
 
 // POST — envoyer des données
-await fetch('/api/users', {
+await fetch('/api/etudiants', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ nom: 'Alice', email: 'alice@example.com' }),
@@ -274,23 +274,23 @@ await fetch('/api/users', {
 
 ```js
 // 1. ÉTAT — source de vérité
-let state = { items: [], filter: '' };
+let etat = { taches: [], filtre: '' };
 
 // 2. RENDU — transforme l'état en DOM
 function render() {
-  container.innerHTML = '';
-  state.items
-    .filter(item => item.includes(state.filter))
-    .forEach(item => {
+  conteneur.innerHTML = '';
+  etat.taches
+    .filter(tache => tache.includes(etat.filtre))
+    .forEach(tache => {
       const el = document.createElement('div');
-      el.textContent = item;
-      container.append(el);
+      el.textContent = tache;
+      conteneur.append(el);
     });
 }
 
 // 3. ÉVÉNEMENT — modifie l'état, déclenche le rendu
-button.addEventListener('click', () => {
-  state.items = [...state.items, newItem];
+bouton.addEventListener('click', () => {
+  etat.taches = [...etat.taches, nouvelleTache];
   render();
 });
 ```
@@ -367,8 +367,8 @@ async function init(): Promise<void> {
   try {
     const donnees = await charger('/api/produits');
     if (Array.isArray(donnees)) console.log(donnees.length);
-  } catch (error) {                  // error : unknown en mode strict
-    if (error instanceof Error) console.error(error.message);
+  } catch (erreur) {                 // erreur : unknown en mode strict
+    if (erreur instanceof Error) console.error(erreur.message);
   }
 }
 ```

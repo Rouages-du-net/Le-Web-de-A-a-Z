@@ -6,7 +6,7 @@
 export const quiz1 = `// Votre site est sur https://monsite.com
 // Votre API est sur https://api.monsite.com
 // Un script malveillant tente de faire :
-fetch('https://api.monsite.com/api/users', {
+fetch('https://api.monsite.com/api/utilisateurs', {
   credentials: 'include'
 });
 // Depuis https://site-pirate.com`;

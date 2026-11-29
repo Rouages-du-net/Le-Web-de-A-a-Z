@@ -11,58 +11,153 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/03-au-dela-rest';
 
-REST fonctionne. Mais le web évolue. Depuis 2023-2024, une nouvelle
-génération d'outils **brouille la frontière** entre client et serveur.
-Ce n'est pas un remplacement de REST — c'est une couche d'abstraction
-au-dessus.
+REST fonctionne. Mais ces dernières années, plusieurs approches ont gagné du
+terrain : GraphQL, le RPC typé (tRPC), et des frameworks qui **brouillent la
+frontière** entre client et serveur (Server Actions, Server Components). Aucune
+ne remplace REST : toutes reposent sur HTTP, et la plupart ajoutent une couche
+d'abstraction au-dessus. Ce chapitre est une **carte** : reconnaître ces
+approches et le problème que chacune résout. La pratique viendra aux S4 et S5.
 
-## React Server Components (RSC)
+## Les limites qu'on cherche à dépasser
 
-L'idée révolutionnaire : un composant qui s'exécute **sur le serveur**
-et envoie son HTML au client. Pas de JavaScript côté client pour
-ce composant — juste du HTML.
+Reprenez l'API REST de la boutique. Pour afficher la fiche d'un produit avec
+ses avis et le nom de chaque auteur, le front enchaîne `GET /api/produits/3`,
+puis `GET /api/produits/3/avis`, puis un appel par auteur. Trois difficultés
+apparaissent :
 
-```tsx
-// Ce composant s'exécute sur le SERVEUR
-// Pas de useState, pas de useEffect — pas de JS côté client
-interface User {
-  id: number;
-  name: string;
+- **Trop de requêtes** (*under-fetching*) : une route ne donne pas tout ce
+  dont l'écran a besoin.
+- **Trop de données** (*over-fetching*) : la liste mobile n'affiche que le nom
+  et le prix, mais reçoit les 9 champs de chaque produit.
+- **Un contrat non vérifié** : le type `Produit` est écrit côté serveur, puis
+  recopié côté client. Si l'un change, rien ne prévient l'autre avant l'exécution.
+
+Chaque approche de ce chapitre s'attaque à l'une de ces difficultés.
+
+## GraphQL : le client choisit la forme de la réponse
+
+GraphQL remplace les nombreuses routes par **une seule adresse** (souvent
+`POST /graphql`) et un **schéma** qui décrit les types disponibles :
+
+```graphql
+# Schéma simplifié de la boutique
+type Produit {
+  id: ID!
+  nom: String!
+  prix: Float!
+  avis: [Avis!]!
 }
 
-async function UserList() {
-  const users: User[] = await db.query('SELECT * FROM users');
+type Avis {
+  note: Int!
+  auteur: Utilisateur!
+}
 
-  return (
-    <ul>
-      {users.map(u => <li key={u.id}>{u.name}</li>)}
-    </ul>
-  );
+type Utilisateur {
+  nom: String!
+}
+
+type Query {
+  produit(id: ID!): Produit
+  produits(categorie: String): [Produit!]!
 }
 ```
 
-Le composant accède **directement** à la base de données. Pas
-d'API REST, pas de `fetch`, pas de loading state. Le HTML arrive
-prêt au navigateur.
+Le client envoie une **requête** qui a la forme exacte de ce qu'il veut :
 
-## Server Actions — le RPC en une ligne
+```graphql
+query {
+  produit(id: 3) {
+    nom
+    prix
+    avis {
+      note
+      auteur { nom }
+    }
+  }
+}
+```
 
-Les Server Actions (Next.js, SolidStart) permettent d'appeler
-une fonction serveur **comme si c'était un appel local** :
+La réponse JSON reproduit cette forme, en un seul aller-retour. Côté serveur,
+une bibliothèque (Apollo Server, GraphQL Yoga…) associe chaque champ à une
+fonction, le **resolver**, qui va chercher la donnée. Les écritures passent par
+des **mutations**, déclarées dans le schéma comme les requêtes.
+
+Le prix à payer : un serveur plus complexe à écrire et à sécuriser (une requête
+très imbriquée peut coûter cher), un cache HTTP moins simple qu'avec des `GET`
+sur des adresses distinctes, et un piège classique : des resolvers qui lancent
+une requête en base par élément de liste, le problème N+1 vu dans
+[Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/).
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que contient la réponse à cette requête GraphQL ?"
+  options={[
+    { text: "Les 9 champs du produit 3, avis compris", correct: false },
+    { text: "Le nom du produit 3 et la note de chacun de ses avis, rien d'autre", correct: true },
+    { text: "Une erreur : id et prix sont obligatoires dans le schéma", correct: false },
+    { text: "La liste de tous les produits avec leur nom", correct: false }
+  ]}
+  explanation="En GraphQL, la réponse a la forme de la requête : { data: { produit: { nom: ..., avis: [{ note: ... }, ...] } } }. Le point d'exclamation (ID!, Float!) signifie que le serveur ne renverra jamais null pour ce champ, pas que le client doit le demander. C'est la réponse à l'over-fetching : la liste mobile ne demande que nom et prix."
+/>
+
+## RPC : appeler des fonctions plutôt que des ressources
+
+<KeyConcept title="RPC = Remote Procedure Call">
+  L'idée du RPC remonte aux années 1970-1980 : appeler une fonction qui
+  s'exécute sur une autre machine comme si elle était locale. Au lieu de
+  concevoir des ressources et des routes, vous écrivez des fonctions ; un outil
+  les transforme en requêtes HTTP sous le capot. JSON-RPC, gRPC, tRPC, les
+  Server Actions et les Astro Actions suivent tous ce principe.
+</KeyConcept>
+
+**tRPC** vise le troisième problème, le contrat non vérifié. Dans un projet où
+front et back sont en TypeScript, le serveur déclare des **procédures** :
+
+```ts
+// serveur
+import { initTRPC } from '@trpc/server';
+import { z } from 'zod';
+
+const t = initTRPC.create();
+
+export const appRouter = t.router({
+  produitParId: t.procedure
+    .input(z.number().int().positive()) // validation de l'entrée
+    .query(({ input }) => trouverProduit(input)), // trouverProduit : votre accès aux données
+});
+
+export type AppRouter = typeof appRouter; // seul le TYPE est partagé avec le client
+```
+
+Le client importe uniquement le type `AppRouter`. Il appelle `produitParId`
+comme une fonction, et l'éditeur connaît le type exact du résultat : si le
+serveur renomme `prix` en `prixTTC`, le front ne compile plus. En échange, l'API
+est pensée pour **votre** front en TypeScript : une application mobile en Swift
+ou un partenaire externe l'utiliseraient mal.
+
+## Server Actions : le formulaire appelle le serveur
+
+Les Server Actions (Next.js) et les fonctions serveur d'autres frameworks
+(SolidStart) poussent l'idée plus loin : la fonction serveur s'écrit **dans le
+même projet** que le composant, et le framework crée la route pour vous.
 
 ```tsx
 // Ce fichier est un composant CLIENT
 'use client';
 
-import { createUser } from './actions';
+import { ajouterMembre } from './actions';
 
-function AddUserForm() {
+function FormulaireMembre() {
   return (
-    <form action={createUser}>
-      <input name="name" required />
+    <form action={ajouterMembre}>
+      <input name="nom" required />
       <button type="submit">Ajouter</button>
     </form>
   );
@@ -70,35 +165,54 @@ function AddUserForm() {
 ```
 
 ```ts
-// actions.ts — ce code s'exécute sur le SERVEUR
+// actions.ts : ce code s'exécute sur le SERVEUR
 'use server';
 
-export async function createUser(formData: FormData): Promise<void> {
-  const name = String(formData.get('name') ?? '');
-  await db.insert('users', { name });
-  // redirect, revalidate, etc.
+export async function ajouterMembre(formulaire: FormData): Promise<void> {
+  const nom = String(formulaire.get('nom') ?? '').trim();
+  if (nom === '') throw new Error('Nom obligatoire'); // le required du HTML ne protège rien
+  await db.insert('membres', { nom }); // db : votre accès aux données
+  // puis redirection ou mise à jour de la page, selon le framework
 }
 ```
 
-`createUser` s'exécute sur le serveur, mais le code client
-l'appelle comme une fonction normale. Le framework gère le
-transport (la requête HTTP) de manière transparente.
+`ajouterMembre` s'exécute sur le serveur, mais le composant l'utilise comme une
+fonction normale. Le framework envoie une requête `POST` : vous la verrez dans
+l'onglet Réseau des DevTools. Cela signifie qu'une Server Action est un
+**point d'entrée public** comme une route REST : n'importe qui peut l'appeler,
+avec n'importe quelles données. Validation et vérification des droits restent
+obligatoires.
 
-<KeyConcept title="RPC = Remote Procedure Call">
-  L'idée du RPC est vieille (années 1970), mais son application au
-  web est nouvelle. Au lieu de concevoir des routes REST manuellement,
-  vous appelez des fonctions — le framework les transforme en
-  requêtes HTTP sous le capot. tRPC, Server Actions, Astro Actions
-  utilisent tous ce pattern.
-</KeyConcept>
+## React Server Components (RSC)
 
-## REST vs RPC vs RSC — quand utiliser quoi ?
+Dernière étape : un composant qui s'exécute **uniquement sur le serveur**. Son
+résultat est envoyé au navigateur (sous forme de HTML et d'un format sérialisé
+propre à React), mais son code, lui, n'est jamais téléchargé.
 
-| Approche | Quand l'utiliser | Complexité |
-|---|---|---|
-| **REST** | API publique, microservices, apps mobiles | Simple conceptuellement |
-| **Server Actions / RPC** | Full-stack dans un seul projet, formulaires | Moins de code, plus de magie |
-| **Server Components** | Contenu dynamique côté serveur, SEO, performance | Repense le modèle mental |
+```tsx
+// Ce composant s'exécute sur le SERVEUR
+// Pas de useState, pas de useEffect : pas de JS côté client pour lui
+interface Membre {
+  id: number;
+  nom: string;
+}
+
+async function ListeMembres() {
+  const membres: Membre[] = await db.query('SELECT * FROM membres'); // db : accès fictif
+
+  return (
+    <ul>
+      {membres.map(m => <li key={m.id}>{m.nom}</li>)}
+    </ul>
+  );
+}
+```
+
+Le composant lit **directement** la base de données. Pas d'API REST, pas de
+`fetch`, pas d'état de chargement côté client. En contrepartie, il ne peut pas
+réagir à un clic : l'interactivité reste dans des composants client, marqués
+`'use client'`. Le chapitre [Rendu moderne](/05-autonomie-professionnelle/01-front-avance/01-rendering-moderne/)
+du S5 détaille ces modes de rendu.
 
 <PredictionQuiz
   client:load
@@ -110,46 +224,112 @@ transport (la requête HTTP) de manière transparente.
     { text: "C'est plus sécurisé", correct: false },
     { text: "Ça remplace complètement REST", correct: false }
   ]}
-  explanation="Les Server Actions éliminent le boilerplate : pas de route Express, pas de fetch côté client, pas de sérialisation manuelle. Le framework gère le transport. Mais REST reste nécessaire pour les APIs publiques, les apps mobiles, ou les architectures microservices."
+  explanation="Les Server Actions éliminent le code répétitif : pas de route Express, pas de fetch côté client, pas de sérialisation manuelle. Le framework gère le transport. Elles ne sont ni plus rapides par nature (c'est toujours une requête HTTP) ni plus sûres (la validation reste à écrire). Et REST reste nécessaire pour les API publiques, les applications mobiles ou les échanges entre services."
 />
 
 <CommonError title="Comprendre la couche en dessous">
-  Les Server Actions et RSC sont pratiques mais **cachent beaucoup
+  Les Server Actions et les RSC sont pratiques mais **cachent beaucoup
   de complexité**. Si vous ne comprenez pas REST et le modèle
   requête/réponse (chapitre précédent), ces abstractions deviennent
-  de la magie noire. Toujours comprendre ce que l'outil fait
+  de la magie noire : vous oublierez de valider une action « parce que ce
+  n'est qu'une fonction ». Comprenez toujours ce que l'outil fait
   en coulisses avant de l'utiliser.
 </CommonError>
 
-## L'écosystème en 2026
+## Quand utiliser quoi ?
 
-| Framework | Server Components | Server Actions / RPC |
-|---|---|---|
-| **Next.js** (React) | ✅ RSC natifs | ✅ Server Actions |
-| **Nuxt** (Vue) | ✅ Server Components | ✅ Server Routes / API |
-| **SvelteKit** | ✅ Load functions | ✅ Form Actions |
-| **Astro** | ✅ Server islands | ✅ Astro Actions |
-| **SolidStart** | ✅ | ✅ Server Functions |
+| Approche | Problème résolu | Quand l'utiliser | Coût |
+|---|---|---|---|
+| **REST** | une API claire, universelle | API publique, application mobile, échanges entre services | plusieurs requêtes par écran |
+| **GraphQL** | trop ou trop peu de données | nombreux clients aux besoins différents | serveur plus complexe, cache plus difficile |
+| **tRPC** | contrat non vérifié | front et back en TypeScript dans un même dépôt | réservé à des clients TypeScript |
+| **Server Actions** | code répétitif des formulaires | application full-stack dans un seul framework | dépend du framework, transport caché |
+| **Server Components** | JavaScript envoyé pour rien | contenu dynamique, référencement, performance | modèle mental à revoir |
 
-La tendance est claire : le serveur revient dans le composant.
-Mais le modèle REST reste la lingua franca pour les APIs inter-services.
+Chaque framework full-stack propose sa variante de ces idées (Next.js, Nuxt,
+SvelteKit, Astro, SolidStart), sous des noms qui changent vite : vérifiez dans
+la documentation officielle de la version utilisée. REST, lui, reste la langue
+commune des API entre services.
 
-<TeacherNote title="Au-delà de REST — introduction S3, pratique S4-S5">
+<LLMActivity type="verify" level="collaborative" title="Vérifier une Server Action générée">
+  Demandez à un assistant de convertir la route `POST /api/produits` du chapitre
+  précédent en Server Action Next.js. Puis vérifiez le code obtenu avec cette
+  grille, sans vous fier aux commentaires qu'il contient :
 
-**En S3 :** Présenter les concepts (RSC, Server Actions) comme
+  1. Les données de `FormData` sont-elles **converties** (texte vers nombre) et
+     **validées** sur le serveur ?
+  2. Qui a le droit d'appeler cette action ? Le code vérifie-t-il quoi que ce soit ?
+  3. Que se passe-t-il en cas d'erreur : l'utilisateur voit-il un message ?
+  4. Quelle requête HTTP part réellement ? Si vous lancez le projet, vérifiez-le
+     dans l'onglet Réseau.
+
+  Notez chaque point manquant et demandez la correction à l'assistant en le
+  justifiant : c'est vous qui validez le résultat.
+</LLMActivity>
+
+<ExerciseBlock title="Exercice : choisir une approche" difficulty={1}>
+
+  Pour chaque projet, proposez REST, GraphQL, tRPC ou Server Actions, et
+  justifiez en une phrase.
+
+  1. La boutique ouvre son catalogue à des sites partenaires, écrits dans des
+     langages que vous ne connaissez pas.
+  2. Une application de réservation de salles : front React et back Node, en
+     TypeScript, dans le même dépôt, maintenus par la même équipe.
+  3. Un site Next.js avec un formulaire d'inscription à la newsletter.
+  4. Un réseau social dont l'application web, l'application mobile et la montre
+     connectée affichent des sous-ensembles très différents des mêmes données.
+
+  <details>
+  <summary>Solution</summary>
+
+  1. **REST** : des partenaires inconnus ont besoin d'un contrat universel,
+     documenté, utilisable depuis n'importe quel langage.
+  2. **tRPC** (ou REST) : tout est en TypeScript dans un même dépôt, le partage
+     des types évite les désaccords entre front et back.
+  3. **Server Actions** : un formulaire dans un projet Next.js, c'est leur cas
+     d'usage le plus direct ; la validation reste à écrire.
+  4. **GraphQL** : plusieurs clients aux besoins très différents, chacun demande
+     exactement les champs qu'il affiche.
+
+  D'autres réponses se défendent si la justification relie le choix au problème.
+
+  </details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Au-delà de REST : introduction S3, pratique S4-S5">
+
+**En S3 :** présenter les concepts (GraphQL, tRPC, RSC, Server Actions) comme
 une perspective. Les étudiants doivent comprendre que REST n'est
-pas la seule approche. Pas de pratique approfondie.
+pas la seule approche, et savoir quel problème chaque outil résout. Pas de pratique approfondie.
 
-**En S4-S5 :** Pratiquer avec Next.js/Nuxt/SvelteKit. Les Server
-Actions deviennent l'outil de choix pour les formulaires et les
+**Déroulé proposé (1 h) :**
+- 10 min : les trois limites de REST, à partir de la fiche produit avec avis
+  (faire compter les requêtes nécessaires).
+- 15 min : GraphQL. Si possible, montrer un explorateur GraphQL public en
+  direct ; quiz sur la forme de la réponse.
+- 10 min : tRPC et Server Actions, en insistant sur la requête `POST` visible
+  dans l'onglet Réseau.
+- 5 min : RSC, renvoi au S5.
+- 20 min : activité LLM et exercice, correction orale.
+
+**En S4-S5 :** pratiquer avec Next.js/Nuxt/SvelteKit. Les Server
+Actions deviennent un outil courant pour les formulaires et les
 mutations.
 
-**Point pédagogique fondamental :** Il faut avoir fait REST à la
-main (chapitre précédent) AVANT de voir les abstractions. Sinon
+**Point pédagogique fondamental :** il faut avoir fait REST à la
+main (chapitre précédent) avant de voir les abstractions. Sinon
 l'étudiant ne comprend pas ce que le framework fait pour lui.
 
-**Lien avec l'IA :** Les LLM génèrent souvent du code Next.js
-avec des Server Actions. L'étudiant qui comprend REST + RPC peut
+**Erreurs fréquentes :**
+- Croire qu'une Server Action est « interne » et ne pas la valider.
+- Croire que GraphQL est une base de données (c'est un langage de requête pour une API).
+- Lire `!` en GraphQL comme « champ à demander obligatoirement ».
+- Choisir l'outil à la mode sans relier le choix à un problème.
+
+**Lien avec l'IA :** les LLM génèrent souvent du code Next.js
+avec des Server Actions. L'étudiant qui comprend REST et RPC peut
 évaluer si le code généré est correct. Celui qui ne comprend
 que la syntaxe est démuni.
 

@@ -6,10 +6,10 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 
 ## Chiffres clés
 
-- **97 pages** de contenu (~22 300 lignes MDX)
-- 🎮 **82 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **140 quiz prédictifs**
-- 🤖 **29 activités LLM** (progression Découverte → Expert)
+- **98 pages** de contenu (~29 300 lignes MDX)
+- 🎮 **106 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **176 quiz prédictifs**
+- 🤖 **35 activités LLM** (progression Découverte → Expert)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
@@ -20,7 +20,7 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 
 | Outil | Rôle |
 |---|---|
-| [Astro 5](https://astro.build) + [Starlight](https://starlight.astro.build) | Générateur de site (SSG) et thème documentation |
+| [Astro 7](https://astro.build) + [Starlight](https://starlight.astro.build) | Générateur de site (SSG) et thème documentation |
 | React 19 | Composants interactifs (playgrounds, quiz) |
 | [CodeMirror 6](https://codemirror.net/) | Éditeur des playgrounds (aperçu dans une iframe isolée, `src/components/interactive/playground/`) |
 | [sucrase](https://github.com/alangpierce/sucrase) + [esm.sh](https://esm.sh) | Playgrounds React : TSX/JSX compilé dans le navigateur, React chargé depuis esm.sh |
@@ -35,6 +35,8 @@ npm run build      # build de production dans dist/
 npm run preview    # prévisualiser le build
 npm run check      # types et diagnostics Astro
 npm run check:links  # liens internes du build (après npm run build)
+npm run check:playgrounds  # exécute les playgrounds dans Chromium (après le build)
+npm run check:a11y   # audit axe WCAG 2.2 A/AA, thèmes clair et sombre (après le build)
 ```
 
 Le workflow `.github/workflows/tests.yml` lance ces vérifications sur chaque pull request.
@@ -138,7 +140,7 @@ src/
 │   │   ├── 04-structures-et-complexite/
 │   │   └── 05-patterns-de-conception/
 │   ├── 04-specialisation/        # S4 — Tests, sécurité, CI/CD, déploiement (12 pages)
-│   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, OWASP, projet (14 pages)
+│   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, graphismes, OWASP, projet (15 pages)
 │   └── annexes/                  # Glossaire, cheatsheets, mapping AC (7 pages)
 ├── code/                         # Code des exemples interactifs (un module .ts par page)
 ├── components/
@@ -167,12 +169,18 @@ docs/
 - [x] `npm run build` — valider la compilation de bout en bout
 - [x] Déploiement sur o2switch (https://web-a-z.rouages.net)
 - [x] Remplacer `VOTRE-COMPTE` dans `astro.config.mjs` (editLink, social)
+- [x] Tests automatiques des playgrounds et audit d'accessibilité en CI
 - [ ] Cheatsheets téléchargeables en PDF dans `public/downloads/`
 - [ ] Playgrounds Vue/Svelte (liens vers les REPL officiels)
 
 ## Contexte
 
 Développé pour l'IUT Clermont Auvergne (site de Vichy). La Partie 2 intègre le matériel réel du cours R2.12 (CM, TD1-TD4, TP1-TP5, mémos JavaScript).
+
+## Contribuer
+
+Signalements et propositions bienvenus : voir [CONTRIBUTING.md](CONTRIBUTING.md)
+(issue « Signaler une erreur », vérifications à lancer avant une pull request).
 
 ## Licences
 

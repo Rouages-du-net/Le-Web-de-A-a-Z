@@ -12,11 +12,41 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/01-fondations/02-html-semantique/01-balises-et-sens';
 
 Le HTML sémantique, c'est **choisir la balise qui dit ce que le
 contenu *est***, pas celle qui donne l'apparence voulue.
+
+Dans [HTML, structure du web](/01-fondations/01-comment-fonctionne-le-web/02-html-structure/),
+vous avez écrit vos premières balises. Ce chapitre va plus loin : à
+contenu égal, deux pages peuvent s'afficher de la même façon et
+pourtant être très différentes pour ceux qui ne les *regardent* pas.
+
+## Qui lit votre HTML ?
+
+On pense écrire une page pour des yeux humains. En réalité, votre
+HTML a bien d'autres lecteurs :
+
+- **le navigateur**, qui applique des comportements par défaut (un
+  `<button>` se déclenche au clavier, un `<a href>` s'ouvre dans un
+  nouvel onglet par clic molette) ;
+- **les lecteurs d'écran**, logiciels qui lisent la page à voix haute
+  ou en braille pour les personnes aveugles ou malvoyantes. Ils
+  permettent de sauter de titre en titre ou d'une zone de la page à
+  l'autre, à condition que ces zones existent dans le code ;
+- **les moteurs de recherche**, qui s'appuient sur les titres et la
+  structure pour comprendre de quoi parle la page ;
+- **le mode lecture** des navigateurs, qui repère le contenu principal
+  et élimine le reste ;
+- **vos collègues** (et vous dans six mois), qui relisent le code.
+
+Le mot **sémantique** désigne le *sens* des choses. Un `<div>` n'a
+aucun sens : c'est une boîte neutre. Un `<nav>` annonce « ici se
+trouve un bloc de liens de navigation ». Tous les lecteurs de la liste
+en profitent, sans une ligne de CSS ni de JavaScript.
 
 ## Les balises structurantes
 
@@ -30,6 +60,119 @@ contenu *est***, pas celle qui donne l'apparence voulue.
 <footer>   <!-- pied de page ou de section -->
 ```
 
+Certaines de ces balises créent des **repères** (en anglais
+*landmarks*) : des zones que les technologies d'assistance listent et
+permettent d'atteindre directement. `<main>` devient le repère
+« principal » (rôle *main*), `<nav>` un repère « navigation » (rôle
+*navigation*). Un `<header>` placé directement dans le `<body>` devient
+le repère « bannière » (rôle *banner*) et un `<footer>` au même niveau
+le repère « informations sur le contenu » (rôle *contentinfo*). Le nom
+annoncé varie selon le lecteur d'écran et sa langue.
+Le même `<header>` placé à l'intérieur d'un `<article>` reste un simple
+en-tête d'article : il ne crée pas de repère. Ces rôles sont
+**implicites** : vous n'avez rien à ajouter, la balise suffit.
+
+### section ou article ?
+
+C'est la question qui revient le plus souvent. Posez-vous celle-ci :
+**ce bloc aurait-il du sens tout seul, publié ailleurs ?** Une fiche
+produit dans une grille, un billet de blog, un commentaire : oui, c'est
+un `<article>`. Le bloc « Caractéristiques » d'une fiche produit n'a
+de sens qu'à l'intérieur de cette fiche : c'est une `<section>`, avec
+son propre titre.
+
+Et le `<div>` ? Il reste parfaitement valide quand vous avez besoin
+d'une boîte **uniquement pour la mise en page** (aligner deux colonnes,
+par exemple). Ce qu'on évite, c'est le `<div>` là où une balise
+porteuse de sens existe.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Lequel de ces deux <header> est annoncé comme repère « bannière » par un lecteur d'écran ?"
+  options={[
+    { text: "Les deux", correct: false },
+    { text: "Seulement le premier, celui du festival", correct: true },
+    { text: "Seulement le second, celui du concert", correct: false },
+    { text: "Aucun : il faudrait un attribut role", correct: false }
+  ]}
+  explanation="Un <header> devient le repère « bannière » quand il n'est pas à l'intérieur d'un <article>, <aside>, <main>, <nav> ou <section>. Le premier est directement dans <body> : c'est la bannière de la page. Le second est dans un <article> (lui-même dans <main>) : c'est l'en-tête de l'article, sans repère. Aucun attribut role n'est nécessaire, le rôle est implicite."
+/>
+
+## Avant / après : une fiche produit
+
+Voici la fiche d'un sweat de la boutique du BDE, écrite « à
+l'apparence » :
+
+```html
+<div class="fiche">
+  <div class="gros-titre">Sweat MMI</div>
+  <div class="prix">35 €</div>
+  <div class="sous-titre">Caractéristiques</div>
+  <div>100 % coton bio</div>
+  <div>Tailles S à XL</div>
+  <div class="bouton" onclick="ajouter()">Ajouter au panier</div>
+</div>
+```
+
+Avec du CSS, ce code peut être très joli. Mais un lecteur d'écran n'y
+voit que du texte en vrac : pas de titre pour s'orienter, pas de liste,
+et un « bouton » qu'on ne peut atteindre ni activer au clavier. Voici
+la même fiche, écrite « au sens » :
+
+```html
+<article class="fiche">
+  <h2>Sweat MMI</h2>
+  <p class="prix">35 €</p>
+  <section>
+    <h3>Caractéristiques</h3>
+    <ul>
+      <li>100 % coton bio</li>
+      <li>Tailles S à XL</li>
+    </ul>
+  </section>
+  <button type="button">Ajouter au panier</button>
+</article>
+```
+
+Les classes restent possibles pour le style. Mais maintenant, la fiche
+est un contenu autonome, son nom est un titre, les caractéristiques
+forment une vraie liste (le lecteur d'écran annonce « liste, 2
+éléments ») et le bouton fonctionne au clavier sans effort.
+
+## Les titres : le sommaire de votre page
+
+Les balises `<h1>` à `<h6>` forment le **plan** du document, comme la
+table des matières d'un livre. Trois règles :
+
+1. **Un `<h1>`** qui dit de quoi parle la page. La spécification n'en
+   interdit pas plusieurs, mais un seul `<h1>` par page est la
+   convention la plus répandue et la plus simple à suivre.
+2. **Pas de saut de niveau** : un `<h3>` vient sous un `<h2>`, jamais
+   directement sous un `<h1>`.
+3. **Le niveau se choisit selon la place dans le plan**, jamais selon
+   la taille du texte. La taille, c'est le travail du CSS.
+
+Beaucoup d'utilisateurs de lecteurs d'écran parcourent une page en
+sautant de titre en titre, comme vous survolez une page du regard. Un
+plan cohérent leur fait gagner autant de temps qu'à vous une page bien
+mise en forme.
+
+## Le texte aussi a du sens
+
+La sémantique ne s'arrête pas aux grandes zones. Quelques paires à
+connaître :
+
+- `<strong>` signale une **importance**, `<em>` une **insistance**
+  (« c'est *demain* »). Pour du gras purement décoratif, c'est du CSS.
+- `<ul>` pour une liste sans ordre (des caractéristiques), `<ol>`
+  pour une liste ordonnée (les étapes d'une recette).
+- `<a href>` **mène quelque part**, `<button>` **déclenche une action**.
+  Vous y reviendrez dans le chapitre suivant.
+- `<time datetime="2026-03-14T20:00">14 mars à 20 h</time>` affiche une
+  date lisible pour l'humain, tout en donnant au code une valeur
+  exploitable par les machines. Idéal pour une page d'événement.
+
 <CodePlayground
   client:load
   title="Remplacez les div par des balises sémantiques"
@@ -41,13 +184,35 @@ contenu *est***, pas celle qui donne l'apparence voulue.
 Remplacez les `<div>` par les bonnes balises : `<header>`, `<nav>`,
 `<main>`, `<article>`, `<footer>`, `<h1>`, `<h2>`, `<p>`. Observez
 comment le CSS s'applique automatiquement quand les balises sont
-correctes.
+correctes : la feuille de style cible des **éléments** (`header`,
+`article`…), pas des classes.
+
+<CommonError title="section n'est pas une div « moderne »">
+  Remplacer tous les `<div>` par des `<section>` ne rend pas une page
+  sémantique : cela crée des sections sans titre, qui n'ont pas plus de
+  sens qu'avant. Une `<section>` regroupe un contenu **thématique** et
+  commence en général par un titre. Si vous ne trouvez aucun titre à lui
+  donner, c'est probablement un `<div>`.
+</CommonError>
+
+## Vérifier : sans CSS, puis au validateur
 
 <KeyConcept title="Le test sans CSS">
-  Désactivez le CSS dans les DevTools (Elements → cochez `disable`
-  sur les feuilles de style). Si votre page est lisible et
-  compréhensible sans aucun style, votre HTML est bon.
+  Affichez votre page sans aucune feuille de style. Dans Firefox :
+  menu **Affichage → Style de page → Aucun style** (touche `Alt` pour
+  faire apparaître la barre de menus). Si votre page reste lisible et
+  compréhensible, avec des titres dans le bon ordre et des listes qui
+  ressemblent à des listes, votre HTML est bon.
 </KeyConcept>
+
+Deuxième vérification, à faire à chaque rendu de TP : le **validateur
+du W3C** ([validator.w3.org](https://validator.w3.org/nu/)). Collez votre
+code dans l'onglet de saisie directe (*text input*) et lancez la
+vérification. Il signale les balises mal fermées, les attributs
+inconnus, les éléments mal imbriqués. Il propose aussi d'afficher le
+**plan des titres** de la page (option *outline*) : un saut de niveau y
+saute aux yeux. Un code valide n'est pas forcément sémantique, mais un
+code invalide est un mauvais départ.
 
 <CraftPrinciple
   source="pragmatic"
@@ -61,6 +226,80 @@ correctes.
   commence toujours par un petit compromis.
 </CraftPrinciple>
 
+<ExerciseBlock title="Exercice : la page d'un événement" difficulty={1}>
+
+L'association étudiante annonce sa soirée jeux. Réécrivez ce code avec
+des balises sémantiques : repères de page, titres hiérarchisés, liste,
+date exploitable par les machines. Validez ensuite votre version au
+validateur du W3C.
+
+```html
+<div class="haut">
+  <div class="logo">Asso MMI</div>
+  <div class="menu"><a href="/">Accueil</a> <a href="/agenda/">Agenda</a></div>
+</div>
+<div class="contenu">
+  <div class="titre">Soirée jeux de société</div>
+  <div>Le 14 mars 2026 à 19 h, salle B12</div>
+  <div class="titre2">Au programme</div>
+  <div>Tournoi de belote</div>
+  <div>Jeux coopératifs</div>
+  <div>Pizzas offertes</div>
+</div>
+<div class="bas">Asso MMI, IUT de Vichy</div>
+```
+
+<details>
+<summary>Solution</summary>
+
+```html
+<header>
+  <p class="logo">Asso MMI</p>
+  <nav>
+    <a href="/">Accueil</a>
+    <a href="/agenda/">Agenda</a>
+  </nav>
+</header>
+<main>
+  <article>
+    <h1>Soirée jeux de société</h1>
+    <p>
+      Le <time datetime="2026-03-14T19:00">14 mars 2026 à 19 h</time>,
+      salle B12
+    </p>
+    <section>
+      <h2>Au programme</h2>
+      <ul>
+        <li>Tournoi de belote</li>
+        <li>Jeux coopératifs</li>
+        <li>Pizzas offertes</li>
+      </ul>
+    </section>
+  </article>
+</main>
+<footer>
+  <p>Asso MMI, IUT de Vichy</p>
+</footer>
+```
+
+Le nom de l'association n'est pas un `<h1>` : le sujet de **cette**
+page, c'est la soirée. La soirée est un contenu autonome (elle pourrait
+figurer dans l'agenda) : `<article>`. « Au programme » est une partie de
+cette soirée : `<section>` avec un `<h2>`. Une version avec `<main>`
+sans `<article>` est aussi défendable si la page ne présente qu'un seul
+événement.
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Une structure sémantique est la base de l'accessibilité. Le chapitre
+suivant, [Accessibilité dès le départ](/01-fondations/02-html-semantique/02-accessibilite/),
+ajoute les réflexes qui complètent ce socle : langue, images, liens et
+boutons.
+
 <TeacherNote title="HTML sémantique — exercice fondateur">
 
 **Exercice clé :** L'étudiant reçoit une page « tout en div » et
@@ -69,5 +308,24 @@ modifié — il cible des éléments (`header`, `nav`, `article`),
 pas des classes.
 
 **Signal de réussite :** La page sans CSS est lisible ET structurée.
+
+**Déroulé (environ 1 h 30) :** « Qui lit votre HTML ? » en questions à
+la classe (10 min) → balises structurantes et repères, quiz des deux
+`<header>` en vote à main levée (20 min) → avant / après de la fiche
+produit, faire lister ce que perd la version en `<div>` (15 min) →
+titres et plan, démonstration au validateur avec l'option *outline*
+(10 min) → playground du blog en binômes (15 min) → exercice de la page
+d'événement, correction collective (20 min).
+
+**Erreurs fréquentes :**
+- Choisir `<h3>` ou `<h4>` « parce que c'est la bonne taille ».
+- Des `<section>` partout, sans titre, en remplacement mécanique des `<div>`.
+- Plusieurs `<main>` visibles dans la page, ou un `<main>` à l'intérieur d'un `<article>`.
+- Le logo ou le nom du site en `<h1>` sur toutes les pages, au lieu du sujet de la page.
+- Une liste écrite en paragraphes séparés par des `<br>`.
+
+**Prolongement :** faire comparer, dans l'inspecteur d'accessibilité de
+Firefox ou le panneau *Accessibility* de Chrome, l'arbre de la version
+en `<div>` et celui de la version sémantique.
 
 </TeacherNote>

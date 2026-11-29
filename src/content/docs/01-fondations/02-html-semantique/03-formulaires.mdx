@@ -8,14 +8,43 @@ sidebar:
     variant: note
 ---
 
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/01-fondations/02-html-semantique/03-formulaires';
 
 Les formulaires sont le principal moyen d'**interaction structurée**
 entre l'utilisateur et votre site. Un formulaire mal fait exclut
 des utilisateurs et frustre les autres.
+
+S'inscrire à un événement, commander un sweat, contacter une
+association : derrière chacune de ces actions, il y a un formulaire.
+C'est aussi l'endroit où les [réflexes d'accessibilité](/01-fondations/02-html-semantique/02-accessibilite/)
+comptent le plus, parce qu'un seul champ incompréhensible bloque toute
+la démarche.
+
+## Anatomie d'un formulaire
+
+Un formulaire HTML se compose de trois briques :
+
+- l'élément **`<form>`**, qui regroupe les champs. Son attribut
+  `action` indique l'adresse à laquelle envoyer les données, `method`
+  la façon de les envoyer : `get` les place dans l'URL (pratique pour
+  une recherche), `post` dans le corps de la requête (pour une
+  inscription ou un mot de passe). Vous avez vu ces méthodes HTTP dans
+  [Le navigateur et les requêtes](/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes/) ;
+- des **champs** (on dit aussi *contrôles*) : `<input>`, `<textarea>`,
+  `<select>` ;
+- un **bouton d'envoi**. L'envoi s'appelle la **soumission** du
+  formulaire.
+
+Chaque champ porte deux attributs qu'il ne faut pas confondre. L'`id`
+identifie l'élément **dans la page** : c'est lui que vise le `<label>`.
+Le `name` donne le nom sous lequel la valeur **part vers le serveur** :
+un champ sans `name` n'est tout simplement pas envoyé.
 
 ## Un formulaire accessible
 
@@ -32,6 +61,18 @@ Les points clés de ce formulaire : chaque `<label>` a un attribut
 corrects (`email` au lieu de `text`), `required` rend les champs
 obligatoires nativement.
 
+Le `<label>` est l'**étiquette** du champ. Relié par `for` et `id`, il
+devient le nom accessible du champ : le lecteur d'écran annonce
+« Adresse email, zone d'édition » au lieu d'un simple « zone
+d'édition ». Bonus pour tout le monde : cliquer sur l'étiquette place
+le curseur dans le champ, ce qui agrandit la zone cliquable. Une autre
+écriture valide consiste à placer le champ **dans** le label :
+`<label>Nom <input name="nom"></label>`.
+
+**Manipulation.** Dans l'aperçu ci-dessus, cliquez sur le mot « Nom
+complet » : le champ reçoit le focus. Parcourez ensuite le formulaire
+uniquement avec `Tab`, puis essayez de l'envoyer vide.
+
 <CommonError title="label sans for = label invisible">
   Un `<label>` sans `for` (ou sans input imbriqué) n'est relié
   à rien. Le lecteur d'écran ne sait pas quel champ il décrit.
@@ -44,6 +85,210 @@ obligatoires nativement.
   qu'il commence à écrire. Le label reste visible en permanence.
 </CommonError>
 
+## Le bon type de champ
+
+L'attribut `type` de `<input>` change le comportement du champ, sans
+une ligne de JavaScript :
+
+| Type | Usage | Ce que vous gagnez |
+|---|---|---|
+| `text` | texte libre court | (comportement de base) |
+| `email` | adresse email | clavier avec `@` sur mobile, format vérifié |
+| `tel` | téléphone | pavé numérique sur mobile (le format n'est pas vérifié) |
+| `url` | adresse web | format vérifié |
+| `number` | quantité | flèches d'incrément, `min`, `max` |
+| `date` | date | sélecteur de date du système |
+| `password` | mot de passe | caractères masqués |
+| `checkbox` | case à cocher | choix oui / non, ou plusieurs choix |
+| `radio` | bouton radio | un seul choix dans un groupe |
+
+Pour un texte long, utilisez `<textarea>` ; pour un choix dans une
+longue liste, `<select>` et ses `<option>`.
+
+## La validation native
+
+Avant d'envoyer, le navigateur **valide** le formulaire : il vérifie
+les contraintes posées par des attributs. `required` rend un champ
+obligatoire ; `minlength` et `maxlength` bornent la longueur d'un
+texte ; `min` et `max` bornent un nombre ou une date ; `pattern`
+impose un format décrit par une expression régulière (vous les verrez
+plus tard). Si une contrainte n'est pas respectée, le navigateur
+bloque l'envoi, place le focus sur le premier champ fautif et affiche
+un message dans la langue de l'utilisateur.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="L'utilisateur laisse le champ vide et clique sur « S'abonner ». Que se passe-t-il ?"
+  options={[
+    { text: "Le formulaire est envoyé, avec un courriel vide", correct: true },
+    { text: "Le navigateur bloque l'envoi : « adresse email invalide »", correct: false },
+    { text: "Le navigateur bloque l'envoi : « champ obligatoire »", correct: false },
+    { text: "Rien : un champ vide empêche toujours l'envoi", correct: false }
+  ]}
+  explanation={'type="email" ne vérifie le format que si le champ contient quelque chose. Un champ vide est considéré comme valide tant qu\'il ne porte pas required. Pour exiger une adresse, il faut les deux : type="email" pour le format, required pour la présence.'}
+/>
+
+<KeyConcept title="La validation du navigateur est un confort, pas une sécurité">
+  N'importe qui peut modifier le HTML dans les DevTools, retirer un
+  `required` et envoyer ce qu'il veut. La validation native aide
+  l'utilisateur honnête à corriger ses erreurs tout de suite. Le
+  serveur, lui, doit **toujours** revérifier les données reçues. Vous
+  le ferez quand vous écrirez du code côté serveur.
+</KeyConcept>
+
+## button ou input type="submit" ?
+
+Deux éléments soumettent un formulaire :
+
+```html
+<button type="submit">Envoyer</button>
+<input type="submit" value="Envoyer">
+```
+
+Le résultat est le même. Préférez `<button>` : il peut contenir du
+HTML (une icône suivie d'un texte), alors que `<input>` n'accepte
+qu'un texte dans `value`, et il se met en forme plus facilement. Une
+précaution : **dans un formulaire, un `<button>` sans `type` est un
+bouton d'envoi**. Écrivez donc toujours le type : `submit` pour
+envoyer, `button` pour une action gérée en JavaScript.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="L'utilisateur clique sur « Annuler ». Que se passe-t-il ?"
+  options={[
+    { text: "Rien, le bouton n'a pas de script", correct: false },
+    { text: "Le champ est vidé", correct: false },
+    { text: "Le formulaire est envoyé à /panier", correct: true },
+    { text: "Le navigateur affiche une erreur", correct: false }
+  ]}
+  explanation={'Un <button> sans attribut type, placé dans un <form>, vaut type="submit". « Annuler » envoie donc le formulaire, exactement comme « Appliquer ». Il fallait écrire type="button" sur « Annuler » (et y brancher un script plus tard), ou type="reset" si le but est de vider les champs.'}
+/>
+
+## Regrouper : fieldset et legend
+
+Une question comme « Quel créneau préférez-vous ? » appelle plusieurs
+boutons radio. Chacun a son `<label>` (« Matin », « Après-midi »), mais
+qui porte la question elle-même ? C'est le rôle de **`<fieldset>`**,
+qui regroupe des champs liés, et de **`<legend>`**, son titre. Les
+lecteurs d'écran annoncent généralement la légende en entrant dans le
+groupe : « Créneau de visite, groupe ; Matin, bouton radio ».
+
+Pour que des boutons radio s'excluent mutuellement, ils doivent
+partager le **même `name`** ; chacun a sa propre `value`, celle qui
+sera envoyée. Un `required` sur l'un d'eux rend le choix obligatoire
+pour tout le groupe.
+
+## Aider à remplir : autocomplete
+
+L'attribut **`autocomplete`** indique au navigateur la **nature** de la
+donnée attendue : `given-name` (prénom), `family-name` (nom), `email`,
+`tel`, `postal-code`, `street-address`… Le navigateur peut alors
+proposer les informations déjà enregistrées. Pour une personne qui a
+du mal à taper ou à mémoriser, c'est un gain réel : les WCAG 2.2 en
+font un critère, « Identifier la finalité de la saisie ». Attention,
+la valeur est un mot-clé défini par le standard HTML : `autocomplete="prenom"`
+n'a aucun effet.
+
+## Avant / après : le formulaire d'inscription
+
+Voici une première version de l'inscription à la journée portes
+ouvertes :
+
+```html
+<form>
+  <input type="text" placeholder="Prénom">
+  <input type="text" placeholder="Email">
+  Créneau :
+  <input type="radio" name="matin"> Matin
+  <input type="radio" name="aprem"> Après-midi
+  <div class="bouton" onclick="envoyer()">S'inscrire</div>
+</form>
+```
+
+Ses défauts : aucune étiquette (seulement des `placeholder`), un email
+en `type="text"`, aucun `name` sur les champs texte (rien ne serait
+envoyé), deux radios aux `name` différents (on peut cocher les deux),
+une question sans `<legend>` et un faux bouton. La version corrigée
+est dans le playground : remplissez-la, envoyez-la et observez la liste
+des données « envoyées ».
+
+<CodePlayground
+  client:load
+  title="Inscription à la journée portes ouvertes"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+Essayez ensuite de casser le formulaire : supprimez le `name` du
+téléphone, envoyez, et constatez que la donnée disparaît de la liste.
+Laissez le créneau vide : le navigateur bloque l'envoi. Ne cochez pas
+la case de rappel : elle n'apparaît pas du tout dans les données, car
+une case décochée n'est pas envoyée.
+
+<ExerciseBlock title="Exercice : s'inscrire au tournoi de jeux" difficulty={2}>
+
+Écrivez le formulaire d'inscription au tournoi de la soirée jeux. Il
+doit contenir :
+
+1. un pseudo obligatoire, de 3 à 20 caractères ;
+2. une adresse email obligatoire, avec l'autocomplétion adaptée ;
+3. l'âge, obligatoire, nombre entier de 16 à 99 ;
+4. le jeu choisi parmi « Belote » et « Tarot », un seul choix, obligatoire, regroupé avec une légende ;
+5. une case « J'accepte le règlement du tournoi », obligatoire ;
+6. un bouton d'envoi.
+
+Testez au clavier, puis passez le code au [validateur du W3C](https://validator.w3.org/nu/).
+
+<details>
+<summary>Solution</summary>
+
+```html
+<form action="/tournoi" method="post">
+  <label for="pseudo">Pseudo (3 à 20 caractères)</label>
+  <input type="text" id="pseudo" name="pseudo"
+         minlength="3" maxlength="20" autocomplete="nickname" required>
+
+  <label for="email">Adresse email</label>
+  <input type="email" id="email" name="email" autocomplete="email" required>
+
+  <label for="age">Âge</label>
+  <input type="number" id="age" name="age" min="16" max="99" step="1" required>
+
+  <fieldset>
+    <legend>Jeu</legend>
+    <input type="radio" id="belote" name="jeu" value="belote" required>
+    <label for="belote">Belote</label>
+    <input type="radio" id="tarot" name="jeu" value="tarot">
+    <label for="tarot">Tarot</label>
+  </fieldset>
+
+  <input type="checkbox" id="reglement" name="reglement" value="accepte" required>
+  <label for="reglement">J'accepte le règlement du tournoi</label>
+
+  <button type="submit">Inscrire mon équipe</button>
+</form>
+```
+
+Points de contrôle : chaque `for` correspond à un `id` unique, les deux
+radios partagent `name="jeu"`, la contrainte de longueur figure aussi
+dans l'étiquette (l'utilisateur la connaît avant de se tromper), et
+`required` sur la case rend l'acceptation du règlement obligatoire.
+`autocomplete="nickname"` est le mot-clé du standard pour un pseudo.
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Vous savez structurer une page, la rendre accessible et recueillir des
+données. Place à la présentation avec [Sélecteurs et cascade](/01-fondations/03-css-les-bases/01-selecteurs-cascade/).
+Quand vous aurez vu les [premiers événements](/01-fondations/04-javascript-premiers-pas/07-premiers-evenements/),
+vous pourrez réagir vous-même à la soumission d'un formulaire.
+
 <TeacherNote title="Formulaires — TP S1">
 
 **Les formulaires sont un test d'accessibilité idéal :**
@@ -51,9 +296,29 @@ obligatoires nativement.
 - Clic sur le label → l'input reçoit le focus ?
 - Validation native → required fonctionne ?
 
-**Erreur #1 :** `<label>` sans `for`. 80% des étudiants oublient.
+**Erreur #1 :** `<label>` sans `for`, ou `for` qui ne correspond à
+aucun `id` (faute de frappe, `id` dupliqué). C'est l'erreur la plus
+fréquente : la faire chercher systématiquement.
 
 **Exercice avancé :** Ajouter un champ select, des radio buttons,
 et un fieldset/legend pour les regrouper.
+
+**Déroulé (environ 1 h 30) :** anatomie du formulaire, `id` contre
+`name` (10 min) → playground de contact : clic sur les étiquettes,
+parcours au clavier (10 min) → tableau des types, démonstration sur
+téléphone des claviers `email` et `tel` (10 min) → validation native et
+quiz du champ email vide (15 min) → `<button>` sans type, quiz
+« Annuler » (10 min) → fieldset, legend, autocomplete et playground
+d'inscription, en faisant supprimer un `name` (15 min) → exercice du
+tournoi, correction au validateur (20 min).
+
+**Erreurs fréquentes :**
+- Oublier `name` : le formulaire « marche » à l'écran mais n'envoie rien.
+- Des radios d'un même groupe avec des `name` différents.
+- `placeholder` à la place du `<label>`.
+- `type="text"` partout, notamment pour l'email.
+- `<button>` sans `type` pour une action secondaire, qui soumet le formulaire.
+- Valeurs d'`autocomplete` inventées en français (`autocomplete="nom"`).
+- Croire que `required` suffit à sécuriser les données : rappeler que le serveur revalide.
 
 </TeacherNote>

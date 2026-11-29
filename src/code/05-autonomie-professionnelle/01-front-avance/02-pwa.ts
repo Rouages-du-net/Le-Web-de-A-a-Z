@@ -8,7 +8,7 @@ export const quiz1 = `// L'utilisateur ouvre votre PWA dans le métro (pas de r�
 // - index.html
 // - styles.css
 // - app.js
-// MAIS PAS les données de l'API (/api/users)`;
+// MAIS PAS les données de l'API (/api/utilisateurs)`;
 
 /** Le CSS corrigé n'arrive jamais */
 export const quiz2 = `// sw.ts — déployé en septembre, jamais modifié depuis

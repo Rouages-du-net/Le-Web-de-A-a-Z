@@ -13,7 +13,7 @@ export const playground1: Record<string, string> = {
 </head>
 <body>
   <header>
-    <h1>MonSite</h1>
+    <h1>Mon site</h1>
     <nav>
       <a href="#articles">Articles</a>
       <a href="#apropos">À propos</a>
@@ -42,11 +42,11 @@ export const playground1: Record<string, string> = {
   </main>
 
   <footer>
-    <p>© 2026 MonSite — Fait avec du HTML sémantique</p>
+    <p>© 2026 Mon site, fait avec du HTML sémantique</p>
   </footer>
 </body>
 </html>`,
-    '/styles.css': `*, *::before, *::after {
+  '/styles.css': `*, *::before, *::after {
   box-sizing: border-box;
 }
 
@@ -67,6 +67,8 @@ header {
   color: white;
   padding: 1rem 2rem;
   display: flex;
+  flex-wrap: wrap; /* la nav passe sous le titre si la place manque */
+  gap: 1rem;
   justify-content: space-between;
   align-items: center;
 }
@@ -76,6 +78,10 @@ header h1 { margin: 0; font-size: 1.3rem; }
 nav { display: flex; gap: 1rem; }
 nav a { color: #93c5fd; text-decoration: none; }
 nav a:hover { text-decoration: underline; }
+nav a:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 3px;
+}
 
 main {
   flex: 1; /* prend tout l'espace disponible */
@@ -108,4 +114,77 @@ footer {
   padding: 1.5rem;
 }
 footer p { margin: 0; }`
+};
+
+
+/** Combien d'articles par ligne ? */
+export const quiz1 = `* { box-sizing: border-box; }
+
+.grille {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  width: 552px;
+}
+article {
+  flex: 1 1 250px;
+}
+
+<div class="grille">
+  <article>Premier</article>
+  <article>Deuxième</article>
+  <article>Troisième</article>
+</div>`;
+
+/** Exercice : la page d'un festival (point de départ) */
+export const exercice1: Record<string, string> = {
+  '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="entete">
+    <p class="nom-festival">Festival des Courts</p>
+    <nav>
+      <ul class="menu">
+        <li><a href="#programme">Programme</a></li>
+        <li><a href="#infos">Infos pratiques</a></li>
+        <li><a href="#billetterie">Billetterie</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="contenu">
+    <h1>Trois jours de courts métrages</h1>
+    <p>Projections, rencontres et ateliers ouverts à tous.</p>
+
+    <section id="programme">
+      <h2>Programme</h2>
+      <div class="cartes">
+        <article class="carte">
+          <h3>Vendredi</h3>
+          <p>Soirée d'ouverture et compétition étudiante.</p>
+        </article>
+        <article class="carte">
+          <h3>Samedi</h3>
+          <p>Films d'animation et atelier de montage.</p>
+        </article>
+        <article class="carte">
+          <h3>Dimanche</h3>
+          <p>Documentaires et remise des prix.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <p>Festival des Courts, entrée libre.</p>
+  </footer>
+</body>
+</html>`,
+  '/styles.css': `/* À vous de jouer : suivez les étapes de l'exercice. */
+`
 };

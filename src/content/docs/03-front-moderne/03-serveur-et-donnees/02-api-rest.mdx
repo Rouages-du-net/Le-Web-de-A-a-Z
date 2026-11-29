@@ -12,82 +12,220 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/02-api-rest';
 
 En S2, vous avez consommé une API (JSONPlaceholder). Maintenant,
 vous allez en **concevoir** une. Une API REST, c'est un contrat
-entre le front et le back. Côté front, on la consomme de préférence à travers
+entre le front et le back : quelles adresses existent, ce qu'on peut leur
+envoyer, ce qu'elles répondent. Côté front, on la consomme de préférence à travers
 une seule fonction qui simplifie les appels et traduit les réponses vers votre modèle :
 une Facade et un Adapter ([Patterns de structure](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/)).
 
+Fil rouge de ce chapitre : l'API du catalogue de la boutique.
+
 ## Les conventions REST
 
-REST organise les URLs autour de **ressources** (des noms, pas
+REST organise les URL autour de **ressources** (des noms, pas
 des verbes) et utilise les **méthodes HTTP** pour les actions :
 
 ```
-GET    /api/users          → lister tous les utilisateurs
-GET    /api/users/42       → lire l'utilisateur 42
-POST   /api/users          → créer un utilisateur
-PUT    /api/users/42       → remplacer l'utilisateur 42
-PATCH  /api/users/42       → modifier partiellement
-DELETE /api/users/42       → supprimer l'utilisateur 42
+GET    /api/produits          → lister les produits
+GET    /api/produits/42       → lire le produit 42
+POST   /api/produits          → créer un produit
+PUT    /api/produits/42       → remplacer entièrement le produit 42
+PATCH  /api/produits/42       → modifier une partie du produit 42
+DELETE /api/produits/42       → supprimer le produit 42
 ```
 
 <KeyConcept title="REST = des noms + des verbes HTTP">
-  L'URL dit *quoi* (`/api/users/42` = l'utilisateur 42).
+  L'URL dit *quoi* (`/api/produits/42` = le produit 42).
   La méthode HTTP dit *quoi faire* (`DELETE` = supprimer).
-  Ne mettez JAMAIS le verbe dans l'URL : `/api/deleteUser/42` ❌
+  Ne mettez jamais le verbe dans l'URL : `/api/deleteProduit/42` est à éviter.
 </KeyConcept>
+
+Les méthodes n'ont pas toutes les mêmes garanties. Une méthode est
+**idempotente** si l'envoyer une fois ou dix fois laisse le serveur dans le
+même état. C'est ce qui permet à un client de **renvoyer** une requête sans
+risque quand le réseau a coupé.
+
+| Méthode | Modifie les données ? | Idempotente ? | Réponse typique |
+|---|---|---|---|
+| `GET` | non | oui | `200` + la ressource |
+| `POST` | oui | **non** : deux envois créent deux produits | `201` + la ressource créée |
+| `PUT` | oui | oui : remplacer deux fois par la même chose donne le même résultat | `200` ou `204` |
+| `PATCH` | oui | pas garanti (« ajouter 1 au stock » ne l'est pas) | `200` ou `204` |
+| `DELETE` | oui | oui | `204`, sans corps |
+
+## Filtrer, trier, paginer
+
+Une liste de 5 000 produits ne s'envoie pas d'un bloc. On ajoute des
+**paramètres de requête** (après le `?`) à la même ressource, plutôt que
+d'inventer de nouvelles adresses :
+
+```
+GET /api/produits?categorie=audio             → filtrer
+GET /api/produits?tri=prix&ordre=desc         → trier
+GET /api/produits?page=2&limite=20            → paginer
+GET /api/produits/42/avis                     → une sous-ressource : les avis du produit 42
+```
+
+Une réponse paginée indique au client où il en est, par exemple
+`{ "donnees": [...], "page": 2, "limite": 20, "total": 134 }`. Les noms exacts
+varient d'une API à l'autre : ce qui compte, c'est de les documenter et de
+s'y tenir.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que contient la réponse pour GET /api/produits?page=2 ?"
+  options={[
+    { text: "{ page: 2, suivante: 3 }", correct: false },
+    { text: "{ page: \"2\", suivante: \"21\" }", correct: true },
+    { text: "{ page: \"2\", suivante: 3 }", correct: false },
+    { text: "Une erreur 400, car page n'est pas un nombre", correct: false }
+  ]}
+  explanation="Tout ce qui arrive dans l'URL est du texte : req.query.page vaut la chaîne '2'. L'opérateur + entre une chaîne et un nombre concatène : '2' + 1 donne '21'. Le as string ne convertit rien, il fait seulement taire TypeScript. Il faut convertir explicitement (Number(...)) et vérifier le résultat (Number.isInteger, valeur minimale)."
+/>
 
 ## Un serveur Express minimal
 
 ```ts
 import express, { type Request, type Response } from 'express';
 const app = express();
-app.use(express.json());
+app.use(express.json()); // lit le corps JSON des requêtes dans req.body
 
-interface User {
+interface Produit {
   id: number;
-  name: string;
+  nom: string;
+  prix: number;
+  categorie: string;
 }
 
-let users: User[] = [
-  { id: 1, name: 'Alice' },
-  { id: 2, name: 'Bob' },
+let produits: Produit[] = [
+  { id: 1, nom: 'Casque', prix: 80, categorie: 'audio' },
+  { id: 2, nom: 'Clavier', prix: 45, categorie: 'bureau' },
 ];
 
-// CRUD complet en une trentaine de lignes
-app.get('/api/users', (req: Request, res: Response) => res.json(users));
-
-app.get('/api/users/:id', (req: Request, res: Response) => {
-  const user = users.find(u => u.id === Number(req.params.id));
-  user ? res.json(user) : res.status(404).json({ error: 'Not found' });
+app.get('/api/produits', (req: Request, res: Response) => {
+  const { categorie } = req.query;
+  res.json(typeof categorie === 'string' ? produits.filter((p) => p.categorie === categorie) : produits);
 });
 
-app.post('/api/users', (req: Request, res: Response) => {
-  const { name } = req.body as Pick<User, 'name'>;
-  const user: User = { id: Date.now(), name };
-  users.push(user);
-  res.status(201).json(user);
+app.get('/api/produits/:id', (req: Request, res: Response) => {
+  const produit = produits.find((p) => p.id === Number(req.params.id));
+  if (!produit) return res.status(404).json({ erreur: 'Produit introuvable' });
+  res.json(produit);
 });
 
-app.delete('/api/users/:id', (req: Request, res: Response) => {
-  users = users.filter(u => u.id !== Number(req.params.id));
+app.post('/api/produits', (req: Request, res: Response) => {
+  const erreurs = validerProduit(req.body); // voir la section suivante
+  if (erreurs.length > 0) return res.status(400).json({ erreurs });
+  const { nom, prix, categorie } = req.body as Omit<Produit, 'id'>; // validé juste au-dessus
+  const produit: Produit = { id: Date.now(), nom, prix, categorie };
+  produits.push(produit);
+  res.status(201).json(produit);
+});
+
+app.delete('/api/produits/:id', (req: Request, res: Response) => {
+  const id = Number(req.params.id);
+  if (!produits.some((p) => p.id === id)) return res.status(404).json({ erreur: 'Produit introuvable' });
+  produits = produits.filter((p) => p.id !== id);
   res.status(204).end();
 });
 
 app.listen(3000, () => console.log('API sur http://localhost:3000'));
 ```
 
-Une trentaine de lignes, types compris. C'est une API REST complète avec CRUD.
+Une quarantaine de lignes, types compris : c'est une API REST avec lecture,
+filtre, création et suppression. Les données vivent encore dans un tableau ;
+le chapitre [Bases de données](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/)
+les rendra persistantes.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Le produit 7 existe au départ. Que reçoit le client ?"
+  options={[
+    { text: "204 puis 204", correct: false },
+    { text: "204 puis 404, et DELETE reste idempotent", correct: true },
+    { text: "204 puis 404, donc DELETE n'est pas idempotent", correct: false },
+    { text: "204 puis 500, car le produit n'existe plus", correct: false }
+  ]}
+  explanation="Le premier envoi supprime le produit : 204. Au second, la route ne le trouve plus et répond 404. L'idempotence porte sur l'état du serveur, pas sur le code de réponse : après un envoi comme après deux, le produit 7 n'existe plus. Renvoyer la requête était donc sans danger, ce qui n'aurait pas été le cas avec un POST."
+/>
+
+## Valider les entrées, choisir le bon code
+
+`req.body` contient ce que le client a bien voulu envoyer (voir
+[Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/)).
+Chaque route qui reçoit des données les vérifie avant de s'en servir :
+
+```ts
+function validerProduit(corps: unknown): string[] {
+  const erreurs: string[] = [];
+  const p = (corps ?? {}) as Record<string, unknown>;
+  if (typeof p.nom !== 'string' || p.nom.trim() === '') erreurs.push('nom obligatoire');
+  if (typeof p.prix !== 'number' || p.prix <= 0) erreurs.push('prix : nombre positif attendu');
+  if (typeof p.categorie !== 'string') erreurs.push('categorie obligatoire');
+  return erreurs;
+}
+```
+
+Une bibliothèque de schémas comme Zod écrit la même chose de façon
+déclarative : `z.object({ nom: z.string().min(1), prix: z.number().positive() })`,
+puis `schema.safeParse(req.body)` renvoie soit les données typées, soit la liste
+des erreurs. Où placer chaque vérification dans une application plus grande
+est traité au S4 ([Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/)).
+
+Le code de statut dit au client **ce qui s'est passé**, sans qu'il ait à lire le message :
+
+| Code | Sens | Exemple dans la boutique |
+|---|---|---|
+| `200` OK | réussite, avec un corps | lecture d'un produit |
+| `201` Created | ressource créée | `POST /api/produits` réussi |
+| `204` No Content | réussite, sans corps | suppression |
+| `400` Bad Request | requête mal formée ou invalide | prix négatif, JSON illisible |
+| `401` Unauthorized | qui êtes-vous ? (pas authentifié) | ajout de produit sans être connecté |
+| `403` Forbidden | je sais qui vous êtes, c'est non | un client tente de supprimer un produit |
+| `404` Not Found | la ressource n'existe pas | `GET /api/produits/99` |
+| `409` Conflict | contredit l'état actuel | référence de produit déjà utilisée |
+| `422` Unprocessable Content | bien formée, mais refusée | choix de certaines API pour les erreurs de validation |
+| `500` Internal Server Error | le serveur a planté | exception non prévue |
+
+Entre `400` et `422` pour une donnée invalide, les API ne font pas toutes le
+même choix : choisissez une convention pour votre projet et appliquez-la
+partout. Une règle ne souffre pas d'exception : les codes `4xx` désignent une
+faute du client, les `5xx` une faute du serveur. Une validation qui échoue ne
+doit jamais produire un `500`.
 
 <CommonError title="Pas de gestion d'erreur = API fragile">
-  L'API ci-dessus fonctionne en démo, mais en production, chaque
-  route doit valider les données entrantes, gérer les cas d'erreur,
-  et renvoyer des messages clairs. C'est le principe « crash early »
-  (P08) appliqué au serveur.
+  Sans validation, un `POST` avec `{ "prix": "gratuit" }` est enregistré tel quel,
+  et l'erreur éclate plus tard, ailleurs, loin de sa cause. Chaque route doit
+  vérifier ses entrées, traiter le cas « introuvable » et renvoyer un message
+  clair avec le bon code. C'est le principe « crash early » (P08) appliqué au
+  serveur : refuser tout de suite, à l'entrée, plutôt que corrompre les données.
 </CommonError>
+
+## Tester l'API sans front
+
+Pour essayer une route, inutile d'écrire une page : un client HTTP comme
+Postman, Bruno ou l'extension Thunder Client de VS Code envoie la requête de
+votre choix et affiche le code et le corps de la réponse. Le playground
+ci-dessous joue ce rôle : `fauxFetch` imite le serveur Express, les boutons
+imitent le client. Essayez chaque bouton, puis modifiez le code pour qu'un
+produit sans catégorie soit refusé, et pour que `GET /api/produits` accepte
+`?prixMax=60`.
+
+<CodePlayground
+  client:load
+  title="Une API REST simulée dans le navigateur"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
 
 <CraftPrinciple
   source="clean-code"
@@ -96,21 +234,70 @@ Une trentaine de lignes, types compris. C'est une API REST complète avec CRUD.
   principle="Les tests bien écrits sont la meilleure documentation de votre code."
 >
   Un test pour votre API est un contrat :
-  `test('POST /api/users crée un utilisateur et retourne 201')`.
+  `test('POST /api/produits crée un produit et retourne 201')`.
   Si le test passe, le contrat est respecté. C'est plus fiable
   que n'importe quel commentaire ou documentation Swagger.
+  Les tests automatisés sont détaillés au S4 ([Tests](/04-specialisation/01-front-profondeur/03-tests/)).
 </CraftPrinciple>
 
-<TeacherNote title="API REST — le modèle fondateur">
+<ExerciseBlock title="Exercice : concevoir l'API des avis" difficulty={2}>
+
+  Les clients connectés peuvent laisser un avis (note de 1 à 5 et commentaire)
+  sur un produit, un seul par produit. Ils peuvent lire les avis, supprimer le
+  leur ; un administrateur peut supprimer n'importe quel avis.
+
+  1. Écrivez les routes (méthode et URL) pour lister les avis d'un produit,
+     en ajouter un, en supprimer un.
+  2. Pour l'ajout, donnez le code de réponse dans chacun de ces cas : succès ;
+     note à 7 ; produit inexistant ; utilisateur non connecté ; second avis du
+     même client sur le même produit.
+  3. Quel code pour un client qui tente de supprimer l'avis d'un autre ?
+
+  <details>
+  <summary>Solution</summary>
+
+  1. `GET /api/produits/:id/avis`, `POST /api/produits/:id/avis`,
+     `DELETE /api/avis/:avisId` (ou `DELETE /api/produits/:id/avis/:avisId` :
+     les deux se défendent, l'essentiel est d'être cohérent). Pas de
+     `/api/ajouterAvis`.
+  2. Succès : `201` avec l'avis créé. Note à 7 : `400` (ou `422` selon la
+     convention choisie). Produit inexistant : `404`. Non connecté : `401`.
+     Second avis : `409`, la requête est valide mais contredit l'état actuel.
+  3. `403` : le serveur sait qui est l'utilisateur, mais il n'a pas le droit.
+     Certaines API répondent `404` pour ne pas révéler l'existence de la
+     ressource ; c'est un choix de sécurité à documenter.
+
+  </details>
+
+</ExerciseBlock>
+
+<TeacherNote title="API REST : le modèle fondateur">
 
 **Même si RSC/RPC deviennent courants, REST reste la base
 conceptuelle.** Il faut comprendre requête/réponse, codes HTTP,
 CRUD avant d'abstraire avec des Server Actions.
 
-**TP recommandé :** Créer une API Express avec 4 routes CRUD,
-puis la consommer depuis un front React/Vue.
+**Déroulé proposé (2 h, TP) :**
+- 15 min : conventions REST et idempotence (faire deviner la colonne
+  « idempotente ? » avant de l'afficher).
+- 10 min : filtres et pagination, quiz sur `req.query` (chaînes).
+- 40 min : TP, l'API Express du catalogue (lister, lire, créer, supprimer),
+  testée avec Postman, Bruno ou Thunder Client.
+- 25 min : ajouter la validation et les bons codes, puis consommer l'API
+  depuis un front React/Vue.
+- 20 min : exercice des avis en binômes, correction collective du tableau des codes.
+- 10 min : playground (variante `?prixMax`).
 
-**Outils :** Postman ou Thunder Client (extension VS Code) pour
-tester les routes indépendamment du front.
+**Erreurs fréquentes :**
+- Verbes dans les URL (`/api/getProduits`).
+- `200` partout, y compris pour les erreurs avec `{ "erreur": … }` dans le corps.
+- Oublier `app.use(express.json())` : `req.body` est alors `undefined`.
+- Utiliser `req.query.page` sans `Number(...)`.
+- Renvoyer un corps avec `204`, ou oublier `return` après `res.status(404)`
+  (Express tente alors d'envoyer une seconde réponse).
+- Confondre `401` (pas authentifié) et `403` (pas autorisé).
+
+L'authentification elle-même est au S4
+([Authentification et sessions](/04-specialisation/02-back-profondeur/02-authentification/)).
 
 </TeacherNote>

@@ -11,98 +11,307 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees';
 
-Jusqu'ici, vos données vivaient en mémoire (variables TypeScript) ou dans
-des fichiers JSON. Quand le serveur redémarre, tout disparaît. Une
-**base de données** résout ça : les données persistent.
+Jusqu'ici, vos données vivaient en mémoire (le tableau `produits` du
+chapitre [API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/)) ou dans
+des fichiers JSON. Quand le serveur redémarre, tout disparaît ; quand deux
+requêtes écrivent en même temps, le fichier peut se corrompre. Une
+**base de données** résout cela : les données persistent, et le moteur gère
+les accès simultanés.
 
-## SQL — le langage universel des données
+## Tables, lignes et clés
 
-SQL (Structured Query Language) est le langage pour parler aux
-bases de données relationnelles. Il existe depuis 1970 et n'a pas
-été remplacé — c'est dire sa robustesse.
+Une base **relationnelle** range les données dans des **tables** : chaque
+**ligne** est un enregistrement (un produit), chaque **colonne** une propriété
+(son nom, son prix). Deux colonnes jouent un rôle particulier :
+
+- la **clé primaire** identifie chaque ligne de façon unique (`id`) ;
+- la **clé étrangère** pointe vers la clé primaire d'une autre table : la
+  colonne `categorie_id` d'un produit contient l'`id` de sa catégorie.
+
+```
+categories                 produits
+┌────┬────────┐            ┌────┬─────────┬──────┬──────────────┐
+│ id │ nom    │            │ id │ nom     │ prix │ categorie_id │
+├────┼────────┤            ├────┼─────────┼──────┼──────────────┤
+│ 1  │ audio  │ ◄───────── │ 1  │ Casque  │ 80   │ 1            │
+│ 2  │ video  │ ◄──┐       │ 2  │ Micro   │ 60   │ 1            │
+│ 3  │ jeux   │    └────── │ 3  │ Webcam  │ 50   │ 2            │
+└────┴────────┘            └────┴─────────┴──────┴──────────────┘
+```
+
+Le nom « audio » n'est écrit qu'**une fois**. Le renommer modifie une seule
+ligne, et tous les produits de la catégorie suivent.
+
+## SQL : le langage des données
+
+SQL (Structured Query Language) est le langage des bases relationnelles.
+Le modèle relationnel a été décrit en 1970, SQL est apparu dans les années
+qui ont suivi, et il reste aujourd'hui la façon standard d'interroger
+SQLite, PostgreSQL, MySQL ou MariaDB, à quelques variantes près.
 
 ```sql
--- Créer une table
-CREATE TABLE users (
+-- Créer les tables (syntaxe SQLite)
+CREATE TABLE categories (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  email TEXT UNIQUE NOT NULL,
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  nom TEXT UNIQUE NOT NULL
+);
+
+CREATE TABLE produits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nom TEXT NOT NULL,
+  prix REAL NOT NULL CHECK (prix > 0),
+  categorie_id INTEGER NOT NULL REFERENCES categories(id),
+  cree_le DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- CRUD complet
-INSERT INTO users (name, email) VALUES ('Alice', 'alice@example.com');
-SELECT * FROM users;
-SELECT * FROM users WHERE id = 1;
-UPDATE users SET name = 'Alice M.' WHERE id = 1;
-DELETE FROM users WHERE id = 1;
+INSERT INTO produits (nom, prix, categorie_id) VALUES ('Casque', 80, 1);
+SELECT * FROM produits;
+SELECT * FROM produits WHERE id = 1;
+UPDATE produits SET prix = 75 WHERE id = 1;
+DELETE FROM produits WHERE id = 1;
 ```
+
+`NOT NULL`, `UNIQUE`, `CHECK` et `REFERENCES` sont des **contraintes** : la base
+refuse elle-même une ligne qui les viole. C'est une dernière ligne de défense,
+en plus de la validation de l'API. Attention, SQLite ne vérifie les clés
+étrangères qu'après `PRAGMA foreign_keys = ON;`, à exécuter à chaque connexion ;
+PostgreSQL les vérifie toujours.
 
 <KeyConcept title="CRUD = les 4 opérations fondamentales">
   **C**reate (INSERT), **R**ead (SELECT), **U**pdate (UPDATE),
-  **D**elete (DELETE). Toute application de données se résume à
-  ces 4 opérations. Votre API REST les expose, votre base de
-  données les exécute.
+  **D**elete (DELETE). Toute application de données repose sur
+  ces 4 opérations. Votre API REST les expose (`POST`, `GET`, `PUT`/`PATCH`,
+  `DELETE`), votre base de données les exécute.
 </KeyConcept>
 
-## Du SQL au code serveur
+Un `UPDATE` ou un `DELETE` **sans `WHERE`** s'applique à toutes les lignes de
+la table. Écrivez toujours le `WHERE` en premier.
 
-```ts
-// Avec un ORM léger (ex: better-sqlite3, Drizzle)
-const users = db.query('SELECT * FROM users').all() as User[];
+## Lire : filtrer, trier, limiter
 
-// Avec un ORM complet (ex: Prisma) — le type User est généré pour vous
-const users = await prisma.user.findMany();
-
-// Les deux font la même chose — l'ORM traduit en SQL
-```
-
-Piège classique : lancer une requête par élément d'une liste (1 requête pour les articles,
-puis 1 par article pour son auteur). C'est le problème N+1, expliqué dans
-[Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/).
+`SELECT` choisit les colonnes, `WHERE` filtre les lignes, `ORDER BY` trie,
+`LIMIT` (avec `OFFSET`) découpe : de quoi répondre à
+`GET /api/produits?page=2&limite=20`.
 
 <PredictionQuiz
   client:load
   code={code.quiz1}
   question="Que fait cette requête SQL ?"
   options={[
-    { text: "Supprime les 10 premiers utilisateurs de 2026", correct: false },
-    { text: "Retourne le nom et l'email des 10 premiers utilisateurs créés après le 1er janvier 2026, triés par nom", correct: true },
-    { text: "Modifie les 10 premiers utilisateurs", correct: false },
-    { text: "Crée 10 utilisateurs", correct: false }
+    { text: "Supprime les 10 premiers produits de 2026", correct: false },
+    { text: "Renvoie le nom et le prix d'au plus 10 produits créés depuis le 1er janvier 2026 : les premiers dans l'ordre alphabétique", correct: true },
+    { text: "Renvoie les 10 premiers produits créés en 2026, du plus ancien au plus récent", correct: false },
+    { text: "Modifie les 10 premiers produits", correct: false }
   ]}
-  explanation="SELECT (lire) name et email FROM users WHERE (filtre) créés après le 1er janvier 2026, ORDER BY name ASC (tri alphabétique), LIMIT 10 (maximum 10 résultats). C'est une lecture, pas une modification."
+  explanation="SELECT lit les colonnes nom et prix, WHERE garde les produits créés depuis le 1er janvier 2026, ORDER BY nom ASC trie par ordre alphabétique, LIMIT 10 garde au plus 10 lignes. Le tri se fait avant la limite : ce sont les 10 premiers par nom, pas par date de création. Et c'est une lecture, rien n'est modifié."
 />
 
-<CommonError title="N'injectez JAMAIS de données utilisateur dans le SQL">
-  ```ts
-  // ❌ INJECTION SQL — ne faites JAMAIS ça
-  db.query(`SELECT * FROM users WHERE name = '${userInput}'`);
+## Croiser et regrouper : JOIN et GROUP BY
 
-  // ✅ Requête paramétrée — toujours sûr
-  db.query('SELECT * FROM users WHERE name = ?', [userInput]);
+Pour afficher le nom de la catégorie à côté de chaque produit, on **joint**
+les deux tables sur la clé étrangère :
+
+```sql
+SELECT p.nom, p.prix, c.nom AS categorie
+FROM produits p
+JOIN categories c ON c.id = p.categorie_id
+ORDER BY p.prix DESC;
+```
+
+`JOIN` (ou `INNER JOIN`) ne garde que les lignes qui ont une correspondance des
+deux côtés. `LEFT JOIN` garde toutes les lignes de la table de gauche, et met
+`NULL` dans les colonnes de droite quand il n'y a pas de correspondance.
+
+`GROUP BY` regroupe des lignes pour calculer une valeur par groupe avec une
+**fonction d'agrégat** : `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`. `HAVING` filtre
+ensuite les groupes, comme `WHERE` filtre les lignes.
+
+```sql
+-- Prix moyen par catégorie, seulement les catégories de plus d'un produit
+SELECT c.nom, COUNT(*) AS nb, AVG(p.prix) AS prix_moyen
+FROM produits p
+JOIN categories c ON c.id = p.categorie_id
+GROUP BY c.id, c.nom
+HAVING COUNT(*) > 1;
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Combien de lignes, et que vaut nb_produits pour « jeux » ?"
+  options={[
+    { text: "2 lignes : « jeux » n'apparaît pas", correct: false },
+    { text: "3 lignes, et 0 pour « jeux »", correct: true },
+    { text: "3 lignes, et 1 pour « jeux »", correct: false },
+    { text: "3 lignes, et NULL pour « jeux »", correct: false }
+  ]}
+  explanation="LEFT JOIN garde toutes les catégories : « jeux » apparaît avec p.id à NULL. COUNT(p.id) ne compte que les valeurs non NULL, d'où 0 (audio : 2, video : 1). Avec un JOIN simple, « jeux » disparaîtrait (2 lignes) ; avec COUNT(*), qui compte les lignes, elle afficherait 1. Les deux erreurs sont fréquentes dans un tableau de bord."
+/>
+
+## Les index : trouver sans tout parcourir
+
+Pour exécuter `WHERE categorie_id = 1`, la base doit, sans aide, lire **toute**
+la table : un parcours en O(n), comme un `filter` sur un tableau. Un **index**
+est une structure triée, tenue à jour par la base, qui permet d'aller
+directement aux bonnes lignes, en O(log n) avec les index en arbre (B-tree) que
+SQLite et PostgreSQL utilisent par défaut.
+
+```sql
+CREATE INDEX idx_produits_categorie ON produits(categorie_id);
+```
+
+La clé primaire et les colonnes `UNIQUE` sont indexées automatiquement. On
+ajoute un index sur les colonnes souvent utilisées dans `WHERE`, `JOIN` ou
+`ORDER BY`, en particulier les clés étrangères. Pas partout : chaque index
+occupe de la place et ralentit un peu chaque écriture, puisqu'il faut le mettre
+à jour.
+
+## Du SQL au code serveur
+
+Dans une route Express, une bibliothèque (le **pilote**) envoie le SQL à la base :
+
+```ts
+// SQLite avec better-sqlite3 (pilote synchrone)
+import Database from 'better-sqlite3';
+
+const db = new Database('boutique.db'); // un simple fichier
+db.pragma('foreign_keys = ON');
+
+const audio = db
+  .prepare('SELECT id, nom, prix FROM produits WHERE categorie_id = ?')
+  .all(1) as Produit[];
+
+const resultat = db
+  .prepare('INSERT INTO produits (nom, prix, categorie_id) VALUES (?, ?, ?)')
+  .run('Enceinte', 45, 1); // resultat.lastInsertRowid : l'id créé
+```
+
+```ts
+// PostgreSQL avec pg (asynchrone, paramètres numérotés)
+import pg from 'pg';
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const { rows } = await pool.query('SELECT id, nom, prix FROM produits WHERE id = $1', [42]);
+```
+
+```ts
+// Avec un ORM (ex. Prisma) : le type Produit est généré, le SQL aussi
+const produits = await prisma.produit.findMany({ where: { categorieId: 1 } });
+```
+
+Les trois font la même chose ; l'ORM écrit le SQL à votre place. Commencez par le
+SQL brut pour comprendre ce qu'il produit : l'ORM est l'objet du chapitre
+[ORM et bases relationnelles](/04-specialisation/02-back-profondeur/03-orm-bdd/) du S4.
+
+Piège classique : lancer une requête par élément d'une liste (1 requête pour les articles,
+puis 1 par article pour son auteur). C'est le problème N+1, expliqué dans
+[Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/). Un `JOIN`
+le résout en une requête.
+
+**SQLite ou PostgreSQL ?** SQLite tient dans un fichier, sans serveur à
+installer : idéal pour apprendre, prototyper ou un petit site. PostgreSQL est
+un serveur de base de données à part entière : il gère mieux de nombreuses
+écritures simultanées et offre plus de types et de fonctions. Le SQL de ce
+chapitre fonctionne dans les deux, à quelques détails près (`AUTOINCREMENT`
+s'écrit autrement en PostgreSQL, par exemple avec `GENERATED ALWAYS AS IDENTITY`).
+
+<CommonError title="N'injectez jamais de données utilisateur dans le SQL">
+  ```ts
+  // ❌ INJECTION SQL : ne faites jamais ça
+  db.prepare(`SELECT * FROM produits WHERE nom = '${recherche}'`).all();
+  // recherche = "' OR '1'='1" → la requête renvoie toute la table
+
+  // ✅ Requête paramétrée : la valeur est transmise à part, jamais lue comme du SQL
+  db.prepare('SELECT * FROM produits WHERE nom = ?').all(recherche);
   ```
   L'injection SQL est l'une des vulnérabilités les plus anciennes
-  et les plus dangereuses du web. Les requêtes paramétrées la
-  préviennent totalement.
+  et les plus dangereuses du web. Les requêtes paramétrées l'empêchent pour
+  les **valeurs**. Un nom de colonne ou de table ne peut pas être paramétré :
+  s'il dépend de l'utilisateur (un tri au choix), comparez-le à une liste de
+  noms autorisés. Suite au S4 : [Sécurité web](/04-specialisation/02-back-profondeur/04-securite/).
 </CommonError>
 
-<TeacherNote title="SQL — CRUD basique en S3">
+<ExerciseBlock title="Exercice : interroger la boutique" difficulty={2}>
 
-**Focus S3 :** SELECT, INSERT, UPDATE, DELETE. Tables simples,
-pas de JOIN complexes, pas de normalisation avancée (S4).
+  On ajoute la table `avis (id, produit_id, note, commentaire)`, où `produit_id`
+  est une clé étrangère vers `produits`. Écrivez :
+
+  1. la requête qui liste les produits de la catégorie 1, du plus cher au moins cher ;
+  2. la requête qui donne, pour chaque produit ayant **au moins deux avis**, son
+     nom et sa note moyenne ;
+  3. l'index qui accélère la recherche des avis d'un produit ;
+  4. la ligne TypeScript (better-sqlite3) qui lit les avis du produit dont l'id
+     arrive dans `req.params.id`.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```sql
+  -- 1
+  SELECT id, nom, prix FROM produits WHERE categorie_id = 1 ORDER BY prix DESC;
+
+  -- 2 : JOIN suffit, un produit sans avis ne peut pas en avoir deux
+  SELECT p.nom, AVG(a.note) AS note_moyenne
+  FROM produits p
+  JOIN avis a ON a.produit_id = p.id
+  GROUP BY p.id, p.nom
+  HAVING COUNT(*) >= 2;
+
+  -- 3
+  CREATE INDEX idx_avis_produit ON avis(produit_id);
+  ```
+
+  ```ts
+  // 4 : requête paramétrée, et conversion explicite du paramètre d'URL
+  const avis = db.prepare('SELECT note, commentaire FROM avis WHERE produit_id = ?').all(Number(req.params.id));
+  ```
+
+  `GROUP BY p.id, p.nom` plutôt que `GROUP BY p.nom` : deux produits peuvent
+  porter le même nom.
+
+  </details>
+
+</ExerciseBlock>
+
+<TeacherNote title="SQL : CRUD, jointures simples et index en S3">
+
+**Focus S3 :** tables, clés primaires et étrangères, CRUD, `WHERE`/`ORDER BY`/`LIMIT`,
+`JOIN` et `GROUP BY` simples, index, requêtes paramétrées. La normalisation
+avancée, les transactions et les migrations sont au S4.
 
 **Base recommandée :** SQLite pour la simplicité (pas de serveur
-de BDD à installer). Fichier `.db` dans le projet.
+de BDD à installer). Fichier `.db` dans le projet, exploré avec un outil
+graphique (DB Browser for SQLite, extension VS Code) ou le client `sqlite3`.
 
-**ORM :** Prisma est le plus populaire et a une excellente DX.
+**Déroulé proposé (2 h) :**
+- 15 min : du tableau en mémoire à la table ; clés primaires et étrangères au tableau.
+- 25 min : CRUD en direct dans un client SQLite, puis contraintes (faire
+  échouer un `INSERT` avec un prix négatif).
+- 25 min : `JOIN`, `LEFT JOIN`, `GROUP BY` ; quiz 2 à faire en binômes avant
+  d'exécuter la requête.
+- 10 min : index, lien avec la complexité (O(n) contre O(log n)).
+- 30 min : brancher better-sqlite3 dans l'API Express du chapitre précédent ;
+  démonstration d'une injection sur une route volontairement vulnérable.
+- 15 min : exercice.
+
+**Erreurs fréquentes :**
+- `UPDATE` ou `DELETE` sans `WHERE`.
+- Concaténer une saisie dans le SQL (« c'est juste pour tester »).
+- Oublier `PRAGMA foreign_keys = ON` et croire les clés étrangères vérifiées.
+- `COUNT(*)` au lieu de `COUNT(colonne)` après un `LEFT JOIN`.
+- Colonne non agrégée absente du `GROUP BY` (SQLite l'accepte silencieusement,
+  PostgreSQL la refuse).
+
+**ORM :** Prisma est populaire et a une excellente expérience de développement.
 Mais montrer d'abord du SQL brut pour que les étudiants comprennent
 ce que l'ORM fait en coulisses.
 
-**Lien sécurité :** L'injection SQL est le premier vrai sujet
+**Lien sécurité :** l'injection SQL est le premier vrai sujet
 de sécurité du cursus. Insister lourdement.
 
 </TeacherNote>

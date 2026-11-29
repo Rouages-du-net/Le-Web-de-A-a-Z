@@ -19,9 +19,11 @@ const ThemeContext = createContext<ThemeContextValue>({ dark: false, toggle: () 
 function ThemeProvider({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState(false);
   return (
-    <ThemeContext.Provider value={{ dark, toggle: () => setDark(d => !d) }}>
+    // React 19 : le contexte s'utilise directement comme fournisseur
+    // (les versions précédentes écrivaient <ThemeContext.Provider value={…}>)
+    <ThemeContext value={{ dark, toggle: () => setDark(d => !d) }}>
       {children}
-    </ThemeContext.Provider>
+    </ThemeContext>
   );
 }
 
@@ -82,4 +84,102 @@ export default function App() {
     </ThemeProvider>
   );
 }`
+};
+
+/** Qu'affiche le bouton du Header après trois clics ? */
+export const quiz1 = `const ThemeContext = createContext({ dark: false, toggle: () => {} });
+
+function ThemeProvider({ children }: { children: ReactNode }) {
+  const [dark, setDark] = useState(false);
+  return <ThemeContext value={{ dark, toggle: () => setDark((d) => !d) }}>{children}</ThemeContext>;
+}
+
+function Header() {
+  const { dark, toggle } = useContext(ThemeContext);
+  return <button onClick={toggle}>{dark ? 'Sombre' : 'Clair'}</button>;
+}
+
+export default function App() {
+  return (
+    <>
+      <Header />
+      <ThemeProvider>
+        <main>Contenu</main>
+      </ThemeProvider>
+    </>
+  );
+}
+// On clique trois fois sur le bouton du Header.`;
+
+/** Deux compteurs : que montrent-ils ? */
+export const quiz2 = `function Compteur() {
+  const [n, setN] = useState(0);
+  return <button onClick={() => setN(n + 1)}>{n}</button>;
+}
+
+export default function App() {
+  return (
+    <>
+      <Compteur />
+      <Compteur />
+    </>
+  );
+}
+// On clique deux fois sur le PREMIER bouton.`;
+
+/** Exercice — supprimer le prop drilling de la langue */
+export const playground2: Record<string, string> = {
+  '/App.tsx': `import { useState } from 'react';
+
+type Langue = 'fr' | 'en';
+
+const textes = {
+  fr: { bonjour: 'Bonjour', panier: 'Votre panier est vide.' },
+  en: { bonjour: 'Hello', panier: 'Your cart is empty.' },
+};
+
+// Salutation est le SEUL composant qui utilise la langue…
+function Salutation({ langue }: { langue: Langue }) {
+  return <strong>{textes[langue].bonjour}, Alice</strong>;
+}
+
+// … mais Header et Layout doivent la transporter
+function Header({ langue }: { langue: Langue }) {
+  return (
+    <header style={{ background: '#1e293b', color: 'white', padding: '1rem' }}>
+      <Salutation langue={langue} />
+    </header>
+  );
+}
+
+function Layout({ langue }: { langue: Langue }) {
+  return (
+    <div style={{ fontFamily: 'system-ui' }}>
+      <Header langue={langue} />
+      <main style={{ padding: '1rem' }}>
+        <Panier langue={langue} />
+      </main>
+    </div>
+  );
+}
+
+function Panier({ langue }: { langue: Langue }) {
+  return <p>{textes[langue].panier}</p>;
+}
+
+export default function App() {
+  const [langue, setLangue] = useState<Langue>('fr');
+  return (
+    <>
+      <label style={{ display: 'block', padding: '1rem', fontFamily: 'system-ui' }}>
+        Langue{' '}
+        <select value={langue} onChange={(e) => setLangue(e.target.value as Langue)}>
+          <option value="fr">Français</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <Layout langue={langue} />
+    </>
+  );
+}`,
 };

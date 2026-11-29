@@ -9,54 +9,89 @@ sidebar:
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/01-fondations/03-css-les-bases/03-flexbox';
 
-Flexbox est le premier outil de layout moderne que vous apprenez.
-Il résout un problème simple : **comment aligner et distribuer
-des éléments sur une ligne (ou une colonne) ?**
+Dans le flux normal, vu au [modèle de boîte](/01-fondations/03-css-les-bases/02-modele-de-boite/),
+les boîtes block s'empilent les unes sous les autres. Or une barre de
+navigation, une rangée de cartes ou un bouton avec son icône demandent
+de placer des éléments **côte à côte**. Flexbox est le premier outil de
+mise en page moderne que vous apprenez. Il résout un problème simple :
+**comment aligner et distribuer des éléments sur une ligne (ou une colonne) ?**
 
-## 🎮 Flexbox Froggy — Apprenez en jouant
+## Flexbox Froggy : apprenez en jouant
 
 Jouez à [Flexbox Froggy](https://flexboxfroggy.com/) pendant
-15 minutes. Essayez d'atteindre au moins le niveau 15.
+15 minutes. Essayez d'atteindre au moins le niveau 15. Les propriétés
+du jeu sont exactement celles de ce chapitre.
 
 ## Les bases
 
 ```css
-.container {
+.conteneur {
   display: flex;       /* active Flexbox */
   gap: 1rem;           /* espace entre les éléments */
 }
 ```
 
-C'est tout. Avec ces 2 lignes, les enfants se placent côte à côte
-et partagent l'espace. Fini les `float` et les hacks.
+Avec ces 2 lignes, les enfants se placent côte à côte, avec un espace
+régulier entre eux. Retenez le vocabulaire : l'élément qui reçoit
+`display: flex` est le **conteneur flex** ; ses **enfants directs**
+deviennent des **éléments flex**. Les petits-enfants ne sont pas concernés :
+pour aligner le contenu d'une carte, il faut un second `display: flex`
+sur la carte elle-même.
+
+`gap` remplace avantageusement les marges : il ne met de l'espace
+qu'**entre** les éléments, jamais avant le premier ni après le dernier,
+et il ne fusionne pas.
 
 <KeyConcept title="Flexbox = partage d'espace, pas placement">
-  Avec Flexbox, on ne dit pas *où* placer les éléments — on dit
+  Avec Flexbox, on ne dit pas *où* placer les éléments : on dit
   *comment ils partagent l'espace*. C'est un changement de mentalité
   fondamental par rapport aux layouts en position absolue.
 </KeyConcept>
+
+## Deux axes
+
+Tout Flexbox repose sur deux axes :
+
+- l'**axe principal**, celui dans lequel les éléments s'alignent ;
+- l'**axe secondaire** (ou axe croisé), perpendiculaire au premier.
+
+Avec `flex-direction: row` (la valeur par défaut), l'axe principal est
+horizontal : les éléments sont en ligne. Avec `flex-direction: column`,
+il devient **vertical** : les éléments s'empilent, et l'axe secondaire
+devient horizontal. Les propriétés d'alignement suivent les axes, pas
+l'écran. C'est la principale source de confusion : posez-vous toujours
+la question « quel est mon axe principal ? ».
 
 ## Les 4 propriétés essentielles
 
 <CodePlayground
   client:load
-  title="Flexbox — justify, align, direction, wrap"
+  title="Flexbox : justify, align, direction, wrap"
   template="static"
   difficulty={1}
   files={code.playground1}
 />
 
-Les 4 propriétés à retenir :
+Les 4 propriétés à retenir, toutes posées sur le **conteneur** :
 
-- `justify-content` — répartition sur l'axe principal (horizontal)
-- `align-items` — alignement sur l'axe croisé (vertical)
-- `flex-direction` — changer la direction (`row`, `column`)
-- `flex-wrap` — autoriser le passage à la ligne
+- `justify-content` : répartition sur l'**axe principal**
+  (horizontal en `row`, vertical en `column`).
+  Valeurs : `flex-start` (défaut), `center`, `flex-end`,
+  `space-between` (extrémités collées aux bords), `space-around`,
+  `space-evenly` (espaces tous égaux).
+- `align-items` : alignement sur l'**axe secondaire**.
+  Valeurs : `stretch` (défaut : les éléments s'étirent sur toute la
+  hauteur de la ligne), `flex-start`, `center`, `flex-end`, `baseline`.
+- `flex-direction` : la direction de l'axe principal (`row`, `column`).
+- `flex-wrap` : autoriser le passage à la ligne (`nowrap` par défaut,
+  `wrap`).
 
 <PredictionQuiz
   client:load
@@ -68,10 +103,163 @@ Les 4 propriétés à retenir :
     { text: "Parfaitement centré (horizontal ET vertical)", correct: true },
     { text: "En bas à droite", correct: false }
   ]}
-  explanation="justify-content: center → centré horizontalement. align-items: center → centré verticalement. height: 100vh → le container fait toute la hauteur de l'écran. Résultat : centrage parfait. C'est LE pattern de centrage en CSS moderne."
+  explanation="En row, l'axe principal est horizontal : justify-content: center centre horizontalement. align-items: center centre sur l'axe secondaire, vertical. height: 100vh donne au conteneur toute la hauteur de la fenêtre, sinon il n'y aurait pas de place pour centrer verticalement. C'est LE pattern de centrage en CSS moderne."
 />
 
-<TeacherNote title="Flexbox — commencer par justify-content seul">
+Par défaut, `flex-wrap: nowrap` force tous les éléments sur une seule
+ligne, quitte à les rétrécir ou à les faire déborder. Avec `wrap`, ceux
+qui ne tiennent plus passent à la ligne suivante : dans le playground,
+rétrécissez l'aperçu et regardez les cartes se réorganiser seules.
+
+## Partager l'espace : flex-grow, flex-shrink, flex-basis
+
+Les trois propriétés suivantes se posent sur les **éléments** :
+
+- `flex-basis` : la taille de départ de l'élément sur l'axe principal
+  (`auto` par défaut : sa `width`, ou à défaut la taille de son contenu).
+- `flex-grow` : combien de parts de l'**espace libre** il reçoit
+  (0 par défaut : il ne grandit pas).
+- `flex-shrink` : dans quelle proportion il rétrécit s'il manque de
+  la place (1 par défaut).
+
+Le navigateur place d'abord chaque élément à sa `flex-basis`, calcule
+l'espace restant, puis le distribue **au prorata** des `flex-grow`.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quelle est la largeur finale de A, B et C ?"
+  options={[
+    { text: "200px, 200px, 200px", correct: false },
+    { text: "150px, 150px, 300px", correct: false },
+    { text: "175px, 175px, 250px", correct: true },
+    { text: "100px, 100px, 400px", correct: false }
+  ]}
+  explanation="Bases : 3 × 100px = 300px. Espace libre : 600 − 300 = 300px. Parts : 1 + 1 + 2 = 4, soit 75px la part. A reçoit 75px, B 75px, C 150px. Largeurs finales : 100 + 75 = 175px, 175px et 100 + 150 = 250px. C ne fait pas le double de A : c'est l'espace libre qui est partagé, pas la largeur totale."
+/>
+
+Quand la place manque, le rétrécissement suit la même logique, pondérée
+par la `flex-basis` : un élément large perd davantage de pixels qu'un
+petit. Un élément ne rétrécit toutefois pas en dessous de la largeur de
+son mot le plus long, ce qui explique les débordements avec une URL
+interminable.
+
+### Le raccourci flex
+
+On écrit rarement ces trois propriétés séparément. Le raccourci `flex`
+les regroupe dans l'ordre grow, shrink, basis :
+
+| Valeur | Équivaut à | Effet |
+|---|---|---|
+| `flex: 1` | `1 1 0%` | base nulle : l'espace est partagé à parts égales, quel que soit le contenu |
+| `flex: auto` | `1 1 auto` | base = taille du contenu, puis partage du reste : un contenu long reste plus large |
+| `flex: none` | `0 0 auto` | taille du contenu, ni croissance ni rétrécissement |
+| `flex: 1 1 200px` | (les trois valeurs sont écrites) | part de 200px, grandit et rétrécit au besoin |
+
+La différence entre `flex: 1` et `flex: auto` se voit très bien dans le
+playground suivant, qui affiche la largeur réelle de chaque boîte.
+
+<CodePlayground
+  client:load
+  title="Partager l'espace : flex-grow, flex-shrink, flex-basis"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+## L'éditeur Flexbox des DevTools
+
+Inspectez la rangée du playground. Dans l'onglet **Éléments**, un badge
+**flex** apparaît à côté de la balise : cliquez dessus pour afficher
+une surcouche qui dessine le conteneur, les éléments et les espaces
+du `gap`. Dans l'onglet **Styles** de Chrome, une petite icône à côté
+de `display: flex` ouvre un éditeur visuel : cliquez sur les boutons de
+`justify-content` ou `align-items` et regardez le code changer. Firefox
+propose un inspecteur Flexbox équivalent dans l'onglet **Mise en page**.
+Utilisez ces outils pour **tester**, puis recopiez la bonne valeur dans
+votre fichier : les modifications des DevTools disparaissent au
+rechargement.
+
+<CommonError title="« align-items: center ne fait rien »">
+  Deux causes reviennent presque toujours. D'abord, `display: flex` est
+  posé sur l'**enfant** au lieu du **parent** : les propriétés
+  d'alignement se mettent sur le conteneur. Ensuite, le conteneur n'a
+  **pas de hauteur** : sa hauteur est celle de son contenu, il n'y a donc
+  aucun espace vertical à répartir. Donnez-lui une hauteur
+  (`min-height: 100vh`, par exemple) et l'élément se centre. Le badge
+  **flex** de l'inspecteur vous montre immédiatement la taille réelle
+  du conteneur.
+</CommonError>
+
+<ExerciseBlock title="Exercice : la barre de navigation" difficulty={2}>
+
+À partir de ce HTML, écrivez le CSS d'une barre de navigation :
+
+```html
+<header class="entete">
+  <a class="logo" href="/">Atelier MMI</a>
+  <nav>
+    <ul class="menu">
+      <li><a href="/projets">Projets</a></li>
+      <li><a href="/equipe">Équipe</a></li>
+      <li><a href="/contact">Contact</a></li>
+    </ul>
+  </nav>
+</header>
+```
+
+1. Le logo à gauche, le menu à droite, tous deux centrés verticalement.
+2. Les liens du menu côte à côte, séparés de 1rem, sans puces.
+3. Sur un écran étroit, le menu passe sous le logo au lieu de déborder.
+4. Un repère `:focus-visible` bien visible sur les liens.
+
+<details>
+<summary>Solution</summary>
+
+```css
+.entete {
+  display: flex;
+  justify-content: space-between; /* logo à gauche, nav à droite */
+  align-items: center;            /* centrage vertical */
+  flex-wrap: wrap;                /* le menu passe dessous si besoin */
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: #1e293b;
+}
+
+.menu {
+  display: flex;   /* second conteneur flex : les li */
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entete a { color: #f8fafc; }
+
+.entete a:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 3px;
+}
+```
+
+Deux conteneurs flex imbriqués : `.entete` place le logo et la `nav`,
+`.menu` place les `li`. Le `gap` de `.entete` sert aussi d'espace
+vertical quand le menu passe à la ligne.
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Flexbox travaille sur **un axe** à la fois. Pour assembler une page
+complète, vous allez combiner boîtes et Flexbox dans les
+[premiers layouts](/01-fondations/03-css-les-bases/04-premiers-layouts/).
+Les grilles à deux dimensions (lignes **et** colonnes) relèvent de
+[CSS Grid](/02-integration-maitrisee/01-css-avance/01-grid/), au S2.
+
+<TeacherNote title="Flexbox — séance d'environ 1 h 30">
 
 **Progression recommandée :**
 1. `display: flex` + `gap` — les éléments se mettent en ligne
@@ -83,6 +271,19 @@ Les 4 propriétés à retenir :
 **NE PAS commencer par** `align-items` en même temps que
 `justify-content` — ça crée de la confusion sur les axes.
 
-**Flexbox Froggy (15 min)** après avoir vu justify-content.
+**Déroulé :** conteneur, éléments et `gap` (10 min) → `justify-content`
+seul dans le playground (10 min) → Flexbox Froggy (15 min) → axes,
+`flex-direction` et `align-items`, quiz de centrage (15 min) →
+`flex-wrap` en redimensionnant l'aperçu (5 min) → `flex-grow` et quiz de
+répartition calculé au tableau, puis playground `flex: 1` / `flex: auto`
+(15 min) → démonstration du badge flex et de l'éditeur des DevTools
+(5 min) → exercice barre de navigation (15 min).
+
+**Erreurs fréquentes :**
+- `display: flex` sur les enfants au lieu du parent.
+- Croire que `justify-content` est toujours horizontal : en `column`, il devient vertical.
+- Centrage vertical sans hauteur sur le conteneur.
+- Penser que `flex-grow: 2` donne une largeur double : c'est l'espace libre qui est partagé.
+- Espacer avec des `margin-right` puis lutter contre la marge du dernier élément, au lieu de `gap`.
 
 </TeacherNote>
