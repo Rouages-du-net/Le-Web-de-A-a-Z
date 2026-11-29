@@ -12,35 +12,43 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import LLMWarning from '@/components/pedagogy/LLMWarning.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/02-integration-maitrisee/01-css-avance/02-animations';
 
 Une interface statique fonctionne. Une interface **animée avec goût**
-est mémorable. La clé : animer les bonnes propriétés, au bon moment,
-avec la bonne durée.
+est plus lisible : un bouton qui réagit au survol confirme qu'il est
+cliquable. La clé : animer les bonnes propriétés, au bon moment,
+avec la bonne durée, et **jamais contre l'utilisateur**.
 
-Le CSS peut faire nativement ce qui nécessitait JavaScript avant —
-et c'est **plus performant**, parce que le navigateur optimise
-directement ces animations via le GPU.
-
-## Transitions CSS
+## Transitions CSS : d'un état à l'autre
 
 Une transition, c'est « quand cette propriété change, fais-le
-progressivement plutôt que d'un coup ».
+progressivement plutôt que d'un coup ». Elle relie deux états déjà
+écrits : l'état normal et `:hover`, `:focus-visible` ou une classe
+ajoutée par le script.
 
 ```css
-.button {
-  background: var(--color-primary);
+.bouton {
+  background: #3b82f6;
   transition: background 0.2s ease;
 }
 
-.button:hover {
-  background: var(--color-primary-dark);
+.bouton:hover {
+  background: #1d4ed8;
 }
 ```
 
-Les paramètres essentiels : `transition: [propriété] [durée] [courbe]`.
+La propriété raccourcie `transition` regroupe quatre réglages :
+`transition: [propriété] [durée] [courbe] [délai]`. Pour animer
+plusieurs propriétés, séparez-les par des virgules :
+`transition: background 0.2s ease, transform 0.2s ease`.
+
+Placez la transition sur **l'état de base** (`.bouton`), pas sur
+`:hover`. Le navigateur lit la règle `transition` de l'état d'arrivée ;
+déclarée sur l'état de base, elle vaut aussi pour `:hover` et joue donc
+dans les deux sens.
 
 <CodePlayground
   client:load
@@ -50,13 +58,49 @@ Les paramètres essentiels : `transition: [propriété] [durée] [courbe]`.
   files={code.playground1}
 />
 
-## Les 2 propriétés performantes
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que se passe-t-il quand la souris quitte le bouton ?"
+  options={[
+    { text: "Le fond revient au bleu clair en 0,3 s, comme à l'entrée", correct: false },
+    { text: "Le fond revient au bleu clair instantanément", correct: true },
+    { text: "Le fond reste bleu foncé", correct: false },
+    { text: "Aucune transition, ni à l'entrée ni à la sortie", correct: false }
+  ]}
+  explanation="Le navigateur utilise la valeur de transition de l'état d'arrivée. À l'entrée, l'état d'arrivée est :hover, qui déclare 0.3s : le fond s'assombrit progressivement. À la sortie, l'état d'arrivée est .bouton, qui n'a pas de transition (durée 0s) : le retour est instantané. Déplacez la ligne transition dans .bouton pour animer les deux sens."
+/>
 
-<KeyConcept title="transform et opacity = GPU">
-  Seules `transform` et `opacity` sont animées directement par le GPU
-  (étape Composite du pipeline de rendu). Animer `width`, `height`,
-  `top`, `left` ou `margin` déclenche un recalcul de **Layout** à
-  chaque frame — c'est lent et saccadé.
+## Durée et courbe d'accélération
+
+Trop lente, une animation alourdit ; trop rapide, elle passe
+inaperçue. Pour un retour d'interaction (survol,
+clic, focus), un ordre de grandeur courant se situe entre 100 et
+300 millisecondes ; un élément qui parcourt une grande distance
+supporte une durée un peu plus longue.
+
+La **courbe** (`transition-timing-function`) décrit comment la vitesse
+évolue pendant la durée :
+
+| Valeur | Effet | Usage typique |
+|---|---|---|
+| `ease` (par défaut) | Démarre vite, ralentit à la fin | Changement de couleur, survol |
+| `ease-out` | Démarre vite, freine | Élément qui **entre** à l'écran |
+| `ease-in` | Démarre lentement, accélère | Élément qui **sort** de l'écran |
+| `linear` | Vitesse constante | Rotation continue (spinner) |
+| `cubic-bezier(…)` | Courbe sur mesure | Effet de rebond, identité de marque |
+
+Un objet réel accélère et freine : `linear` paraît mécanique sur un
+déplacement, mais convient à une rotation continue.
+
+## Les propriétés à animer : transform et opacity
+
+<KeyConcept title="Animez transform et opacity, pas la mise en page">
+  Modifier `width`, `height`, `top`, `left` ou `margin` oblige le
+  navigateur à recalculer la **mise en page** (Layout) puis à repeindre
+  (Paint), à chaque image. `transform` et `opacity` ne changent la place
+  d'aucun autre élément : le navigateur peut les traiter à l'étape
+  **Composite**, souvent sur le processeur graphique.
 
   Préférez toujours `transform: translateX()` à `left: 50px`.
 </KeyConcept>
@@ -64,16 +108,27 @@ Les paramètres essentiels : `transition: [propriété] [durée] [courbe]`.
 Rappel du pipeline de rendu vu au CM :
 
 ```
-DOM → CSSOM → Layout → Paint → Composite
-                ↑                  ↑
-         coûteux (margin,      rapide (transform,
-          width, top...)       opacity)
+HTML → DOM ┐
+           ├→ Style → Layout → Paint → Composite
+CSS → CSSOM┘          ↑                  ↑
+               coûteux (margin,     léger (transform,
+               width, top…)         opacity)
 ```
 
-Animer une propriété de Layout (margin, width) force le navigateur
-à recalculer la position de **tous les éléments** à chaque frame.
-Animer `transform` ou `opacity` ne touche que l'étape Composite —
-le GPU fait tout le travail.
+Animer une propriété de Layout force le navigateur à recalculer la
+position des éléments voisins, parfois de toute la page, à chaque image.
+Sur un téléphone modeste, l'animation saccade.
+
+Chaque effet de mise en page a son équivalent composable :
+
+| Vous voulez… | Évitez | Préférez |
+|---|---|---|
+| Déplacer un élément | `top`, `left`, `margin` | `transform: translate()` |
+| L'agrandir | `width`, `height` | `transform: scale()` |
+| Le faire apparaître | `display`, `height: 0` → `auto` | `opacity` (+ `transform`) |
+
+`transform` ne déplace que le **rendu** : la place réservée dans la
+mise en page reste la même, les voisins ne bougent pas.
 
 <PredictionQuiz
   client:load
@@ -85,7 +140,7 @@ le GPU fait tout le travail.
     { text: "margin-left (re-layout de toute la page)", correct: true },
     { text: "Aucune, le navigateur optimise tout", correct: false }
   ]}
-  explanation="margin-left déclenche un re-layout à chaque frame d'animation. background cause un repaint (acceptable). transform est optimal (GPU compositing). Remplacez margin-left par transform: translateX(10px) pour la même apparence, sans le coût performance."
+  explanation="margin-left déclenche un recalcul de mise en page à chaque image de l'animation, et peut déplacer les éléments voisins. background provoque un repaint (acceptable sur un petit élément). transform est traité à l'étape Composite. Remplacez margin-left par transform: translateX(10px) pour le même effet visuel, sans recalcul de mise en page."
 />
 
 <CommonError title="transition: all — le faux ami">
@@ -104,9 +159,9 @@ le GPU fait tout le travail.
 
 ## Animations avec @keyframes
 
-Les transitions sont déclenchées par un changement d'état CSS
-(`:hover`, `.active`). Les animations `@keyframes` peuvent
-tourner en boucle, sans déclencheur.
+Une transition attend un changement d'état (`:hover`, `.actif`). Une
+animation `@keyframes` décrit une séquence d'étapes, démarre dès que la
+règle s'applique et peut tourner en boucle.
 
 ```css
 @keyframes rotation {
@@ -119,7 +174,12 @@ tourner en boucle, sans déclencheur.
 }
 ```
 
-Paramètres : `animation: [nom] [durée] [courbe] [répétition]`.
+Paramètres : `animation: [nom] [durée] [courbe] [délai] [répétition] [remplissage]`.
+Le dernier, `animation-fill-mode`, décide de ce que l'élément affiche
+**avant** le début et **après** la fin. Avec un délai, une carte censée
+apparaître en fondu reste visible pendant l'attente, puis disparaît d'un
+coup : `both` applique la première étape pendant le délai et conserve
+la dernière à la fin.
 
 <CodePlayground
   client:load
@@ -131,8 +191,39 @@ Paramètres : `animation: [nom] [durée] [courbe] [répétition]`.
 
 Essayez de modifier les animations :
 1. Changez la durée du spinner (0.8s → 2s → 0.3s)
-2. Enlevez `infinite` du pulse — que se passe-t-il ?
-3. Ajoutez `animation-delay: 0.5s` au bounce-in
+2. Enlevez `infinite` du bouton pulsant — que se passe-t-il ?
+3. Ajoutez `animation-delay: 0.5s` à `.apparition` : observez le
+   « flash » au chargement, puis corrigez-le avec `animation-fill-mode: both`
+
+## Respecter prefers-reduced-motion
+
+Chez les personnes ayant des troubles vestibulaires, un mouvement à
+l'écran peut provoquer vertiges ou nausées. Les systèmes d'exploitation
+proposent un réglage « réduire les animations », que le CSS lit avec la
+media query `prefers-reduced-motion`. **La respecter n'est pas une
+option dans ce livre** : chaque animation que vous écrivez prévoit sa
+variante réduite.
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .bouton-pulse { animation: none; }       /* décoratif : on supprime */
+  .apparition   { animation-name: fondu; } /* mouvement → simple fondu */
+  .spinner      { animation-duration: 3s; } /* informatif : on ralentit */
+}
+```
+
+Réduire ne veut pas dire tout supprimer : ce sont les
+**déplacements**, les zooms et les boucles qui posent problème ; un
+fondu est généralement bien toléré. Un indicateur de chargement porte
+une information : ralentissez-le plutôt que de le figer. Les WCAG en
+parlent aux critères 2.2.2 (« Pause, arrêt, masquage », niveau A) et
+2.3.3 (« Animation résultant d'interactions », niveau AAA), repris au
+chapitre
+[Accessibilité](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/).
+
+Pour tester, émulez `prefers-reduced-motion` dans le panneau
+**Rendering** des DevTools de Chrome : le playground ci-dessus contient
+déjà ce bloc.
 
 ## CSS vs JavaScript pour les animations
 
@@ -140,8 +231,12 @@ C'est la question posée au CM (Wooclap) : « Pourquoi une animation
 CSS est-elle généralement plus fluide qu'une animation JavaScript ? »
 
 La réponse tient au pipeline de rendu :
-- **CSS** : le navigateur sait à l'avance ce qui va changer → il optimise (GPU, 60fps)
-- **JavaScript** : le code modifie le DOM frame par frame → le navigateur ne peut pas anticiper
+- **CSS** : le navigateur connaît à l'avance le début, la fin et la durée
+  de l'animation → il peut la planifier et, pour `transform` et
+  `opacity`, la confier au compositeur ;
+- **JavaScript** : le code modifie les styles image par image → le
+  navigateur ne peut pas anticiper, et un script lent sur le fil
+  principal fait saccader l'animation.
 
 **Règle pratique :**
 
@@ -150,13 +245,110 @@ La réponse tient au pipeline de rendu :
 | Transition simple (hover, focus) | CSS `transition` |
 | Animation en boucle (spinner) | CSS `@keyframes` |
 | Animation déclenchée par un événement JS | JS ajoute/retire une classe → CSS anime |
-| Animation complexe liée au scroll | JS (`IntersectionObserver`) |
+| Animation déclenchée à l'arrivée dans l'écran | JS (`IntersectionObserver`) ajoute une classe → CSS anime |
 
 > Le pattern « JS déclenche, CSS anime » combine le meilleur des deux mondes.
 
-<TeacherNote title="Animations CSS — CM + TD2">
+<ExerciseBlock title="Un bouton « Ajouter au panier » soigné" difficulty={2}>
+
+Partez d'un `<button class="bouton-panier">` contenant un
+`<span class="pastille">3</span>` (le nombre d'articles).
+
+1. Au survol **et** au focus clavier, le bouton s'élève de 2 px avec une
+   ombre portée, en 150 ms, sans recalcul de mise en page.
+2. Au clic (`:active`), il revient à sa place.
+3. La pastille apparaît 0,3 s après le chargement, en grossissant depuis
+   la moitié de sa taille, sans flash avant le délai.
+4. Avec `prefers-reduced-motion: reduce`, plus aucun déplacement ni
+   agrandissement : l'ombre suffit.
+
+<details>
+<summary>Solution</summary>
+
+```css
+.bouton-panier {
+  position: relative;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  background: #16a34a;
+  color: white;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+
+.bouton-panier:hover,
+.bouton-panier:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.2);
+}
+
+.bouton-panier:focus-visible {
+  outline: 3px solid #14532d;
+  outline-offset: 3px;
+}
+
+.bouton-panier:active {
+  transform: translateY(0);
+}
+
+@keyframes apparition-pastille {
+  from { opacity: 0; transform: scale(0.5); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.pastille {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #dc2626;
+  color: white;
+  font-size: 0.8rem;
+  /* nom, durée, courbe, délai, remplissage */
+  animation: apparition-pastille 0.25s ease-out 0.3s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bouton-panier {
+    transition: box-shadow 0.15s ease-out;
+  }
+  .bouton-panier:hover,
+  .bouton-panier:focus-visible,
+  .bouton-panier:active {
+    transform: none;
+  }
+  .pastille {
+    animation: none;
+  }
+}
+```
+
+Aucune propriété de mise en page n'est animée. Sans `both`, la pastille
+serait visible pendant le délai, puis disparaîtrait d'un coup.
+
+</details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Animations CSS — CM + TD2 + TP1">
 
 **Durée au CM :** ~15 min (slides interactions CSS + question Wooclap performance).
+
+**Déroulé suggéré en TD2 (partie animations, ~40 min après Grid) :**
+1. Playground transitions : déplacer la ligne `transition` sur `:hover`
+   et faire prédire le comportement à la sortie, puis quiz (10 min).
+2. Démonstration live DevTools, `margin-left` vs `transform` (5 min).
+3. Playground `@keyframes` et ses trois modifications, dont le flash
+   corrigé par `animation-fill-mode` (10 min).
+4. `prefers-reduced-motion` : émulation dans le panneau Rendering, chaque
+   binôme ajoute le bloc à son code (5 min).
+5. Exercice « Ajouter au panier », à terminer en TP1 si besoin (10 min).
+
+**En TP1 :** les animations sont réinvesties dans le layout complet ;
+exiger un bloc `prefers-reduced-motion` dans le rendu.
 
 **Question Wooclap existante :** « CSS ou JS pour animer un élément
 en réponse à un scroll ? » → CSS pour les transitions simples,
@@ -164,10 +356,14 @@ JS (IntersectionObserver) pour le déclenchement conditionnel.
 
 **Démonstration live recommandée :** Onglet Performance des DevTools,
 enregistrer pendant une animation `margin-left` vs `transform`,
-montrer la différence de framerate.
+montrer les étapes Layout et Paint qui disparaissent avec `transform`.
 
-**Erreur fréquente TD2 :** `transition: all` trop large.
-Montrer pourquoi cibler les propriétés spécifiques.
+**Erreurs fréquentes TD2 :**
+- `transition: all` trop large : montrer pourquoi cibler les propriétés.
+- Transition déclarée sur `:hover` seulement (retour instantané).
+- Animer `height` pour un accordéon ou `left` pour un menu latéral.
+- Effet de survol sans équivalent `:focus-visible` : inaccessible au clavier.
+- Aucune variante `prefers-reduced-motion`.
 
 **Lien évaluation (TD4) :** « Pourquoi transform plutôt que
 margin pour animer un déplacement ? » → Pipeline de rendu,

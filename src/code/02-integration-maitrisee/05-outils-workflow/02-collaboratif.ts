@@ -11,3 +11,11 @@ export const quiz1 = `# Alice travaille sur main :
 # Il modifie src/main.ts ligne 12 : let count = 10;
 
 # Alice merge main. Bob fait une PR.`;
+
+/** Voyez-vous la modification de Bob dans src/main.ts ? */
+export const quiz2 = `# Ce matin, Bob a poussé sur GitHub un commit qui modifie src/main.ts.
+# Vous êtes sur votre branche main locale, sans modification en cours.
+
+git fetch origin
+
+# Vous ouvrez src/main.ts dans VS Code.`;

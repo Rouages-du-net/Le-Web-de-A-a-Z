@@ -12,6 +12,7 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/02-integration-maitrisee/01-css-avance/04-variables-css';
@@ -24,11 +25,15 @@ votre CSS. Le client veut la changer. Les variables CSS résolvent
 
 ```css
 /* ❌ Sans variables — galère à maintenir */
-.button-primary { background: #4f46e5; }
-.link           { color: #4f46e5; }
-.badge          { border: 2px solid #4f46e5; }
+.bouton-principal { background: #4f46e5; }
+.lien             { color: #4f46e5; }
+.badge            { border: 2px solid #4f46e5; }
 /* Changer cette couleur = chercher dans tout le fichier */
 ```
+
+Rechercher-remplacer ne suffit pas : le même `#4f46e5` peut désigner
+la marque à un endroit et, par coïncidence, une bordure décorative à un
+autre. Le code ne dit pas **pourquoi** cette valeur est là.
 
 ## La solution : `:root` et `var()`
 
@@ -41,12 +46,58 @@ votre CSS. Le client veut la changer. Les variables CSS résolvent
   --space-md: 1rem;
 }
 
-.button-primary { background: var(--color-primary); }
-.link           { color: var(--color-primary); }
-.badge          { border: 2px solid var(--color-primary); }
+.bouton-principal { background: var(--color-primary); }
+.lien             { color: var(--color-primary); }
+.badge            { border: 2px solid var(--color-primary); }
 ```
 
 Changer une seule ligne dans `:root` met à jour **toute la page**.
+
+Les règles d'écriture tiennent en quelques points :
+
+- une variable CSS, ou *propriété personnalisée*, commence par deux
+  tirets : `--color-primary`. Son nom est sensible à la casse
+  (`--Color` et `--color` sont deux variables) ;
+- elle se déclare comme une propriété, dans un sélecteur. `:root`
+  désigne l'élément `<html>` : déclarée là, elle est disponible partout ;
+- elle peut contenir presque n'importe quelle valeur : une couleur, une
+  longueur, un nombre sans unité, une liste de polices ;
+- `var(--nom)` insère sa valeur là où vous l'appelez, et se combine avec
+  `calc()` : `margin: calc(var(--space-md) * 2)`.
+
+Nommez vos variables d'après leur **rôle** (`--color-primary`,
+`--color-danger`), pas d'après leur apparence (`--violet`) : le jour où
+la marque passe au vert, `--violet: green` serait un mensonge.
+
+## La valeur de repli
+
+`var()` accepte un second argument, utilisé si la variable n'existe pas :
+
+```css
+.carte {
+  border-radius: var(--radius, 8px); /* 8px si --radius n'est pas défini */
+}
+```
+
+Le repli sert surtout dans un composant réutilisable : il fonctionne
+seul, et une page peut le personnaliser en définissant `--radius`.
+Attention, le repli ne protège que contre une variable **absente**, pas
+contre une variable **mal remplie**.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quel padding a .carte ?"
+  options={[
+    { text: "1rem, la valeur de repli", correct: false },
+    { text: "0 : la déclaration devient invalide", correct: true },
+    { text: "Le navigateur ignore la ligne et garde une règle précédente", correct: false },
+    { text: "Une erreur bloque tout le fichier CSS", correct: false }
+  ]}
+  explanation="La variable --espace existe (elle vaut « rouge »), donc le repli 1rem n'est pas utilisé. Le navigateur substitue la valeur et obtient padding: rouge, qui n'a pas de sens. Comme la substitution a lieu au moment du calcul, il ne peut plus revenir à une autre déclaration : la propriété prend sa valeur initiale, 0 pour padding."
+/>
+
+## Portée et héritage
 
 <KeyConcept title="Les variables CSS sont héritées et dynamiques">
   Contrairement aux variables Sass ($variable, compilées une seule fois),
@@ -54,6 +105,68 @@ Changer une seule ligne dans `:root` met à jour **toute la page**.
   les redéfinir dans n'importe quel sélecteur — et les enfants hériteront
   de la nouvelle valeur. C'est ce qui rend possible le thème sombre.
 </KeyConcept>
+
+Une variable déclarée sur `:root` est visible partout, parce que tous
+les éléments descendent de `<html>`. Une variable déclarée sur `.carte`
+n'existe que pour `.carte` et ses descendants. Ce mécanisme permet des
+**variantes de composant** sans dupliquer le CSS :
+
+```css
+.carte {
+  --carte-accent: var(--color-primary);
+  border-left: 4px solid var(--carte-accent);
+}
+
+.carte-alerte {
+  --carte-accent: #dc2626; /* seule la variable change */
+}
+```
+
+Une carte `class="carte carte-alerte"` récupère toute la mise en forme
+de `.carte`, avec un autre accent.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Quelle couleur prend le lien dans .carte ?"
+  options={[
+    { text: "blue (la valeur de :root)", correct: false },
+    { text: "green (la variable est redéfinie dans .carte)", correct: true },
+    { text: "Erreur — on ne peut pas redéfinir une variable", correct: false },
+    { text: "La couleur par défaut du navigateur", correct: false }
+  ]}
+  explanation="Les variables CSS sont héritées. .carte redéfinit --color-primary à green, et les enfants de .carte (dont le lien) héritent de cette nouvelle valeur. C'est ce mécanisme qui rend le thème sombre possible : redéfinir les variables sur un ancêtre change toute sa descendance."
+/>
+
+## Un thème sombre : prefers-color-scheme et data-theme
+
+Un thème sombre n'est rien d'autre qu'un **second jeu de valeurs** pour
+les mêmes variables. Les composants, eux, ne changent pas : ils
+utilisent `var(--color-bg)` et `var(--color-text)` sans savoir quel
+thème est actif.
+
+Deux sources peuvent décider du thème :
+
+1. le **réglage du système** de l'utilisateur, que la media query
+   `prefers-color-scheme: dark` permet de lire ;
+2. un **choix explicite** sur le site (un bouton), mémorisé dans un
+   attribut `data-theme` sur `<html>`.
+
+Le choix explicite doit l'emporter sur le réglage du système :
+
+```css
+:root { /* clair par défaut */ }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) { /* sombre, sauf refus explicite */ }
+}
+
+:root[data-theme="sombre"] { /* sombre, choisi avec le bouton */ }
+```
+
+Ajoutez `color-scheme: dark` dans les blocs sombres : le navigateur
+adapte alors ses propres éléments (barres de défilement, champs de
+formulaire) au thème.
 
 <CodePlayground
   client:load
@@ -63,15 +176,69 @@ Changer une seule ligne dans `:root` met à jour **toute la page**.
   files={code.playground1}
 />
 
-Remarquez : le JavaScript ne touche **aucune couleur**. Il ajoute
-simplement la classe `.dark` au `<body>`, et les variables CSS font
-tout le travail. C'est la séparation des responsabilités en action.
+Remarquez : le JavaScript ne touche **aucune couleur**. Il pose
+simplement l'attribut `data-theme` sur `<html>`, et les variables CSS
+font tout le travail. C'est la séparation des responsabilités en action.
+Pourquoi un attribut plutôt qu'une classe ? Un attribut ne prend qu'une
+valeur à la fois : impossible d'avoir `clair` et `sombre` en même temps,
+alors que rien n'empêche deux classes contradictoires.
+
+## Modifier une variable depuis le script
+
+Une variable CSS existe dans le navigateur : un script peut donc la lire
+et la modifier pendant que la page tourne.
+
+```js
+const racine = document.documentElement;
+
+racine.style.setProperty('--rayon', '16px');             // écrire
+getComputedStyle(racine).getPropertyValue('--rayon');    // lire : '16px'
+```
+
+`setProperty` écrit la variable en style en ligne sur l'élément, ce qui
+l'emporte sur la valeur de `:root` dans la feuille de style. La valeur
+est toujours une **chaîne** : pensez à ajouter l'unité (`valeur + 'px'`).
+Une fois le [groupe TypeScript](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/)
+traité, vous écrirez la même chose avec un élément typé, par exemple
+`document.querySelector<HTMLInputElement>('#rayon')`.
+
+<CodePlayground
+  client:load
+  title="setProperty — régler le thème en direct"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+Le script ne modifie que `--teinte` et `--rayon`. Les couleurs
+`--color-primary` et `--color-surface` sont **calculées** dans `:root`
+à partir de `--teinte` : elles suivent automatiquement.
+
+## Variables CSS et variables Sass
+
+Vous croiserez Sass (le préprocesseur `.scss`) dans beaucoup de projets
+existants. Ses variables ressemblent aux variables CSS, mais
+fonctionnent tout autrement :
+
+| | Variables Sass `$primary` | Variables CSS `--primary` |
+|---|---|---|
+| Résolues | à la **compilation**, sur votre machine | dans le **navigateur**, à l'affichage |
+| Dans le CSS final | disparaissent, remplacées par leur valeur | restent présentes |
+| Cascade et héritage | non (portée selon les accolades du fichier) | oui |
+| Modifiables par JS ou media query | non | oui |
+| Utilisables dans une condition `@media` | oui | non |
+
+La dernière ligne surprend : `@media (min-width: var(--point-rupture))`
+ne fonctionne pas, car une variable CSS appartient à un élément, et la
+condition d'une media query n'en concerne aucun. Pour vos points de
+rupture, écrivez la valeur directement.
 
 <CommonError title="Ne pas confondre variables CSS et Sass">
   Les variables Sass (`$primary: blue`) sont compilées → elles
   disparaissent dans le CSS final. Les variables CSS (`--primary: blue`)
   sont **dynamiques** → elles existent dans le navigateur et peuvent
-  changer en temps réel (thème sombre, JS, media queries).
+  changer en temps réel (thème sombre, JS, media queries). Redéfinir
+  `$primary` dans une media query Sass ne crée pas un thème sombre.
 </CommonError>
 
 ## Du CSS aux design tokens
@@ -88,19 +255,6 @@ Les variables CSS que vous définissez ici sont l'ancêtre des
 Le concept est identique : **centraliser les décisions de design**
 pour qu'un changement se propage partout.
 
-<PredictionQuiz
-  client:load
-  code={code.quiz1}
-  question="Quelle couleur prend le lien dans .card ?"
-  options={[
-    { text: "blue (la valeur de :root)", correct: false },
-    { text: "green (la variable est redéfinie dans .card)", correct: true },
-    { text: "Erreur — on ne peut pas redéfinir une variable", correct: false },
-    { text: "La couleur par défaut du navigateur", correct: false }
-  ]}
-  explanation="Les variables CSS sont héritées. .card redéfinit --color-primary à green, et les enfants de .card (dont le lien) héritent de cette nouvelle valeur. C'est ce mécanisme qui rend le thème sombre possible : redéfinir les variables sur .dark change toute la descendance."
-/>
-
 <CraftPrinciple
   source="pragmatic"
   title="DRY — Ne vous répétez pas"
@@ -111,6 +265,88 @@ pour qu'un changement se propage partout.
   `var(--color-primary)` défini une seule fois, c'est DRY en action.
 </CraftPrinciple>
 
+<ExerciseBlock title="Un mini design system avec thème sombre" difficulty={2}>
+
+Partez d'une page avec un titre, un paragraphe, un bouton
+`.bouton-principal` et deux cartes, dont une `class="carte carte-alerte"`.
+
+1. Déclarez dans `:root` au moins `--color-bg`, `--color-text`,
+   `--color-primary`, `--space-md` et `--radius`, et n'écrivez plus
+   aucune couleur en dur ailleurs.
+2. Donnez à `.carte` un accent `--carte-accent`, redéfini en rouge par
+   `.carte-alerte`.
+3. Ajoutez le thème sombre automatique (`prefers-color-scheme`) et le
+   thème forcé par `data-theme="sombre"` ou `data-theme="clair"`.
+4. Testez sans bouton : dans les DevTools, ajoutez l'attribut
+   `data-theme` sur `<html>`, puis émulez `prefers-color-scheme` dans
+   le panneau Rendering.
+
+<details>
+<summary>Solution</summary>
+
+```css
+:root {
+  color-scheme: light;
+  --color-bg: #ffffff;
+  --color-text: #1f2937;
+  --color-primary: #4f46e5;
+  --color-danger: #dc2626;
+  --space-md: 1rem;
+  --radius: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    color-scheme: dark;
+    --color-bg: #0f172a;
+    --color-text: #e2e8f0;
+    --color-primary: #818cf8;
+    --color-danger: #f87171;
+  }
+}
+
+:root[data-theme="sombre"] {
+  color-scheme: dark;
+  --color-bg: #0f172a;
+  --color-text: #e2e8f0;
+  --color-primary: #818cf8;
+  --color-danger: #f87171;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: system-ui, sans-serif;
+}
+
+.bouton-principal {
+  background: var(--color-primary);
+  color: var(--color-bg);
+  border: none;
+  border-radius: var(--radius);
+  padding: calc(var(--space-md) / 2) var(--space-md);
+}
+
+.carte {
+  --carte-accent: var(--color-primary);
+  padding: var(--space-md);
+  border-radius: var(--radius);
+  border-left: 4px solid var(--carte-accent);
+}
+
+.carte-alerte {
+  --carte-accent: var(--color-danger);
+}
+```
+
+Le bloc sombre est écrit deux fois (media query et attribut), mais il
+ne contient que des valeurs : aucun composant n'est dupliqué. La couleur
+de danger, éclaircie en thème sombre, reste lisible.
+
+</details>
+
+</ExerciseBlock>
+
 <TeacherNote title="Variables CSS — positionnement">
 
 **Au CM :** ~5 min, slide « Variables CSS : mini design system »
@@ -119,6 +355,22 @@ avec avant/après. Message clé : cohérence + maintenance.
 **En TD2/TP :** Les étudiants sont encouragés à utiliser des
 variables CSS dès leurs premiers projets. Pas obligatoire en TD2,
 mais valorisé dans la grille d'évaluation TD4 (critère CSS /6).
+
+**Déroulé suggéré en TP1 (~35 min, en fin de séance ou en autonomie) :**
+1. Refactoriser la palette du layout du TP en variables, par rôle (10 min).
+2. Quiz repli et héritage, débrief sur le panneau Styles des DevTools (5 min).
+3. Playground thème sombre : émuler `prefers-color-scheme`, puis
+   basculer avec le bouton (10 min).
+4. Playground `setProperty` et exercice du mini design system (10 min,
+   à terminer hors séance).
+
+**Erreurs fréquentes :**
+- Oublier les deux tirets ou écrire `var(color-primary)`.
+- Variables nommées d'après la couleur (`--bleu`) au lieu du rôle.
+- Thème sombre qui réécrit chaque composant au lieu des seules variables.
+- `setProperty('--rayon', 16)` sans unité : la valeur obtenue, `16`,
+  rend invalide `border-radius: var(--rayon)`.
+- Tenter `@media (min-width: var(--point-rupture))`.
 
 **Pour aller plus loin (étudiants avancés) :** Créer un mini
 design system complet avec `--spacing-*`, `--font-*`, `--color-*`,

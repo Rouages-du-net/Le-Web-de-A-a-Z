@@ -129,3 +129,105 @@ export const quiz1 = `h1 {
 
 /* Sur un écran de 375px de large */
 /* 4vw = 4% de 375px = 15px = 0.9375rem */`;
+
+/** Deux media queries dans le désordre */
+export const quiz2 = `.grille {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 1024px) {
+  .grille { grid-template-columns: repeat(4, 1fr); }
+}
+
+@media (min-width: 768px) {
+  .grille { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Fenêtre de 1200px de large */`;
+
+/** Requêtes de conteneur — la même carte dans deux colonnes */
+export const playground3: Record<string, string> = {
+  '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <aside class="colonne">
+      <h2>Barre latérale (étroite)</h2>
+      <article class="carte">
+        <div class="carte-image" aria-hidden="true"></div>
+        <div>
+          <h3>Atelier CSS</h3>
+          <p>La carte s'empile : son conteneur est étroit.</p>
+        </div>
+      </article>
+    </aside>
+    <main class="colonne">
+      <h2>Contenu principal (large)</h2>
+      <article class="carte">
+        <div class="carte-image" aria-hidden="true"></div>
+        <div>
+          <h3>Atelier CSS</h3>
+          <p>Même HTML, même classe : ici l'image passe à gauche, car le conteneur est assez large.</p>
+        </div>
+      </article>
+    </main>
+  </div>
+</body>
+</html>`,
+  '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  padding: 1rem;
+  background: #f8fafc;
+  color: #1f2937;
+  line-height: 1.5;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1rem;
+}
+
+/* 1. Déclarer les conteneurs interrogeables */
+.colonne {
+  container-type: inline-size;
+}
+
+h2 { font-size: 1rem; color: #475569; }
+
+/* 2. Carte par défaut : empilée */
+.carte {
+  display: grid;
+  gap: 0.75rem;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.carte-image {
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #3b82f6, #a855f7);
+}
+
+.carte h3, .carte p { margin: 0; }
+
+/* 3. Si le conteneur fait au moins 24rem : image à gauche */
+@container (min-width: 24rem) {
+  .carte {
+    grid-template-columns: 8rem 1fr;
+    align-items: center;
+  }
+}
+
+/* Essayez : passez .page à grid-template-columns: 1fr 1fr,
+   puis à 1fr. Observez chaque carte réagir à SA colonne. */`
+};

@@ -124,26 +124,26 @@ export const playground2: Record<string, string> = {
   <h1>FAQ</h1>
   <div class="faq">
     <div class="faq-item">
-      <button class="faq-question" aria-expanded="false">
+      <button class="faq-question" aria-expanded="false" aria-controls="faq-1">
         Qu'est-ce que le DOM ?
       </button>
-      <div class="faq-answer">
+      <div class="faq-answer" id="faq-1" inert>
         <p>Le DOM (Document Object Model) est la représentation en arbre de votre page HTML, accessible et modifiable par JavaScript.</p>
       </div>
     </div>
     <div class="faq-item">
-      <button class="faq-question" aria-expanded="false">
+      <button class="faq-question" aria-expanded="false" aria-controls="faq-2">
         Pourquoi utiliser classList plutôt que style ?
       </button>
-      <div class="faq-answer">
+      <div class="faq-answer" id="faq-2" inert>
         <p>classList sépare le comportement (JS) de l'apparence (CSS). element.style mélange les deux, rendant le code plus dur à maintenir.</p>
       </div>
     </div>
     <div class="faq-item">
-      <button class="faq-question" aria-expanded="false">
+      <button class="faq-question" aria-expanded="false" aria-controls="faq-3">
         C'est quoi event → state → render ?
       </button>
-      <div class="faq-answer">
+      <div class="faq-answer" id="faq-3" inert>
         <p>Le pattern fondamental : un événement modifie un état, qui déclenche un rendu. C'est le modèle de React, Vue et tous les frameworks.</p>
       </div>
     </div>
@@ -209,8 +209,8 @@ const questions = document.querySelectorAll<HTMLButtonElement>('.faq-question');
 
 questions.forEach((question) => {
   question.addEventListener('click', () => {
-    // nextElementSibling est de type Element | null : on vérifie
-    const answer = question.nextElementSibling;
+    // aria-controls contient l'id de la réponse ; getElementById renvoie HTMLElement | null
+    const answer = document.getElementById(question.getAttribute('aria-controls') ?? '');
     if (!answer) return;
 
     // Toggle la réponse
@@ -220,6 +220,9 @@ questions.forEach((question) => {
     // Accessibilité : aria-expanded (une string, pas un booléen)
     const isOpen = question.classList.contains('is-open');
     question.setAttribute('aria-expanded', String(isOpen));
+
+    // Fermée, la réponse sort du parcours clavier et des lecteurs d'écran
+    answer.inert = !isOpen;
   });
 });`
 };
@@ -229,3 +232,110 @@ export const quiz1 = `const container = document.querySelector<HTMLUListElement>
 container.appendChild(document.createElement('li'));
 container.appendChild(document.createElement('li'));
 container.innerHTML = '<li>Reset</li>';`;
+
+
+/** Modale accessible avec <dialog> et showModal() */
+export const playground3: Record<string, string> = {
+  '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <h1>Projets</h1>
+    <p>Testez à la souris, puis au clavier : Tab, Entrée, Échap.</p>
+    <button type="button" class="btn-ouvrir">Voir le détail du projet</button>
+    <p><a href="#contact">Un lien derrière la modale</a></p>
+  </main>
+
+  <dialog id="detail" aria-labelledby="detail-titre">
+    <div class="modale-contenu">
+      <h2 id="detail-titre">Portfolio MMI</h2>
+      <p>Site vitrine réalisé en TP : grille CSS, menu burger, modale.</p>
+      <button type="button" class="btn-fermer">Fermer</button>
+    </div>
+  </dialog>
+
+  <script src="script.ts"></script>
+</body>
+</html>`,
+  '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: #f8fafc;
+}
+button {
+  padding: 0.6rem 1rem;
+  border: none;
+  border-radius: 6px;
+  background: #2563eb;
+  color: white;
+  font-size: 1rem;
+  cursor: pointer;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+/* padding: 0 sur le dialog : un clic sur la boîte touche toujours .modale-contenu */
+dialog {
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  max-width: 28rem;
+}
+.modale-contenu {
+  padding: 1.5rem;
+}
+/* Le fond assombri, propre aux modales ouvertes avec showModal() */
+dialog::backdrop {
+  background: rgb(15 23 42 / 0.6);
+}`,
+  '/script.ts': `const ouvrir = document.querySelector<HTMLButtonElement>('.btn-ouvrir');
+const modale = document.querySelector<HTMLDialogElement>('#detail');
+const fermer = document.querySelector<HTMLButtonElement>('.btn-fermer');
+
+function initModale(): void {
+  // Garde : sans ces trois éléments, il n'y a rien à brancher
+  if (!ouvrir || !modale || !fermer) return;
+
+  ouvrir.addEventListener('click', () => {
+    // Couche supérieure, fond inerte, Échap géré, focus placé dans la modale
+    modale.showModal();
+  });
+
+  fermer.addEventListener('click', () => modale.close());
+
+  // Clic sur le fond : la cible est le <dialog> lui-même, pas son contenu
+  modale.addEventListener('click', (event) => {
+    if (event.target === modale) modale.close();
+  });
+
+  // Bouton, Échap ou fond : toutes les fermetures passent par 'close'
+  modale.addEventListener('close', () => {
+    ouvrir.focus(); // rendre le focus au bouton qui a ouvert la modale
+  });
+}
+
+initModale();`
+};
+
+/** Que s'affiche-t-il dans la console ? */
+export const quiz2 = `// <ul id="taches">
+//   <li>Réviser Grid
+//     <button data-id="7"><span class="icone">×</span> Supprimer</button>
+//   </li>
+// </ul>
+const liste = document.querySelector<HTMLUListElement>('#taches');
+
+liste?.addEventListener('click', (event) => {
+  if (!(event.target instanceof HTMLElement)) return;
+  console.log(event.target.dataset.id);
+});
+
+// L'utilisateur clique exactement sur le « × »`;
