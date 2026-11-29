@@ -6,7 +6,7 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 
 ## Chiffres clés
 
-- **97 pages** de contenu (~22 300 lignes MDX)
+- **98 pages** de contenu (~22 300 lignes MDX)
 - 🎮 **82 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
 - 🧩 **140 quiz prédictifs**
 - 🤖 **29 activités LLM** (progression Découverte → Expert)
@@ -138,7 +138,7 @@ src/
 │   │   ├── 04-structures-et-complexite/
 │   │   └── 05-patterns-de-conception/
 │   ├── 04-specialisation/        # S4 — Tests, sécurité, CI/CD, déploiement (12 pages)
-│   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, OWASP, projet (14 pages)
+│   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, graphismes, OWASP, projet (15 pages)
 │   └── annexes/                  # Glossaire, cheatsheets, mapping AC (7 pages)
 ├── code/                         # Code des exemples interactifs (un module .ts par page)
 ├── components/
