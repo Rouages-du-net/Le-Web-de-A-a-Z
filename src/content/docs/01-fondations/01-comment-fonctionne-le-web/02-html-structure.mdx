@@ -11,14 +11,20 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/01-fondations/01-comment-fonctionne-le-web/02-html-structure';
 
+Au [chapitre précédent](/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes/),
+vous avez vu que le serveur répond avec du texte HTML. Il est temps
+d'écrire ce texte.
+
 HTML (HyperText Markup Language) est le langage qui **structure**
 le contenu du web. Ce n'est pas un langage de programmation — c'est
 un langage de **balisage** : il dit au navigateur ce que le contenu
-*est*, pas à quoi il *ressemble*.
+*est*, pas à quoi il *ressemble*. Il n'y a ni calcul ni condition en
+HTML : seulement du texte entouré de **balises** qui lui donnent un rôle.
 
 ## Une page HTML minimale
 
@@ -33,23 +39,75 @@ un langage de **balisage** : il dit au navigateur ce que le contenu
 Chaque élément a un rôle : `<!DOCTYPE html>` dit au navigateur
 d'utiliser le mode standard, `<html lang="fr">` déclare la langue,
 `<head>` contient les métadonnées, `<body>` contient le contenu
-visible.
+visible. Regardons chaque ligne de plus près.
+
+- `<!DOCTYPE html>` est une **déclaration**, pas une balise. Sans elle,
+  le navigateur passe en « mode quirks » (compatibilité avec les très
+  vieilles pages) et certaines règles CSS changent de comportement.
+- `<html lang="fr">` est l'**élément racine**, qui contient tout le reste.
+  `lang` permet aux lecteurs d'écran de prononcer le texte correctement
+  et aux outils de traduction de connaître la langue de départ.
+- `<head>` regroupe les **métadonnées** : des informations *sur* la
+  page, qui ne s'affichent pas dedans.
+- `<meta charset="UTF-8">` annonce l'**encodage**, la façon dont les
+  caractères sont enregistrés. UTF-8 couvre tous les alphabets, accents
+  compris. Placez cette ligne en tête du `<head>`.
+- `<meta name="viewport" …>` demande aux téléphones d'afficher la page à
+  la largeur de leur écran au lieu de tout rapetisser.
+- `<title>` donne le titre de l'onglet, des favoris et des résultats
+  de recherche.
+
+Faites-le : dans le playground, changez le texte de `<title>`, puis
+celui du `<h1>`. Lequel des deux voyez-vous dans l'aperçu ? Seul le
+`<h1>` change à l'écran : le `<title>` est destiné à l'onglet, que
+l'aperçu n'affiche pas.
 
 ## Balises et attributs
 
-Les balises fonctionnent par paires (ouvrante + fermante) ou sont
-auto-fermantes :
+Un **élément** HTML se compose le plus souvent d'une balise
+ouvrante, d'un contenu et d'une balise fermante. La balise ouvrante
+peut porter des **attributs** : des informations supplémentaires
+écrites sous la forme `nom="valeur"`.
+
+```html
+<a href="https://developer.mozilla.org/fr/">la documentation MDN</a>
+```
+
+Ici, `<a href="https://developer.mozilla.org/fr/">` est la balise
+ouvrante, « la documentation MDN » le contenu, `</a>` la balise
+fermante (reconnaissable à sa barre oblique). `href` est un attribut :
+sa valeur est l'adresse vers laquelle mène le lien.
+
+Les balises fonctionnent par paires (ouvrante + fermante) ou
+s'écrivent seules : on parle alors d'**éléments vides**, car ils
+n'ont pas de contenu.
 
 ```html
 <!-- Paire ouvrante/fermante -->
 <p>Du texte</p>
 <a href="https://example.com">Un lien</a>
 
-<!-- Auto-fermante -->
+<!-- Éléments vides : pas de balise fermante -->
 <img src="photo.jpg" alt="Description de la photo">
 <br>
 <input type="text">
 ```
+
+Vous verrez parfois `<br />` ou `<img … />` avec une barre oblique :
+en HTML, elle est tolérée mais ne sert à rien. Et toujours, mettez les
+valeurs d'attributs entre guillemets.
+
+Voici les balises dont vous aurez besoin dès aujourd'hui :
+
+| Balise | Rôle |
+|---|---|
+| `<h1>` à `<h6>` | titres, du plus important au moins important |
+| `<p>` | paragraphe |
+| `<a href="…">` | lien vers une autre page ou ressource |
+| `<img src="…" alt="…">` | image, avec un texte alternatif pour qui ne la voit pas |
+| `<ul>` et `<li>` | liste à puces et ses éléments |
+| `<strong>`, `<em>` | importance forte, insistance |
+| `<!-- … -->` | commentaire : ignoré par le navigateur, utile pour vous |
 
 <KeyConcept title="HTML = structure, pas présentation">
   HTML dit ce que le contenu *est* : un titre, un paragraphe, un lien,
@@ -57,6 +115,25 @@ auto-fermantes :
   du CSS. Si vous choisissez `<h2>` parce que « c'est la bonne taille »,
   vous confondez structure et présentation.
 </KeyConcept>
+
+## Des boîtes dans des boîtes
+
+Les éléments s'**imbriquent** : un `<li>` se trouve dans un `<ul>`, qui
+se trouve dans le `<body>`, lui-même dans `<html>`. On décrit ces
+relations avec un vocabulaire familial : `<body>` est le **parent** de
+`<h1>`, et `<h1>` est un **enfant** de `<body>`.
+
+```html
+<!-- Correct : on ferme dans l'ordre inverse de l'ouverture -->
+<p>Un mot <strong>important</strong> ici.</p>
+
+<!-- Incorrect : les balises se chevauchent -->
+<p>Un mot <strong>important</p></strong>
+```
+
+Le navigateur range ces éléments dans un arbre, le **DOM**, vu dans le
+pipeline de rendu. L'indentation (le décalage vers la droite) de votre
+code doit refléter cet arbre : un niveau de plus par enfant.
 
 <PredictionQuiz
   client:load
@@ -71,15 +148,157 @@ auto-fermantes :
   explanation="La hiérarchie des titres doit être séquentielle : h1 → h2 → h3. Sauter un niveau (h1 → h3) casse la structure pour les lecteurs d'écran et le SEO. Ce n'est pas une question de taille visuelle — c'est une question de sémantique."
 />
 
+## Ce que le navigateur fait de vos espaces
+
+En HTML, les espaces multiples et les retours à la ligne de votre code
+**ne comptent pas** à l'affichage : le navigateur les remplace par une
+seule espace. C'est ce qui vous permet d'indenter librement votre code.
+Pour changer de paragraphe, utilisez un nouveau `<p>`, pas des lignes vides.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche le navigateur ?"
+  options={[
+    { text: "Le texte sur trois lignes, avec tous les espaces", correct: false },
+    { text: "« Bonjour le web ! » sur une seule ligne", correct: true },
+    { text: "« Bonjourleweb! » sans aucun espace", correct: false },
+    { text: "Une erreur : le paragraphe est mal écrit", correct: false }
+  ]}
+  explanation="Chaque suite d'espaces et de retours à la ligne est réduite à une seule espace : après « Bonjour », après « le » et après « web ». Le texte s'affiche donc « Bonjour le web ! » sur une ligne (si la fenêtre est assez large). Aucune erreur : ce code est du HTML valide."
+/>
+
 <CommonError title="Confusion structure / présentation">
   Choisir une balise pour son apparence visuelle est l'erreur #1
   des débutants. `<h3>` n'est pas « du texte moyen » — c'est un
   titre de niveau 3. Si vous voulez du texte plus gros, utilisez CSS.
+  De même, n'enchaînez pas les `<br>` pour créer de l'espace :
+  c'est aussi un travail pour le CSS.
 </CommonError>
+
+## Le navigateur ne vous signale rien
+
+Un navigateur est très **tolérant** : une balise oubliée ou mal fermée
+ne provoque aucun message. Il corrige en silence, à sa façon. Pratique
+pour l'utilisateur, piégeux pour vous : l'erreur passe inaperçue
+jusqu'au jour où elle casse la mise en page ou l'accessibilité. Deux
+réflexes :
+
+- **Comparez** le code source (`Ctrl+U`) et l'arbre affiché dans les
+  DevTools : s'ils diffèrent, le navigateur a réparé quelque chose.
+- **Validez** votre page avec le
+  [validateur HTML du W3C](https://validator.w3.org/nu/) : choisissez la saisie
+  de texte (*text input*), collez votre code, et il liste les erreurs
+  ligne par ligne.
+
+## Faites-le : votre première page sur votre ordinateur
+
+1. Créez un dossier `ma-premiere-page`, ouvrez-le dans VS Code.
+2. Créez un fichier `index.html`.
+3. Tapez `!` puis la touche `Tab` : VS Code génère le squelette d'une
+   page HTML5. Remplacez `lang="en"` par `lang="fr"`.
+4. Dans le `<body>`, écrivez un titre `<h1>` et un paragraphe.
+5. Ouvrez le fichier dans votre navigateur (double-clic, ou
+   glissez-le dans une fenêtre). Regardez la barre d'adresse : elle
+   commence par `file://`. Aucun serveur ici, le navigateur lit
+   directement le fichier sur votre disque.
+
+Complétez ensuite cette fiche de présentation dans le playground :
+ajoutez un élément à la liste, puis une section `<h2>` de votre choix.
+
+<CodePlayground
+  client:load
+  title="Ma fiche de présentation"
+  template="static"
+  difficulty={1}
+  files={code.playground2}
+/>
+
+<ExerciseBlock title="Exercice : réparer une page" difficulty={1}>
+
+Cette page contient **six** erreurs. Trouvez-les sans l'exécuter,
+puis vérifiez avec le validateur du W3C.
+
+```html
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recette des crêpes</title>
+</head>
+<body>
+  <h1>Recette des crêpes</h1>
+  <h3>Ingrédients</h3>
+  <ul>
+    <li>250 g de farine
+    <li>4 œufs</li>
+  </ul>
+  <p>Mélangez <strong>doucement</p></strong>
+  <img src="crepes.jpg">
+</body>
+</html>
+```
+
+<details>
+<summary>Solution</summary>
+
+```html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recette des crêpes</title>
+</head>
+<body>
+  <h1>Recette des crêpes</h1>
+  <h2>Ingrédients</h2>
+  <ul>
+    <li>250 g de farine</li>
+    <li>4 œufs</li>
+  </ul>
+  <p>Mélangez <strong>doucement</strong></p>
+  <img src="crepes.jpg" alt="Une pile de crêpes dorées">
+</body>
+</html>
+```
+
+1. Le `<!DOCTYPE html>` manque.
+2. `<html>` n'a pas d'attribut `lang`.
+3. Le `<meta charset="UTF-8">` manque : les accents de « crêpes »
+   risquent de mal s'afficher.
+4. On saute du `<h1>` au `<h3>` : le sous-titre doit être un `<h2>`.
+5. `<strong>` est fermé après `</p>` : les balises se chevauchent.
+6. L'image n'a pas d'attribut `alt`.
+
+Le `</li>` oublié sur la farine est en fait autorisé par la norme (le
+`<li>` suivant ferme le précédent), mais l'écrire rend le code plus
+lisible : fermez tout.
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Vous savez écrire une page. Pour voir comment le navigateur l'a
+comprise, il vous faut les [DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/).
+Le sens précis de chaque balise sera approfondi dans
+[Balises et sens](/01-fondations/02-html-semantique/01-balises-et-sens/).
 
 <TeacherNote title="HTML de base — premiers cours S1">
 
-**Durée estimée :** 30 minutes
+**Durée estimée :** 1 h
+
+**Déroulé :**
+- (10 min) Lien avec le chapitre précédent : afficher une réponse HTTP,
+  montrer que le HTML reçu n'est que du texte.
+- (15 min) Squelette minimal ligne par ligne dans le playground ;
+  faire modifier `<title>` puis `<h1>`.
+- (10 min) Balises, attributs, éléments vides, imbrication ; quiz 1 et 2
+  en vote à main levée.
+- (15 min) Manipulation « première page sur votre ordinateur » (Emmet `!`),
+  puis fiche de présentation.
+- (10 min) Exercice « réparer une page », correction avec le validateur W3C.
 
 **Exercice clé :** Faire lire la page SANS CSS (désactiver les
 styles dans les DevTools). « A-t-elle du sens ? Les titres
@@ -87,5 +306,13 @@ sont-ils dans le bon ordre ? » Si oui, le HTML est bon.
 
 **Astuce :** Montrer la même page avec et sans CSS. Le HTML
 structuré reste lisible même sans mise en forme.
+
+**Erreurs fréquentes :**
+- Garder le `lang="en"` généré par Emmet.
+- Balises qui se chevauchent (`<strong>` fermé après `</p>`).
+- Choisir un titre pour sa taille ; enchaîner les `<br>` pour espacer.
+- `alt` oublié, ou rempli avec « image » ou le nom du fichier.
+- Croire que des lignes vides dans le code créent de l'espace à l'écran.
+- Fichier enregistré en `index.html.txt` sous Windows (extensions masquées).
 
 </TeacherNote>
