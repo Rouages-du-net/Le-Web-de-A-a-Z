@@ -221,9 +221,41 @@ parlent aux critères 2.2.2 (« Pause, arrêt, masquage », niveau A) et
 chapitre
 [Accessibilité](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/).
 
-Pour tester, émulez `prefers-reduced-motion` dans le panneau
-**Rendering** des DevTools de Chrome : le playground ci-dessus contient
-déjà ce bloc.
+Inutile de changer les réglages de votre système pour tester : Chrome
+**émule** la préférence.
+
+1. DevTools ouverts, tapez `Ctrl+Maj+P` (`Cmd+Maj+P` sur macOS) pour
+   ouvrir le menu de commandes, puis « Rendering » et choisissez
+   d'afficher ce panneau. Il s'ouvre dans le tiroir du bas.
+2. Dans la liste, repérez l'émulation des media features CSS et réglez
+   `prefers-reduced-motion` sur `reduce`.
+3. Revenez au playground `@keyframes` ci-dessus, qui contient déjà ce
+   bloc : le bouton ne pulse plus, le spinner ralentit. Remettez
+   l'émulation à sa valeur par défaut pour comparer.
+
+L'émulation ne vaut que pour l'onglet ouvert, tant que les DevTools le
+sont. Le même panneau émule `prefers-color-scheme`, utile pour le thème
+sombre du chapitre [Variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/).
+Firefox n'offre pas d'émulation aussi directe du mouvement réduit dans
+ses outils : activez le réglage d'accessibilité de votre système
+d'exploitation (« réduire les animations » ou équivalent).
+
+## Examiner une animation : le panneau Animations
+
+Une animation de 300 ms passe trop vite pour être jugée à l'œil. Le
+panneau **Animations** l'enregistre et la rejoue au ralenti.
+
+- **Chrome** : menu de commandes, « Animations ». Le panneau capture les
+  animations et transitions dès qu'elles se déclenchent (survolez le
+  bouton, rechargez le playground) ; chacune apparaît dans une frise.
+- **Firefox** : sélectionnez l'élément animé dans l'Inspecteur, puis
+  ouvrez le volet **Animations** à côté des Règles.
+
+Dans les deux, vous pouvez **rejouer** l'animation, **réduire sa vitesse
+de lecture** et déplacer le curseur de la frise pour figer une étape.
+Servez-vous-en pour vérifier une courbe d'accélération, voir l'effet d'un
+`animation-delay`, ou repérer l'instant du « flash » corrigé par
+`animation-fill-mode: both`.
 
 ## CSS vs JavaScript pour les animations
 

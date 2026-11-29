@@ -284,6 +284,50 @@ l'affichage, votre page ment à l'utilisateur.
   event → state → **render** est cruciale — le render n'est pas optionnel.
 </CommonError>
 
+## Observer l'état avec les DevTools
+
+Quand l'écran ne correspond pas à ce que vous attendez, la première
+question est : **l'état est-il faux, ou le rendu ?** Les DevTools
+permettent d'y répondre sans deviner. Reprenez le compteur dans votre
+projet Vite (dans le playground, le code s'exécute dans un cadre isolé,
+plus difficile à retrouver dans les DevTools).
+
+**1. Journaliser l'état.** Au début de `render()`, ajoutez :
+
+```ts
+function render(): void {
+  console.table(state); // une ligne par propriété de l'état
+  affichage.textContent = String(state.count);
+}
+```
+
+`console.table` affiche l'objet sous forme de tableau, plus lisible qu'un
+`console.log` dès que l'état a plusieurs propriétés. À chaque clic, une
+nouvelle table apparaît : vous voyez l'état **avant** chaque rendu. Si la
+valeur est juste mais que l'écran est faux, le bug est dans `render()`.
+Retirez ces lignes une fois le bug trouvé.
+
+**2. S'arrêter dans le gestionnaire.** Panneau **Sources** (Firefox :
+**Débogueur**), ouvrez `main.ts` et posez un point d'arrêt sur la ligne
+`state.count += 1;`. Cliquez sur « + » : l'exécution s'arrête **avant**
+cette ligne. Dans le volet **Scope** (Firefox : **Portées**), dépliez
+`state` et notez `count`. Avancez d'une ligne (bouton « pas à pas » ou
+`F10` dans Chrome) : la valeur change sous vos yeux. Avancez encore :
+vous entrez dans `render()`. Vous suivez le cycle complet, événement,
+état, rendu.
+
+**3. Trouver qui modifie le DOM.** Dans l'onglet Elements, faites un clic
+droit sur un élément dont une classe ou un attribut change (le menu du
+burger, par exemple), puis choisissez de vous arrêter sur les
+**modifications d'attributs** (*Break on* → *attribute modifications* dans
+Chrome ; Firefox propose le même arrêt dans le menu contextuel de
+l'Inspecteur). Au prochain changement, le débogueur s'ouvre sur la ligne
+exacte qui l'a provoqué. C'est le moyen le plus rapide de repérer une
+modification du DOM faite **en dehors** de `render()`.
+
+La [Boîte à outils du développeur](/annexes/boite-a-outils/) récapitule
+ces outils.
+
 ## Pourquoi ce pattern prépare aux frameworks
 
 Ce que vous faites manuellement ici, les frameworks l'automatisent :
