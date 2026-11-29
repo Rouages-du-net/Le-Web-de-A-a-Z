@@ -9,14 +9,19 @@ sidebar:
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/03-front-moderne/02-du-vanilla-aux-frameworks/01-templates-vanilla';
 
 Avant de sauter dans React ou Vue, explorons ce que le navigateur
-sait faire **nativement**. Les template literals et les Web Components
-sont le pont entre votre `render()` du S2 et les frameworks.
+sait faire **nativement**. Les template literals, la balise `<template>`
+et les Web Components sont le pont entre votre `render()` du S2 et les
+frameworks. Chacun de ces outils répond à un problème précis ; les
+frameworks du chapitre suivant reprendront les mêmes réponses, en les
+automatisant.
 
 ## Template literals — du render() au templating
 
@@ -35,27 +40,90 @@ Observez : chaque « composant » est une **fonction qui retourne
 du HTML**. L'état est centralisé, le rendu est global. C'est
 exactement la structure d'une app React/Vue — mais en vanilla.
 
-**Le problème** de cette approche : à chaque `render()`, tout le
-DOM est reconstruit et tous les listeners doivent être rebranchés.
-C'est ce que les frameworks résolvent avec le **virtual DOM** ou
-la **réactivité fine**.
+Cette approche a pourtant trois défauts, qui s'aggravent avec la taille
+de l'application :
+
+1. **Tout est reconstruit.** À chaque `render()`, `innerHTML` détruit
+   puis recrée tout le contenu de `#app`. Le champ de saisie perd sa
+   valeur et le focus, une animation en cours repart de zéro.
+2. **Les écouteurs sont à rebrancher.** Les anciens éléments ont disparu
+   avec leurs `addEventListener` : il faut tout reconnecter après chaque
+   rendu, et un oubli casse un bouton sans aucun message d'erreur.
+3. **Le texte devient du code.** Une chaîne insérée par `innerHTML` est
+   interprétée comme du HTML, y compris quand elle vient de l'utilisateur.
+
+Les deux premiers défauts sont ceux que les frameworks résolvent avec le
+**DOM virtuel** (React, Vue) ou par une **compilation** en mises à jour
+ciblées (Svelte) : ils déterminent ce qui a changé et ne touchent qu'à ces
+nœuds-là. Le troisième,
+vous pouvez le régler dès maintenant.
+
+<CommonError title="innerHTML avec une donnée saisie">
+  Dans le playground ci-dessus, ajoutez un projet nommé
+  `<img src="x" onerror="alert('piraté')">`. L'image n'existe pas,
+  l'attribut `onerror` s'exécute : le titre saisi est devenu du code.
+  C'est une faille **XSS** (injection de script). La règle : une donnée
+  qui ne vient pas de votre code passe par `textContent` (ou
+  `setAttribute`), jamais par `innerHTML`. Les frameworks échappent
+  automatiquement le texte inséré dans un template, ce qui est une
+  raison de plus de les utiliser.
+</CommonError>
+
+## La balise `<template>` et `cloneNode`
+
+Plutôt que d'écrire la structure HTML dans une chaîne, vous pouvez la
+déclarer dans la page, dans une balise `<template>`. Le navigateur
+l'analyse mais ne l'affiche pas : son contenu, accessible par la
+propriété `content`, est un `DocumentFragment` **inerte**. Ses images ne
+sont pas téléchargées, ses scripts ne s'exécutent pas, et un
+`document.querySelector` ne le trouve pas.
+
+```html
+<template id="carte-projet">
+  <article class="card">
+    <h3></h3>
+    <p></p>
+  </article>
+</template>
+<div id="list"></div>
+```
+
+```ts
+const gabarit = document.querySelector<HTMLTemplateElement>('#carte-projet')!;
+
+function creerCarte(item: Item): HTMLElement {
+  // cloneNode(true) : copie profonde, avec tous les descendants
+  const fragment = gabarit.content.cloneNode(true) as DocumentFragment;
+  const carte = fragment.querySelector<HTMLElement>('.card')!;
+  carte.querySelector('h3')!.textContent = item.title;       // du texte, jamais du code
+  carte.querySelector('p')!.textContent = item.description;
+  return carte;
+}
+
+document.querySelector('#list')!.append(...state.items.map(creerCarte));
+```
+
+Le gabarit est écrit une fois, en HTML lisible et validé par l'éditeur ;
+chaque carte en est une copie. Comme les valeurs sont posées avec
+`textContent`, la faille de la section précédente disparaît. Sans
+l'argument `true`, `cloneNode` ne copierait que le nœud lui-même, sans
+ses enfants : un oubli fréquent qui produit des cartes vides.
 
 ## Web Components — le standard natif
 
 Les Web Components sont la réponse du navigateur au besoin de
-composants. Ils permettent de créer des balises HTML **custom** :
+composants. Ils regroupent trois standards : les **Custom Elements**
+(vos propres balises), le **Shadow DOM** (un sous-arbre isolé) et la
+balise `<template>` que vous venez de voir.
+
+### Custom Elements : une classe par balise
 
 ```ts
 class UserCard extends HTMLElement {
   connectedCallback(): void {
-    const name = this.getAttribute('name') ?? 'Anonyme';
-    const role = this.getAttribute('role') ?? '';
-    this.innerHTML = `
-      <div class="card">
-        <h3>${name}</h3>
-        <p>${role}</p>
-      </div>
-    `;
+    this.innerHTML = '<div class="card"><h3></h3><p></p></div>';
+    this.querySelector('h3')!.textContent = this.getAttribute('name') ?? 'Anonyme';
+    this.querySelector('p')!.textContent = this.getAttribute('role') ?? '';
   }
 }
 
@@ -68,12 +136,28 @@ customElements.define('user-card', UserCard);
 <user-card name="Bob" role="alternant"></user-card>
 ```
 
+`customElements.define` associe un nom de balise à une classe. Le nom
+doit contenir un **tiret** (`user-card`, pas `usercard`) : c'est ce qui
+le distingue à coup sûr des balises HTML présentes et futures. Ensuite,
+le navigateur appelle des méthodes de la classe à des moments précis de
+la vie de l'élément :
+
+| Méthode | Appelée quand… |
+|---|---|
+| `constructor()` | l'élément est créé (commencez toujours par `super()`) |
+| `connectedCallback()` | il est inséré dans le document |
+| `disconnectedCallback()` | il en est retiré (pour arrêter un minuteur, par exemple) |
+| `attributeChangedCallback(nom, avant, après)` | un attribut **observé** change |
+
+Le dernier point est le plus piégeux : seuls les attributs listés dans le
+tableau statique `observedAttributes` déclenchent `attributeChangedCallback`.
+
 <KeyConcept title="Web Components = composants sans framework">
-  Les Web Components sont un **standard du navigateur** — pas une
-  bibliothèque. Ils fonctionneront dans 20 ans, quelle que soit
-  la mode du moment. Des projets comme Lit (Google) et Enhance
-  les rendent de plus en plus pratiques. C'est une technologie
-  qui a un avenir.
+  Les Web Components sont un **standard du navigateur**, pas une
+  bibliothèque : ils fonctionnent sans dépendance ni étape de
+  compilation, et le Web a pour règle de ne pas casser les standards
+  existants. Des bibliothèques comme Lit les rendent plus agréables à
+  écrire, mais le socle reste le même.
 </KeyConcept>
 
 <PredictionQuiz
@@ -86,8 +170,52 @@ customElements.define('user-card', UserCard);
     { text: "C — composant React (TSX)", correct: false },
     { text: "Les trois sont des standards", correct: false }
   ]}
-  explanation="Seul B (Web Component) est un standard W3C du navigateur. A est du TypeScript pur (pas un standard 'composant'). C nécessite React + un compilateur JSX/TSX. Les Web Components fonctionnent sans aucune dépendance."
+  explanation="Seul B (Web Component) s'appuie sur un standard du navigateur : les Custom Elements font partie des spécifications HTML et DOM du WHATWG. A est une simple fonction TypeScript qui produit une chaîne, une convention de code et non un mécanisme du navigateur. C nécessite React et une compilation du TSX. Un Web Component fonctionne sans aucune dépendance."
 />
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche la console, et que montre le badge à la fin ?"
+  options={[
+    { text: "Deux lignes (brouillon puis publié) ; le badge affiche « publié »", correct: false },
+    { text: "Une ligne (brouillon → publié) ; le badge affiche « publié »", correct: false },
+    { text: "Rien ; le badge affiche « brouillon »", correct: true },
+    { text: "Une erreur : attributeChangedCallback n'est pas une méthode connue", correct: false }
+  ]}
+  explanation="La classe ne déclare pas static observedAttributes = ['statut'] : le navigateur n'appelle donc jamais attributeChangedCallback, quel que soit le nombre de setAttribute. La console reste vide. Le seul texte posé l'est par connectedCallback, au moment du append, alors que statut vaut encore « brouillon ». Le second setAttribute change l'attribut dans le DOM, mais rien ne met l'affichage à jour."
+/>
+
+### Shadow DOM et slots
+
+Avec `this.attachShadow({ mode: 'open' })`, un composant reçoit une
+**racine fantôme** : un sous-arbre DOM attaché à l'élément mais séparé du
+reste de la page. Les sélecteurs CSS de la page n'y entrent pas, et les
+règles écrites dans le composant n'en sortent pas. Les propriétés
+**héritées** (police, couleur du texte) traversent en revanche la
+frontière : le composant reprend la typographie de la page.
+
+Un `<slot>` est un emplacement dans le Shadow DOM où le navigateur affiche
+les enfants écrits entre les balises du composant. Le contenu placé dans
+le slot sert de valeur par défaut quand l'utilisateur du composant ne
+fournit rien. Le playground réunit tout le chapitre : un `<template>`
+cloné dans un Shadow DOM, un slot et des attributs observés.
+
+<CodePlayground
+  client:load
+  title="Web Component — template, Shadow DOM, slot"
+  template="static"
+  difficulty={3}
+  files={code.playground2}
+/>
+
+Ouvrez la console avant de cliquer. Au chargement, `attributeChangedCallback`
+est appelé une fois par attribut observé déjà présent, **avant**
+`connectedCallback` : le composant reçoit ses valeurs initiales par le
+même chemin que les changements ultérieurs. C'est pour cela qu'une seule
+méthode `update()` suffit. Remarquez aussi que la carte de Bob affiche le
+texte par défaut du slot, et que la règle `h2 { color: … }` de la page ne
+colore pas les noms dans les cartes.
 
 ## La progression complète
 
@@ -96,19 +224,87 @@ S2: render() + innerHTML          ← vous êtes ici
      ↓
 S3: fonctions-composants vanilla  ← ce chapitre
      ↓
-S3: Web Components natifs         ← ce chapitre
+S3: <template> + Web Components   ← ce chapitre
      ↓
 S3: React / Vue / Svelte          ← chapitres suivants
 ```
 
 Chaque étape **ajoute de l'automatisation**. Aucune n'ajoute de magie.
 
+Les Web Components ne remplacent pas pour autant un framework. Ils
+excellent pour des briques isolées et réutilisables partout : un lecteur
+vidéo, un sélecteur de date, les composants d'un design system partagé
+entre plusieurs équipes qui n'utilisent pas toutes le même framework.
+Ils ne disent rien, en revanche, de la façon de mettre à jour l'affichage
+quand l'état change : dans le playground, `update()` est écrite à la main.
+C'est précisément ce que React, Vue et Svelte prennent en charge.
+
+## Exercice
+
+<ExerciseBlock title="Un compteur en Web Component" difficulty={2}>
+  Créez un élément `<compteur-clic pas="2"></compteur-clic>` :
+
+  1. Dans un Shadow DOM, un bouton « Ajouter » et un élément `<output>`
+     qui affiche la valeur, initialement 0.
+  2. Chaque clic ajoute la valeur de l'attribut `pas` (1 si l'attribut est
+     absent ou invalide).
+  3. Si un script change `pas` après coup (`setAttribute('pas', '5')`),
+     les clics suivants en tiennent compte.
+
+  Testez-le dans le second playground, en remplaçant le contenu de
+  `script.ts`, puis répondez : pourquoi brancher l'écouteur du bouton dans
+  le constructeur plutôt que dans `connectedCallback` ?
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  class CompteurClic extends HTMLElement {
+    static observedAttributes = ['pas'];
+    private valeur = 0;
+    private pas = 1;
+    private sortie: HTMLOutputElement;
+
+    constructor() {
+      super();
+      const shadow = this.attachShadow({ mode: 'open' });
+      shadow.innerHTML = '<button type="button">Ajouter</button> <output>0</output>';
+      this.sortie = shadow.querySelector('output')!;
+      shadow.querySelector('button')!.addEventListener('click', () => {
+        this.valeur += this.pas;
+        this.sortie.textContent = String(this.valeur);
+      });
+    }
+
+    attributeChangedCallback(_nom: string, _avant: string | null, apres: string | null): void {
+      const pas = Number(apres);
+      this.pas = Number.isFinite(pas) && pas > 0 ? pas : 1;
+    }
+  }
+
+  customElements.define('compteur-clic', CompteurClic);
+  ```
+
+  `innerHTML` est acceptable ici : la chaîne est écrite par vous, elle ne
+  contient aucune donnée saisie. L'écouteur est branché dans le
+  constructeur parce que celui-ci ne s'exécute qu'**une fois** par
+  élément, alors que `connectedCallback` est rappelé à chaque insertion :
+  un élément déplacé dans la page recevrait un second écouteur, et chaque
+  clic compterait double.
+  </details>
+</ExerciseBlock>
+
 <TeacherNote title="Templates vanilla — le pont vers les frameworks">
 
 **Ce chapitre est optionnel mais fortement recommandé.** Il évite
 le « saut dans le vide » entre le vanilla du S2 et le framework.
 
-**Timing :** 1h — 30 min composants fonctions, 30 min Web Components.
+**Timing :** 1h30.
+1. Playground 1 et ses trois défauts, démonstration de l'injection en direct — 20 min
+2. `<template>` et `cloneNode` : réécrire `CardComponent` ensemble — 15 min
+3. Custom Elements, cycle de vie, quiz 1 et 2 — 20 min
+4. Shadow DOM et slots avec le playground 2, console ouverte — 10 min
+5. Exercice du compteur — 25 min
 
 **Message clé :** Les frameworks ne font rien de magique. Ils
 automatisent ce que vous faites déjà à la main. Si vous comprenez
@@ -117,5 +313,13 @@ le playground ci-dessus, vous comprendrez React.
 **Sur les Web Components :** Ne pas en faire un cours complet.
 Montrer le concept (custom elements) et mentionner Lit comme
 surcouche ergonomique. L'objectif est la culture, pas la maîtrise.
+
+**Erreurs fréquentes :**
+- Nom de balise sans tiret : `customElements.define` lève une exception.
+- `attributeChangedCallback` écrit sans `observedAttributes` (quiz 2).
+- `cloneNode()` sans `true` : des cartes vides.
+- Oublier `super()` en tête du constructeur.
+- Croire que le Shadow DOM bloque aussi les propriétés héritées : la police
+  de la page s'applique bien dans le composant.
 
 </TeacherNote>

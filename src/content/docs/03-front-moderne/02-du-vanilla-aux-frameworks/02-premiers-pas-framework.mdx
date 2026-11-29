@@ -9,9 +9,11 @@ sidebar:
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/03-front-moderne/02-du-vanilla-aux-frameworks/02-premiers-pas-framework';
 
 ## Pourquoi un framework ?
@@ -20,6 +22,14 @@ Le playground du chapitre précédent fonctionnait — mais avec deux
 problèmes majeurs : **tout le DOM est reconstruit** à chaque rendu
 (performance), et **tous les listeners doivent être rebranchés**
 (fragilité). Un framework résout ces deux problèmes.
+
+Le changement de fond est ailleurs : on passe d'un code **impératif** à un
+code **déclaratif**. En vanilla, vous écrivez les étapes (« trouve le
+`<span>`, remplace son texte »). Avec un framework, vous décrivez le
+résultat attendu pour un état donné (« le bouton affiche `count` »), et
+c'est le framework qui calcule les opérations DOM nécessaires pour passer
+de l'affichage précédent au nouveau. Votre code ne dit plus *comment*
+mettre à jour la page, seulement *à quoi* elle doit ressembler.
 
 <KeyConcept title="Le framework automatise, il n'invente rien">
   React, Vue et Svelte font exactement ce que vous faisiez en vanilla :
@@ -84,6 +94,24 @@ let count = $state(0);
 </button>
 ```
 
+Les trois frameworks arrivent au même résultat par des chemins différents :
+
+- **React** réexécute la fonction `Counter` à chaque changement d'état.
+  `useState` renvoie la valeur **de ce rendu** et une fonction pour en
+  demander une nouvelle. `count` est une constante : on ne la modifie
+  jamais, on appelle `setCount`, et React rappelle `Counter` pour obtenir
+  le nouveau TSX, qu'il compare au précédent.
+- **Vue** enveloppe la valeur dans un objet réactif : `ref(0)` renvoie un
+  objet dont la propriété `value` vaut 0. Dans le `<script setup>`, on
+  écrit `count.value` ; dans le `<template>`, Vue « déballe » la ref, d'où
+  `count++` et `{{ count }}` sans `.value`. Vue enregistre quels composants
+  lisent `count` et ne re-rend que ceux-là.
+- **Svelte** est un **compilateur** : il transforme le composant en
+  JavaScript qui modifie directement le nœud texte concerné. La rune
+  `$state` signale au compilateur qu'une variable est réactive ; une
+  simple affectation (`count++`) suffit à déclencher la mise à jour. En
+  Svelte 5, les événements s'écrivent comme des attributs (`onclick`).
+
 Remarquez : **le concept est identique dans les 4 versions.** État,
 événement, rendu. Seule la syntaxe change. Et dans les 3 frameworks,
 le rendu est **automatique** — pas de `render()` à appeler.
@@ -106,6 +134,127 @@ Modifiez ce playground :
 2. Changez la couleur du nombre en fonction de sa valeur (négatif = rouge)
 3. Ajoutez un deuxième compteur indépendant (dupliquez le composant)
 
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Que vaut count après un clic ?"
+  options={[
+    { text: "1", correct: true },
+    { text: "2", correct: false },
+    { text: "0 : setCount n'a pas d'effet dans une fonction", correct: false },
+    { text: "Une erreur : setCount appelé deux fois", correct: false }
+  ]}
+  explanation="Dans ce rendu, count vaut 0 : c'est une constante capturée par la fonction ajouterDeux. Les deux appels demandent donc tous les deux setCount(0 + 1). React regroupe les mises à jour d'un même gestionnaire d'événement, puis rappelle Counter une seule fois : le bouton affiche 1. Pour enchaîner deux incréments, passez une fonction de mise à jour : setCount((c) => c + 1), deux fois, donne 2, car chaque fonction reçoit la valeur produite par la précédente."
+/>
+
+## Un cran plus loin : état et valeurs dérivées
+
+Un compteur ne montre qu'une seule valeur. Dès qu'une application en a
+plusieurs, une question revient : **qu'est-ce qui mérite d'être un
+état ?** Dans cette liste de tâches, seules deux informations sont de
+l'état : les tâches elles-mêmes et la case « Masquer les tâches faites ».
+La liste affichée et le nombre de tâches restantes s'en **déduisent** : on
+les recalcule à chaque rendu au lieu de les stocker.
+
+<CodePlayground
+  client:load
+  title="Liste de tâches — état et valeurs dérivées"
+  template="react"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+Stocker une valeur dérivée dans un second `useState`, c'est s'obliger à
+la tenir à jour à la main, à chaque modification de l'état d'origine. Le
+jour où une mise à jour l'oublie, le titre annonce deux tâches restantes
+alors que la liste n'en montre qu'une. En calculant `restantes` pendant
+le rendu, cette désynchronisation devient impossible.
+
+Vue et Svelte ont un outil dédié aux valeurs dérivées : `computed` en Vue,
+la rune `$derived` en Svelte. Ils mémorisent le résultat et ne le
+recalculent que si les données lues ont changé. Voici le cœur de la même
+liste dans les deux frameworks :
+
+```vue
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+
+interface Tache { id: number; titre: string; faite: boolean }
+
+const taches = ref<Tache[]>([
+  { id: 1, titre: 'Écrire le composant Carte', faite: false },
+  { id: 2, titre: 'Tester au clavier', faite: false },
+]);
+const restantes = computed(() => taches.value.filter((t) => !t.faite).length);
+</script>
+
+<template>
+  <h1>Mes tâches : {{ restantes }} à faire</h1>
+  <ul>
+    <li v-for="t in taches" :key="t.id">
+      <label><input type="checkbox" v-model="t.faite" /> {{ t.titre }}</label>
+    </li>
+  </ul>
+</template>
+```
+
+```svelte
+<script lang="ts">
+  interface Tache { id: number; titre: string; faite: boolean }
+
+  let taches = $state<Tache[]>([
+    { id: 1, titre: 'Écrire le composant Carte', faite: false },
+    { id: 2, titre: 'Tester au clavier', faite: false },
+  ]);
+  const restantes = $derived(taches.filter((t) => !t.faite).length);
+</script>
+
+<h1>Mes tâches : {restantes} à faire</h1>
+<ul>
+  {#each taches as t (t.id)}
+    <li><label><input type="checkbox" bind:checked={t.faite} /> {t.titre}</label></li>
+  {/each}
+</ul>
+```
+
+Une différence saute aux yeux : en Vue (`v-model`) comme en Svelte
+(`bind:checked`), la case modifie **directement** `t.faite`. Ces deux
+frameworks observent les modifications des objets réactifs. React, lui,
+ne détecte un changement que si vous lui donnez un **nouvel** objet : d'où
+le `map` et la copie `{ ...t, faite: !t.faite }` du playground. Les
+attributs `:key` et `(t.id)` jouent le rôle de `key` en React : ils
+permettent de reconnaître chaque élément d'une liste d'un rendu à l'autre.
+
+<CommonError title="Modifier l'état en place, en React">
+  ```tsx
+  // ❌ On modifie l'objet existant, puis on redonne le même tableau
+  taches.find((t) => t.id === id)!.faite = true;
+  setTaches(taches);
+  ```
+  React compare l'ancien et le nouvel état par référence (`Object.is`) :
+  c'est le même tableau, il ne re-rend donc rien, et l'écran ne change
+  pas. Pire, la donnée est modifiée en mémoire sans que l'affichage
+  suive. Créez toujours un nouveau tableau (`map`, `filter`, `[...t]`) et
+  de nouveaux objets (`{ ...t }`) pour les éléments modifiés.
+</CommonError>
+
+## Lequel choisir ?
+
+| | React | Vue | Svelte |
+|---|---|---|---|
+| Nature | bibliothèque de rendu, à compléter | framework progressif | compilateur |
+| Template | TSX : du TypeScript qui décrit le HTML | HTML enrichi de directives (`v-if`, `v-for`) | HTML enrichi de blocs (`{#if}`, `{#each}`) |
+| Réactivité | la fonction composant est réexécutée | objets réactifs suivis (Proxy) | variables marquées par les runes |
+| Outils officiels | peu : l'écosystème choisit (routeur, store) | routeur et store officiels | SvelteKit pour le routage et le serveur |
+
+Ce livre utilise React en TSX comme référence, parce qu'il faut en choisir
+un et que React est le plus répandu des trois. Les concepts, eux, sont
+transférables : état, valeur dérivée, événement, liste avec clé. Pour
+essayer Vue ou Svelte sans rien installer, recopiez les exemples de cette
+page dans le [Vue SFC Playground](https://play.vuejs.org/) ou le
+[playground Svelte](https://svelte.dev/playground), les bacs à sable
+officiels de chaque framework.
+
 <CraftPrinciple
   source="philosophy"
   title="La complexité descend, la simplicité monte"
@@ -118,6 +267,58 @@ Modifiez ce playground :
   qui retournent du TSX. Comprendre ce principe, c'est comprendre
   *pourquoi* les frameworks existent.
 </CraftPrinciple>
+
+## Exercice
+
+Complétez le playground de la liste de tâches :
+
+1. Ajoutez un formulaire avec un champ « Nouvelle tâche » (avec son
+   `<label>`) et un bouton « Ajouter ». Le champ est **contrôlé** : sa
+   valeur vit dans un `useState`. Un titre vide n'ajoute rien, et le champ
+   se vide après l'ajout.
+2. Ajoutez un bouton « Supprimer les tâches faites ».
+3. Question : faut-il un état pour savoir si le bouton « Supprimer » doit
+   être désactivé (aucune tâche faite) ?
+
+<details>
+<summary>Solution</summary>
+
+```tsx
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+
+// Dans App, à côté des deux états existants
+const [titre, setTitre] = useState('');
+
+function ajouter(e: FormEvent<HTMLFormElement>) {
+  e.preventDefault();
+  const propre = titre.trim();
+  if (!propre) return;
+  const id = Math.max(0, ...taches.map((t) => t.id)) + 1;
+  setTaches([...taches, { id, titre: propre, faite: false }]);
+  setTitre('');
+}
+
+function nettoyer() {
+  setTaches(taches.filter((t) => !t.faite));
+}
+
+// Dans le TSX renvoyé
+<form onSubmit={ajouter}>
+  <label htmlFor="nouvelle">Nouvelle tâche</label>{' '}
+  <input id="nouvelle" value={titre} onChange={(e) => setTitre(e.target.value)} />{' '}
+  <button type="submit">Ajouter</button>
+</form>
+<button type="button" onClick={nettoyer} disabled={restantes === taches.length}>
+  Supprimer les tâches faites
+</button>
+```
+
+Pour la question 3 : non. « Aucune tâche faite » se déduit de l'état
+(`restantes === taches.length`) : c'est une valeur dérivée, calculée au
+rendu. Chaque ajout et chaque suppression produit un nouveau tableau, ce
+qui déclenche le nouveau rendu.
+</details>
 
 <TeacherNote title="Premiers pas framework — le déclic">
 
@@ -133,6 +334,22 @@ disparu ? » → `addEventListener` et `render()`.
 côte. À partir d'ici, l'enseignant se concentre sur un seul.
 Les playgrounds du livre exécutent React (en TSX) directement — pour Vue
 et Svelte, utiliser des liens vers les playgrounds officiels
-(Vue SFC Playground, Svelte REPL).
+(Vue SFC Playground, playground Svelte).
+
+**Timing :** 2h.
+1. Compteur vanilla puis React, « qu'est-ce qui a disparu ? » — 15 min
+2. Lecture comparée des quatre compteurs, mécanisme de chaque framework — 20 min
+3. Playground 1, modifications guidées et quiz — 20 min
+4. État ou valeur dérivée : playground 2, Vue et Svelte en regard — 25 min
+5. Exercice — 40 min
+
+**Erreurs fréquentes :**
+- Croire que `count` change « tout de suite » après `setCount` (quiz).
+- Stocker une valeur dérivée dans un `useState` et la synchroniser avec un
+  `useEffect`.
+- Modifier un tableau d'état avec `push` ou une affectation, puis
+  s'étonner que rien ne s'affiche.
+- En Vue, oublier `.value` dans le `<script setup>` ; en Svelte 5, écrire
+  `on:click` (syntaxe de Svelte 4) au lieu de `onclick`.
 
 </TeacherNote>

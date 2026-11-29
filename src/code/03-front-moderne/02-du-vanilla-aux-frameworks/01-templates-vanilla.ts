@@ -131,3 +131,122 @@ export const quiz1 = `// Quelle est la différence fondamentale entre :
 // A) function CardComponent(props) { return '...' }
 // B) class UserCard extends HTMLElement { ... }
 // C) function Card({ name }: { name: string }) { return <div>{name}</div> }`;
+
+/** Que contient la console ? (observedAttributes oublié) */
+export const quiz2 = `class StatutBadge extends HTMLElement {
+  connectedCallback(): void {
+    this.textContent = this.getAttribute('statut');
+  }
+  attributeChangedCallback(name: string, avant: string | null, apres: string | null): void {
+    console.log(name, avant, '→', apres);
+    this.textContent = apres;
+  }
+}
+customElements.define('statut-badge', StatutBadge);
+
+const badge = document.createElement('statut-badge');
+badge.setAttribute('statut', 'brouillon');
+document.body.append(badge);
+badge.setAttribute('statut', 'publié');`;
+
+/** Web Component — <template>, Shadow DOM, slot et attributs observés */
+export const playground2: Record<string, string> = {
+  '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>L'équipe du projet</h1>
+
+  <!-- Le gabarit : analysé par le navigateur, mais jamais affiché -->
+  <template id="carte-template">
+    <style>
+      /* Ces règles ne s'appliquent qu'à l'intérieur du composant */
+      :host { display: block; margin-bottom: 0.75rem; }
+      article {
+        background: white;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+      }
+      h2 { margin: 0 0 0.25rem; font-size: 1.2rem; color: #1e40af; }
+      .role { margin: 0 0 0.5rem; font-weight: 600; color: #374151; }
+    </style>
+    <article>
+      <h2 class="nom"></h2>
+      <p class="role"></p>
+      <slot>Pas encore de présentation.</slot>
+    </article>
+  </template>
+
+  <user-card name="Alice" role="étudiante">
+    <p>Passionnée d'accessibilité et de CSS Grid.</p>
+  </user-card>
+  <user-card id="bob" name="Bob" role="alternant"></user-card>
+
+  <button id="changer">Changer le rôle de Bob</button>
+
+  <h2>Ce titre de la page est rouge : la règle h2 ne traverse pas le Shadow DOM</h2>
+
+  <script src="script.ts"></script>
+</body>
+</html>`,
+  '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  max-width: 35rem;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+  background: #f8fafc;
+}
+/* Règle globale : elle ne touche pas les h2 situés dans le Shadow DOM */
+h2 { color: #b91c1c; }
+button {
+  padding: 0.5rem 1rem;
+  border: 1px solid #1e40af;
+  border-radius: 6px;
+  background: #1e40af;
+  color: white;
+  cursor: pointer;
+}`,
+  '/script.ts': `const template = document.querySelector<HTMLTemplateElement>('#carte-template')!;
+
+class UserCard extends HTMLElement {
+  // Les seuls attributs dont le changement appelle attributeChangedCallback
+  static observedAttributes = ['name', 'role'];
+
+  constructor() {
+    super();
+    const shadow = this.attachShadow({ mode: 'open' });
+    // cloneNode(true) : une copie profonde du gabarit pour CHAQUE carte
+    shadow.append(template.content.cloneNode(true));
+  }
+
+  connectedCallback(): void {
+    console.log('connectedCallback :', this.getAttribute('name'));
+    this.update();
+  }
+
+  attributeChangedCallback(name: string, avant: string | null, apres: string | null): void {
+    console.log(\`attributeChangedCallback : \${name} \${avant} → \${apres}\`);
+    this.update();
+  }
+
+  private update(): void {
+    const root = this.shadowRoot!;
+    // textContent et non innerHTML : un nom comme "<img onerror=…>" reste du texte
+    root.querySelector('.nom')!.textContent = this.getAttribute('name') ?? 'Anonyme';
+    root.querySelector('.role')!.textContent = this.getAttribute('role') ?? '';
+  }
+}
+
+customElements.define('user-card', UserCard);
+
+const roles = ['alternant', 'développeur', 'chef de projet'];
+let i = 0;
+document.querySelector<HTMLButtonElement>('#changer')!.addEventListener('click', () => {
+  i = (i + 1) % roles.length;
+  document.querySelector('#bob')!.setAttribute('role', roles[i]);
+});`,
+};

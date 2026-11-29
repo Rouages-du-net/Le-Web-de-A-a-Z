@@ -39,3 +39,71 @@ export default function App() {
   );
 }`
 };
+
+/** Que vaut count après un clic ? */
+export const quiz1 = `function Counter() {
+  const [count, setCount] = useState(0);
+
+  function ajouterDeux() {
+    setCount(count + 1);
+    setCount(count + 1);
+  }
+
+  return <button onClick={ajouterDeux}>{count}</button>;
+}
+// Le bouton affiche 0. On clique une fois.`;
+
+/** Liste filtrée — état, valeur dérivée, événements */
+export const playground2: Record<string, string> = {
+  '/App.tsx': `import { useState } from 'react';
+
+interface Tache {
+  id: number;
+  titre: string;
+  faite: boolean;
+}
+
+const initiales: Tache[] = [
+  { id: 1, titre: 'Maquetter la page d\\'accueil', faite: true },
+  { id: 2, titre: 'Écrire le composant Carte', faite: false },
+  { id: 3, titre: 'Tester au clavier', faite: false },
+];
+
+export default function App() {
+  // ÉTAT : ce qui peut changer et que l'on ne peut pas recalculer
+  const [taches, setTaches] = useState<Tache[]>(initiales);
+  const [masquerFaites, setMasquerFaites] = useState(false);
+
+  // VALEURS DÉRIVÉES : recalculées à chaque rendu, jamais stockées
+  const visibles = masquerFaites ? taches.filter((t) => !t.faite) : taches;
+  const restantes = taches.filter((t) => !t.faite).length;
+
+  function basculer(id: number) {
+    // Un NOUVEAU tableau : React compare les références
+    setTaches(taches.map((t) => (t.id === id ? { ...t, faite: !t.faite } : t)));
+  }
+
+  return (
+    <main style={{ fontFamily: 'system-ui', maxWidth: '28rem', margin: '2rem auto', padding: '0 1rem' }}>
+      <h1>Mes tâches : {restantes} à faire</h1>
+      <label>
+        <input
+          type="checkbox"
+          checked={masquerFaites}
+          onChange={(e) => setMasquerFaites(e.target.checked)}
+        />{' '}
+        Masquer les tâches faites
+      </label>
+      <ul>
+        {visibles.map((t) => (
+          <li key={t.id}>
+            <label style={{ textDecoration: t.faite ? 'line-through' : 'none' }}>
+              <input type="checkbox" checked={t.faite} onChange={() => basculer(t.id)} /> {t.titre}
+            </label>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}`,
+};
