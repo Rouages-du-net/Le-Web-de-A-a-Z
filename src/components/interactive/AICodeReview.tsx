@@ -68,7 +68,7 @@ export default function AICodeReview({
     <div
       style={{
         margin: '1.5rem 0',
-        border: '2px solid #8b5cf6',
+        border: '2px solid #6d28d9',
         borderRadius: '8px',
         overflow: 'hidden',
       }}
@@ -77,7 +77,7 @@ export default function AICodeReview({
       <div
         style={{
           padding: '0.6rem 1rem',
-          background: '#8b5cf6',
+          background: '#6d28d9',
           color: 'white',
           fontWeight: 600,
           fontSize: '0.85rem',
@@ -103,8 +103,8 @@ export default function AICodeReview({
                 padding: '0.15rem 0.5rem',
                 borderRadius: '3px',
                 background:
-                  phase === p ? 'rgba(255,255,255,0.3)' : 'transparent',
-                opacity: phase === p ? 1 : 0.6,
+                  phase === p ? 'rgba(0,0,0,0.25)' : 'transparent',
+                color: phase === p ? '#ffffff' : '#ddd6fe',
               }}
             >
               {i + 1}. {p === 'audit' ? 'Votre audit' : p === 'compare' ? 'L\'IA dit...' : 'Comparaison'}
@@ -136,7 +136,7 @@ export default function AICodeReview({
           <p style={{ fontWeight: 600, margin: '0 0 0.75rem', fontSize: '0.95rem' }}>
             Étape 1 — Faites d'abord votre propre audit
           </p>
-          <p style={{ fontSize: '0.85rem', color: '#6b7280', margin: '0 0 0.75rem' }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--sl-color-gray-3)', margin: '0 0 0.75rem' }}>
             Examinez le code ci-dessus. Notez tous les problèmes que vous trouvez
             (accessibilité, performance, sécurité, sémantique, maintenabilité).
           </p>
@@ -162,7 +162,7 @@ export default function AICodeReview({
               disabled={studentNotes.trim().length < 10}
               style={{
                 padding: '0.5rem 1.5rem',
-                background: studentNotes.trim().length >= 10 ? '#8b5cf6' : '#94a3b8',
+                background: studentNotes.trim().length >= 10 ? '#6d28d9' : '#94a3b8',
                 color: 'white',
                 border: 'none',
                 borderRadius: '6px',
@@ -208,7 +208,7 @@ export default function AICodeReview({
               style={{
                 cursor: 'pointer',
                 fontSize: '0.85rem',
-                color: '#8b5cf6',
+                color: '#6d28d9',
                 fontWeight: 500,
               }}
             >
@@ -233,7 +233,7 @@ export default function AICodeReview({
               onClick={() => setPhase('debrief')}
               style={{
                 padding: '0.5rem 1.5rem',
-                background: '#8b5cf6',
+                background: '#6d28d9',
                 color: 'white',
                 border: 'none',
                 borderRadius: '6px',
@@ -254,7 +254,7 @@ export default function AICodeReview({
           <p style={{ fontWeight: 600, margin: '0 0 0.5rem', fontSize: '0.95rem' }}>
             Étape 3 — Débrief : ce que l'IA trouve… et ce qu'elle rate
           </p>
-          <p style={{ fontSize: '0.85rem', color: '#6b7280', margin: '0 0 1rem' }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--sl-color-gray-3)', margin: '0 0 1rem' }}>
             Cochez les problèmes que vous aviez identifiés dans votre audit.
           </p>
 
@@ -369,7 +369,7 @@ export default function AICodeReview({
                   : `🤔 ${studentFound}/${criteria.length} — mais vous savez maintenant quoi chercher !`}
             </strong>
             {llmMisses.length > 0 && (
-              <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: '#6b7280' }}>
+              <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: '#4b5563' }}>
                 L'IA ne trouve que {llmFinds.length}/{criteria.length} problèmes.
                 {' '}Les {llmMisses.length} qu'elle rate sont exactement la raison pour laquelle
                 votre expertise humaine reste indispensable.

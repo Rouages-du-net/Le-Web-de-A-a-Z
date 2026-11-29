@@ -23,7 +23,7 @@ const parts: Part[] = [
     title: 'Les fondations',
     semester: 'S1',
     llmLevel: '🔴 Découverte',
-    llmColor: '#ef4444',
+    llmColor: '#b91c1c',
     description: 'HTML, CSS, premiers pas JavaScript et algorithmique',
     chapters: [
       { id: '1.1', title: 'Comment fonctionne le web', status: 'available', url: '/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes/' },
@@ -67,7 +67,7 @@ const parts: Part[] = [
     title: 'Spécialisation',
     semester: 'S4',
     llmLevel: '🔵 Professionnel',
-    llmColor: '#3b82f6',
+    llmColor: '#1d4ed8',
     description: 'Front/back avancé, sécurité, déploiement',
     chapters: [
       { id: '4.1', title: 'Front en profondeur', status: 'available', url: '/04-specialisation/01-front-profondeur/01-state-management/' },
@@ -80,7 +80,7 @@ const parts: Part[] = [
     title: 'Autonomie professionnelle',
     semester: 'S5',
     llmLevel: '🟣 Expert',
-    llmColor: '#a855f7',
+    llmColor: '#7e22ce',
     description: 'SSR, PWA, cybersécurité, projet intégrateur',
     chapters: [
       { id: '5.1', title: 'Front avancé', status: 'available', url: '/05-autonomie-professionnelle/01-front-avance/01-rendering-moderne/' },
@@ -185,7 +185,7 @@ export default function ProgressionMap() {
                 <span
                   style={{
                     fontSize: '0.75rem',
-                    color: '#9ca3af',
+                    color: 'var(--sl-color-gray-3)',
                     marginLeft: 'auto',
                   }}
                 >
@@ -193,11 +193,11 @@ export default function ProgressionMap() {
                 </span>
               </button>
 
-              <div style={{ fontSize: '0.82rem', color: '#6b7280', margin: '0.15rem 0' }}>
+              <div style={{ fontSize: '0.82rem', color: 'var(--sl-color-gray-3)', margin: '0.15rem 0' }}>
                 {part.description}
               </div>
 
-              <div style={{ fontSize: '0.75rem', color: part.llmColor, margin: '0.15rem 0' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--sl-color-gray-2)', margin: '0.15rem 0' }}>
                 {part.llmLevel}
               </div>
 
@@ -226,7 +226,7 @@ export default function ProgressionMap() {
                         fontSize: '0.85rem',
                       }}
                     >
-                      <span style={{ fontSize: '0.75rem', color: '#9ca3af', fontWeight: 600 }}>
+                      <span style={{ fontSize: '0.75rem', color: '#4b5563', fontWeight: 600 }}>
                         {ch.id}
                       </span>
                       {ch.status === 'available' && ch.url ? (
@@ -241,7 +241,7 @@ export default function ProgressionMap() {
                           {ch.title}
                         </a>
                       ) : (
-                        <span style={{ color: ch.status === 'available' ? '#15803d' : '#9ca3af' }}>
+                        <span style={{ color: ch.status === 'available' ? '#15803d' : '#4b5563' }}>
                           {ch.title}
                         </span>
                       )}

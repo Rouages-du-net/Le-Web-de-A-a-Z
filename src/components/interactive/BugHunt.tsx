@@ -79,7 +79,6 @@ export default function BugHunt({
           style={{
             marginLeft: 'auto',
             fontSize: '0.75rem',
-            opacity: 0.9,
           }}
         >
           {bugs.length} bug{bugs.length > 1 ? 's' : ''} à trouver
