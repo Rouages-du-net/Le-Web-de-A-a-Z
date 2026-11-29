@@ -20,7 +20,8 @@ export interface ConsoleMessage {
 /**
  * Script injecté en tête de chaque aperçu :
  * - renvoie console.* et les erreurs vers la page parente ;
- * - fournit un localStorage en mémoire (absent dans une iframe à origine opaque).
+ * - fournit un localStorage en mémoire (absent dans une iframe à origine opaque) ;
+ * - garde les liens « #ancre » dans l'aperçu (voir plus bas).
  */
 function prelude(id: string) {
   return `<script>
@@ -77,6 +78,16 @@ function prelude(id: string) {
     Object.defineProperty(window, 'localStorage', { value: storage });
     Object.defineProperty(window, 'sessionStorage', { value: storage });
   }
+  // Dans une iframe srcdoc, href="#x" se résout par rapport à l'adresse de la page du livre :
+  // un clic ferait naviguer l'aperçu hors du playground. On change plutôt location.hash
+  // (about:srcdoc#x), ce qui fait défiler vers l'ancre et déclenche hashchange.
+  addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const lien = e.target instanceof Element ? e.target.closest('a[href^="#"]') : null;
+    if (!lien || lien.target) return;
+    e.preventDefault();
+    location.hash = lien.getAttribute('href');
+  });
 })();
 </script>`;
 }
