@@ -88,3 +88,7 @@ export const bugHunt1 = `<!DOCTYPE html>
   <div class="bouton" onclick="reserver()">Réserver ma place</div>
 </body>
 </html>`;
+
+/** Score Lighthouse de 100 avec un alt inutile : la page est-elle accessible ? */
+export const quiz3 = `<!-- L'affiche annonce : soirée jeux, 14 mars, 19 h, salle B12 -->
+<img src="affiche-soiree.jpg" alt="image">`;

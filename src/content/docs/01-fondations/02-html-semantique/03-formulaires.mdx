@@ -85,6 +85,33 @@ uniquement avec `Tab`, puis essayez de l'envoyer vide.
   qu'il commence à écrire. Le label reste visible en permanence.
 </CommonError>
 
+### Vérifier que chaque champ a un nom
+
+Le lien entre étiquette et champ ne se voit pas à l'écran : un `for`
+mal orthographié passe inaperçu. Les DevTools, eux, le montrent.
+
+1. Dans l'aperçu du formulaire de contact, faites un clic droit sur le
+   champ « Nom complet », puis **Inspecter**.
+2. Dans l'onglet **Elements** (« Éléments »), ouvrez le volet
+   **Accessibility** à côté de *Styles*. Les propriétés calculées
+   indiquent le rôle du champ (une zone de texte) et son **nom** :
+   « Nom complet ». Chrome précise aussi d'où vient ce nom, ici
+   l'élément `<label>`.
+3. Dans le code de l'aperçu, changez la valeur du `for` de ce label
+   (ajoutez une lettre), puis inspectez le champ à nouveau : le nom
+   a disparu. Remettez la bonne valeur.
+
+Lighthouse (onglet **Lighthouse**, catégorie Accessibilité, voir
+[Accessibilité dès le départ](/01-fondations/02-html-semantique/02-accessibilite/))
+signale de son côté les champs de formulaire **sans étiquette
+associée** et désigne chacun d'eux. Passez-lui le formulaire « avant »
+de la fin du chapitre : les boutons radio sans étiquette sont signalés.
+Inspectez en revanche le champ « Prénom » : l'arbre d'accessibilité lui
+donne un nom tiré du `placeholder`, et l'outil peut s'en contenter. Le
+défaut décrit ci-dessus demeure pourtant : l'indication disparaît dès
+la première lettre tapée. Un scanner valide la présence d'un nom, pas
+la qualité de l'étiquette.
+
 ## Le bon type de champ
 
 L'attribut `type` de `<input>` change le comportement du champ, sans
@@ -295,6 +322,7 @@ vous pourrez réagir vous-même à la soumission d'un formulaire.
 - Navigation Tab → chaque champ est atteignable ?
 - Clic sur le label → l'input reçoit le focus ?
 - Validation native → required fonctionne ?
+- Volet Accessibility des DevTools → chaque champ a un nom tiré de son label ?
 
 **Erreur #1 :** `<label>` sans `for`, ou `for` qui ne correspond à
 aucun `id` (faute de frappe, `id` dupliqué). C'est l'erreur la plus

@@ -127,6 +127,55 @@ récupérer, il suffit de prévoir un paramètre :
 - `event.preventDefault()` **empêche le comportement par défaut** du
   navigateur, par exemple le rechargement de la page à l'envoi d'un formulaire.
 
+## Inspecter et déboguer un écouteur
+
+Un écouteur ne se voit pas dans le HTML. Quand un bouton ne réagit pas,
+la première question est : « un écouteur est-il vraiment attaché ? ».
+Les DevTools y répondent. Reprenez le compteur de clics plus haut.
+
+1. **Lister les écouteurs.** Faites un clic droit sur le bouton « +1 »
+   de l'aperçu, puis **Inspecter**. Dans le volet de droite de
+   l'onglet **Elements** (« Éléments »), ouvrez **Event Listeners**
+   (derrière le chevron `»` si besoin). Décochez la case *Ancestors* :
+   sans elle, Chrome ajoute les écouteurs des éléments parents, dont
+   ceux du livre lui-même. Il reste une entrée `click`, et un lien vers
+   `script.js` et la ligne où l'écouteur a été défini. Sélectionnez le
+   `<h1>` : aucun écouteur. Dans Firefox, un badge **event** s'affiche
+   à côté de chaque élément écouté dans l'**Inspecteur** ; cliquez
+   dessus pour voir la liste.
+2. **S'arrêter dans l'écouteur.** Cliquez sur le lien vers `script.js` :
+   l'onglet **Sources** (Firefox : **Débogueur**) s'ouvre sur l'écouteur.
+   Cliquez sur le numéro de la ligne `clics = clics + 1;` pour y poser
+   un point d'arrêt, puis cliquez sur « +1 ». L'exécution s'arrête :
+   survolez `clics`, ou lisez sa valeur dans le volet **Scope**. Le
+   volet **Call Stack** montre que la fonction a été appelée par le
+   navigateur, à la suite du clic. Avancez avec *Step over* (`F10`),
+   reprenez avec *Resume* (`F8`), puis retirez le point d'arrêt.
+3. **Afficher `event.target`.** Dans le `script.js` du playground,
+   ajoutez le paramètre `event` à l'écouteur du bouton « +1 » et
+   affichez sa cible :
+
+   ```js
+   boutonPlus.addEventListener('click', (event) => {
+     console.log(event.target);
+     clics = clics + 1;
+     affichage.textContent = clics;
+   });
+   ```
+
+   Cliquez, puis regardez l'onglet **Console** des DevTools : il
+   affiche l'élément lui-même, `<button id="bouton-plus" …>`. Survolez-le
+   dans la console, il se met en évidence dans la page ; un clic droit
+   propose de le retrouver dans l'onglet Elements. Remplacez par
+   `console.log(event)` pour explorer l'objet entier : son type, ses
+   coordonnées de clic, sa propriété `target`.
+
+Si un bouton ne réagit pas, ces trois gestes trient les causes : pas
+d'écouteur dans *Event Listeners* (sélecteur faux, script non chargé,
+parenthèses de trop), un écouteur mais aucun arrêt au clic (mauvais
+type d'événement, mauvais élément), ou un arrêt mais un résultat faux
+(la logique, à suivre pas à pas).
+
 ## Les événements courants
 
 ```js
@@ -303,7 +352,7 @@ le code passe en TypeScript.
 
 <TeacherNote title="Premiers événements — pont vers la Partie 2">
 
-**Durée estimée :** environ 1 h 30
+**Durée estimée :** environ 1 h 45
 
 **C'est le dernier chapitre de la Partie 1.** Son rôle est de poser
 les bases pour le modèle event → state → render de la Partie 2.
@@ -317,9 +366,10 @@ met à jour ». La formalisation viendra en 2.2.1.
 2. Compteur avec textContent, quiz du compteur — 15 min
 3. Parenthèses de trop : faire voter sur le quiz, puis démontrer en direct — 10 min
 4. Objet `event`, `input` et `keydown` — 10 min
-5. Formulaire `submit` + `preventDefault` (montrer d'abord le rechargement sans) — 15 min
-6. classList.toggle (dark mode), `aria-pressed` / `aria-expanded` — 10 min
-7. Exercice compteur de caractères — 20 min
+5. DevTools : volet *Event Listeners*, point d'arrêt dans l'écouteur, `console.log(event.target)` — 15 min
+6. Formulaire `submit` + `preventDefault` (montrer d'abord le rechargement sans) — 15 min
+7. classList.toggle (dark mode), `aria-pressed` / `aria-expanded` — 10 min
+8. Exercice compteur de caractères — 20 min
 
 **Erreurs fréquentes :**
 - Oublier les `()` dans `addEventListener('click', maFonction)`
@@ -330,6 +380,7 @@ met à jour ». La formalisation viendra en 2.2.1.
 - Écouter `click` sur le bouton d'un formulaire au lieu de `submit` sur le `<form>`, ou oublier `preventDefault`
 - Déclarer la variable d'état dans l'écouteur : remise à zéro à chaque clic
 - Rendre une `<div>` cliquable : inaccessible au clavier
+- Chercher l'écouteur dans le volet *Event Listeners* avec *Ancestors* coché, et se perdre dans ceux de la page entière
 
 **Idée d'évaluation :** un mini-projet en TP (liste de tâches, compteur,
 thème clair/sombre) évalué sur : vrais boutons, `textContent`,

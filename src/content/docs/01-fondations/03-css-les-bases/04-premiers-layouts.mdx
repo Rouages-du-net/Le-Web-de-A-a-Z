@@ -95,9 +95,29 @@ s'étire plus et se contenterait de la largeur de son contenu.
 Pensez aussi au **contraste** : un texte gris clair sur fond blanc est
 élégant sur une maquette et illisible au soleil. Les couleurs du
 playground (`#1f2937` sur `#f8fafc`, `#93c5fd` sur `#1e293b`) restent
-bien contrastées. Vérifiez les vôtres dans les DevTools : dans l'onglet
-Styles de Chrome, cliquez sur le petit carré de couleur de la propriété
-`color`, le sélecteur affiche le ratio de contraste avec le fond.
+bien contrastées. Vérifiez les vôtres dans les DevTools :
+
+1. Faites un clic droit sur un paragraphe de l'aperçu, puis
+   **Inspecter**. L'onglet **Elements** (« Éléments ») s'ouvre sur ce
+   paragraphe.
+2. Dans le volet **Styles**, repérez la propriété `color` qui
+   s'applique (elle peut être héritée du `body`) et cliquez sur le petit
+   carré de couleur à côté de sa valeur.
+3. Le sélecteur de couleur affiche un **ratio de contraste** entre le
+   texte et le fond, accompagné d'une coche ou d'un avertissement selon
+   les seuils des WCAG : au moins 4,5:1 pour un texte courant, 3:1 pour
+   un grand texte (niveau AA). Dépliez la ligne du ratio : Chrome trace
+   dans le nuancier la limite à ne pas franchir.
+4. Faites glisser le curseur vers une teinte plus claire : le ratio
+   baisse et l'avertissement apparaît. Rechargez la page pour revenir
+   aux couleurs d'origine : les DevTools ne modifient pas vos fichiers.
+
+Pour contrôler toute la page d'un coup, Lighthouse (catégorie
+Accessibilité) liste chaque texte dont le contraste est insuffisant,
+et l'onglet **Accessibilité** de Firefox propose une vérification des
+problèmes de contraste. Ces outils calculent un rapport entre deux
+couleurs : sur un texte posé sur une image ou un dégradé, ils peuvent
+se tromper, et votre œil reste juge.
 
 ## Des cartes qui passent à la ligne
 
@@ -135,6 +155,32 @@ sur des colonnes communes), vous verrez au S2 le
   `flex-basis`. Testez toujours en réduisant la fenêtre, ou avec le mode
   appareil des DevTools.
 </CommonError>
+
+### Tester en largeur mobile avec les DevTools
+
+Réduire la fenêtre fonctionne, mais le **mode responsive** des DevTools
+est plus précis. Faites l'essai sur votre page d'exercice, ouverte
+seule dans un onglet :
+
+1. Ouvrez les DevTools (`F12`), puis appuyez sur `Ctrl` + `Maj` + `M`
+   (`Cmd` + `Maj` + `M` sur macOS), ou cliquez sur l'icône représentant
+   un téléphone et une tablette en haut à gauche des DevTools.
+2. Une barre apparaît au-dessus de la page. Laissez le mode
+   *Responsive* et saisissez une largeur de `320` : c'est la largeur
+   de référence que les WCAG retiennent pour vérifier qu'un contenu
+   s'affiche sans défilement horizontal.
+3. Faites défiler la page : aucun contenu ne doit être coupé ni
+   imposer de faire défiler latéralement. Les cartes doivent s'empiler,
+   le menu passer sous le nom du site.
+4. Élargissez progressivement avec la poignée du bord droit et
+   regardez à quelle largeur les cartes se remettent côte à côte.
+5. La liste déroulante de la barre propose aussi des modèles de
+   téléphones : pratique, mais ce n'est qu'une simulation de la taille
+   d'écran. Rien ne remplace un essai sur un vrai téléphone.
+
+Firefox offre la même chose sous le nom de **vue adaptative**, avec le
+même raccourci. Quittez le mode en appuyant de nouveau sur le
+raccourci.
 
 ## Une navigation utilisable au clavier
 
@@ -276,7 +322,8 @@ Il lui manque l'interactivité : c'est le rôle de JavaScript, à partir des
 lecture commentée du playground, supprimer des articles et retirer
 `flex: 1` du `main` (20 min) → `max-width` et contraste, démonstration
 de l'outil de contraste des DevTools (10 min) → cartes en `flex-wrap`,
-quiz calculé au tableau, redimensionner l'aperçu (15 min) → navigation
+quiz calculé au tableau, redimensionner l'aperçu puis montrer le mode
+responsive à 320px (15 min) → navigation
 au clavier (5 min) → exercice du festival (50 min) → correction collective
 en ne montrant que les points qui ont posé problème (10 min).
 
@@ -297,5 +344,6 @@ responsive ou mal structuré.
 - Oublier `width: 100%` sur un `main` centré par `margin: 0 auto` dans le `body` flex : il se rétracte à la largeur de son contenu.
 - Garder la marge par défaut du `body`, d'où une bande blanche autour de l'en-tête.
 - Liens clairs sur fond clair, ou focus supprimé : faire passer le test du clavier.
+- Tester le mode responsive sur un seul modèle de téléphone choisi dans la liste, sans faire varier la largeur.
 
 </TeacherNote>

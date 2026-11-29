@@ -6,15 +6,15 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 
 ## Chiffres clés
 
-- **98 pages** de contenu (~29 300 lignes MDX)
-- 🎮 **106 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **176 quiz prédictifs**
-- 🤖 **35 activités LLM** (progression Découverte → Expert)
+- **100 pages** de contenu (~30 700 lignes MDX)
+- 🎮 **108 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **180 quiz prédictifs**
+- 🤖 **36 activités LLM** (progression Découverte → Expert)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **7 annexes** : glossaire (113 termes), cheatsheets CSS/JS/Git, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
+- 📎 **8 annexes** : glossaire (113 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
 
 ## Stack technique
 
@@ -125,7 +125,7 @@ import * as code from '@/code/02-integration-maitrisee/01-css-avance/01-grid';
 src/
 ├── content/docs/
 │   ├── 00-prologue/              # Philosophie, carte du parcours, contrat IA
-│   ├── 01-fondations/            # S1 — HTML, CSS, JS premiers pas (18 pages)
+│   ├── 01-fondations/            # S1 — Web, Git, HTML, CSS, JS premiers pas (19 pages)
 │   │   └── 04-javascript-premiers-pas/  # variables, conditions, boucles, fonctions, algorithmes, DOM, événements
 │   ├── 02-integration-maitrisee/ # S2 — en TypeScript (20 pages)
 │   │   ├── 01-css-avance/
@@ -141,7 +141,7 @@ src/
 │   │   └── 05-patterns-de-conception/
 │   ├── 04-specialisation/        # S4 — Tests, sécurité, CI/CD, déploiement (12 pages)
 │   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, graphismes, OWASP, projet (15 pages)
-│   └── annexes/                  # Glossaire, cheatsheets, mapping AC (7 pages)
+│   └── annexes/                  # Glossaire, cheatsheets, boîte à outils, mapping AC (8 pages)
 ├── code/                         # Code des exemples interactifs (un module .ts par page)
 ├── components/
 │   ├── pedagogy/                 # TeacherNote, KeyConcept, CraftPrinciple... (Astro)

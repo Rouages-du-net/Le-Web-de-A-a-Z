@@ -227,6 +227,71 @@ n'en est que l'affichage.
   files={code.playground2}
 />
 
+## Observer le DOM vivant dans les DevTools
+
+Comparez le fichier `index.html` du playground ci-dessus et ce que voit
+le navigateur.
+
+1. Dans `index.html`, la liste est vide : `<ul id="liste"></ul>`.
+2. Faites un clic droit sur « Pommes » dans l'aperçu, puis
+   **Inspecter**. L'onglet **Elements** (« Éléments » ; Firefox :
+   **Inspecteur**) montre trois `<li>` dans le `<ul>`, avec la classe
+   `achete` sur le premier. Ces éléments n'existent dans aucun fichier :
+   le script les a créés. L'onglet montre le DOM **actuel** ; le code
+   source, lui (`Ctrl` + `U` sur une page ordinaire), reste celui
+   qu'a reçu le navigateur.
+3. Double-cliquez sur le texte « Pommes » dans l'onglet Elements et
+   remplacez-le : l'aperçu change aussitôt. Vous venez de modifier le
+   DOM à la main, sans toucher au fichier.
+
+### $0 : l'élément sélectionné, dans la console
+
+L'élément sélectionné dans l'onglet Elements est disponible dans la
+console sous le nom **`$0`** (Chrome comme Firefox). Essayez sur cette
+page du livre : inspectez le titre du chapitre, passez dans l'onglet
+**Console** et tapez, une ligne à la fois :
+
+```js
+$0                                  // l'élément, affiché comme dans Elements
+$0.textContent                      // son texte
+$0.textContent = 'Mon DOM à moi';   // le titre change à l'écran
+$0.classList                        // ses classes
+```
+
+Rechargez : tout revient. `$0` sert à tester un `textContent` ou un
+`classList` sur le vrai élément avant d'écrire la ligne dans votre
+script.
+
+### Qui modifie cet élément ?
+
+Sur une page longue, il arrive qu'un élément change sans que vous
+sachiez quelle ligne en est responsable. Les DevTools peuvent s'arrêter
+**au moment exact** où le DOM est modifié.
+
+<CodePlayground
+  client:load
+  title="Un point d'arrêt sur le DOM"
+  template="static"
+  difficulty={2}
+  files={code.playground3}
+/>
+
+1. Inspectez la liste de l'aperçu et sélectionnez la ligne `<ul id="liste">`
+   dans l'onglet Elements.
+2. Clic droit sur cette ligne, puis **Break on** → **subtree
+   modifications** : un repère apparaît à côté de l'élément. Firefox
+   propose la même chose dans son menu contextuel (*Break on…* puis
+   *Subtree modification*).
+3. Cliquez sur « Ajouter un article ». L'exécution s'arrête dans
+   l'onglet **Sources** (Firefox : **Débogueur**), sur la ligne qui
+   allait modifier la liste : `ul.textContent = '';`.
+4. Regardez le volet **Call Stack** (pile d'appels) : `afficherListe`
+   a été appelée par `ajouterArticle`, elle-même déclenchée par le clic.
+   Vous savez maintenant qui modifie la liste, et pourquoi.
+5. Reprenez avec *Resume* (`F8`) : l'exécution s'arrête de nouveau à
+   chaque `append`. Pour supprimer ce point d'arrêt, refaites le clic
+   droit et décochez l'option.
+
 <ExerciseBlock title="Exercice : la carte de profil" difficulty={2}>
 
 À partir de ce HTML et de cet objet :
@@ -317,7 +382,10 @@ Ne pas introduire innerHTML avec du contenu utilisateur à ce stade.
 `type="module"`, provoquer volontairement l'erreur `null` (15 min) →
 `textContent`, quiz sur les balises affichées (10 min) → `classList` et
 attributs, playground 1 (15 min) → `createElement`, liste de courses
-(15 min) → exercice carte de profil (20 min).
+(15 min) → DOM vivant dans l'onglet Éléments, `$0` et point d'arrêt
+*subtree modifications*, chaque étudiant sur son poste (15 min) →
+exercice carte de profil (20 min). Prévoir 1 h 45 avec la partie
+DevTools, ou la reporter au début de la séance sur les événements.
 
 **Erreurs fréquentes :**
 - Oublier `#` ou `.` dans le sélecteur (`querySelector('titre')` cherche une balise `<titre>`).
@@ -325,5 +393,6 @@ attributs, playground 1 (15 min) → `createElement`, liste de courses
 - Script dans le `<head>` sans `defer` : `null` partout.
 - Écrire `classList.add('.en-avant')` avec le point : la classe ajoutée s'appelle alors « .en-avant ».
 - Reconstruire une liste sans la vider d'abord (éléments en double).
+- Croire que l'onglet Éléments montre le fichier source : faire comparer avec `Ctrl` + `U`.
 
 </TeacherNote>
