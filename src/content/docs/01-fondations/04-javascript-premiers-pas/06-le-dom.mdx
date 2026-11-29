@@ -9,13 +9,54 @@ sidebar:
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/01-fondations/04-javascript-premiers-pas/06-le-dom';
 
 Le **DOM** (Document Object Model) est la page web vue par JavaScript.
 C'est l'arbre qu'on a vu dans les DevTools, mais accessible par code.
+
+Jusqu'ici, vos programmes écrivaient dans la console. Les utilisateurs,
+eux, ne l'ouvrent jamais : ils regardent la **page**. Ce chapitre relie
+tout ce que vous avez appris (variables, conditions, boucles, fonctions)
+à ce qui s'affiche à l'écran.
+
+## Du HTML à l'arbre du DOM
+
+Quand le navigateur lit votre fichier HTML, il construit en mémoire un
+**arbre d'objets** : un objet par balise, imbriqués comme les balises le
+sont. `<ul>` contient des `<li>`, `<body>` contient tout le reste. Chaque
+objet est un **nœud**, et le point d'entrée de l'arbre s'appelle `document`.
+
+L'onglet *Éléments* (*Inspecteur* dans Firefox) des
+[DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/) ne
+montre pas votre fichier source : il montre **le DOM actuel**. Si un script
+modifie un titre, l'onglet affiche le nouveau titre, alors que le fichier
+`index.html` n'a pas changé. JavaScript ne réécrit jamais vos fichiers ; il
+modifie la page **chargée** dans l'onglet.
+
+## Charger le script au bon moment
+
+Un script ne peut manipuler que des éléments **déjà construits**. Si le
+navigateur exécute le script avant d'avoir lu le `<body>`, les éléments
+n'existent pas encore. Deux solutions modernes, à placer dans le `<head>` :
+
+```html
+<!-- Le script s'exécute une fois tout le HTML lu -->
+<script src="script.js" defer></script>
+
+<!-- Un module JavaScript : même comportement que defer, automatiquement -->
+<script src="script.js" type="module"></script>
+```
+
+Avec `defer`, le navigateur télécharge le script pendant qu'il lit le HTML,
+puis l'exécute à la fin. `type="module"` a le même effet et active en plus
+les modules (`import` / `export`), que vous utiliserez plus tard. Dans les
+playgrounds du livre, la balise `<script>` est placée en fin de `<body>`,
+ce qui revient au même : tout le HTML est lu quand elle arrive.
 
 ## Sélectionner des éléments
 
@@ -36,7 +77,78 @@ const cartes = document.querySelectorAll('.carte');
   exactement comme en CSS.
 </KeyConcept>
 
-## Modifier le contenu et les classes
+Deux comportements à connaître :
+
+- si **aucun** élément ne correspond, `querySelector` renvoie `null` ;
+- `querySelectorAll` renvoie une **liste** (une `NodeList`), même s'il n'y
+  a qu'un résultat ou aucun. Elle a une propriété `length` et se parcourt
+  avec [`for...of`](/01-fondations/04-javascript-premiers-pas/03-boucles/) :
+
+```js
+for (const carte of document.querySelectorAll('.carte')) {
+  carte.classList.add('visible');
+}
+```
+
+<CommonError title="Cannot read properties of null">
+  Le message `TypeError: Cannot read properties of null (reading
+  'textContent')` signifie : « vous avez demandé `.textContent` sur
+  quelque chose qui vaut `null` ». Le `querySelector` n'a rien trouvé.
+  Trois causes, presque toujours : une **faute dans le sélecteur**
+  (`'#titre'` alors que l'id est `titre-principal`, ou l'oubli du `#`
+  ou du `.`), un script exécuté **avant** le HTML (ni `defer` ni `type="module"`),
+  ou un élément qui n'existe tout simplement pas sur cette page. Lisez
+  le numéro de ligne indiqué dans la console, puis vérifiez le sélecteur
+  dans l'onglet *Éléments*.
+</CommonError>
+
+## Modifier le texte : textContent
+
+```js
+const message = document.querySelector('#message');
+console.log(message.textContent);       // lire le texte actuel
+message.textContent = 'Commande validée'; // le remplacer
+```
+
+`textContent` lit ou remplace **le texte** d'un élément. Tout ce que vous
+lui donnez est affiché tel quel, comme du texte, y compris les caractères
+`<` et `>`.
+
+Vous croiserez aussi `innerHTML`, qui **interprète** la chaîne comme du
+HTML. Avec des données venant d'un utilisateur (un pseudo, un commentaire,
+une recherche), c'est dangereux : quelqu'un peut saisir du HTML, voire du
+code, qui sera inséré dans la page des autres visiteurs. C'est une faille
+appelée **XSS** (*cross-site scripting*), étudiée au S4 dans
+[Sécurité](/04-specialisation/02-back-profondeur/04-securite/). Règle du
+livre au S1 : **`textContent` pour le texte, `createElement` pour la
+structure**.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que voit l'utilisateur dans le paragraphe ?"
+  options={[
+    { text: "Bienvenue Lou, avec Lou en gras", correct: false },
+    { text: "Bienvenue <strong>Lou</strong>, balises comprises", correct: true },
+    { text: "Bienvenue, sans le pseudo", correct: false },
+    { text: "Rien : une erreur s'affiche dans la console", correct: false }
+  ]}
+  explanation="Le template literal produit la chaîne 'Bienvenue <strong>Lou</strong>'. textContent ne l'interprète pas comme du HTML : il l'affiche comme du texte, chevrons compris. Aucun élément <strong> n'est créé. Avec innerHTML, Lou serait en gras ; et si le pseudo contenait une balise malveillante, elle serait insérée dans la page."
+/>
+
+## Modifier les classes : classList
+
+Pour changer l'apparence d'un élément, JavaScript ne touche pas au style :
+il **ajoute ou retire une classe**, et le CSS décide de ce que cette classe
+fait visuellement.
+
+```js
+const boite = document.querySelector('#boite');
+boite.classList.add('en-avant');       // ajoute la classe
+boite.classList.remove('en-avant');    // la retire
+boite.classList.toggle('en-avant');    // l'ajoute si absente, la retire sinon
+boite.classList.contains('en-avant');  // true ou false
+```
 
 <CodePlayground
   client:load
@@ -45,6 +157,25 @@ const cartes = document.querySelectorAll('.carte');
   difficulty={1}
   files={code.playground1}
 />
+
+## Lire et modifier les attributs
+
+Les attributs HTML courants sont accessibles comme des propriétés :
+`image.src`, `image.alt`, `lien.href`, `champ.value`. Pour les autres,
+notamment les attributs ARIA, utilisez `setAttribute` et `getAttribute` :
+
+```js
+const photo = document.querySelector('.photo-profil');
+photo.alt = 'Portrait de Lou, souriante';
+
+const bouton = document.querySelector('#bouton-menu');
+bouton.setAttribute('aria-expanded', 'true');
+bouton.getAttribute('aria-expanded'); // 'true' : une chaîne, pas un booléen
+```
+
+Rappel du chapitre [Variables et types](/01-fondations/04-javascript-premiers-pas/01-variables-types/) :
+`champ.value` est **toujours une chaîne**. Convertissez avec `Number(…)`
+avant de calculer.
 
 ## Créer de nouveaux éléments
 
@@ -55,7 +186,13 @@ nouveau.textContent = 'Je suis nouveau !';
 
 // L'ajouter au DOM
 document.body.append(nouveau);
+
+// Le retirer plus tard
+nouveau.remove();
 ```
+
+`append` ajoute l'élément **à la fin** du parent choisi (`document.body`
+ici, mais le plus souvent une liste ou une section précise).
 
 <PredictionQuiz
   client:load
@@ -76,16 +213,117 @@ Pour afficher un tableau de données (produits, messages, résultats), on combin
 `createElement` et une [boucle `for...of`](/01-fondations/04-javascript-premiers-pas/03-boucles/) :
 un élément créé par tour de boucle, rempli avec `textContent`, puis ajouté avec `append`.
 
+Rangé dans une [fonction](/01-fondations/04-javascript-premiers-pas/04-fonctions/),
+ce motif devient réutilisable : `afficherListe(articles)` vide la liste,
+puis la reconstruit à partir des données. Quand les données changent, on
+rappelle la fonction. Les données sont la **source de vérité** ; le DOM
+n'en est que l'affichage.
+
+<CodePlayground
+  client:load
+  title="Une liste de courses construite depuis un tableau"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+<ExerciseBlock title="Exercice : la carte de profil" difficulty={2}>
+
+À partir de ce HTML et de cet objet :
+
+```html
+<article class="profil">
+  <h2 id="profil-nom"></h2>
+  <p id="profil-statut"></p>
+  <ul id="profil-competences"></ul>
+</article>
+```
+
+```js
+const etudiante = {
+  nom: 'Lou Martin',
+  disponible: true,
+  competences: ['HTML', 'CSS', 'Figma'],
+};
+```
+
+1. Affichez le nom dans le `<h2>` avec `textContent`.
+2. Affichez « Disponible pour un stage » ou « Pas disponible » selon
+   `disponible`, et ajoutez la classe `disponible` à l'`<article>` si c'est le cas.
+3. Créez un `<li>` par compétence dans la liste.
+4. Rangez le tout dans une fonction `afficherProfil(personne)` et
+   testez-la avec un second objet.
+
+<details>
+<summary>Voir la solution</summary>
+
+```js
+function afficherProfil(personne) {
+  document.querySelector('#profil-nom').textContent = personne.nom;
+
+  const statut = document.querySelector('#profil-statut');
+  const carte = document.querySelector('.profil');
+  if (personne.disponible) {
+    statut.textContent = 'Disponible pour un stage';
+    carte.classList.add('disponible');
+  } else {
+    statut.textContent = 'Pas disponible';
+    carte.classList.remove('disponible');
+  }
+
+  const liste = document.querySelector('#profil-competences');
+  liste.textContent = '';                 // vider avant de reconstruire
+  for (const competence of personne.competences) {
+    const element = document.createElement('li');
+    element.textContent = competence;
+    liste.append(element);
+  }
+}
+
+afficherProfil(etudiante);
+```
+
+`liste.textContent = ''` vide la liste : sans cette ligne, un second appel
+ajouterait les compétences **à la suite** des premières. Le `else` retire
+la classe pour la même raison : la fonction doit donner un affichage juste
+quel que soit l'état précédent. Avec `classList.toggle('disponible', personne.disponible)`,
+le second argument dit directement s'il faut ajouter (`true`) ou retirer
+(`false`) la classe.
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Votre page change, mais seulement au chargement. Pour qu'elle réagisse à
+un clic ou à une saisie, il faut écouter les
+[événements](/01-fondations/04-javascript-premiers-pas/07-premiers-evenements/).
+
 Au S2, ces mêmes sélections seront typées (`querySelector&lt;HTMLInputElement&gt;`, gestion du `null`) :
 voir [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/).
 
-<TeacherNote title="DOM — démonstration console">
+<TeacherNote title="DOM — démonstration console, séance d'environ 1 h 30">
 
 **Démonstration live :** Ouvrir la console sur le site de l'IUT,
 manipuler des éléments en direct. Les étudiants voient l'effet
-immédiat → motivation.
+immédiat → motivation. Recharger la page : tout revient. Bon moment pour
+montrer que JavaScript ne modifie pas le fichier source.
 
 **Progression :** querySelector → textContent → classList → createElement.
 Ne pas introduire innerHTML avec du contenu utilisateur à ce stade.
+
+**Déroulé :** démonstration console et arbre du DOM (15 min) → `defer` /
+`type="module"`, provoquer volontairement l'erreur `null` (15 min) →
+`textContent`, quiz sur les balises affichées (10 min) → `classList` et
+attributs, playground 1 (15 min) → `createElement`, liste de courses
+(15 min) → exercice carte de profil (20 min).
+
+**Erreurs fréquentes :**
+- Oublier `#` ou `.` dans le sélecteur (`querySelector('titre')` cherche une balise `<titre>`).
+- Appeler `.textContent` sur le résultat de `querySelectorAll` (une liste, pas un élément).
+- Script dans le `<head>` sans `defer` : `null` partout.
+- Écrire `classList.add('.en-avant')` avec le point : la classe ajoutée s'appelle alors « .en-avant ».
+- Reconstruire une liste sans la vider d'abord (éléments en double).
 
 </TeacherNote>

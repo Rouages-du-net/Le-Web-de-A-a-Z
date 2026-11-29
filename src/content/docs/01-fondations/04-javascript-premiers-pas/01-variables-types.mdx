@@ -12,24 +12,56 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/01-fondations/04-javascript-premiers-pas/01-variables-types';
 
-JavaScript est le langage qui rend les pages web **interactives**.
-Pour commencer, il faut savoir stocker de l'information : c'est
-le rôle des **variables**.
+JavaScript est le langage qui rend les pages web **interactives** : un
+compteur qui augmente, un formulaire qui signale une erreur, un menu qui
+s'ouvre. HTML décrit le contenu, CSS sa présentation, JavaScript son
+**comportement**. Pour commencer, il faut savoir stocker de l'information :
+c'est le rôle des **variables**.
+
+## Où écrire du JavaScript ?
+
+Deux endroits suffisent au début :
+
+- **la console des DevTools** (F12, onglet *Console*), pour tester une
+  ligne et voir le résultat immédiatement. Vous l'avez découverte dans le
+  chapitre [DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/) ;
+- **un fichier `script.js`**, relié à la page HTML. C'est là que vit le
+  vrai code d'un site.
+
+```html
+<head>
+  <meta charset="UTF-8">
+  <title>Mon site</title>
+  <script src="script.js" defer></script>
+</head>
+```
+
+L'attribut `defer` demande au navigateur d'exécuter le script **après**
+avoir lu tout le HTML. Vous verrez pourquoi c'est important dans le
+chapitre [Le DOM](/01-fondations/04-javascript-premiers-pas/06-le-dom/).
+
+Pour afficher une valeur pendant que vous travaillez, utilisez
+`console.log(valeur)` : le résultat apparaît dans la console. C'est votre
+premier outil pour **voir** ce que fait le code.
 
 ## const et let — oubliez var
+
+Une variable est une **étiquette posée sur une valeur**. On la déclare
+une fois, puis on l'utilise par son nom.
 
 ```js
 // const = ne change jamais (réflexe par défaut)
 const prenom = 'Alice';
-const bouton = document.querySelector('button');
+const tauxTva = 0.2;
 
 // let = peut changer
 let compteur = 0;
-compteur++; // ✅ OK
+compteur = compteur + 1; // ✅ OK, compteur vaut 1
 
 // var = ancien, ne plus utiliser
 ```
@@ -41,14 +73,37 @@ compteur++; // ✅ OK
   est intentionnelle.
 </KeyConcept>
 
+Que se passe-t-il si l'on réaffecte une constante ? Le programme
+s'arrête avec une erreur `TypeError` (dans Chrome : « Assignment to
+constant variable »). C'est une bonne nouvelle : l'erreur est signalée
+**à la ligne fautive**, au lieu d'un bug silencieux trois écrans plus loin.
+
+`var` est l'ancienne façon de déclarer une variable. Vous la croiserez
+dans de vieux tutoriels ; ses règles sont plus surprenantes que celles
+de `let`, et elle n'apporte rien de plus. N'en écrivez pas.
+
+### Bien nommer une variable
+
+- Les noms s'écrivent en **camelCase** : premier mot en minuscules, puis
+  une majuscule à chaque mot (`prixTotal`, `estConnecte`).
+- Un nom ne commence pas par un chiffre et ne contient pas d'espace ni de tiret.
+- JavaScript distingue majuscules et minuscules : `prenom` et `Prenom`
+  sont deux variables différentes.
+- Les accents sont acceptés, mais évitez-les : ils sont une source de
+  fautes de frappe. Ce livre nomme en français, sans accents.
+- Certains mots sont réservés au langage (`const`, `if`, `function`,
+  `return`…) et ne peuvent pas servir de nom.
+
 ## Les types de données
 
+Chaque valeur a un **type**, qui dit ce qu'on peut faire avec elle.
+
 ```js
-// String (texte)
+// String (chaîne de caractères, du texte)
 const nom = "Alice";
 const message = `Bonjour ${nom}`; // template literal
 
-// Number (nombre)
+// Number (nombre, entier ou décimal : un seul type)
 const age = 21;
 const prix = 9.99;
 
@@ -56,16 +111,37 @@ const prix = 9.99;
 const estConnecte = true;
 const menuOuvert = false;
 
-// Array (tableau)
+// Array (tableau, une liste ordonnée)
 const fruits = ['pomme', 'banane', 'cerise'];
 
-// Object (objet)
+// Object (objet, des propriétés nommées)
 const etudiant = { nom: 'Alice', age: 21 };
 
 // null et undefined
 const rien = null;      // vide intentionnel
 let pasEncoreDefini;     // undefined par défaut
 ```
+
+Quelques précisions utiles :
+
+- **Les chaînes** s'écrivent entre `'apostrophes'`, `"guillemets"` ou
+  `` `accents graves` ``. Seuls les accents graves (les *template literals*)
+  permettent d'insérer une valeur avec `${…}` et d'écrire sur plusieurs
+  lignes. Préférez-les dès qu'il y a une variable à insérer, plutôt que
+  d'enchaîner les `+`.
+- **Les tableaux** se lisent par leur **index**, qui commence à `0` :
+  `fruits[0]` vaut `'pomme'`. `fruits.length` donne le nombre d'éléments,
+  et `fruits.push('kiwi')` en ajoute un à la fin.
+- **Les objets** regroupent des informations sur une même chose. On lit
+  une propriété avec un point : `etudiant.nom` vaut `'Alice'`.
+- **`undefined`** signifie « pas encore de valeur » : c'est ce que vaut
+  une variable déclarée sans valeur, ou une propriété qui n'existe pas.
+  **`null`** est un vide **choisi** par le développeur (« aucun résultat »).
+
+Pour connaître le type d'une valeur, tapez `typeof` dans la console :
+`typeof 21` donne `'number'`, `typeof 'Alice'` donne `'string'`. Deux
+bizarreries historiques : `typeof []` et `typeof null` donnent tous les
+deux `'object'`.
 
 <CodePlayground
   client:load
@@ -88,6 +164,72 @@ let pasEncoreDefini;     // undefined par défaut
   explanation="Les tableaux commencent à l'index 0. fruits[0] = 'pomme', fruits[1] = 'banane'. La propriété .length renvoie le nombre total d'éléments : 3."
 />
 
+### const protège l'étiquette, pas le contenu
+
+```js
+const panier = ['carnet'];
+panier.push('stylo');   // ✅ autorisé : on modifie le contenu du tableau
+panier = ['gomme'];     // ❌ TypeError : on essaie de changer d'étiquette
+```
+
+`const` interdit de **réaffecter** la variable (lui donner une autre
+valeur avec `=`). Il n'empêche pas de **modifier l'intérieur** d'un tableau
+ou d'un objet. C'est pourquoi les chapitres suivants écrivent
+`const resultats = [];` puis ajoutent des éléments avec `push` : la
+variable désigne toujours le même tableau, qui se remplit.
+
+## Opérer sur les valeurs
+
+```js
+const prixUnitaire = 4.5;
+const quantite = 3;
+const total = prixUnitaire * quantite;   // 13.5  (+ - * / comme en maths)
+
+let score = 10;
+score += 5;   // raccourci de score = score + 5 → 15
+score++;      // raccourci de score = score + 1 → 16
+
+const pseudo = '  Lou  ';
+pseudo.length;          // 7 : les espaces comptent
+pseudo.trim();          // 'Lou' : espaces du début et de la fin retirés
+pseudo.toUpperCase();   // '  LOU  '
+```
+
+Les nombres décimaux ont une limite connue de tous les langages :
+`0.1 + 0.2` donne `0.30000000000000004`. Pour afficher un prix, arrondissez
+au moment de l'affichage avec `total.toFixed(2)`, qui renvoie la chaîne
+`'13.50'`.
+
+### Quand le + colle au lieu d'additionner
+
+Le `+` a deux rôles : **additionner** deux nombres, ou **coller**
+(concaténer) deux chaînes. Dès qu'un des deux côtés est une chaîne,
+JavaScript convertit l'autre en chaîne et colle. Les autres opérateurs
+(`-`, `*`, `/`) n'ont qu'un rôle : ils convertissent en nombre. On appelle
+ces conversions automatiques la **coercition**.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affichent ces trois console.log ?"
+  options={[
+    { text: "7, 12, 7", correct: false },
+    { text: "34, 12, 7", correct: true },
+    { text: "34, 34, 7", correct: false },
+    { text: "Une erreur : on ne mélange pas texte et nombre", correct: false }
+  ]}
+  explanation="quantite est la chaîne '3'. Ligne 1 : '3' + 4, un côté est une chaîne, donc 4 devient '4' et les deux sont collés : '34'. Ligne 2 : * ne sait que multiplier, '3' est converti en 3 : 12. Ligne 3 : Number('3') vaut le nombre 3, et 3 + 4 = 7. JavaScript ne signale aucune erreur : c'est précisément ce qui rend le premier cas dangereux."
+/>
+
+<CommonError title="Additionner des valeurs lues dans la page">
+  Tout ce qui vient d'un champ de formulaire est une **chaîne**, même
+  un chiffre. `'10' + 5` donne `'105'`, sans aucun message d'erreur.
+  Convertissez dès la lecture avec `Number(…)` : `Number('10')` vaut `10`.
+  Deux résultats à connaître : `Number('abc')` vaut `NaN` (*Not a Number*,
+  « pas un nombre »), et `Number('')` vaut `0`, ce qui peut masquer un
+  champ laissé vide. Dans l'autre sens, `String(10)` donne `'10'`.
+</CommonError>
+
 <CraftPrinciple
   source="readable-code"
   title="Des noms qui racontent une histoire"
@@ -101,6 +243,48 @@ let pasEncoreDefini;     // undefined par défaut
   collègue le lira demain), les bons noms font gagner des heures.
 </CraftPrinciple>
 
+<ExerciseBlock title="Exercice : la fiche produit" difficulty={1}>
+
+Dans la console ou dans un fichier `script.js` :
+
+1. Déclarez les informations d'un produit : son nom (`'Tote bag MMI'`),
+   son prix unitaire (`8`), la quantité commandée (`'3'`, une chaîne,
+   comme si elle venait d'un champ) et s'il est en stock (`true`).
+   Choisissez `const` ou `let` pour chacune, et des noms parlants.
+2. Calculez le montant de la ligne (prix × quantité) **en convertissant**
+   la quantité.
+3. Affichez avec un template literal : « 3 × Tote bag MMI = 24.00 € (en stock : true) ».
+4. Prédisez puis vérifiez le résultat de `typeof` pour chacune de vos variables.
+
+<details>
+<summary>Voir la solution</summary>
+
+```js
+const nomProduit = 'Tote bag MMI';
+const prixUnitaire = 8;
+const quantiteSaisie = '3';      // une chaîne, comme input.value
+const estEnStock = true;
+
+const quantite = Number(quantiteSaisie);
+const montant = prixUnitaire * quantite;
+
+console.log(`${quantite} × ${nomProduit} = ${montant.toFixed(2)} € (en stock : ${estEnStock})`);
+
+console.log(typeof nomProduit, typeof prixUnitaire, typeof quantiteSaisie, typeof estEnStock);
+// string number string boolean
+```
+
+Tout est en `const` : aucune valeur ne change après sa déclaration. La
+conversion a lieu **une fois**, dans une variable nommée `quantite`, et
+`quantiteSaisie` garde la trace de ce qui a été lu. Avec
+`prixUnitaire * quantiteSaisie`, le calcul aurait marché par coercition ;
+avec un `+`, il aurait collé. Convertir explicitement évite de dépendre
+de l'opérateur.
+
+</details>
+
+</ExerciseBlock>
+
 ## Et ensuite ?
 
 Vous savez stocker des valeurs. Il reste à **décider** quoi faire selon
@@ -109,12 +293,26 @@ puis des [boucles](/01-fondations/04-javascript-premiers-pas/03-boucles/) pour r
 Au S2, vous écrirez le type de ces variables noir sur blanc avec
 [TypeScript](/02-integration-maitrisee/02-typescript/01-pourquoi-typescript/).
 
-<TeacherNote title="Variables — ne PAS présenter var">
+<TeacherNote title="Variables — séance d'environ 1 h 30, ne PAS présenter var">
 
 **Focus :** const/let uniquement. Mentionner `var` en une phrase
 (« ça existe, ne l'utilisez pas ») et passer à autre chose.
 
-**Erreur fréquente :** Étudiants qui utilisent `let` partout
-« pour être tranquilles ». Insister : const par défaut.
+**Déroulé :** console des DevTools, `console.log`, lien `script.js` avec
+`defer` (15 min) → `const`/`let`, provoquer en direct l'erreur de
+réaffectation d'une constante (15 min) → types, `typeof`, playground
+(25 min) → opérateurs et coercition, quiz en vote à main levée avant
+l'explication (15 min) → exercice fiche produit (20 min).
+
+**Erreurs fréquentes :**
+- Étudiants qui utilisent `let` partout « pour être tranquilles ». Insister : const par défaut.
+- Croire que `const` rend un tableau non modifiable (et passer en `let` pour pouvoir faire `push`).
+- Guillemets mélangés (`'Bonjour"`) ou `${…}` écrit entre apostrophes au lieu d'accents graves : la variable n'est pas insérée.
+- `'10' + 5` : la concaténation passe inaperçue tant qu'on ne regarde pas le résultat.
+- Fautes de casse : `Prenom` au lieu de `prenom` provoque une `ReferenceError` (« is not defined »). Apprendre à lire ce message.
+
+**Astuce :** faire taper les exemples dans la console plutôt que de les
+projeter ; l'accent grave est introuvable sur certains claviers (AltGr + 7
+sur un clavier AZERTY français), à montrer dès la première séance.
 
 </TeacherNote>

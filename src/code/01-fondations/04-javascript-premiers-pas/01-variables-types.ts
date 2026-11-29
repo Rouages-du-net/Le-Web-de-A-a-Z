@@ -12,7 +12,7 @@ export const playground1: Record<string, string> = {
   <script src="script.js"></script>
 </body>
 </html>`,
-    '/styles.css': `body {
+  '/styles.css': `body {
   font-family: system-ui, sans-serif;
   padding: 2rem;
   background: #f8fafc;
@@ -25,22 +25,38 @@ export const playground1: Record<string, string> = {
   white-space: pre-line;
   font-size: 1.1rem;
 }`,
-    '/script.js': `// Modifiez ces variables !
+  '/script.js': `// Modifiez ces variables !
 const prenom = 'Alice';
 const age = 21;
 const langages = ['HTML', 'CSS', 'JavaScript'];
 const estEtudiant = true;
 
 // Template literal — insertion de variables dans du texte
+// (langages.join(', ') colle les éléments du tableau, séparés par une virgule)
 const presentation = \`Bonjour, je suis \${prenom}.
 J'ai \${age} ans.
 Je connais : \${langages.join(', ')}.
-Étudiante : \${estEtudiant ? 'oui' : 'non'}.\`;
+Étudiante : \${estEtudiant}.
+Nombre de langages : \${langages.length}.\`;
 
-document.getElementById('resultat').textContent = presentation;`
+// querySelector et textContent seront détaillés au chapitre « Le DOM » :
+// ici, ils affichent simplement le texte dans la page.
+document.querySelector('#resultat').textContent = presentation;
+
+// À essayer : affichez aussi le premier langage (langages[0])
+// et l'âge dans 10 ans (age + 10).`
 };
 
 /** Que vont afficher ces deux console.log ? */
 export const quiz1 = `const fruits = ['pomme', 'banane', 'cerise'];
 console.log(fruits[1]);
 console.log(fruits.length);`;
+
+
+/** Coercition : + colle, * convertit */
+export const quiz2 = `const quantite = '3';   // lu dans un <input>
+const prixUnitaire = 4;
+
+console.log(quantite + prixUnitaire);
+console.log(quantite * prixUnitaire);
+console.log(Number(quantite) + prixUnitaire);`;

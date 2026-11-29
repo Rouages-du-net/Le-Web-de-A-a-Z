@@ -11,25 +11,32 @@ sidebar:
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/01-fondations/03-css-les-bases/02-modele-de-boite';
 
-Chaque élément HTML est une **boîte**. Comprendre comment cette boîte
-fonctionne, c'est comprendre 80% du positionnement en CSS.
+Chaque élément HTML est une **boîte** rectangulaire, même un titre, même
+un lien au milieu d'une phrase. Avant de placer des éléments côte à côte,
+il faut savoir quelle place chacun occupe et d'où viennent les espaces
+autour de lui. C'est le **modèle de boîte**, la base de toute mise en
+page en CSS.
 
 ## Les 4 couches
 
 Du centre vers l'extérieur : **contenu** → **padding** → **border** → **margin**.
 
-- **Contenu** — le texte, l'image, ce qui est « dedans »
-- **Padding** — l'espace intérieur (entre le contenu et la bordure)
-- **Border** — le cadre visible
-- **Margin** — l'espace extérieur (entre cette boîte et les autres)
+- **Contenu** : le texte, l'image, ce qui est « dedans »
+- **Padding** : l'espace intérieur (entre le contenu et la bordure)
+- **Border** : le cadre visible
+- **Margin** : l'espace extérieur (entre cette boîte et les autres)
+
+Le fond (`background`) s'étend sous le contenu, le padding et la bordure,
+jamais sous la marge : la marge est toujours transparente.
 
 <CodePlayground
   client:load
-  title="Box model — visualiser les couches"
+  title="Box model : visualiser les couches"
   template="static"
   difficulty={1}
   files={code.playground1}
@@ -37,17 +44,75 @@ Du centre vers l'extérieur : **contenu** → **padding** → **border** → **m
 
 <CommonError title="La confusion margin / padding">
   **padding** = espace **intérieur** (le rembourrage d'un coussin).
-  **margin** = espace **extérieur** (la marge autour du coussin).
-  80% des étudiants les confondent au début — c'est normal !
-  Astuce : le padding a la même couleur de fond que l'élément.
+  **margin** = espace **extérieur** (la place laissée autour du coussin).
+  Presque tout le monde les confond au début. Astuce : le padding prend
+  la couleur de fond de l'élément, la marge jamais. Si vous voulez
+  « aérer le texte dans la carte », c'est du padding ; « éloigner deux
+  cartes », c'est de la margin.
 </CommonError>
+
+## Voir la boîte dans l'inspecteur
+
+Les [DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/)
+dessinent le modèle de boîte pour vous :
+
+1. Inspectez une des boîtes du playground.
+2. Survolez la ligne de l'élément dans l'onglet **Éléments** : la page
+   surligne chaque couche d'une couleur (dans Chrome, bleu pour le contenu,
+   vert pour le padding, jaune pour la bordure, orange pour la marge).
+3. Ouvrez l'onglet **Calculé** (ou **Mise en page** dans Firefox) : un
+   schéma de rectangles imbriqués affiche les valeurs de chaque côté.
+4. Double-cliquez sur une valeur du schéma pour la modifier en direct.
+
+Prenez ce réflexe dès qu'un espace vous surprend : l'inspecteur dit
+toujours **de quelle couche** il vient et **quelle règle** l'a créé.
+
+## Écrire padding et margin
+
+Les propriétés existent côté par côté (`padding-top`, `margin-left`…),
+mais on utilise surtout les raccourcis, qui tournent dans le sens des
+aiguilles d'une montre en partant du haut :
+
+```css
+.carte {
+  padding: 1rem;                 /* les 4 côtés */
+  padding: 1rem 2rem;            /* haut et bas | gauche et droite */
+  padding: 1rem 2rem 0.5rem;     /* haut | gauche et droite | bas */
+  padding: 1rem 2rem 0.5rem 0;   /* haut | droite | bas | gauche */
+}
+
+.conteneur {
+  max-width: 40rem;
+  margin: 0 auto;  /* 0 en haut et en bas, centré horizontalement */
+}
+```
+
+`margin: 0 auto` centre une boîte de type block à condition qu'elle ait
+une largeur (`width` ou `max-width`) plus petite que son parent : le
+navigateur partage l'espace restant à parts égales à gauche et à droite.
+
+## Les unités : px, rem, %, vw
+
+- **`px`** : une valeur fixe. Pratique pour une bordure fine.
+- **`rem`** : un multiple de la taille de police de la racine (`html`).
+  Par défaut dans les navigateurs, elle vaut 16px, donc `1.5rem` = 24px.
+  Si la personne agrandit la police de son navigateur, tout ce qui est en
+  `rem` suit. Préférez-le pour les tailles de texte et les espacements.
+- **`%`** : un pourcentage de la largeur du parent (pour `width`, mais
+  aussi pour `padding` et `margin`).
+- **`vw`** et **`vh`** : 1 % de la largeur ou de la hauteur de la fenêtre.
+
+Pour la lisibilité, limitez la longueur des lignes avec un `max-width`
+en `rem` plutôt qu'une `width` en `px` : la boîte rétrécit sur un petit
+écran au lieu de déborder.
 
 ## box-sizing: border-box
 
 <KeyConcept title="Toujours border-box">
-  Par défaut, `width: 200px` ne compte que le contenu — padding et
-  border s'ajoutent en plus. Avec `box-sizing: border-box`, la
-  largeur inclut tout. Ajoutez ceci en haut de chaque projet :
+  Par défaut (`box-sizing: content-box`), `width: 200px` ne compte que le
+  contenu : padding et border s'ajoutent en plus. Avec
+  `box-sizing: border-box`, la largeur inclut le contenu, le padding et
+  la bordure (mais pas la marge). Ajoutez ceci en haut de chaque projet :
 </KeyConcept>
 
 ```css
@@ -66,17 +131,126 @@ Du centre vers l'extérieur : **contenu** → **padding** → **border** → **m
     { text: "225px", correct: false },
     { text: "240px", correct: false }
   ]}
-  explanation="Sans border-box : largeur totale = width + padding gauche + padding droit + border gauche + border droite = 200 + 20 + 20 + 5 + 5 = 250px. C'est pour ça que border-box est indispensable : avec, la boîte fait bien 200px au total."
+  explanation="Sans border-box : largeur totale = width + padding gauche + padding droit + border gauche + border droite = 200 + 20 + 20 + 5 + 5 = 250px. Avec border-box, la boîte ferait 200px au total, et c'est le contenu qui rétrécirait : 200 − 40 − 10 = 150px."
 />
 
-<TeacherNote title="Box model — dessiner avant de coder">
+Avec `border-box`, vous raisonnez comme sur une maquette : « cette carte
+fait 300px », et c'est vrai à l'écran, quel que soit son padding.
 
-**Astuce :** Faire dessiner le box model sur papier avec des
-rectangles imbriqués avant d'écrire le CSS. Ça ancre le concept
-physiquement.
+## La fusion des marges verticales
 
-**Démonstration DevTools :** L'onglet Elements montre le box model
-graphiquement quand on survole un élément. Montrer les couleurs :
-bleu (contenu), vert (padding), jaune (border), orange (margin).
+Deux marges **verticales** qui se touchent entre deux boîtes block ne
+s'additionnent pas : elles **fusionnent**, et seule la plus grande est
+conservée. Les marges horizontales, elles, s'additionnent toujours.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quel espace sépare les deux paragraphes ?"
+  options={[
+    { text: "50px (30 + 20)", correct: false },
+    { text: "30px", correct: true },
+    { text: "20px", correct: false },
+    { text: "10px (30 − 20)", correct: false }
+  ]}
+  explanation="La marge basse du premier (30px) et la marge haute du second (20px) se touchent : elles fusionnent et l'espace vaut la plus grande des deux, soit 30px. Ce comportement ne concerne que les marges verticales, dans le flux normal."
+/>
+
+La fusion a lieu aussi entre un parent et son premier enfant : la marge
+haute d'un titre peut « sortir » de sa carte si celle-ci n'a ni padding
+ni bordure en haut. Elle ne se produit pas entre les enfants d'un
+conteneur Flexbox. Solution simple : espacez avec le `padding` du parent,
+ou avec `gap` dans un conteneur flex (voir le chapitre suivant).
+
+## display : block, inline, inline-block
+
+La propriété `display` décide comment la boîte se comporte dans le flux.
+
+- **`block`** (`<p>`, `<h1>`, `<section>`, `<div>`…) : prend toute la
+  largeur disponible, commence sur une nouvelle ligne, accepte `width`,
+  `height` et toutes les marges.
+- **`inline`** (`<a>`, `<strong>`, `<span>`…) : suit le texte comme un
+  mot. `width` et `height` sont ignorées, et les marges verticales ne
+  repoussent pas les lignes voisines.
+- **`inline-block`** : reste dans la ligne, mais accepte dimensions et
+  marges verticales. Utile pour une étiquette ou un bouton.
+- **`none`** : l'élément disparaît du rendu, il n'occupe plus aucune place.
+
+<CodePlayground
+  client:load
+  title="block, inline, inline-block et fusion des marges"
+  template="static"
+  difficulty={1}
+  files={code.playground2}
+/>
+
+<ExerciseBlock title="Exercice : la carte de profil" difficulty={2}>
+
+Une maquette impose une carte de profil de **320px de large au total**,
+avec 24px de padding et une bordure de 2px.
+
+1. Sans `border-box`, quelle `width` devez-vous écrire pour obtenir 320px ?
+2. Avec `border-box`, quelle `width` écrire, et quelle largeur reste-t-il
+   pour le texte ?
+3. Deux cartes empilées ont `margin: 16px 0`. Quel espace les sépare ?
+4. Codez la carte dans un playground (nom, rôle, courte bio), centrez-la
+   avec `margin`, et vérifiez vos calculs dans l'onglet Calculé.
+
+<details>
+<summary>Solution</summary>
+
+1. `width: 268px`, car 268 + 24 × 2 + 2 × 2 = 320.
+2. `width: 320px`. Le contenu fait 320 − 48 − 4 = 268px.
+3. 16px : les deux marges verticales fusionnent.
+4. Une solution possible :
+
+```css
+*, *::before, *::after { box-sizing: border-box; }
+
+.carte-profil {
+  width: 320px;
+  max-width: 100%;      /* ne déborde pas sur un petit écran */
+  padding: 24px;
+  border: 2px solid #1d4ed8;
+  margin: 16px auto;    /* espace vertical + centrage */
+  background: #ffffff;
+  color: #1f2937;
+}
+
+.carte-profil h2 { margin-top: 0; }
+```
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Le flux normal empile les boîtes block les unes sous les autres. Pour les
+placer côte à côte et répartir l'espace entre elles, place à
+[Flexbox](/01-fondations/03-css-les-bases/03-flexbox/).
+
+<TeacherNote title="Box model — séance d'environ 1 h 30">
+
+**Déroulé :** dessin sur papier des rectangles imbriqués avant tout code
+(10 min) → playground des couches, modifier padding, border, margin
+(15 min) → démonstration DevTools, surlignage et schéma de l'onglet
+Calculé (10 min) → raccourcis et unités, `margin: 0 auto` (15 min) →
+`border-box` et quiz de largeur (10 min) → fusion des marges et `display`
+(15 min) → exercice carte de profil (15 min).
+
+**Astuce :** faire dessiner le box model sur papier avec des rectangles
+imbriqués avant d'écrire le CSS. Ça ancre le concept physiquement.
+
+**Démonstration DevTools :** survoler un élément dans l'onglet Éléments
+montre les couches en couleur : bleu (contenu), vert (padding),
+jaune (border), orange (margin).
+
+**Erreurs fréquentes :**
+- Confondre margin et padding, ou mettre un `background` en pensant colorer la marge.
+- Oublier `box-sizing: border-box` et voir une boîte « à 100 % » déborder de son parent.
+- Additionner des marges verticales qui en réalité fusionnent.
+- Donner une `width` ou une marge verticale à un `<a>` ou un `<span>` inline, sans effet.
+- Raccourci à 4 valeurs lu dans le mauvais ordre (haut, droite, bas, gauche).
 
 </TeacherNote>

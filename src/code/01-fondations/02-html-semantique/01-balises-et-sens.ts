@@ -80,3 +80,24 @@ footer {
   color: #6b7280;
 }`
 };
+
+/** Lequel de ces deux <header> est un repère « bannière » ? */
+export const quiz1 = `<body>
+  <header>
+    <h1>Festival MMI</h1>
+    <nav>
+      <a href="/programme/">Programme</a>
+      <a href="/billetterie/">Billetterie</a>
+    </nav>
+  </header>
+  <main>
+    <article>
+      <header>
+        <h2>Concert d'ouverture</h2>
+        <p>Vendredi, 20 h, grande scène</p>
+      </header>
+      <p>Trois groupes locaux ouvrent le festival.</p>
+    </article>
+  </main>
+  <footer>© 2026 Festival MMI</footer>
+</body>`;

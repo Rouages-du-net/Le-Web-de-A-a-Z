@@ -9,22 +9,46 @@ sidebar:
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/01-fondations/03-css-les-bases/01-selecteurs-cascade';
 
-Le CSS fonctionne avec des **sélecteurs** (qui cibler) et des
-**déclarations** (quoi appliquer). La **cascade** détermine quel
-style gagne quand plusieurs règles ciblent le même élément.
+Votre HTML décrit **ce que sont** les contenus : un titre, une navigation,
+un article (voir [Balises et sens](/01-fondations/02-html-semantique/01-balises-et-sens/)).
+Le CSS décrit **à quoi ils ressemblent**. Il fonctionne avec des
+**sélecteurs** (qui cibler) et des **déclarations** (quoi appliquer).
+La **cascade** détermine quel style gagne quand plusieurs règles ciblent
+le même élément.
 
-## 🎮 CSS Diner — Apprenez les sélecteurs en jouant
+## Anatomie d'une règle CSS
+
+```css
+.carte {                 /* sélecteur : qui est concerné */
+  background: white;     /* déclaration = propriété: valeur; */
+  padding: 1rem;
+}
+```
+
+Une règle associe un sélecteur à un bloc d'accolades. Chaque déclaration
+se termine par un point-virgule : oubliez-en un, et la déclaration
+suivante est ignorée sans message d'erreur. Le navigateur ne « plante »
+jamais sur du CSS : il saute ce qu'il ne comprend pas et continue.
+
+Les styles vivent dans un fichier séparé, relié dans le `<head>` par
+`<link rel="stylesheet" href="styles.css">`. Évitez l'attribut `style=""`
+dans le HTML : il mélange structure et présentation, et il est presque
+impossible à surcharger.
+
+## CSS Diner : apprenez les sélecteurs en jouant
 
 Avant la théorie, jouez à [CSS Diner](https://flukeout.github.io/)
-pendant 10-15 minutes. Les sélecteurs que vous apprenez en CSS
+pendant 10 à 15 minutes. Les sélecteurs que vous apprenez en CSS
 sont **les mêmes** que ceux que vous utiliserez en JavaScript
-avec `querySelector`.
+avec `querySelector` (voir [Le DOM](/01-fondations/04-javascript-premiers-pas/06-le-dom/)).
 
 ## Les sélecteurs de base
 
@@ -35,26 +59,105 @@ h1 { color: #1e40af; }
 /* Par classe */
 .carte { background: white; }
 
-/* Par id (rare — préférer les classes) */
+/* Par id (rare : préférez les classes) */
 #hero { min-height: 60vh; }
 
-/* Descendant */
+/* Descendant : les a situés n'importe où dans un nav */
 nav a { text-decoration: none; }
 
-/* Combinaison */
-article.featured { border-left: 3px solid #3b82f6; }
+/* Enfant direct : les li directement dans .menu */
+.menu > li { list-style: none; }
+
+/* Combinaison : un article qui porte aussi la classe .a-la-une */
+article.a-la-une { border-left: 3px solid #3b82f6; }
+
+/* Attribut */
+input[type="email"] { width: 100%; }
+
+/* Liste : la même règle pour plusieurs sélecteurs */
+h1, h2, h3 { line-height: 1.2; }
 ```
 
-## La cascade — qui gagne ?
+Nommez vos classes d'après le **rôle** de l'élément, pas son apparence :
+`.alerte` reste juste le jour où l'alerte passe du rouge à l'orange,
+`.texte-rouge` devient un mensonge. Le livre écrit les noms en minuscules,
+avec des tirets : `.carte-produit`, `.bouton-principal`.
 
-Quand plusieurs règles ciblent le même élément, le navigateur
-utilise 3 critères dans cet ordre :
+### Les pseudo-classes : cibler un état
 
-1. **Importance** — `!important` gagne toujours (mais ne l'utilisez pas)
-2. **Spécificité** — plus le sélecteur est précis, plus il est fort
-3. **Ordre** — à spécificité égale, la dernière règle gagne
+Une pseudo-classe, introduite par `:`, cible un élément **dans un certain
+état** : `a:hover` (survolé à la souris), `li:first-child` (premier enfant
+de son parent), `input:focus-visible` (sélectionné au clavier).
 
-La spécificité se calcule comme un score : `id` (100) > `classe` (10) > `élément` (1).
+`:focus-visible` mérite votre attention. Les personnes qui naviguent au
+clavier (touche Tab) ont besoin de voir où elles se trouvent ; c'est un
+critère d'[accessibilité](/01-fondations/02-html-semantique/02-accessibilite/).
+Le navigateur dessine un contour par défaut. Vous pouvez le personnaliser,
+mais **ne supprimez jamais** `outline` sans le remplacer par un repère au
+moins aussi visible, bien contrasté avec le fond.
+
+## L'héritage
+
+Certaines propriétés se **transmettent** des parents aux enfants. Si vous
+donnez `color` et `font-family` au `body`, tous les paragraphes en héritent :
+c'est pour cela qu'on déclare la typographie une seule fois, tout en haut.
+
+D'autres propriétés ne s'héritent pas : `margin`, `padding`, `border`,
+`background`, `width`. Heureusement, sinon chaque paragraphe d'une carte
+recevrait sa propre bordure. Règle pratique : ce qui concerne le **texte**
+(couleur, police, taille, interligne) s'hérite ; ce qui concerne la
+**boîte** ne s'hérite pas. Le mot-clé `inherit` force l'héritage quand
+vous en avez besoin.
+
+Attention : certains éléments reçoivent des styles de la **feuille par
+défaut du navigateur**, qui l'emportent sur l'héritage. Les liens ont leur
+propre couleur, les boutons leur propre police. Le playground ci-dessous
+le montre.
+
+<CodePlayground
+  client:load
+  title="Héritage et états : :hover et :focus-visible"
+  template="static"
+  difficulty={1}
+  files={code.playground2}
+/>
+
+## La cascade : qui gagne ?
+
+Quand plusieurs règles donnent une valeur différente à la **même propriété**
+du **même élément**, le navigateur départage dans cet ordre :
+
+1. **Origine et importance.** Vos styles l'emportent sur la feuille par
+   défaut du navigateur. Une déclaration marquée `!important` passe
+   devant les déclarations normales, quelle que soit sa spécificité.
+   Ne l'utilisez pas : elle court-circuite tout le reste et ne se
+   surcharge qu'avec un autre `!important`.
+2. **Spécificité.** Plus le sélecteur est précis, plus il est fort.
+   Un attribut `style=""` passe devant tous les sélecteurs.
+3. **Ordre d'apparition.** À spécificité égale, la dernière règle lue gagne.
+
+La cascade complète compte quelques étapes de plus, comme les couches
+`@layer`, que ce chapitre laisse de côté. Ces trois critères suffisent
+pour comprendre la quasi-totalité de vos conflits.
+
+### Calculer la spécificité
+
+La spécificité s'écrit comme un triplet **(id, classes, éléments)** :
+
+| Ce que contient le sélecteur | Compte dans la colonne |
+|---|---|
+| un id `#titre-principal` | 1re (id) |
+| une classe `.carte`, un attribut `[type="email"]`, une pseudo-classe `:hover` | 2e (classes) |
+| un élément `p`, un pseudo-élément `::before` | 3e (éléments) |
+| le sélecteur universel `*`, les combinateurs `>` et espace | ne comptent pas |
+
+Exemples : `nav a` vaut (0, 0, 2) ; `.carte p` vaut (0, 1, 1) ;
+`a:hover` vaut (0, 1, 1) ; `#titre-principal` vaut (1, 0, 0).
+
+On compare **colonne par colonne, de gauche à droite**. Dès qu'une
+colonne départage, on s'arrête. Ce n'est donc pas un score qu'on
+additionne : onze classes (0, 11, 0) ne battent pas un seul id (1, 0, 0),
+et une classe bat n'importe quel nombre d'éléments.
 
 <PredictionQuiz
   client:load
@@ -63,25 +166,71 @@ La spécificité se calcule comme un score : `id` (100) > `classe` (10) > `élé
   options={[
     { text: "blue (élément h1)", correct: false },
     { text: "green (classe .titre)", correct: false },
-    { text: "red (id #main-title — spécificité la plus haute)", correct: true },
-    { text: "Erreur — on ne peut pas combiner les trois", correct: false }
+    { text: "red (id #titre-principal, spécificité la plus haute)", correct: true },
+    { text: "Erreur : on ne peut pas combiner les trois", correct: false }
   ]}
-  explanation="L'id a la spécificité la plus forte (1-0-0 > 0-1-0 > 0-0-1). C'est pourquoi on évite les id en CSS : ils sont presque impossibles à surcharger sans !important."
+  explanation="On compare la première colonne : seul #titre-principal contient un id, (1, 0, 0) bat (0, 1, 0) et (0, 0, 1). L'ordre des règles n'intervient même pas. C'est pourquoi on évite les id en CSS : ils sont presque impossibles à surcharger sans !important."
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="De quelle couleur sera le lien « Accueil » ?"
+  options={[
+    { text: "green", correct: true },
+    { text: "blue, car nav ul li a est plus long", correct: false },
+    { text: "black, car c'est la dernière règle", correct: false },
+    { text: "La couleur par défaut des liens", correct: false }
+  ]}
+  explanation=".menu a vaut (0, 1, 1), nav ul li a vaut (0, 0, 4) et a vaut (0, 0, 1). Aucun id : la première colonne est à égalité. Dans la deuxième, .menu a a une classe, les autres aucune : il gagne. Les quatre éléments de nav ul li a ne rattrapent jamais une classe. L'ordre ne sert qu'en cas d'égalité complète, ce qui n'est pas le cas ici."
 />
 
 <KeyConcept title="Préférez les classes aux id en CSS">
-  Les id ont une spécificité très forte — ils sont difficiles à
+  Les id ont une spécificité très forte : ils sont difficiles à
   surcharger. En CSS, utilisez des classes. Réservez les id au
   JavaScript (`getElementById`) et aux ancres de navigation (`#section`).
+  Des sélecteurs courts, d'une ou deux classes, gardent une spécificité
+  basse et prévisible.
 </KeyConcept>
 
 <CodePlayground
   client:load
-  title="La cascade en action — qui gagne ?"
+  title="La cascade en action : qui gagne ?"
   template="static"
   difficulty={1}
   files={code.playground1}
 />
+
+## Lire la cascade dans l'inspecteur
+
+Les [DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/)
+affichent la cascade telle que le navigateur la calcule. Faites-le sur le
+playground ci-dessus :
+
+1. Clic droit sur le titre, puis **Inspecter**.
+2. Dans l'onglet **Styles**, les règles qui ciblent l'élément sont listées
+   de la plus prioritaire (en haut) à la moins prioritaire. Les
+   déclarations perdantes sont **barrées**.
+3. Plus bas, les blocs « Hérité de… » montrent ce qui vient des parents,
+   et la feuille du navigateur apparaît avec la mention « user agent stylesheet »
+   (ou son équivalent traduit).
+4. L'onglet **Calculé** donne la valeur finale de chaque propriété.
+   Dépliez `color` : vous voyez quelle règle l'a emporté, avec un lien
+   vers le fichier et la ligne.
+5. Décochez une déclaration : le rendu change aussitôt, et la règle
+   suivante prend le relais.
+
+Ces modifications sont locales : rechargez la page et tout revient.
+
+<CommonError title="Ajouter !important quand un style « ne marche pas »">
+  Le style refuse de s'appliquer, alors on ajoute `!important`… et le
+  problème réapparaît ailleurs, en pire. Avant de forcer, inspectez
+  l'élément. Si votre règle **n'apparaît pas** dans Styles : le sélecteur
+  ne cible pas l'élément (point oublié devant la classe, faute de frappe,
+  fichier mal relié). Si elle apparaît **barrée** : une règle plus
+  spécifique gagne. Rendez la vôtre aussi spécifique, ou simplifiez
+  l'autre.
+</CommonError>
 
 <CraftPrinciple
   source="readable-code"
@@ -94,14 +243,62 @@ La spécificité se calcule comme un score : `id` (100) > `classe` (10) > `élé
   Regroupez ce qui va ensemble, séparez les blocs par une ligne vide.
 </CraftPrinciple>
 
-<TeacherNote title="Sélecteurs — 30 min avec CSS Diner">
+<ExerciseBlock title="Exercice : calculer et classer" difficulty={1}>
 
-**CSS Diner (10-15 min)** puis debrief sur les sélecteurs courants.
+1. Donnez la spécificité de chaque sélecteur :
+   `p`, `.carte p`, `#accueil .carte`, `ul li a:hover`,
+   `input[type="email"]`, `.bouton.principal`.
+2. Ces trois règles ciblent `<p class="note">` placé dans
+   `<div class="carte">`. Quelle couleur gagne ?
 
-**Démonstration clé :** Montrer la spécificité dans les DevTools
-(panneau Styles) — les règles barrées sont celles qui perdent
-la cascade. Montrer pourquoi.
+   ```css
+   .carte p { color: navy; }
+   p.note { color: teal; }
+   .note { color: purple; }
+   ```
 
-**Ne pas aborder :** `:is()`, `:where()`, `:has()` — c'est du S2.
+3. Vérifiez votre réponse dans un playground et dans l'onglet Styles.
+
+<details>
+<summary>Solution</summary>
+
+1. `p` : (0, 0, 1). `.carte p` : (0, 1, 1). `#accueil .carte` : (1, 1, 0).
+   `ul li a:hover` : (0, 1, 3), car `:hover` compte comme une classe.
+   `input[type="email"]` : (0, 1, 1). `.bouton.principal` : (0, 2, 0).
+2. `.carte p` et `p.note` valent tous deux (0, 1, 1) ; `.note` vaut
+   (0, 1, 0) et perd. Entre les deux premiers, égalité complète : l'ordre
+   décide, `p.note` est écrit après. Le paragraphe est **teal**.
+   Inversez les deux premières lignes : il devient navy.
+
+</details>
+
+</ExerciseBlock>
+
+## Et ensuite ?
+
+Vous savez cibler un élément et prévoir quel style il reçoit. Il reste à
+comprendre **la place qu'il occupe** : c'est le [modèle de boîte](/01-fondations/03-css-les-bases/02-modele-de-boite/).
+
+<TeacherNote title="Sélecteurs — séance d'environ 1 h 15">
+
+**Déroulé :** anatomie d'une règle et lien de la feuille (10 min) →
+CSS Diner en autonomie (15 min) puis debrief des sélecteurs courants
+(10 min) → héritage et `:focus-visible`, playground à tester au clavier
+(15 min) → cascade et spécificité, deux quiz en vote à main levée (15 min)
+→ démonstration DevTools puis exercice (10 min).
+
+**Démonstration clé :** montrer la spécificité dans les DevTools
+(onglet Styles) : les règles barrées sont celles qui perdent la cascade.
+Décocher la règle gagnante devant la classe et faire prédire la suivante.
+
+**Erreurs fréquentes :**
+- Point oublié : `carte { … }` cible un élément `<carte>` qui n'existe pas.
+- Croire que la spécificité s'additionne en base 10 (« 11 classes battent un id »).
+- Penser que la règle la plus basse gagne toujours, sans regarder la spécificité.
+- `outline: none` sur les liens et boutons « parce que c'est moche » : le faire tester au clavier.
+- Point-virgule manquant qui annule la déclaration suivante, sans erreur visible.
+
+**Ne pas aborder :** `:is()`, `:where()`, `:has()` : c'est du S2.
+Les couches `@layer` sont seulement nommées, sans détail.
 
 </TeacherNote>

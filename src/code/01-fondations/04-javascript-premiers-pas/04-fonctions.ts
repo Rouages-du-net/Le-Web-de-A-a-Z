@@ -13,7 +13,7 @@ export const playground1: Record<string, string> = {
 <body>
   <h1>Calculateur TTC</h1>
   <label>Prix HT : <input type="number" id="prix" value="100"></label>
-  <label>TVA : 
+  <label>TVA :
     <select id="tva">
       <option value="0.20">20%</option>
       <option value="0.10">10%</option>
@@ -24,7 +24,7 @@ export const playground1: Record<string, string> = {
   <script src="script.js"></script>
 </body>
 </html>`,
-    '/styles.css': `body {
+  '/styles.css': `body {
   font-family: system-ui, sans-serif;
   max-width: 30rem;
   margin: 2rem auto;
@@ -41,7 +41,7 @@ input, select {
   border-radius: 4px;
 }
 #resultat { font-size: 1.5rem; color: #16a34a; }`,
-    '/script.js': `// FONCTION : une responsabilité, un nom clair
+  '/script.js': `// FONCTION : une responsabilité, un nom clair
 function calculerTTC(prixHT, taux = 0.20) {
   return prixHT * (1 + taux);
 }
@@ -59,12 +59,16 @@ function mettreAJour() {
   document.querySelector('#resultat').textContent = formaterPrix(ttc);
 }
 
-// Écouter les changements
+// Écouter les changements (addEventListener : chapitre « Premiers événements »).
+// mettreAJour est passée SANS parenthèses : le navigateur l'appellera plus tard.
 document.querySelector('#prix').addEventListener('input', mettreAJour);
 document.querySelector('#tva').addEventListener('change', mettreAJour);
 
 // Calcul initial
-mettreAJour();`
+mettreAJour();
+
+// À essayer : écrivez une fonction calculerRemise(prix, pourcentage)
+// et appliquez 10 % de remise avant la TVA.`
 };
 
 /** Que vont afficher ces deux appels ? */
@@ -74,3 +78,15 @@ export const quiz1 = `function calculerTTC(prixHT, taux = 0.20) {
 
 console.log(calculerTTC(100));
 console.log(calculerTTC(100, 0.055));`;
+
+
+/** Portée : le paramètre masque la variable extérieure */
+export const quiz2 = `let total = 10;
+
+function ajouterLivraison(total) {
+  total = total + 5;
+  return total;
+}
+
+const resultat = ajouterLivraison(total);
+console.log(resultat, total);`;

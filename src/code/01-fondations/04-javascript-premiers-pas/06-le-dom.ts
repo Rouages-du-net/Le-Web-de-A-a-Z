@@ -10,11 +10,11 @@ export const playground1: Record<string, string> = {
 <body>
   <h1 id="titre">Titre original</h1>
   <p id="description">Description originale</p>
-  <div id="boite" class="boite">Je suis une boîte</div>
+  <p id="boite" class="boite">Je suis une boîte</p>
   <script src="script.js"></script>
 </body>
 </html>`,
-    '/styles.css': `body {
+  '/styles.css': `body {
   font-family: system-ui, sans-serif;
   padding: 2rem;
   background: #f8fafc;
@@ -27,26 +27,93 @@ export const playground1: Record<string, string> = {
   transition: all 0.3s;
 }
 /* Cette classe sera ajoutée par JS */
-.boite.highlight {
+.boite.en-avant {
   background: #dbeafe;
   border-color: #3b82f6;
   transform: scale(1.02);
 }`,
-    '/script.js': `// Modifier le texte
+  '/script.js': `// Modifier le texte
 const titre = document.querySelector('#titre');
 titre.textContent = 'Titre modifié par JavaScript !';
 
-// Modifier le HTML (attention à XSS avec du contenu utilisateur)
-const desc = document.querySelector('#description');
-desc.innerHTML = 'Description avec du <strong>gras</strong>';
+// textContent affiche les chevrons tels quels : aucune balise n'est créée.
+// C'est voulu : une donnée saisie par un utilisateur ne doit jamais
+// devenir du HTML dans la page (faille XSS).
+const description = document.querySelector('#description');
+const pseudo = '<strong>Lou</strong>';
+description.textContent = \`Profil de \${pseudo}\`;
 
-// Modifier les classes
+// Modifier les classes : le CSS décide de l'apparence
 const boite = document.querySelector('#boite');
-boite.classList.add('highlight');
+boite.classList.add('en-avant');
 
 // Essayez :
-// boite.classList.remove('highlight');
-// boite.classList.toggle('highlight');`
+// boite.classList.remove('en-avant');
+// boite.classList.toggle('en-avant');
+// console.log(boite.classList.contains('en-avant'));`
+};
+
+/** Une liste de courses construite depuis un tableau */
+export const playground2: Record<string, string> = {
+  '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><link rel="stylesheet" href="styles.css"></head>
+<body>
+  <h1>Liste de courses</h1>
+  <p id="resume"></p>
+  <ul id="liste"></ul>
+  <script src="script.js"></script>
+</body>
+</html>`,
+  '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  padding: 2rem;
+  background: #f8fafc;
+}
+ul { padding: 0; list-style: none; max-width: 320px; }
+li {
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.4rem;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+li.achete {
+  color: #64748b;
+  text-decoration: line-through;
+}`,
+  '/script.js': `// Les données : la source de vérité
+const articles = [
+  { nom: 'Pain', achete: true },
+  { nom: 'Pommes', achete: false },
+  { nom: 'Lait', achete: false },
+];
+
+// L'affichage : reconstruit à partir des données
+function afficherListe(liste) {
+  const ul = document.querySelector('#liste');
+  ul.textContent = ''; // vider avant de reconstruire
+
+  let nbRestants = 0;
+  for (const article of liste) {
+    const li = document.createElement('li');
+    li.textContent = article.nom;
+    if (article.achete) {
+      li.classList.add('achete');
+    } else {
+      nbRestants++;
+    }
+    ul.append(li);
+  }
+
+  document.querySelector('#resume').textContent =
+    \`\${nbRestants} article(s) à acheter sur \${liste.length}\`;
+}
+
+afficherListe(articles);
+
+// À essayer : ajoutez un article au tableau avec push,
+// puis rappelez afficherListe(articles).`
 };
 
 /** Que vont afficher les deux console.log ? (en supposant 0 <p> au départ) */
@@ -55,3 +122,11 @@ p.textContent = 'Hello';
 console.log(document.querySelectorAll('p').length);
 document.body.append(p);
 console.log(document.querySelectorAll('p').length);`;
+
+
+/** textContent n'interprète pas le HTML */
+export const quiz2 = `// HTML : <p id="accueil"></p>
+const accueil = document.querySelector('#accueil');
+const pseudo = '<strong>Lou</strong>';
+
+accueil.textContent = \`Bienvenue \${pseudo}\`;`;
