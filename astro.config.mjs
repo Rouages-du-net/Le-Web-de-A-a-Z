@@ -106,6 +106,8 @@ export default defineConfig({
         baseUrl: 'https://github.com/Rouages-du-net/Le-Web-de-A-a-Z/edit/main/',
       },
       lastUpdated: true,
+      // page 404 personnalisée dans src/pages/404.astro
+      disable404Route: true,
       pagination: true,
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
     }),
