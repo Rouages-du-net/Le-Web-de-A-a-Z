@@ -64,7 +64,7 @@ Le Dockerfile ci-dessous vise une API Express écrite en TypeScript, dont le
 
 ```dockerfile
 # --- Étape 1 : construire (TypeScript a besoin des devDependencies) ---
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 
 # Copier les fichiers de dépendances d'abord (cache Docker)
@@ -76,7 +76,7 @@ COPY . .
 RUN npm run build
 
 # --- Étape 2 : image finale, sans les outils de build ---
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package*.json ./
@@ -96,7 +96,7 @@ L'image finale est plus légère et ne contient ni `tsc` ni le code source.
 
 Reprenons les choix un par un :
 
-- **`node:24-alpine`** : une version majeure explicite, une LTS (*Long Term
+- **`node:26-alpine`** : une version majeure explicite, une LTS (*Long Term
   Support*), la même que dans la CI. Le tag `latest` changerait de version
   majeure du jour au lendemain, sans que votre Dockerfile ait bougé. La variante
   `alpine` est une distribution Linux minimale, donc une image plus petite.
@@ -230,7 +230,7 @@ jamais pour un mot de passe.
   language="dockerfile"
   code={code.bugHunt1}
   bugs={[
-    { line: 1, description: "Tag latest : la version de Node change sans prévenir d'un build à l'autre. Fixez une version LTS (node:24-alpine).", hint: "Que deviendra cette image dans un an ?" },
+    { line: 1, description: "Tag latest : la version de Node change sans prévenir d'un build à l'autre. Fixez une version LTS (node:26-alpine).", hint: "Que deviendra cette image dans un an ?" },
     { line: 3, description: "COPY . . avant l'installation : chaque modification du code invalide le cache de l'installation (et copie node_modules en l'absence de .dockerignore).", hint: "Quels fichiers faut-il copier en premier ?" },
     { line: 4, description: "npm install peut résoudre d'autres versions que le lockfile : utilisez npm ci.", hint: "Quelle commande respecte strictement package-lock.json ?" },
     { line: 5, description: "Secret gravé dans l'image, lisible avec docker image inspect : à passer au lancement (-e ou --env-file).", hint: "Qui peut lire une instruction ENV ?" },

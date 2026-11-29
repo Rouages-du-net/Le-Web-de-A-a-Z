@@ -3,16 +3,16 @@
 // d'indentation par ligne dans les expressions JSX.
 
 /** Combien de requêtes SQL chaque version génère-t-elle ? */
-export const quiz1 = `// Vous affichez une liste de 100 articles avec leur auteur
+export const quiz1 = `// Vous affichez 100 avis, chacun avec le nom de son auteur
 // Version A :
-const posts = await prisma.post.findMany();
-for (const post of posts) {
-  const author = await prisma.user.findUnique({ where: { id: post.authorId } });
+const avis = await prisma.avis.findMany();
+for (const un of avis) {
+  const auteur = await prisma.client.findUnique({ where: { id: un.clientId } });
 }
 
 // Version B :
-const posts = await prisma.post.findMany({
-  include: { author: true }
+const avisAvecAuteur = await prisma.avis.findMany({
+  include: { client: true }
 });`;
 
 /** Après l'erreur, quel est le stock du produit 7 ? */

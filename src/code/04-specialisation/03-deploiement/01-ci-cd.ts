@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
       - run: npm ci
       - run: npm run deploy
         env:

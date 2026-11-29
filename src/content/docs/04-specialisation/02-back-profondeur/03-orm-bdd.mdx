@@ -27,24 +27,25 @@ modification du schéma. Un ORM fait ce travail de traduction, et le fait de fa�
 ## SQL brut vs ORM
 
 ```ts
-// SQL brut — puissant, direct, mais fragile
-const users = db.query(
-  'SELECT u.*, COUNT(p.id) as post_count FROM users u LEFT JOIN posts p ON p.author_id = u.id WHERE u.role = ? GROUP BY u.id',
-  ['admin']
-);
+// SQL brut (better-sqlite3) — puissant, direct, mais fragile
+const clients = db
+  .prepare(
+    'SELECT c.*, COUNT(a.id) AS nb_avis FROM clients c LEFT JOIN avis a ON a.client_id = c.id WHERE c.ville = ? GROUP BY c.id',
+  )
+  .all('Lyon');
 
 // Prisma — typé, auto-complété, protégé contre l'injection
-const users = await prisma.user.findMany({
-  where: { role: 'admin' },
-  include: { _count: { select: { posts: true } } }
+const clientsPrisma = await prisma.client.findMany({
+  where: { ville: 'Lyon' },
+  include: { _count: { select: { avis: true } } },
 });
 ```
 
 « Fragile » ne veut pas dire « dangereux » ici : la requête SQL est bien paramétrée. Elle est
 fragile parce que rien ne vérifie qu'elle est juste avant l'exécution. Une faute dans un nom de
 colonne ne se voit qu'au moment où la route est appelée, et le résultat est typé `any`. Avec
-l'ORM, l'éditeur vous signale `rol` au lieu de `role` pendant que vous tapez, et `users` a un
-type précis.
+l'ORM, l'éditeur vous signale `vile` au lieu de `ville` pendant que vous tapez, et le résultat
+a un type précis.
 
 Entre les deux, il existe un intermédiaire : le **query builder** (Drizzle, Kysely). On écrit
 quelque chose de très proche du SQL, mais en TypeScript et vérifié par le compilateur.
@@ -65,26 +66,28 @@ création des tables **et** les types TypeScript du client.
 
 ```prisma
 // schema.prisma
-model User {
+model Client {
   id    Int    @id @default(autoincrement())
-  name  String
+  nom   String
   email String @unique
-  posts Post[] // relation 1-N
+  ville String
+  avis  Avis[] // relation 1-N
 }
 
-model Post {
+model Avis {
   id       Int    @id @default(autoincrement())
-  title    String
-  author   User   @relation(fields: [authorId], references: [id])
-  authorId Int
+  note     Int
+  texte    String
+  client   Client @relation(fields: [clientId], references: [id])
+  clientId Int
 }
 ```
 
-Lisez la relation dans les deux sens. Côté `Post`, `authorId` est la vraie colonne : une **clé
-étrangère** qui contient l'id d'un `User`. Le champ `author` n'existe pas dans la table, c'est un
-raccourci pour naviguer dans le code. Côté `User`, `posts` n'existe pas non plus en base : Prisma
-le reconstruit en cherchant les posts dont `authorId` vaut l'id de l'utilisateur. Un utilisateur a
-plusieurs posts, un post a un seul auteur : c'est une relation **1-N**.
+Lisez la relation dans les deux sens. Côté `Avis`, `clientId` est la vraie colonne : une **clé
+étrangère** qui contient l'id d'un `Client`. Le champ `client` n'existe pas dans la table, c'est un
+raccourci pour naviguer dans le code. Côté `Client`, `avis` n'existe pas non plus en base : Prisma
+le reconstruit en cherchant les avis dont `clientId` vaut l'id du client. Un client écrit
+plusieurs avis, un avis a un seul auteur : c'est une relation **1-N**.
 
 ### Une relation N-N avec des données : la ligne de commande
 
@@ -97,6 +100,7 @@ on la déclare explicitement :
 model Client {
   id        Int        @id @default(autoincrement())
   email     String     @unique
+  // nom, ville et avis : voir le modèle plus haut
   commandes Commande[]
 }
 
@@ -176,7 +180,7 @@ naviguez dans votre application. C'est ainsi qu'on repère le problème suivant.
     { text: "A: 100, B: 100", correct: false },
     { text: "A: 2, B: 2", correct: false }
   ]}
-  explanation="La version A fait 1 requête pour les posts + 100 requêtes individuelles pour chaque auteur = le problème N+1 (101 requêtes !). La version B utilise include qui fait un JOIN ou 2 requêtes optimisées. C'est LE problème de performance le plus courant avec les ORM."
+  explanation="La version A fait 1 requête pour les avis + 100 requêtes individuelles, une par auteur = le problème N+1 (101 requêtes !). La version B utilise include qui fait un JOIN ou 2 requêtes optimisées. C'est LE problème de performance le plus courant avec les ORM."
 />
 
 <CommonError title="Le problème N+1 — le piège classique des ORM">
@@ -242,7 +246,7 @@ Les migrations versionnent l'évolution du schéma de base de données, comme Gi
 
 ```bash
 # Créer une migration après modification du schema
-npx prisma migrate dev --name "add-user-role"
+npx prisma migrate dev --name "ajout-ville-client"
 
 # Appliquer en production
 npx prisma migrate deploy
@@ -321,7 +325,7 @@ Vérifier la version installée en début de semestre : l'initialisation du clie
 6. TP : exercice de l'historique, puis seed de la base
 
 **Erreurs fréquentes :**
-- Croire que `authorId` et `author` sont deux colonnes.
+- Croire que `clientId` et `client` sont deux colonnes.
 - Stocker des prix en `Float`.
 - Boucler avec `await` dans un `for` sur des résultats (N+1) sans s'en rendre compte.
 - Faire deux écritures liées sans transaction.
