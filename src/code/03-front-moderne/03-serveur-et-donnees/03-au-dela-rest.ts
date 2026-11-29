@@ -10,5 +10,17 @@ export const quiz1 = `// Avec REST :
 // 4. Gérer loading, success, error
 
 // Avec Server Actions :
-// 1. Écrire une fonction 'use server'
+// 1. Écrire une fonction 'use server' (avec validation)
 // 2. L'appeler dans le formulaire`;
+
+/** Que contient la réponse ? (GraphQL : la forme est choisie par le client) */
+export const quiz2 = `# Le type Produit a 9 champs : id, nom, prix, stock,
+# description, categorie, images, avis, creeLe.
+query {
+  produit(id: 3) {
+    nom
+    avis {
+      note
+    }
+  }
+}`;

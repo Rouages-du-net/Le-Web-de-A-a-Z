@@ -9,51 +9,88 @@ sidebar:
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend';
 
-Le « back-end » fait peur. Serveurs, bases de données, APIs,
-déploiement — ça semble être un autre monde. En réalité, c'est
+Le « back-end » fait peur. Serveurs, bases de données, API,
+déploiement : cela semble être un autre monde. En réalité, c'est
 **un programme qui reçoit des requêtes et renvoie des réponses**.
-C'est tout.
+Ce chapitre vous montre ce programme, puis les deux grandes façons de
+démarrer un site dynamique : écrire une application structurée en MVC,
+ou installer un CMS.
 
 ## Le modèle client-serveur
 
 ```
 Navigateur (client)           Serveur (back-end)
       │                             │
-      │  GET /api/users             │
+      │  GET /api/produits          │
       │ ──────────────────────────→ │
-      │                             │  → lit la BDD
+      │                             │  → lit la base de données
       │     200 OK + JSON           │  → construit la réponse
       │ ←────────────────────────── │
       │                             │
-      │  POST /api/users            │
-      │  { name: "Alice" }          │
+      │  POST /api/produits         │
+      │  { "nom": "Casque" }        │
       │ ──────────────────────────→ │
-      │                             │  → écrit dans la BDD
+      │                             │  → écrit dans la base
       │     201 Created             │
       │ ←────────────────────────── │
 ```
 
 <KeyConcept title="Le serveur est juste un programme">
   Un serveur web n'est pas une machine spéciale ou un logiciel
-  mystérieux. C'est un programme (souvent en JavaScript, Python
-  ou PHP) qui écoute sur un port réseau, reçoit des requêtes HTTP,
+  mystérieux. C'est un programme (en TypeScript, Python, PHP…)
+  qui écoute sur un port réseau, reçoit des requêtes HTTP,
   et renvoie des réponses. Vous pouvez en lancer un sur votre
   propre ordinateur.
 </KeyConcept>
 
-## Requête et réponse — le vocabulaire
+Pourquoi ne pas tout faire dans le navigateur ? Parce que trois choses lui
+sont impossibles. Il ne peut pas **partager** des données entre visiteurs :
+le panier d'Alice vit sur sa machine, le stock de la boutique doit vivre
+ailleurs. Il ne peut pas **garder un secret** : tout le code envoyé au
+navigateur est lisible dans les DevTools, y compris une clé d'API. Et il ne
+peut pas **faire respecter une règle** : l'utilisateur contrôle sa machine et
+peut modifier ce qu'il envoie. Le serveur est l'endroit où ces trois besoins
+sont satisfaits.
+
+## Un serveur en dix lignes
+
+Avec Node.js et la bibliothèque Express, voici un serveur complet, en TypeScript :
+
+```ts
+// server.ts
+import express, { type Request, type Response } from 'express';
+
+const app = express();
+
+app.get('/api/produits', (req: Request, res: Response) => {
+  res.json([{ id: 1, nom: 'Casque', prix: 80 }]);
+});
+
+app.listen(3000, () => console.log('Serveur sur http://localhost:3000'));
+```
+
+Lancez-le, ouvrez `http://localhost:3000/api/produits` : le navigateur affiche
+le JSON. Depuis une page, c'est le `fetch` que vous connaissez depuis le
+[chapitre sur fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/) du S2.
+Une seule différence : si la page est servie par une autre origine (un autre
+port, par exemple), le navigateur exige que le serveur l'autorise par des
+en-têtes CORS ([HTTPS, CORS et CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/)).
+
+## Requête et réponse : le vocabulaire
 
 | Terme | Rôle |
 |---|---|
-| **Endpoint** | L'URL de l'API (`/api/users`) |
-| **Méthode HTTP** | L'action (`GET` lire, `POST` créer, `PUT` modifier, `DELETE` supprimer) |
-| **Corps (body)** | Les données envoyées (`{ name: "Alice" }`) |
-| **Code de statut** | Le résultat (`200` OK, `201` créé, `404` pas trouvé, `500` erreur serveur) |
-| **Headers** | Les métadonnées (`Content-Type: application/json`) |
+| **Endpoint** | L'adresse d'une opération de l'API (`/api/produits`) |
+| **Méthode HTTP** | L'action (`GET` lire, `POST` créer, `PUT`/`PATCH` modifier, `DELETE` supprimer) |
+| **Corps (body)** | Les données envoyées (`{ "nom": "Casque" }`) |
+| **Code de statut** | Le résultat (`200` OK, `201` créé, `400` requête invalide, `404` introuvable, `500` erreur serveur) |
+| **En-têtes (headers)** | Les métadonnées (`Content-Type: application/json`) |
 
 <PredictionQuiz
   client:load
@@ -62,20 +99,273 @@ Navigateur (client)           Serveur (back-end)
   options={[
     { text: "200 OK", correct: false },
     { text: "201 Created", correct: true },
-    { text: "301 Moved", correct: false },
+    { text: "301 Moved Permanently", correct: false },
     { text: "404 Not Found", correct: false }
   ]}
-  explanation="201 Created est le code approprié quand une ressource est créée avec succès. 200 OK est pour les lectures (GET). Cette distinction est importante pour les APIs bien conçues."
+  explanation="201 Created signale qu'une ressource a été créée ; la réponse contient en général la ressource créée (avec son id). 200 OK convient aux lectures réussies. 301 sert aux redirections, 404 à une ressource introuvable. Le chapitre suivant détaille ces codes."
 />
 
-<TeacherNote title="Back-end — démystification en 20 min">
+## Ne jamais faire confiance au client
 
-**Objectif :** Casser le mur psychologique « le back-end c'est
-pour les vrais développeurs ». Montrer qu'un serveur Express
-tient en 10 lignes.
+Un formulaire HTML peut porter `required`, `min` ou `maxlength`, et votre
+TypeScript peut tout vérifier avant l'envoi. C'est utile pour le confort de
+l'utilisateur, mais cela ne protège rien : n'importe qui peut envoyer une
+requête au serveur sans passer par votre page.
 
-**Démonstration live :** Créer un serveur Express, le lancer,
-faire un `fetch` depuis le navigateur. L'étudiant voit les deux
-côtés de la conversation.
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Que se passe-t-il ?"
+  options={[
+    { text: "Le navigateur bloque la requête, car le formulaire impose min=1", correct: false },
+    { text: "Express renvoie automatiquement une erreur 400", correct: false },
+    { text: "La commande est enregistrée avec une quantité de -50", correct: true },
+    { text: "fetch lève une exception avant l'envoi", correct: false }
+  ]}
+  explanation="Les attributs min, max et required ne s'appliquent qu'au formulaire, dans la page. Un fetch écrit à la main (ou curl, ou les DevTools) envoie ce qu'il veut, et Express ne connaît pas votre formulaire. Si la route ne vérifie pas req.body, la valeur -50 est enregistrée : stock faussé, total négatif. Seule une validation côté serveur fait respecter la règle."
+/>
+
+<CommonError title="Valider seulement côté client">
+  La validation dans le navigateur sert l'**utilisateur** (un message immédiat).
+  La validation sur le serveur sert les **données** (rien d'invalide n'entre).
+  Il faut les deux, et seule la seconde est une protection. Le chapitre
+  [API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/) montre comment
+  écrire cette validation et quel code renvoyer.
+</CommonError>
+
+## MVC et CMS : deux façons de démarrer un site dynamique
+
+Un site **dynamique** fabrique ses pages à la demande, à partir de données :
+la fiche d'un produit est la même page pour tous les produits, remplie avec
+des valeurs différentes. Pour en construire un, deux voies existent : écrire
+l'application avec un framework organisé en MVC, ou installer un CMS déjà prêt.
+
+### Le modèle MVC côté serveur
+
+MVC (Modèle-Vue-Contrôleur) range le code en trois rôles. Le chapitre
+[Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/)
+raconte son histoire ; voici son trajet concret dans un serveur :
+
+```
+requête GET /produits/2
+  → ROUTEUR      quelle fonction gère cette adresse ?
+  → CONTRÔLEUR   lit les paramètres, demande les données, choisit la réponse
+  → MODÈLE       accède aux données et applique les règles (stock > 0 ?)
+  → VUE          un gabarit HTML rempli avec les données
+réponse : une page HTML complète
+```
+
+Dans un projet Express, cela donne une arborescence comme celle-ci :
+
+```
+boutique/
+├── src/
+│   ├── server.ts                # démarre l'application
+│   ├── routes/produits.ts       # ROUTEUR : adresse → contrôleur
+│   ├── controllers/produits.ts  # CONTRÔLEUR
+│   └── models/produit.ts        # MODÈLE
+└── views/produits/
+    ├── liste.ejs                # VUE (gabarit)
+    └── detail.ejs
+```
+
+```ts
+// src/models/produit.ts : les données et leurs règles
+export interface Produit { id: number; nom: string; prix: number; stock: number }
+
+const produits: Produit[] = [
+  { id: 1, nom: 'Casque', prix: 80, stock: 4 },
+  { id: 2, nom: 'Micro', prix: 60, stock: 0 },
+]; // au chapitre « Bases de données », ce tableau devient une table
+
+export const listerProduits = (): Produit[] => produits;
+export const trouverProduit = (id: number): Produit | undefined => produits.find((p) => p.id === id);
+export const estDisponible = (p: Produit): boolean => p.stock > 0;
+```
+
+```ts
+// src/controllers/produits.ts : relie la requête, le modèle et la vue
+import type { Request, Response } from 'express';
+import { listerProduits, trouverProduit, estDisponible } from '../models/produit';
+
+export function liste(req: Request, res: Response): void {
+  res.render('produits/liste', { produits: listerProduits() });
+}
+
+export function detail(req: Request, res: Response): void {
+  const produit = trouverProduit(Number(req.params.id));
+  if (!produit) {
+    res.status(404).send('Produit introuvable');
+    return;
+  }
+  res.render('produits/detail', { produit, disponible: estDisponible(produit) });
+}
+```
+
+```ts
+// src/routes/produits.ts : adresse → fonction du contrôleur
+import { Router } from 'express';
+import * as produits from '../controllers/produits';
+
+export const routeurProduits = Router();
+routeurProduits.get('/', produits.liste);     // GET /produits
+routeurProduits.get('/:id', produits.detail); // GET /produits/2
+```
+
+```ts
+// src/server.ts
+import express from 'express';
+import { routeurProduits } from './routes/produits';
+
+const app = express();
+app.set('view engine', 'ejs'); // les vues sont cherchées dans ./views
+app.use('/produits', routeurProduits);
+app.listen(3000);
+```
+
+```html
+<!-- views/produits/liste.ejs : du HTML avec des trous -->
+<h1>Catalogue</h1>
+<ul>
+  <% produits.forEach((p) => { %>
+    <li><a href="/produits/<%= p.id %>"><%= p.nom %></a> : <%= p.prix %> €</li>
+  <% }) %>
+</ul>
+```
+
+EJS est un **moteur de templates** : `<% … %>` exécute du JavaScript, `<%= … %>`
+insère une valeur en échappant le HTML (un nom de produit contenant `<script>`
+s'affiche comme du texte). Chaque fichier a un seul rôle : pour changer le
+HTML, vous ouvrez la vue ; pour changer la règle de disponibilité, le modèle.
+
+Les grands frameworks MVC imposent cette organisation par **convention** :
+**Laravel** et **Symfony** (PHP), **Ruby on Rails** (Ruby), **Django** (Python,
+qui parle de « MTV » : Model, Template, View, où sa *view* joue à peu près le
+rôle du contrôleur). Chacun a son routeur, ses contrôleurs, son accès aux données
+et son moteur de templates (Blade, Twig, ERB, templates Django). Les noms
+changent, le trajet reste celui du schéma ci-dessus.
+
+### Le CMS : le site déjà construit
+
+Un **CMS** (Content Management System) comme **WordPress** ou **Drupal** est une
+application complète, déjà écrite, que l'on installe. Le contenu (pages,
+articles, menus, médias) est stocké **en base de données** et saisi dans un
+**back-office** : une interface d'administration où une personne sans
+compétence technique rédige et publie. L'apparence vient d'un **thème** ; les
+fonctions supplémentaires (formulaire de contact, boutique, référencement)
+viennent d'**extensions** (*plugins* chez WordPress, *modules* chez Drupal).
+
+Sous le capot, un CMS suit le même trajet : une adresse est associée à un
+contenu, le contenu est lu en base, un gabarit du thème le met en forme.
+Vous n'écrivez simplement pas ce code : vous le configurez.
+
+### MVC ou CMS : comment choisir
+
+| Situation | Plutôt |
+|---|---|
+| Site éditorial (vitrine, blog, association) mis à jour par des non-développeurs | CMS |
+| Fonctions standard couvertes par des extensions reconnues | CMS |
+| Logique métier propre (réservations avec règles, calculs, parcours sur mesure) | Framework MVC |
+| API consommée par une application mobile ou un front React | Framework |
+| Besoin de maîtriser chaque requête et chaque table | Framework |
+
+Le CMS va vite tant que le besoin rentre dans ses cases ; au-delà, on empile
+des extensions et le site devient difficile à maintenir. Le framework demande
+plus de travail au départ, mais tout le code est le vôtre.
+
+### Déployer et personnaliser
+
+« Déployer et personnaliser » un CMS ou un framework, c'est quatre gestes :
+
+1. **Installer** : un hébergement qui exécute le langage (PHP pour WordPress,
+   Node.js pour Express), une base de données, puis les fichiers de l'application.
+2. **Configurer** : identifiants de la base, adresse du site, langue, comptes.
+   Ces secrets vivent dans un fichier de configuration ou des variables
+   d'environnement, jamais dans un dépôt Git public.
+3. **Personnaliser sans toucher au cœur** : dans un CMS, on crée un **thème
+   enfant** (WordPress) qui hérite du thème choisi et ne contient que vos
+   modifications, ou un **gabarit** pour un type de page précis. Dans un
+   framework, on écrit ses propres contrôleurs et vues.
+4. **Maintenir** : appliquer les mises à jour de sécurité du cœur, du thème et
+   des extensions, après une sauvegarde et, idéalement, un essai sur une copie
+   du site. Une extension abandonnée par ses auteurs est une faille en attente.
+
+<CommonError title="Modifier directement le thème ou le cœur du CMS">
+  Retoucher les fichiers du thème installé ou du cœur de WordPress semble
+  rapide, mais la prochaine mise à jour **écrase** ces fichiers et vos
+  modifications disparaissent. Repousser les mises à jour pour les garder est
+  pire : le site reste exposé aux failles corrigées. D'où le thème enfant.
+</CommonError>
+
+Le déploiement automatisé d'une application est traité au S4
+([Déploiement](/04-specialisation/03-deploiement/03-deploiement/)).
+
+<ExerciseBlock title="Exercice : ranger le code, choisir l'outil" difficulty={1}>
+
+  1. Cette route fait tout. Pour chaque ligne commentée, indiquez si elle
+     revient au routeur, au contrôleur, au modèle ou à la vue.
+
+     ```ts
+     app.get('/produits/:id', (req: Request, res: Response) => {       // (a)
+       const id = Number(req.params.id);                               // (b)
+       const p = produits.find((x) => x.id === id);                    // (c)
+       const promo = p && p.stock > 20 ? p.prix * 0.9 : p?.prix;       // (d)
+       res.send(`<h1>${p?.nom}</h1><p>${promo} €</p>`);                // (e)
+     });
+     ```
+
+  2. MVC ou CMS ? Un club de théâtre veut publier ses spectacles et ses
+     actualités, saisies par la secrétaire. Un cinéma veut vendre des places
+     numérotées avec un tarif réduit selon l'âge et l'heure de la séance.
+
+  <details>
+  <summary>Solution</summary>
+
+  1. (a) routeur : associer l'adresse à une fonction. (b) contrôleur : lire
+     les paramètres de la requête. (c) modèle : accéder aux données.
+     (d) modèle : c'est une **règle métier** (la promotion), elle doit pouvoir
+     servir ailleurs que sur cette page. (e) vue : produire le HTML ; dans un
+     gabarit EJS, `<%= %>` échapperait en plus le nom du produit, ce que la
+     chaîne de caractères ici ne fait pas.
+  2. Le club de théâtre : un CMS (contenu éditorial, saisie par une
+     non-développeuse, aucune règle complexe). Le cinéma : un framework, car
+     la réservation de places numérotées et les tarifs sont une logique
+     métier propre, avec des conflits à empêcher (deux personnes, une place).
+
+  </details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Back-end : démystification, MVC et CMS">
+
+**Ce chapitre et 3.3.4 peuvent être avancés en R2.13 (AC14.05, AC14.06).**
+Au S3, il sert d'entrée à R3.DWeb-DI.13 (AC24.02, AC24.04).
+
+**Objectif :** casser le mur psychologique « le back-end, c'est pour les vrais
+développeurs ». Montrer qu'un serveur Express tient en dix lignes, puis donner
+une carte : framework MVC ou CMS.
+
+**Déroulé proposé (1 h 30) :**
+- 10 min : pourquoi un serveur (partager, garder un secret, faire respecter une règle).
+- 20 min : démonstration live. Créer le serveur, le lancer, faire un `fetch`
+  depuis la console du navigateur ; puis rejouer le quiz 2 avec un vrai
+  `fetch` qui contourne le formulaire.
+- 25 min : MVC. Partir de la route « qui fait tout » de l'exercice, la découper
+  en direct en routeur / contrôleur / modèle / vue EJS.
+- 20 min : CMS. Installer WordPress en local (outil d'installation locale ou
+  conteneur), parcourir le back-office, créer un thème enfant minimal
+  (`style.css` avec l'en-tête `Template:` et un `functions.php`).
+- 15 min : exercice et correction.
+
+**Erreurs fréquentes :**
+- Croire que `required` ou `min` dans le HTML protègent le serveur.
+- Mettre la règle métier (promotion, disponibilité) dans la vue ou le contrôleur.
+- Modifier le thème parent d'un CMS, puis perdre le travail à la mise à jour.
+- Oublier `app.set('view engine', 'ejs')` ou ranger les vues hors de `./views`.
+- Confondre le « contrôleur » MVC et la *view* de Django.
+
+L'architecture en couches (service, repository) est volontairement laissée au
+[S4](/04-specialisation/02-back-profondeur/01-architecture/) : ici, le modèle
+regroupe données et règles.
 
 </TeacherNote>

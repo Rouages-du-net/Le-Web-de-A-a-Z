@@ -4,7 +4,20 @@
 
 /** Quel code de statut le serveur devrait-il renvoyer ? */
 export const quiz1 = `// Vous envoyez cette requête :
-// POST /api/users
-// Body: { "name": "Alice", "email": "alice@example.com" }
+// POST /api/produits
+// Body: { "nom": "Casque audio", "prix": 79.9 }
 
-// Le serveur crée l'utilisateur avec succès.`;
+// Le serveur enregistre le produit avec succès.`;
+
+/** Que se passe-t-il ? (validation côté client contournée) */
+export const quiz2 = `// Le formulaire de commande de la boutique :
+// <input name="quantite" type="number" min="1" max="10" required>
+
+// Quelqu'un envoie la requête lui-même, sans passer par la page :
+await fetch('http://localhost:3000/api/commandes', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ produitId: 3, quantite: -50 }),
+});
+
+// Côté serveur, la route enregistre req.body sans rien vérifier.`;
