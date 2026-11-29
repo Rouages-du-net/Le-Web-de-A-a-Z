@@ -268,6 +268,48 @@ montre comment.
 découlent souvent), repérez les deux types qui ne collent pas, et
 demandez-vous lequel est faux : votre valeur, ou votre annotation ?
 
+## Déboguer du TypeScript dans le navigateur
+
+Le navigateur exécute du JavaScript, pas votre `main.ts`. Pourtant, avec
+Vite, vous déboguez bien votre fichier TypeScript, grâce aux **source
+maps** : un fichier de correspondance qui relie chaque ligne du JavaScript
+produit à la ligne d'origine du `.ts`. En mode développement, Vite les
+fournit sans réglage.
+
+Faites l'essai dans votre projet `boutique` :
+
+1. Lancez `npm run dev` et ouvrez la page dans Chrome.
+2. DevTools, panneau **Sources** (Firefox : **Débogueur**). Dans
+   l'arborescence, ouvrez `src/main.ts` : vous voyez **votre** code, avec
+   ses annotations de type, et non le JavaScript produit.
+3. Cliquez sur le numéro d'une ligne à l'intérieur d'une fonction pour
+   poser un **point d'arrêt**, puis déclenchez cette fonction (rechargez,
+   ou cliquez sur le bouton concerné).
+4. L'exécution s'arrête : survolez une variable ou lisez le volet
+   **Scope** pour connaître sa valeur **réelle** à cet instant.
+
+Les messages de la console renvoient eux aussi vers `main.ts` et la bonne
+ligne. Pour un site en production, Vite ne génère pas de source maps par
+défaut (option `build.sourcemap`) : c'est un choix volontaire, qui
+n'expose pas votre code source tel quel.
+
+Retenez qu'il existe **deux familles d'erreurs**, qui ne s'affichent pas au
+même endroit :
+
+| | Erreur de type | Erreur d'exécution |
+| --- | --- | --- |
+| Qui la trouve ? | `tsc` et l'éditeur | Le navigateur |
+| Quand ? | Avant d'exécuter | Pendant l'exécution |
+| Où la lire ? | Terminal (`npx tsc --noEmit`), soulignement dans VS Code | Console des DevTools, en rouge |
+| Exemple | `TS2345: Argument of type 'string'…` | `TypeError: Cannot read properties of null` |
+
+Une page qui fonctionne sous `npm run dev` peut cacher des erreurs de
+type : seul `tsc` les révèle. À l'inverse, un projet que `tsc` accepte
+peut planter à l'exécution sur une donnée inattendue : c'est la console,
+puis le débogueur, qui vous le diront. La
+[Boîte à outils du développeur](/annexes/boite-a-outils/) récapitule ces
+outils.
+
 ## `any` : à proscrire. `unknown` : à préférer
 
 `any` signifie « ne vérifie rien ». Une valeur `any` accepte tout et

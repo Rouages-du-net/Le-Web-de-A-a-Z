@@ -166,6 +166,37 @@ Le résultat est presque un « dessin ASCII » de votre layout :
   explanation="Grid crée automatiquement de nouvelles lignes quand les éléments dépassent le nombre de colonnes défini. Avec 3 colonnes et 5 éléments : ligne 1 = 3 éléments, ligne 2 = 2 éléments. C'est le 'implicit grid'."
 />
 
+## Voir la grille : l'inspecteur Grid
+
+Une grille est invisible : seuls ses éléments s'affichent. Quand un
+élément ne tombe pas à la place prévue, ne modifiez pas les valeurs au
+hasard : **affichez la grille**. Chrome et Firefox ont chacun un
+inspecteur dédié.
+
+1. Faites un clic droit sur le layout du playground « zones nommées »,
+   puis **Inspecter**. Dans l'arbre des éléments, remontez jusqu'au
+   conteneur `.layout` : un petit **badge `grid`** s'affiche à côté de sa
+   balise (et un badge `flex` à côté des conteneurs Flexbox).
+2. Cliquez sur ce badge : une **superposition** dessine les lignes de la
+   grille sur la page, y compris les espaces de `gap`.
+3. Ouvrez les options de cette superposition : dans Chrome, volet
+   **Layout** à côté de Styles ; dans Firefox, volet **Mise en page** de
+   l'Inspecteur, section Grille. Activez l'affichage des **numéros de
+   lignes** et des **noms de zones**.
+4. Lisez le résultat : les numéros sont ceux que vous écrivez dans
+   `grid-column: 2 / 4` (les poteaux de la clôture, pas les colonnes) ;
+   les noms sont ceux de `grid-template-areas`. Un élément qui déborde de
+   sa zone, ou une ligne implicite ajoutée en bas, se voit tout de suite.
+5. Modifiez `grid-template-columns` dans le volet des styles : la
+   superposition suit en direct. Reportez ensuite la bonne valeur dans
+   votre fichier, car les DevTools n'enregistrent rien.
+
+Les options exactes diffèrent un peu d'un navigateur à l'autre (couleur
+de la superposition, prolongement des lignes) ; l'essentiel, numéros et
+zones nommées, existe dans les deux. La
+[Boîte à outils du développeur](/annexes/boite-a-outils/) récapitule les
+autres outils d'inspection.
+
 ## Flexbox ou Grid — quand utiliser quoi ?
 
 C'est la question la plus fréquente. La réponse : **ça dépend

@@ -40,6 +40,14 @@ Ce livre utilise les noms anglais des onglets de Chrome. Équivalents :
 | Elements | Éléments | Inspecteur |
 | Console | Console | Console |
 | Network | Réseau | Réseau |
+| Sources | Sources | Débogueur |
+| Application | Application | Stockage |
+| Lighthouse | Lighthouse | (pas d'équivalent intégré) |
+| Accessibility (volet de l'onglet Elements) | Accessibilité | Accessibilité (onglet) |
+
+Les libellés changent parfois d'une version à l'autre : si un onglet
+n'est pas visible, cherchez-le derrière le chevron `»` de la barre des
+onglets.
 
 ## Les 3 onglets essentiels
 
@@ -155,7 +163,71 @@ en rouge : ce sont des requêtes qui ont échoué.
 DevTools ouverts, `Ctrl+Shift+M` bascule en **mode responsive**
 (*Toggle device toolbar* dans Chrome, *Vue adaptative* dans Firefox) :
 la page s'affiche dans un cadre redimensionnable ou à la taille d'un
-téléphone. Vous vous en servirez dès les chapitres sur le CSS.
+téléphone. Vous vous en servirez dès les chapitres sur le CSS, en
+particulier dans [Premiers layouts](/01-fondations/03-css-les-bases/04-premiers-layouts/).
+
+## Lighthouse : un audit en un clic
+
+L'onglet **Lighthouse** de Chrome (et d'Edge) analyse une page et
+produit un rapport noté sur 100 dans quatre catégories :
+
+- **Performance** : la vitesse d'affichage et de réaction de la page ;
+- **Accessibilité** : une série de vérifications automatiques
+  (textes alternatifs, étiquettes de formulaire, contrastes…) ;
+- **Bonnes pratiques** : sécurité, erreurs dans la console, API
+  dépassées ;
+- **SEO** : ce qui aide un moteur de recherche à comprendre la page.
+
+Faites un premier essai :
+
+1. Ouvrez la page à analyser dans une **fenêtre de navigation
+   privée** : les extensions installées s'y exécutent rarement, et elles
+   peuvent fausser le résultat.
+2. Ouvrez les DevTools, onglet **Lighthouse**. Gardez les réglages
+   proposés et lancez l'analyse.
+3. La page se recharge, puis le rapport s'affiche. Cliquez sur une
+   catégorie pour voir le détail : chaque vérification échouée se
+   déplie, avec une explication et les éléments en cause.
+
+Deux précautions de lecture. Lighthouse fait une **mesure de
+laboratoire** : il charge la page sur votre machine, dans des
+conditions simulées, et non chez de vrais visiteurs. Le score de
+Performance **varie d'une exécution à l'autre** selon la charge de
+votre ordinateur et du réseau : comparez plusieurs exécutions plutôt
+qu'un chiffre isolé. Et un bon score ne prouve pas qu'une page est
+réussie : il prouve seulement qu'elle passe les vérifications que
+l'outil sait faire.
+
+Vous l'utiliserez pour l'accessibilité dès ce semestre dans
+[Accessibilité dès le départ](/01-fondations/02-html-semantique/02-accessibilite/),
+de façon plus approfondie au S2 dans
+[Accessibilité](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/),
+et pour la vitesse au S4 dans
+[Performance](/04-specialisation/01-front-profondeur/02-performance/).
+
+## Quel onglet pour quelle question ?
+
+| Votre question | Où regarder (Chrome) | Firefox |
+|---|---|---|
+| Quel HTML le navigateur affiche-t-il en ce moment ? | Elements | Inspecteur |
+| Quelle règle CSS donne cette couleur, cette marge ? | Elements → Styles, Computed | Inspecteur → Règles, Calculé |
+| Pourquoi mon script ne marche-t-il pas ? | Console (message d'erreur et ligne) | Console |
+| Que vaut cette variable à ce moment précis ? | Sources (point d'arrêt) | Débogueur |
+| Quel code a modifié cet élément ? | Elements → clic droit → *Break on* | Inspecteur → clic droit → *Break on…* |
+| Quels écouteurs sont attachés à ce bouton ? | Elements → Event Listeners | Inspecteur (badge *event*) |
+| Ce fichier est-il bien chargé ? Avec quel code d'état ? | Network | Réseau |
+| Que lit un lecteur d'écran sur cet élément ? | Elements → Accessibility | Accessibilité |
+| Ce texte est-il assez contrasté ? | Elements → Styles, sélecteur de couleur | Accessibilité |
+| La page tient-elle sur un téléphone ? | Mode responsive (`Ctrl+Shift+M`) | Vue adaptative |
+| Qu'est-ce que la page stocke dans le navigateur ? | Application | Stockage |
+| La page a-t-elle des défauts repérables automatiquement ? | Lighthouse | (extensions, par exemple axe DevTools ou WAVE) |
+
+La plupart de ces gestes sont mis en pratique au fil du S1, notamment
+le débogueur dans [Algorithmes pas à pas](/01-fondations/04-javascript-premiers-pas/05-algorithmes-pas-a-pas/),
+le DOM vivant dans [Le DOM](/01-fondations/04-javascript-premiers-pas/06-le-dom/),
+les écouteurs dans [Premiers événements](/01-fondations/04-javascript-premiers-pas/07-premiers-evenements/).
+L'annexe [Boîte à outils](/annexes/boite-a-outils/) rassemble ces
+outils et ceux des semestres suivants.
 
 ## Vérifiez avec l'IA
 
@@ -231,13 +303,15 @@ Les valeurs dépendent du site ; voici la méthode.
 
 ## Et ensuite ?
 
-Vous savez suivre une page, l'écrire et l'inspecter. La suite donne du
-**sens** à vos balises :
-[Balises et sens](/01-fondations/02-html-semantique/01-balises-et-sens/).
+Vous savez suivre une page, l'écrire et l'inspecter. Avant d'aller plus
+loin, mettez votre travail à l'abri et en ligne :
+[Git, premiers pas](/01-fondations/01-comment-fonctionne-le-web/04-git-premiers-pas/).
+Ensuite, [Balises et sens](/01-fondations/02-html-semantique/01-balises-et-sens/)
+donnera du **sens** à vos balises.
 
 <TeacherNote title="DevTools — démonstration live">
 
-**Durée :** 45 minutes à 1 h
+**Durée :** environ 1 h
 
 **Démonstration impérative en live.** Ne pas juste montrer des
 screenshots — ouvrir les DevTools sur le projecteur et manipuler
@@ -253,6 +327,9 @@ en direct.
 - (15 min) Elements : manipulation guidée en 6 étapes, quiz 1 (DOM et source).
 - (10 min) Console : lecture d'une erreur, commandes de base, quiz 2.
 - (10 min) Network : colonnes, filtres, désactiver le cache ; mode responsive.
+- (10 min) Lighthouse sur un site connu, en navigation privée : lancer deux fois
+  et faire constater l'écart du score de Performance ; parcourir le tableau
+  « quel onglet pour quelle question ».
 - (15 min) Exercice « enquête sur un site », mise en commun des résultats.
 
 **Exercice immédiat :** Chaque étudiant ouvre les DevTools sur
@@ -267,5 +344,6 @@ requêtes ? Quel est le texte du `<h1>` ? Combien de liens ?
 - Coller des commandes et bloquer sur l'avertissement de collage : faire taper.
 - Confondre `querySelector` (le premier) et `querySelectorAll` (tous).
 - Croire que la page est modifiée « pour tout le monde ».
+- Lancer Lighthouse avec ses extensions actives, ou retenir un score de Performance obtenu en une seule exécution.
 
 </TeacherNote>

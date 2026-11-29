@@ -24,7 +24,7 @@ const parts: Part[] = [
     semester: 'S1',
     llmLevel: '🔴 Découverte',
     llmColor: '#b91c1c',
-    description: 'HTML, CSS, premiers pas JavaScript et algorithmique',
+    description: 'HTML, CSS, premiers pas JavaScript et algorithmique, Git',
     chapters: [
       { id: '1.1', title: 'Comment fonctionne le web', status: 'available', url: '/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes/' },
       { id: '1.2', title: 'HTML sémantique', status: 'available', url: '/01-fondations/02-html-semantique/01-balises-et-sens/' },

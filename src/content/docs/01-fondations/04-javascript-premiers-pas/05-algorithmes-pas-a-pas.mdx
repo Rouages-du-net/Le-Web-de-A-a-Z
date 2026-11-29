@@ -211,9 +211,53 @@ indique leur nom. Retirez ces lignes une fois le bug trouvé.
 Écrivez `debugger;` sur une ligne, ouvrez les DevTools (F12) et rechargez :
 l'exécution **s'arrête** à cette ligne, dans l'onglet *Sources* (Chrome)
 ou *Débogueur* (Firefox). Vous voyez alors la valeur de chaque variable
-et pouvez avancer **ligne par ligne** (bouton « Step over »). C'est le
-traçage à la main… fait par le navigateur. Revoyez au besoin le chapitre
+et pouvez avancer **ligne par ligne**. C'est le traçage à la main… fait
+par le navigateur. Revoyez au besoin le chapitre
 [DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/).
+
+Faites-le sur le problème 1 : le playground ci-dessous reprend
+`prixMaximum` et l'appelle à chaque clic sur le bouton.
+
+<CodePlayground
+  client:load
+  title="Tracer prixMaximum avec le débogueur"
+  template="static"
+  difficulty={1}
+  files={code.playground3}
+/>
+
+1. **Arrêter l'exécution.** Ouvrez les DevTools (`F12`). Dans le
+   `script.js` du playground, retirez les `//` devant `debugger;`, puis
+   cliquez sur « Calculer le maximum ». La page se fige, l'onglet
+   **Sources** (Firefox : **Débogueur**) s'ouvre sur `script.js` et la
+   ligne en pause est surlignée. Sans DevTools ouverts, `debugger;` ne
+   fait rien.
+2. **Poser un vrai point d'arrêt.** Remettez les `//`. Dans l'onglet
+   Sources, cliquez sur le **numéro de la ligne** `if (p > max) {` : un
+   marqueur apparaît. C'est un point d'arrêt, posé sans toucher au code.
+   Cliquez de nouveau sur le bouton de l'aperçu : l'exécution s'arrête
+   sur cette ligne.
+3. **Lire les variables.** Survolez `max` ou `p` dans le code : une
+   bulle affiche leur valeur. Le volet **Scope** (à droite ou en
+   dessous selon la largeur) les liste toutes, ainsi que le tableau
+   `prix`.
+4. **Avancer.** Le bouton *Resume* (`F8`) reprend jusqu'au point
+   d'arrêt suivant, donc jusqu'au tour suivant de la boucle. Notez à
+   chaque arrêt `p` et `max` : vous retrouvez le tableau de trace du
+   problème 1. *Step over* (`F10`) exécute la ligne courante et passe à
+   la suivante.
+5. **Entrer dans une fonction.** Retirez ce point d'arrêt (nouveau clic
+   sur le numéro), posez-en un sur `const resultat = prixMaximum(prix);`
+   et cliquez sur le bouton. *Step over* exécuterait l'appel d'un bloc ;
+   *Step into* (`F11`) entre **dans** `prixMaximum` et s'arrête sur sa
+   première ligne. *Step out* (`Maj` + `F11`) termine la fonction et
+   revient à l'appelant.
+6. **Nettoyer.** Retirez les points d'arrêt et relancez avec *Resume* :
+   un point d'arrêt oublié fige la page à la prochaine exécution.
+
+Pour une boucle de mille tours, un clic droit sur le numéro de ligne
+propose un **point d'arrêt conditionnel** : il ne s'arrête que si une
+condition est vraie, par exemple `p > max`.
 
 <CraftPrinciple
   source="pragmatic"
@@ -359,7 +403,9 @@ seront étudiés au S2, à commencer par
 
 **Déroulé :** méthode + problème 1 tracé **au tableau** avec la classe
 (25 min) → problème 2 : faire proposer « espaces + 1 », puis le casser avec
-des cas limites (25 min) → FizzBuzz + `debugger` en direct (25 min) →
+des cas limites (25 min) → FizzBuzz + `debugger` en direct, puis
+point d'arrêt, *Step over* et *Step into* sur le playground de
+`prixMaximum`, chaque étudiant sur son poste (30 min) →
 Bug Hunt en binômes (10 min) → exercice mot de passe, pseudo-code relevé
 avant le code. Fisher-Yates : optionnel, pour les plus rapides.
 
@@ -367,6 +413,8 @@ avant le code. Fisher-Yates : optionnel, pour les plus rapides.
 - Coder directement sans exemple ni pseudo-code, puis « tester jusqu'à ce que ça marche ».
 - Oublier les cas limites (tableau vide, égalités).
 - `console.log` placé après la boucle au lieu de dedans.
+- Croire que `debugger;` « ne marche pas » alors que les DevTools sont fermés.
+- Utiliser *Step into* sur chaque ligne et se perdre dans le code du navigateur : *Step over* par défaut, *Step into* seulement sur l'appel qui intéresse.
 
 **Idée d'évaluation :** sur papier, un problème court (ex. « le produit le
 moins cher en stock ») : pseudo-code, code, trace sur un exemple fourni,

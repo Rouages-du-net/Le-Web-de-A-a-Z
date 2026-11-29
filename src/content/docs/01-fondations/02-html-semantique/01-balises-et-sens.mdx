@@ -195,7 +195,7 @@ correctes : la feuille de style cible des **éléments** (`header`,
   donner, c'est probablement un `<div>`.
 </CommonError>
 
-## Vérifier : sans CSS, puis au validateur
+## Vérifier : sans CSS, au validateur, dans l'arbre d'accessibilité
 
 <KeyConcept title="Le test sans CSS">
   Affichez votre page sans aucune feuille de style. Dans Firefox :
@@ -214,6 +214,36 @@ inconnus, les éléments mal imbriqués. Il propose aussi d'afficher le
 saute aux yeux. Un code valide n'est pas forcément sémantique, mais un
 code invalide est un mauvais départ.
 
+Troisième vérification : regarder la page **comme la lit un lecteur
+d'écran**, dans l'arbre d'accessibilité des DevTools. Firefox l'affiche
+en entier, ce qui le rend plus pratique ici.
+
+1. Ouvrez le playground « Remplacez les div par des balises
+   sémantiques » **avant** de le modifier. Faites un clic droit dans
+   l'aperçu, puis **Inspecter**.
+2. Dans les outils de développement de Firefox, ouvrez l'onglet
+   **Accessibilité**. L'arbre s'affiche : chaque ligne indique un rôle
+   et un nom.
+3. Cherchez les repères : il n'y en a aucun. Les `<div>` n'ont pas de
+   rôle utile ; seuls les liens et le texte apparaissent.
+4. Faites l'exercice du playground (`<header>`, `<nav>`, `<main>`,
+   `<footer>`), puis rafraîchissez l'arbre. Les repères *banner*,
+   *navigation*, *main* et *contentinfo* apparaissent (Firefox peut
+   afficher ses propres libellés, par exemple *landmark* suivi du nom
+   du repère). Les titres apparaissent comme *heading*, avec leur
+   niveau.
+
+Dans Chrome, le volet **Accessibility** de l'onglet **Elements**
+(« Éléments ») montre le rôle de l'élément sélectionné, et ses
+ancêtres : sélectionnez un lien du menu, vous verrez qu'il se trouve
+dans un repère *navigation*. Le même volet propose une option pour
+afficher l'arbre complet de la page à la place de l'arbre HTML.
+
+Pour une vue d'ensemble sans fouiller l'arbre, deux extensions
+gratuites sont pratiques : **HeadingsMap** affiche le plan des titres
+de la page dans un panneau latéral, et **WAVE** (WebAIM), présenté au
+chapitre suivant, liste titres et repères dans sa vue *Structure*.
+
 <CraftPrinciple
   source="pragmatic"
   title="Le principe de la vitre cassée"
@@ -231,7 +261,9 @@ code invalide est un mauvais départ.
 L'association étudiante annonce sa soirée jeux. Réécrivez ce code avec
 des balises sémantiques : repères de page, titres hiérarchisés, liste,
 date exploitable par les machines. Validez ensuite votre version au
-validateur du W3C.
+validateur du W3C, puis vérifiez dans l'onglet Accessibilité de Firefox
+que les quatre repères (bannière, navigation, principal, informations
+sur le contenu) apparaissent.
 
 ```html
 <div class="haut">

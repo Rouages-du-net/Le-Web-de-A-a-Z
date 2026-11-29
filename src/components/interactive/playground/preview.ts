@@ -123,6 +123,8 @@ async function compile(source: string, path: string, jsx: boolean) {
     transforms,
     jsxRuntime: 'automatic',
     production: true,
+    // garder ?., ??, champs de classe… tels quels (navigateurs actuels) : code lisible à l'export
+    disableESTransforms: true,
     filePath: path,
   }).code;
 }
@@ -237,6 +239,27 @@ export async function openInCodeSandbox(files: Files, template: 'static' | 'reac
     sandboxFiles[path.replace(/^\//, '')] = { content };
   }
   const entry = template === 'react' ? reactEntry(files) : '/index.html';
+  if (template === 'static') {
+    // Le modèle « static » de CodeSandbox sert les fichiers tels quels : un navigateur
+    // n'exécute pas script.ts. On ajoute la version JavaScript (types retirés, comme dans
+    // l'aperçu) et index.html la charge ; le .ts reste là pour la lecture.
+    let html = files['/index.html'] ?? '';
+    for (const [tag, src] of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+\.tsx?)["'][^>]*>/gi)) {
+      const source = fileFor(files, src);
+      if (source === undefined) continue;
+      const nom = src.replace(/^\.?\//, '');
+      const nomJs = nom.replace(/\.tsx?$/, '.js');
+      let js: string;
+      try {
+        js = await compile(source, nom, false);
+      } catch {
+        continue; // code invalide : on laisse le .ts, CodeSandbox montrera le fichier
+      }
+      sandboxFiles[nomJs] = { content: `// Généré depuis ${nom} : types TypeScript retirés, rien d'autre ne change.\n${js}` };
+      html = html.replace(tag, tag.replace(src, src.replace(/\.tsx?$/, '.js')));
+    }
+    if (files['/index.html'] !== undefined) sandboxFiles['index.html'] = { content: html };
+  }
   if (template === 'react') {
     const ts = isTypeScript(entry);
     sandboxFiles[ts ? 'index.tsx' : 'index.js'] = {

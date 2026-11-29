@@ -212,6 +212,44 @@ qu'il décrit la bonne chose, et ne savent pas si une modale se ferme avec
 **Un score de 100 ne prouve pas qu'un site est accessible** : il prouve
 seulement que les tests automatiques n'ont rien trouvé.
 
+Sur votre page de TP, suivez cet ordre :
+
+1. **Lighthouse.** Ouvrez la page dans une fenêtre de navigation privée
+   (les extensions faussent l'audit), DevTools de Chrome, onglet
+   **Lighthouse**, cochez la seule catégorie **Accessibility** et lancez
+   l'analyse. Sous le score, chaque audit échoué se déplie et liste les
+   éléments en cause.
+2. **axe DevTools ou WAVE.** Installez l'une des deux extensions (axe
+   ajoute un onglet aux DevTools ; WAVE annote la page d'icônes) et
+   analysez la même page. Pour chaque problème, lisez trois choses : la
+   **règle** enfreinte (et le critère WCAG associé), l'**élément** visé
+   (cliquez-le pour le retrouver dans l'onglet Elements) et la
+   **correction proposée**. Reportez chaque problème dans votre grille
+   d'audit (étape 5).
+3. **L'arbre d'accessibilité.** Sélectionnez un bouton ou un champ dans
+   l'onglet Elements, puis ouvrez le volet **Accessibility** (Firefox :
+   panneau **Accessibilité**). Lisez son **rôle** et son **nom
+   accessible** : c'est ce qu'annoncera le lecteur d'écran. Un bouton
+   icône sans nom y apparaît immédiatement.
+4. **Le contraste.** Dans le volet Styles, cliquez sur la pastille de la
+   propriété `color` d'un texte : le sélecteur de couleur affiche le
+   **rapport de contraste** avec le fond et indique si les seuils AA et
+   AAA sont atteints. Ajustez la couleur jusqu'à passer, puis reportez la
+   valeur dans votre CSS.
+
+| Ce que les outils trouvent | Ce qu'ils ne trouvent pas |
+| --- | --- |
+| Une image sans attribut `alt` | Un `alt` qui ne décrit pas l'image |
+| Un champ sans libellé associé | Un libellé ambigu ou trompeur |
+| Un contraste insuffisant sur un texte simple | Un texte posé sur une image ou un dégradé, souvent signalé « à vérifier » |
+| Un bouton ou un lien sans nom accessible | Un ordre de tabulation illogique |
+| Un attribut `lang` manquant | Une modale qui ne se ferme pas avec Échap ou ne rend pas le focus |
+| Un attribut ARIA invalide | Un message dynamique qui n'est jamais annoncé |
+
+La colonne de droite, c'est le travail des étapes 1 à 3 de cette méthode.
+La [Boîte à outils du développeur](/annexes/boite-a-outils/) récapitule
+où trouver chaque outil et ses limites.
+
 ### 5. Noter et prioriser
 
 Une ligne par problème : page, constat, critère, correction, gravité.

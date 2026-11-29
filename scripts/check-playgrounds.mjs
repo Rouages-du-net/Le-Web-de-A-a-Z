@@ -41,7 +41,8 @@ const problemes = [];
 const nonVues = new Set(Object.keys(attendues));
 
 for (const page of pages) {
-  const onglet = await navigateur.newPage({ viewport: { width: 1280, height: 900 } });
+  // 1600 px : les playgrounds débordent de la colonne de texte (au-delà de 72rem)
+  const onglet = await navigateur.newPage({ viewport: { width: 1600, height: 900 } });
   await onglet.addInitScript((source) => {
     window.__pgErreurs = [];
     addEventListener('message', (e) => {
@@ -59,6 +60,22 @@ for (const page of pages) {
   } catch {
     problemes.push(`${page} : ${attendus} playground(s) attendu(s), aperçus non construits à temps`);
   }
+  // Mise en page : un playground ne doit jamais dépasser d'un conteneur qui coupe son
+  // contenu (overflow ≠ visible), sinon il est rogné (ex. dans un encadré d'exercice).
+  const rognes = await onglet.evaluate(() =>
+    [...document.querySelectorAll('.playground-wrapper')].flatMap((el) => {
+      const r = el.getBoundingClientRect();
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        if (getComputedStyle(a).overflowX === 'visible') continue;
+        const c = a.getBoundingClientRect();
+        if (r.left < c.left - 1 || r.right > c.right + 1) {
+          return [`${el.querySelector('.playground-header span')?.textContent?.trim() ?? '?'} (rogné par .${[...a.classList].join('.')})`];
+        }
+      }
+      return [];
+    }),
+  );
+  for (const r of rognes) problemes.push(`${page} | ${r}`);
   // Les iframes sont en loading="lazy" : les faire défiler une à une.
   for (const iframe of await onglet.locator('iframe[title^="Aperçu"]').all()) {
     await iframe.scrollIntoViewIfNeeded();

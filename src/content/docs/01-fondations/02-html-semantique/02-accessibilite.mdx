@@ -73,8 +73,9 @@ saura.
 - Linux (GNOME) : **Orca**, `Super` + `Alt` + `S`.
 
 Dans les DevTools, l'inspecteur d'accessibilité de Firefox et le
-panneau *Accessibility* de Chrome montrent le rôle et le nom calculés
-pour l'élément sélectionné.
+volet *Accessibility* de Chrome montrent le rôle et le nom calculés
+pour l'élément sélectionné : vous vous en servirez juste après le test
+du clavier, plus bas.
 
 ## Les 5 premiers réflexes
 
@@ -193,6 +194,34 @@ l'option des réglages avancés qui permet à `Tab` de parcourir tous les
 ne pouvez pas tout faire sans souris, une partie de vos utilisateurs
 non plus.
 
+### Voir ce que voit le lecteur d'écran : l'arbre d'accessibilité
+
+Le clavier vous a montré la différence ; l'arbre d'accessibilité vous
+montre **pourquoi**. Restez sur l'aperçu ci-dessus.
+
+1. Faites un clic droit sur le bouton « Réserver (div) » de l'aperçu,
+   puis **Inspecter**. Les DevTools s'ouvrent sur l'onglet **Elements**
+   (« Éléments » en français) avec le `<div>` sélectionné. L'aperçu
+   étant une `<iframe>`, l'élément apparaît à l'intérieur de celle-ci.
+2. Dans le volet de droite, à côté de *Styles*, ouvrez **Accessibility**
+   (« Accessibilité » ; s'il n'est pas visible, cherchez-le derrière le
+   chevron `»`). La partie des propriétés calculées indique le **rôle**
+   et le **nom** de l'élément.
+3. Notez ce qui s'affiche pour le `<div>` : un rôle générique, sans
+   rien qui dise « bouton ».
+4. Sélectionnez maintenant le `<button>` dans l'arbre HTML : rôle
+   *button*, nom « Réserver (button) ».
+5. Recommencez avec un lien et un titre de n'importe quelle page :
+   rôle *link* et nom égal au texte du lien, rôle *heading* avec son
+   niveau. Sur une image, le nom calculé est le contenu de son `alt`.
+
+Dans Firefox, la même information se trouve dans l'onglet
+**Accessibilité** des outils de développement (clic droit sur
+l'élément, puis *Inspecter les propriétés d'accessibilité*). Les
+libellés diffèrent un peu d'un navigateur à l'autre, la leçon est la
+même : **le lecteur d'écran ne connaît que ce rôle et ce nom.** Un nom
+vide sur un bouton ou une image, et il n'a rien à annoncer.
+
 <KeyConcept title="L'accessibilité, c'est la qualité du code">
   Un site accessible est presque toujours un site mieux codé.
   Les balises sémantiques, les attributs `alt`, les `label` sur
@@ -243,19 +272,103 @@ les cinq réflexes. Trouvez les cinq lignes fautives.
 
 </details>
 
+## Vérifier avec un scanner d'accessibilité
+
+Relire le code ligne à ligne ne suffit pas sur une page de plusieurs
+centaines de lignes. Des outils automatiques passent la page au crible
+en quelques secondes. Ils sont précieux, à condition de savoir ce
+qu'ils ne voient pas.
+
+### Lighthouse, déjà dans Chrome
+
+1. Ouvrez votre page dans Chrome, de préférence dans une fenêtre de
+   navigation privée : les extensions installées peuvent fausser
+   l'analyse.
+2. Ouvrez les DevTools (`F12`) et choisissez l'onglet **Lighthouse**
+   (derrière le chevron `»` s'il n'est pas visible).
+3. Décochez toutes les catégories sauf **Accessibilité**, puis lancez
+   l'analyse.
+4. Lisez le rapport de haut en bas : un score sur 100, puis la liste
+   des **vérifications échouées**. Dépliez-en une : Lighthouse explique
+   la règle et désigne les éléments fautifs (cliquer sur l'un d'eux le
+   sélectionne dans l'onglet *Elements*).
+5. Descendez jusqu'aux **éléments à vérifier manuellement** : ce sont
+   des points que l'outil sait importants mais qu'il ne peut pas juger
+   seul, comme l'ordre de lecture ou la gestion du focus.
+
+Essayez avec la page de la soirée jeux non corrigée (copiez-la dans un
+fichier `.html` ouvert dans Chrome) : l'absence de
+`lang`, l'image sans `alt` et le saut de titre sont signalés. Le faux
+bouton en `<div>`, lui, ne l'est pas, alors qu'il bloque tout
+utilisateur du clavier.
+
+### Une extension dédiée : axe DevTools ou WAVE
+
+Deux extensions gratuites, disponibles pour Chrome et Firefox, vont
+plus loin que Lighthouse. Installez-en **une** :
+
+- **axe DevTools** (Deque) ajoute un onglet aux DevTools. Lancez
+  l'analyse de la page entière : chaque problème est classé par gravité,
+  avec l'élément concerné et un lien vers l'explication. Lighthouse
+  utilise d'ailleurs le moteur de règles de Deque, `axe-core` : les deux
+  outils se recoupent largement.
+- **WAVE** (WebAIM) s'active depuis l'icône de l'extension. Il dessine
+  des pictogrammes directement sur la page, à côté des éléments
+  concernés : erreurs, alertes, mais aussi titres et repères, ce qui
+  donne une vue d'ensemble de la structure.
+
+Ce livre lui-même passe un audit `axe-core` à chaque proposition de
+modification : les équipes s'en servent en continu, pas une fois en fin
+de projet.
+
+### Ce que les scanners ne voient pas
+
+Un outil automatique vérifie ce qui se mesure : un `alt` est-il
+**présent** ? Un champ a-t-il une étiquette ? Un titre est-il vide ? Il
+ne sait pas si ce `alt` **décrit** l'image, si un lien est
+compréhensible hors contexte, si l'ordre de lecture a du sens ou si un
+`<div>` cliquable devait être un bouton. Ces questions demandent un
+jugement humain.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Lighthouse donne 100 en accessibilité à cette page. Est-elle accessible ?"
+  options={[
+    { text: "Oui : 100 sur 100, aucun problème détecté", correct: false },
+    { text: "Non : l'alt existe mais ne transmet pas l'information de l'affiche", correct: true },
+    { text: "Non : il faudrait aussi un attribut title sur l'image", correct: false },
+    { text: "On ne peut pas savoir sans lecteur d'écran, le score suffit en attendant", correct: false }
+  ]}
+  explanation="Le scanner vérifie que l'image a un alt : c'est le cas, la règle passe. Il ne peut pas savoir que l'affiche contient la date, l'heure et la salle, ni que « image » ne les transmet pas. Un lecteur d'écran annoncera « image, image » et l'information sera perdue. L'attribut title n'est pas une solution : il n'est ni affiché au clavier, ni lu de façon fiable. Un score de 100 signifie « aucun des problèmes que l'outil sait détecter » ; il ne dit rien des autres."
+/>
+
+<KeyConcept title="Un score de 100 n'est pas un certificat">
+  Les scanners trouvent vite les erreurs mécaniques et ne détectent
+  qu'une partie des problèmes réels. Ils complètent les tests manuels
+  du chapitre, ils ne les remplacent pas : le **clavier**, le **zoom**
+  du navigateur à 200 % (`Ctrl` + `+`, `Cmd` + `+` sur macOS) pour
+  vérifier que rien ne déborde ni ne disparaît, et un passage au
+  **lecteur d'écran**.
+</KeyConcept>
+
 <ExerciseBlock title="Exercice : auditer votre dernière page" difficulty={1}>
 
 Reprenez la dernière page que vous avez écrite en TP et faites-lui
-passer ces quatre contrôles, dans l'ordre :
+passer ces cinq contrôles, dans l'ordre :
 
 1. **Code** : vérifiez les cinq réflexes ligne à ligne.
-2. **Clavier** : débranchez la souris (ou ne la touchez plus) ; chaque
+2. **Scanner** : lancez Lighthouse (catégorie Accessibilité) puis axe
+   DevTools ou WAVE. Corrigez chaque erreur signalée.
+3. **Clavier** : débranchez la souris (ou ne la touchez plus) ; chaque
    lien et chaque bouton est-il atteignable et activable ?
-3. **Lecteur d'écran** : lancez celui de votre système et parcourez la
+4. **Lecteur d'écran** : lancez celui de votre système et parcourez la
    page. Les images et les liens sont-ils compréhensibles ?
-4. **Validateur** : passez la page au [validateur du W3C](https://validator.w3.org/nu/).
+5. **Validateur** : passez la page au [validateur du W3C](https://validator.w3.org/nu/).
 
-Notez chaque problème trouvé et sa correction, en une ligne chacun.
+Notez chaque problème trouvé, l'outil ou le test qui l'a révélé et sa
+correction, en une ligne chacun. Comparez ensuite : quels problèmes
+seuls les contrôles 3 et 4 ont-ils trouvés ?
 
 <details>
 <summary>Solution</summary>
@@ -274,7 +387,10 @@ ces questions :
 - Le contour de focus est visible à chaque `Tab`.
 
 Si votre lecteur d'écran lit un nom de fichier, vous avez oublié un
-`alt` ; s'il saute un bouton, c'est un faux bouton.
+`alt` ; s'il saute un bouton, c'est un faux bouton. Le scanner aura
+trouvé le `alt` manquant et le `lang` absent ; en général, il n'aura
+signalé ni le `alt` inutile, ni le lien « ici », ni le `<div>` cliquable
+qui n'a ni rôle ni focus : c'est tout l'intérêt des contrôles manuels.
 
 </details>
 
@@ -318,13 +434,15 @@ avant de soumettre. Ça prend 2 minutes et ça ancre les bons gestes.
 au S2 dans [Accessibilité](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/),
 puis au S5 dans [Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/).
 
-**Déroulé (environ 1 h 15) :** démonstration d'ouverture au lecteur
+**Déroulé (environ 1 h 25) :** démonstration d'ouverture au lecteur
 d'écran sur une page mal codée, idéalement projetée avec le son (10 min)
 → arbre d'accessibilité, rôle et nom (10 min) → les 5 réflexes avec les
 deux quiz en vote à main levée (25 min) → playground clavier en binômes
 (10 min) → chasse aux bugs puis correction collective (10 min) →
-lancement de l'audit de la dernière page de TP (10 min, à terminer
-hors séance).
+démonstration de Lighthouse puis de WAVE ou axe DevTools sur la page
+de la soirée jeux, en faisant constater ce qui n'est pas signalé
+(10 min) → lancement de l'audit de la dernière page de TP (10 min, à
+terminer hors séance). Faire installer l'extension avant la séance.
 
 **Erreurs fréquentes :**
 - `alt="image"` ou `alt="photo.jpg"` : un `alt` présent mais inutile.
@@ -333,6 +451,9 @@ hors séance).
 - Des liens « En savoir plus » répétés sur toutes les cartes d'une grille.
 - `<a href="#" onclick="…">` pour une action : c'est un bouton déguisé.
 - Penser que l'accessibilité ne concerne que les personnes aveugles.
+- S'arrêter au score Lighthouse : « j'ai 100, c'est accessible ».
+- Corriger un signalement en ajoutant `alt="image"` pour faire taire
+  l'outil, au lieu de décrire l'image.
 
 **Conseil :** prévenir les étudiants que le lecteur d'écran parle vite
 et beaucoup ; leur faire baisser le débit et utiliser des écouteurs en

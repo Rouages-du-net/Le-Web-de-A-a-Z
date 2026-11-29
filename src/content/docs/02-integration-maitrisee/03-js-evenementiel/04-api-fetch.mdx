@@ -294,16 +294,44 @@ zone est en cours de mise à jour.
 
 ## Déboguer — onglet Network
 
-L'onglet **Network** des DevTools montre toutes les requêtes :
+L'onglet **Network** (Réseau) des DevTools montre toutes les requêtes
+(Firefox : onglet **Réseau**). Il n'enregistre que ce qui se passe
+pendant qu'il est ouvert : ouvrez-le **avant** de recharger.
 
-| Colonne | Ce qu'elle montre |
+| Ce que vous regardez | Ce que cela vous dit |
 |---|---|
 | **Status** | 200 = OK, 404 = pas trouvé, 500 = erreur serveur |
 | **Preview** | La réponse parsée (JSON lisible) |
+| **Response** | La réponse brute, telle que reçue |
 | **Timing** | Temps de réponse |
 
-**Astuce :** activez le throttling (« Slow 3G ») pour simuler un
-réseau lent et vérifier que votre état de chargement s'affiche bien.
+Une manipulation guidée, sur le playground « fetch + 3 états » ou sur
+votre TP :
+
+1. **Isolez vos appels.** Cliquez sur le filtre **Fetch/XHR** (Firefox :
+   **XHR**) : seules restent les requêtes lancées par vos scripts, sans les
+   images ni les feuilles de style.
+2. **Lisez le statut.** Une ligne en rouge, ou un code `4xx` / `5xx`,
+   signale une réponse en erreur. Rappelez-vous que `fetch` ne rejette
+   pas sur un 404 : c'est ici que vous le constatez.
+3. **Ouvrez la réponse.** Cliquez sur la ligne, puis sur **Preview** : le
+   JSON se déplie comme un objet. Comparez-le à votre `interface` : un
+   champ mal nommé (`title` au lieu de `titre`) saute aux yeux. Si
+   **Response** montre du HTML au lieu de JSON, vous tenez la cause d'une
+   erreur de parsing.
+4. **Ralentissez le réseau.** Le menu de limitation de débit (« No
+   throttling » par défaut dans Chrome) propose des profils de connexion
+   lente ; leurs noms varient selon les versions. Choisissez le plus lent,
+   rechargez : votre message de chargement doit rester visible le temps
+   que la réponse arrive. S'il n'apparaît jamais, l'état « chargement »
+   n'est pas géré. Pensez à revenir sans limitation ensuite.
+5. **Désactivez le cache.** Cochez **Disable cache** (Firefox :
+   **Désactiver le cache**) : tant que les DevTools sont ouverts, le
+   navigateur retélécharge tout, comme un premier visiteur. Sans cela,
+   un `projets.json` modifié peut sembler ne pas changer.
+
+Le récapitulatif des outils de diagnostic se trouve dans la
+[Boîte à outils du développeur](/annexes/boite-a-outils/).
 
 ## 🤖 Debugger avec l'IA
 

@@ -176,3 +176,47 @@ export const bugHunt1 = `function resumerPanier(panier) {
   }
   return { total, nbPromos };
 }`;
+
+/** Point d'arrêt et pas à pas sur prixMaximum */
+export const playground3: Record<string, string> = {
+  '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><link rel="stylesheet" href="styles.css"></head>
+<body>
+  <p>Prix : 19, 42, 7, 42</p>
+  <button type="button" id="calculer">Calculer le maximum</button>
+  <p id="resultat"></p>
+  <script src="script.js"></script>
+</body>
+</html>`,
+  '/styles.css': `body {
+  font-family: system-ui, sans-serif;
+  padding: 2rem;
+  background: #f8fafc;
+  color: #1f2937;
+}
+button { font: inherit; padding: 0.5rem 1rem; }`,
+  '/script.js': `const prix = [19, 42, 7, 42];
+
+function prixMaximum(prix) {
+  if (prix.length === 0) return null;
+
+  let max = prix[0];
+  for (const p of prix) {
+    if (p > max) {
+      max = p;
+    }
+  }
+  return max;
+}
+
+function afficherMaximum() {
+  // debugger;   <- retirez les deux barres pour arrêter l'exécution ici
+  const resultat = prixMaximum(prix);
+  document.querySelector('#resultat').textContent = 'Prix maximum : ' + resultat + ' €';
+}
+
+// addEventListener sera vu au chapitre « Premiers événements » :
+// ici, il lance afficherMaximum() à chaque clic sur le bouton.
+document.querySelector('#calculer').addEventListener('click', afficherMaximum);`,
+};

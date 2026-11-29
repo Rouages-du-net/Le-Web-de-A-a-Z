@@ -272,6 +272,13 @@
   [data-has-toc] .playground-wrapper {
     margin-inline-start: calc(100% - var(--pg-width));
   }
+  /* Dans un encadré (exercice, solution dépliable, activité IA, encarts), pas de
+     débordement : l'encadré coupe ce qui dépasse et le playground serait rogné à gauche. */
+  :is(.exercise-block, details, .llm-activity, .key-concept, .common-error, .teacher-note, .craft-principle)
+    .playground-wrapper {
+    width: auto;
+    margin-inline-start: 0;
+  }
 }
 
 .playground-header {
