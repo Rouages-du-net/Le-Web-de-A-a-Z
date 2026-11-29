@@ -119,7 +119,7 @@ balise `<template>` que vous venez de voir.
 ### Custom Elements : une classe par balise
 
 ```ts
-class UserCard extends HTMLElement {
+class CarteMembre extends HTMLElement {
   connectedCallback(): void {
     this.innerHTML = '<div class="card"><h3></h3><p></p></div>';
     this.querySelector('h3')!.textContent = this.getAttribute('name') ?? 'Anonyme';
@@ -127,17 +127,17 @@ class UserCard extends HTMLElement {
   }
 }
 
-customElements.define('user-card', UserCard);
+customElements.define('carte-membre', CarteMembre);
 ```
 
 ```html
 <!-- Utilisation — comme une vraie balise HTML ! -->
-<user-card name="Alice" role="étudiante"></user-card>
-<user-card name="Bob" role="alternant"></user-card>
+<carte-membre name="Alice" role="étudiante"></carte-membre>
+<carte-membre name="Bob" role="alternant"></carte-membre>
 ```
 
 `customElements.define` associe un nom de balise à une classe. Le nom
-doit contenir un **tiret** (`user-card`, pas `usercard`) : c'est ce qui
+doit contenir un **tiret** (`carte-membre`, pas `cartemembre`) : c'est ce qui
 le distingue à coup sûr des balises HTML présentes et futures. Ensuite,
 le navigateur appelle des méthodes de la classe à des moments précis de
 la vie de l'élément :

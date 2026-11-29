@@ -129,7 +129,7 @@ render();`
 /** Laquelle de ces approches est un standard du navigateur ? */
 export const quiz1 = `// Quelle est la différence fondamentale entre :
 // A) function CardComponent(props) { return '...' }
-// B) class UserCard extends HTMLElement { ... }
+// B) class CarteMembre extends HTMLElement { ... }
 // C) function Card({ name }: { name: string }) { return <div>{name}</div> }`;
 
 /** Que contient la console ? (observedAttributes oublié) */
@@ -181,10 +181,10 @@ export const playground2: Record<string, string> = {
     </article>
   </template>
 
-  <user-card name="Alice" role="étudiante">
+  <carte-membre name="Alice" role="étudiante">
     <p>Passionnée d'accessibilité et de CSS Grid.</p>
-  </user-card>
-  <user-card id="bob" name="Bob" role="alternant"></user-card>
+  </carte-membre>
+  <carte-membre id="bob" name="Bob" role="alternant"></carte-membre>
 
   <button id="changer">Changer le rôle de Bob</button>
 
@@ -212,7 +212,7 @@ button {
 }`,
   '/script.ts': `const template = document.querySelector<HTMLTemplateElement>('#carte-template')!;
 
-class UserCard extends HTMLElement {
+class CarteMembre extends HTMLElement {
   // Les seuls attributs dont le changement appelle attributeChangedCallback
   static observedAttributes = ['name', 'role'];
 
@@ -241,7 +241,7 @@ class UserCard extends HTMLElement {
   }
 }
 
-customElements.define('user-card', UserCard);
+customElements.define('carte-membre', CarteMembre);
 
 const roles = ['alternant', 'développeur', 'chef de projet'];
 let i = 0;

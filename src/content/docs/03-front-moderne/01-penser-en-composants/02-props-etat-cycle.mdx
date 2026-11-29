@@ -36,9 +36,9 @@ composant ne les modifie jamais.
 
 ```
 // Concept (pseudo-code)
-<UserCard name="Alice" role="étudiante" />
+<CarteMembre nom="Alice" poste="étudiante" />
 
-// Le composant UserCard REÇOIT name et role
+// Le composant CarteMembre REÇOIT nom et poste
 // Il les UTILISE pour son rendu
 // Il ne les MODIFIE PAS
 ```
@@ -47,10 +47,10 @@ En vanilla TypeScript, c'est exactement un argument de fonction :
 
 ```ts
 // Votre render() du S2 recevait déjà des "props" !
-function renderCard(name: string, role: string): string {
-  return `<div class="card">
-    <h3>${name}</h3>
-    <p>${role}</p>
+function afficherCarte(nom: string, poste: string): string {
+  return `<div class="carte">
+    <h3>${nom}</h3>
+    <p>${poste}</p>
   </div>`;
 }
 ```
@@ -93,8 +93,8 @@ La différence en framework : le re-rendu est **automatique**.
 
 | Concept | Vanilla TS (S2) | React | Vue | Svelte |
 |---|---|---|---|---|
-| État | `let count = 0` | `useState(0)` | `ref(0)` | `let count = $state(0)` |
-| Modification | `count++; render()` | `setCount(c => c+1)` | `count.value++` | `count++` |
+| État | `let compteur = 0` | `useState(0)` | `ref(0)` | `let compteur = $state(0)` |
+| Modification | `compteur++; render()` | `setCompteur(c => c+1)` | `compteur.value++` | `compteur++` |
 | Re-rendu | **Manuel** (`render()`) | **Automatique** | **Automatique** | **Automatique** |
 
 <KeyConcept title="Le framework = render() automatique">
@@ -106,13 +106,13 @@ La différence en framework : le re-rendu est **automatique**.
 
 <CodePlayground
   client:load
-  title="Props + État en React — UserCard"
+  title="Props + État en React — CarteMembre"
   template="react"
   difficulty={2}
   files={code.playground1}
 />
 
-Chaque `UserCard` a **son propre** compteur : l'état appartient à une
+Chaque `CarteMembre` a **son propre** compteur : l'état appartient à une
 instance du composant, pas à la fonction. Cliquez sur la carte d'Alice,
 celle de Bob ne bouge pas.
 
@@ -338,8 +338,8 @@ pédagogique central. Le projeter et le parcourir colonne par colonne.
 concepts avec du pseudo-code, puis montrer le tableau.
 
 **Déroulé recommandé (séance de 2 h) :**
-1. Props : pseudo-code, `renderCard` du S2, puis `BadgePromo` typé — 15 min
-2. État : tableau comparatif, playground `UserCard` — 15 min
+1. Props : pseudo-code, `afficherCarte` du S2, puis `BadgePromo` typé — 15 min
+2. État : tableau comparatif, playground `CarteMembre` — 15 min
 3. « L'état est une photo » : faire prédire `ajouterTrois` avant de l'exécuter — 15 min
 4. État dérivé et erreur de l'effet de synchronisation — 10 min
 5. Cycle de vie : playground du minuteur, console ouverte, quiz 1 et 2 — 20 min

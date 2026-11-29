@@ -4,24 +4,24 @@
 
 /** Quel problème de sécurité ? */
 export const quiz1 = `// API endpoint
-app.get('/api/users/:id/documents', async (req, res) => {
-  const docs = await db.query(
-    'SELECT * FROM documents WHERE user_id = ?',
+app.get('/api/utilisateurs/:id/documents', async (req, res) => {
+  const documents = await db.query(
+    'SELECT * FROM documents WHERE utilisateur_id = ?',
     [req.params.id]
   );
-  res.json(docs);
+  res.json(documents);
 });
 
 // L'utilisateur connecté est Alice (id: 42)
-// Elle appelle GET /api/users/99/documents`;
+// Elle appelle GET /api/utilisateurs/99/documents`;
 
 /** Quel est le problème de ce journal ? */
-export const quiz2 = `app.post('/api/login', async (req, res) => {
+export const quiz2 = `app.post('/api/connexion', async (req, res) => {
   logger.info('Tentative de connexion', { body: req.body, ip: req.ip });
-  const ok = await verifierIdentifiants(req.body.email, req.body.password);
+  const ok = await verifierIdentifiants(req.body.email, req.body.motDePasse);
   if (!ok) {
     logger.warn('Échec de connexion', { email: req.body.email, ip: req.ip });
-    return res.status(401).json({ error: 'Identifiants invalides' });
+    return res.status(401).json({ erreur: 'Identifiants invalides' });
   }
   // ...
 });`;
@@ -33,27 +33,27 @@ import crypto from 'node:crypto';
 const app = express();
 app.use(express.json());
 
-app.post('/api/login', async (req, res) => {
-  const user = await db.users.findByEmail(req.body.email);
-  const hash = crypto.createHash('md5').update(req.body.password).digest('hex');
-  if (!user || user.passwordHash !== hash) {
-    return res.status(401).json({ error: 'Identifiants invalides' });
+app.post('/api/connexion', async (req, res) => {
+  const utilisateur = await db.utilisateurs.trouverParEmail(req.body.email);
+  const empreinte = crypto.createHash('md5').update(req.body.motDePasse).digest('hex');
+  if (!utilisateur || utilisateur.empreinteMotDePasse !== empreinte) {
+    return res.status(401).json({ erreur: 'Identifiants invalides' });
   }
-  req.session.userId = user.id;
-  res.json(user);
+  req.session.utilisateurId = utilisateur.id;
+  res.json(utilisateur);
 });
 
 app.get('/api/factures/:id', exigerConnexion, async (req, res) => {
-  const facture = await db.factures.findById(req.params.id);
+  const facture = await db.factures.trouverParId(req.params.id);
   res.json(facture);
 });
 
 app.post('/api/avatar', exigerConnexion, async (req, res) => {
   const image = await fetch(req.body.url);
-  await stockerAvatar(req.session.userId, await image.arrayBuffer());
+  await stockerAvatar(req.session.utilisateurId, await image.arrayBuffer());
   res.json({ ok: true });
 });
 
 app.use((err, req, res, next) => {
-  res.status(500).json({ error: err.message, stack: err.stack });
+  res.status(500).json({ erreur: err.message, pile: err.stack });
 });`;

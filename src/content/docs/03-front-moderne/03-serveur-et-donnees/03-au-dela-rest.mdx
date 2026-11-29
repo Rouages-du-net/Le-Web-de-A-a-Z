@@ -152,12 +152,12 @@ même projet** que le composant, et le framework crée la route pour vous.
 // Ce fichier est un composant CLIENT
 'use client';
 
-import { createUser } from './actions';
+import { ajouterMembre } from './actions';
 
-function AddUserForm() {
+function FormulaireMembre() {
   return (
-    <form action={createUser}>
-      <input name="name" required />
+    <form action={ajouterMembre}>
+      <input name="nom" required />
       <button type="submit">Ajouter</button>
     </form>
   );
@@ -168,15 +168,15 @@ function AddUserForm() {
 // actions.ts : ce code s'exécute sur le SERVEUR
 'use server';
 
-export async function createUser(formData: FormData): Promise<void> {
-  const name = String(formData.get('name') ?? '').trim();
-  if (name === '') throw new Error('Nom obligatoire'); // le required du HTML ne protège rien
-  await db.insert('users', { name }); // db : votre accès aux données
+export async function ajouterMembre(formulaire: FormData): Promise<void> {
+  const nom = String(formulaire.get('nom') ?? '').trim();
+  if (nom === '') throw new Error('Nom obligatoire'); // le required du HTML ne protège rien
+  await db.insert('membres', { nom }); // db : votre accès aux données
   // puis redirection ou mise à jour de la page, selon le framework
 }
 ```
 
-`createUser` s'exécute sur le serveur, mais le composant l'utilise comme une
+`ajouterMembre` s'exécute sur le serveur, mais le composant l'utilise comme une
 fonction normale. Le framework envoie une requête `POST` : vous la verrez dans
 l'onglet Réseau des DevTools. Cela signifie qu'une Server Action est un
 **point d'entrée public** comme une route REST : n'importe qui peut l'appeler,
@@ -192,17 +192,17 @@ propre à React), mais son code, lui, n'est jamais téléchargé.
 ```tsx
 // Ce composant s'exécute sur le SERVEUR
 // Pas de useState, pas de useEffect : pas de JS côté client pour lui
-interface User {
+interface Membre {
   id: number;
-  name: string;
+  nom: string;
 }
 
-async function UserList() {
-  const users: User[] = await db.query('SELECT * FROM users'); // db : accès fictif
+async function ListeMembres() {
+  const membres: Membre[] = await db.query('SELECT * FROM membres'); // db : accès fictif
 
   return (
     <ul>
-      {users.map(u => <li key={u.id}>{u.name}</li>)}
+      {membres.map(m => <li key={m.id}>{m.nom}</li>)}
     </ul>
   );
 }

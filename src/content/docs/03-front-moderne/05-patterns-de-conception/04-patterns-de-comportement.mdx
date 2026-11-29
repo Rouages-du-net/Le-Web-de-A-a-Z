@@ -155,16 +155,16 @@ règles de validation selon le type de champ, ou des frais de livraison (voir l'
 
 ## State : la machine à états
 
-Trois booléens `isLoading`, `isError`, `data` donnent 8 combinaisons, dont des absurdes
+Trois booléens `enChargement`, `enErreur`, `donnees` donnent 8 combinaisons, dont des absurdes
 (« en chargement ET en erreur »). Avec une **union discriminée**, seuls les états réels existent,
 et chacun porte exactement ses données :
 
 ```ts
 type EtatChargement<T> =
   | { statut: 'idle' }
-  | { statut: 'loading' }
-  | { statut: 'success'; donnees: T }
-  | { statut: 'error'; message: string };
+  | { statut: 'chargement' }
+  | { statut: 'succes'; donnees: T }
+  | { statut: 'erreur'; message: string };
 
 type EvenementChargement<T> =
   | { type: 'CHARGER' }
@@ -174,12 +174,12 @@ type EvenementChargement<T> =
 function transition<T>(etat: EtatChargement<T>, evt: EvenementChargement<T>): EtatChargement<T> {
   switch (etat.statut) {
     case 'idle':
-    case 'success':
-    case 'error':
-      return evt.type === 'CHARGER' ? { statut: 'loading' } : etat;
-    case 'loading':
-      if (evt.type === 'RECU') return { statut: 'success', donnees: evt.donnees };
-      if (evt.type === 'ECHEC') return { statut: 'error', message: evt.message };
+    case 'succes':
+    case 'erreur':
+      return evt.type === 'CHARGER' ? { statut: 'chargement' } : etat;
+    case 'chargement':
+      if (evt.type === 'RECU') return { statut: 'succes', donnees: evt.donnees };
+      if (evt.type === 'ECHEC') return { statut: 'erreur', message: evt.message };
       return etat;
   }
 }
@@ -187,7 +187,7 @@ function transition<T>(etat: EtatChargement<T>, evt: EvenementChargement<T>): Et
 
 `transition` est la **liste des transitions autorisées** : une réponse qui arrive sans demande
 (`idle` + `RECU`) est ignorée. Et `etat.donnees` n'est lisible qu'après avoir vérifié
-`etat.statut === 'success'` : TypeScript l'impose.
+`etat.statut === 'succes'` : TypeScript l'impose.
 
 Même idée sur un formulaire d'inscription. Ouvrez la console : chaque événement y affiche sa
 transition. Cliquez très vite plusieurs fois sur « S'inscrire » : l'état `envoi` ignore les
@@ -373,13 +373,13 @@ la même logique : chaque ancêtre peut traiter le clic ou appeler `stopPropagat
 State + playground (45 min) ; Command (30 min) ; Iterator et Chain en survol (30 min, ou en autonomie).
 
 **Erreurs fréquentes :** `removeEventListener` avec une nouvelle flèche (quiz 1) ; une union
-discriminée… plus un `isLoading` à côté ; un `annuler` qui recalcule au lieu de restaurer
+discriminée… plus un `enChargement` à côté ; un `annuler` qui recalcule au lieu de restaurer
 (la tâche supprimée qui ne revient pas à sa place).
 
 **Lien avec la suite :** `transition(etat, evenement)` est déjà un reducer ; le chapitre 5 le
 relie à `useReducer`.
 
-**Évaluation possible :** donner un composant à trois booléens (`isOpen`, `isLoading`, `hasError`)
+**Évaluation possible :** donner un composant à trois booléens (`estOuvert`, `enChargement`, `enErreur`)
 et demander l'union discriminée équivalente, ses transitions autorisées, et un état impossible
 que l'ancienne version permettait.
 

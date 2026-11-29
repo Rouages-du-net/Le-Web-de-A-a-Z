@@ -7,20 +7,20 @@ export const playground1: Record<string, string> = {
   '/App.tsx': `import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-interface Todo {
+interface Tache {
   id: number;
-  text: string;
-  done: boolean;
+  texte: string;
+  faite: boolean;
 }
 
-interface TodoItemProps {
-  todo: Todo;
-  onToggle: (id: number) => void;
-  onDelete: (id: number) => void;
+interface LigneTacheProps {
+  tache: Tache;
+  onBasculer: (id: number) => void;
+  onSupprimer: (id: number) => void;
 }
 
 // ENFANT — reçoit des props, émet des événements via callback
-function TodoItem({ todo, onToggle, onDelete }: TodoItemProps) {
+function LigneTache({ tache, onBasculer, onSupprimer }: LigneTacheProps) {
   return (
     <li style={{
       display: 'flex', alignItems: 'center', gap: '0.5rem',
@@ -29,20 +29,20 @@ function TodoItem({ todo, onToggle, onDelete }: TodoItemProps) {
     }}>
       <input
         type="checkbox"
-        checked={todo.done}
-        onChange={() => onToggle(todo.id)}  // ↑ événement remonte
+        checked={tache.faite}
+        onChange={() => onBasculer(tache.id)}  // ↑ événement remonte
       />
       <span style={{
         flex: 1,
-        textDecoration: todo.done ? 'line-through' : 'none',
-        color: todo.done ? '#9ca3af' : '#1f2937',
+        textDecoration: tache.faite ? 'line-through' : 'none',
+        color: tache.faite ? '#9ca3af' : '#1f2937',
       }}>
-        {todo.text}
+        {tache.texte}
       </span>
       <button
         type="button"
-        onClick={() => onDelete(todo.id)}  // ↑ événement remonte
-        aria-label={'Supprimer « ' + todo.text + ' »'}
+        onClick={() => onSupprimer(tache.id)}  // ↑ événement remonte
+        aria-label={'Supprimer « ' + tache.texte + ' »'}
         style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
         🗑️
       </button>
@@ -52,37 +52,37 @@ function TodoItem({ todo, onToggle, onDelete }: TodoItemProps) {
 
 // PARENT — possède l'état, passe les props ↓ et les callbacks ↓
 export default function App() {
-  const [todos, setTodos] = useState<Todo[]>([
-    { id: 1, text: 'Comprendre les props', done: true },
-    { id: 2, text: "Comprendre l'état", done: true },
-    { id: 3, text: 'Comprendre la communication', done: false },
+  const [taches, setTaches] = useState<Tache[]>([
+    { id: 1, texte: 'Comprendre les props', faite: true },
+    { id: 2, texte: "Comprendre l'état", faite: true },
+    { id: 3, texte: 'Comprendre la communication', faite: false },
   ]);
-  const [input, setInput] = useState('');
+  const [saisie, setSaisie] = useState('');
 
-  const handleToggle = (id: number) => {
+  const basculerTache = (id: number) => {
     // Mise à jour fonctionnelle : on part toujours de la liste courante
-    setTodos(actuels => actuels.map(t => t.id === id ? { ...t, done: !t.done } : t));
+    setTaches(actuels => actuels.map(t => t.id === id ? { ...t, faite: !t.faite } : t));
   };
 
-  const handleDelete = (id: number) => {
-    setTodos(actuels => actuels.filter(t => t.id !== id));
+  const supprimerTache = (id: number) => {
+    setTaches(actuels => actuels.filter(t => t.id !== id));
   };
 
-  const handleAdd = (e: FormEvent<HTMLFormElement>) => {
+  const ajouterTache = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!input.trim()) return;
-    const text = input.trim();
-    setTodos(actuels => [...actuels, { id: Date.now(), text, done: false }]);
-    setInput('');
+    if (!saisie.trim()) return;
+    const texte = saisie.trim();
+    setTaches(actuels => [...actuels, { id: Date.now(), texte, faite: false }]);
+    setSaisie('');
   };
 
   return (
     <div style={{ fontFamily: 'system-ui', maxWidth: '30rem', margin: '0 auto', padding: '1.5rem' }}>
-      <h1>Todo — Props ↓ Events ↑</h1>
-      <form onSubmit={handleAdd} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+      <h1>Tâches — Props ↓ Events ↑</h1>
+      <form onSubmit={ajouterTache} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
         <input
-          value={input}
-          onChange={e => setInput(e.target.value)}
+          value={saisie}
+          onChange={e => setSaisie(e.target.value)}
           placeholder="Nouvelle tâche..."
           style={{ flex: 1, padding: '0.5rem', borderRadius: 6, border: '1px solid #cbd5e1' }}
         />
@@ -91,17 +91,17 @@ export default function App() {
         </button>
       </form>
       <ul style={{ listStyle: 'none', padding: 0 }}>
-        {todos.map(todo => (
-          <TodoItem
-            key={todo.id}
-            todo={todo}          // ↓ props descendent
-            onToggle={handleToggle}  // ↓ callback descend
-            onDelete={handleDelete}  // ↓ callback descend
+        {taches.map(tache => (
+          <LigneTache
+            key={tache.id}
+            tache={tache}          // ↓ props descendent
+            onBasculer={basculerTache}  // ↓ callback descend
+            onSupprimer={supprimerTache}  // ↓ callback descend
           />
         ))}
       </ul>
       <p style={{ color: '#6b7280', fontSize: '0.85rem' }}>
-        {todos.filter(t => !t.done).length} tâche(s) restante(s)
+        {taches.filter(t => !t.faite).length} tâche(s) restante(s)
       </p>
     </div>
   );
@@ -110,10 +110,10 @@ export default function App() {
 
 /** Quel composant modifie l'état (la liste de tâches) ? */
 export const quiz1 = `// App contient une liste de tâches
-// TodoList affiche les tâches
-// TodoItem affiche une tâche + bouton supprimer
+// ListeTaches affiche les tâches
+// LigneTache affiche une tâche + bouton supprimer
 
-// Quand on clique "supprimer" dans TodoItem,
+// Quand on clique "supprimer" dans LigneTache,
 // qui doit modifier la liste ?`;
 
 /** Remonter l'état — catalogue, recherche et panier de la boutique */

@@ -4,18 +4,18 @@
 
 /** Quel est le problème principal de ce code ? */
 export const quiz1 = `// Route Express
-app.post('/api/users', async (req: Request, res: Response) => {
+app.post('/api/comptes', async (req: Request, res: Response) => {
   // Validation
-  if (!req.body.email) return res.status(400).json({ error: 'Email requis' });
+  if (!req.body.email) return res.status(400).json({ erreur: 'Email requis' });
   // Vérification unicité
-  const existing = await db.query('SELECT id FROM users WHERE email = ?', [req.body.email]);
-  if (existing.length) return res.status(409).json({ error: 'Email déjà pris' });
+  const existant = await db.query('SELECT id FROM comptes WHERE email = ?', [req.body.email]);
+  if (existant.length) return res.status(409).json({ erreur: 'Email déjà pris' });
   // Hashage mot de passe
-  const hash = await bcrypt.hash(req.body.password, 10);
+  const empreinte = await bcrypt.hash(req.body.motDePasse, 10);
   // Insertion
-  const result = await db.query('INSERT INTO users (email, password) VALUES (?, ?)', [req.body.email, hash]);
+  const resultat = await db.query('INSERT INTO comptes (email, empreinte) VALUES (?, ?)', [req.body.email, empreinte]);
   // Réponse
-  res.status(201).json({ id: result.insertId, email: req.body.email });
+  res.status(201).json({ id: resultat.insertId, email: req.body.email });
 });`;
 
 /** Avec Express 5, que reçoit le client si l'email existe déjà ? */

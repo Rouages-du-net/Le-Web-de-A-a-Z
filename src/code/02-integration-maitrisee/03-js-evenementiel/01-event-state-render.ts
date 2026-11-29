@@ -186,7 +186,7 @@ export const quiz2 = `const bouton = document.querySelector<HTMLButtonElement>('
 const menu = document.querySelector<HTMLElement>('.menu')!;
 
 bouton.addEventListener('click', () => {
-  menu.classList.toggle('is-open');
+  menu.classList.toggle('ouvert');
 });`;
 
 /** Que construit ce code ? */
@@ -195,6 +195,6 @@ export const quiz3 = `const items = document.querySelectorAll<HTMLButtonElement>
 items.forEach((item) => {
   item.addEventListener('click', () => {
     // nextElementSibling peut être null : « ?. » évite le plantage
-    item.nextElementSibling?.classList.toggle('is-visible');
+    item.nextElementSibling?.classList.toggle('visible');
   });
 });`;

@@ -27,14 +27,14 @@ universel et simple : **les données descendent** (props),
 
 ```
     ┌─── App ────────────────────┐
-    │  state = { items: [...] }  │
+    │  état = { taches: [...] }  │
     │                            │
-    │  ┌─── List ────────────┐   │
-    │  │  props: items       │   │
+    │  ┌─── Liste ───────────┐   │
+    │  │  props: taches      │   │
     │  │                     │   │
-    │  │  ┌── Item ──────┐   │   │
-    │  │  │ props: item  │   │   │
-    │  │  │ onClick ─────┼───┼───┼──→ App modifie state
+    │  │  ┌── Tache ─────┐   │   │
+    │  │  │ props: tache │   │   │
+    │  │  │ onClick ─────┼───┼───┼──→ App modifie l'état
     │  │  └──────────────┘   │   │
     │  └─────────────────────┘   │
     └────────────────────────────┘
@@ -61,14 +61,14 @@ l'état vivait dans le scope global, et les listeners modifiaient cet
   files={code.playground1}
 />
 
-L'état (`todos`) vit dans App. TodoItem **reçoit** les données
-(props ↓) et **signale** les actions (onToggle, onDelete ↑).
+L'état (`taches`) vit dans App. `LigneTache` **reçoit** les données
+(props ↓) et **signale** les actions (`onBasculer`, `onSupprimer` ↑).
 App modifie l'état, React re-rend automatiquement.
 
-Regardez le type de `onToggle` : `(id: number) => void`. Un callback
+Regardez le type de `onBasculer` : `(id: number) => void`. Un callback
 est une prop comme une autre, simplement sa valeur est une fonction.
 L'enfant décide **quand** l'appeler (au clic sur la case) ; le parent
-décide **ce qui se passe** (inverser `done`). TodoItem ne sait même pas
+décide **ce qui se passe** (inverser `faite`). `LigneTache` ne sait même pas
 qu'il existe une liste : il pourrait servir dans une autre application.
 
 ## Remonter l'état : deux frères qui doivent se parler
@@ -172,12 +172,12 @@ relayer des props qu'ils n'utilisent pas.
   code={code.quiz1}
   question="Quel composant modifie l'état (la liste de tâches) ?"
   options={[
-    { text: "TodoItem — il sait quelle tâche supprimer", correct: false },
-    { text: "TodoList — il contient la liste", correct: false },
+    { text: "LigneTache — il sait quelle tâche supprimer", correct: false },
+    { text: "ListeTaches — il contient la liste", correct: false },
     { text: "App — l'état vit au niveau le plus haut qui en a besoin", correct: true },
     { text: "Le navigateur gère ça automatiquement", correct: false }
   ]}
-  explanation="L'état vit dans le composant 'propriétaire'. Si App possède la liste, c'est App qui la modifie. TodoItem envoie un événement 'supprimer(id)' qui remonte jusqu'à App. App modifie l'état, le re-rendu descend automatiquement."
+  explanation="L'état vit dans le composant 'propriétaire'. Si App possède la liste, c'est App qui la modifie. LigneTache envoie un événement 'supprimer(id)' qui remonte jusqu'à App. App modifie l'état, le re-rendu descend automatiquement."
 />
 
 <CraftPrinciple

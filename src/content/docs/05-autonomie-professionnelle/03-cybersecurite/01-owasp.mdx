@@ -176,9 +176,9 @@ d'une IA typique.
   code={code.codeReview1}
   criteria={[
     { category: 'security', issue: "A02 — MD5 est un algorithme de hachage rapide et sans sel : inadapté aux mots de passe. Utilisez bcrypt, scrypt ou argon2.", line: 9, llmCatches: true, severity: 'high' },
-    { category: 'security', issue: "A07 — Aucune limitation des tentatives sur /api/login : les essais de mots de passe en série ne sont ni freinés ni bloqués.", line: 7, llmCatches: true, severity: 'high' },
+    { category: 'security', issue: "A07 — Aucune limitation des tentatives sur /api/connexion : les essais de mots de passe en série ne sont ni freinés ni bloqués.", line: 7, llmCatches: true, severity: 'high' },
     { category: 'security', issue: "A07 — L'identifiant de session n'est pas régénéré après la connexion (req.session.regenerate) : risque de fixation de session.", line: 13, llmCatches: false, severity: 'medium' },
-    { category: 'security', issue: "A01/A02 — res.json(user) renvoie l'objet complet, passwordHash compris. Ne renvoyez que les champs utiles.", line: 14, llmCatches: false, severity: 'high' },
+    { category: 'security', issue: "A01/A02 — res.json(utilisateur) renvoie l'objet complet, empreinteMotDePasse compris. Ne renvoyez que les champs utiles.", line: 14, llmCatches: false, severity: 'high' },
     { category: 'security', issue: "A01 — La facture est chargée par son seul id : n'importe quel utilisateur connecté lit les factures des autres.", line: 18, llmCatches: true, severity: 'high' },
     { category: 'security', issue: "A10 — fetch(req.body.url) : le serveur appelle n'importe quelle adresse fournie par le client, y compris des services internes. Validez l'URL (liste de domaines autorisés, refus des adresses privées) ou faites téléverser le fichier.", line: 23, llmCatches: false, severity: 'high' },
     { category: 'security', issue: "A05 — Le gestionnaire d'erreurs renvoie le message et la pile d'appels au client : il révèle la structure interne. Journalisez côté serveur, renvoyez un message générique.", line: 29, llmCatches: true, severity: 'medium' },
@@ -188,8 +188,8 @@ d'une IA typique.
 />
 
 La revue de l'IA est juste mais incomplète : elle repère les motifs connus
-(MD5, `stack`), plus rarement ce qui demande de suivre une donnée (le
-`passwordHash` renvoyé par `res.json(user)`) ou de penser au contexte (une URL
+(MD5, `err.stack`), plus rarement ce qui demande de suivre une donnée (le
+`empreinteMotDePasse` renvoyé par `res.json(utilisateur)`) ou de penser au contexte (une URL
 vers le réseau interne). C'est un point de départ, pas un audit.
 
 ## Exercice

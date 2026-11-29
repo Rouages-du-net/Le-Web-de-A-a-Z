@@ -56,14 +56,14 @@ interface DonneesProjets {
 }
 
 async function chargerProjets(): Promise<Projet[]> {
-  const reponse = await fetch('./data.json');
+  const reponse = await fetch('./projets.json');
   const donnees: DonneesProjets = await reponse.json();
   return donnees.projets;
 }
 ```
 
 Décomposons :
-1. `fetch('./data.json')` → « va chercher ce fichier » (retourne une **promesse**)
+1. `fetch('./projets.json')` → « va chercher ce fichier » (retourne une **promesse**)
 2. `await` → « attends que ce soit fini »
 3. `.json()` → « traduis la réponse en objet JavaScript »
 4. `async` → obligatoire devant une fonction qui utilise `await`
@@ -97,7 +97,7 @@ Une requête réseau a toujours 3 états possibles :
 <CommonError title="fetch ne throw pas sur les erreurs HTTP !">
   `fetch()` ne rejette la promesse QUE sur les erreurs **réseau**
   (serveur injoignable). Un `404` ou `500` est considéré comme
-  une réponse « réussie » ! Il faut vérifier `response.ok`
+  une réponse « réussie » ! Il faut vérifier `reponse.ok`
   **manuellement** avant d'appeler `.json()`.
 </CommonError>
 
@@ -108,10 +108,10 @@ Une requête réseau a toujours 3 états possibles :
   options={[
     { text: "fetch rejette la promesse à cause du 404, et le catch affiche 'Erreur !'", correct: false },
     { text: "La console affiche undefined", correct: false },
-    { text: "response.json() échoue (la page 404 est du HTML, pas du JSON) : c'est cette erreur de parsing que le catch attrape", correct: true },
+    { text: "reponse.json() échoue (la page 404 est du HTML, pas du JSON) : c'est cette erreur de parsing que le catch attrape", correct: true },
     { text: "La console affiche 0", correct: false }
   ]}
-  explanation="fetch ne rejette pas sur un 404. Le .then(r => r.json()) tente de parser la page 404 (souvent du HTML) comme du JSON → erreur de parsing → catch. C'est pourquoi il faut toujours vérifier response.ok AVANT .json()."
+  explanation="fetch ne rejette pas sur un 404. Le .then(reponse => reponse.json()) tente de parser la page 404 (souvent du HTML) comme du JSON → erreur de parsing → catch. C'est pourquoi il faut toujours vérifier reponse.ok AVANT .json()."
 />
 
 <CraftPrinciple
@@ -155,10 +155,10 @@ CHARGEMENT  →  SUCCÈS  ou  ERREUR
 ```ts
 async function charger(): Promise<void> {
   // 1. CHARGEMENT
-  conteneur.innerHTML = '<p class="loading">Chargement...</p>';
+  conteneur.innerHTML = '<p class="chargement">Chargement...</p>';
 
   try {
-    const reponse = await fetch('https://api.exemple.com/data');
+    const reponse = await fetch('https://api.exemple.com/projets');
     if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
     const donnees = await reponse.json();
 
@@ -166,7 +166,7 @@ async function charger(): Promise<void> {
     afficher(donnees);
   } catch (erreur) {
     // 3. ERREUR
-    conteneur.innerHTML = '<p class="error">Impossible de charger.</p>';
+    conteneur.innerHTML = '<p class="erreur">Impossible de charger.</p>';
   }
 }
 ```
@@ -240,7 +240,7 @@ async function chargerListe(): Promise<void> {
 
 // 2. Charger le détail au clic
 async function chargerDetail(nom: string): Promise<void> {
-  detailConteneur.innerHTML = '<p class="loading">Chargement...</p>';
+  detailConteneur.innerHTML = '<p class="chargement">Chargement...</p>';
   try {
     const reponse = await fetch(`https://pokeapi.co/api/v2/pokemon/${nom}`);
     const pokemon: Pokemon = await reponse.json();
@@ -249,7 +249,7 @@ async function chargerDetail(nom: string): Promise<void> {
       <img src="${pokemon.sprites.front_default}" alt="${pokemon.name}">
     `;
   } catch (erreur) {
-    detailConteneur.innerHTML = '<p class="error">Erreur.</p>';
+    detailConteneur.innerHTML = '<p class="erreur">Erreur.</p>';
   }
 }
 ```
@@ -334,7 +334,7 @@ réseau lent et vérifier que votre état de chargement s'affiche bien.
 obligatoire — `fetch` ne fonctionne pas en `file://`.
 
 **Progression TP4 :**
-1. JSON local : créer `data.json` + `fetch('./data.json')` + 3 états — 30 min
+1. JSON local : créer `projets.json` + `fetch('./projets.json')` + 3 états — 30 min
 2. API publique distante (REST Countries) — 30 min
 3. Recherche interactive + fetch dynamique — 20 min
 4. Extensions (tri/filtre sur données en mémoire, liste→détail Pokémon, debounce) — 40 min+
@@ -350,7 +350,7 @@ aria-live, et le debugging Network.
 
 **Erreurs fréquentes :**
 - Oublier `.json()` (avoir la Response au lieu des données)
-- Ne pas vérifier `response.ok` (un 404 ne déclenche pas le catch !)
+- Ne pas vérifier `reponse.ok` (un 404 ne déclenche pas le catch !)
 - Utiliser les données en dehors du `try` (asynchrone !)
 - Oublier Live Server → erreur CORS sur `file://`
 - Recharger l'API à chaque tri/filtre au lieu de travailler en mémoire

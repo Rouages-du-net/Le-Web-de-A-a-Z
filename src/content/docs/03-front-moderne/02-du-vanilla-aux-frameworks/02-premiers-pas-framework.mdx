@@ -26,7 +26,7 @@ problèmes majeurs : **tout le DOM est reconstruit** à chaque rendu
 Le changement de fond est ailleurs : on passe d'un code **impératif** à un
 code **déclaratif**. En vanilla, vous écrivez les étapes (« trouve le
 `<span>`, remplace son texte »). Avec un framework, vous décrivez le
-résultat attendu pour un état donné (« le bouton affiche `count` »), et
+résultat attendu pour un état donné (« le bouton affiche `compteur` »), et
 c'est le framework qui calcule les opérations DOM nécessaires pour passer
 de l'affichage précédent au nouveau. Votre code ne dit plus *comment*
 mettre à jour la page, seulement *à quoi* elle doit ressembler.
@@ -44,11 +44,11 @@ mettre à jour la page, seulement *à quoi* elle doit ressembler.
 ### Vanilla TypeScript (ce que vous savez déjà)
 
 ```ts
-let count = 0;
-const el = document.querySelector<HTMLSpanElement>('#count')!;
+let compteur = 0;
+const el = document.querySelector<HTMLSpanElement>('#compteur')!;
 document.querySelector<HTMLButtonElement>('#btn')!.addEventListener('click', () => {
-  count++;
-  el.textContent = String(count); // rendu manuel
+  compteur++;
+  el.textContent = String(compteur); // rendu manuel
 });
 ```
 
@@ -57,11 +57,11 @@ document.querySelector<HTMLButtonElement>('#btn')!.addEventListener('click', () 
 ```tsx
 import { useState } from 'react';
 
-function Counter() {
-  const [count, setCount] = useState(0);
+function Compteur() {
+  const [compteur, setCompteur] = useState(0);
   return (
-    <button onClick={() => setCount(count + 1)}>
-      Compteur : {count}
+    <button onClick={() => setCompteur(compteur + 1)}>
+      Compteur : {compteur}
     </button>
   );
 }
@@ -72,12 +72,12 @@ function Counter() {
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
-const count = ref<number>(0);
+const compteur = ref<number>(0);
 </script>
 
 <template>
-  <button @click="count++">
-    Compteur : {{ count }}
+  <button @click="compteur++">
+    Compteur : {{ compteur }}
   </button>
 </template>
 ```
@@ -86,30 +86,30 @@ const count = ref<number>(0);
 
 ```svelte
 <script lang="ts">
-let count = $state(0);
+let compteur = $state(0);
 </script>
 
-<button onclick={() => count++}>
-  Compteur : {count}
+<button onclick={() => compteur++}>
+  Compteur : {compteur}
 </button>
 ```
 
 Les trois frameworks arrivent au même résultat par des chemins différents :
 
-- **React** réexécute la fonction `Counter` à chaque changement d'état.
+- **React** réexécute la fonction `Compteur` à chaque changement d'état.
   `useState` renvoie la valeur **de ce rendu** et une fonction pour en
-  demander une nouvelle. `count` est une constante : on ne la modifie
-  jamais, on appelle `setCount`, et React rappelle `Counter` pour obtenir
+  demander une nouvelle. `compteur` est une constante : on ne la modifie
+  jamais, on appelle `setCompteur`, et React rappelle `Compteur` pour obtenir
   le nouveau TSX, qu'il compare au précédent.
 - **Vue** enveloppe la valeur dans un objet réactif : `ref(0)` renvoie un
   objet dont la propriété `value` vaut 0. Dans le `<script setup>`, on
-  écrit `count.value` ; dans le `<template>`, Vue « déballe » la ref, d'où
-  `count++` et `{{ count }}` sans `.value`. Vue enregistre quels composants
-  lisent `count` et ne re-rend que ceux-là.
+  écrit `compteur.value` ; dans le `<template>`, Vue « déballe » la ref, d'où
+  `compteur++` et `{{ compteur }}` sans `.value`. Vue enregistre quels composants
+  lisent `compteur` et ne re-rend que ceux-là.
 - **Svelte** est un **compilateur** : il transforme le composant en
   JavaScript qui modifie directement le nœud texte concerné. La rune
   `$state` signale au compilateur qu'une variable est réactive ; une
-  simple affectation (`count++`) suffit à déclencher la mise à jour. En
+  simple affectation (`compteur++`) suffit à déclencher la mise à jour. En
   Svelte 5, les événements s'écrivent comme des attributs (`onclick`).
 
 Remarquez : **le concept est identique dans les 4 versions.** État,
@@ -130,21 +130,21 @@ pour les objets (`reactive()`), il le fait avec un
 />
 
 Modifiez ce playground :
-1. Ajoutez un message conditionnel quand `count` dépasse 10
+1. Ajoutez un message conditionnel quand `compteur` dépasse 10
 2. Changez la couleur du nombre en fonction de sa valeur (négatif = rouge)
 3. Ajoutez un deuxième compteur indépendant (dupliquez le composant)
 
 <PredictionQuiz
   client:load
   code={code.quiz1}
-  question="Que vaut count après un clic ?"
+  question="Que vaut compteur après un clic ?"
   options={[
     { text: "1", correct: true },
     { text: "2", correct: false },
-    { text: "0 : setCount n'a pas d'effet dans une fonction", correct: false },
-    { text: "Une erreur : setCount appelé deux fois", correct: false }
+    { text: "0 : setCompteur n'a pas d'effet dans une fonction", correct: false },
+    { text: "Une erreur : setCompteur appelé deux fois", correct: false }
   ]}
-  explanation="Dans ce rendu, count vaut 0 : c'est une constante capturée par la fonction ajouterDeux. Les deux appels demandent donc tous les deux setCount(0 + 1). React regroupe les mises à jour d'un même gestionnaire d'événement, puis rappelle Counter une seule fois : le bouton affiche 1. Pour enchaîner deux incréments, passez une fonction de mise à jour : setCount((c) => c + 1), deux fois, donne 2, car chaque fonction reçoit la valeur produite par la précédente."
+  explanation="Dans ce rendu, compteur vaut 0 : c'est une constante capturée par la fonction ajouterDeux. Les deux appels demandent donc tous les deux setCompteur(0 + 1). React regroupe les mises à jour d'un même gestionnaire d'événement, puis rappelle Compteur une seule fois : le bouton affiche 1. Pour enchaîner deux incréments, passez une fonction de mise à jour : setCompteur((c) => c + 1), deux fois, donne 2, car chaque fonction reçoit la valeur produite par la précédente."
 />
 
 ## Un cran plus loin : état et valeurs dérivées
@@ -323,7 +323,7 @@ qui déclenche le nouveau rendu.
 <TeacherNote title="Premiers pas framework — le déclic">
 
 **C'est le moment du déclic.** L'étudiant doit réaliser que
-`useState` = son `let count` du S2, et que le re-render est juste
+`useState` = son `let compteur` du S2, et que le re-render est juste
 son `render()` en automatique.
 
 **Approche recommandée :** Montrer le compteur vanilla d'abord
@@ -344,7 +344,7 @@ et Svelte, utiliser des liens vers les playgrounds officiels
 5. Exercice — 40 min
 
 **Erreurs fréquentes :**
-- Croire que `count` change « tout de suite » après `setCount` (quiz).
+- Croire que `compteur` change « tout de suite » après `setCompteur` (quiz).
 - Stocker une valeur dérivée dans un `useState` et la synchroniser avec un
   `useEffect`.
 - Modifier un tableau d'état avec `push` ou une affectation, puis

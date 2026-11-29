@@ -40,7 +40,7 @@ la rendent simple à écrire.
 
 ```ts
 // ✅ JS ajoute une classe — CSS définit l'apparence
-menu.classList.toggle('is-open');
+menu.classList.toggle('ouvert');
 
 // ❌ JS écrit du style — mélange des responsabilités
 menu.style.display = 'block';
@@ -48,8 +48,8 @@ menu.style.display = 'block';
 
 `classList` offre quatre méthodes : `add`, `remove`, `contains` et
 `toggle`. Cette dernière accepte un second argument booléen qui **force**
-le résultat : `toggle('is-open', true)` ajoute toujours la classe,
-`toggle('is-open', false)` la retire toujours. C'est pratique quand
+le résultat : `toggle('ouvert', true)` ajoute toujours la classe,
+`toggle('ouvert', false)` la retire toujours. C'est pratique quand
 l'état vient d'ailleurs (une variable, un attribut) et que vous voulez
 seulement l'afficher.
 
@@ -74,7 +74,7 @@ est la signature de tous les boutons « bascule » de ce chapitre.
 
 Côté types, deux détails : `querySelector<HTMLButtonElement>(…)!`
 annonce le type de l'élément (et affirme qu'il existe), et
-`setAttribute` exige une chaîne, d'où `String(isOpen)`. Le paramètre
+`setAttribute` exige une chaîne, d'où `String(estOuvert)`. Le paramètre
 `event` du listener `keydown`, lui, est déduit tout seul :
 TypeScript sait que c'est un `KeyboardEvent`, donc `event.key` existe.
 Le `!` est acceptable ici parce que le bouton est écrit en dur dans le
@@ -90,11 +90,11 @@ Quand les données viennent d'un tableau ou d'une API, vous devez
 ```ts
 // Approche 1 : createElement (sûr, toujours)
 const li = document.createElement('li');
-li.textContent = tache.text; // ✅ texte brut, pas de XSS
-container.append(li);
+li.textContent = tache.texte; // ✅ texte brut, pas de XSS
+conteneur.append(li);
 
 // Approche 2 : innerHTML (rapide, mais attention)
-container.innerHTML = `<li>${tache.text}</li>`; // ⚠️ risque XSS si tache.text vient de l'utilisateur
+conteneur.innerHTML = `<li>${tache.texte}</li>`; // ⚠️ risque XSS si tache.texte vient de l'utilisateur
 ```
 
 <CommonError title="innerHTML vs textContent — sécurité !">
@@ -116,9 +116,9 @@ de les trouver.
   language="typescript"
   code={code.bugHunt1}
   bugs={[
-    { line: 7, description: "Le container n'est jamais vidé avant le rendu → les éléments s'accumulent à chaque appel de render()", hint: "Ajoutez container.innerHTML = '' avant la boucle" },
+    { line: 7, description: "Le conteneur n'est jamais vidé avant le rendu → les éléments s'accumulent à chaque appel de render()", hint: "Ajoutez conteneur.innerHTML = '' avant la boucle" },
     { line: 9, description: "innerHTML avec du texte utilisateur = risque XSS", hint: "Utilisez textContent à la place" },
-    { line: 15, description: "splice(task, 1) — task est un objet Task, pas un index. TypeScript l'aurait signalé : « Argument of type 'Task' is not assignable to parameter of type 'number' ».", hint: "Utilisez state.tasks.indexOf(task) ou filtrez avec .filter()" },
+    { line: 15, description: "splice(tache, 1) — tache est un objet Tache, pas un index. TypeScript l'aurait signalé : « Argument of type 'Tache' is not assignable to parameter of type 'number' ».", hint: "Utilisez etat.taches.indexOf(tache) ou filtrez avec .filter()" },
     { line: 16, description: "Après la modification de l'état, on affiche un message… mais render() n'est jamais appelé : l'écran ne suit pas l'état", hint: "Remplacez le console.log par render() pour re-synchroniser le DOM" }
   ]}
 />
@@ -126,14 +126,14 @@ de les trouver.
 <PredictionQuiz
   client:load
   code={code.quiz1}
-  question="Combien de <li> dans le container après ces 3 opérations ?"
+  question="Combien de <li> dans le conteneur après ces 3 opérations ?"
   options={[
     { text: "3", correct: false },
     { text: "1", correct: true },
     { text: "2", correct: false },
     { text: "0", correct: false }
   ]}
-  explanation="innerHTML = '...' REMPLACE tout le contenu. Les 2 <li> ajoutés par appendChild disparaissent. C'est pourquoi container.innerHTML = '' en début de render() est un moyen simple de repartir de zéro."
+  explanation="innerHTML = '...' REMPLACE tout le contenu. Les 2 <li> ajoutés par appendChild disparaissent. C'est pourquoi conteneur.innerHTML = '' en début de render() est un moyen simple de repartir de zéro."
 />
 
 ## Un seul écouteur pour toute une liste : la délégation
@@ -306,12 +306,12 @@ Repartez du playground de l'accordéon et modifiez uniquement `script.ts` :
 const faq = document.querySelector<HTMLElement>('.faq');
 
 function basculer(question: HTMLButtonElement, ouvrir: boolean): void {
-  const answer = document.getElementById(question.getAttribute('aria-controls') ?? '');
-  if (!answer) return;
-  question.classList.toggle('is-open', ouvrir);
-  answer.classList.toggle('is-visible', ouvrir);
+  const reponse = document.getElementById(question.getAttribute('aria-controls') ?? '');
+  if (!reponse) return;
+  question.classList.toggle('ouvert', ouvrir);
+  reponse.classList.toggle('visible', ouvrir);
   question.setAttribute('aria-expanded', String(ouvrir));
-  answer.inert = !ouvrir;
+  reponse.inert = !ouvrir;
 }
 
 function initFaq(): void {
@@ -333,7 +333,7 @@ function initFaq(): void {
 initFaq();
 ```
 
-Lire `aria-expanded` plutôt que la classe `is-open` évite d'avoir deux
+Lire `aria-expanded` plutôt que la classe `ouvert` évite d'avoir deux
 sources de vérité : si les deux divergeaient, c'est l'attribut que
 le lecteur d'écran annoncerait.
 
@@ -379,7 +379,7 @@ le HTML et le CSS sont fournis, l'étudiant ne code que le script `.ts`.
 - Mettre des `!` partout sans réfléchir : le `!` est une promesse
   (« cet élément existe »), à réserver aux éléments présents dans le HTML
 
-**Bug Hunt :** sur les 4 bugs, un seul (`splice(task, 1)`) est
+**Bug Hunt :** sur les 4 bugs, un seul (`splice(tache, 1)`) est
 attrapé par TypeScript. Bon moment pour rappeler que les types
 n'empêchent ni les bugs de logique ni les failles XSS.
 

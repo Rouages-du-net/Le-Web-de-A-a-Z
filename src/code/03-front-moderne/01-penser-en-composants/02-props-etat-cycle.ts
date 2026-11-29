@@ -2,17 +2,17 @@
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 
-/** Props + État en React — UserCard */
+/** Props + État en React — CarteMembre */
 export const playground1: Record<string, string> = {
   '/App.tsx': `import { useState } from 'react';
 
-interface UserCardProps {
-  name: string;
-  role: string;
+interface CarteMembreProps {
+  nom: string;
+  poste: string;
 }
 
 // COMPOSANT avec PROPS (lecture seule)
-function UserCard({ name, role }: UserCardProps) {
+function CarteMembre({ nom, poste }: CarteMembreProps) {
   // ÉTAT LOCAL (peut changer)
   const [likes, setLikes] = useState(0);
 
@@ -24,8 +24,8 @@ function UserCard({ name, role }: UserCardProps) {
       padding: '1rem',
       marginBottom: '0.75rem',
     }}>
-      <strong style={{ color: '#1e40af' }}>{name}</strong>
-      <span style={{ color: '#6b7280' }}> — {role}</span>
+      <strong style={{ color: '#1e40af' }}>{nom}</strong>
+      <span style={{ color: '#6b7280' }}> — {poste}</span>
       <div style={{ marginTop: '0.5rem' }}>
         {/* Mise à jour fonctionnelle : on part de la valeur courante */}
         <button type="button" onClick={() => setLikes((n) => n + 1)}>
@@ -36,14 +36,14 @@ function UserCard({ name, role }: UserCardProps) {
   );
 }
 
-// APP — passe des PROPS à chaque UserCard
+// APP — passe des PROPS à chaque CarteMembre
 export default function App() {
   return (
     <div style={{ fontFamily: 'system-ui', padding: '1.5rem', background: '#f8fafc' }}>
       <h1>L'équipe</h1>
-      <UserCard name="Alice" role="dev front" />
-      <UserCard name="Bob" role="dev back" />
-      <UserCard name="Charlie" role="designer" />
+      <CarteMembre nom="Alice" poste="dev front" />
+      <CarteMembre nom="Bob" poste="dev back" />
+      <CarteMembre nom="Charlie" poste="designer" />
       <p style={{ color: '#6b7280', fontSize: '0.85rem' }}>
         Chaque carte a son propre compteur de likes (état local).
         Le nom et le rôle viennent du parent (props).
@@ -54,7 +54,7 @@ export default function App() {
 };
 
 /** Que se passe-t-il si on oublie le démontage (clearInterval) ? */
-export const quiz1 = `// Composant "Timer" (pseudo-code)
+export const quiz1 = `// Composant "Minuteur" (pseudo-code)
 // - Affiche un compteur qui s'incrémente chaque seconde
 // - Se nettoie quand il disparaît
 
