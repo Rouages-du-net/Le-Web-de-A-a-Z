@@ -12,13 +12,21 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/03-front-moderne/01-penser-en-composants/01-decomposer';
 
 Avant d'écrire une seule ligne de code framework, il faut apprendre
 à **voir** les composants dans une interface. C'est un exercice
 de design, pas de programmation.
+
+Au S2, votre `render()` reconstruisait toute la page à partir de l'état
+(voir [Le modèle event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/)).
+Quand la page grossit, cette fonction devient un bloc que personne
+n'ose toucher. Découper l'interface en composants, c'est découper ce
+`render()` en petites fonctions qui ont chacune un rôle et un nom.
 
 ## Qu'est-ce qu'un composant ?
 
@@ -29,6 +37,12 @@ avec le reste de l'application.
 Pensez à des Lego : chaque brique est indépendante, a une forme
 précise, et peut être combinée avec d'autres pour construire
 n'importe quoi.
+
+En React, un composant est littéralement une **fonction** : elle reçoit
+un objet de paramètres (les *props*) et renvoie du JSX, c'est-à-dire
+la description de ce qui doit apparaître à l'écran. Son nom commence
+par une majuscule (`CarteProduit`, pas `carteProduit`) : c'est ainsi
+que React distingue vos composants des balises HTML comme `<div>`.
 
 ## L'exercice de décomposition
 
@@ -65,6 +79,23 @@ différentes — c'est le signe qu'elle est un bon candidat composant.
   3. **Composable** — il peut contenir d'autres composants
 </KeyConcept>
 
+### Quatre questions pour tracer les frontières
+
+Devant une maquette, posez-vous ces questions, dans cet ordre :
+
+1. **Qu'est-ce qui se répète ?** Trois cartes identiques aux données près
+   donnent un seul composant, affiché trois fois.
+2. **Qu'est-ce qui a un nom ?** Si l'équipe parle du « panier » ou de
+   « la barre de filtres », c'est probablement un composant.
+3. **Qu'est-ce qui change ensemble ?** Le compteur d'articles et le bouton
+   « Commander », désactivé quand le panier est vide, vont dans le même composant.
+4. **Qu'est-ce qui ne se lit plus d'un coup d'œil ?** Un composant trop
+   long pour un écran mérite d'être découpé.
+
+Une zone qui ne répond « oui » à aucune question reste dans son parent.
+Deux développeurs peuvent tracer des frontières différentes : chacun
+doit savoir justifier les siennes.
+
 ## L'arbre de composants
 
 Une application est un **arbre** : un composant racine contient
@@ -86,6 +117,12 @@ App
 └── Footer
 ```
 
+Cet arbre n'est pas qu'un dessin. Il dit **qui contient qui**, donc qui
+peut transmettre des données à qui : un parent passe des props à ses
+enfants, jamais à ses frères. Au chapitre
+[Communication entre composants](/03-front-moderne/01-penser-en-composants/03-communication/),
+c'est sur cet arbre que vous déciderez où placer chaque donnée qui change.
+
 ## En code — composants comme fonctions
 
 Voici à quoi ressemble la décomposition en code. Chaque composant
@@ -99,17 +136,59 @@ est une **fonction** qui reçoit des données et retourne du HTML :
   files={code.playground1}
 />
 
+### La même décomposition en React
+
+Prenons maintenant la boutique en ligne du BDE de votre département :
+un en-tête, une grille de produits, un pied de page. Le découpage est
+le même qu'en vanilla, mais chaque fonction renvoie du JSX et reçoit
+ses données sous forme de **props typées** : une `interface` par
+composant décrit exactement ce qu'il attend.
+
+<CodePlayground
+  client:load
+  title="Boutique du BDE — arbre de composants React"
+  template="react"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+Trois détails comptent dans ce code :
+
+- **`key={produit.id}`** : dans un `map`, React a besoin d'une clé
+  **stable et unique** pour reconnaître chaque élément d'un rendu à l'autre.
+  L'identifiant convient ; l'index du tableau, non : il change dès qu'on
+  trie ou qu'on retire un produit.
+- **`children`** : ce que vous écrivez entre `<Panneau>` et `</Panneau>`
+  arrive dans la prop `children`. `Panneau` fournit le cadre sans savoir
+  ce qu'il encadre : on **compose** au lieu d'ajouter une prop
+  `type="grille" | "texte"`.
+- **Le bouton « Ajouter au panier » ne fait rien** : faire remonter ce
+  clic jusqu'au panier est le sujet du chapitre 3.
+
 <PredictionQuiz
   client:load
   code={code.quiz1}
   question="Combien de types de composants différents identifiez-vous (minimum) ?"
   options={[
-    { text: "3-4", correct: false },
-    { text: "5-7", correct: true },
-    { text: "10-15", correct: false },
+    { text: "3 ou 4", correct: false },
+    { text: "6 à 8", correct: true },
+    { text: "Une quinzaine", correct: false },
     { text: "1 (toute la page)", correct: false }
   ]}
-  explanation="Au minimum : Header, Logo, Nav, ArticleCard, Sidebar, CategoryLink, Footer, FooterColumn. Soit ~8 types. Chaque ArticleCard est le même composant réutilisé 10 fois. Ne pas sur-décomposer au début — un composant par 'zone autonome' suffit."
+  explanation="Header, Nav, ArticleCard, Sidebar, CategoryLink, Footer, et selon votre découpage Logo et FooterColumn : 6 à 8 types. ArticleCard est un seul composant affiché 10 fois : on compte des types, pas des instances. Une quinzaine, ce serait découper chaque titre et chaque date. Un composant par « zone autonome » suffit au début."
+/>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Qu'affiche ce composant App ?"
+  options={[
+    { text: "Le titre « Promotions » puis le paragraphe « -20 % sur les sweats »", correct: false },
+    { text: "Seulement le titre « Promotions »", correct: true },
+    { text: "Une erreur : Panneau ne lit pas children", correct: false },
+    { text: "Rien du tout", correct: false }
+  ]}
+  explanation="Le paragraphe est bien transmis, dans la prop children. Mais Panneau ne lit que titre et ne place jamais children dans son JSX : React n'affiche que ce que le composant renvoie, la section et son h2. Aucune erreur : children est déclaré (optionnel) dans PanneauProps, et ignorer une prop n'est pas une faute. Correction : déstructurer { titre, children } et écrire {children} sous le h2."
 />
 
 <CommonError title="Sur-décomposer au début">
@@ -118,6 +197,20 @@ est une **fonction** qui reçoit des données et retourne du HTML :
   composants « assez gros » (une carte complète, pas chaque élément
   de la carte), puis extrayez des sous-composants quand la complexité
   le justifie.
+</CommonError>
+
+<CommonError title="Déclarer un composant à l'intérieur d'un autre">
+  ```tsx
+  function GrilleProduits({ produits }: GrilleProduitsProps) {
+    // ❌ CarteProduit est recréée à chaque rendu de GrilleProduits
+    function CarteProduit({ produit }: CarteProduitProps) { /* … */ }
+    return <div>{produits.map((p) => <CarteProduit key={p.id} produit={p} />)}</div>;
+  }
+  ```
+  À chaque rendu du parent, la fonction interne est une **nouvelle**
+  fonction : React y voit un autre type de composant, détruit les cartes
+  et les recrée en perdant leur état. Déclarez chaque composant au niveau
+  du module et passez-lui ses données par les props.
 </CommonError>
 
 <CraftPrinciple
@@ -132,20 +225,109 @@ est une **fonction** qui reçoit des données et retourne du HTML :
   `<UserCard name="Alice" age={21} email="..." avatar="..." role="..." />`.
 </CraftPrinciple>
 
+## Exercice
+
+<ExerciseBlock title="Le tableau de bord des réservations de salles" difficulty={2}>
+  Le service informatique de l'IUT veut une page pour réserver les salles
+  de TP. La maquette contient :
+
+  - un en-tête avec le nom de l'utilisateur et un bouton « Se déconnecter » ;
+  - trois tuiles de chiffres clés : « Réservations cette semaine »,
+    « En attente de validation », « Annulées » ;
+  - une barre de filtres : un choix de bâtiment et un choix de statut ;
+  - la liste des réservations : pour chacune, la salle, le créneau, un
+    badge de statut coloré et un bouton « Annuler » ;
+  - un bouton « Nouvelle réservation ».
+
+  1. Dessinez l'arbre de composants, sur papier ou dans Excalidraw.
+  2. Marquez les composants affichés plusieurs fois, avec leur nombre.
+  3. Écrivez en TypeScript l'interface des props de deux composants :
+     la tuile de chiffre clé et la ligne de réservation.
+
+  <details>
+  <summary>Solution</summary>
+
+  Une décomposition possible (d'autres se défendent) :
+
+  ```
+  App
+  ├── EnTete
+  ├── ChiffresCles
+  │   └── TuileChiffre (×3)
+  ├── BarreFiltres
+  ├── ListeReservations
+  │   └── LigneReservation (×n)
+  │       └── BadgeStatut
+  └── BoutonNouvelleReservation
+  ```
+
+  ```tsx
+  type Statut = 'confirmee' | 'en-attente' | 'annulee';
+
+  interface TuileChiffreProps {
+    libelle: string;
+    valeur: number;
+  }
+
+  interface Reservation {
+    id: string;
+    salle: string;
+    debut: string;  // date au format ISO
+    fin: string;
+    statut: Statut;
+  }
+
+  interface LigneReservationProps {
+    reservation: Reservation;
+  }
+  ```
+
+  `TuileChiffre` est le cas d'école : trois instances, deux props.
+  `BadgeStatut` se justifie si le badge sert ailleurs (page de détail) ;
+  sinon, le laisser dans `LigneReservation` est aussi valable. Le statut
+  est une **union de chaînes** : TypeScript refusera `statut: 'validée'`.
+  Le bouton « Annuler » recevra sa prop au chapitre 3.
+  </details>
+</ExerciseBlock>
+
+<LLMActivity client:load type="compare" level="collaborative" title="Deux décompositions, une discussion">
+  Décrivez par écrit à une IA la maquette de l'exercice (sans lui montrer
+  votre solution) et demandez-lui un arbre de composants React avec
+  l'interface des props de chaque composant.
+
+  Comparez les deux arbres. Où les frontières diffèrent-elles ? L'IA
+  a-t-elle créé des composants qui ne répondent à aucune des quatre
+  questions, ou passé dix props là où un objet suffisait ? Pour chaque
+  différence, notez l'argument qui vous fait trancher.
+</LLMActivity>
+
 <TeacherNote title="Décomposition — exercice papier avant code">
 
 **C'est l'exercice fondateur de la Partie 3.** Avant de toucher
 un framework, les étudiants décomposent une maquette en composants
 avec Excalidraw ou sur papier.
 
-**Déroulé recommandé :**
-1. Projeter une maquette (site réel ou Figma) — 5 min
-2. Chaque binôme dessine les composants — 15 min
-3. Mise en commun au tableau — 10 min
-4. Débat : « Où sont les frontières ? Est-ce trop découpé ? »
+**Déroulé recommandé (séance de 1 h 30) :**
+1. Rappel : le `render()` du S2 qui grossit, pourquoi découper — 10 min
+2. Projeter une maquette (site réel ou Figma) — 5 min
+3. Chaque binôme dessine les composants avec les quatre questions — 15 min
+4. Mise en commun au tableau — 10 min
+5. Débat : « Où sont les frontières ? Est-ce trop découpé ? » — 10 min
+6. Playground React de la boutique : faire repérer props, `key`, `children`, quiz — 15 min
+7. Exercice des réservations, puis comparaison avec l'IA — 25 min
 
 **Critère clé :** Si deux étudiants décomposent la même maquette
 de manière très différente, discuter des trade-offs. Il n'y a pas
 UNE bonne réponse.
+
+**Erreurs fréquentes :**
+- Un composant par balise HTML (sur-décomposition), ou au contraire une
+  seule `App` de 300 lignes.
+- Découper selon la mise en page (« colonne gauche », « bloc du bas »)
+  plutôt que selon le rôle (« filtres », « panier »).
+- Nommer un composant en minuscule : React le traite alors comme une
+  balise HTML inconnue.
+- Utiliser l'index du `map` comme `key` alors qu'un identifiant existe.
+- Déclarer un composant dans un autre « pour ranger ».
 
 </TeacherNote>

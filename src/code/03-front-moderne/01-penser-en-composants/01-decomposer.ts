@@ -84,3 +84,136 @@ export const quiz1 = `// Une page de blog avec :
 // - une liste de 10 articles (titre + résumé + date)
 // - une sidebar avec 5 catégories cliquables
 // - un footer avec 3 colonnes de liens`;
+
+/** La même décomposition en React — boutique du BDE */
+export const playground2: Record<string, string> = {
+  '/App.tsx': `import type { ReactNode } from 'react';
+
+// === LES DONNÉES : un type, puis un tableau ===
+interface Produit {
+  id: string;       // identifiant stable : il servira de clé de liste
+  nom: string;
+  prix: number;     // en euros
+  enStock: boolean;
+}
+
+const produits: Produit[] = [
+  { id: 'sweat-mmi', nom: 'Sweat MMI', prix: 35, enStock: true },
+  { id: 'tote-bag', nom: 'Tote bag', prix: 12, enStock: true },
+  { id: 'mug-bde', nom: 'Mug du BDE', prix: 8, enStock: false },
+  { id: 'stickers', nom: 'Planche de stickers', prix: 4, enStock: true },
+];
+
+function formaterPrix(prix: number): string {
+  return prix.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+}
+
+// === CHAQUE COMPOSANT = UNE FONCTION QUI RENVOIE DU JSX ===
+
+function EnTete() {
+  return (
+    <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+      background: '#1e293b', color: 'white', padding: '0.75rem 1.25rem', borderRadius: 8 }}>
+      <strong>Boutique du BDE</strong>
+      <nav style={{ display: 'flex', gap: '1rem' }}>
+        <a href="#nouveautes" style={{ color: '#93c5fd' }}>Nouveautés</a>
+        <a href="#panier" style={{ color: '#93c5fd' }}>Panier</a>
+      </nav>
+    </header>
+  );
+}
+
+// Un composant « conteneur » : il ne sait pas ce qu'il contient.
+interface PanneauProps {
+  id: string;
+  titre: string;
+  children: ReactNode;  // tout ce qui est écrit entre <Panneau> et </Panneau>
+}
+
+function Panneau({ id, titre, children }: PanneauProps) {
+  return (
+    <section id={id} style={{ marginTop: '1.5rem' }}>
+      <h2 style={{ fontSize: '1.1rem', borderBottom: '2px solid #e2e8f0' }}>{titre}</h2>
+      {children}
+    </section>
+  );
+}
+
+interface CarteProduitProps {
+  produit: Produit;  // une prop « objet » plutôt que quatre props séparées
+}
+
+function CarteProduit({ produit }: CarteProduitProps) {
+  return (
+    <article style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, padding: '1rem' }}>
+      <h3 style={{ margin: '0 0 0.25rem', color: '#1e40af' }}>{produit.nom}</h3>
+      <p style={{ margin: '0 0 0.75rem' }}>{formaterPrix(produit.prix)}</p>
+      {produit.enStock
+        ? <button type="button">Ajouter au panier</button>
+        : <p style={{ margin: 0, color: '#b91c1c' }}>Rupture de stock</p>}
+    </article>
+  );
+}
+
+interface GrilleProduitsProps {
+  produits: Produit[];
+}
+
+function GrilleProduits({ produits }: GrilleProduitsProps) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(10rem, 1fr))', gap: '1rem' }}>
+      {produits.map((produit) => (
+        <CarteProduit key={produit.id} produit={produit} />
+      ))}
+    </div>
+  );
+}
+
+function PiedDePage() {
+  return <footer style={{ marginTop: '2rem', color: '#64748b' }}>Retrait des commandes au local du BDE.</footer>;
+}
+
+// === APP = ASSEMBLAGE DE COMPOSANTS ===
+export default function App() {
+  const disponibles = produits.filter((produit) => produit.enStock);
+
+  return (
+    <div style={{ fontFamily: 'system-ui', padding: '1rem', background: '#f8fafc' }}>
+      <EnTete />
+      <main>
+        <Panneau id="nouveautes" titre="Nouveautés">
+          <GrilleProduits produits={produits} />
+        </Panneau>
+        <Panneau id="panier" titre="Disponibles tout de suite">
+          <p>{disponibles.length} articles sur {produits.length} sont en stock.</p>
+        </Panneau>
+      </main>
+      <PiedDePage />
+    </div>
+  );
+}`
+};
+
+/** Qu'affiche ce composant App ? */
+export const quiz2 = `import type { ReactNode } from 'react';
+
+interface PanneauProps {
+  titre: string;
+  children?: ReactNode;
+}
+
+function Panneau({ titre }: PanneauProps) {
+  return (
+    <section>
+      <h2>{titre}</h2>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <Panneau titre="Promotions">
+      <p>-20 % sur les sweats</p>
+    </Panneau>
+  );
+}`;
