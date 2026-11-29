@@ -19,7 +19,7 @@
 
 ### Incohérences de contenu (corrigées ✅)
 
-7. **Numérotation des AC décalée** — Les index des Parties 2, 3 et 4 utilisaient AC24/AC34 avec un décalage de niveau. Harmonisé avec le mapping annexe (référence) : S1-S2 = niveau 1 (AC14.xx), S3-S4 = niveau 2 (AC24.xx + AC25.02), S5 = niveau 3 (AC34.xx + AC35.xx).
+7. **Numérotation des AC décalée** *(remplacé en novembre 2026 : le mapping a été réécrit sur le PN 2022, voir [l'annexe](../src/content/docs/annexes/mapping-ac-chapitres.mdx) ; la correspondance ci-dessous reposait sur des intitulés inexacts)* — Les index des Parties 2, 3 et 4 utilisaient AC24/AC34 avec un décalage de niveau. Harmonisé avec le mapping annexe (référence) : S1-S2 = niveau 1 (AC14.xx), S3-S4 = niveau 2 (AC24.xx + AC25.02), S5 = niveau 3 (AC34.xx + AC35.xx).
 8. **P12 manquant** — « La complexité vient de l'accumulation » (Philosophy of Software Design) prévu au plan mais jamais placé. Ajouté dans 2.2.3 (tableaux/objets), son emplacement prévu.
 9. **Mentions « évaluation orale (TD4) » obsolètes** — Le TD4 est devenu un examen sur machine (diagnostic écrit + correction + amélioration). Reformulé dans `grid.mdx` et `event-state-render.mdx` en « question de diagnostic ».
 10. **Statistiques périmées** — La home annonçait 56 quiz (réel : 57 après ajout du quiz Set) et « 3 cheatsheets » (réel : 7 annexes). Mis à jour.

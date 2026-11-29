@@ -1,0 +1,40 @@
+name: Signaler une erreur
+description: Une coquille, un fait inexact, un exemple qui ne marche pas, une explication confuse
+labels: [erreur]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page concernée
+      description: Adresse de la page (https://web-a-z.rouages.net/…)
+    validations:
+      required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type de problème
+      options:
+        - Fait technique inexact
+        - Quiz dont la réponse ou l'explication est fausse
+        - Playground ou exemple qui ne fonctionne pas
+        - Explication confuse
+        - Coquille, orthographe
+        - Accessibilité du site
+        - Autre
+    validations:
+      required: true
+  - type: textarea
+    id: constat
+    attributes:
+      label: Ce qui est écrit, ou ce qui se passe
+    validations:
+      required: true
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Ce qui devrait être écrit, ou ce qui devrait se passer
+      description: Avec une source si c'est un fait technique (MDN, spécification, documentation officielle)
+  - type: input
+    id: navigateur
+    attributes:
+      label: Navigateur et appareil (pour un playground)

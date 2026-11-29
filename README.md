@@ -174,6 +174,11 @@ docs/
 
 Développé pour l'IUT Clermont Auvergne (site de Vichy). La Partie 2 intègre le matériel réel du cours R2.12 (CM, TD1-TD4, TP1-TP5, mémos JavaScript).
 
+## Contribuer
+
+Signalements et propositions bienvenus : voir [CONTRIBUTING.md](CONTRIBUTING.md)
+(issue « Signaler une erreur », vérifications à lancer avant une pull request).
+
 ## Licences
 
 - **Contenus** (textes des pages, exercices, quiz, notes enseignant, glossaire, `docs/`, logo) :
