@@ -18,15 +18,16 @@ interface Props {
 
 const { title, principle, source = 'pragmatic', number } = Astro.props;
 
-const config: Record<string, { icon: string; label: string; color: string; bg: string }> = {
-  'pragmatic':     { icon: '📗', label: 'The Pragmatic Programmer',         color: '#0d9488', bg: 'rgba(13,148,136,0.06)' },
-  'philosophy':    { icon: '📙', label: 'A Philosophy of Software Design',  color: '#d97706', bg: 'rgba(217,119,6,0.06)' },
-  'clean-code':    { icon: '📘', label: 'Clean Code',                       color: '#2563eb', bg: 'rgba(37,99,235,0.06)' },
-  'readable-code': { icon: '📒', label: 'The Art of Readable Code',         color: '#65a30d', bg: 'rgba(101,163,13,0.06)' },
-  'refactoring':   { icon: '📕', label: 'Refactoring',                      color: '#dc2626', bg: 'rgba(220,38,38,0.06)' },
-  'gof':           { icon: '📓', label: 'Design Patterns',                  color: '#7c3aed', bg: 'rgba(124,58,237,0.06)' },
-  'legacy':        { icon: '📔', label: 'Working w/ Legacy Code',           color: '#a16207', bg: 'rgba(161,98,7,0.06)' },
-  'google':        { icon: '📕', label: 'Software Engineering at Google',   color: '#059669', bg: 'rgba(5,150,105,0.06)' },
+// color : bordure ; text / textDark : en-tête, contraste d'au moins 4,5:1 en thème clair / sombre
+const config: Record<string, { icon: string; label: string; color: string; bg: string; text: string; textDark: string }> = {
+  'pragmatic':     { icon: '📗', label: 'The Pragmatic Programmer',         color: '#0d9488', bg: 'rgba(13,148,136,0.06)', text: '#0f766e', textDark: '#2dd4bf' },
+  'philosophy':    { icon: '📙', label: 'A Philosophy of Software Design',  color: '#d97706', bg: 'rgba(217,119,6,0.06)', text: '#b45309', textDark: '#fbbf24' },
+  'clean-code':    { icon: '📘', label: 'Clean Code',                       color: '#2563eb', bg: 'rgba(37,99,235,0.06)', text: '#1d4ed8', textDark: '#93c5fd' },
+  'readable-code': { icon: '📒', label: 'The Art of Readable Code',         color: '#65a30d', bg: 'rgba(101,163,13,0.06)', text: '#4d7c0f', textDark: '#a3e635' },
+  'refactoring':   { icon: '📕', label: 'Refactoring',                      color: '#dc2626', bg: 'rgba(220,38,38,0.06)', text: '#b91c1c', textDark: '#fca5a5' },
+  'gof':           { icon: '📓', label: 'Design Patterns',                  color: '#7c3aed', bg: 'rgba(124,58,237,0.06)', text: '#6d28d9', textDark: '#c4b5fd' },
+  'legacy':        { icon: '📔', label: 'Working w/ Legacy Code',           color: '#a16207', bg: 'rgba(161,98,7,0.06)', text: '#854d0e', textDark: '#fcd34d' },
+  'google':        { icon: '📕', label: 'Software Engineering at Google',   color: '#059669', bg: 'rgba(5,150,105,0.06)', text: '#047857', textDark: '#6ee7b7' },
 };
 
 const c = config[source];
@@ -42,13 +43,15 @@ const numLabel = number ? `P${String(number).replace(/^P/i, '').padStart(2, '0')
     border-radius: 0 8px 8px 0;
     background: ${c.bg};
     overflow: hidden;
+    --craft-text: ${c.text};
+    --craft-text-dark: ${c.textDark};
   `}
 >
   <div
+    class="craft-principle-source"
     style={`
       padding: 0.5rem 1rem;
       font-size: 0.72rem;
-      color: ${c.color};
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -64,7 +67,7 @@ const numLabel = number ? `P${String(number).replace(/^P/i, '').padStart(2, '0')
     <div style="font-weight: 700; font-size: 1.05rem; margin-bottom: 0.25rem;">
       {numLabel}{title}
     </div>
-    <div style="font-style: italic; font-size: 0.9rem; color: #6b7280; margin-bottom: 0.75rem; border-left: 2px solid #d1d5db; padding-left: 0.75rem;">
+    <div style="font-style: italic; font-size: 0.9rem; color: var(--sl-color-gray-2); margin-bottom: 0.75rem; border-left: 2px solid var(--sl-color-gray-5); padding-left: 0.75rem;">
       {principle}
     </div>
   </div>
@@ -76,5 +79,11 @@ const numLabel = number ? `P${String(number).replace(/^P/i, '').padStart(2, '0')
 <style>
   [data-theme='dark'] .craft-principle {
     border-color: inherit;
+  }
+  .craft-principle-source {
+    color: var(--craft-text);
+  }
+  [data-theme='dark'] .craft-principle-source {
+    color: var(--craft-text-dark);
   }
 </style>

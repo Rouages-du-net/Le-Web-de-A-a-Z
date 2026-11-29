@@ -18,3 +18,22 @@ import Default from '@astrojs/starlight/components/Head.astro';
     } catch {}
   })();
 </script>
+<script is:inline>
+  // Bouton de recherche de Starlight : son nom accessible (« Rechercher ») ne contient
+  // pas le raccourci affiché (« Ctrl K »). WCAG 2.5.3 Étiquette dans le nom.
+  addEventListener('DOMContentLoaded', () => {
+    const bouton = document.querySelector('button[data-open-modal]');
+    const raccourci = bouton?.querySelector('kbd');
+    if (!bouton || !raccourci) return;
+    // Le nom reprend le texte affiché (« Rechercher » puis les touches, accolées
+    // dans des <kbd> voisins : « CtrlK »), quand le raccourci est visible.
+    const majNom = () => {
+      const affiche = getComputedStyle(raccourci).display !== 'none';
+      const touches = raccourci.textContent.replace(/\s+/g, '');
+      bouton.setAttribute('aria-label', affiche && touches ? `Rechercher ${touches}` : 'Rechercher');
+    };
+    majNom();
+    setTimeout(majNom, 0); // après le script de Starlight qui affiche le raccourci
+    addEventListener('resize', majNom);
+  });
+</script>

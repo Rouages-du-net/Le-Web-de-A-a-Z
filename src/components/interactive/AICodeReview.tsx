@@ -115,6 +115,7 @@ export default function AICodeReview({
 
       {/* Code display */}
       <pre
+        tabIndex={0}
         style={{
           background: '#1e1e2e',
           padding: '1rem',

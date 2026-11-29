@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { EditorState, Compartment } from '@codemirror/state';
+import { EditorState, Compartment, Prec } from '@codemirror/state';
 import {
   EditorView,
   keymap,
@@ -9,12 +9,28 @@ import {
   drawSelection,
 } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { bracketMatching, indentOnInput, indentUnit } from '@codemirror/language';
+import { bracketMatching, indentOnInput, indentUnit, HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { tags } from '@lezer/highlight';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { html } from '@codemirror/lang-html';
 import { css } from '@codemirror/lang-css';
 import { javascript } from '@codemirror/lang-javascript';
 import { oneDark } from '@codemirror/theme-one-dark';
+
+// One Dark avec un contraste d'au moins 4,5:1 (WCAG 1.4.3) sur ses fonds (#282c34,
+// ligne active #2c313a) : numéros de ligne, commentaires et jetons « corail » éclaircis.
+const GRIS = '#9aa2b1';
+const CORAIL = '#e8858d';
+const contrasteTheme = Prec.high(EditorView.theme({ '.cm-gutters': { color: GRIS } }, { dark: true }));
+const contrasteSyntaxe = Prec.high(
+  syntaxHighlighting(
+    HighlightStyle.define([
+      { tag: [tags.meta, tags.comment], color: GRIS },
+      { tag: tags.link, color: GRIS, textDecoration: 'underline' },
+      { tag: [tags.name, tags.deleted, tags.character, tags.propertyName, tags.macroName, tags.heading], color: CORAIL },
+    ]),
+  ),
+);
 
 function languageFor(path: string) {
   if (/\.css$/.test(path)) return css();
@@ -58,6 +74,8 @@ export default function CodeEditor({ path, value, onChange }: CodeEditorProps) {
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
         language.current.of(languageFor(filePath)),
         oneDark,
+        contrasteTheme,
+        contrasteSyntaxe,
         EditorView.contentAttributes.of({ 'aria-label': `Code du fichier ${filePath.replace(/^\//, '')}` }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChangeRef.current(update.state.doc.toString());

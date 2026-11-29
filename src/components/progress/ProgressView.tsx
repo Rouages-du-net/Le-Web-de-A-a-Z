@@ -16,10 +16,10 @@ export interface PartInfo {
   pages: PageInfo[];
 }
 
-function Bar({ value, max }: { value: number; max: number }) {
+function Bar({ value, max, label }: { value: number; max: number; label: string }) {
   const pct = max ? Math.round((value / max) * 100) : 0;
   return (
-    <div className="progress-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+    <div className="progress-bar" role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
       <div className="progress-bar-fill" style={{ width: `${pct}%` }} />
     </div>
   );
@@ -77,7 +77,7 @@ export default function ProgressView({ parts }: { parts: PartInfo[] }) {
               <span className="progress-count">
                 {partRead}/{part.pages.length}
               </span>
-              <Bar value={partRead} max={part.pages.length} />
+              <Bar value={partRead} max={part.pages.length} label={`Progression : ${part.label}`} />
             </summary>
             <ul>
               {part.pages.map((page) => {
