@@ -26,6 +26,7 @@ const contrasteSyntaxe = Prec.high(
   syntaxHighlighting(
     HighlightStyle.define([
       { tag: [tags.meta, tags.comment], color: GRIS },
+      { tag: tags.keyword, color: '#cf8de4' }, // violet One Dark éclairci (ligne active)
       { tag: tags.link, color: GRIS, textDecoration: 'underline' },
       { tag: [tags.name, tags.deleted, tags.character, tags.propertyName, tags.macroName, tags.heading], color: CORAIL },
     ]),

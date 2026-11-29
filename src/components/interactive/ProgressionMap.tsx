@@ -249,7 +249,7 @@ export default function ProgressionMap() {
                         style={{
                           marginLeft: 'auto',
                           fontSize: '0.7rem',
-                          color: ch.status === 'available' ? '#22c55e' : '#d1d5db',
+                          color: ch.status === 'available' ? '#15803d' : '#6b7280',
                         }}
                       >
                         {ch.status === 'available' ? '✓ disponible' : '🚧 à venir'}

@@ -186,7 +186,7 @@ export default function AICodeReview({
           <div
             style={{
               padding: '0.75rem 1rem',
-              background: '#f5f3ff',
+              background: '#f5f3ff', color: '#1f2937',
               borderRadius: '6px',
               border: '1px solid #ddd6fe',
               fontSize: '0.85rem',
@@ -217,7 +217,7 @@ export default function AICodeReview({
             <div
               style={{
                 padding: '0.5rem 0.75rem',
-                background: '#f8fafc',
+                background: '#f8fafc', color: '#1f2937',
                 borderRadius: '4px',
                 fontSize: '0.85rem',
                 marginTop: '0.5rem',

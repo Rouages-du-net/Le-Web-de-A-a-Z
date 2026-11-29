@@ -91,7 +91,7 @@ export default function BugHunt({
         style={{
           padding: '0.75rem 1rem',
           fontSize: '0.85rem',
-          background: '#fef2f2',
+          background: '#fef2f2', color: '#1f2937',
           borderBottom: '1px solid #e5e7eb',
         }}
       >
@@ -257,7 +257,7 @@ export default function BugHunt({
           style={{
             padding: '0.75rem 1rem',
             borderTop: '1px solid #e5e7eb',
-            background: '#fffbeb',
+            background: '#fffbeb', color: '#1f2937',
             fontSize: '0.85rem',
           }}
         >

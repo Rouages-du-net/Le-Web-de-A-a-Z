@@ -24,11 +24,11 @@
   --llm-warning-border: #f59e0b;
   --llm-warning-text: #b45309;
 
-  --llm-discovery: #ef4444;
+  --llm-discovery: #b91c1c; /* texte blanc ≥ 4,5:1 */
   --llm-guided: #eab308;
   --llm-collaborative: #22c55e;
-  --llm-professional: #3b82f6;
-  --llm-expert: #a855f7;
+  --llm-professional: #1d4ed8;
+  --llm-expert: #7e22ce;
 
   /* Difficulté */
   --difficulty-1: #22c55e;
@@ -459,8 +459,14 @@
   .playground-header {
     flex-wrap: wrap;
   }
+  /* libellé masqué visuellement mais lu par les lecteurs d'écran (nom du bouton) */
   .playground-btn .pg-label {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -644,6 +650,9 @@
   font-weight: 500;
   font-size: 0.9rem;
   padding: 0.5rem 0;
+}
+[data-theme='dark'] .exercise-block details summary {
+  color: var(--teacher-border);
 }
 
 /* --------------------------------------------------------------------------
