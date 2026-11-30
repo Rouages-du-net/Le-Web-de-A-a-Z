@@ -34,6 +34,7 @@ npm run dev        # http://localhost:4321
 npm run build      # build de production dans dist/
 npm run preview    # prévisualiser le build
 npm run check      # types et diagnostics Astro
+npm run pdf          # aide-mémoire en PDF dans dist/telechargements/ (après le build)
 npm run check:links  # liens internes du build (après npm run build)
 npm run check:playgrounds  # exécute les playgrounds dans Chromium (après le build)
 npm run check:a11y   # audit axe WCAG 2.2 A/AA, thèmes clair et sombre (après le build)
@@ -166,12 +167,49 @@ docs/
 
 ## Feuille de route
 
-- [x] `npm run build` — valider la compilation de bout en bout
-- [x] Déploiement sur o2switch (https://web-a-z.rouages.net)
-- [x] Remplacer `VOTRE-COMPTE` dans `astro.config.mjs` (editLink, social)
-- [x] Tests automatiques des playgrounds et audit d'accessibilité en CI
-- [ ] Cheatsheets téléchargeables en PDF dans `public/downloads/`
-- [ ] Playgrounds Vue/Svelte (liens vers les REPL officiels)
+### Fait
+
+- [x] Compilation, vérifications et déploiement automatique sur o2switch (https://web-a-z.rouages.net)
+- [x] Tests automatiques des playgrounds (exécution et mise en page) et audit d'accessibilité en CI
+- [x] Mapping AC aligné sur le PN 2022 ; TypeScript et algorithmique rattachés à R2.13
+- [x] Git dès le S1, outils (DevTools, Lighthouse, scanners d'accessibilité) dans les chapitres, annexe « Boîte à outils »
+- [x] Aide-mémoire téléchargeables en PDF (générés au déploiement dans `/telechargements/`)
+- [x] Export CodeSandbox fonctionnel pour les playgrounds TypeScript et React
+- [x] Page 404 personnalisée, Astro 7 et Starlight 0.43, Node 26
+
+### À faire par un humain (réglages, décisions)
+
+- [ ] **Protéger la branche `main`** (Settings → Branches ou Rules) : pull request obligatoire et
+  vérification `tests` requise. Aujourd'hui, un push direct sur `main` est déployé sans passer par les
+  tests des playgrounds ni l'audit d'accessibilité (le déploiement ne lance que types, build, liens).
+- [ ] **Notes enseignant publiques** : le mode enseignant ne fait que masquer les notes à l'écran ; le
+  dépôt étant public, elles sont lisibles par tous. Décider s'il faut retirer ou déplacer le contenu de
+  l'examen sur machine TD4 du S2 : questions de diagnostic avec « réponse attendue » dans
+  `01-css-avance/01-grid.mdx`, `01-css-avance/02-animations.mdx`,
+  `03-js-evenementiel/01-event-state-render.mdx`, barèmes TD4 dans `01-css-avance/04-variables-css.mdx`
+  et `05-outils-workflow/03-accessibilite.mdx`.
+- [ ] **Relecture humaine** des chapitres réécrits fin novembre 2026 (S1 à S5, environ 60 chapitres) :
+  une relecture par agents a été faite pour le S1 et le S2, pas pour S3 à S5.
+- [ ] **Vérifier à l'écran les libellés d'interface** cités de mémoire : noms français des volets de
+  Chrome et de Firefox (Accessibilité, Stockage, Portées), menus « Break on… », case « Ancestors » du
+  volet Event Listeners, chemins des réglages GitHub (Pages, protection de branche).
+- [ ] Valider les choix de versions dans les exemples : Express 5 (quiz d'architecture S4),
+  Storybook 9, option `limit` d'express-rate-limit, Prisma (initialisation du client non montrée).
+
+### Contenu à compléter
+
+- [ ] Caler dans R2.13 les 6 h restantes (MVC côté serveur, base de données) : avancer 3.3.1 et 3.3.4,
+  écrits pour être lus en fin de S2.
+- [ ] AC34.03 (dispositifs interactifs sophistiqués) : moteurs de jeu et réalité virtuelle non traités
+  (relèvent de R5.DWeb-DI.07).
+- [ ] Playgrounds Vue et Svelte (aujourd'hui : liens vers les REPL officiels).
+
+### Technique
+
+- [ ] Progression des quiz : la réponse enregistrée est identifiée par le texte de la question ; une
+  question reformulée perd les réponses déjà enregistrées. Passer à un identifiant stable (page + rang)
+  demanderait une migration des données locales.
+- [ ] Lighthouse CI (performance) en plus de l'audit axe, si le budget de temps de la CI le permet.
 
 ## Contexte
 
