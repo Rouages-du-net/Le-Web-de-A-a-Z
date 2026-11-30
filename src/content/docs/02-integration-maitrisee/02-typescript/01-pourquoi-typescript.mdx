@@ -87,7 +87,7 @@ function prixTTC(prixHT) {
     { text: "Une erreur de type à l'exécution", correct: false },
     { text: "\"abc\"", correct: false }
   ]}
-  explanation="Number('abc') renvoie NaN, qui est bien de type number : TypeScript n'a rien à redire. Les types vérifient la cohérence du code, pas la valeur réelle des données. Il n'y a jamais d'erreur de type à l'exécution, puisque les types sont effacés."
+  explanation="Number('abc') renvoie NaN, qui est bien de type number : TypeScript n'a rien à redire. Les types vérifient la cohérence du code, pas la valeur réelle des données. TypeScript ne produit jamais d'erreur à l'exécution, puisque les types sont effacés."
 />
 
 ## Les playgrounds du livre ne vérifient pas les types
@@ -198,7 +198,7 @@ La règle pratique :
 | Situation | Annoter ? |
 | --- | --- |
 | Variable initialisée avec une valeur | Non, l'inférence suffit |
-| Paramètre de fonction | **Oui**, toujours (TypeScript ne peut pas deviner) |
+| Paramètre de fonction | **Oui** (TypeScript ne peut pas deviner), sauf dans un callback : voir le [chapitre 3](/02-integration-maitrisee/02-typescript/03-fonctions-et-generiques/) |
 | Retour d'une fonction exportée ou importante | Oui, c'est sa documentation |
 | Tableau vide, valeur qui sera `null` au départ | Oui : `const panier: string[] = []` |
 
@@ -226,7 +226,7 @@ La règle pratique :
 ## Lire un message d'erreur TypeScript
 
 Les messages sont en anglais et suivent presque toujours la même forme.
-Voici les trois que vous croiserez le plus.
+Voici trois messages que vous croiserez souvent.
 
 ```ts
 const tags = ['promo', 'nouveau'];

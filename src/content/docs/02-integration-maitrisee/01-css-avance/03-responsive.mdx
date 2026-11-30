@@ -37,8 +37,8 @@ réservés aux vrais changements de structure.
 Sans cette ligne dans le `<head>`, un navigateur mobile suppose que la
 page a été conçue pour un écran d'ordinateur : il la met en page sur
 une largeur virtuelle de bureau, puis la réduit pour la faire tenir
-dans l'écran. Résultat : un texte minuscule, et vos media queries ne
-se déclenchent jamais, puisque la « largeur » vue par le CSS reste
+dans l'écran. Résultat : un texte minuscule, et vos media queries prévues pour
+le mobile ne se déclenchent pas, puisque la « largeur » vue par le CSS reste
 celle du bureau. `width=device-width` demande au navigateur d'utiliser
 la largeur réelle de l'appareil.
 
@@ -116,7 +116,7 @@ font-size: 1rem;     /* taille de texte de la racine : 16px par défaut */
 padding: 1.5em;      /* relative à la taille de texte de l'élément */
 width: 100%;         /* relative au parent */
 max-width: 60ch;     /* ~60 caractères — confortable pour la lecture */
-min-height: 100dvh;  /* hauteur visible de l'écran, barre d'adresse comprise */
+min-height: 100dvh;  /* hauteur visible, qui suit la barre d'adresse mobile */
 ```
 
 `rem` est l'unité de référence pour les tailles de texte et les
@@ -200,7 +200,7 @@ navigateur choisit :
 ```
 
 Le descripteur `400w` donne la largeur réelle du fichier ; `sizes` dit
-« la moitié de l'écran au-delà de 768px, toute la largeur sinon ».
+« la moitié de l'écran à partir de 768px, toute la largeur sinon ».
 
 ## Requêtes de conteneur : un composant qui s'adapte à sa place
 

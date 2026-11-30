@@ -84,7 +84,7 @@ La **courbe** (`transition-timing-function`) décrit comment la vitesse
 
 | Valeur | Effet | Usage typique |
 |---|---|---|
-| `ease` (par défaut) | Démarre vite, ralentit à la fin | Changement de couleur, survol |
+| `ease` (par défaut) | Accélère rapidement, ralentit nettement à la fin | Changement de couleur, survol |
 | `ease-out` | Démarre vite, freine | Élément qui **entre** à l'écran |
 | `ease-in` | Démarre lentement, accélère | Élément qui **sort** de l'écran |
 | `linear` | Vitesse constante | Rotation continue (spinner) |
@@ -119,7 +119,7 @@ Animer une propriété de Layout force le navigateur à recalculer la
 position des éléments voisins, parfois de toute la page, à chaque image.
 Sur un téléphone modeste, l'animation saccade.
 
-Chaque effet de mise en page a son équivalent composable :
+La plupart de ces effets ont un équivalent traité par le compositeur :
 
 | Vous voulez… | Évitez | Préférez |
 |---|---|---|
@@ -137,7 +137,7 @@ mise en page reste la même, les voisins ne bougent pas.
   options={[
     { text: "background (repaint)", correct: false },
     { text: "transform (compositing GPU)", correct: false },
-    { text: "margin-left (re-layout de toute la page)", correct: true },
+    { text: "margin-left (recalcul de la mise en page)", correct: true },
     { text: "Aucune, le navigateur optimise tout", correct: false }
   ]}
   explanation="margin-left déclenche un recalcul de mise en page à chaque image de l'animation, et peut déplacer les éléments voisins. background provoque un repaint (acceptable sur un petit élément). transform est traité à l'étape Composite. Remplacez margin-left par transform: translateX(10px) pour le même effet visuel, sans recalcul de mise en page."
@@ -151,7 +151,7 @@ mise en page reste la même, les voisins ne bougent pas.
 </CommonError>
 
 <LLMWarning>
-  Un LLM va systématiquement générer `transition: all 0.3s ease`
+  Les LLM génèrent souvent `transition: all 0.3s ease`
   au lieu de cibler les propriétés spécifiques. C'est un des cas
   où le code généré « marche » mais est sous-optimal. Apprenez
   à repérer ce pattern.
@@ -217,9 +217,9 @@ Réduire ne veut pas dire tout supprimer : ce sont les
 fondu est généralement bien toléré. Un indicateur de chargement porte
 une information : ralentissez-le plutôt que de le figer. Les WCAG en
 parlent aux critères 2.2.2 (« Pause, arrêt, masquage », niveau A) et
-2.3.3 (« Animation résultant d'interactions », niveau AAA), repris au
-chapitre
-[Accessibilité](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/).
+2.3.3 (« Animation résultant d'interactions », niveau AAA) ; le chapitre
+[Accessibilité](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/)
+présente les WCAG plus largement.
 
 Inutile de changer les réglages de votre système pour tester : Chrome
 **émule** la préférence.

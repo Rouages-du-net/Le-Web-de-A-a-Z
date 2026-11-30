@@ -215,7 +215,7 @@ const REPONSE_SERVEUR = \`[
 
 // ── 3. La validation : unknown → Produit ────────────────────
 function estCategorie(x: unknown): x is Categorie {
-  return typeof x === 'string' && (CATEGORIES as readonly string[]).includes(x);
+  return typeof x === 'string' && CATEGORIES.some((c) => c === x);
 }
 
 function estProduit(x: unknown): x is Produit {
