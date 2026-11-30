@@ -431,11 +431,10 @@ n'apporterait ici que du travail d'administration.
 
 ## Nom de domaine et HTTPS
 
-L'URL fournie par l'hébergeur suffit pour un TP. Pour un vrai projet, le nom de domaine se relie à
-l'hébergement dans sa zone DNS : un enregistrement A ou AAAA vers l'adresse d'un VPS, un CNAME pour
-un sous-domaine pointé vers une plateforme, un TXT pour prouver que le domaine vous appartient.
-Tout cela, TTL et diagnostic compris, est détaillé au S3 dans
-[Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/).
+L'URL fournie par l'hébergeur suffit pour un TP. Acheter un nom de domaine, écrire sa zone DNS
+(A, AAAA, CNAME, MX, TXT) et comprendre le TTL ont été vus au S3 dans
+[Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/) : sur un VPS ou
+une plateforme, seule la valeur à saisir change.
 
 Le HTTPS n'est pas une option : les navigateurs signalent les sites en HTTP, et plusieurs API
 (service workers, géolocalisation) l'exigent. Plateformes et hébergeurs émettent et renouvellent un
@@ -557,10 +556,11 @@ et sauvegardez la base avant chaque migration.
 1. Les trois questions, IaaS / PaaS / SaaS, discussion sur le projet de chaque équipe — 15 min
 2. Environnements et variables : `config.ts`, `.env.example`, quiz 1 et 2 — 15 min
 3. Paquets : quiz `npm ci`, comparaison des deux commandes sur un projet réel, étiquette Git — 15 min
-4. Script de déploiement : quiz `set -e`, écriture du script, premier envoi à blanc puis réel — 40 min
+4. Script de déploiement : quiz `set -e`, écriture du script, premier envoi à blanc puis réel — 35 min
 5. Le binôme relance le script depuis son propre poste ; vérification de `version.txt` — 10 min
-6. Casser puis revenir en arrière (build en échec, puis `git revert` et redéploiement) — 15 min
-7. Exercice des quatre projets, mise en commun — 10 min
+6. Rappel du S3 : nom de domaine et HTTPS pour le projet — 5 min
+7. Casser puis revenir en arrière (build en échec, puis `git revert` et redéploiement) — 15 min
+8. Exercice des quatre projets, mise en commun — 10 min
 
 **Erreurs fréquentes :**
 - Script sans `set -e` : un build raté envoie l'ancien `dist/` et affiche « succès ».
