@@ -8,9 +8,9 @@ export const quiz1 = `// L'utilisateur uploade un CSV de 50 000 lignes
 // Temps estimé : 45 secondes
 
 app.post('/api/import', async (req, res) => {
-  const data = parseCSV(req.file);       // 5s
-  await validateAll(data);                // 10s
-  await db.insertMany(data);             // 30s
+  const data = parseCSV(req.file);   // 5 s
+  await validateAll(data);           // 10 s
+  await db.insertMany(data);         // 30 s
   res.json({ message: 'Import terminé' });
 });`;
 

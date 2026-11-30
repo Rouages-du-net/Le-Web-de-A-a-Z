@@ -19,18 +19,19 @@ import AICodeReview from '@/components/interactive/AICodeReview';
 import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/01-owasp';
 
 En S4, dans [Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/),
-vous avez appris à corriger les failles les plus courantes : XSS, injection SQL,
-CSRF. En S5, on change de posture : il s'agit d'**auditer** une application
+vous avez appris à corriger cinq failles courantes : XSS, injection SQL,
+CSRF, contrôle d'accès défaillant, secrets et configuration exposés. En S5, on change de posture : il s'agit d'**auditer** une application
 entière, la vôtre, et de construire une **défense en profondeur**, pour qu'une
 seule erreur ne suffise pas à tout compromettre.
 
-L'outil de référence est le **OWASP Top 10**, publié par la fondation OWASP
+L'outil de référence est l'**OWASP Top 10**, publié par la fondation OWASP
 à partir de données remontées par des entreprises et des chercheurs. La liste
 est révisée régulièrement ; ce chapitre s'appuie sur l'édition **2021**.
-Vérifiez sur owasp.org si une édition plus récente est en vigueur : les
-catégories bougent, les principes de défense restent.
+L'OWASP a préparé une édition 2025 : vérifiez sur owasp.org laquelle est en
+vigueur et comment les catégories ont été regroupées. Les catégories bougent,
+les principes de défense restent.
 
-## Le OWASP Top 10 (2021)
+## L'OWASP Top 10 (2021)
 
 Retenez surtout la question d'audit de chaque catégorie : c'est elle que vous
 poserez à votre code.
@@ -48,10 +49,11 @@ poserez à votre code.
 | A09 | Security Logging and Monitoring Failures | On ne voit pas l'attaque, ou on la voit trop tard | Un échec de connexion répété laisse-t-il une trace exploitable ? |
 | A10 | Server-Side Request Forgery (SSRF) | Le serveur est amené à appeler une adresse choisie par l'utilisateur | Le serveur fait-il des requêtes vers des URL fournies par le client ? |
 
-Deux remarques. L'XSS du S4 est rangé dans **A03 Injection** : le mécanisme
+Deux remarques. La XSS du S4 est rangée dans **A03 Injection** : le mécanisme
 est le même (une donnée devient du code). Et le contrôle d'accès est en tête :
-c'est la faille la plus répandue, et aucun outil automatique ne la détecte
-vraiment, parce que seul le développeur sait qui a le droit de voir quoi.
+c'est la catégorie la plus fréquente dans les applications testées pour
+l'édition 2021, et les outils automatiques la détectent mal, parce que seul le
+développeur sait qui a le droit de voir quoi.
 
 <KeyConcept title="La sécurité commence par le design">
   Le A04 (Insecure Design) est apparu dans l'édition 2021. Le message : certaines failles ne peuvent pas être corrigées par du code — elles nécessitent de repenser l'architecture. Exemple : un système de « mot de passe oublié » basé sur des questions secrètes est fondamentalement fragile, peu importe l'implémentation, car les réponses se devinent ou se trouvent en ligne.
@@ -166,7 +168,7 @@ illégal, même « pour voir ».
 ## Audit : vous contre l'IA
 
 Ce petit back-end Express, écrit vite en fin de sprint, contient au moins
-sept problèmes relevant du Top 10. Notez les vôtres, puis comparez avec la revue
+huit problèmes relevant du Top 10. Notez les vôtres, puis comparez avec la revue
 d'une IA typique.
 
 <AICodeReview
@@ -245,7 +247,7 @@ vers le réseau interne). C'est un point de départ, pas un audit.
   title="Audit OWASP complet"
 >
   <p>
-    Auditez votre projet (ou un exemple fourni) avec la checklist OWASP : les accès sont-ils vérifiés sur chaque endpoint ? Les données sensibles sont-elles chiffrées ? Les dépendances sont-elles à jour (`npm audit`) ? Les headers de sécurité sont-ils configurés ? Les logs capturent-ils les tentatives d'accès non autorisé ?
+    Auditez votre projet (ou un exemple fourni) avec la grille OWASP : les accès sont-ils vérifiés sur chaque route ? Les données sensibles sont-elles chiffrées ? Les dépendances sont-elles à jour (`npm audit`) ? Les en-têtes de sécurité sont-ils configurés ? Les journaux enregistrent-ils les tentatives d'accès non autorisé ?
   </p>
   <p>
     Faites d'abord votre inventaire, puis demandez le même audit à une IA. Vérifiez chacun de ses constats dans le code, et demandez-vous pourquoi elle a manqué les vôtres.
@@ -263,7 +265,7 @@ vers le réseau interne). C'est un point de départ, pas un audit.
 
 <TeacherNote title="OWASP — audit en projet S5">
 
-L'audit de sécurité (même simplifié) devrait être une partie notée du projet intégrateur. Au minimum : `npm audit`, check des headers (securityheaders.com), vérification access control sur 3 endpoints.
+L'audit de sécurité (même simplifié) devrait être une partie notée du projet intégrateur. Au minimum : `npm audit`, vérification des en-têtes (securityheaders.com), vérification du contrôle d'accès sur 3 routes.
 
 **Déroulé proposé (TD 2 h) :**
 1. Rappel S4 et tableau du Top 10, faire associer chaque catégorie à un incident vécu en projet — 20 min

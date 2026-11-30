@@ -19,8 +19,8 @@ import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/03-r
 Le RGPD n'est pas qu'un sujet juridique. C'est un **sujet technique** : quelles données vous collectez, où vous les stockez, combien de temps, et comment l'utilisateur peut les supprimer.
 
 Le Règlement général sur la protection des données s'applique depuis mai 2018
-à tout organisme qui traite des données de personnes situées dans l'Union
-européenne ; en France, l'autorité de contrôle est la **CNIL**. Ce chapitre ne
+aux organismes établis dans l'Union européenne, et à ceux qui proposent des
+services à des personnes qui s'y trouvent ou suivent leur comportement ; en France, l'autorité de contrôle est la **CNIL**. Ce chapitre ne
 remplace pas un avis juridique : il vous donne les réflexes pour traduire les
 exigences en code, et pour savoir quand interroger le **DPO** (délégué à la
 protection des données) ou consulter le site de la CNIL.
@@ -32,7 +32,7 @@ identifiable**, directement ou indirectement : nom et email, mais aussi adresse
 IP, identifiant de cookie, numéro de commande, position GPS — tout ce qui, seul
 ou recoupé, permet de remonter à quelqu'un.
 
-Les données **sensibles** (article 9 : santé, origine, opinions politiques,
+Les données **sensibles** (article 9 : santé, origine raciale ou ethnique, opinions politiques,
 convictions religieuses, orientation sexuelle, biométrie…) sont interdites de
 traitement par principe, sauf exceptions. Si votre projet en manipule, demandez
 conseil avant d'écrire la moindre table.
@@ -126,7 +126,7 @@ app.get('/api/moi/export', exigerConnexion, async (req, res) => {
 ```
 
 La difficulté, c'est l'**inventaire** : dans quelles tables, quels fichiers,
-quels services tiers (emailing, support) se trouvent les données d'une personne ?
+quels services tiers (envoi d'emails, support) se trouvent les données d'une personne ?
 Une suppression qui oublie les messages ou les journaux n'en est pas une. Pour
 les sauvegardes, on documente une rotation : les données effacées disparaissent
 à la fin du cycle et ne sont pas restaurées entre-temps (modalités à fixer avec
@@ -172,7 +172,8 @@ la mesure pour le seul éditeur, statistiques anonymes uniquement, pas de
 recoupement ni de transmission à des tiers, durée de vie des traceurs limitée
 (treize mois selon la CNIL), et une information avec possibilité de s'opposer.
 Ce livre prévoit Umami, un outil de mesure sans cookie. Vérifiez la configuration de votre outil
-sur le site de la CNIL, qui publie une liste de solutions évaluées.
+sur le site de la CNIL, qui publie une liste de solutions pouvant, selon leur configuration,
+bénéficier de cette exemption.
 
 Quand le consentement est requis, la CNIL attend que :
 
@@ -221,7 +222,7 @@ Le RGPD transforme plusieurs pratiques des chapitres précédents en
 - **Registre des traitements** (article 30) : pour chaque traitement, finalité,
   catégories de personnes et de données, destinataires, transferts hors UE,
   durées de conservation, mesures de sécurité. La CNIL en propose un modèle.
-- **Sous-traitants** (article 28) : hébergeur, emailing, analytics traitent des
+- **Sous-traitants** (article 28) : hébergeur, service d'envoi d'emails, outil de mesure d'audience traitent des
   données pour vous ; un contrat encadre ce qu'ils en font.
 - **Violation de données** (article 33) : à **notifier à la CNIL dans les
   72 heures** après en avoir pris connaissance, sauf risque improbable pour les
@@ -230,7 +231,7 @@ Le RGPD transforme plusieurs pratiques des chapitres précédents en
 - **Analyse d'impact** (AIPD, article 35) : obligatoire pour les traitements à
   risque élevé ; ce n'est plus un sujet que l'on traite seul.
 
-## Checklist développeur
+## Liste de contrôle du développeur
 
 Pour chaque fonctionnalité qui manipule des données personnelles :
 
@@ -240,13 +241,13 @@ Pour chaque fonctionnalité qui manipule des données personnelles :
 - L'utilisateur peut-il exporter ses données (droit à la portabilité) ?
 - L'utilisateur peut-il supprimer son compte et toutes ses données (droit à l'effacement) ?
 - Combien de temps les données sont-elles conservées ? Une purge automatique l'applique-t-elle ?
-- Les sous-traitants (hébergement, analytics) sont-ils conformes RGPD ?
+- Les sous-traitants (hébergement, mesure d'audience) offrent-ils des garanties suffisantes (contrat conforme à l'article 28) ?
 
 ## Exercice
 
 <ExerciseBlock title="La fiche registre de votre projet" difficulty={2}>
   Votre projet propose une inscription (email, pseudonyme, mot de passe), des
-  commentaires et une newsletter facultative, envoyée via un service d'emailing.
+  commentaires et une newsletter facultative, envoyée via un service d'envoi d'emails.
 
   1. Identifiez les traitements (il y en a au moins deux) et la base légale de
      chacun.
@@ -266,7 +267,7 @@ Pour chaque fonctionnalité qui manipule des données personnelles :
      - *Finalité* : envoyer une lettre d'information mensuelle sur le projet.
      - *Personnes* : utilisateurs inscrits ayant coché la case newsletter.
      - *Données* : email, date et preuve du consentement.
-     - *Destinataires* : l'équipe du projet ; le service d'emailing (sous-traitant,
+     - *Destinataires* : l'équipe du projet ; le service d'envoi d'emails (sous-traitant,
        contrat à vérifier, localisation des serveurs à indiquer).
      - *Durée* : jusqu'au désabonnement, l'adresse étant retirée dès le clic.
      - *Sécurité* : accès au service limité, double authentification.
@@ -278,11 +279,11 @@ Pour chaque fonctionnalité qui manipule des données personnelles :
 
 <TeacherNote title="RGPD — dimension juridique pour développeurs">
 
-**L'objectif n'est pas de former des juristes** mais des développeurs qui savent poser les bonnes questions. La checklist ci-dessus est l'essentiel.
+**L'objectif n'est pas de former des juristes** mais des développeurs qui savent poser les bonnes questions. La liste de contrôle ci-dessus est l'essentiel.
 
-**Lien avec R5.02 Management :** Le RGPD est aussi abordé côté gestion de projet. La partie technique (chiffrement, export, suppression) est la contribution du développeur.
+**Lien avec les ressources de gestion de projet :** Le RGPD est aussi abordé côté gestion de projet. La partie technique (chiffrement, export, suppression) est la contribution du développeur.
 
-**Alternative à Google Analytics :** Plausible, Umami (self-hosted), Matomo — open source ; la conformité dépend de la configuration (cookies, anonymisation des IP, hébergement), à vérifier sur la liste publiée par la CNIL.
+**Alternatives à Google Analytics :** Plausible, Umami (auto-hébergeable), Matomo — open source ; la conformité dépend de la configuration (cookies, anonymisation des IP, hébergement), à vérifier sur la liste publiée par la CNIL.
 
 **Déroulé proposé (TD 2 h) :**
 1. « Est-ce une donnée personnelle ? » : faire classer une dizaine d'exemples (IP, pseudonyme, numéro de commande, statistique agrégée) — 15 min
