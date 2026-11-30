@@ -110,7 +110,7 @@ formulaire.addEventListener('submit', function (event) {
     retour.textContent = 'Le pseudo doit faire entre 3 et 20 caractères.';
     retour.className = 'erreur';
   } else if (!ageValide) {
-    retour.textContent = 'Il faut avoir au moins 13 ans.';
+    retour.textContent = 'Indiquez un âge valide (13 ans minimum).';
     retour.className = 'erreur';
   } else if (!cguCochees) {
     retour.textContent = 'Merci d\\'accepter les conditions.';

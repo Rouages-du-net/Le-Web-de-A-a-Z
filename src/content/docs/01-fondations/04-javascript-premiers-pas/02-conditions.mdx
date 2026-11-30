@@ -186,8 +186,9 @@ const libelle = nbArticles > 1 ? 'articles' : 'article';
 ```
 
 Gardez-le pour les cas courts. Dès qu'il y a plusieurs instructions ou
-un ternaire dans un ternaire, revenez au `if`. Le ternaire et les
-valeurs « truthy / falsy » sont approfondis en S2, dans
+un ternaire dans un ternaire, revenez au `if`. Le ternaire est repris
+en S2, avec les valeurs « truthy / falsy » (ce que devient une valeur qui
+n'est pas un booléen quand on la teste dans un `if`), dans
 [Tableaux et objets](/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets/).
 
 ## switch — une valeur, plusieurs cas
@@ -253,6 +254,8 @@ const classesParStatut = {
   'livree': 'badge-ok',
 };
 
+// Statut absent de l'objet : la lecture donne undefined,
+// et || prend alors la valeur de droite.
 const classe = classesParStatut[statut] || 'badge-inconnu';
 ```
 
@@ -273,7 +276,7 @@ imbrication.
 
 // ✅ Clauses de garde : on élimine les cas à problème, puis le cas normal
 function messageCommande(commande) {
-  if (!commande) return 'Aucune commande';
+  if (!commande) return 'Aucune commande'; // commande vaut null ou undefined
   if (commande.articles.length === 0) return 'Panier vide';
 
   return `Commande de ${commande.articles.length} article(s)`;
@@ -335,7 +338,7 @@ produit d'un panier, il faut les [boucles](/01-fondations/04-javascript-premiers
 **Déroulé :** `if/else` + playground heure (20 min) → comparaisons et
 piège de `input.value`, quiz en vote à main levée (20 min) → `&&`, `||`, `!`,
 booléens nommés, playground formulaire (25 min) → `switch` et objet de
-correspondance (15 min) → exercice billetterie.
+correspondance (15 min) → exercice billetterie (10 min).
 
 **Erreurs fréquentes :**
 - `if (age = 18)` : affectation au lieu de comparaison (toujours vrai ici). À montrer en direct.

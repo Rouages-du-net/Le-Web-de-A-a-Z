@@ -26,7 +26,7 @@ export const playground1: Record<string, string> = {
 }
 
 .boite {
-  /* Contenu */
+  /* Fond : sous le contenu, le padding et la bordure */
   background: #dbeafe;
 
   /* Padding = espace intérieur */
