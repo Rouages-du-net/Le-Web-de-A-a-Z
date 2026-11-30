@@ -38,7 +38,7 @@ React sont écrits **uniquement en TSX**.
 <KeyConcept title="Du render() manuel au re-render automatique">
   En S2, vous appeliez `render()` après chaque modification d'état.
   Un framework fait la même chose, mais automatiquement : vous
-  modifiez l'état, le framework re-rend pour vous. Le modèle mental
+  modifiez l'état, le framework refait le rendu pour vous. Le modèle mental
   est identique — la mécanique change.
 </KeyConcept>
 
@@ -46,11 +46,11 @@ React sont écrits **uniquement en TSX**.
 
 | Section | Approche | Contenu |
 |---|---|---|
-| **3.1 Penser en composants** | 100% agnostic | Décomposition, props/état, communication, patterns |
+| **3.1 Penser en composants** | 100 % agnostique | Décomposition, props/état, communication, patterns |
 | **3.2 Du vanilla aux frameworks** | Tronc commun + branches | Templates vanilla → Web Components → React / Vue / Svelte |
 | **3.3 Le serveur et les données** | REST + au-delà | API REST classique, puis Server Components, RPC, BDD |
-| **3.4 Structures de données et complexité** | 100% agnostic | Tableau/objet/Map/Set, piles, files, arbres, graphes ; complexité ; mémoïsation et cache |
-| **3.5 Patterns de conception** | Agnostic (+ hooks React) | Pourquoi des patterns ; création, structure, comportement ; patterns du web (middleware, hooks, flux, repository) |
+| **3.4 Structures de données et complexité** | 100 % agnostique | Tableau/objet/Map/Set, piles, files, arbres, graphes ; complexité ; mémoïsation et cache |
+| **3.5 Patterns de conception** | Agnostique (+ hooks React) | Pourquoi des patterns ; création, structure, comportement ; patterns du web (middleware, hooks, flux, repository) |
 
 ## Philosophie : « tronc + branches »
 
@@ -60,16 +60,16 @@ couvre les **concepts universels** dans le tronc, puis propose des
 le tronc peut apprendre n'importe quelle branche.
 
 ```
-event → state → render (S2, TypeScript vanilla)
-         │
-    ┌────┼────┐
-    │    │    │
-  Vanilla+  React  Vue  Svelte
-  WebComp.  (TSX)
-    │    │    │    │
-    └────┼────┘    │
-         │         │
-   Server Components / RPC / REST
+               event → state → render (S2, TypeScript vanilla)
+                         │
+     ┌───────────┬───────┴───┬───────────┐
+     │           │           │           │
+ Vanilla +     React        Vue       Svelte
+ Web Comp.     (TSX)
+     │           │           │           │
+     └───────────┴─────┬─────┴───────────┘
+                       │
+        Server Components / RPC / REST
 ```
 
 ## Ressources PPN
@@ -91,14 +91,14 @@ event → state → render (S2, TypeScript vanilla)
 <TeacherNote title="Partie 3 — Choix de framework par IUT">
 
 **Cette partie est conçue pour fonctionner quel que soit le
-framework choisi par l'IUT.** La section 3.1 est 100% agnostic
+framework choisi par l'IUT.** La section 3.1 est 100 % agnostique
 et constitue le socle commun. La section 3.2 propose des exemples
 côte à côte (React / Vue / Svelte) — l'enseignant peut orienter
 vers l'un ou l'autre.
 
-**Recommandation :** Utiliser la section 3.2.1 (templates vanilla +
+**Recommandation :** utiliser la section 3.2.1 (templates vanilla +
 Web Components) comme pont entre le S2 et le framework choisi.
-Ça évite le « saut dans le vide » et montre que les concepts sont
+Cela évite le « saut dans le vide » et montre que les concepts sont
 les mêmes.
 
 **Principes craft intégrés (P13-P18) :**

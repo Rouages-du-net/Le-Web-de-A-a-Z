@@ -107,6 +107,12 @@ des règles (accessibilité, valeurs par défaut), beaucoup d'appelants.
 n'est pas une Factory, c'est une fonction, et c'est très bien
 (revoir [la sur-ingénierie](/03-front-moderne/05-patterns-de-conception/01-pourquoi-des-patterns/)).
 
+Cette « fabrique simple » est la forme la plus courante en JavaScript, mais ce n'est pas
+littéralement un pattern du GoF. Le catalogue en décrit deux variantes à base de classes :
+**Factory Method** (une méthode de création que les sous-classes redéfinissent pour choisir
+la classe à instancier) et **Abstract Factory** (un objet qui fabrique toute une famille
+d'objets assortis, par exemple les composants d'un même thème graphique).
+
 ## Builder — construire étape par étape
 
 ### Le problème
@@ -125,7 +131,10 @@ if (prixMax) url += 'prix_max=' + prixMax;       // « & » final selon les cas
 
 Un **Builder** expose une méthode par étape et une méthode finale qui
 produit le résultat. Chaque méthode renvoie `this` : c'est
-l'**interface fluide**, qui permet d'enchaîner les appels.
+l'**interface fluide**, qui permet d'enchaîner les appels. (Le GoF définit le Builder plus
+largement : séparer la construction d'un objet complexe de sa représentation, pour qu'un même
+procédé de construction puisse produire des résultats différents. La forme fluide est celle que
+vous rencontrerez le plus souvent.)
 
 ```ts
 const url = new RechercheProduits('/api/produits')
@@ -170,8 +179,8 @@ urlRecherche('/api/produits', { texte: 't-shirt bleu', categories: ['homme'], pr
 Paramètres nommés, optionnels, auto-complétés et vérifiés par TypeScript :
 c'est ce que le Builder apportait en Java. Gardez le Builder quand la
 construction se fait **vraiment par étapes** (au fil de conditions, dans
-plusieurs fonctions) ou quand l'objet est **immuable une fois construit**
-(les query builders comme ceux de Supabase ou Knex).
+plusieurs fonctions, comme avec les query builders de Supabase ou Knex) ou
+quand l'objet doit être **immuable une fois construit**.
 
 <CodePlayground
   client:load

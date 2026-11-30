@@ -255,8 +255,9 @@ que le log ne voie l'appel, et le log ne voit qu'un appel même s'il y a trois e
 </CommonError>
 
 En React, un **HOC** (`memo(Composant)`, par exemple) est un Decorator de
-composant. Les décorateurs `@` de TypeScript, utilisés par Angular ou NestJS,
-sont une syntaxe dédiée à la même idée, appliquée aux classes et à leurs méthodes.
+composant. Les décorateurs `@` de TypeScript, utilisés par Angular ou NestJS, portent le même
+nom et peuvent envelopper une méthode ou une classe ; dans ces frameworks, ils servent toutefois
+surtout à déclarer des métadonnées (« ce composant », « cette route »).
 
 ## Proxy — intercepter les accès à un objet
 
@@ -380,7 +381,7 @@ function adapterMeteo(api: MeteoApi): Meteo {
   return {
     temperatureC: api.current.temperature_2m,
     ventKmh: api.current.wind_speed_10m,
-    mesureeLe: new Date(api.current.time),
+    mesureeLe: new Date(api.current.time + 'Z'), // heure GMT par défaut, fournie sans fuseau
   };
 }
 

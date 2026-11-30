@@ -38,7 +38,7 @@ En revue de code, comparez :
 - « Il faudrait une fonction qui prend la réponse de l'API météo, renomme
   les champs, convertit les unités, et que le reste de l'appli n'utilise
   que l'objet transformé, comme ça si l'API change… »
-- « Mets un **Adapter** devant l'API météo. »
+- « Mettez un **Adapter** devant l'API météo. »
 
 La seconde phrase suffit à toute personne qui connaît le vocabulaire.
 C'est la vraie valeur des patterns : **un langage commun d'équipe**.
@@ -59,7 +59,8 @@ qui cataloguait déjà des « patterns » pour concevoir des bâtiments et des v
 | **Comportement** | Comment répartir les responsabilités et faire communiquer les objets ? | Observer, Strategy, Command, State |
 | **Patterns du web** | Hors GoF : ce que l'écosystème web a inventé depuis | Module, Middleware, hooks personnalisés, Flux |
 
-Le GoF raisonne en classes et en héritage, parce que C++ ne laissait guère le choix.
+Le GoF raisonne en classes et en héritage, la manière naturelle de structurer le code en C++
+et en Smalltalk.
 En TypeScript, la même idée tient souvent dans **une fonction ou un objet littéral**.
 Nous montrerons à chaque fois la forme la plus simple qui fonctionne.
 
@@ -141,9 +142,9 @@ Une fonction (ou un module) ne devrait avoir **qu'une raison de changer**.
 Une fonction qui valide un formulaire, appelle l'API *et* met à jour le DOM
 changera si les règles de validation changent, si l'API change, *et* si le
 design change. Découpez : `validerInscription()`, `envoyerInscription()`,
-`afficherConfirmation()`. C'est le « module profond » (P07, vu avec
-[event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/))
-appliqué aux fonctions : chacune cache une seule décision.
+`afficherConfirmation()`. Chacune cache alors une seule décision derrière une interface
+simple, dans l'esprit des modules profonds (P07, vus avec
+[event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/)).
 
 ### Ouvert à l'extension, fermé à la modification
 
@@ -197,7 +198,8 @@ langage**. Il faut savoir les reconnaître, même quand ils ne portent pas de no
 |---|---|---|
 | **Fonctions de première classe** | Strategy, Command | L'interface `ComparateurStrategy` avec une seule méthode : on passe une fonction |
 | **Modules ES** | Singleton, Module | La classe avec `getInstance()` : un module n'est évalué qu'une fois |
-| **Closures** | Encapsulation, Iterator | Les champs privés et les classes « porte-état » |
+| **Closures** | Encapsulation (état privé) | Les champs privés et les classes « porte-état » |
+| **Protocole itérable, générateurs** | Iterator | La classe avec `hasNext()` et `next()` : `for...of` suffit |
 
 <PredictionQuiz
   client:load
@@ -286,7 +288,7 @@ variation qui existe déjà** (au moins deux ou trois cas réels).
 | Choisir un algorithme à l'exécution | [Strategy](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/) | `sort(comparateur)` |
 | Faire passer une demande de maillon en maillon | [Chain of responsibility](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/) | La propagation (bubbling) des événements DOM |
 | Enchaîner des traitements sur une requête | [Middleware](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/) | `app.use()` dans Express |
-| Réutiliser de la logique entre composants | [Hook personnalisé](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/) | `useState`, `useEffect` |
+| Réutiliser de la logique entre composants | [Hook personnalisé](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/) | Les hooks fournis par React (`useState`, `useEffect`), qui en sont les briques |
 
 <PredictionQuiz
   client:load

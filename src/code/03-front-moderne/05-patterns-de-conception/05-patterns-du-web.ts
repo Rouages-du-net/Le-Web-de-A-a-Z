@@ -89,7 +89,7 @@ function ListeProduits({ produits, favoris, onBasculerFavori }: ListeProduitsPro
             <button
               onClick={() => onBasculerFavori(p.id)}
               aria-pressed={estFavori}
-              aria-label={(estFavori ? 'Retirer des favoris : ' : 'Ajouter aux favoris : ') + p.nom}
+              aria-label={'Favori : ' + p.nom}
             >
               {estFavori ? '★' : '☆'}
             </button>
@@ -153,7 +153,7 @@ h1 { font-size: 1.3rem; }
   padding: 0.6rem 0.8rem; margin-bottom: 0.4rem;
 }
 .liste span { flex: 1; }
-.liste button { border: none; background: none; font-size: 1.3rem; cursor: pointer; color: #d97706; }
+.liste button { border: none; background: none; font-size: 1.3rem; cursor: pointer; color: #b45309; }
 .info { font-size: 0.85rem; color: #64748b; }
 .erreur { color: #b91c1c; background: #fef2f2; padding: 0.75rem; border-radius: 0.5rem; }`,
 };
