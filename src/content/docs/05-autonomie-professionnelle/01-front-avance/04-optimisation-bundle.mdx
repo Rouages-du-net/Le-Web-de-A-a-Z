@@ -65,14 +65,14 @@ fois (deux versions d'une même bibliothèque, par exemple) ?
 <PredictionQuiz
   client:load
   code={code.quiz1}
-  question="Quelle optimisation est la plus impactante ?"
+  question="Quelle optimisation est la plus efficace ?"
   options={[
     { text: "Optimiser votre code (80 Ko)", correct: false },
     { text: "Remplacer moment.js par date-fns (quelques Ko) ou l'API Intl native", correct: true },
     { text: "Passer à Preact pour réduire react-dom", correct: false },
     { text: "Activer la compression gzip", correct: false }
   ]}
-  explanation="moment.js représente environ 60 % du bundle (320 Ko sur 540) pour un seul appel. Le remplacer par Intl.DateTimeFormat (natif, 0 Ko) ou une fonction de date-fns ramène le total aux alentours de 220 Ko : le bundle est plus que divisé par deux. C'est le fruit le plus bas. La compression aide au téléchargement, mais le navigateur exécute toujours les 540 Ko décompressés."
+  explanation="moment.js représente environ 60 % du bundle (320 Ko sur 540) pour un seul appel. Le remplacer par Intl.DateTimeFormat (natif, 0 Ko) ou une fonction de date-fns ramène le total aux alentours de 220 Ko : le bundle est plus que divisé par deux. C'est le gain le plus facile à obtenir. La compression aide au téléchargement, mais le navigateur exécute toujours les 540 Ko décompressés."
 />
 
 ## Les 3 leviers
@@ -96,12 +96,16 @@ module qui a des **effets de bord** à l'import (il modifie un objet global, enr
 peut pas être retiré, même si vous n'utilisez aucun de ses exports ; c'est pourquoi les bibliothèques
 déclarent `"sideEffects": false` (ou la liste de leurs fichiers à effets, comme `["*.css"]`) dans leur
 `package.json`. Les fichiers « baril » (`index.ts` qui ré-exporte tout un dossier) sont pratiques,
-mais si l'un des fichiers ré-exportés a un effet de bord, il sera embarqué avec les autres.
+mais si l'un des fichiers ré-exportés a un effet de bord, il sera embarqué même si vous n'utilisez
+aucun de ses exports.
 
-**Code splitting** — Au lieu d'un gros fichier, le bundler crée des chunks par route.
+**Code splitting** — Au lieu d'un gros fichier, le bundler crée des fichiers séparés (*chunks*), par
+exemple un par route.
 
 ```tsx
 // React — chaque route est un chunk séparé
+import { lazy } from 'react';
+
 const BlogPage = lazy(() => import('./pages/Blog'));
 const ContactPage = lazy(() => import('./pages/Contact'));
 ```
@@ -118,7 +122,7 @@ un `<Suspense>` qui affiche un état d'attente.
 // Le composant carte (bibliothèque de cartographie lourde) ne doit être
 // chargé que lorsque l'utilisateur en a besoin… à condition de ne le rendre
 // qu'à ce moment-là (voir le quiz ci-dessous)
-const Map = lazy(() => import('./components/Map'));
+const Carte = lazy(() => import('./components/Carte'));
 ```
 
 <PredictionQuiz
@@ -166,14 +170,14 @@ les dates et les nombres, `structuredClone` pour copier un objet, `fetch` au lie
 `<dialog>` au lieu d'une bibliothèque de modales.
 
 <CommonError title="Optimiser le mauvais endroit">
-  Ne passez pas 3 heures à optimiser votre code (80 Ko) quand une dépendance en pèse 320 Ko. Analysez d'abord, optimisez ensuite. Le bundle visualizer est votre meilleur ami.
+  Ne passez pas trois heures à optimiser votre code (80 Ko) quand une dépendance en pèse 320 Ko. Analysez d'abord, optimisez ensuite. Le bundle visualizer est votre meilleur ami.
 </CommonError>
 
 ## Garder le gain : un budget dans la CI
 
 Un bundle allégé regrossit en silence : une dépendance ajoutée pour une petite fonction, un import
 de toute une bibliothèque d'icônes. La parade est un **budget de performance** vérifié à chaque pull
-request, par exemple avec `size-limit` :
+request, par exemple avec `size-limit` (associé à l'un de ses plugins, comme `@size-limit/file`) :
 
 ```json
 {
@@ -185,7 +189,7 @@ request, par exemple avec `size-limit` :
 ```
 
 La limite est une décision d'équipe, pas un chiffre magique : partez de la taille actuelle, fixez la
-limite juste au-dessus, puis baissez-la à mesure que vous gagnez du poids. Ce qui compte, c'est
+limite juste au-dessus, puis baissez-la à mesure que vous allégez le bundle. Ce qui compte, c'est
 qu'un dépassement devienne une **discussion** dans la revue de code plutôt qu'une découverte six mois
 plus tard (voir [CI/CD](/04-specialisation/03-deploiement/01-ci-cd/)).
 
@@ -253,9 +257,9 @@ simulé n'était peut-être pas la priorité. Le bundle est un moyen, l'expérie
 
 <TeacherNote title="Bundle — projet S5">
 
-Intégrer l'analyse de bundle dans le barème du projet intégrateur. Un Lighthouse Performance < 50 devrait déclencher une discussion.
+Intégrer l'analyse de bundle dans le barème du projet intégrateur. Un score Lighthouse Performance inférieur à 50 devrait déclencher une discussion.
 
-**Exercice :** Analyser un projet existant, identifier le top 3 des dépendances les plus lourdes, proposer des alternatives.
+**Exercice :** analyser un projet existant, identifier le top 3 des dépendances les plus lourdes, proposer des alternatives.
 
 **Déroulé suggéré (2 h, TP sur le projet des étudiants) :**
 1. Pourquoi le JS coûte cher : profil Performance d'une page lourde en CPU ralenti (×4) dans les DevTools — 15 min

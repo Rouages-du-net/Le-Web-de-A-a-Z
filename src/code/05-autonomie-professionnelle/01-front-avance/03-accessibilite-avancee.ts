@@ -12,7 +12,7 @@ export const playground1: Record<string, string> = {
 </head>
 <body>
   <h1>Onglets accessibles</h1>
-  <p>Testez au clavier : Tab pour entrer, ← → pour naviguer, Enter pour sélectionner.</p>
+  <p>Testez au clavier : Tab pour entrer dans la liste d'onglets, ← → pour changer d'onglet (il s'active dès qu'il reçoit le focus).</p>
   <div class="tabs-container">
     <div role="tablist" aria-label="Paramètres">
       <button role="tab" aria-selected="true" aria-controls="panel-general" id="tab-general" tabindex="0">
@@ -68,7 +68,7 @@ function activateTab(tab: HTMLButtonElement): void {
   tab.setAttribute('tabindex', '0');
   tab.focus();
 
-  // Afficher le panel correspondant
+  // Afficher le panneau correspondant
   const panelId = tab.getAttribute('aria-controls');
   const panel = panelId ? document.getElementById(panelId) : null;
   if (panel) panel.hidden = false;
@@ -190,7 +190,7 @@ export default function App() {
   );
 }`,
   '/styles.css': `main { max-width: 36rem; }
-button { font: inherit; padding: 0.45rem 0.9rem; border-radius: 6px; border: 1px solid #94a3b8; background: #fff; cursor: pointer; }
+button { font: inherit; padding: 0.45rem 0.9rem; border-radius: 6px; border: 1px solid #64748b; background: #fff; cursor: pointer; }
 button:focus-visible, a:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 .danger { background: #b91c1c; color: #fff; border-color: #b91c1c; }
 .actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; }
@@ -199,7 +199,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #2563eb; outline-offs
 .overlay { position: fixed; inset: 0; background: rgb(15 23 42 / 0.5); display: grid; place-items: center; }
 .modale { background: #fff; padding: 1.5rem; border-radius: 10px; width: min(26rem, 90vw); }
 .titre { font-size: 1.25rem; font-weight: 700; }
-.bouton { padding: 0.45rem 0.9rem; border-radius: 6px; border: 1px solid #94a3b8; cursor: pointer; }
+.bouton { padding: 0.45rem 0.9rem; border-radius: 6px; border: 1px solid #64748b; cursor: pointer; }
 .bouton.danger { border-color: #b91c1c; }
 
 /* Version accessible */

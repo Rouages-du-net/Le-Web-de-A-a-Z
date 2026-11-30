@@ -78,7 +78,7 @@ button {
   color: white;
   cursor: pointer;
 }
-button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }`,
+button:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }`,
   '/script.ts': `interface Fruit {
   x: number;
   y: number;
@@ -167,7 +167,7 @@ function mettreAJour(dt: number): void {
 function dessiner(): void {
   ctx.clearRect(0, 0, etat.largeur, etat.hauteur);
 
-  ctx.fillStyle = '#16a34a';
+  ctx.fillStyle = '#15803d';
   for (const fruit of etat.fruits) {
     ctx.beginPath();
     ctx.arc(fruit.x, fruit.y, RAYON, 0, Math.PI * 2);
@@ -295,7 +295,7 @@ button {
   color: white;
   cursor: pointer;
 }
-button:focus-visible, input:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }`,
+button:focus-visible, input:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }`,
   '/script.ts': `// Version figée dans l'URL : le même code à chaque chargement,
 // même quand une nouvelle version de Three.js est publiée
 import * as THREE from 'https://esm.sh/three@0.170.0';

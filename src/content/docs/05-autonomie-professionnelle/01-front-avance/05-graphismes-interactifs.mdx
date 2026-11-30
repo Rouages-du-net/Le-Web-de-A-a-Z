@@ -68,17 +68,17 @@ fréquence des images dépend de l'écran et de la charge de la machine.
     { text: "A et B : 120 puis 240", correct: false },
     { text: "A et B : 120 puis 120", correct: false }
   ]}
-  explanation="Version A : 2 pixels par image. À 60 Hz, 60 × 2 = 120 pixels ; à 120 Hz, 120 × 2 = 240 pixels. Le jeu va deux fois plus vite sur l'écran le plus rapide, et ralentit dès que la machine peine. Version B : à 60 Hz, dt vaut 1/60 s et chaque image ajoute 120 × 1/60 = 2 pixels, soit 120 pixels en 60 images ; à 120 Hz, chaque image ajoute 1 pixel, soit encore 120 pixels. La vitesse s'exprime en pixels par seconde, plus en pixels par image."
+  explanation="Version A : 2 pixels par image. À 60 Hz, 60 × 2 = 120 pixels ; à 120 Hz, 120 × 2 = 240 pixels. Le jeu va deux fois plus vite sur l'écran le plus rapide, et ralentit dès que la machine peine. Version B : à 60 Hz, dt vaut 1/60 s et chaque image ajoute 120 × 1/60 = 2 pixels, soit 120 pixels en 60 images ; à 120 Hz, chaque image ajoute 1 pixel, soit encore 120 pixels. La vitesse s'exprime en pixels par seconde, et non plus en pixels par image."
 />
 
 Deux précautions complètent le temps écoulé. Au premier appel, il n'y a pas d'image précédente :
-`dt` vaut zéro. Après une longue interruption (onglet en arrière-plan, point d'arrêt du débogueur),
+on prend `dt` égal à zéro. Après une longue interruption (onglet en arrière-plan, point d'arrêt du débogueur),
 l'écart peut atteindre plusieurs secondes et téléporter les objets : on le **borne**, par exemple à
 un dixième de seconde.
 
 Reste la netteté. Un canvas a deux tailles : sa taille d'affichage, fixée en CSS, et la taille de
 son tampon de pixels, fixée par ses attributs `width` et `height`. Sur un écran à haute densité,
-`window.devicePixelRatio` vaut 2 ou plus : un pixel CSS correspond à plusieurs pixels physiques.
+`window.devicePixelRatio` vaut souvent 2 ou plus : un pixel CSS correspond à plusieurs pixels physiques.
 
 <CommonError title="Un canvas flou sur écran haute densité">
   Si le tampon a la même taille que l'affichage en pixels CSS, le navigateur l'étire sur l'écran et le dessin devient flou. Donnez au tampon la taille d'affichage multipliée par `devicePixelRatio`, puis appelez `ctx.setTransform(ratio, 0, 0, ratio, 0, 0)` pour continuer à dessiner en pixels CSS. Refaites ce calcul au redimensionnement : modifier `width` ou `height` efface le canvas et réinitialise son contexte.
@@ -111,8 +111,8 @@ d'écrire des programmes pour la carte graphique (*shaders*). En pratique, on pa
   Une **scène** contient les objets. Une **caméra** la regarde (`PerspectiveCamera` imite l'œil : ce qui est loin paraît petit). Un **moteur de rendu** (`WebGLRenderer`) dessine ce que voit la caméra dans un canvas. Un **maillage** (`Mesh`) associe une **géométrie** (la forme) et un **matériau** (l'aspect). Les **lumières** éclairent les matériaux qui y réagissent, comme `MeshStandardMaterial`. Une **boucle** met à jour et redessine à chaque image.
 </KeyConcept>
 
-Le playground charge Three.js en module depuis esm.sh, avec une **version figée** dans l'URL :
-`three@0.170.0` est un exemple de version figée. Sans version, le CDN servirait la dernière publiée,
+Le playground charge Three.js en module depuis esm.sh, avec une **version figée** dans l'URL
+(`three@0.170.0`). Sans version, le CDN servirait la dernière publiée,
 et votre code pourrait casser du jour au lendemain. Dans un projet, installez le paquet avec npm
 (le fichier de verrouillage fixe la version) et lisez la documentation de **cette** version : l'API
 évolue d'une version à l'autre.
@@ -153,6 +153,7 @@ en développement) et souvent un casque ; sur ordinateur, des émulateurs existe
 API se détectent avant usage :
 
 ```ts
+// Types : paquets @webgpu/types et @types/webxr ; await de premier niveau (module)
 // WebGPU : requestAdapter() peut renvoyer null même si l'API existe
 const webgpuDisponible = 'gpu' in navigator && (await navigator.gpu.requestAdapter()) !== null;
 
@@ -180,8 +181,8 @@ facultative, avec une version classique pour qui n'a ni casque ni navigateur com
 />
 
 Pour un lecteur d'écran, un canvas est une **image** : donnez-lui `role="img"` et un `aria-label`
-qui décrit ce qu'il montre. Le contenu placé entre les balises `<canvas>` n'est qu'un repli pour les
-navigateurs sans canvas. Les commandes sont de **vrais** `<button>` et curseurs, hors du canvas :
+qui décrit ce qu'il montre. Le contenu de repli placé entre les balises `<canvas>` n'est pas affiché,
+et les lecteurs d'écran ne le restituent pas tous de la même façon : ne comptez pas dessus. Les commandes sont de **vrais** `<button>` et curseurs, hors du canvas :
 focalisables et annoncés sans effort. L'information qui change (score, fin de partie) va dans le
 DOM, et les annonces passent par une région `role="status"` utilisée avec parcimonie : le mini-jeu
 n'annonce que les pauses, pas chaque point. Quand le dispositif ne peut pas être rendu accessible
@@ -191,7 +192,7 @@ Le mouvement a ses propres règles. Respectez `prefers-reduced-motion` : le cube
 quand l'utilisateur l'a demandé, et une animation décorative peut tout simplement être supprimée.
 Mettez en pause quand l'onglet est caché (événement `visibilitychange`) : la plupart des navigateurs
 ralentissent ou suspendent déjà `requestAnimationFrame` dans un onglet en arrière-plan, mais un jeu
-qui reprend seul au retour surprend le joueur. Les préférences système sont aussi traitées dans
+qui reprend seul au retour surprend le joueur. Les préférences système sont aussi évoquées dans
 [Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/).
 
 Côté performance, mesurez dans l'onglet Performance des DevTools (voir
@@ -223,7 +224,7 @@ dans la boucle, un tampon trop grand pour l'appareil.
   etat.fruits.push({
     x: RAYON + Math.random() * (etat.largeur - 2 * RAYON),
     y: -RAYON,
-    vitesse: 120 + etat.score * 5 + Math.random() * 80,
+    vitesse: Math.min(120 + etat.score * 5, 320) + Math.random() * 80,
   });
   etat.avantProchainFruit = Math.max(0.4, 0.9 - etat.score * 0.02);
 
@@ -263,8 +264,8 @@ dans la boucle, un tampon trop grand pour l'appareil.
 
   `terminer()` est appelée pendant `mettreAJour`, donc au milieu d'une image : comme `boucle()` ne
   redemande une image que si le jeu n'est pas en pause, la boucle s'arrête proprement. `Math.max`
-  empêche les vies de passer sous zéro si deux fruits tombent dans la même image, et plafonne la
-  cadence : sans limite, le jeu deviendrait injouable.
+  empêche les vies de passer sous zéro si deux fruits tombent dans la même image, et borne l'intervalle
+  entre deux fruits ; `Math.min` plafonne leur vitesse : sans limite, le jeu deviendrait injouable.
   </details>
 </ExerciseBlock>
 
@@ -295,8 +296,9 @@ dans la boucle, un tampon trop grand pour l'appareil.
   </p>
   <p>
     Livrable : un tableau « ligne, problème, preuve (lien vers la documentation), correction ». Montez
-    et démontez le composant plusieurs fois en surveillant la mémoire dans les DevTools pour confirmer
-    vos soupçons de fuite.
+    et démontez le composant plusieurs fois en surveillant <code>renderer.info.memory</code> (nombre de
+    géométries et de textures encore allouées) et la mémoire dans les DevTools pour confirmer vos
+    soupçons de fuite.
   </p>
 </LLMActivity>
 

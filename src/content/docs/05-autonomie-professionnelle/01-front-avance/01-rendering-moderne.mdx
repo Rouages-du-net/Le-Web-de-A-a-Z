@@ -1,6 +1,6 @@
 ---
 title: "SSR, SSG, ISR"
-description: "Le rendering moderne — serveur, statique, et hybride"
+description: "Le rendu moderne : serveur, statique et hybride"
 sidebar:
   order: 1
   badge:
@@ -29,7 +29,7 @@ de calcul, de la fraîcheur des données, de l'infrastructure à payer et à sur
 | **CSR** (Client-Side Rendering) | Navigateur | À chaque visite | Lent au 1er chargement | Fragile |
 | **SSR** (Server-Side Rendering) | Serveur | À chaque requête | Rapide perçu | ✅ |
 | **SSG** (Static Site Generation) | Au build | Une seule fois | Ultra rapide | ✅ |
-| **ISR** (Incremental Static Regen.) | Au build + regénération | Périodiquement | Rapide + frais | ✅ |
+| **ISR** (Incremental Static Regeneration) | Au build + régénération | Périodiquement | Rapide + frais | ✅ |
 
 « Fragile » plutôt que « impossible » : Google sait exécuter du JavaScript, mais une page qui
 n'arrive qu'après le téléchargement et l'exécution d'un bundle est indexée plus tard, et les autres
@@ -42,7 +42,7 @@ Une page vide au départ est donc un pari sur le SEO.
 Dashboard interne, app complexe    → CSR (SPA classique)
 Blog, documentation, marketing     → SSG (pages pré-générées)
 E-commerce, actualités              → ISR (statique + mise à jour)
-Réseau social, app personnalisée   → SSR (contenu dynamique par user)
+Réseau social, app personnalisée   → SSR (contenu dynamique par utilisateur)
 ```
 
 <KeyConcept title="Il n'y a pas UNE bonne stratégie">
@@ -79,7 +79,7 @@ C'est pour réduire ce coût que les frameworks récents envoient **moins** de J
 **React Server Components** de Next.js s'exécutent uniquement sur le serveur et n'envoient au
 navigateur que leur résultat ; seuls les composants marqués `'use client'` sont hydratés. Astro
 pousse la logique plus loin avec ses **îles** : la page est du HTML statique, et seuls les composants
-explicitement marqués (`client:load`, `client:visible`, `client:idle`) reçoivent du JavaScript. Ce
+explicitement marqués (`client:load`, `client:visible`, `client:idle`…) reçoivent du JavaScript. Ce
 livre en est un exemple : la prose est statique, les quiz et les playgrounds sont des îles React.
 
 ## En pratique avec Next.js (App Router)
@@ -126,6 +126,8 @@ Attendre une heure n'est pas toujours acceptable : quand un rédacteur publie un
 préfère invalider la page tout de suite. C'est la **revalidation à la demande** : `revalidatePath('/blog/mon-article')`
 ou `revalidateTag(...)`, appelés depuis une Server Action ou un Route Handler (par exemple le webhook
 de votre CMS). Le délai `revalidate` devient alors un filet de sécurité, pas le mécanisme principal.
+Les versions récentes de Next.js proposent aussi un modèle de cache explicite (directive
+`'use cache'`) qui change ces réglages : suivez la documentation de la version installée.
 
 <PredictionQuiz
   client:load
@@ -137,7 +139,7 @@ de votre CMS). Le délai `revalidate` devient alors un filet de sécurité, pas 
     { text: "SSG (généré au build, servi en statique)", correct: true },
     { text: "ISR (régénération incrémentale)", correct: false }
   ]}
-  explanation="Contenu quasi-statique + SEO + performance → SSG est parfait. Pages HTML pré-générées, servies depuis un CDN, pas de serveur à maintenir. C'est exactement ce qu'utilise ce livre (Astro/Starlight = SSG). ISR serait aussi acceptable si le contenu changeait quotidiennement."
+  explanation="Contenu quasi statique + SEO + performance → SSG est parfait. Pages HTML pré-générées, servies depuis un CDN, pas de serveur à maintenir. C'est exactement ce qu'utilise ce livre (Astro/Starlight = SSG). ISR serait aussi acceptable si le contenu changeait quotidiennement."
 />
 
 ## L'ISR, pas à pas
@@ -177,7 +179,7 @@ architecture combine souvent les deux : la fiche produit en ISR, le bloc « disp
   indique pour chaque route si elle est statique ou dynamique.
 </CommonError>
 
-## Les frameworks meta
+## Les méta-frameworks
 
 | Framework | Base | SSR | SSG | ISR | Particularité |
 |---|---|---|---|---|---|
@@ -219,7 +221,7 @@ Le bon réflexe d'un développeur S5 est de vérifier ses hypothèses :
      semaine : un rebuild ou une revalidation à la demande lors de la mise à jour suffit. Coût accepté :
      un déploiement ou un appel de revalidation chaque lundi.
   2. **Fiches produits : ISR avec revalidation à la demande.** Elles doivent être indexées et rapides,
-     mais 3 000 pages à reconstruire à chaque changement de prix serait disproportionné. On appelle
+     mais reconstruire 3 000 pages à chaque changement de prix serait disproportionné. On appelle
      `revalidatePath` quand un prix change ; la disponibilité est chargée à part, en direct. Coût accepté :
      un hébergeur compatible et une courte fenêtre de version périmée si l'appel échoue.
   3. **Panier : rendu à la requête ou côté client.** Il est propre à chaque personne et n'a aucun
@@ -236,8 +238,8 @@ Le bon réflexe d'un développeur S5 est de vérifier ses hypothèses :
 
 **Next.js** (React) → App Router avec RSC par défaut.
 **Nuxt** (Vue) → Server Routes + composants universels.
-**SvelteKit** → Load functions + form actions.
-**Astro** → Content-first, SSG par défaut, islands interactives.
+**SvelteKit** → fonctions `load` + actions de formulaire.
+**Astro** → contenu d'abord, SSG par défaut, îles interactives.
 
 L'objectif S5 est que l'étudiant sache **choisir** la bonne stratégie, pas juste en utiliser une.
 
@@ -253,7 +255,7 @@ L'objectif S5 est que l'étudiant sache **choisir** la bonne stratégie, pas jus
 - Croire que SSR = page interactive plus vite (confusion LCP / INP, oubli de l'hydratation).
 - Penser que l'ISR met à jour la page « dès que la donnée change ».
 - Lire `cookies()` dans un layout partagé et perdre tout le statique.
-- Oublier `await params` (Next.js 15) en reprenant un tutoriel écrit pour Next.js 14.
+- Oublier `await params` (asynchrone depuis Next.js 15) en reprenant un tutoriel écrit pour Next.js 14.
 - Choisir SSR « par défaut » pour un site qui serait parfaitement servi en statique.
 
 </TeacherNote>

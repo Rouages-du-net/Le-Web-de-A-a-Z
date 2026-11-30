@@ -17,7 +17,7 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee';
 
-En S1-S2, vous avez appris les quick wins (alt, labels, clavier). En S5, on vise la **conformité WCAG AA** et les **tests automatisés**.
+En S1 et S2, vous avez appris les gestes de base (alt, labels, clavier). En S5, on vise la **conformité WCAG AA** et les **tests automatisés**.
 
 Les bases sont dans [Accessibilité (S1)](/01-fondations/02-html-semantique/02-accessibilite/) et
 [Accessibilité (S2)](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/). Ce chapitre
@@ -33,21 +33,22 @@ A, AA et AAA. Le niveau **AA** est la cible habituelle des obligations légales 
 certaines entreprises. La version 2.2 ajoute notamment des critères directement liés au travail
 d'intégration :
 
-- **Focus non masqué** : l'élément qui a le focus ne doit pas disparaître entièrement sous un
+- **Focus non masqué (2.4.11)** : l'élément qui a le focus ne doit pas disparaître entièrement sous un
   bandeau collant ou une bannière de cookies.
-- **Taille des cibles** : les zones cliquables doivent mesurer au moins 24 × 24 pixels CSS, ou être
-  assez espacées.
-- **Mouvements de glissement** : tout ce qui se fait par glisser-déposer doit aussi être possible
-  par un simple clic (boutons « monter / descendre », par exemple).
-- **Authentification accessible** : pas de test cognitif (recopier des caractères déformés) sans
-  alternative, et le collage dans le champ mot de passe doit rester possible.
+- **Taille de la cible (2.5.8)** : les zones cliquables doivent mesurer au moins 24 × 24 pixels CSS,
+  ou être assez espacées (avec quelques exceptions, comme un lien au fil d'un texte).
+- **Mouvements de glissement (2.5.7)** : tout ce qui se fait par glisser-déposer doit aussi être
+  possible sans glisser, par un simple clic ou appui (boutons « monter / descendre », par exemple).
+- **Authentification accessible (3.3.8)** : pas de test cognitif (recopier des caractères déformés,
+  mémoriser un mot de passe) sans alternative ; autoriser le collage et les gestionnaires de mots de
+  passe en est une.
 
 Retenez surtout la logique : un critère WCAG décrit un **résultat** à obtenir pour l'utilisateur,
 pas une technique. C'est à vous de choisir le moyen.
 
 ## ARIA — combler les lacunes du HTML natif
 
-ARIA (Accessible Rich Internet Applications) ajoute de la sémantique aux composants custom : onglets, modales, menus déroulants, glisser-déposer.
+ARIA (Accessible Rich Internet Applications) ajoute de la sémantique aux composants sur mesure : onglets, modales, menus déroulants, glisser-déposer.
 
 <KeyConcept title="La première règle d'ARIA">
   « Si vous pouvez utiliser un élément HTML natif avec la sémantique et le comportement souhaités, faites-le. » Un `<button>` est **toujours** meilleur qu'un `<div role="button">`. ARIA est un complément, pas un remplacement.
@@ -66,10 +67,11 @@ page sans ARIA.
 ```html
 <!-- Onglets -->
 <div role="tablist" aria-label="Paramètres">
-  <button role="tab" id="tab-1" aria-selected="true" aria-controls="panel-1">Tab 1</button>
-  <button role="tab" id="tab-2" aria-selected="false" aria-controls="panel-2" tabindex="-1">Tab 2</button>
+  <button role="tab" id="tab-1" aria-selected="true" aria-controls="panel-1">Onglet 1</button>
+  <button role="tab" id="tab-2" aria-selected="false" aria-controls="panel-2" tabindex="-1">Onglet 2</button>
 </div>
 <div role="tabpanel" id="panel-1" aria-labelledby="tab-1">Contenu onglet 1</div>
+<div role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>Contenu onglet 2</div>
 
 <!-- Zone dynamique (contenu qui change sans rechargement) -->
 <div aria-live="polite">
@@ -98,7 +100,7 @@ Pour les notifications (« toasts »), le rôle dépend du message : `status` po
     { text: "Au moins 4 (div au lieu de button, pas de role tablist/tab, pas d'aria-selected, onclick inline, pas navigable au clavier)", correct: true },
     { text: "0 — ça fonctionne", correct: false }
   ]}
-  explanation="1) <div> au lieu de <button> (pas focusable nativement). 2) Pas de role='tablist'/'tab'. 3) Pas d'aria-selected pour indiquer l'onglet actif (la classe active n'est visible que pour les yeux). 4) Pas navigable au clavier (Tab, flèches). 5) onclick inline au lieu d'addEventListener : c'est surtout un problème de maintenance, mais il va souvent avec le reste. Chaque détail compte pour les lecteurs d'écran."
+  explanation="1) <div> au lieu de <button> (pas focusable nativement). 2) Pas de role='tablist'/'tab'. 3) Pas d'aria-selected pour indiquer l'onglet actif (la classe active ne se traduit que visuellement). 4) Pas navigable au clavier (Tab, flèches). 5) onclick inline au lieu d'addEventListener : c'est surtout un problème de maintenance, mais il va souvent avec le reste. Chaque détail compte pour les lecteurs d'écran."
 />
 
 ## Le nom accessible : ce qui est réellement annoncé
@@ -119,7 +121,7 @@ c'est le premier endroit où regarder.
     { text: "« Fermer la fenêtre Fermer, bouton »", correct: false },
     { text: "« Image, Fermer, bouton »", correct: false }
   ]}
-  explanation="aria-label passe avant le contenu dans le calcul du nom accessible : le texte « Fermer » et le SVG (déjà masqué par aria-hidden) sont ignorés pour le nom, qui devient « Fermer la fenêtre ». Ici c'est acceptable, car le nom commence par le libellé visible (critère WCAG « Étiquette dans le nom ») : une personne qui dit « clic Fermer » à son logiciel vocal sera comprise. Un aria-label=« Quitter » sur ce même bouton serait une faute."
+  explanation="aria-label passe avant le contenu dans le calcul du nom accessible : le texte « Fermer » et le SVG (déjà masqué par aria-hidden) sont ignorés pour le nom, qui devient « Fermer la fenêtre ». Ici c'est acceptable, car le nom commence par le libellé visible (critère WCAG « Étiquette dans le nom ») : une personne qui dit « clic Fermer » à son logiciel vocal sera comprise. Un aria-label « Quitter » sur ce même bouton serait une faute."
 />
 
 ## En pratique — onglets ARIA accessibles
@@ -134,8 +136,8 @@ c'est le premier endroit où regarder.
 
 Notez les attributs ARIA : `role="tablist"`, `role="tab"`,
 `aria-selected`, `aria-controls`, `tabindex`. Et la navigation
-clavier avec les flèches — c'est le pattern ARIA Authoring
-Practices officiel.
+clavier avec les flèches : c'est le motif « Tabs » décrit par
+l'APG.
 
 Le détail du `tabindex` est la partie la plus intéressante : seul l'onglet actif a `tabindex="0"`,
 les autres ont `-1`. Tab entre donc **une fois** dans la liste d'onglets, puis passe directement au
@@ -206,7 +208,7 @@ import AxeBuilder from '@axe-core/playwright';
 test("la page d'accueil n'a pas de violation WCAG A/AA détectable", async ({ page }) => {
   await page.goto('/');
   const resultats = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(resultats.violations).toEqual([]);
 });
@@ -223,11 +225,11 @@ Le titre du test le dit honnêtement : « détectable ». C'est le sujet de l'er
   title="LLM vs axe-core — qui trouve quoi ?"
 >
   <p>
-    Auditez une page avec axe-core ET un LLM. Comparez : quels problèmes le LLM trouve-t-il que l'outil rate ? (souvent : contexte sémantique, UX). Quels problèmes l'outil trouve-t-il que le LLM rate ? (souvent : contrastes exacts, ARIA invalides).
+    Auditez une page avec axe-core ET un LLM. Comparez : quels problèmes le LLM trouve-t-il que l'outil rate ? (souvent : contexte sémantique, UX). Quels problèmes l'outil trouve-t-il que le LLM rate ? (souvent : contrastes exacts, attributs ARIA invalides).
   </p>
 </LLMActivity>
 
-<CommonError title="100% axe-core ≠ 100% accessible">
+<CommonError title="100 % axe-core ≠ 100 % accessible">
   axe-core ne détecte qu'une partie des problèmes d'accessibilité : les études publiées divergent sur la proportion, mais aucune n'approche la totalité. Le reste nécessite un test manuel : navigation clavier, lecteur d'écran, compréhension du contexte. L'automatisation est un filet, pas une garantie.
 </CommonError>
 
