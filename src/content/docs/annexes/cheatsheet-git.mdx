@@ -5,6 +5,8 @@ sidebar:
   order: 6
 ---
 
+<p class="telechargement-pdf"><a href="/telechargements/aide-memoire-git.pdf" download>Télécharger cet aide-mémoire en PDF</a> (A4, à imprimer ou garder hors ligne).</p>
+
 Pour apprendre ces commandes pas à pas : [Git, premiers pas](/01-fondations/01-comment-fonctionne-le-web/04-git-premiers-pas/)
 (S1, chapitre 1.1.4) puis [Git au quotidien et mise en ligne](/02-integration-maitrisee/05-outils-workflow/01-git/)
 (S2, chapitre 2.5.1).
@@ -33,26 +35,27 @@ git status
 git add .                    # tout ajouter
 git add src/main.ts          # un fichier spécifique
 
-# 3. Committer avec un message clair
-git commit -m "feat: ajout du formulaire de contact"
+# 3. Commiter avec un message clair
+git commit -m "feat: ajoute le formulaire de contact"
 
 # 4. Pousser vers GitHub
 git push
 
 # 5. Récupérer les changements des autres
-git pull
+git fetch                    # télécharger sans toucher à vos fichiers
+git pull                     # télécharger et intégrer (fetch + merge)
 ```
 
 ## Messages de commit — conventions
 
 ```bash
-feat: ajout de la recherche en temps réel
-fix: correction du calcul de TVA sur les prix négatifs
-style: reformatage du CSS avec Prettier
-refactor: extraction du composant CarteMembre
-docs: mise à jour du README avec les instructions d'installation
-test: ajout des tests pour calculerTTC
-chore: mise à jour des dépendances npm
+feat: ajoute la recherche en temps réel
+fix: corrige le calcul de TVA sur les prix négatifs
+style: reformate le CSS avec Prettier
+refactor: extrait le composant CarteMembre
+docs: complète le README avec les instructions d'installation
+test: ajoute les tests de calculerTTC
+chore: met à jour les dépendances npm
 ```
 
 Format : `type: description courte au présent`
@@ -61,16 +64,16 @@ Format : `type: description courte au présent`
 
 ```bash
 # Créer une branche et y aller
-git checkout -b feat/menu-burger
+git switch -c feat/menu-burger
 
 # Changer de branche
-git checkout main
+git switch main
 
-# Voir toutes les branches
+# Voir toutes les branches (locales et distantes)
 git branch -a
 
-# Merger une branche dans main
-git checkout main
+# Fusionner une branche dans main
+git switch main
 git merge feat/menu-burger
 
 # Supprimer une branche (après merge)
@@ -95,16 +98,22 @@ git blame src/main.ts
 ## Annuler des choses
 
 ```bash
-# Annuler les modifications d'un fichier (non commitées)
-git checkout -- src/main.ts
+# Annuler les modifications d'un fichier (non commitées, perdues)
+git restore src/main.ts
 
-# Retirer un fichier du staging (après git add)
-git reset src/main.ts
+# Retirer un fichier de l'index (après git add)
+git restore --staged src/main.ts
 
-# Annuler le dernier commit (garder les modifications)
+# Corriger le dernier commit, PAS encore poussé
+git commit --amend -m "feat: ajoute le formulaire de contact"
+
+# Défaire un commit DÉJÀ poussé (ajoute un commit inverse)
+git revert HEAD
+
+# Annuler le dernier commit non poussé (garder les modifications)
 git reset --soft HEAD~1
 
-# ⚠️ Annuler le dernier commit (perdre les modifications)
+# ⚠️ Annuler le dernier commit non poussé (perdre les modifications)
 git reset --hard HEAD~1
 ```
 
@@ -148,8 +157,8 @@ background: #10b981;       # la version de l'autre branche
 
 # Pour résoudre :
 # 1. Choisir la bonne version (ou combiner)
-# 2. Supprimer les marqueurs <<<<, ====, >>>>
-# 3. git add . && git commit
+# 2. Supprimer les marqueurs <<<<<<<, =======, >>>>>>>
+# 3. git add src/style.css && git commit
 ```
 
 ## Structure type d'un projet étudiant

@@ -57,10 +57,10 @@ l'acronyme **POUR** :
 
 Chaque critère porte un numéro : le premier chiffre est le principe. Ceux
 que vous rencontrerez le plus au S2 : **1.1.1 Contenu non textuel**
-(les `alt`), **1.4.3 Contraste minimum**, **2.1.1 Clavier**,
-**2.4.7 Focus visible**, et deux critères ajoutés par la version 2.2,
-**2.4.11 Focus non masqué (minimum)** et **2.5.8 Taille de la cible
-(minimum)**.
+(les `alt`), **1.4.3 Contraste (minimum)**, **2.1.1 Clavier**,
+**2.4.7 Visibilité du focus**, et deux critères ajoutés par la version 2.2,
+**2.4.11** (*Focus Not Obscured (Minimum)*, focus non masqué) et **2.5.8**
+(*Target Size (Minimum)*, taille de la cible).
 
 En France, le **RGAA** (Référentiel général d'amélioration de
 l'accessibilité) traduit les WCAG en une liste de critères et de tests
@@ -135,13 +135,13 @@ avec des exceptions comme les liens au fil d'un texte.
     { text: "La nav n'a pas de rôle ARIA", correct: false },
     { text: "Il n'y a aucun problème", correct: false }
   ]}
-  explanation="Un lien qui ne contient qu'une image sans alt n'a pas de nom accessible. L'utilisateur entend 'lien' (parfois suivi du nom du fichier) mais ne sait pas vers quoi. Correction : <img src='blog-icon.png' alt='Blog'>. La nav a déjà un rôle implicite, et les liens dans une <ul> c'est une bonne pratique mais pas un blocage."
+  explanation="Un lien qui ne contient qu'une image sans alt n'a pas de nom accessible. L'utilisateur entend « lien » (parfois suivi du nom du fichier) mais ne sait pas vers quoi. Correction : <img src='blog-icon.png' alt='Blog'>. La nav a déjà un rôle implicite, et les liens dans une <ul> c'est une bonne pratique mais pas un blocage."
 />
 
 <PredictionQuiz
   client:load
   code={code.quiz2}
-  question="Lesquels respectent le critère 1.4.3 Contraste minimum (niveau AA) ?"
+  question="Lesquels respectent le critère 1.4.3 Contraste (minimum), niveau AA ?"
   options={[
     { text: "b uniquement", correct: true },
     { text: "b et c", correct: false },
@@ -223,7 +223,7 @@ Sur votre page de TP, suivez cet ordre :
    ajoute un onglet aux DevTools ; WAVE annote la page d'icônes) et
    analysez la même page. Pour chaque problème, lisez trois choses : la
    **règle** enfreinte (et le critère WCAG associé), l'**élément** visé
-   (cliquez-le pour le retrouver dans l'onglet Elements) et la
+   (l'extension permet de le retrouver dans l'onglet Elements) et la
    **correction proposée**. Reportez chaque problème dans votre grille
    d'audit (étape 5).
 3. **L'arbre d'accessibilité.** Sélectionnez un bouton ou un champ dans
@@ -246,7 +246,8 @@ Sur votre page de TP, suivez cet ordre :
 | Un attribut `lang` manquant | Une modale qui ne se ferme pas avec Échap ou ne rend pas le focus |
 | Un attribut ARIA invalide | Un message dynamique qui n'est jamais annoncé |
 
-La colonne de droite, c'est le travail des étapes 1 à 3 de cette méthode.
+La colonne de droite, c'est le travail des trois premiers tests de cette
+méthode : clavier, zoom et lecteur d'écran.
 La [Boîte à outils du développeur](/annexes/boite-a-outils/) récapitule
 où trouver chaque outil et ses limites.
 
@@ -313,7 +314,7 @@ DevTools.
     <li>Les <code>&lt;label&gt;</code> sont-ils associés aux inputs ?</li>
     <li>Les messages d'erreur utilisent-ils <code>aria-live</code> ?</li>
     <li>Le formulaire est-il navigable au clavier ?</li>
-    <li>Les contrastes respectent-ils WCAG AA (4.5:1) ?</li>
+    <li>Les contrastes respectent-ils WCAG AA (4,5:1) ?</li>
   </ul>
   <p>
     Comptez les critères ratés. Vous serez surpris.

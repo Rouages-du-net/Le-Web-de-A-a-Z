@@ -13,7 +13,7 @@ export const playground1: Record<string, string> = {
 <body>
   <h1>Deux boutons « Envoyer »</h1>
   <h2>❌ Version inaccessible</h2>
-  <div class="fake-button" onclick="alert('Cliqué!')">
+  <div class="fake-button" onclick="alert('Cliqué !')">
     Envoyer
   </div>
   <p class="note">
@@ -28,8 +28,8 @@ export const playground1: Record<string, string> = {
     Envoyer
   </button>
   <p class="note">
-    • Navigation clavier native (Tab + Enter/Space)<br>
-    • Annoncé comme "bouton" par le lecteur d'écran<br>
+    • Navigation clavier native (Tab, puis Entrée ou Espace)<br>
+    • Annoncé comme « bouton » par le lecteur d'écran<br>
     • Focus visible par défaut<br>
     • Code propre et séparé
   </p>
@@ -118,6 +118,7 @@ export const playground2: Record<string, string> = {
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <title>Ateliers MMI</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>

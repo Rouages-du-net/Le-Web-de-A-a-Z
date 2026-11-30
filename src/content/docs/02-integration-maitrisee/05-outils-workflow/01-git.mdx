@@ -54,7 +54,7 @@ Au S1, vous écriviez un message court, au présent. Au S2, ajoutez un
 l'historique devient filtrable d'un coup d'œil (`feat` pour une
 fonctionnalité, `fix` pour une correction, `style`, `refactor`,
 `docs`… voir la [cheatsheet Git](/annexes/cheatsheet-git/)). Le message
-dit **quoi** a changé et, si ce n'est pas évident, **pourquoi** :
+dit **ce qui** a changé et, si ce n'est pas évident, **pourquoi** :
 
 ```bash
 # Inutile
@@ -63,7 +63,7 @@ git commit -m "modifications du 15 mars"
 
 # Précis et actionnable
 git commit -m "fix: résout le crash au chargement quand l'API est indisponible"
-git commit -m "feat: ajout du filtre par tag sur la page projets"
+git commit -m "feat: ajoute le filtre par tag sur la page projets"
 ```
 
 Un historique lisible sert surtout le jour où quelque chose casse :
@@ -79,7 +79,7 @@ il faut retrouver le commit fautif et voir ce qu'il a changé.
     { text: "git diff HEAD~1", correct: true },
     { text: "git undo", correct: false }
   ]}
-  explanation="git diff HEAD~1 montre les différences entre l'avant-dernier commit et l'état actuel ; sans modification en cours, ce sont exactement les changements du dernier commit. C'est la première étape pour comprendre ce qui a cassé. git status montre l'état actuel (non commité), git log montre l'historique."
+  explanation="git diff HEAD~1 montre les différences entre l'avant-dernier commit et l'état actuel ; sans modification en cours, ce sont exactement les changements du dernier commit. C'est la première étape pour comprendre ce qui a cassé. git status montre l'état actuel (non commité), git log montre l'historique sans le détail des changements."
 />
 
 ## GitHub — votre portfolio
@@ -150,7 +150,7 @@ Thumbs.db
     { text: "Git refuse de commiter un dossier aussi gros", correct: false },
     { text: "node_modules est ignoré par défaut", correct: false }
   ]}
-  explanation="Sans .gitignore, git add . ajoute TOUT. Votre clé API sera visible publiquement sur GitHub, et votre repo pèsera 150 Mo inutilement. Créez TOUJOURS un .gitignore avant le premier commit."
+  explanation="Sans .gitignore, git add . ajoute TOUT. Une fois le dépôt poussé, votre clé API sera visible publiquement sur GitHub, et votre dépôt pèsera 150 Mo inutilement. Créez TOUJOURS un .gitignore avant le premier commit."
 />
 
 <CommonError title="git add . dans un projet Vite">
@@ -173,7 +173,7 @@ git restore --staged .env
 
 # Commité mais PAS encore poussé : corriger le dernier commit
 git add src/main.ts              # le fichier oublié
-git commit --amend -m "feat: ajout du filtre par tag sur la page projets"
+git commit --amend -m "feat: ajoute le filtre par tag sur la page projets"
 
 # Commité ET poussé : créer un commit qui défait le précédent
 git revert HEAD
@@ -350,7 +350,7 @@ Vite) : n'en publier qu'un.
 - `.env` déjà commité avant le `.gitignore` : l'ignorer ne le retire pas
   de l'historique ; changer la clé.
 
-**Convention livrables :** Repository public, un dossier par séance,
+**Convention livrables :** dépôt public, un dossier par séance,
 `rapport.md` obligatoire, nommage `NOM-Prenom_R212_2026`.
 
 </TeacherNote>

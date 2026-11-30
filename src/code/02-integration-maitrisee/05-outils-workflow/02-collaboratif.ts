@@ -3,14 +3,14 @@
 // d'indentation par ligne dans les expressions JSX.
 
 /** Sur quel(s) fichier(s) y aura-t-il un conflit ? */
-export const quiz1 = `# Alice travaille sur main :
-# Elle modifie src/style.css ligne 5 : color: blue;
-
-# Bob crée une branche feat/theme :
+export const quiz1 = `# Bob crée une branche feat/theme depuis main :
 # Il modifie src/style.css ligne 5 : color: green;
 # Il modifie src/main.ts ligne 12 : let count = 10;
 
-# Alice merge main. Bob fait une PR.`;
+# Pendant ce temps, Alice commite et pousse sur main :
+# Elle modifie src/style.css ligne 5 : color: blue;
+
+# Bob fusionne ensuite main dans sa branche, ou ouvre une PR vers main.`;
 
 /** Voyez-vous la modification de Bob dans src/main.ts ? */
 export const quiz2 = `# Ce matin, Bob a poussé sur GitHub un commit qui modifie src/main.ts.
