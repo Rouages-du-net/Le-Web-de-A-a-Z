@@ -51,6 +51,7 @@ for (const article of panier) {
   li.textContent = \`\${article.nom} — \${article.prix.toFixed(2)} €\`;
   if (article.enPromo) {
     li.classList.add('promo');
+    li.textContent += ' (promo)'; // pas seulement une couleur
     nbPromos++;
   }
   liste.append(li);
@@ -74,6 +75,7 @@ export const playground2: Record<string, string> = {
 <body>
   <p class="ecran">Écran</p>
   <div id="salle"></div>
+  <p>Vert : place libre. Gris et barré : place occupée.</p>
   <p id="info"></p>
   <script src="script.js"></script>
 </body>
@@ -93,9 +95,10 @@ export const playground2: Record<string, string> = {
   place-items: center;
   border-radius: 6px 6px 2px 2px;
   font-size: 0.7rem;
-  background: #16a34a;
+  background: #15803d;
 }
-.occupe { background: #475569; color: #94a3b8; }`,
+/* Barré en plus du gris : l'information ne passe pas que par la couleur */
+.occupe { background: #475569; color: #cbd5e1; text-decoration: line-through; }`,
   '/script.js': `// Un tableau de tableaux : une ligne par rangée, true = siège occupé
 const salle = [
   [false, false, true, true, false, false],

@@ -33,7 +33,7 @@ button {
   margin: 0.5rem;
   border: 2px solid #3b82f6;
   background: white;
-  color: #3b82f6;
+  color: #1d4ed8;
   border-radius: 8px;
   font-size: 1rem;
   cursor: pointer;

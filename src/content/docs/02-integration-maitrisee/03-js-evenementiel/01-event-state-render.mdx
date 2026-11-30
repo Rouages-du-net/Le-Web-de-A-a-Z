@@ -161,7 +161,12 @@ Analysez ce code avec le modèle :
 
 1. **Événement** : clic sur `.menu-btn`
 2. **État** : `menu.hidden` passe de `true` à `false` (ou l'inverse)
-3. **Rendu** : le navigateur affiche ou masque le menu automatiquement
+3. **Rendu** : le navigateur affiche ou masque le menu automatiquement, et
+   `aria-expanded` indique aux lecteurs d'écran si le menu est ouvert
+
+Ici, l'état est porté directement par l'attribut `hidden` : pour un cas aussi
+simple, état et rendu se confondent. Dès que l'état grandit, on le range dans
+une variable à part, comme dans le compteur ci-dessous.
 
 ## Deuxième exemple : le compteur
 
@@ -311,10 +316,10 @@ Retirez ces lignes une fois le bug trouvé.
 **Débogueur**), ouvrez `main.ts` et posez un point d'arrêt sur la ligne
 `state.count += 1;`. Cliquez sur « + » : l'exécution s'arrête **avant**
 cette ligne. Dans le volet **Scope** (Firefox : **Portées**), dépliez
-`state` et notez `count`. Avancez d'une ligne (bouton « pas à pas » ou
-`F10` dans Chrome) : la valeur change sous vos yeux. Avancez encore :
-vous entrez dans `render()`. Vous suivez le cycle complet, événement,
-état, rendu.
+`state` et notez `count`. Exécutez la ligne (« passer à l'instruction
+suivante », `F10`) : la valeur change sous vos yeux. Vous voici sur
+`render();` : cette fois, « entrez dans la fonction » (`F11`) pour
+suivre le rendu. Vous suivez le cycle complet, événement, état, rendu.
 
 **3. Trouver qui modifie le DOM.** Dans l'onglet Elements, faites un clic
 droit sur un élément dont une classe ou un attribut change (le menu du
@@ -367,7 +372,7 @@ connues devient une machine à états (pattern [State](/03-front-moderne/05-patt
 
 <TeacherNote title="event → state → render — Le chapitre pivot">
 
-**Durée estimée :** 45-60 minutes (TD3 Phases 1-4)
+**Durée estimée :** 65 minutes pour les phases 1 à 4 du TD3, puis 25 minutes pour la phase 5
 
 **C'est le chapitre qui justifie tout le cursus R2.12.** Si les
 étudiants comprennent ce pattern, le passage à React/Vue en S3

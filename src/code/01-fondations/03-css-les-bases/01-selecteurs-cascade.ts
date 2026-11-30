@@ -82,8 +82,8 @@ export const playground2: Record<string, string> = {
     <p>Un <a href="#programme">lien vers le programme</a> garde sa propre couleur.</p>
     <button class="bouton">S'inscrire</button>
   </article>
-  <p class="consigne">Survolez le bouton, puis appuyez sur Tab pour le
-  sélectionner au clavier.</p>
+  <p class="consigne">Survolez le bouton, puis appuyez sur Tab jusqu'à
+  l'atteindre au clavier.</p>
 </body>
 </html>`,
   '/styles.css': `body {

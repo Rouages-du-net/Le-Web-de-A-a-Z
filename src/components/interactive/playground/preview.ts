@@ -261,19 +261,46 @@ export async function openInCodeSandbox(files: Files, template: 'static' | 'reac
     if (files['/index.html'] !== undefined) sandboxFiles['index.html'] = { content: html };
   }
   if (template === 'react') {
-    const ts = isTypeScript(entry);
-    sandboxFiles[ts ? 'index.tsx' : 'index.js'] = {
-      content: `import { createRoot } from 'react-dom/client';\nimport App from './App';\n\ncreateRoot(document.getElementById('root')${ts ? '!' : ''}).render(<App />);\n`,
+    // Même principe que l'aperçu : page statique, React depuis esm.sh (importmap),
+    // App compilé par sucrase (JSX + types retirés). Pas de Create React App (déprécié).
+    const nom = entry.slice(1);
+    let app: string;
+    try {
+      app = await compile(files[entry] ?? '', entry, true);
+    } catch (err) {
+      const message = (err instanceof Error ? err.message : String(err)).replace(/^Error transforming \S+: /, '');
+      app = `throw new SyntaxError(${JSON.stringify(`${nom} : ${message}`)});`;
+    }
+    sandboxFiles['App.js'] = {
+      content: `// Généré depuis ${nom} : JSX compilé et types retirés, rien d'autre ne change.\n${app}`,
     };
-    sandboxFiles['public/index.html'] = { content: '<div id="root"></div>' };
-    sandboxFiles['package.json'] = {
-      content: JSON.stringify({
-        main: ts ? 'index.tsx' : 'index.js',
-        dependencies: { react: REACT_VERSION, 'react-dom': REACT_VERSION, 'react-scripts': '5.0.1' },
-        ...(ts && {
-          devDependencies: { typescript: '5.6.3', '@types/react': '19.1.0', '@types/react-dom': '19.1.0' },
-        }),
-      }),
+    sandboxFiles['main.js'] = {
+      content: `import { createElement } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport App from './App.js';\n\ncreateRoot(document.getElementById('root')).render(createElement(App));\n`,
+    };
+    const importMap = {
+      imports: {
+        react: `https://esm.sh/react@${REACT_VERSION}`,
+        'react/jsx-runtime': `https://esm.sh/react@${REACT_VERSION}/jsx-runtime`,
+        'react-dom': `https://esm.sh/react-dom@${REACT_VERSION}?deps=react@${REACT_VERSION}`,
+        'react-dom/client': `https://esm.sh/react-dom@${REACT_VERSION}/client?deps=react@${REACT_VERSION}`,
+      },
+    };
+    sandboxFiles['index.html'] = {
+      content: `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${nom}</title>
+  <style>body { font-family: system-ui, sans-serif; margin: 1rem; color: #1f2937; }</style>
+${files['/styles.css'] !== undefined ? '  <link rel="stylesheet" href="styles.css">\n' : ''}  <script type="importmap">${JSON.stringify(importMap, null, 2)}</script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
+`,
     };
   }
 
@@ -289,13 +316,13 @@ export async function openInCodeSandbox(files: Files, template: 'static' | 'reac
     form.appendChild(input);
   };
   const parameters = compressToBase64(
-    JSON.stringify({ files: sandboxFiles, template: template === 'react' ? 'create-react-app' : 'static' }),
+    JSON.stringify({ files: sandboxFiles, template: 'static' }),
   )
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
   add('parameters', parameters);
-  add('query', `file=${entry}`);
+  add('query', `file=${template === 'react' ? entry : '/index.html'}`);
   document.body.appendChild(form);
   form.submit();
   form.remove();

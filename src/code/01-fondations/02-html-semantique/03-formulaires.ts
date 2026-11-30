@@ -8,6 +8,7 @@ export const playground1: Record<string, string> = {
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <title>Contact</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>

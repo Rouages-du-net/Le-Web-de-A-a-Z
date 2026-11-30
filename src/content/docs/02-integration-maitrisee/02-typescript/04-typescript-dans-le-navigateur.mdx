@@ -43,7 +43,8 @@ const cartes = document.querySelectorAll<HTMLLIElement>('.carte'); // NodeListOf
 - Avec un **sélecteur CSS** (`'#email'`, `'.carte'`), il ne peut pas
   deviner : il renvoie `Element`, qui n'a pas de `value`. Précisez le type
   entre chevrons.
-- Le résultat est **toujours** `… | null` : l'élément peut manquer.
+- Le résultat de `querySelector` est **toujours** `… | null` : l'élément
+  peut manquer (`querySelectorAll` renvoie une liste, vide au besoin).
 
 <KeyConcept title="querySelector<T> est une promesse que vous faites">
   `querySelector<HTMLInputElement>('#email')` ne vérifie pas que `#email`
@@ -63,7 +64,7 @@ const cartes = document.querySelectorAll<HTMLLIElement>('.carte'); // NodeListOf
     { text: "Deux : champ est peut-être null, et Element n'a pas de propriété value", correct: true },
     { text: "Une : #recherche n'existe pas dans la page", correct: false }
   ]}
-  explanation="TS18047 : 'champ' is possibly 'null', et TS2339 : Property 'value' does not exist on type 'Element'. TypeScript ne lit pas votre HTML : il ne sait pas si #recherche existe, ni que c'est un input. Correction : querySelector<HTMLInputElement>('#recherche'), puis une garde if (!champ) return;"
+  explanation="TS18047 : 'champ' is possibly 'null', et TS2339 : Property 'value' does not exist on type 'Element'. TypeScript ne lit pas votre HTML : il ne sait pas si #recherche existe, ni que c'est un input. Correction : querySelector<HTMLInputElement>('#recherche'), puis une garde : if (champ) console.log(champ.value);"
 />
 
 ### `!` ou garde `if` ?
@@ -96,7 +97,7 @@ partir de son nom :
 
 | Événement | Type de `event` | Propriétés utiles |
 | --- | --- | --- |
-| `'click'` | `MouseEvent` | `clientX`, `button` |
+| `'click'` | `PointerEvent` (un `MouseEvent` enrichi ; `MouseEvent` avec les versions plus anciennes de TypeScript) | `clientX`, `button` |
 | `'keydown'` | `KeyboardEvent` | `key`, `shiftKey` |
 | `'submit'` | `SubmitEvent` | `submitter` |
 | `'input'`, `'change'` | `Event` | (lire la valeur sur l'élément) |
@@ -138,10 +139,10 @@ de `querySelector`, `instanceof` est une vraie vérification.
   code={code.quiz3}
   question="TypeScript accepte-t-il ce code ?"
   options={[
-    { text: "Oui : event est un MouseEvent, il a une target", correct: false },
+    { text: "Oui : event est un événement de clic, il a une target", correct: false },
     { text: "Non : event.target est EventTarget | null, qui n'a pas de dataset", correct: true },
     { text: "Oui : liste est un HTMLUListElement, donc target aussi", correct: false },
-    { text: "Non : il faut annoter (event: MouseEvent)", correct: false }
+    { text: "Non : il faut annoter le paramètre event", correct: false }
   ]}
   explanation="Deux erreurs : 'event.target' is possibly 'null' et Property 'dataset' does not exist on type 'EventTarget'. Le type de la liste ne dit rien de l'élément cliqué, qui peut être n'importe quel descendant. Solution : if (event.target instanceof HTMLElement) console.log(event.target.dataset.id);"
 />
@@ -266,7 +267,7 @@ const produits = z.array(ProduitSchema).parse(donnees); // lève une erreur si i
 <CommonError title="Faire taire TypeScript au lieu de l'écouter">
   `as`, `!` et `any` ont un point commun : ils **suppriment** une erreur
   sans corriger le problème. `(event.target as HTMLInputElement).value`
-  compile, mais plante le jour où la cible est un `label`. Avant d'écrire
+  compile, mais renvoie `undefined` le jour où la cible est un `label`. Avant d'écrire
   l'un des trois, demandez-vous ce que TypeScript essaie de vous dire.
   Presque toujours, la réponse est une garde : `if`, `typeof`,
   `instanceof` ou une fonction `x is T`.

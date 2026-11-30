@@ -135,10 +135,11 @@ Les DevTools y répondent. Reprenez le compteur de clics plus haut.
 
 1. **Lister les écouteurs.** Faites un clic droit sur le bouton « +1 »
    de l'aperçu, puis **Inspecter**. Dans le volet de droite de
-   l'onglet **Elements** (« Éléments »), ouvrez **Event Listeners**
-   (derrière le chevron `»` si besoin). Décochez la case *Ancestors* :
-   sans elle, Chrome ajoute les écouteurs des éléments parents, dont
-   ceux du livre lui-même. Il reste une entrée `click`, et un lien vers
+   l'onglet **Éléments** (« Elements » en anglais), ouvrez le volet des
+   écouteurs, **Event Listeners** en anglais (derrière le chevron `»`
+   si besoin). Décochez la case *Ancestors* : cochée, elle fait aussi
+   afficher les écouteurs des éléments parents, dont ceux du livre
+   lui-même. Il reste une entrée `click`, et un lien vers
    `script.js` et la ligne où l'écouteur a été défini. Sélectionnez le
    `<h1>` : aucun écouteur. Dans Firefox, un badge **event** s'affiche
    à côté de chaque élément écouté dans l'**Inspecteur** ; cliquez
@@ -166,7 +167,7 @@ Les DevTools y répondent. Reprenez le compteur de clics plus haut.
    Cliquez, puis regardez l'onglet **Console** des DevTools : il
    affiche l'élément lui-même, `<button id="bouton-plus" …>`. Survolez-le
    dans la console, il se met en évidence dans la page ; un clic droit
-   propose de le retrouver dans l'onglet Elements. Remplacez par
+   propose de le retrouver dans l'onglet Éléments. Remplacez par
    `console.log(event)` pour explorer l'objet entier : son type, ses
    coordonnées de clic, sa propriété `target`.
 
@@ -359,7 +360,7 @@ les bases pour le modèle event → state → render de la Partie 2.
 
 **Ne PAS formaliser le pattern ici.** L'étudiant doit juste sentir
 la structure « je clique → une variable change → l'affichage se
-met à jour ». La formalisation viendra en 2.2.1.
+met à jour ». La formalisation viendra en 2.3.1.
 
 **Progression :**
 1. addEventListener + console.log — 10 min
@@ -372,8 +373,8 @@ met à jour ». La formalisation viendra en 2.2.1.
 8. Exercice compteur de caractères — 20 min
 
 **Erreurs fréquentes :**
-- Oublier les `()` dans `addEventListener('click', maFonction)`
-  (pas `maFonction()` qui l'exécute immédiatement)
+- Ajouter des `()` : `addEventListener('click', maFonction())` exécute
+  la fonction immédiatement ; il faut écrire `maFonction`, sans parenthèses
 - Mettre le `<script>` dans le `<head>` sans `defer` → les éléments
   n'existent pas encore
 - Écrire `'onclick'` ou `'Click'` comme type : aucune erreur, mais rien ne se passe

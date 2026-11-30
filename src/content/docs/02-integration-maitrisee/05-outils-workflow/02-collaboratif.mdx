@@ -163,7 +163,7 @@ commitez. C'est un processus normal et fréquent.
     { text: "Aucun — Git gère tout automatiquement", correct: false },
     { text: "src/main.ts uniquement", correct: false }
   ]}
-  explanation="Un conflit arrive quand DEUX personnes modifient la MÊME ligne du MÊME fichier. src/style.css ligne 5 est modifiée par Alice et Bob → conflit. src/main.ts ligne 12 n'est modifiée que par Bob → pas de conflit, merge automatique."
+  explanation="Un conflit arrive quand DEUX personnes modifient la MÊME ligne (ou des lignes voisines) du MÊME fichier. src/style.css ligne 5 est modifiée par Alice et Bob → conflit. src/main.ts ligne 12 n'est modifiée que par Bob → pas de conflit, merge automatique."
 />
 
 ### Résoudre un conflit pas à pas
@@ -172,8 +172,8 @@ Lisez les trois marqueurs comme un panneau à deux volets :
 
 - entre `<<<<<<< HEAD` et `=======` : la version de la branche **où vous
   êtes** ;
-- entre `=======` et `>>>>>>> feat/nouveau-theme` : la version **qui
-  arrive** de l'autre branche.
+- entre `=======` et `>>>>>>>` : la version **qui arrive** de l'autre
+  branche, dont le nom suit les chevrons (ici `feat/nouveau-theme`).
 
 Supposons que vous soyez sur `feat/nouveau-theme` et que `main` ait
 avancé entre-temps :
@@ -196,7 +196,8 @@ git push
 ```
 
 Ici, comme vous êtes sur `feat/nouveau-theme`, `HEAD` désigne **votre**
-version et le bas du bloc vient de `origin/main`. Résoudre ne veut pas
+version et le bas du bloc, cette fois fermé par `>>>>>>> origin/main`,
+vient de `main`. Résoudre ne veut pas
 dire « choisir un camp » : souvent, la bonne version combine les deux.
 VS Code affiche au-dessus de chaque conflit des liens *Accept Current
 Change*, *Accept Incoming Change* et *Accept Both Changes* ; ils font
@@ -271,7 +272,8 @@ exiger que des vérifications automatiques réussissent avant la fusion
 (*Require status checks to pass*) : c'est le principe de l'intégration
 continue, que vous mettrez en place au S4 dans le chapitre
 [CI/CD](/04-specialisation/03-deploiement/01-ci-cd/). Le workflow
-GitHub Pages du chapitre précédent en est déjà un premier exemple.
+GitHub Pages du chapitre précédent en donne un avant-goût : une suite
+d'étapes lancée automatiquement à chaque push.
 
 ## L'IA pour les messages de commit
 
@@ -303,7 +305,7 @@ approuvez la PR, et vous qui en répondez devant l'équipe.
 abordées que si le temps le permet ou en TP4-TP5.
 
 **Exercice binôme (45 min, si temps disponible) :**
-1. Étudiant A crée un repo (projet Vite de TP) et invite B — 5 min
+1. Étudiant A crée un dépôt (projet Vite de TP) et invite B — 5 min
 2. A et B créent chacun une branche (`feat/…`) — 5 min
 3. Provoquer volontairement un conflit : tous deux changent la même
    couleur dans `src/style.css` — 10 min

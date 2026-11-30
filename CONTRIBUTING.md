@@ -18,7 +18,7 @@ si c'est un fait technique : MDN, spécification, documentation officielle).
    ```bash
    npm run check                       # types et diagnostics Astro
    npm run check:mdx -- <pages.mdx>    # syntaxe MDX, imports, exemples
-   npm run build && npm run check:links
+   npm run build && npm run pdf && npm run check:links
    npm run check:playgrounds           # exécute les playgrounds (Chromium)
    npm run check:a11y                  # audit axe, WCAG 2.2 A/AA
    ```

@@ -168,7 +168,7 @@ const MAX_CLICS = 5;
 Source : 📗 Pragmatic Programmer, tip #1 + #2
 Chapitre : 1.1 — Comment fonctionne le web (DevTools)
 
-> « Pensez à votre travail. Prenez la responsabilité de votre craft. »
+> « Ne supposez pas : vérifiez. Une hypothèse se teste, dans la console ou les DevTools, avant d'être corrigée. »
 
 Premier principe de Pragmatic Programmer, et pour cause : sans
 curiosité active, aucun des autres principes ne sert à rien. Les

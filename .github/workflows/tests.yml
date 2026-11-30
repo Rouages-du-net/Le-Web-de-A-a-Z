@@ -26,10 +26,12 @@ jobs:
         run: npm run check:mdx -- $(find src/content/docs -name '*.mdx')
       - name: Compilation
         run: npm run build
-      - name: Liens internes
-        run: npm run check:links
       - name: Navigateur pour les tests (Chromium)
         run: npx playwright install --with-deps chromium
+      - name: Aide-mémoire en PDF
+        run: npm run pdf
+      - name: Liens internes (y compris les PDF)
+        run: npm run check:links
       - name: Playgrounds (exécution dans Chromium)
         run: npm run check:playgrounds
       - name: Accessibilité (axe, WCAG 2.2 A/AA, thèmes clair et sombre)

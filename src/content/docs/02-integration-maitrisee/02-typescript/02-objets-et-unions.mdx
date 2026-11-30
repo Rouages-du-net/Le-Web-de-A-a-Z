@@ -94,7 +94,7 @@ interface Produit {
     { text: "Oui : undefined est converti en 0", correct: false },
     { text: "Non : une interface ne peut pas avoir de propriété optionnelle", correct: false }
   ]}
-  explanation="Erreur TS18048 : 'p.remise' is possibly 'undefined'. En JavaScript, 49 - undefined donnerait NaN. Correction : p.prix - (p.remise ?? 0). L'opérateur ?? fournit une valeur par défaut si la valeur est null ou undefined."
+  explanation="Erreur TS18048 : 'p.remise' is possibly 'undefined'. En JavaScript, p.prix - undefined donnerait NaN. Correction : p.prix - (p.remise ?? 0). L'opérateur ?? fournit une valeur par défaut si la valeur est null ou undefined."
 />
 
 <PredictionQuiz
@@ -144,7 +144,7 @@ interface Commande {
 }
 
 const commande: Commande = { id: 101, total: 78, statut: 'payee' };
-commande.statut = 'expédiée'; // ❌ accent : '"expédiée"' n'est pas un Statut
+commande.statut = 'expédiée'; // ❌ avec l'accent, ce n'est pas un Statut
 ```
 
 L'autocomplétion propose les trois valeurs, et une faute de frappe devient
@@ -168,7 +168,7 @@ une erreur au lieu d'un bug silencieux.
     { text: "Oui, mais avec un avertissement", correct: false },
     { text: "Non : il faut écrire Statut.livree", correct: false }
   ]}
-  explanation="Erreur TS2322 : le littéral 'livree' n'est pas assignable au type Statut (is not assignable to type 'Statut'). Le type Statut n'accepte que trois chaînes précises. Pour autoriser 'livree', il faut l'ajouter à l'union, et TypeScript vous montrera alors tous les endroits du code qui doivent le gérer."
+  explanation="Erreur TS2322 : le littéral 'livree' n'est pas assignable au type Statut (… is not assignable to type 'Statut'). Le type Statut n'accepte que trois chaînes précises. Pour autoriser 'livree', il faut l'ajouter à l'union, et TypeScript vous montrera alors tous les endroits du code qui doivent le gérer."
 />
 
 ## Le narrowing : affiner un type par un test
@@ -210,7 +210,7 @@ function afficherPanier(): void {
 ```
 
 Après `if (!panier) return;`, TypeScript sait que `panier` n'est plus
-`null`. Cette **garde** en début de fonction garde le reste du code à plat,
+`null`. Cette **garde** en début de fonction laisse le reste du code à plat,
 sans `if` imbriqués.
 
 ## Unions discriminées : un champ pour les distinguer

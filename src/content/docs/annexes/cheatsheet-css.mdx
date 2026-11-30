@@ -5,6 +5,8 @@ sidebar:
   order: 4
 ---
 
+<p class="telechargement-pdf"><a href="/telechargements/aide-memoire-css.pdf" download>Télécharger cet aide-mémoire en PDF</a> (A4, à imprimer ou garder hors ligne).</p>
+
 ## Sélecteurs
 
 ```css
@@ -23,15 +25,19 @@ parent > direct   /* ul > li (enfants directs) */
 
 ## Spécificité
 
+Un triplet (id, classes, éléments), comparé colonne par colonne :
+
 ```
-!important       → ∞ (ne jamais utiliser)
-style=""         → 1000
-#id              → 100
-.class, [attr]   → 10
-element          → 1
+#id                        → (1, 0, 0)
+.classe, [attr], :hover    → (0, 1, 0)
+element, ::before          → (0, 0, 1)
+#menu .lien:hover          → (1, 2, 0)
 ```
 
-À spécificité égale, la dernière règle gagne.
+- Onze classes `(0, 11, 0)` ne battent pas un id `(1, 0, 0)` : ce n'est pas un score qu'on additionne.
+- Avant la spécificité : `!important` (à éviter) et l'attribut `style=""` l'emportent.
+- À spécificité égale, la dernière règle gagne. Détails :
+  [Sélecteurs et cascade](/01-fondations/03-css-les-bases/01-selecteurs-cascade/).
 
 ## Box Model
 

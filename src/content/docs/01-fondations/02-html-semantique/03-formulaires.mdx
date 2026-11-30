@@ -76,7 +76,8 @@ uniquement avec `Tab`, puis essayez de l'envoyer vide.
 <CommonError title="label sans for = label invisible">
   Un `<label>` sans `for` (ou sans input imbriqué) n'est relié
   à rien. Le lecteur d'écran ne sait pas quel champ il décrit.
-  Cliquer sur le label ne focus pas l'input. Toujours : `for` + `id`.
+  Cliquer sur le label ne place pas le focus dans le champ. Toujours :
+  `for` + `id` (ou le champ imbriqué dans le label).
 </CommonError>
 
 <CommonError title="placeholder ≠ label">
@@ -141,7 +142,7 @@ texte ; `min` et `max` bornent un nombre ou une date ; `pattern`
 impose un format décrit par une expression régulière (vous les verrez
 plus tard). Si une contrainte n'est pas respectée, le navigateur
 bloque l'envoi, place le focus sur le premier champ fautif et affiche
-un message dans la langue de l'utilisateur.
+un message dans la langue du navigateur.
 
 <PredictionQuiz
   client:load
@@ -216,7 +217,7 @@ proposer les informations déjà enregistrées. Pour une personne qui a
 du mal à taper ou à mémoriser, c'est un gain réel : les WCAG 2.2 en
 font un critère, « Identifier la finalité de la saisie ». Attention,
 la valeur est un mot-clé défini par le standard HTML : `autocomplete="prenom"`
-n'a aucun effet.
+n'est pas une valeur valide.
 
 ## Avant / après : le formulaire d'inscription
 
@@ -295,7 +296,7 @@ Testez au clavier, puis passez le code au [validateur du W3C](https://validator.
   <input type="checkbox" id="reglement" name="reglement" value="accepte" required>
   <label for="reglement">J'accepte le règlement du tournoi</label>
 
-  <button type="submit">Inscrire mon équipe</button>
+  <button type="submit">M'inscrire au tournoi</button>
 </form>
 ```
 
@@ -324,11 +325,11 @@ vous pourrez réagir vous-même à la soumission d'un formulaire.
 - Validation native → required fonctionne ?
 - Volet Accessibility des DevTools → chaque champ a un nom tiré de son label ?
 
-**Erreur #1 :** `<label>` sans `for`, ou `for` qui ne correspond à
-aucun `id` (faute de frappe, `id` dupliqué). C'est l'erreur la plus
-fréquente : la faire chercher systématiquement.
+**Erreur très fréquente :** `<label>` sans `for`, ou `for` qui ne correspond à
+aucun `id` (faute de frappe, `id` dupliqué). La faire chercher
+systématiquement.
 
-**Exercice avancé :** Ajouter un champ select, des radio buttons,
+**Exercice avancé :** Ajouter un champ select, des boutons radio,
 et un fieldset/legend pour les regrouper.
 
 **Déroulé (environ 1 h 30) :** anatomie du formulaire, `id` contre

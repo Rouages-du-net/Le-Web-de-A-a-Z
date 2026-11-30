@@ -15,9 +15,9 @@ export const playground1: Record<string, string> = {
   <label>Prix HT : <input type="number" id="prix" value="100"></label>
   <label>TVA :
     <select id="tva">
-      <option value="0.20">20%</option>
-      <option value="0.10">10%</option>
-      <option value="0.055">5.5%</option>
+      <option value="0.20">20 %</option>
+      <option value="0.10">10 %</option>
+      <option value="0.055">5,5 %</option>
     </select>
   </label>
   <p>Prix TTC : <strong id="resultat">—</strong></p>

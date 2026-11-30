@@ -33,6 +33,10 @@ jobs:
         env:
           PUBLIC_UMAMI_SRC: ${{ vars.PUBLIC_UMAMI_SRC }}
           PUBLIC_UMAMI_WEBSITE_ID: ${{ vars.PUBLIC_UMAMI_WEBSITE_ID }}
+      - name: Navigateur pour les PDF (Chromium)
+        run: npx playwright install --with-deps chromium
+      - name: Aide-mémoire en PDF
+        run: npm run pdf
       - name: Liens internes
         run: npm run check:links
 

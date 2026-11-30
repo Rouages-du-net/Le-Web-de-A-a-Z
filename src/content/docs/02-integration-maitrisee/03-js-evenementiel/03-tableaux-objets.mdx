@@ -52,7 +52,7 @@ de données et génère le HTML correspondant.
 <KeyConcept title="map, filter — la paire indispensable">
   `map` → transforme chaque élément (« la même liste, mais modifiée »).
   `filter` → garde certains éléments (« seulement ceux qui... »).
-  Combinées en chaîne `.filter().map()`, elles résolvent 90% des
+  Combinées en chaîne `.filter().map()`, elles résolvent l'essentiel des
   problèmes de manipulation de données.
 </KeyConcept>
 
@@ -125,6 +125,9 @@ Le pattern complet données → rendu → ajout → re-rendu :
 
 ### some et every — tester une condition
 
+Pour ces exemples, imaginez trois projets dotés d'un champ `annee: number` :
+un de 2025 et deux de 2026.
+
 ```ts
 projets.some(p => p.annee === 2025);   // true — au moins un
 projets.every(p => p.annee === 2026);  // false — pas tous
@@ -148,7 +151,7 @@ Pourquoi `<Record<number, number>>` ? Parce que la valeur de départ
 `{}` ne dit rien de ce qu'elle contiendra : sans précision,
 TypeScript refuse `acc[p.annee]`. On lui annonce donc « un objet
 dont les clés et les valeurs sont des nombres ». Le type `Record` et les génériques comme
-`reduce&lt;…&gt;` sont détaillés dans [Fonctions et génériques](/02-integration-maitrisee/02-typescript/03-fonctions-et-generiques/) ;
+`reduce<…>` sont détaillés dans [Fonctions et génériques](/02-integration-maitrisee/02-typescript/03-fonctions-et-generiques/) ;
 les schémas d'accumulation (total, compteur, regroupement) dans
 [Parcourir, rechercher, compter](/02-integration-maitrisee/04-algorithmique/01-parcourir-rechercher-compter/).
 
@@ -156,7 +159,7 @@ les schémas d'accumulation (total, compteur, regroupement) dans
 
 ```ts
 const tousLesTags = projets.flatMap(p => p.tags);
-// ['HTML', 'CSS', 'JS', 'API', 'JS', 'API']
+// ['HTML', 'CSS', 'JS', 'API', 'JS', 'API', 'HTML', 'CSS', 'JS']
 ```
 
 ## Set — valeurs uniques
@@ -208,7 +211,7 @@ compilé) considère certaines valeurs comme `false` dans un contexte
 booléen :
 
 ```ts
-// Falsy : false, 0, '', null, undefined, NaN
+// Falsy : false, 0, -0, 0n, '', null, undefined, NaN
 // Tout le reste est truthy (y compris [] et {} !)
 
 const panier: string[] = [];
