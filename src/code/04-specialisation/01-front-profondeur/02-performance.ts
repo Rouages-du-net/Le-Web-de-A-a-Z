@@ -4,9 +4,9 @@
 
 /** Quelle optimisation aura le plus grand impact ? */
 export const quiz1 = `<!-- Page avec :
-  - 1 image hero de 3Mo (non optimisée, format PNG)
-  - 20 images de galerie chargées au load
-  - Une font Google Fonts (400 Ko)
+  - 1 image hero de 3 Mo (non optimisée, format PNG)
+  - 20 images de galerie chargées dès l'ouverture de la page
+  - Une police Google Fonts (400 Ko)
   - Un bundle JS de 500 Ko
 
   Score Lighthouse Performance : 32/100 -->`;

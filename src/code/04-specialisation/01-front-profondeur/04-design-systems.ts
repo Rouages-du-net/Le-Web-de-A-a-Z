@@ -10,7 +10,7 @@ type Variant = 'primary' | 'secondary' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, CSSProperties> = {
-  primary: { background: '#3b82f6', color: 'white', border: 'none' },
+  primary: { background: '#2563eb', color: 'white', border: 'none' },
   secondary: { background: 'white', color: '#1f2937', border: '1px solid #cbd5e1' },
   danger: { background: '#dc2626', color: 'white', border: 'none' },
 };
@@ -55,7 +55,7 @@ export default function App() {
     <div style={{ fontFamily: 'system-ui', padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <h1>Design System — Button</h1>
       <div>
-        <h3>Variantes</h3>
+        <h2>Variantes</h2>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <Button variant="primary">Primary</Button>
           <Button variant="secondary">Secondary</Button>
@@ -63,7 +63,7 @@ export default function App() {
         </div>
       </div>
       <div>
-        <h3>Tailles</h3>
+        <h2>Tailles</h2>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
           <Button size="sm">Small</Button>
           <Button size="md">Medium</Button>
@@ -71,14 +71,14 @@ export default function App() {
         </div>
       </div>
       <div>
-        <h3>États</h3>
+        <h2>États</h2>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <Button>Normal</Button>
           <Button disabled>Disabled</Button>
         </div>
       </div>
       <div>
-        <h3>Combinaisons</h3>
+        <h2>Combinaisons</h2>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <Button variant="danger" size="sm">Supprimer</Button>
           <Button variant="secondary" size="lg">Annuler</Button>

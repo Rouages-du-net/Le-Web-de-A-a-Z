@@ -191,7 +191,7 @@ docs/
   Chrome et de Firefox (Accessibilité, Stockage, Portées), menus « Break on… », case « Ancestors » du
   volet Event Listeners, chemins des réglages GitHub (Pages, protection de branche).
 - [ ] Valider les choix de versions dans les exemples : Express 5 (quiz d'architecture S4),
-  Storybook 9, option `limit` d'express-rate-limit, Prisma (initialisation du client non montrée).
+  Storybook (version 10 publiée, le chapitre reste prudent), option `limit` d'express-rate-limit, Prisma (initialisation du client non montrée).
 
 ### Contenu à compléter
 

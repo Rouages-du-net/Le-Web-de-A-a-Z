@@ -62,7 +62,7 @@ Un design system les organise en deux niveaux :
 - les **tokens primitifs** décrivent la palette brute : `--bleu-600`,
   `--gris-200`, `--espace-4`. Ils ne disent rien de leur usage ;
 - les **tokens sémantiques** décrivent un rôle : `--couleur-action`,
-  `--couleur-texte`, `--couleur-danger`. Ils pointent vers un primitif.
+  `--couleur-texte`, `--couleur-danger`. Ils renvoient à un primitif.
 
 ```css
 :root {
@@ -162,12 +162,12 @@ un type bien choisi **rend les états impossibles impossibles à écrire**.
   code={code.quiz1}
   question="Combien de combinaisons visuelles différentes ce bouton peut-il avoir ?"
   options={[
-    { text: "3 (une par variant)", correct: false },
-    { text: "9 (3 variants × 3 sizes)", correct: false },
-    { text: "18 (3 variants × 3 sizes × 2 disabled states)", correct: true },
+    { text: "3 (une par variante)", correct: false },
+    { text: "9 (3 variantes × 3 tailles)", correct: false },
+    { text: "18 (3 variantes × 3 tailles × 2 états disabled)", correct: true },
     { text: "Impossible à calculer", correct: false }
   ]}
-  explanation="3 variants × 3 sizes × 2 états (disabled ou non) = 18 combinaisons. C'est pourquoi un outil comme Storybook est utile : il affiche toutes les combinaisons pour vérifier visuellement qu'aucune n'est cassée."
+  explanation="3 variantes × 3 tailles × 2 états (disabled ou non) = 18 combinaisons. C'est pourquoi un outil comme Storybook est utile : il affiche toutes les combinaisons pour vérifier visuellement qu'aucune n'est cassée."
 />
 
 ### Un composant qui se comporte comme l'élément natif
@@ -306,14 +306,14 @@ son rôle et son nom, et qu'un bouton `disabled` ne déclenche pas son `onClick`
 
 <TeacherNote title="Design systems — lien R4.DWeb-DI.05">
 
-Lien avec le cours Création et design interactif. Projet commun design + code idéal.
+Lien avec le cours Création et design interactif : un projet commun design + code est idéal.
 
 **Outils :** Storybook (React), Histoire (Vue), ou simplement une page `/design` dans le projet qui documente les composants.
 
 **Exercice S4 :** Extraire 5 composants d'un projet existant en une mini-bibliothèque documentée avec variantes.
 
 **Déroulé suggéré (TD 1h30, idéalement co-animé avec l'enseignant de design) :**
-1. Inventaire : chaque binôme relève dans son projet toutes les couleurs et tous les styles de boutons (DevTools, onglet CSS Overview de Chrome ou recherche dans le code) — 15 min
+1. Inventaire : chaque binôme relève dans son projet toutes les couleurs et tous les styles de boutons (outils de développement du navigateur ou recherche dans le code) — 15 min
 2. Tokens primitifs et sémantiques, playground thème sombre — 15 min
 3. Quiz des booléens, lien avec les unions TypeScript du S2 — 10 min
 4. Réécriture du bouton du projet avec `ComponentProps<'button'>` et variantes — 25 min
