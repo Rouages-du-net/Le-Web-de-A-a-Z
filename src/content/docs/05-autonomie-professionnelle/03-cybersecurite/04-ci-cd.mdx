@@ -358,7 +358,7 @@ il reçoit l'identifiant de la version à publier (le dossier `releases/<version
     concurrency: production        # un seul déploiement à la fois
     steps:
       - uses: actions/checkout@v7  # pour disposer de scripts/deploy.sh
-      - uses: actions/download-artifact@v4   # vérifiez la version actuelle
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
@@ -606,7 +606,7 @@ montre comment les rendre lisibles.
         - run: npm audit --audit-level=high
         - run: npm test
         - run: npm run build
-        - uses: actions/upload-artifact@v4   # vérifiez la version actuelle
+        - uses: actions/upload-artifact@v7
           with:
             name: dist
             path: dist/
@@ -619,7 +619,7 @@ montre comment les rendre lisibles.
       concurrency: production
       steps:
         - uses: actions/checkout@v7
-        - uses: actions/download-artifact@v4
+        - uses: actions/download-artifact@v8
           with:
             name: dist
             path: dist/
