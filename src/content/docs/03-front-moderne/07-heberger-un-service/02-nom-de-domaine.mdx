@@ -1,0 +1,405 @@
+---
+title: Nom de domaine et DNS
+description: "Choisir, acheter et garder un nom de domaine, gérer sa zone DNS, le relier à l'hébergement, activer HTTPS et diagnostiquer"
+sidebar:
+  order: 2
+  badge:
+    text: R3.14
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/07-heberger-un-service/02-nom-de-domaine';
+
+Le service est [installé](/03-front-moderne/07-heberger-un-service/01-installer-un-service/) ; il
+lui faut une adresse. Un nom de domaine est à la fois un **contrat** (qui en est titulaire, jusqu'à
+quand), un **annuaire** (où se trouvent le site, le courrier) et une **identité** que le client
+gardera bien après votre intervention. Une erreur sur l'un de ces trois plans coûte cher : un site
+injoignable, des courriels perdus, ou un domaine qu'on ne récupère plus.
+
+Au S1, vous avez vu le [DNS](/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes/)
+comme l'annuaire qui traduit un nom en adresse IP. Vous allez maintenant le gérer.
+
+Les exemples utilisent l'extension `.example`, et les adresses `203.0.113.x` et `2001:db8::`,
+réservées à la documentation : ils ne désignent aucun site réel.
+
+## Qui fait quoi
+
+Lisez un nom de droite à gauche : dans `blog.asso-lune.fr`, `.fr` est l'**extension** (le domaine
+de premier niveau), `asso-lune` le nom choisi, `blog` un **sous-domaine** que le titulaire crée
+librement.
+
+<KeyConcept title="Registre, bureau d'enregistrement, titulaire">
+  Le **registre** gère une extension : l'AFNIC pour `.fr`, d'autres organismes pour `.com` ou
+  `.org`, sous la coordination de l'ICANN. Il ne vend pas aux particuliers : on passe par un
+  **bureau d'enregistrement** (*registrar*) accrédité, ou par un revendeur comme un hébergeur. Le
+  **titulaire** est la personne ou l'organisation au nom de laquelle le domaine est enregistré.
+  Personne n'est « propriétaire » d'un nom de domaine : le titulaire détient un droit d'usage pour une
+  durée donnée, à renouveler.
+</KeyConcept>
+
+Les extensions se répartissent en deux familles : les **extensions nationales** (`.fr`, `.be`,
+`.ch`), avec leurs propres règles, et les **extensions génériques** (`.com`, `.org`, `.net` et des
+centaines d'extensions plus récentes comme `.shop` ou `.paris`), soumises aux règles de l'ICANN.
+Le `.fr` est ouvert aux personnes et organisations établies dans l'Union européenne ou dans
+quelques pays voisins : la charte de nommage de l'AFNIC donne les conditions exactes.
+
+## Choisir et acheter
+
+Un bon nom se **dit** et s'**écrit** sans ambiguïté : court, sans tiret ni chiffre qu'il faudrait
+épeler au téléphone, sans faute probable. Avant de l'acheter, vérifiez qu'il ne reprend pas une
+marque déposée (base de l'INPI pour la France) ni le nom d'un concurrent : un domaine qui porte
+atteinte à une marque peut être retiré à son titulaire par une procédure de règlement des litiges.
+Regardez aussi si le nom est libre sur les réseaux sociaux du client.
+
+Au moment de l'achat, quatre points décident de la suite :
+
+- **Le titulaire.** C'est le client, à son nom ou à celui de sa structure, avec une adresse de
+  courriel qu'il lit et qui ne dépend pas du domaine lui-même (sinon, le jour où le domaine expire,
+  les avertissements arrivent… sur une messagerie qui ne fonctionne plus).
+- **Le renouvellement.** On enregistre pour un an ou plus selon l'extension. Activez le
+  renouvellement automatique et vérifiez le moyen de paiement. Comparez le prix du renouvellement,
+  pas seulement celui de la première année, souvent promotionnel.
+- **L'expiration.** Un domaine non renouvelé cesse de fonctionner (site et courrier), passe par une
+  période de récupération plus ou moins longue et souvent plus chère selon l'extension, puis
+  redevient libre. Des robots rachètent les domaines qui expirent pour en exploiter le trafic.
+- **Le compte du bureau d'enregistrement.** Mot de passe unique, double authentification : qui
+  prend ce compte peut changer les serveurs de noms et détourner site et courriels.
+
+<CommonError title="Le domaine du client au nom de l'agence (ou du stagiaire)">
+  Par commodité, on achète le domaine avec son propre compte, à son nom, en se disant qu'on le
+  transférera plus tard. Deux ans après, le stagiaire est parti, l'adresse de contact ne répond plus,
+  et le client ne peut ni renouveler ni changer de prestataire sans une procédure longue. Le
+  titulaire doit être le client dès le premier jour ; le prestataire peut recevoir un accès de
+  gestion, pas la titularité.
+</CommonError>
+
+### L'annuaire public : WHOIS et RDAP
+
+Chaque registre publie des informations sur les domaines enregistrés : dates de création et
+d'expiration, bureau d'enregistrement, serveurs de noms, état (bloqué ou non). Le protocole
+historique s'appelle **WHOIS** ; il est progressivement remplacé par **RDAP** (*Registration Data
+Access Protocol*), qui répond en JSON sur HTTPS, avec des réponses structurées et un accès
+différencié selon le demandeur.
+
+Les coordonnées du titulaire sont des **données personnelles** quand il s'agit d'une personne
+physique. Depuis le RGPD, elles ne sont en général plus publiées : l'AFNIC ne les diffuse pas par
+défaut pour les particuliers, et la plupart des bureaux d'enregistrement masquent celles des
+extensions génériques ou proposent un service de confidentialité. Cela ne dispense pas le site des
+**mentions légales** que la loi impose d'afficher sur le site lui-même.
+
+### Changer de bureau d'enregistrement : le transfert
+
+Le client veut regrouper son domaine chez son hébergeur, ou quitter un prestataire. La procédure
+est la même partout, à quelques variantes près :
+
+1. **Exporter la zone DNS** chez l'ancien bureau d'enregistrement si c'est lui qui l'héberge (voir
+   la section suivante) : le transfert ne l'emporte pas toujours avec lui.
+2. **Déverrouiller** le domaine : un verrou de transfert empêche un transfert non sollicité.
+3. **Obtenir le code d'autorisation** (appelé aussi *AuthInfo* ou code EPP) : c'est le mot de passe
+   du transfert, à transmettre au seul nouveau bureau d'enregistrement.
+4. **Demander le transfert** chez le nouveau bureau d'enregistrement avec ce code, puis confirmer.
+
+Pour les extensions génériques, un transfert est en général refusé dans les 60 jours qui suivent
+l'enregistrement ou un précédent transfert, et il ajoute habituellement une année à la durée
+d'enregistrement. Ne lancez pas de transfert à quelques jours de l'expiration, et ne modifiez pas
+la zone pendant l'opération.
+
+## La zone DNS
+
+La **zone** d'un domaine est la liste de ses enregistrements. Elle est servie par des **serveurs de
+noms faisant autorité**, désignés auprès du registre par des enregistrements **NS** : c'est la
+**délégation**. Ces serveurs peuvent être ceux du bureau d'enregistrement, ceux de l'hébergeur ou
+ceux d'un service spécialisé. Retenez la question à poser avant toute modification : **où est
+gérée la zone aujourd'hui ?** Modifier une zone que personne n'interroge ne change rien.
+
+| Type | Associe un nom à… | Usage typique |
+|---|---|---|
+| **A** | une adresse IPv4 | Le domaine pointé vers le serveur mutualisé |
+| **AAAA** | une adresse IPv6 | Idem, en IPv6 |
+| **CNAME** | un autre nom (alias) | `www` vers le domaine nu, un sous-domaine vers un service SaaS |
+| **MX** | un serveur de courrier, avec une priorité | Recevoir les courriels ; le plus petit nombre est essayé en premier |
+| **TXT** | un texte | SPF, DKIM, DMARC, preuves de propriété demandées par un service |
+| **NS** | un serveur de noms | Délégation du domaine ou d'un sous-domaine |
+| **CAA** | une autorité de certification | Limiter les autorités autorisées à délivrer un certificat pour le domaine |
+
+Dans un fichier de zone, chaque ligne donne le nom, la durée de vie (TTL, en secondes), le type et
+la valeur. Un nom terminé par un point est **complet** ; sans point final, il est complété par
+l'origine de la zone (`@` désigne l'origine elle-même). Les interfaces web des hébergeurs
+complètent souvent les noms à votre place, mais pas toutes de la même façon : relisez la valeur
+enregistrée.
+
+```text
+$ORIGIN asso-lune.example.
+; nom                TTL    type   valeur
+@                    3600   A      203.0.113.10
+@                    3600   AAAA   2001:db8::10
+www                  3600   CNAME  asso-lune.example.
+wiki                 3600   A      203.0.113.10
+@                    3600   MX     10 mail.asso-lune.example.
+mail                 3600   A      203.0.113.25
+@                    3600   TXT    "v=spf1 mx -all"
+default._domainkey   3600   TXT    "v=DKIM1; k=rsa; p=MIIBIjANBg…"
+_dmarc               3600   TXT    "v=DMARC1; p=none; rua=mailto:dmarc@asso-lune.example"
+```
+
+Deux règles sur le CNAME : un nom qui porte un CNAME ne peut porter **aucun autre**
+enregistrement, et le domaine nu (`@`) ne peut donc pas être un CNAME, puisqu'il porte déjà les
+enregistrements NS et SOA de la zone. Certains fournisseurs proposent un type maison (souvent appelé
+ALIAS ou ANAME) qui contourne cette limite en résolvant l'alias eux-mêmes.
+
+### Le courrier : MX, SPF, DKIM, DMARC
+
+Recevoir des courriels demande un **MX**. En envoyer sans finir en indésirables demande trois
+enregistrements TXT, que les serveurs destinataires consultent :
+
+- **SPF** liste les serveurs autorisés à envoyer pour le domaine (`mx` : ceux des MX ; `include:` :
+  ceux d'un prestataire ; `ip4:` : une adresse). La fin dit quoi faire des autres : `-all` rejeter,
+  `~all` traiter avec suspicion.
+- **DKIM** publie une clé publique, sous un nom de la forme `sélecteur._domainkey` ; le serveur
+  d'envoi signe chaque message avec la clé privée correspondante.
+- **DMARC** (sous `_dmarc`) dit au destinataire quoi faire quand SPF et DKIM échouent, et où envoyer
+  des rapports. On commence par `p=none` pour observer, avant de durcir.
+
+cPanel génère et vérifie SPF et DKIM pour le courrier qu'il héberge (rubrique de délivrabilité des
+courriels). N'oubliez pas les envois discrets : un WordPress qui envoie ses notifications depuis le
+serveur mutualisé doit être couvert par le SPF.
+
+<CommonError title="Deux enregistrements SPF">
+  Le client a déjà `"v=spf1 include:_spf.prestataire.example ~all"` pour sa messagerie ; vous
+  ajoutez `"v=spf1 mx -all"` pour l'hébergement. Résultat : deux SPF sur le même nom, une erreur
+  pour les serveurs destinataires, et des courriels refusés ou classés en indésirables. Il ne doit y
+  avoir **qu'un** enregistrement SPF par nom : fusionnez les mécanismes dans une seule ligne
+  (`"v=spf1 mx include:_spf.prestataire.example ~all"`). La norme limite aussi le nombre de
+  consultations DNS qu'un SPF peut déclencher (dix) : on n'empile pas les `include:` sans compter.
+</CommonError>
+
+### TTL et « propagation »
+
+On dit qu'un changement DNS « se propage ». En réalité, rien ne se propage : les **résolveurs** (ceux
+des fournisseurs d'accès, des entreprises, des services publics) gardent chaque réponse en cache
+pendant son **TTL**. Tant que ce délai n'est pas écoulé, ils continuent de donner l'ancienne valeur ;
+deux visiteurs peuvent donc voir deux serveurs différents pendant la transition.
+
+<PredictionQuiz
+  client:load
+  code={code.quizCname}
+  language="typescript"
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "[ '203.0.113.10', 300 ]", correct: true },
+    { text: "[ '203.0.113.10', 86400 ]", correct: false },
+    { text: "[ 'www.asso-lune.example', 86400 ]", correct: false },
+    { text: "Une erreur NXDOMAIN : boutique.asso-lune.example", correct: false }
+  ]}
+  explanation="boutique est un CNAME vers www (TTL 86 400), lui-même un CNAME vers asso-lune.example (TTL 3 600), qui porte enfin un A (TTL 300). La fonction suit la chaîne jusqu'au A et garde le plus petit TTL rencontré : 300 secondes. C'est la durée pendant laquelle toute la réponse reste garantie à jour. Un vrai résolveur met chaque maillon en cache séparément : il garde les deux CNAME un jour ou une heure, mais redemande l'adresse IP toutes les cinq minutes. Changer l'IP du serveur est donc visible vite ; changer la cible d'un CNAME long peut prendre jusqu'à un jour."
+/>
+
+D'où la méthode pour un changement planifié (déménagement de serveur) : **un jour avant**, abaissez
+le TTL des enregistrements concernés (à 300 secondes, par exemple) ; attendez que l'ancien TTL soit
+écoulé ; faites le changement ; gardez l'ancien serveur en service le temps que les caches se
+vident ; puis remontez le TTL. Un changement de **serveurs de noms** est plus lent : les
+enregistrements NS de la zone parente ont leur propre TTL, souvent de plusieurs heures (deux jours
+pour `.com`), que vous ne contrôlez pas.
+
+Le simulateur ci-dessous joue le rôle d'un résolveur avec son cache. Faites ces essais :
+
+1. Résolvez `boutique.asso-lune.example` en A : suivez la chaîne dans la trace.
+2. Remplacez `203.0.113.10` par `203.0.113.99` dans la zone, puis résolvez à nouveau : le cache
+   répond encore l'ancienne adresse. Avancez de 5 minutes et recommencez.
+3. Résolvez `blog.asso-lune.example` : pourquoi ce nom n'existe-t-il pas ? (Regardez la fin de la
+   ligne `blog`.)
+4. Ajoutez une ligne `@ 3600 CNAME autre.example.` et lisez l'alerte.
+
+<CodePlayground
+  client:load
+  title="Simulateur de résolution DNS"
+  template="static"
+  files={code.playgroundResolveur}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+Dans l'essai 3, la valeur `asso-lune.example` sans point final est complétée par l'origine : le
+CNAME pointe vers `asso-lune.example.asso-lune.example.`, qui n'existe pas. C'est l'erreur la plus
+classique des fichiers de zone écrits à la main.
+
+## Relier le domaine à l'hébergement
+
+Deux façons de faire, à choisir en connaissance de cause :
+
+| Méthode | Ce que vous modifiez | Avantage | Point de vigilance |
+|---|---|---|---|
+| **Déléguer à l'hébergeur** | Les serveurs de noms (NS), chez le bureau d'enregistrement | L'hébergeur crée seul les enregistrements du site, du courrier, de SPF et DKIM | Toute la zone dépend désormais de l'hébergement : recopiez d'abord les enregistrements existants (courrier, vérifications) |
+| **Garder la zone où elle est** | Des enregistrements A et AAAA (ou un CNAME pour un sous-domaine) vers l'hébergement | Le courrier et les autres services ne bougent pas | Si l'hébergeur change d'adresse IP, c'est à vous de mettre la zone à jour |
+
+Côté cPanel, ajoutez ensuite le domaine ou le sous-domaine dans la rubrique « Domaines » en lui
+donnant son dossier racine : tant que le serveur ne connaît pas ce nom, il ne sait pas quel site
+servir, même si le DNS pointe bien vers lui. Ce livre est ainsi servi sur un sous-domaine qui pointe
+vers son hébergement mutualisé.
+
+## Activer HTTPS
+
+Un certificat prouve que le serveur est bien celui du domaine ; la page
+[HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/) détaille le
+mécanisme. Sur un mutualisé cPanel, le certificat est en général **automatique** : l'outil AutoSSL
+demande un certificat gratuit (auprès de Let's Encrypt ou de Sectigo, selon la configuration de l'hébergeur) pour chaque domaine du compte, puis le
+renouvelle avant expiration.
+
+L'automatique a une condition : pour délivrer le certificat, l'autorité vérifie que le domaine
+**pointe vers ce serveur**, en lui demandant un fichier ou un enregistrement DNS. D'où l'ordre des
+opérations :
+
+1. le DNS pointe vers l'hébergement (vérifié avec `dig`, voir plus bas) ;
+2. le domaine est déclaré dans cPanel ;
+3. le certificat est délivré (rubrique d'état SSL/TLS, qui permet aussi de relancer l'émission) ;
+4. **ensuite seulement**, on force la redirection de HTTP vers HTTPS, comme dans le `.htaccess` du
+   [chapitre précédent](/03-front-moderne/07-heberger-un-service/01-installer-un-service/) ;
+5. on vérifie le **contenu mixte** : un WordPress installé en `http://` garde cette adresse dans ses
+   réglages et dans les liens des articles. Corrigez l'adresse du site, puis les liens enregistrés.
+
+Si la zone contient un enregistrement **CAA**, il doit autoriser l'autorité utilisée par
+l'hébergeur, sinon l'émission échoue. Pour savoir quelle autorité a délivré le certificat d'un site,
+ouvrez le détail du cadenas dans la barre d'adresse du navigateur.
+
+## Diagnostiquer
+
+Quand « le site ne marche pas », ne devinez pas : interrogez le DNS. L'outil de référence est `dig`
+(Linux et macOS ; sous Windows, `nslookup` ou la commande PowerShell `Resolve-DnsName`).
+
+```bash
+dig asso-lune.example A +short          # l'adresse IPv4 que votre résolveur donne
+dig asso-lune.example AAAA +short       # l'adresse IPv6
+dig www.asso-lune.example               # réponse complète : chaîne de CNAME et TTL restant
+dig asso-lune.example NS +short         # les serveurs de noms délégués
+dig @ns1.hebergeur.example asso-lune.example A   # demander directement au serveur faisant autorité
+dig asso-lune.example MX +short
+dig _dmarc.asso-lune.example TXT +short
+dig asso-lune.example A +trace          # suivre la délégation depuis la racine
+nslookup -type=MX asso-lune.example     # équivalent sous Windows
+curl -sI http://asso-lune.example/      # la redirection 301 vers HTTPS est-elle en place ?
+```
+
+La comparaison décisive : si le serveur faisant autorité (`dig @ns…`) donne la **nouvelle** valeur
+et votre résolveur l'**ancienne**, c'est le cache, il suffit d'attendre le TTL. S'il donne lui aussi
+l'ancienne, c'est la zone qui est fausse, ou vous avez modifié une zone qui n'est pas celle déléguée.
+
+Des outils en ligne complètent la ligne de commande : les services de requêtes DNS qui interrogent
+depuis plusieurs pays (utiles pour voir la transition d'un cache à l'autre), l'outil RDAP de l'ICANN
+pour l'annuaire, et Zonemaster, outil libre développé notamment par l'AFNIC, qui teste la cohérence
+d'une zone et de sa délégation.
+
+## Exercice
+
+<ExerciseBlock title="Écrire la zone d'un café associatif" difficulty={2}>
+  Le café associatif `cafe-des-arts.example` vous confie sa zone. Écrivez-la au format du simulateur,
+  puis testez-la dans le simulateur.
+
+  - Le site WordPress est sur un mutualisé : IPv4 `203.0.113.40`, IPv6 `2001:db8:40::1`. Il doit
+    répondre sur le domaine nu et sur `www`. WordPress envoie ses notifications depuis ce serveur.
+  - La billetterie est un service SaaS, qui demande de faire pointer `billets` vers
+    `cafe.billetterie.example`.
+  - Les courriels sont chez un prestataire : MX `mx1.courrier.example` (priorité 10) et
+    `mx2.courrier.example` (priorité 20) ; son SPF s'inclut avec `include:_spf.courrier.example`.
+  - Un outil pour webmestres demande le TXT `verification-site=c4f3d3s4rts` sur le domaine nu.
+
+  Puis : le site déménage dans dix jours vers `203.0.113.77`. Rédigez le plan des opérations DNS.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```text
+  $ORIGIN cafe-des-arts.example.
+  @        3600  A      203.0.113.40
+  @        3600  AAAA   2001:db8:40::1
+  www      3600  CNAME  cafe-des-arts.example.
+  billets  3600  CNAME  cafe.billetterie.example.
+  @        3600  MX     10 mx1.courrier.example.
+  @        3600  MX     20 mx2.courrier.example.
+  @        3600  TXT    "v=spf1 include:_spf.courrier.example ip4:203.0.113.40 ip6:2001:db8:40::1 ~all"
+  @        3600  TXT    "verification-site=c4f3d3s4rts"
+  ```
+
+  Points de contrôle : le domaine nu porte des A et AAAA, pas un CNAME ; `www` et `billets` sont des
+  CNAME vers des noms **complets** (point final) ; un seul SPF, qui couvre à la fois le prestataire de
+  courrier et le serveur mutualisé, d'où partent les notifications de WordPress ; le TXT de
+  vérification coexiste sans problème avec le SPF, puisque seul ce dernier commence par `v=spf1`.
+  `~all` est prudent au démarrage ; on passera à `-all` après avoir vérifié qu'aucun envoi
+  légitime n'est oublié.
+
+  Plan du déménagement :
+
+  1. J-2 au plus tard : passer le TTL des A et AAAA du domaine nu à 300 secondes.
+  2. Attendre au moins l'ancien TTL (une heure) : plus aucun résolveur ne garde la valeur longue.
+  3. Jour J : déclarer le domaine sur le nouvel hébergement, copier le site, puis remplacer l'IPv4
+     (et l'IPv6 fournie par le nouvel hébergeur) ; mettre à jour le SPF, qui cite l'ancienne adresse.
+  4. Vérifier avec `dig @<serveur faisant autorité>` puis avec votre résolveur ; contrôler le
+     certificat sur le nouveau serveur.
+  5. Garder l'ancien hébergement actif quelques jours, puis remonter le TTL à 3 600.
+
+  `www` suit automatiquement, puisque c'est un CNAME vers le domaine nu.
+  </details>
+</ExerciseBlock>
+
+## Vérifier une zone générée
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="guided"
+  title="Vérifier les enregistrements DNS proposés par une IA"
+>
+  <p>
+    Décrivez à une IA la situation de l'exercice (site sur un mutualisé, billetterie SaaS, courrier
+    chez un prestataire) et demandez-lui « les enregistrements DNS à créer ». Ne copiez rien avant
+    d'avoir vérifié chaque ligne.
+  </p>
+  <p>
+    <strong>Règles du DNS :</strong> propose-t-elle un CNAME sur le domaine nu, ou un CNAME à côté
+    d'autres enregistrements ? <strong>Courrier :</strong> combien d'enregistrements SPF ? Le serveur
+    d'où partent les notifications du site est-il couvert ? Les MX pointent-ils vers des noms (et non
+    vers une adresse IP ou un CNAME) ? <strong>Valeurs inventées :</strong> les noms de serveurs, les
+    clés DKIM et les codes de vérification doivent venir du prestataire concerné, jamais de l'IA.
+    <strong>TTL :</strong> sont-ils cohérents avec un changement à venir ?
+  </p>
+  <p>
+    Livrable : la zone corrigée, testée dans le simulateur, et pour chaque correction la règle ou la
+    documentation qui la justifie. Sur un vrai domaine, confirmez avec <code>dig</code> après
+    publication.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Nom de domaine et DNS — R3.14">
+
+**Visés :** AC24.06 (configurer une solution d'hébergement adaptée aux besoins) ; l'item « nom de
+domaine : processus d'achat et de gestion » de la ressource R3.14 ; SAÉ 3.DWeb-DI.01. HTTPS et
+redirection touchent aussi AC24.05 (un site en HTTPS, sans contenu mixte, à adresse canonique unique).
+
+**Prérequis matériel :** un domaine de l'établissement dont on peut déléguer des sous-domaines aux
+binômes, ou un accès à l'éditeur de zone du compte cPanel de test. À défaut, le simulateur et `dig`
+sur des domaines publics suffisent pour toute la partie lecture.
+
+**Séance TP (2 h) :**
+1. Acteurs et achat : registre, bureau d'enregistrement, titulaire ; consulter un domaine connu par RDAP — 15 min
+2. Lecture d'une zone réelle avec `dig` (NS, A, AAAA, MX, TXT d'un site connu), tableau des types — 20 min
+3. Quiz CNAME et simulateur, les quatre essais — 20 min
+4. Sur le compte de test : sous-domaine, enregistrement, vérification par `dig @…`, certificat AutoSSL, redirection HTTPS — 35 min
+5. Exercice du café associatif, test dans le simulateur, correction collective du SPF et du plan de déménagement — 25 min
+6. Activité IA à commencer, à terminer en autonomie — 5 min
+
+**Erreurs fréquentes :**
+- Modifier la zone chez le bureau d'enregistrement alors que les NS délèguent à l'hébergeur (ou l'inverse).
+- Domaine acheté au nom de l'étudiant ou de l'agence ; adresse de contact sur le domaine lui-même.
+- CNAME sur le domaine nu ; point final oublié dans un fichier de zone.
+- Deux enregistrements SPF ; notifications du site oubliées dans le SPF.
+- Forcer HTTPS avant que le certificat existe : le site devient inaccessible.
+- Confondre « propagation » et zone fausse : comparer serveur faisant autorité et résolveur.
+- Transfert lancé sans avoir recopié la zone : courriels perdus pendant plusieurs heures.
+
+</TeacherNote>
