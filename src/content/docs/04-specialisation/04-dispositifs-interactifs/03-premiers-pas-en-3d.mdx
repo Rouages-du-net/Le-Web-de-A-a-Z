@@ -1,0 +1,301 @@
+---
+title: Premiers pas en 3D
+description: "Une scène Three.js minimale : repère 3D, caméra, lumière, maillage, boucle, redimensionnement, lancer de rayon et performance"
+sidebar:
+  order: 3
+  badge:
+    text: R4.DWeb-DI.06
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/04-dispositifs-interactifs/03-premiers-pas-en-3d';
+
+Un configurateur de produit qu'on fait tourner du doigt, une salle d'exposition virtuelle, un
+jeu en 3D : la troisième dimension est souvent ce qui rend un dispositif mémorable. Elle est aussi
+ce qui le rend lourd, coûteux à produire et difficile à rendre accessible. Ce chapitre vous donne
+de quoi construire une scène simple et interactive, et juger si la 3D sert vraiment votre projet.
+
+## Ce que fait WebGL, et pourquoi passer par Three.js
+
+WebGL donne accès à la carte graphique depuis le navigateur, mais à très bas niveau : un simple cube
+éclairé demande d'écrire des programmes exécutés par la carte graphique (*shaders*) et de gérer
+soi-même des tampons de sommets. En pratique, on passe par une bibliothèque. **Three.js** est la
+plus répandue ; elle masque ces détails derrière des objets de haut niveau.
+
+<KeyConcept title="Les six briques d'une scène Three.js">
+  Une **scène** contient les objets. Une **caméra** la regarde (`PerspectiveCamera` imite l'œil : ce qui est loin paraît petit). Un **moteur de rendu** (`WebGLRenderer`) dessine ce que voit la caméra dans un canvas. Un **maillage** (`Mesh`) associe une **géométrie** (la forme) et un **matériau** (l'aspect). Les **lumières** éclairent les matériaux qui y réagissent, comme `MeshStandardMaterial`. Une **boucle** met à jour et redessine à chaque image.
+</KeyConcept>
+
+Les playgrounds chargent Three.js en module depuis esm.sh, avec une **version figée** dans l'URL
+(`three@0.170.0`). Sans version, le CDN servirait la dernière publiée, et votre code pourrait casser
+du jour au lendemain. Dans un projet, installez le paquet avec npm (le fichier de verrouillage fixe
+la version) et lisez la documentation de **cette** version : l'API de Three.js évolue d'une version
+à l'autre, et les exemples trouvés en ligne datent souvent.
+
+## Le repère 3D
+
+Three.js utilise un repère **direct** : l'axe x va vers la droite, l'axe y vers le **haut** et l'axe
+z vers vous, hors de l'écran. Une caméra placée en `z = 6` et tournée vers l'origine voit donc les
+objets de face. Les unités sont libres, mais la convention la plus utile est **un mètre par unité** :
+c'est celle de WebXR, et les modèles 3D récupérés auprès d'un graphiste seront à la bonne échelle.
+
+Chaque objet a trois transformations :
+
+- `position` : un vecteur (x, y, z) ;
+- `rotation` : trois angles en **radians** autour des axes x, y et z (un demi-tour vaut `Math.PI`) ;
+- `scale` : un facteur par axe (`1` = taille d'origine).
+
+Ces transformations sont **relatives au parent**. Un objet ajouté à un autre (ou à un `Group`)
+suit les déplacements et rotations de son parent : c'est la **hiérarchie** de la scène, l'équivalent
+3D de l'arbre du DOM.
+
+```ts
+const systeme = new THREE.Group(); // un conteneur invisible
+const planete = new THREE.Mesh(new THREE.SphereGeometry(1), materiauPlanete);
+const lune = new THREE.Mesh(new THREE.SphereGeometry(0.3), materiauLune);
+lune.position.x = 2.5; // à 2,5 unités de la planète, dans le repère du groupe
+systeme.add(planete, lune);
+scene.add(systeme);
+
+// Dans la boucle : faire tourner le groupe fait orbiter la lune autour de la planète
+systeme.rotation.y += 0.5 * dt;
+```
+
+La position de la lune reste `x = 2.5` dans le repère de son parent, alors que sa position dans le
+monde change à chaque image (`lune.getWorldPosition(vecteur)` la donne).
+
+## Caméra, lumières, matériaux
+
+`new THREE.PerspectiveCamera(50, ratio, 0.1, 100)` crée une caméra avec un champ de vision vertical
+de 50 degrés, le rapport largeur/hauteur de l'affichage, et deux **plans de coupe** : rien n'est
+dessiné à moins de 0,1 unité ni au-delà de 100. Un écart trop grand entre les deux plans dégrade la
+précision de la profondeur (des faces qui scintillent l'une à travers l'autre) : choisissez-les
+au plus près de votre scène. `camera.lookAt(x, y, z)` oriente la caméra vers un point.
+
+Le matériau décide de la réaction à la lumière. `MeshBasicMaterial` affiche sa couleur telle
+quelle, sans ombre ni relief. `MeshStandardMaterial` calcule un éclairage réaliste, à condition
+qu'il y ait des lumières : une `HemisphereLight` (lumière ambiante venue du ciel et du sol) et une
+`DirectionalLight` (un soleil) suffisent à une scène lisible.
+
+<CommonError title="Un objet entièrement noir, ou une scène vide">
+  Avec `MeshStandardMaterial` et sans lumière, l'objet est dessiné… en noir, ce qui passe inaperçu sur un fond sombre. Si rien n'apparaît du tout, vérifiez dans l'ordre : l'objet est-il ajouté à la scène (`scene.add`) ? La caméra est-elle à l'intérieur de l'objet (tout à l'origine par défaut) ou tournée ailleurs ? L'objet est-il entre les plans proche et lointain ? Un `PlaneGeometry` vu par la tranche, ou par sa face arrière, est invisible : les faces ne sont dessinées que d'un côté par défaut.
+</CommonError>
+
+## Boucle et redimensionnement
+
+On retrouve la boucle du [mini-jeu](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/) :
+`renderer.setAnimationLoop(animer)` joue le rôle de `requestAnimationFrame`, et l'animation
+s'exprime en radians par seconde grâce à `dt`. `setAnimationLoop(null)` l'arrête, par exemple
+quand l'onglet est caché.
+
+Le redimensionnement a deux faces. `renderer.setSize(largeur, hauteur)` ajuste le canvas ; la
+caméra doit connaître le nouveau rapport (`camera.aspect`, puis `camera.updateProjectionMatrix()`),
+sinon l'image est étirée. Observez le **conteneur** avec un `ResizeObserver` plutôt que la seule
+fenêtre : une barre latérale qui se replie change la taille de la scène sans redimensionner la
+fenêtre. Enfin, `setPixelRatio(Math.min(devicePixelRatio, 2))` traite la netteté, bornée car chaque
+doublement de densité multiplie par quatre le nombre de pixels à calculer.
+
+## Interagir : le lancer de rayon
+
+Quel objet se trouve sous le pointeur ? En 2D, une comparaison de rectangles suffisait. En 3D, on
+lance un **rayon** depuis la caméra, à travers le point visé sur l'écran, et on cherche les objets
+qu'il traverse (*raycasting*). Le `Raycaster` de Three.js attend le point visé en **coordonnées
+normalisées** : de -1 à 1 sur chaque axe, l'origine au centre du canvas, **y vers le haut**, alors
+qu'en pixels y va vers le bas.
+
+<PredictionQuiz
+  client:load
+  code={code.quizNdc}
+  language="typescript"
+  question="Qu'affiche ce code ?"
+  options={[
+    { text: "0.5 0.5", correct: true },
+    { text: "0.5 -0.5", correct: false },
+    { text: "0.75 0.25", correct: false },
+    { text: "300 75", correct: false }
+  ]}
+  explanation="300 / 400 = 0,75 : le point est aux trois quarts de la largeur ; 0,75 × 2 − 1 = 0,5. Pour y : 75 / 300 = 0,25, × 2 = 0,5, puis −0,5 + 1 = 0,5. Le point est dans le quart supérieur droit : en pixels, 75 est proche du haut ; en coordonnées normalisées, le haut vaut +1, d'où le signe moins qui retourne l'axe. Sans ce signe, on obtiendrait −0,5 et le rayon viserait le bas de la scène : l'erreur classique d'un survol qui « marche à l'envers »."
+/>
+
+```ts
+const rayon = new THREE.Raycaster();
+const pointeur = new THREE.Vector2();
+
+function objetSousLePointeur(e: PointerEvent): THREE.Object3D | null {
+  const zone = renderer.domElement.getBoundingClientRect();
+  pointeur.x = ((e.clientX - zone.left) / zone.width) * 2 - 1;
+  pointeur.y = -((e.clientY - zone.top) / zone.height) * 2 + 1;
+  rayon.setFromCamera(pointeur, camera);
+  const touches = rayon.intersectObjects(objetsCliquables, false); // du plus proche au plus lointain
+  return touches[0]?.object ?? null;
+}
+```
+
+Chaque résultat donne l'objet touché, la distance et le **point** d'impact en 3D. Passez à
+`intersectObjects` la liste des seuls objets interactifs, pas toute la scène : c'est plus rapide, et
+le sol ne « vole » pas les clics. Le playground ci-dessous met tout ensemble : survol (une lueur via
+`emissive`), sélection au clic, et des boutons qui offrent la même sélection au clavier et
+l'annoncent aux lecteurs d'écran.
+
+<CodePlayground
+  client:load
+  title="Une scène Three.js avec lancer de rayon"
+  template="static"
+  files={code.playgroundScene}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+## Performance
+
+Une scène 3D sollicite la carte graphique à chaque image. Quelques réflexes évitent les mauvaises
+surprises, surtout sur les téléphones :
+
+- **Moins d'appels de dessin.** Chaque maillage coûte en général au moins un appel de dessin (*draw
+  call*) par image. Pour des centaines d'objets identiques (arbres, particules), un `InstancedMesh`
+  les dessine en un seul appel.
+- **Partager** géométries et matériaux entre objets identiques au lieu de les recréer.
+- **Des modèles et des textures légers.** Un modèle 3D de plusieurs millions de triangles ou une
+  texture de très grande taille peuvent suffire à saturer un téléphone. Demandez des modèles
+  optimisés pour le temps réel, au format glTF, et des textures à la taille utile.
+- **Rendre à la demande.** Une scène qui ne bouge que lorsque l'utilisateur agit (un configurateur)
+  n'a pas besoin de redessiner soixante fois par seconde : appelez `renderer.render` après chaque
+  changement plutôt que dans une boucle continue. La batterie vous remerciera.
+- **Mesurer.** `renderer.info` compte les appels de dessin, les triangles, les géométries et
+  textures en mémoire ; l'onglet Performance des DevTools (voir
+  [Performance](/04-specialisation/01-front-profondeur/02-performance/)) montre le temps de chaque
+  image. Testez sur l'appareil le plus modeste de votre public cible.
+- **Libérer la mémoire graphique.** Géométries, matériaux et textures ne sont pas libérés par le
+  ramasse-miettes de JavaScript : quand une scène disparaît, appelez `dispose()` sur chacun, et sur
+  le moteur de rendu.
+
+## Et après : WebXR et moteurs de jeu
+
+Cette scène est la base de dispositifs plus ambitieux. **WebXR** permet de l'afficher dans un
+casque de réalité virtuelle ou en réalité augmentée sur un téléphone, avec les manettes du casque
+comme pointeurs ; Three.js le prend en charge. Pour un jeu complet (physique, animations de
+personnages, éditeur de niveaux), un **moteur** comme Babylon.js, PlayCanvas, ou l'export web de
+Godot et Unity, peut faire gagner beaucoup de temps. Ces dispositifs sophistiqués sont l'objet du
+chapitre [Graphismes interactifs](/05-autonomie-professionnelle/01-front-avance/05-graphismes-interactifs/)
+du S5.
+
+## Exercice
+
+<ExerciseBlock title="Déplacer la forme choisie sur le sol" difficulty={3}>
+  Dans le playground, un clic sur le **sol** déplace la forme sélectionnée à l'endroit cliqué, sans
+  changer sa hauteur. Un clic sur une forme la sélectionne toujours. La forme ne doit pas sortir du
+  sol (un carré de 10 × 10 centré à l'origine). Pour le clavier, ajoutez quatre boutons qui déplacent
+  la forme choisie d'une demi-unité vers la gauche, la droite, l'avant et l'arrière.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // Le rayon est calculé une fois, puis testé sur les formes, puis sur le sol
+  function viser(e: MouseEvent): void {
+    const zone = rendu.domElement.getBoundingClientRect();
+    pointeur.x = ((e.clientX - zone.left) / zone.width) * 2 - 1;
+    pointeur.y = -((e.clientY - zone.top) / zone.height) * 2 + 1;
+    rayon.setFromCamera(pointeur, camera);
+  }
+
+  const LIMITE = 5 - 0.6; // demi-côté du sol moins le rayon des formes
+  const borner = (v: number): number => Math.max(-LIMITE, Math.min(LIMITE, v));
+
+  function deplacerVers(x: number, z: number): void {
+    if (!choisie) return;
+    choisie.position.x = borner(x);
+    choisie.position.z = borner(z); // y inchangé : la forme reste posée
+  }
+
+  rendu.domElement.addEventListener('click', (e) => {
+    viser(e);
+    const surForme = rayon.intersectObjects(formes, false)[0];
+    if (surForme) {
+      choisir(surForme.object as THREE.Mesh);
+      return;
+    }
+    const surSol = rayon.intersectObject(sol, false)[0];
+    if (surSol) deplacerVers(surSol.point.x, surSol.point.z); // point d'impact, dans le repère du monde
+  });
+
+  // Boutons (HTML : <button type="button" data-dx="-0.5" data-dz="0">Gauche</button>, etc.)
+  for (const bouton of document.querySelectorAll<HTMLButtonElement>('[data-dx]')) {
+    bouton.addEventListener('click', () => {
+      if (!choisie) return;
+      deplacerVers(
+        choisie.position.x + Number(bouton.dataset.dx),
+        choisie.position.z + Number(bouton.dataset.dz),
+      );
+    });
+  }
+  ```
+
+  L'ordre des tests compte : les formes d'abord, sinon un clic sur une forme toucherait aussi le
+  sol derrière elle. `surSol.point` est en coordonnées du monde ; cela fonctionne ici parce que les
+  formes sont directement dans la scène. Placées dans un groupe déplacé ou tourné, il faudrait
+  convertir le point dans le repère du groupe (`groupe.worldToLocal(point)`). « Vers l'avant »
+  signifie `dz` négatif : l'axe z pointe vers la caméra.
+  </details>
+</ExerciseBlock>
+
+## Vérifier du code 3D généré
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="professional"
+  title="Relire une sélection par lancer de rayon écrite par une IA"
+>
+  <p>
+    Demandez à une IA : « En TypeScript avec Three.js, écris le code qui change la couleur d'un
+    objet quand on clique dessus, dans un canvas qui n'occupe pas toute la page. » Vérifiez
+    ensuite, documentation de Three.js ouverte à la version que vous importez :
+  </p>
+  <p>
+    <strong>Coordonnées :</strong> le calcul utilise-t-il <code>window.innerWidth</code> (faux dès
+    que le canvas n'occupe pas toute la fenêtre) ou le rectangle du canvas ? Le signe de y est-il
+    inversé ?
+    <strong>Objets testés :</strong> toute la scène, ou les seuls objets cliquables ? Avec ou sans
+    les enfants (second paramètre de <code>intersectObjects</code>) ?
+    <strong>Matériau partagé :</strong> si plusieurs objets partagent le même matériau, changer sa
+    couleur les change tous : est-ce voulu ?
+    <strong>API :</strong> chaque classe et méthode existe-t-elle dans cette version ?
+    <strong>Accessibilité :</strong> la même action est-elle possible sans pointeur ?
+  </p>
+  <p>
+    Livrable : le code corrigé dans un playground, avec un commentaire par correction, et un test
+    où le canvas est décalé dans la page (une marge à gauche) pour prouver que le calcul est juste.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Premiers pas en 3D — S4 DWeb-DI">
+
+**Déroulé suggéré (2 h, TP) :**
+1. Pourquoi (et quand) la 3D : exemples de dispositifs, coût de production des modèles — 10 min
+2. Les six briques et le repère : les étudiants déplacent et tournent les formes du playground, puis construisent le système planète-lune — 25 min
+3. Caméra, plans de coupe, lumières, matériaux : chasse aux « scènes vides » à partir de versions cassées préparées à l'avance — 15 min
+4. Lancer de rayon : quiz des coordonnées normalisées, lecture du playground — 20 min
+5. Exercice : déplacer la forme sur le sol — 25 min
+6. Performance : `renderer.info`, rendu à la demande, profil sur un téléphone — 15 min
+7. Ouverture vers WebXR et les moteurs (S5) et activité LLM à terminer en autonomie — 10 min
+
+**Erreurs fréquentes :**
+- Angles en degrés au lieu de radians ; axe y pensé vers le bas, comme en 2D.
+- `MeshStandardMaterial` sans lumière ; caméra à l'origine, à l'intérieur de l'objet.
+- `updateProjectionMatrix()` oublié au redimensionnement ; taille calculée sur la fenêtre plutôt que sur le canvas.
+- Signe de y oublié dans les coordonnées normalisées ; `intersectObjects(scene.children)` qui sélectionne le sol.
+- Import de Three.js sans version, ou exemple copié d'une version ancienne.
+
+**PN visé :** SAÉ 4.DWeb-DI.02 (« jeux vidéo 2D ou 3D »), AC24.03, R4.DWeb-DI.05
+(applications interactives exploitant la 3D ; en lien avec AC23.06 pour la production des modèles)
+et R4.DWeb-DI.06. L'approfondissement (WebXR, moteurs, AC34.03) relève de R5.DWeb-DI.07, au S5.
+
+</TeacherNote>

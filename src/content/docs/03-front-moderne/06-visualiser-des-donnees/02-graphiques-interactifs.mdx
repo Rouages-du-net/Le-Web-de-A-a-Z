@@ -1,0 +1,382 @@
+---
+title: Graphiques interactifs
+description: "Choisir la représentation, dessiner un diagramme en barres en SVG, le rendre responsive, accessible et interactif, puis savoir quand prendre une bibliothèque"
+sidebar:
+  order: 2
+  badge:
+    text: R3.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/06-visualiser-des-donnees/02-graphiques-interactifs';
+
+Vos indicateurs sont calculés (voir
+[Des données aux indicateurs](/03-front-moderne/06-visualiser-des-donnees/01-des-donnees-aux-indicateurs/)).
+Il reste à les montrer : choisir une forme qui rend le message évident, la dessiner sans trahir les
+chiffres, et permettre au lecteur d'explorer les données, à la souris, au doigt, au clavier ou au
+lecteur d'écran. Ce chapitre construit un diagramme en barres à la main, en SVG et en TypeScript,
+pour comprendre ce que font les bibliothèques avant de vous en servir.
+
+## Choisir la représentation
+
+La forme découle de la question, pas de la variété des graphiques disponibles.
+
+| Ce que vous voulez montrer | Représentation adaptée | Exemple |
+|---|---|---|
+| Une évolution dans le temps | courbe (ou barres pour quelques périodes) | température jour par jour |
+| Une comparaison entre catégories | barres, horizontales si les libellés sont longs | prêts par médiathèque |
+| La part de chaque élément dans un tout | barre empilée à 100 %, ou camembert à très peu de parts | répartition des prêts par public |
+| La répartition des valeurs | histogramme, boîte à moustaches | durée des prêts |
+| Une relation entre deux mesures | nuage de points | pluie et fréquentation |
+| Une donnée géographique | carte (aplats de couleur par zone, cercles proportionnels) | prêts par commune |
+| Un seul chiffre important | le chiffre lui-même, en grand, avec sa comparaison | « −9 % sur un trimestre » |
+
+<KeyConcept title="Dans un diagramme en barres, la longueur est la valeur">
+  L'œil compare des longueurs. Une barre deux fois plus longue doit donc représenter une valeur deux fois plus grande, ce qui impose un axe qui **part de zéro**. Une courbe, elle, se lit par sa pente : un axe vertical qui ne part pas de zéro peut s'y justifier, à condition de l'indiquer clairement. Retenez la question à poser devant chaque graphique : quelle grandeur visuelle (longueur, position, angle, surface, couleur) code la valeur, et la lit-on sans se tromper ?
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={code.quizAxeTronque}
+  language="typescript"
+  question="95 n'est qu'environ 12 % plus grand que 85. Combien de fois la barre B paraît-elle plus haute que la barre A ?"
+  options={[
+    { text: "Environ 1,12 fois", correct: false },
+    { text: "2 fois", correct: false },
+    { text: "3 fois", correct: true },
+    { text: "On ne peut pas le savoir sans dessiner le SVG", correct: false }
+  ]}
+  explanation="L'échelle envoie 80 sur 0 pixel et 100 sur 300 pixels. 85 est à un quart du domaine : 75 pixels. 95 est aux trois quarts : 225 pixels. La console affiche 75 225 3 : la barre B est trois fois plus haute alors que la valeur n'augmente que d'environ 12 %. C'est l'effet d'un axe tronqué : on ne compare plus les valeurs, mais leur écart au début de l'axe. Avec un domaine [0, 100], les hauteurs seraient 255 et 285 pixels, dans le bon rapport."
+/>
+
+Deux autres pièges reviennent dans presque tous les projets :
+
+- **le camembert à douze parts** : l'œil compare mal des angles et des surfaces voisins, et au-delà
+  de quelques parts la lecture repose entièrement sur la légende. Pour comparer douze mois ou douze
+  catégories, des barres triées sont presque toujours plus lisibles ;
+- **l'information codée par la seule couleur** : une partie des lecteurs distingue mal certaines
+  couleurs (le rouge et le vert notamment), une impression en noir et blanc les efface, et un
+  lecteur d'écran ne les annonce pas. Doublez la couleur par un texte (étiquette directe sur la
+  série plutôt que légende à part), une forme ou un motif.
+
+Ajoutez à la liste les effets 3D, qui déforment les longueurs, et les deux axes verticaux
+superposés, qui permettent de faire croiser deux courbes où l'on veut. Dans le doute, montrez votre
+graphique à quelqu'un et demandez-lui ce qu'il en retient : s'il ne retrouve pas votre message,
+changez de forme.
+
+## Dessiner un diagramme en barres en SVG
+
+SVG décrit des formes dans un repère : l'origine est **en haut à gauche** et l'axe vertical est
+dirigé **vers le bas**. Une barre est un `<rect>` défini par son coin supérieur gauche (`x`, `y`),
+sa largeur et sa hauteur. Le travail consiste donc à convertir chaque valeur en coordonnées.
+
+### Les échelles
+
+Une **échelle linéaire** est une fonction qui envoie un intervalle de valeurs (le **domaine**, en
+millimètres) sur un intervalle de positions (l'**étendue**, en pixels), par une simple règle de
+proportionnalité :
+
+```ts
+function echelleLineaire(domaine: [number, number], etendue: [number, number]) {
+  const [d0, d1] = domaine;
+  const [r0, r1] = etendue;
+  return (v: number): number => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
+}
+
+// 0 mm en bas de la zone de tracé (y = 284), 200 mm en haut (y = 28)
+const y = echelleLineaire([0, 200], [284, 28]);
+y(0);   // 284
+y(100); // 156
+```
+
+L'étendue est **inversée** (du bas vers le haut) pour compenser l'axe SVG dirigé vers le bas. Une
+barre de valeur `v` commence alors à `y(v)` et mesure `y(0) - y(v)` pixels. Pour l'axe horizontal,
+chaque catégorie reçoit une **bande** de largeur égale, et la barre en occupe une partie, le reste
+servant d'espacement :
+
+```ts
+const pas = largeurTrace / donnees.length;           // une bande par mois
+const largeurBarre = pas * 0.8;                      // 20 % d'espace entre les barres
+const xBarre = (i: number): number => gauche + i * pas + (pas - largeurBarre) / 2;
+```
+
+Les graduations de l'axe vertical doivent tomber sur des valeurs rondes : le playground choisit un
+pas de 1, 2 ou 5 fois une puissance de 10 (un maximum de 160 donne des graduations de 50 en 50,
+jusqu'à 200), puis prend la dernière graduation comme borne du domaine.
+
+### Créer les éléments
+
+On construit le SVG avec les méthodes du DOM, comme du HTML, à une différence près.
+
+<CommonError title="createElement('rect') ne dessine rien">
+  `document.createElement('rect')` crée un élément **HTML** inconnu nommé `rect` : il apparaît dans l'inspecteur, mais le navigateur ne le dessine pas. Les éléments SVG appartiennent à un autre espace de noms et se créent avec `document.createElementNS('http://www.w3.org/2000/svg', 'rect')`. Le playground regroupe cet appel dans une petite fonction `creer(balise, attributs, parent)`. Le même piège guette `innerHTML` : il fonctionne à l'intérieur d'un `<svg>` déjà présent, mais pas pour fabriquer des éléments SVG isolés.
+</CommonError>
+
+Les attributs géométriques (`x`, `y`, `width`, `height`) se posent avec `setAttribute`, et la
+couleur se règle en CSS (`fill`, `stroke`), ce qui permet de changer de thème sans toucher au code.
+
+## Un graphique responsive
+
+L'attribut `viewBox="0 0 640 320"` définit le système de coordonnées interne du SVG. Avec
+`width: 100%; height: auto` en CSS, le navigateur met le dessin à l'échelle de son conteneur en
+conservant les proportions : c'est la base de tout graphique responsive, et cela suffit pour un
+schéma.
+
+Pour un graphique, la mise à l'échelle a un défaut : **tout** rétrécit, y compris le texte. Un
+graphique dessiné pour 640 pixels et affiché sur 320 a des étiquettes de 6 ou 7 pixels, illisibles.
+Le playground prend donc l'autre approche : il mesure la largeur du conteneur, la reprend dans le
+`viewBox` (une unité vaut alors un pixel CSS, le texte garde sa taille), recalcule les échelles et
+redessine quand la largeur change, grâce à un `ResizeObserver`. Il adapte aussi le contenu : sous
+40 pixels par mois, les étiquettes passent de « janv. » à « J ». Sur un écran étroit, d'autres
+adaptations sont possibles : barres horizontales, moins de graduations, ou une période plus courte.
+
+## Un graphique accessible
+
+Un graphique est une image porteuse d'information : tout ce qu'il dit doit être accessible
+autrement que par la vue (les règles générales sont dans
+[Accessibilité](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/)). Le playground
+applique cinq règles.
+
+1. **Un titre et une description.** `<title>` et `<desc>`, premiers enfants du `<svg>`, reliés par
+   `aria-labelledby` et `aria-describedby`. La description dit la nature du graphique, l'unité,
+   l'étendue de l'axe et le message principal ; elle est mise à jour à chaque filtre.
+2. **Un nom par barre.** Chaque barre est un élément focalisable (`tabindex="0"`) qui porte un
+   `aria-label` complet (« octobre : 95 mm, maximum »). Les graduations et les étiquettes,
+   redondantes avec ces noms, sont masquées aux lecteurs d'écran avec `aria-hidden="true"`.
+3. **Un tableau de données.** Le même jeu de données, dans un vrai `<table>` placé dans un
+   `<details>` sous le graphique, trié et filtré comme lui. C'est l'alternative la plus robuste : un
+   lecteur d'écran sait parcourir un tableau, et tout le monde peut y vérifier une valeur exacte.
+4. **Pas de couleur seule.** Le mois le plus pluvieux est plus foncé **et** surmonté de
+   l'étiquette « max ». Avec plusieurs séries, distinguez-les aussi par des étiquettes directes, des
+   formes de points ou des traits pleins et pointillés.
+5. **Des contrastes suffisants.** Le texte doit atteindre un rapport de contraste de 4,5:1 avec le
+   fond (critère 1.4.3 des WCAG), et les éléments graphiques nécessaires à la compréhension, comme
+   les barres ou une courbe, 3:1 (critère 1.4.11). Les lignes de repère, décoratives, peuvent rester
+   discrètes.
+
+## Naviguer dans les données
+
+L'application interactive demandée par la SAÉ n'a pas besoin d'effets spectaculaires : des
+interactions **simples** qui aident à comprendre. Trois suffisent souvent.
+
+- **Filtrer** : un `<select>` choisit la station. L'échelle verticale reste la même pour toutes
+  les stations : si elle s'adaptait à chaque station, une barre de même hauteur représenterait des
+  valeurs différentes d'une vue à l'autre, et la comparaison deviendrait trompeuse.
+- **Trier** : l'ordre chronologique montre une évolution ; l'ordre décroissant met en avant un
+  classement. Le tableau suit le même ordre.
+- **Détailler** : une info-bulle donne la valeur exacte et un repère (la moyenne mensuelle de la station).
+  Elle s'ouvre au survol **et** au focus clavier, et le critère 1.4.13 des WCAG exige trois
+  choses : on peut la fermer sans déplacer le pointeur ni le focus (ici avec Échap), on peut
+  amener le pointeur dessus sans qu'elle disparaisse (d'où le court délai avant de la masquer), et
+  elle reste affichée tant que l'utilisateur ne la ferme pas ou ne quitte pas la barre.
+
+Le code suit le modèle
+[event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/) du
+S2 : les écouteurs modifient l'objet `etat`, puis une seule fonction, `mettreAJour`, régénère le
+résumé, la description, le tableau et le dessin. Aucune barre n'est modifiée « à la main » : on
+redessine tout, ce qui reste instantané pour quelques dizaines d'éléments.
+
+<CodePlayground
+  client:load
+  title="Diagramme en barres SVG, filtrable et accessible"
+  template="static"
+  files={code.playgroundBarres}
+  activeFile="/script.ts"
+  difficulty={3}
+/>
+
+Testez-le comme un utilisateur le ferait : redimensionnez l'aperçu (ou passez en plein écran),
+parcourez les barres avec Tab, appuyez sur Échap, changez de station puis d'ordre, et ouvrez le
+tableau. Puis lisez le script dans l'ordre de ses six parties.
+
+## Les bibliothèques : quand et laquelle
+
+Dessiner à la main apprend ce qu'est une échelle, un axe ou une bande ; sur un projet, une
+bibliothèque vous fait gagner du temps, à condition de vérifier ce qu'elle fait par défaut.
+
+| Bibliothèque | Principe | Quand la choisir |
+|---|---|---|
+| **Observable Plot** | Vous décrivez le graphique (marques, canaux, échelles), elle produit un SVG | explorer des données et produire vite des graphiques statistiques soignés |
+| **Chart.js** | Graphiques classiques configurés par un objet, dessinés dans un `<canvas>` | tableau de bord avec des types standard (barres, courbes, secteurs), animations incluses |
+| **D3** | Des briques indépendantes : échelles, axes, formes, transitions, projections cartographiques | visualisation sur mesure, interactions ou mises en page qu'aucun modèle ne propose |
+
+Pour un graphique courant, une bibliothèque de haut niveau suffit. Prenez D3 quand le graphique ne
+ressemble à aucun modèle, en sachant que vous écrirez beaucoup de code. Vous pouvez aussi n'en
+prendre qu'une partie : nos fonctions d'échelle correspondent à `scaleLinear` et `scaleBand` du
+module `d3-scale`, qui gèrent en plus les graduations et les arrondis.
+
+```ts
+import { scaleBand, scaleLinear } from 'd3';
+
+const y = scaleLinear().domain([0, 160]).nice().range([284, 28]); // nice() : domaine arrondi
+const x = scaleBand().domain(MOIS).range([48, 628]).padding(0.2);
+x('mars');     // position de la bande de mars
+x.bandwidth(); // largeur d'une barre
+```
+
+Chart.js dessine dans un canvas : comme le montre
+[Graphismes interactifs](/05-autonomie-professionnelle/01-front-avance/05-graphismes-interactifs/),
+un lecteur d'écran n'y trouve rien. Donnez au canvas `role="img"` et un `aria-label` qui énonce le
+message, et fournissez le tableau de données à côté. Avec Observable Plot, le SVG produit reçoit un
+nom accessible par l'option `ariaLabel`, mais son info-bulle (`tip`) ne réagit qu'au pointeur : le
+tableau reste nécessaire. Passez aussi un outil d'audit comme axe sur le résultat : dans la version
+utilisée ici, il signale des `aria-label` posés sur des groupes sans rôle dans le SVG produit. Une
+bibliothèque réputée ne dispense pas de vérifier.
+
+Le playground ci-dessous refait le graphique de la station de plaine avec Observable Plot, chargé
+depuis esm.sh avec une version figée. Une dizaine de lignes suffisent ; lisez le commentaire sur
+`domain` : sans lui, Plot ordonne les mois par ordre alphabétique, et rien ne vous en avertit.
+
+<CodePlayground
+  client:load
+  title="Le même graphique avec Observable Plot"
+  template="static"
+  files={code.playgroundPlot}
+  activeFile="/script.ts"
+  difficulty={1}
+/>
+
+Dans un projet, installez la bibliothèque avec npm plutôt que par un CDN : le fichier de
+verrouillage fixe la version, et l'outil de construction n'embarque que ce que vous importez.
+
+### Et les cartes ?
+
+Les données géolocalisées appellent souvent une carte. **Leaflet** affiche des fonds de carte en
+tuiles d'images et des marqueurs, avec une API simple ; **MapLibre GL JS** dessine des tuiles
+vectorielles avec WebGL, plus fluides et plus personnalisables. Toutes deux lisent le format
+GeoJSON. Trois rappels si vous vous lancez : respectez les conditions du fournisseur de tuiles (la
+mention « © OpenStreetMap contributors » pour les fonds OpenStreetMap, par exemple), rapportez les
+valeurs à la population ou à la surface avant de colorer des zones (sinon la carte montre surtout
+où les gens habitent), et proposez la même information sous forme de liste ou de tableau. Ce livre
+ne développe pas les cartes : la documentation de chaque bibliothèque contient des exemples de
+départ.
+
+## Exercice
+
+<ExerciseBlock title="Parcourir les barres aux flèches" difficulty={3}>
+  Avec un `tabindex="0"` sur chaque barre, il faut douze appuis sur Tab pour traverser le
+  graphique. Appliquez le **tabindex itinérant** (*roving tabindex*) : une seule barre est dans
+  l'ordre de tabulation (`tabindex="0"`), les autres ont `tabindex="-1"` ; les flèches gauche et
+  droite passent à la barre voisine, Début et Fin à la première et à la dernière. La barre active
+  doit être conservée quand on change de station ou d'ordre, et un clic sur une barre doit en
+  faire la barre active.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // Avec l'état : position de la barre active, dans l'ordre affiché
+  let actif = 0;
+
+  // Dans dessiner(), à la création de chaque groupe
+  tabindex: i === actif ? 0 : -1,
+
+  // Remplace l'écouteur focus de chaque barre
+  groupe.addEventListener('focus', () => {
+    liste.querySelectorAll('.barre').forEach((b, j) => b.setAttribute('tabindex', j === i ? '0' : '-1'));
+    actif = i;
+    afficherInfobulle(rect, d);
+  });
+
+  // Après la boucle sur les barres : un seul écouteur pour toute la liste
+  liste.addEventListener('keydown', (e) => {
+    const barres = liste.querySelectorAll<SVGGElement>('.barre');
+    const cibles: Record<string, number> = {
+      ArrowRight: actif + 1,
+      ArrowLeft: actif - 1,
+      Home: 0,
+      End: barres.length - 1,
+    };
+    const cible = cibles[e.key];
+    if (cible === undefined) return;
+    e.preventDefault(); // Début et Fin feraient défiler la page
+    barres[Math.min(Math.max(cible, 0), barres.length - 1)].focus();
+  });
+  ```
+
+  Toute la logique passe par l'événement `focus` : qu'il vienne d'une flèche, de Tab ou d'un clic,
+  il met à jour `actif` et les `tabindex`. L'écouteur `keydown` se contente de choisir la barre à
+  focaliser, bornée aux extrémités. Comme `liste` est recréée à chaque dessin, l'écouteur ne
+  s'accumule pas. Ajoutez une phrase à la légende (« flèches gauche et droite pour passer d'un mois
+  à l'autre ») : un raccourci que personne ne connaît ne sert à personne.
+  </details>
+</ExerciseBlock>
+
+## Vérifier un graphique généré
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="collaborative"
+  title="Faire générer un graphique, puis vérifier ses échelles et son accessibilité"
+>
+  <p>
+    Donnez à une IA les douze valeurs de la station de montagne et demandez : « Écris en
+    TypeScript un diagramme en barres SVG responsive de ces précipitations mensuelles, avec une
+    info-bulle. » Collez le résultat dans le premier playground, à la place du script.
+  </p>
+  <p>
+    <strong>Exactitude des échelles.</strong> Le domaine vertical part-il de zéro ? Inclut-il la
+    plus grande valeur (160) sans la couper ? Mesurez deux barres dans l'inspecteur : le rapport de
+    leurs hauteurs est-il celui de leurs valeurs ? L'axe SVG dirigé vers le bas est-il compensé, ou
+    les barres pendent-elles du haut ? Les graduations tombent-elles sur des valeurs rondes, et les
+    mois sont-ils dans le bon ordre ?
+  </p>
+  <p>
+    <strong>Accessibilité.</strong> Le SVG a-t-il un titre et une description ? Les barres sont-elles
+    atteignables au clavier, et l'info-bulle s'ouvre-t-elle au focus, se ferme-t-elle avec Échap ?
+    Existe-t-il un tableau de données ? Une information repose-t-elle sur la seule couleur ?
+    Vérifiez les contrastes avec l'outil des DevTools, et le rendu à 320 pixels de large.
+  </p>
+  <p>
+    Livrable : une grille « critère, constat, preuve (mesure, capture, extrait de code), correction »,
+    puis la version corrigée. Comparez enfin votre grille à celle d'un binôme : avez-vous repéré
+    les mêmes défauts ?
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Graphiques interactifs — S3, préparation de la SAÉ 3.DWeb-DI.03">
+
+**Déroulé suggéré (3 h, deux séances de TP) :**
+
+Séance 1 (1 h 30)
+1. Choisir la représentation : tableau question → forme, critique de trois graphiques de presse ou de rapports publics apportés par l'enseignant — 15 min
+2. Quiz de l'axe tronqué, camembert et couleur seule — 10 min
+3. Repère SVG, échelles linéaires, bandes, `createElementNS` : dessin d'une barre au tableau, puis lecture des parties 1 à 4 du playground — 30 min
+4. Responsive : `viewBox` seul, puis redessin à la largeur du conteneur ; test à 320 pixels — 15 min
+5. Accessibilité : les cinq règles, test au lecteur d'écran et au clavier — 20 min
+
+Séance 2 (1 h 30)
+1. Interactions : filtre, tri, info-bulle et critère 1.4.13 ; lecture des parties 5 et 6 — 20 min
+2. Exercice du tabindex itinérant — 30 min
+3. Bibliothèques : tableau de choix, playground Observable Plot, piège de l'ordre alphabétique — 15 min
+4. Cartes (présentation rapide) et application au jeu de données de chaque groupe : quelle forme, quelles interactions — 15 min
+5. Lancement de l'activité LLM, à terminer en autonomie — 10 min
+
+**Erreurs fréquentes :**
+- Axe des barres qui ne part pas de zéro, ou échelle recalculée à chaque filtre.
+- Étendue verticale non inversée : barres qui pendent du haut, ou `height` négatif (le rectangle disparaît).
+- `createElement` au lieu de `createElementNS` pour les éléments SVG.
+- `viewBox` fixe avec texte illisible sur mobile ; ou `width`/`height` fixes en pixels qui débordent.
+- Info-bulle au seul survol (`mouseover`), sans focus clavier ni touche Échap.
+- `role="img"` sur le `<svg>` puis barres focalisables à l'intérieur : les enfants d'un `img` sont ignorés par les technologies d'assistance.
+- Légende par couleur seule ; tableau de données oublié ou désynchronisé du filtre.
+- Bibliothèque chargée sans version, ou ordre des catégories laissé au défaut de la bibliothèque.
+
+**Programme national :** prépare la SAÉ 3.DWeb-DI.03 (« proposer un site web permettant la
+visualisation de ces données » et « une application interactive permettant une navigation au sein
+des données ») ; AC24.01 (pages et applications responsives) et AC24.03 (interactions riches) ;
+ressource R3.12, items « accessibilité », « parcours et actions sur le DOM », « programmation
+événementielle » et « utilisation, configuration et adaptation de librairies front pour
+l'intégration d'éléments multimédia : visualisation de données, cartes animées, graphiques SVG ».
+Le choix graphique et la composition (AC23.06) relèvent aussi des ressources de design ; les cartes
+ne sont qu'évoquées.
+
+</TeacherNote>

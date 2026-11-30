@@ -15,6 +15,7 @@ export const playgroundIndicateurs: Record<string, string> = {
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <title>Prêts des médiathèques</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>

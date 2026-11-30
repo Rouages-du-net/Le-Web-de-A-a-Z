@@ -22,6 +22,7 @@ export const playgroundBarres: Record<string, string> = {
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <title>Précipitations mensuelles</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -242,7 +243,7 @@ function dessiner(): void {
 }
 
 // 5. L'info-bulle : au survol ET au focus, masquable avec Échap
-const ecart = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0, signDisplay: 'exceptZero' });
+const arrondi = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 let minuterie = 0;
 
 function afficherInfobulle(barre: SVGRectElement, d: Mesure): void {
@@ -252,7 +253,7 @@ function afficherInfobulle(barre: SVGRectElement, d: Mesure): void {
   const titre = document.createElement('strong');
   titre.textContent = MOIS_LONGS[d.mois] + ' 2024';
   infobulle.replaceChildren(titre, document.createElement('br'),
-    d.pluie + ' mm, soit ' + ecart.format(d.pluie - moyenne) + ' mm par rapport à la moyenne mensuelle');
+    d.pluie + ' mm (moyenne mensuelle de la station : ' + arrondi.format(moyenne) + ' mm)');
   infobulle.hidden = false;
 
   const cadre = zone.getBoundingClientRect();
@@ -328,6 +329,7 @@ export const playgroundPlot: Record<string, string> = {
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <title>Observable Plot</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>

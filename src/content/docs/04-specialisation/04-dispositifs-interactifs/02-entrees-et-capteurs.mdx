@@ -1,0 +1,393 @@
+---
+title: Entrées et capteurs
+description: "Pointer Events, manettes, orientation et mouvement, vibration, plein écran, géolocalisation : concevoir pour l'utilisateur"
+sidebar:
+  order: 2
+  badge:
+    text: R4.DWeb-DI.06
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs';
+
+Un dispositif interactif se juge d'abord à la façon dont il **répond** : au doigt sur une borne
+tactile, au stylet sur une tablette, à la manette branchée sur l'ordinateur d'un stand, au
+téléphone que l'on incline. Ce chapitre fait le tour des entrées que le navigateur met à votre
+disposition, puis revient à la question de la SAÉ : comment placer l'utilisateur au centre ?
+
+## Pointer Events : un modèle pour la souris, le doigt et le stylet
+
+Les *Pointer Events* unifient la souris, le toucher et le stylet. Les mêmes événements
+(`pointerdown`, `pointermove`, `pointerup`, `pointercancel`) arrivent quel que soit l'appareil, avec
+quelques propriétés pour les distinguer :
+
+| Propriété | Rôle |
+|---|---|
+| `pointerType` | `"mouse"`, `"pen"` ou `"touch"` |
+| `pointerId` | Identifiant du pointeur, unique tant qu'il est actif : un par doigt posé |
+| `isPrimary` | Vrai pour la souris, le premier doigt posé ou le stylet |
+| `pressure` | Pression de 0 à 1 (0,5 pour une souris bouton enfoncé, sans capteur réel) |
+| `tiltX`, `tiltY` | Inclinaison du stylet, en degrés, quand le matériel la fournit |
+| `button` | Bouton concerné : 0 pour le principal, 2 pour le secondaire |
+
+Trois réglages font la différence entre une interface tactile agréable et une interface qui se bat
+avec le navigateur :
+
+- **`touch-action`** en CSS indique au navigateur quels gestes il garde pour lui. Avec la valeur
+  par défaut, un doigt qui glisse fait défiler la page ; le navigateur envoie alors `pointercancel`
+  et vous ne recevez plus rien. Sur une zone de dessin ou de jeu, `touch-action: none` ; sur un
+  carrousel horizontal, `touch-action: pan-y` garde le défilement vertical de la page.
+- **`setPointerCapture(pointerId)`** au `pointerdown` envoie toute la suite de ce pointeur à
+  l'élément, même quand le doigt en sort : indispensable pour un curseur ou un glisser-déposer.
+- **`pointercancel`** et **`lostpointercapture`** se traitent comme une fin de geste : un appel
+  entrant ou une notification peuvent interrompre un toucher à tout moment.
+
+Le **multi-touch** découle de `pointerId` : chaque doigt posé est un pointeur distinct, avec ses
+propres événements. L'état doit donc être rangé **par pointeur**.
+
+<PredictionQuiz
+  client:load
+  code={code.quizMultiTouch}
+  language="typescript"
+  question="Sur un écran tactile, que voit-on sur l'ardoise ?"
+  options={[
+    { text: "Deux traits propres, un par doigt, jusqu'à ce que chacun se lève", correct: false },
+    { text: "Des segments qui relient les deux doigts en zigzag ; quand le premier doigt se lève, l'autre cesse de dessiner", correct: true },
+    { text: "Seul le premier doigt dessine : le second est ignoré", correct: false },
+    { text: "Une erreur de type : precedent ne peut pas contenir deux positions", correct: false }
+  ]}
+  explanation="Il n'y a qu'une variable precedent pour tous les pointeurs. Le pointerdown du second doigt l'écrase. Ensuite, les pointermove des deux doigts arrivent en alternance : chaque segment part de la dernière position d'un doigt et va à la position de l'autre, d'où le zigzag entre les deux. Quand le premier doigt se lève, pointerup remet precedent à null, et la garde if (!precedent) return arrête aussi le second doigt. Le code compile très bien : c'est une erreur de modèle, pas de types. La correction : une Map indexée par e.pointerId, comme dans le playground ci-dessous."
+/>
+
+L'ardoise suivante range une trace par `pointerId`, colore chaque pointeur, règle l'épaisseur sur
+la pression du stylet et liste les pointeurs actifs. Sur ordinateur, la souris suffit ; ouvrez la
+page sur un téléphone ou une tablette pour essayer plusieurs doigts, ou utilisez le mode
+« appareil » des DevTools pour simuler le toucher.
+
+<CodePlayground
+  client:load
+  title="Ardoise multi-pointeurs"
+  template="static"
+  files={code.playgroundArdoise}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+Notez `getCoalescedEvents()` : quand le doigt ou le stylet bouge plus vite que la fréquence des
+images, le navigateur regroupe plusieurs positions en un seul `pointermove` ; cette méthode les
+restitue toutes, pour un trait fidèle. Elle n'existe pas partout, d'où le test avant l'appel.
+
+<CommonError title="Oublier touch-action, puis s'étonner de pointercancel">
+  Sur mobile, le trait s'interrompt après quelques pixels et la page défile : le navigateur a interprété le geste comme un défilement, a envoyé `pointercancel` et a gardé la suite pour lui. Ce n'est pas `preventDefault()` dans `pointermove` qui l'en empêche : le navigateur décide dès le début du geste, d'après la propriété CSS `touch-action` de l'élément. Déclarez-la sur la zone interactive, et seulement sur elle, pour que le reste de la page défile normalement.
+</CommonError>
+
+## Manettes : la Gamepad API
+
+La Gamepad API donne accès aux manettes branchées en USB ou en Bluetooth. Elle diffère des autres
+entrées sur un point : il n'y a **pas d'événement** pour les boutons. On lit l'état des manettes à
+chaque image, dans la boucle de jeu.
+
+```ts
+const ZONE_MORTE = 0.2;
+
+function lireManette(): { x: number; y: number; saut: boolean } | null {
+  // getGamepads() renvoie un tableau dont certaines cases valent null
+  const manette = navigator.getGamepads().find((m) => m !== null && m.mapping === 'standard');
+  if (!manette) return null;
+  // Un joystick au repos ne renvoie presque jamais 0 pile : on ignore les petites valeurs
+  const filtrer = (v: number): number => (Math.abs(v) < ZONE_MORTE ? 0 : v);
+  return {
+    x: filtrer(manette.axes[0]), // joystick gauche, de -1 (gauche) à 1 (droite)
+    y: filtrer(manette.axes[1]), // de -1 (haut) à 1 (bas)
+    saut: manette.buttons[0].pressed, // bouton du bas (A ou Croix selon la marque)
+  };
+}
+
+window.addEventListener('gamepadconnected', (e) => {
+  annoncer('Manette connectée : ' + e.gamepad.id);
+});
+```
+
+Le `mapping` `"standard"` garantit une disposition connue des boutons et des axes, décrite dans la
+spécification ; une manette non reconnue renvoie une chaîne vide, et il faut alors proposer un
+écran de configuration. Les navigateurs n'exposent une manette qu'après qu'on a appuyé sur l'un de
+ses boutons (pour limiter le pistage), et exigent un contexte sécurisé (HTTPS ou `localhost`). La
+**zone morte** est la première tolérance à prévoir : sans elle, le personnage dérive tout seul avec
+une manette un peu usée. Certaines manettes vibrent (`vibrationActuator`), mais la prise en charge
+varie selon les navigateurs : vérifiez-la avant d'en dépendre.
+
+## Orientation et mouvement de l'appareil
+
+Les événements `deviceorientation` et `devicemotion` exposent les capteurs d'un téléphone ou d'une
+tablette. `deviceorientation` donne trois angles en degrés : `alpha` (rotation autour de l'axe
+vertical, de 0 à 360), `beta` (inclinaison avant-arrière, de -180 à 180) et `gamma` (inclinaison
+gauche-droite, de -90 à 90). `devicemotion` donne l'accélération en m/s², avec ou sans la gravité,
+et la vitesse de rotation.
+
+Deux conditions avant d'en recevoir le moindre : un **contexte sécurisé** (HTTPS), et sur Safari
+pour iOS une **permission** demandée par `requestPermission()`, appelée dans un écouteur de geste
+(un clic sur un bouton « Activer l'inclinaison »). Cette méthode n'existe pas ailleurs, ni dans les
+types de TypeScript, d'où la détection :
+
+```ts
+type AvecPermission = typeof DeviceOrientationEvent & {
+  requestPermission?: () => Promise<'granted' | 'denied'>;
+};
+
+async function activerInclinaison(): Promise<boolean> {
+  const Orientation = DeviceOrientationEvent as AvecPermission;
+  if (typeof Orientation.requestPermission === 'function') {
+    const reponse = await Orientation.requestPermission(); // Safari iOS : fenêtre de permission
+    if (reponse !== 'granted') return false;
+  }
+  window.addEventListener('deviceorientation', (e) => {
+    etat.inclinaison = e.gamma ?? 0; // null quand l'appareil n'a pas de capteur
+  });
+  return true;
+}
+
+boutonInclinaison.addEventListener('click', async () => {
+  const ok = await activerInclinaison();
+  annoncer(ok ? 'Inclinaison activée.' : 'Inclinaison refusée : utilisez les boutons.');
+});
+```
+
+Les angles sont exprimés dans le repère de l'**appareil**, pas de l'écran : en mode paysage, ce
+qui était `gamma` correspond désormais à l'inclinaison avant-arrière. Tenez compte de
+`screen.orientation.angle`, ou verrouillez l'orientation (voir plus bas). Pour tester sans
+téléphone, le volet **Capteurs** des DevTools de Chrome simule une orientation.
+
+<CommonError title="Demander une permission au chargement de la page">
+  Une fenêtre « Ce site veut accéder au mouvement et à l'orientation » qui surgit avant que l'utilisateur sache de quoi il s'agit est refusée, et sur Safari pour iOS l'appel échoue de toute façon hors d'un geste de l'utilisateur. Expliquez d'abord à quoi sert le capteur, proposez un bouton pour l'activer, et gardez une commande de repli (boutons, clavier) pour qui refuse ou n'a pas de capteur.
+</CommonError>
+
+## Vibration
+
+`navigator.vibrate(200)` fait vibrer l'appareil 200 millisecondes ; un tableau alterne vibrations
+et silences (`[100, 50, 100]`), et `navigator.vibrate(0)` arrête tout. Les navigateurs ne
+l'acceptent qu'après une interaction de l'utilisateur, et l'API n'est pas prise en charge partout
+(Safari notamment) : vérifiez sur caniuse et testez `'vibrate' in navigator`. Le retour
+**haptique** complète donc un retour visuel ou sonore ; il ne le remplace jamais.
+
+## Plein écran et verrouillage d'orientation
+
+Une borne ou un jeu sur mobile gagne à occuper tout l'écran. `element.requestFullscreen()` le
+permet, à condition d'être appelé dans un écouteur de geste ; la touche Échap ou le geste système
+en sort toujours, et l'événement `fullscreenchange` permet de mettre à jour le bouton.
+
+```ts
+async function basculerPleinEcran(zone: HTMLElement): Promise<void> {
+  if (document.fullscreenElement) {
+    await document.exitFullscreen();
+    return;
+  }
+  await zone.requestFullscreen();
+  // lock() n'est plus déclaré dans les types de TypeScript : la prise en charge est trop partielle
+  const orientation = screen.orientation as ScreenOrientation & {
+    lock?: (type: 'landscape' | 'portrait') => Promise<void>;
+  };
+  try {
+    await orientation.lock?.('landscape'); // surtout Chrome sur Android, en plein écran
+  } catch {
+    // refusé ou non pris en charge : le jeu doit rester jouable en portrait
+  }
+}
+
+document.addEventListener('fullscreenchange', () => {
+  boutonPleinEcran.textContent = document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran';
+});
+```
+
+Le verrouillage d'orientation n'est accepté que dans certains navigateurs, et en général seulement
+en plein écran ; sur iPhone, même le plein écran d'un élément quelconque reste très limité. Concevez
+donc une mise en page qui fonctionne dans les deux orientations, et considérez le verrouillage
+comme un bonus.
+
+## La géolocalisation en bref
+
+Un parcours de découverte dans une ville, un jeu de piste : `navigator.geolocation` fournit la
+position, après permission explicite et en contexte sécurisé.
+
+```ts
+const suivi = navigator.geolocation.watchPosition(
+  (position) => {
+    const { latitude, longitude, accuracy } = position.coords; // accuracy en mètres
+    majCarte(latitude, longitude, accuracy);
+  },
+  (erreur) => {
+    if (erreur.code === erreur.PERMISSION_DENIED) afficherSaisieManuelle();
+  },
+  { enableHighAccuracy: true, timeout: 10_000, maximumAge: 5_000 },
+);
+// Quand le suivi n'est plus utile (fin de parcours, page quittée)
+navigator.geolocation.clearWatch(suivi);
+```
+
+`getCurrentPosition` lit la position une fois, `watchPosition` la suit (et consomme de la
+batterie : arrêtez-la avec `clearWatch`). Affichez la **précision** : en intérieur, elle peut se
+compter en dizaines de mètres. Une position est une **donnée personnelle** au sens du RGPD :
+demandez-la au moment où elle sert, dites pourquoi, et ne l'envoyez ni ne la conservez sans
+nécessité. Prévoyez toujours une saisie manuelle du lieu.
+
+## Concevoir pour l'utilisateur au centre
+
+<KeyConcept title="Des entrées aux actions">
+  Le jeu ne devrait pas savoir si le joueur utilise une flèche du clavier, un doigt, un joystick ou l'inclinaison du téléphone. Une **couche d'actions** traduit chaque entrée en intention (« aller à gauche », « sauter », « mettre en pause ») ; la mise à jour ne lit que ces actions. Ajouter une manette ou un capteur ne touche alors plus au reste du code, et chaque joueur choisit l'entrée qui lui convient : c'est la condition technique d'un dispositif **adaptable**.
+</KeyConcept>
+
+Trois principes guident la conception de l'interaction elle-même.
+
+**Un retour immédiat, sur plusieurs canaux.** Chaque action doit produire une réponse perceptible
+sans délai : le point qui apparaît dès le contact sur l'ardoise, le bip et le contour du joueur
+dans Récolte. Doublez les canaux (visuel, sonore, haptique) : chacun peut manquer, à cause d'un
+handicap, d'un environnement bruyant ou d'un appareil sans vibreur.
+
+**De la tolérance.** Le dispositif doit pardonner l'imprécision :
+
+- des cibles assez grandes, et espacées : le WCAG 2.2 fixe un minimum de 24 × 24 pixels CSS au
+  niveau AA (critère 2.5.8), et recommande 44 × 44 au niveau AAA (critère 2.5.5) ;
+- une zone morte pour les joysticks et les capteurs, une hitbox indulgente pour le joueur ;
+- une action déclenchée au relâchement et non à l'appui, pour pouvoir annuler en glissant hors de
+  la cible (critère 2.5.2) ;
+- une alternative à un seul pointeur pour tout geste à plusieurs doigts ou à trajectoire, comme le
+  pincement (critère 2.5.1) ;
+- une alternative par l'interface pour toute action déclenchée en secouant ou en inclinant
+  l'appareil, et la possibilité de désactiver ce déclenchement (critère 2.5.4).
+
+**Un test utilisateur, même rapide.** Ce que vous trouvez évident ne l'est pas pour quelqu'un qui
+découvre le dispositif. Un test « de couloir » prend une demi-heure : trois à cinq personnes
+extérieures au projet, deux ou trois tâches à réaliser (« lancez une partie », « mettez en pause »),
+et une consigne : penser à voix haute. Vous observez sans aider ni expliquer, et vous notez où
+chacun hésite, se trompe ou abandonne. Corrigez les problèmes les plus fréquents, puis recommencez
+avec d'autres personnes. Jakob Nielsen, spécialiste de l'utilisabilité, a popularisé l'idée qu'une
+poignée de testeurs suffit à révéler l'essentiel des problèmes d'une interface, à condition de
+répéter les tours de test.
+
+## Exercice
+
+<ExerciseBlock title="Une couche d'actions pour Récolte" difficulty={3}>
+  Écrivez une fonction `lireActions(): { dx: number; dy: number; pause: boolean }` qui combine trois
+  sources : l'ensemble des touches enfoncées du chapitre précédent, la première manette au format
+  standard (joystick gauche avec zone morte, bouton « Start » pour la pause) et l'inclinaison du
+  téléphone si elle a été activée. `dx` et `dy` vont de -1 à 1. Puis faites lire ces actions à
+  `deplacerJoueur`. Pour la pause, attention : un bouton maintenu enfoncé ne doit déclencher
+  qu'**une** bascule.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  interface Actions { dx: number; dy: number; pause: boolean }
+
+  const ZONE_MORTE = 0.2;
+  const INCLINAISON_MAX = 30; // degrés pour atteindre la vitesse maximale
+  let startPrecedent = false;
+
+  const filtrer = (v: number): number => (Math.abs(v) < ZONE_MORTE ? 0 : v);
+  const borner = (v: number): number => Math.max(-1, Math.min(1, v));
+
+  function lireActions(): Actions {
+    // 1. Clavier
+    let dx = Number(actif('droite')) - Number(actif('gauche'));
+    let dy = Number(actif('bas')) - Number(actif('haut'));
+    let pause = false;
+
+    // 2. Manette (mapping standard : axes 0 et 1 = joystick gauche, bouton 9 = Start)
+    const manette = navigator.getGamepads().find((m) => m !== null && m.mapping === 'standard');
+    if (manette) {
+      dx += filtrer(manette.axes[0]);
+      dy += filtrer(manette.axes[1]);
+      const start = manette.buttons[9].pressed;
+      pause = start && !startPrecedent; // front montant : appui, pas maintien
+      startPrecedent = start;
+    }
+
+    // 3. Inclinaison (etat.inclinaison en degrés, null si non activée)
+    if (etat.inclinaison !== null) {
+      dx += filtrer(etat.inclinaison / INCLINAISON_MAX);
+    }
+
+    return { dx: borner(dx), dy: borner(dy), pause };
+  }
+
+  // Dans l'état : inclinaison: null as number | null (renseignée par deviceorientation)
+
+  // Dans boucle() : une seule lecture par image, transmise à la mise à jour
+  const actions = lireActions();
+  if (actions.pause) {
+    envoyer('pause'); // la pause passe par la machine à états, qui arrête la boucle
+    return;
+  }
+  mettreAJour(dt, actions);
+
+  // deplacerJoueur(dt, actions) utilise actions.dx et actions.dy
+  // au lieu de lire directement les touches
+  ```
+
+  Additionner puis borner permet d'utiliser deux entrées à la fois sans dépasser la vitesse
+  maximale. La détection du **front montant** (`start && !startPrecedent`) est nécessaire parce que
+  la manette est lue à chaque image : un appui de 100 millisecondes dure plusieurs images, et le jeu
+  basculerait plusieurs fois entre pause et partie. Hors partie, la boucle étant arrêtée, la
+  manette n'est plus lue : pour reprendre à la manette, il faudrait une petite boucle de lecture
+  pendant la pause.
+  </details>
+</ExerciseBlock>
+
+## Vérifier du code de capteurs généré
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="professional"
+  title="Relire un contrôle par inclinaison écrit par une IA"
+>
+  <p>
+    Demandez à une IA : « Écris en TypeScript le déplacement d'une bille par l'inclinaison du
+    téléphone, compatible iPhone et Android. » Avant d'exécuter quoi que ce soit, vérifiez :
+  </p>
+  <p>
+    <strong>Permission :</strong> <code>requestPermission()</code> est-elle détectée avant l'appel,
+    et appelée dans un écouteur de clic ? Le refus est-il géré ?
+    <strong>Contexte :</strong> la réponse mentionne-t-elle HTTPS ? Comment testerez-vous sur votre
+    téléphone (serveur de développement accessible en HTTPS, ou tunnel) ?
+    <strong>Repli :</strong> que se passe-t-il sur un ordinateur sans capteur, où l'événement
+    n'arrive jamais ou arrive avec des valeurs <code>null</code> ?
+    <strong>Repère :</strong> l'orientation paysage est-elle prise en compte ?
+    <strong>Propreté :</strong> l'écouteur est-il retiré quand la bille disparaît ?
+  </p>
+  <p>
+    Livrable : le code corrigé, testé sur un vrai téléphone et dans le volet Capteurs des DevTools,
+    avec une phrase par correction expliquant le problème évité.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Entrées et capteurs — S4 DWeb-DI">
+
+**Déroulé suggéré (2 h, TP) :**
+1. Pointer Events : tableau des propriétés, `touch-action` et capture, quiz multi-touch — 20 min
+2. Playground Ardoise sur ordinateur puis sur les téléphones des étudiants (page publiée en HTTPS) — 15 min
+3. Gamepad API : démonstration avec une manette, zone morte — 10 min
+4. Orientation, vibration, plein écran, géolocalisation : démonstrations rapides, volet Capteurs des DevTools — 20 min
+5. Concevoir pour l'utilisateur : retour, tolérance, critères WCAG 2.5.x — 15 min
+6. Test de couloir croisé : chaque binôme fait tester le jeu Récolte (ou son prototype de SAÉ) à un autre binôme — 20 min
+7. Exercice couche d'actions (à terminer en autonomie) et activité LLM — 20 min
+
+**Erreurs fréquentes :**
+- `touch-action` absent : défilement de la page et `pointercancel` sur mobile.
+- Une seule variable de position pour tous les pointeurs ; `pointercancel` non traité.
+- Gamepad lue par événements (il n'y en a pas pour les boutons) ; pas de zone morte ; bascule de pause répétée à chaque image.
+- Permission de capteur demandée au chargement ; test en HTTP sur téléphone, où rien ne se passe.
+- Vibration ou son comme seul retour ; verrouillage d'orientation supposé toujours disponible.
+
+**PN visé :** SAÉ 4.DWeb-DI.02 (utilisateurs au centre du dispositif, ergonomie), AC24.03,
+R4.DWeb-DI.05 (« exploitation de matériels ou systèmes d'interaction spécifiques : dispositifs
+tactiles, captation des mouvements ») et R4.DWeb-DI.06 (programmation événementielle, promesses).
+
+</TeacherNote>
