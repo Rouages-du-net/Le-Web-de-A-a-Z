@@ -79,7 +79,8 @@ dette technique sont précieux pour la maturité S4-S5.
 
 > Les lignes « Chapitre(s) » listent les pages où l'encadré `<CraftPrinciple>` du principe
 > apparaît réellement (numérotation du site : semestre.groupe.page). La première est celle
-> qui l'introduit, les suivantes le reprennent. Titres identiques à ceux des encadrés.
+> qui l'introduit, les suivantes le reprennent. Titres identiques à ceux des encadrés. Le numéro suit la progression prévue :
+> P17, P23 et P26 apparaissent en fait un semestre plus tôt que leur partie.
 
 ### Partie 1 — Les fondations (S1) : « L'hygiène du code »
 
