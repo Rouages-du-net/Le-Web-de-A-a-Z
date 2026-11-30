@@ -251,7 +251,7 @@ const p = adapterPokemon(brut);
 console.log(\`\${p.nom} : \${p.tailleM} m, \${p.poidsKg} kg\`);`;
 
 /** Quiz — combien d'appels avec avecCache ? */
-export const quiz2 = `// avecCache : celui de la section précédente (met la promesse en cache)
+export const quiz2 = `// avecCache : celui du playground précédent (met la promesse en cache)
 let appels = 0;
 async function chercherMeteo(ville: string): Promise<string> {
   appels++;

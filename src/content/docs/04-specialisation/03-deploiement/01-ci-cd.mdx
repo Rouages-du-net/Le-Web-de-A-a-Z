@@ -50,7 +50,7 @@ GitHub Actions est le service d'automatisation intégré à GitHub. Cinq mots su
 | **Step** | Une commande (`run`) ou une action réutilisable (`uses`) | `- run: npm test` |
 | **Runner** | La machine virtuelle neuve, créée pour le job puis détruite | `runs-on: ubuntu-24.04` |
 
-Le mot important est « neuve » : le runner ne voit que ce qui est **commité** et
+Le mot important est « neuve » : le runner ne voit que ce qui est **commité** (et poussé), et
 réinstalle tout à chaque exécution, comme un nouveau développeur qui clonerait
 le projet. C'est ce qui fait sa valeur.
 
@@ -59,12 +59,12 @@ le projet. C'est ce qui fait sa valeur.
 ```
 Push sur main
      ↓
-┌─── GitHub Actions ───────────────────┐
-│  1. Installer les dépendances        │
-│  2. Lancer les tests (npm test)      │
-│  3. Construire le projet (npm build) │
-│  4. Déployer (si tout est vert)      │
-└──────────────────────────────────────┘
+┌─── GitHub Actions ───────────────────────┐
+│  1. Installer les dépendances            │
+│  2. Lancer les tests (npm test)          │
+│  3. Construire le projet (npm run build) │
+│  4. Déployer (si tout est vert)          │
+└──────────────────────────────────────────┘
 ```
 
 Une commande qui échoue (code de sortie différent de 0) arrête le job et le
@@ -91,7 +91,7 @@ jobs:
           node-version: 26
           cache: npm                   # Réutiliser le cache npm entre deux exécutions
 
-      - run: npm ci           # Installer les deps
+      - run: npm ci           # Installer les dépendances
       - run: npm test         # Lancer les tests
       - run: npm run build    # Construire
 ```
@@ -113,7 +113,7 @@ Quelques choix méritent une explication :
   détecte la CI et n'exécute les tests qu'une fois.
 
 <KeyConcept title="CI = filet de sécurité automatique">
-  La CI ne remplace pas vos tests locaux. Elle garantit que **personne** ne merge du code cassé dans main — même à 3h du matin, même pressé par une deadline. C'est le gardien impartial du projet.
+  La CI ne remplace pas vos tests locaux. Associée à une règle de branche (voir plus bas), elle garantit que **personne** ne fusionne du code cassé dans `main`, même à 3 h du matin, même pressé par une échéance. C'est le gardien impartial du projet.
 </KeyConcept>
 
 <PredictionQuiz
@@ -126,7 +126,7 @@ Quelques choix méritent une explication :
     { text: "GitHub corrige automatiquement", correct: false },
     { text: "Rien — la CI ne vérifie que les PR", correct: false }
   ]}
-  explanation="La CI tourne aussi sur les push directs (on: push). Elle détecte que utils.ts est manquant → le build échoue → le déploiement est bloqué. Sans CI, le site aurait été déployé cassé. C'est exactement pour ça que la CI existe."
+  explanation="La CI tourne aussi sur les push directs (on: push). Sur le runner, utils.ts est introuvable → le build échoue → l'étape de déploiement n'est jamais atteinte, et la version en ligne reste la précédente. Sans CI, le site aurait été déployé cassé. C'est exactement pour ça que la CI existe."
 />
 
 ## Faire vraiment bloquer le merge
@@ -142,6 +142,9 @@ gardien, il faut une règle sur la branche `main` :
 3. Cochez l'exigence de **status checks** réussis, et choisissez le job de votre
    workflow (ici `test-and-build`). Il n'apparaît dans la liste qu'après avoir
    tourné au moins une fois.
+
+Sur un dépôt privé, cette protection peut demander une offre payante de GitHub ;
+elle est disponible sur les dépôts publics.
 
 À partir de là, le bouton de merge reste grisé tant que la CI n'est pas verte.
 C'est cette règle, combinée à la revue de code vue au S2 dans
@@ -165,7 +168,8 @@ qui fait le workflow professionnel.
 
 Le livre que vous lisez est déployé par GitHub Actions. Le dépôt contient deux
 workflows. Le premier, `tests.yml`, tourne sur chaque pull request : types,
-pages MDX, compilation, liens internes. Le second, `deploy.yml`, publie le site
+pages MDX, compilation, aide-mémoire PDF, liens internes, exécution des
+playgrounds et audit d'accessibilité. Le second, `deploy.yml`, publie le site
 à chaque push sur `main`. En voici l'essentiel :
 
 ```yaml
@@ -198,6 +202,7 @@ jobs:
         env:
           PUBLIC_UMAMI_SRC: ${{ vars.PUBLIC_UMAMI_SRC }}
           PUBLIC_UMAMI_WEBSITE_ID: ${{ vars.PUBLIC_UMAMI_WEBSITE_ID }}
+      # … (omis ici) installation de Chromium et génération des aide-mémoire PDF
       - name: Liens internes
         run: npm run check:links
       - name: Envoi FTP
@@ -211,7 +216,7 @@ jobs:
 ```
 
 Lisez-le comme une suite de barrières : vérification des types, compilation,
-liens. L'envoi FTPS n'arrive qu'en dernier. Si une barrière tombe, **rien n'est
+aide-mémoire PDF, liens. L'envoi FTPS n'arrive qu'en dernier. Si une barrière tombe, **rien n'est
 envoyé** et le site en ligne reste dans son état précédent : un échec de CI ne
 casse jamais la production, il la protège.
 
@@ -233,8 +238,8 @@ lit avec `${{ secrets.NOM }}`.
 
 GitHub masque la valeur d'un secret (`***`) dans les journaux et ne transmet
 pas les secrets aux pull requests venues d'un *fork*. Mais un secret transformé
-(encodé, découpé) échappe au masquage : un secret ne s'affiche pas, et se change
-immédiatement s'il a fuité.
+(encodé, découpé) échappe au masquage : n'affichez jamais un secret dans les
+journaux, et changez-le immédiatement s'il a fuité.
 
 ## Lire un échec
 
@@ -269,7 +274,7 @@ passe sur macOS ou Windows, pas sur le Linux du runner).
   language="yaml"
   code={code.bugHunt1}
   bugs={[
-    { line: 4, description: "La branche principale s'appelle main : ce déclencheur ne se déclenche jamais sur les push.", hint: "Comparez avec le nom de la branche par défaut du dépôt." },
+    { line: 4, description: "La branche principale s'appelle main : ce déclencheur ne réagit jamais aux push sur main.", hint: "Comparez avec le nom de la branche par défaut du dépôt." },
     { line: 11, description: "Aucune étape actions/checkout avant setup-node : le runner est vide, npm ci ne trouve pas package.json.", hint: "Qu'y a-t-il sur le runner au début du job ?" },
     { line: 15, description: "Le déploiement a lieu avant les tests : un code cassé est publié, puis les tests échouent trop tard.", hint: "Dans quel ordre les barrières doivent-elles se succéder ?" },
     { line: 17, description: "Mot de passe en clair dans un fichier commité : il doit venir de secrets.FTP_PASSWORD.", hint: "Où ranger un identifiant dans GitHub ?" }
@@ -280,7 +285,7 @@ passe sur macOS ou Windows, pas sur le Linux du runner).
   source="google"
   title="Code review comme apprentissage mutuel"
   number="P21"
-  principle="Le but premier d'une code review n'est pas de trouver des bugs — c'est de diffuser la connaissance."
+  principle="Une revue de code ne sert pas seulement à trouver des bugs : elle diffuse la connaissance dans l'équipe."
 >
   CI + code review = le workflow professionnel standard. PR → review humaine → CI verte → merge. Chaque étape protège la qualité. La review diffuse la connaissance dans l'équipe.
 </CraftPrinciple>
@@ -290,7 +295,8 @@ passe sur macOS ou Windows, pas sur le Linux du runner).
 <ExerciseBlock title="Séparer vérification et déploiement" difficulty={2}>
   Partez du workflow `ci.yml` de ce chapitre et transformez-le en deux jobs :
 
-  1. `test` : installation, tests, build, sur chaque push et chaque pull request ;
+  1. `test` : installation, tests, build, à chaque push sur `main` et à chaque
+     pull request vers `main` ;
   2. `deploy` : ne démarre **que si `test` a réussi**, et **seulement** pour un
      push sur `main` (jamais pour une pull request). Pour l'étape d'envoi,
      écrivez une commande factice qui affiche le commit déployé.

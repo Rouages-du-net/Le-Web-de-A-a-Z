@@ -17,9 +17,9 @@ import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/04-specialisation/01-front-profondeur/02-performance';
 
-La performance n'est pas un luxe. Une étude publiée par Google en 2016, souvent
-citée, estimait que plus de la moitié des visites sur mobile étaient abandonnées
-quand la page mettait plus de 3 secondes à charger. Les Core Web Vitals font en
+La performance n'est pas un luxe. Un chiffre souvent repris, tiré d'une étude
+publiée par Google en 2016, avançait que plus de la moitié des visites sur mobile
+étaient abandonnées quand la page mettait plus de 3 secondes à charger. Les Core Web Vitals font en
 outre partie des signaux que Google prend en compte dans son classement. Mais la
 raison principale est plus simple : vos utilisateurs n'ont pas tous votre
 ordinateur ni votre connexion. Une page qui s'affiche instantanément sur la
@@ -29,7 +29,7 @@ gamme en 4G.
 ## Mesurer avant d'optimiser
 
 <KeyConcept title="Lighthouse = votre point de départ">
-  Ouvrez les DevTools, onglet Lighthouse, lancez un audit. Le score et les recommandations concrètes vous disent exactement quoi améliorer. Ne devinez jamais — mesurez.
+  Ouvrez les DevTools, onglet Lighthouse, lancez un audit. Le score et les recommandations concrètes vous indiquent où porter vos efforts. Ne devinez jamais — mesurez.
 </KeyConcept>
 
 La même règle vaut pour votre propre code : voir [Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/)
@@ -53,23 +53,23 @@ reproduire et de corriger, le terrain dit ce que vivent les utilisateurs.
 
 ### Les Core Web Vitals
 
-Google mesure 3 métriques essentielles :
+Les Core Web Vitals sont trois métriques définies par Google :
 
 | Métrique | Mesure | Bon | Mauvais |
 |---|---|---|---|
-| **LCP** (Largest Contentful Paint) | Temps d'affichage du plus gros élément | < 2.5s | > 4s |
-| **INP** (Interaction to Next Paint) | Réactivité aux interactions | < 200ms | > 500ms |
-| **CLS** (Cumulative Layout Shift) | Stabilité visuelle (sauts de layout) | < 0.1 | > 0.25 |
+| **LCP** (Largest Contentful Paint) | Temps d'affichage du plus grand élément visible (image ou bloc de texte) | ≤ 2,5 s | > 4 s |
+| **INP** (Interaction to Next Paint) | Réactivité aux interactions | ≤ 200 ms | > 500 ms |
+| **CLS** (Cumulative Layout Shift) | Stabilité visuelle (décalages de mise en page) | ≤ 0,1 | > 0,25 |
 
 Ces seuils s'appliquent au 75ᵉ percentile des visites : une page est jugée
-« bonne » si au moins trois visites sur quatre passent sous le seuil. L'INP a
+« bonne » si au moins trois visites sur quatre respectent le seuil. L'INP a
 remplacé en mars 2024 l'ancienne métrique FID, qui ne mesurait que le délai
 avant le traitement de la **première** interaction ; l'INP regarde toutes les
 interactions de la visite (clics, appuis, frappes au clavier) et retient l'une
 des plus lentes. Comme il faut des interactions pour le mesurer, l'audit de
 chargement que lance Lighthouse par défaut ne donne pas l'INP : il affiche le **Total Blocking Time**
 (TBT), qui mesure combien de temps le fil principal a été bloqué pendant le
-chargement et en est un bon indicateur.
+chargement et en donne une idée approchée.
 
 Pour aller plus loin que le score, deux autres onglets des DevTools servent
 tous les jours. **Réseau** montre chaque fichier téléchargé, son poids et
@@ -85,10 +85,10 @@ Par ordre d'impact :
 **1. Images** — Le premier coupable, presque toujours.
 
 ```html
-<!-- ❌ Image de 4Mo non optimisée -->
+<!-- ❌ Image de 4 Mo non optimisée -->
 <img src="photo.png">
 
-<!-- ✅ Format moderne, taille adaptée, lazy loading -->
+<!-- ✅ Format moderne, taille adaptée, lazy loading (image placée plus bas dans la page) -->
 <img
   src="photo.webp"
   width="800" height="600"
@@ -137,7 +137,7 @@ pas besoin de l'image de 1 600 pixels destinée aux grands écrans.
 **2. JavaScript** — Moins de JS = plus rapide.
 
 ```ts
-// ❌ Importer toute la librairie
+// ❌ Importer toute la bibliothèque
 import _ from 'lodash';
 
 // ✅ Importer seulement ce qu'on utilise (tree shaking)
@@ -170,10 +170,10 @@ L'analyse fine du bundle est l'objet du chapitre de S5
 **3. CSS** — Les animations de layout sont coûteuses.
 
 ```css
-/* ❌ Anime le layout (recalcul de toute la page) */
+/* ❌ Anime la mise en page (recalculée à chaque image) */
 .card { transition: width 0.3s, margin 0.3s; }
 
-/* ✅ Anime le compositing (GPU) */
+/* ✅ N'anime que la composition (souvent confiée au GPU) */
 .card { transition: transform 0.3s, opacity 0.3s; }
 ```
 
@@ -227,12 +227,12 @@ Les mécanismes derrière (fonction pure, TTL, invalidation) sont expliqués en 
   code={code.quiz1}
   question="Quelle optimisation aura le plus grand impact ?"
   options={[
-    { text: "Réduire le bundle JS de 500 Ko", correct: false },
-    { text: "Optimiser l'image hero (WebP + dimensions) + lazy load les 20 images", correct: true },
-    { text: "Self-host la font Google", correct: false },
+    { text: "Réduire le bundle JS (500 Ko)", correct: false },
+    { text: "Optimiser l'image hero (WebP + dimensions) et charger en différé les 20 images de la galerie", correct: true },
+    { text: "Héberger soi-même la police Google", correct: false },
     { text: "Ajouter un service worker", correct: false }
   ]}
-  explanation="Ici, les images pèsent bien plus que tout le reste : 3 Mo pour la seule image hero, plus 20 images chargées d'emblée, contre 500 Ko de JS. Convertir l'image hero en WebP à la bonne taille réduit fortement son poids, width/height évite le CLS, et lazy loader les 20 images de la galerie (pas l'image hero) libère la bande passante au chargement. Le JS est le 2e levier."
+  explanation="Ici, les images pèsent bien plus que tout le reste : 3 Mo pour la seule image hero, plus 20 images chargées d'emblée, contre 500 Ko de JS. Convertir l'image hero en WebP à la bonne taille réduit fortement son poids, width/height évite le CLS, et charger en différé (loading=lazy) les 20 images de la galerie, pas l'image hero, libère la bande passante au chargement. Le JS est le deuxième levier."
 />
 
 ## Réactivité : ne pas bloquer le fil principal
@@ -266,11 +266,11 @@ une `Map` à la place d'un `find` imbriqué (S3), une liste paginée plutôt que
 
 <CraftPrinciple
   source="pragmatic"
-  title="La dette technique est un crédit"
+  title="La dette technique est un crédit, pas une honte"
   number="P23"
   principle="La dette technique est acceptable si elle est consciente, documentée, et remboursée à terme."
 >
-  Un `// TODO: optimiser cette requête N+1` est de la dette consciente et remboursable. Un composant qui re-rend 200 fois par seconde sans que personne le sache est de la dette inconsciente — un cancer silencieux. Lighthouse rend la dette visible.
+  Un `// TODO: optimiser cette requête N+1` est de la dette consciente et remboursable. Un composant qui re-rend 200 fois par seconde sans que personne le sache est de la dette inconsciente, qui grossit sans bruit. La mesure (Lighthouse, Profiler) rend la dette visible.
 </CraftPrinciple>
 
 ## Exercice
@@ -298,14 +298,15 @@ une `Map` à la place d'un `find` imbriqué (S3), une liste paginée plutôt que
      dimensions, retirer `loading="lazy"`, ajouter `width`, `height` et
      `fetchpriority="high"`. C'est très probablement l'élément LCP, et le
      fichier le plus lourd.
-  2. **Le script** (LCP, TBT et donc INP) : un `<script>` sans `defer` dans le
+  2. **Le script** (LCP et TBT, l'indicateur de labo de l'INP) : un `<script>` sans `defer` dans le
      `<head>` bloque l'analyse du HTML jusqu'à son téléchargement et son
      exécution. Ajouter `defer` (ou `type="module"`), puis réduire ces 900 Ko
      (tree shaking, découpage).
   3. **Le bandeau promo** (CLS) : il apparaît après coup et pousse le titre vers
      le bas. Réserver sa hauteur en CSS (`min-height`) ou le rendre dans le HTML.
 
-  La police viendrait ensuite (`font-display: swap`). On peut discuter l'ordre
+  La police viendrait ensuite : avec Google Fonts, le paramètre `&display=swap`
+  de l'URL applique `font-display: swap`. On peut discuter l'ordre
   des points 1 et 2 ; l'important est de justifier par la mesure.
   </details>
 </ExerciseBlock>
@@ -314,9 +315,9 @@ une `Map` à la place d'un `find` imbriqué (S3), une liste paginée plutôt que
 
 **Exercice recommandé :** Chaque étudiant audite son projet avec Lighthouse et rédige un plan de 3 actions concrètes priorisées. Pas une liste de 20 TODO — 3 actions ordonnées par impact.
 
-**Intégration CI :** Montrer `lighthouse-ci` dans GitHub Actions pour automatiser le suivi du score.
+**Intégration CI :** Montrer Lighthouse CI (paquet `@lhci/cli`) dans GitHub Actions pour automatiser le suivi du score.
 
-**Barème suggestion :** Lighthouse Performance < 50 = discussion obligatoire. < 30 = malus.
+**Barème suggéré :** Lighthouse Performance < 50 = discussion obligatoire. < 30 = malus.
 
 **Déroulé suggéré (TP 2h) :**
 1. Démonstration : audit d'un site connu en direct, puis du même site avec la limitation réseau — 15 min

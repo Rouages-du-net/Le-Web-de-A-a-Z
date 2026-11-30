@@ -15,37 +15,38 @@ l'**équivalent moderne** en JavaScript natif.
 
 ## jQuery → vanilla JS
 
-jQuery (2006) a été la bibliothèque la plus populaire du web
-pendant plus de 10 ans. Aujourd'hui, tout ce qu'elle faisait est
-intégré nativement. Vous n'en avez plus besoin, mais vous la
-croiserez partout (StackOverflow, tutoriels, code existant).
+jQuery (2006) a longtemps été l'une des bibliothèques les plus
+répandues du web. Aujourd'hui, l'essentiel de ce qu'elle apportait
+existe nativement dans le navigateur. Pour un nouveau projet, vous n'en
+avez généralement plus besoin, mais vous la croiserez souvent (Stack
+Overflow, tutoriels, code existant).
 
-Comment le reconnaître : le signe `$` partout, et un
+Comment la reconnaître : des appels `$(…)` partout, et un
 `<script src="jquery.min.js">` dans le HTML.
 
 ```js
 // ❌ jQuery → ✅ Vanilla JS
 $('#menu')               → document.querySelector('#menu')
-$('.carte')              → document.querySelector('.carte')
+$('.carte')              → document.querySelectorAll('.carte')
 $('#btn').click(fn)      → btn.addEventListener('click', fn)
 $('#titre').text('...')  → el.textContent = '...'
 $('.carte').addClass('x')→ el.classList.add('x')
-$('.carte').hide()       → el.classList.add('hidden')
+$('.carte').hide()       → el.hidden = true
 $.ajax({ url })          → await fetch(url)
-$('.el').fadeIn()         → transition CSS (GPU, plus fluide)
+$('.el').fadeIn()        → transition CSS (souvent plus fluide)
 ```
 
-<KeyConcept title="Si ça commence par $, c'est jQuery">
-  jQuery animait en JS parce que CSS n'avait pas `transition` ni
-  `@keyframes` en 2006. Aujourd'hui, les animations CSS sont plus
-  performantes (GPU) et plus simples. Et `querySelector` utilise
+<KeyConcept title="Si ça commence par $(…), c'est sans doute jQuery">
+  jQuery animait en JS parce que les navigateurs de 2006 ne connaissaient
+  ni `transition` ni `@keyframes`. Aujourd'hui, les animations CSS sont
+  plus simples et souvent plus performantes (sur `transform` et `opacity`). Et `querySelector` utilise
   les mêmes sélecteurs que CSS.
 </KeyConcept>
 
 ## Lodash / Underscore → méthodes natives
 
 Lodash ajoutait des méthodes de manipulation de tableaux qui
-n'existaient pas nativement. Aujourd'hui, JavaScript a tout intégré.
+n'existaient pas nativement. Aujourd'hui, JavaScript en a intégré l'essentiel.
 
 Comment le reconnaître : le préfixe `_.` devant les fonctions.
 
@@ -64,9 +65,10 @@ _.sortBy(arr, 'nom')    → [...arr].sort((a,b) => a.nom.localeCompare(b.nom))
 
 ## Moment.js → API Intl
 
-Moment.js (300 Ko) — ses propres auteurs recommandent de ne plus
-l'utiliser. L'API `Intl` du navigateur fait le même travail sans
-dépendance.
+Moment.js est une bibliothèque lourde, que ses propres auteurs
+considèrent comme un projet en fin de vie : ils déconseillent de
+l'utiliser dans un nouveau projet. Pour l'affichage, l'API `Intl`
+du navigateur fait le travail sans dépendance.
 
 ```js
 // ❌ Moment.js → ✅ Vanilla JS
@@ -74,24 +76,30 @@ moment().format('DD/MM/YYYY')
 → new Date().toLocaleDateString('fr-FR')
 
 moment('2025-03-15').fromNow()
-→ new Intl.RelativeTimeFormat('fr').format(-3, 'day')
+→ new Intl.RelativeTimeFormat('fr').format(-3, 'day')  // « il y a 3 jours »
+  // Intl met en forme ; l'écart (-3 jours) reste à calculer vous-même
 ```
 
 ## Axios → fetch
 
 Axios simplifiait les requêtes HTTP à une époque où `fetch`
-n'existait pas. Aujourd'hui, `fetch` est natif.
+n'existait pas partout (anciens navigateurs, Node.js avant la version 18).
+Aujourd'hui, `fetch` est natif dans les navigateurs comme dans Node.js.
+Axios reste utilisé (intercepteurs, délais d'expiration), mais n'est plus
+indispensable.
 
 ```js
 // ❌ Axios → ✅ Vanilla JS
 const { data } = await axios.get('/api/data')
-→ const data = await (await fetch('/api/data')).json()
+→ const reponse = await fetch('/api/data')
+  if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`)  // Axios le faisait pour vous
+  const data = await reponse.json()
 ```
 
 ## Anciennes API du navigateur
 
 ```js
-// DOM
+// DOM (getElementById reste valable ; querySelector accepte tout sélecteur CSS)
 document.getElementById('x')     → document.querySelector('#x')
 document.getElementsByClassName   → document.querySelectorAll
 element.className = '...'        → element.classList.add/remove/toggle
@@ -103,7 +111,7 @@ new XMLHttpRequest()             → fetch()
 
 // Syntaxe
 var                              → const / let
-function() {}                    → () => {}
+function() {}                    → () => {}   (callbacks ; pas si `this` est nécessaire)
 'texte ' + variable              → `texte ${variable}`
 ```
 
@@ -116,21 +124,21 @@ function() {}                    → () => {}
 | `moment()` | Moment.js | `Intl.DateTimeFormat` |
 | `axios.get()` | Axios | `fetch` |
 | `XMLHttpRequest` | API ancienne | `fetch` |
-| `var` | ES5 (2009) | `const` / `let` |
-| `function()` | ES5 | `() =>` |
+| `var` | JavaScript d'avant ES2015 | `const` / `let` |
+| `function()` en callback | JavaScript d'avant ES2015 | `() =>` (sauf si `this` est nécessaire) |
 | `.then().then()` | Promesses | `async/await` |
 
 > Si un tutoriel vous demande d'ajouter une bibliothèque via
 > `<script src="...">`, vérifiez d'abord si le navigateur ne fait
-> pas déjà la même chose nativement. En 2026, c'est presque
-> toujours le cas.
+> pas déjà la même chose nativement. C'est aujourd'hui très
+> souvent le cas.
 
 <TeacherNote title="Legacy vs Moderne — quand l'aborder">
 
-**En S2 :** Mentionner rapidement au CM (les étudiants tombent sur jQuery dès leur première recherche Google). Ne pas y consacrer un cours entier.
+**En S2 :** Mentionner rapidement au CM (les étudiants tombent sur jQuery dès leurs premières recherches). Ne pas y consacrer un cours entier.
 
 **En S4 (P24 — Survivre au code legacy) :** Reprendre ce mémo en profondeur. C'est exactement le contexte du stage : reprendre du code existant avec des patterns anciens.
 
-**Exercice possible :** Donner un snippet jQuery et demander la traduction en vanilla. Bon exercice de compréhension.
+**Exercice possible :** Donner un extrait jQuery et demander la traduction en vanilla. Bon exercice de compréhension.
 
 </TeacherNote>

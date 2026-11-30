@@ -4,10 +4,10 @@
 
 /** Quel est le principal avantage des Server Actions sur REST ? */
 export const quiz1 = `// Avec REST :
-// 1. Créer route POST /api/membres dans Express
-// 2. Écrire le handler avec validation
+// 1. Créer la route POST /api/membres dans Express
+// 2. Écrire la fonction de la route, avec validation
 // 3. Côté client : fetch('/api/membres', { method: 'POST', body: ... })
-// 4. Gérer loading, success, error
+// 4. Gérer chargement, succès et erreur
 
 // Avec Server Actions :
 // 1. Écrire une fonction 'use server' (avec validation)

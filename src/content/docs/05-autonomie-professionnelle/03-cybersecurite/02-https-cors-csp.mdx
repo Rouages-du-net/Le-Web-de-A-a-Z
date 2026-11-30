@@ -1,6 +1,6 @@
 ---
 title: "HTTPS, CORS, CSP"
-description: "Les headers de sécurité — première ligne de défense"
+description: "Les en-têtes de sécurité — première ligne de défense"
 sidebar:
   order: 9
   badge:
@@ -16,7 +16,7 @@ import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import BugHunt from '@/components/interactive/BugHunt';
 import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp';
 
-Les headers HTTP sont la **première ligne de défense** de votre application. Bien configurés, ils bloquent des catégories entières d'attaques sans une seule ligne de code applicatif.
+Les en-têtes HTTP de sécurité sont la **première ligne de défense** de votre application. Bien configurés, ils bloquent des catégories entières d'attaques sans une seule ligne de code applicatif.
 
 Dans la défense en profondeur du [chapitre précédent](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/),
 c'est la couche la plus proche du navigateur : elle ne remplace ni l'échappement
@@ -91,8 +91,8 @@ politique de même origine, il ne protège pas votre serveur.
 
 Le navigateur distingue deux cas :
 
-- Une requête **simple** : méthode `GET`, `HEAD` ou `POST`, sans en-têtes
-  personnalisés, et un `Content-Type` limité à `text/plain`,
+- Une requête **simple** : méthode `GET`, `HEAD` ou `POST`, sans autres en-têtes
+  que ceux que le navigateur considère comme sûrs (pas d'en-tête personnalisé), et un `Content-Type` limité à `text/plain`,
   `application/x-www-form-urlencoded` ou `multipart/form-data`. Elle part
   directement ; le navigateur regarde ensuite l'en-tête
   `Access-Control-Allow-Origin` de la réponse pour décider s'il la transmet au
@@ -116,7 +116,7 @@ Le navigateur distingue deux cas :
   explanation="api.monsite.com et monsite.com sont deux origines différentes (l'hôte diffère). Le Content-Type application/json ne fait pas partie des valeurs autorisées pour une requête simple : le navigateur envoie d'abord un OPTIONS de prévol, avec Access-Control-Request-Method: POST et Access-Control-Request-Headers: content-type. Si la réponse l'autorise, le POST part. Access-Control-Max-Age permet au navigateur de garder ce prévol en cache."
 />
 
-### Les en-têtes et les credentials
+### Les en-têtes et les cookies (*credentials*)
 
 Par défaut, une requête vers une autre origine part **sans cookies**. Pour les
 joindre, le client demande `credentials: 'include'` et le serveur répond
@@ -164,7 +164,7 @@ app.use(cors({
 Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'
 ```
 
-CSP dit au navigateur : « N'exécute QUE les scripts qui viennent de mon domaine. » Si un attaquant injecte un `<script src="https://evil.com">`, le navigateur le bloque.
+CSP dit au navigateur : « N'exécute QUE les scripts qui viennent de mon origine. » Si un attaquant injecte un `<script src="https://pirate.example/x.js">`, le navigateur le bloque.
 
 La politique est une liste de **directives**, séparées par des points-virgules :
 
@@ -216,7 +216,7 @@ passe à `Content-Security-Policy`.
 <KeyConcept title="CSP est un filet, pas une excuse">
   Une CSP stricte rend une XSS beaucoup plus difficile à exploiter, mais elle
   ne la supprime pas : la donnée mal échappée est toujours là. On échappe
-  d'abord (A03), et la CSP rattrape ce qui aurait échappé à la vigilance.
+  d'abord (A05:2025, Injection), et la CSP rattrape ce qui aurait échappé à la vigilance.
 </KeyConcept>
 
 ## Tout configurer en une ligne (Express)
@@ -226,7 +226,7 @@ import helmet from 'helmet';
 app.use(helmet()); // Pose d'un coup une série d'en-têtes de sécurité
 ```
 
-Helmet configure automatiquement : CSP, X-Frame-Options, Strict-Transport-Security, X-Content-Type-Options, et plus encore. Ses valeurs par défaut sont raisonnables, mais elles ne connaissent pas votre site : la CSP par défaut, par exemple, bloquera un script chargé depuis un CDN tant que vous ne l'aurez pas ajouté à `scriptSrc`.
+Helmet pose notamment : CSP, X-Frame-Options, Strict-Transport-Security, X-Content-Type-Options. Ses valeurs par défaut sont raisonnables, mais elles ne connaissent pas votre site : la CSP par défaut, par exemple, bloquera un script chargé depuis un CDN tant que vous ne l'aurez pas ajouté à `scriptSrc`.
 
 Sur un hébergement Apache sans Node (site statique sur cPanel), on les pose
 dans le `.htaccess`, si `mod_headers` est disponible :
@@ -252,7 +252,7 @@ dans le `.htaccess`, si `mod_headers` est disponible :
   ]}
 />
 
-<KeyConcept title="Vérifiez vos headers : securityheaders.com">
+<KeyConcept title="Vérifiez vos en-têtes : securityheaders.com">
   Entrez l'URL de votre site déployé sur securityheaders.com ou sur l'Observatory de Mozilla (sur MDN). Un site sans configuration obtient généralement une mauvaise note ; avec Helmet ou quelques lignes de `.htaccess`, l'amélioration est immédiate et visible. La note n'est qu'un indicateur : une CSP permissive peut obtenir une note correcte sans protéger grand-chose.
 </KeyConcept>
 
@@ -288,9 +288,9 @@ dans le `.htaccess`, si `mod_headers` est disponible :
   </details>
 </ExerciseBlock>
 
-<TeacherNote title="Headers — exercice sur le projet déployé">
+<TeacherNote title="En-têtes — exercice sur le projet déployé">
 
-**Exercice :** Scanner le projet déployé avec securityheaders.com avant et après l'ajout de Helmet. Le « avant/après » est très parlant visuellement.
+**Exercice :** Scanner le projet déployé avec securityheaders.com avant et après l'ajout de Helmet. L'« avant/après » est très parlant visuellement.
 
 **Déroulé proposé (TD 2 h) :**
 1. HTTPS et HSTS : ouvrir le certificat d'un site dans le navigateur, lire la chaîne de certification — 15 min

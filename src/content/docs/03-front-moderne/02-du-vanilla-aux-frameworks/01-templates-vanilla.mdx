@@ -36,7 +36,7 @@ du HTML dynamiquement. Poussons le concept plus loin :
   files={code.playground1}
 />
 
-Observez : chaque « composant » est une **fonction qui retourne
+Observez : chaque « composant » est une **fonction qui renvoie
 du HTML**. L'état est centralisé, le rendu est global. C'est
 exactement la structure d'une app React/Vue — mais en vanilla.
 
@@ -55,8 +55,7 @@ de l'application :
 Les deux premiers défauts sont ceux que les frameworks résolvent avec le
 **DOM virtuel** (React, Vue) ou par une **compilation** en mises à jour
 ciblées (Svelte) : ils déterminent ce qui a changé et ne touchent qu'à ces
-nœuds-là. Le troisième,
-vous pouvez le régler dès maintenant.
+nœuds-là. Le troisième, vous pouvez le régler dès maintenant.
 
 <CommonError title="innerHTML avec une donnée saisie">
   Dans le playground ci-dessus, ajoutez un projet nommé
@@ -155,8 +154,8 @@ tableau statique `observedAttributes` déclenchent `attributeChangedCallback`.
 <KeyConcept title="Web Components = composants sans framework">
   Les Web Components sont un **standard du navigateur**, pas une
   bibliothèque : ils fonctionnent sans dépendance ni étape de
-  compilation, et le Web a pour règle de ne pas casser les standards
-  existants. Des bibliothèques comme Lit les rendent plus agréables à
+  compilation, et les navigateurs s'efforcent de ne jamais casser ce qui
+  est standardisé. Des bibliothèques comme Lit les rendent plus agréables à
   écrire, mais le socle reste le même.
 </KeyConcept>
 
@@ -170,7 +169,7 @@ tableau statique `observedAttributes` déclenchent `attributeChangedCallback`.
     { text: "C — composant React (TSX)", correct: false },
     { text: "Les trois sont des standards", correct: false }
   ]}
-  explanation="Seul B (Web Component) s'appuie sur un standard du navigateur : les Custom Elements font partie des spécifications HTML et DOM du WHATWG. A est une simple fonction TypeScript qui produit une chaîne, une convention de code et non un mécanisme du navigateur. C nécessite React et une compilation du TSX. Un Web Component fonctionne sans aucune dépendance."
+  explanation="Seul B (Web Component) s'appuie sur un standard du navigateur : les Custom Elements font partie des spécifications HTML et DOM du WHATWG. A utilise bien une fonctionnalité standard du langage (les template literals), mais le « composant » n'y est qu'une convention de code : une fonction qui produit une chaîne, sans mécanisme du navigateur derrière. C nécessite React et une compilation du TSX. Un Web Component fonctionne sans aucune dépendance."
 />
 
 <PredictionQuiz
@@ -220,7 +219,7 @@ colore pas les noms dans les cartes.
 ## La progression complète
 
 ```
-S2: render() + innerHTML          ← vous êtes ici
+S2: render() + innerHTML          ← votre point de départ
      ↓
 S3: fonctions-composants vanilla  ← ce chapitre
      ↓
@@ -252,7 +251,7 @@ C'est précisément ce que React, Vue et Svelte prennent en charge.
      les clics suivants en tiennent compte.
 
   Testez-le dans le second playground, en remplaçant le contenu de
-  `script.ts`, puis répondez : pourquoi brancher l'écouteur du bouton dans
+  `script.ts` et en ajoutant la balise dans `index.html`, puis répondez : pourquoi brancher l'écouteur du bouton dans
   le constructeur plutôt que dans `connectedCallback` ?
 
   <details>
@@ -299,7 +298,7 @@ C'est précisément ce que React, Vue et Svelte prennent en charge.
 **Ce chapitre est optionnel mais fortement recommandé.** Il évite
 le « saut dans le vide » entre le vanilla du S2 et le framework.
 
-**Timing :** 1h30.
+**Timing :** 1 h 30.
 1. Playground 1 et ses trois défauts, démonstration de l'injection en direct — 20 min
 2. `<template>` et `cloneNode` : réécrire `CardComponent` ensemble — 15 min
 3. Custom Elements, cycle de vie, quiz 1 et 2 — 20 min

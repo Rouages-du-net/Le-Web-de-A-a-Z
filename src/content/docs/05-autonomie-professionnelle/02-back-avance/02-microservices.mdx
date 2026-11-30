@@ -1,6 +1,6 @@
 ---
 title: Microservices et architecture
-description: "Monolithe vs microservices — le bon choix"
+description: "Monolithe ou microservices — le bon choix"
 sidebar:
   order: 6
   badge:
@@ -36,19 +36,19 @@ l'application qui :
 un plat de spaghettis qui en est un, et un plat de spaghettis découpé en services reste un plat de
 spaghettis, avec du réseau entre les nouilles.
 
-## Monolithe vs Microservices
+## Monolithe ou microservices
 
 | Critère | Monolithe | Microservices |
 |---|---|---|
-| **Complexité** | Simple | Très élevée (réseau, déploiement, monitoring) |
+| **Complexité** | Simple | Très élevée (réseau, déploiement, supervision) |
 | **Déploiement** | 1 app, 1 commande | N apps, orchestration, CI/CD par service |
 | **Communication** | Appels de fonction (ns) | Réseau HTTP/gRPC (ms) |
 | **Données** | une base, des transactions | une base par service, cohérence à construire |
-| **Debug** | Stack trace classique | Distributed tracing (Jaeger, etc.) |
+| **Débogage** | Pile d'appels classique | Traçage distribué (OpenTelemetry, Jaeger…) |
 | **Passage à l'échelle** | toute l'app à la fois | service par service |
-| **Équipe** | 1-10 développeurs | 10+ développeurs, équipes autonomes |
+| **Équipe** | une équipe, ou quelques-unes | plusieurs équipes autonomes |
 
-<KeyConcept title="Monolithe d'abord, toujours">
+<KeyConcept title="Monolithe d'abord">
   Un monolithe bien structuré avec des modules clairs est le bon point de départ. Les microservices n'ont de sens qu'avec des équipes multiples, un trafic massif, et des domaines métier très distincts. Les entreprises souvent citées en exemple, comme Netflix ou Amazon, ont d'abord exploité un monolithe avant de le découper sous la pression de leur croissance. Martin Fowler a résumé cette idée sous le nom de « MonolithFirst ».
 </KeyConcept>
 
@@ -103,12 +103,12 @@ l'appel de fonction devient un appel réseau, et presque rien d'autre ne change.
   code={code.quiz1}
   question="Quelle architecture choisir ?"
   options={[
-    { text: "Microservices (auth, tasks, notifications séparés)", correct: false },
+    { text: "Microservices (authentification, tâches, notifications séparées)", correct: false },
     { text: "Monolithe Next.js avec modules bien séparés", correct: true },
     { text: "Serverless (une fonction par endpoint)", correct: false },
     { text: "GraphQL federation", correct: false }
   ]}
-  explanation="2 développeurs, 500 utilisateurs, 3 mois → monolithe, sans hésitation. Les microservices ajouteraient des semaines de setup (Docker, orchestration, communication inter-services) sans aucun bénéfice. Les modules internes de Next.js (routes, services, repos) offrent la même séparation logique sans la complexité réseau."
+  explanation="2 développeurs, 500 utilisateurs, 3 mois → monolithe, sans hésitation. Les microservices ajouteraient des semaines de mise en place (Docker, orchestration, communication entre services) sans aucun bénéfice. Des modules internes bien séparés dans l'application Next.js (routes, services, repositories) offrent la même séparation logique sans la complexité réseau."
 />
 
 ## Ce que coûte le réseau
@@ -141,8 +141,8 @@ async function recupererStock(produitId: string): Promise<number | null> {
 ```
 
 La disponibilité, elle aussi, se multiplie. Si une page a besoin de trois services disponibles
-chacun 99,9 % du temps, elle n'est disponible que 0,999³ ≈ 99,7 % du temps : on a triplé le temps
-de panne sans écrire un seul bug.
+chacun 99,9 % du temps, elle n'est disponible que 0,999³ ≈ 99,7 % du temps (si leurs pannes sont
+indépendantes) : on a triplé le temps de panne sans écrire un seul bug.
 
 <PredictionQuiz
   client:load
@@ -180,7 +180,7 @@ Les bonnes raisons d'extraire un service sont rarement techniques. Les signaux s
 - un **rythme de déploiement** différent, ou une contrainte technique propre (une bibliothèque qui
   n'existe qu'en Python, par exemple).
 
-Quand le moment vient, on ne réécrit pas tout. Le pattern de la **figue étrangleuse** (*strangler
+Quand le moment vient, on ne réécrit pas tout. Le pattern du **figuier étrangleur** (*strangler
 fig*, nommé par Martin Fowler) consiste à placer un routage devant le monolithe, à extraire une
 fonctionnalité dans un nouveau service, à y rediriger son trafic, puis à recommencer. Commencez par
 ce qui est déjà asynchrone et peu couplé : notifications, génération de PDF, traitement d'images.
@@ -200,7 +200,7 @@ Ces candidats sont souvent déjà, dans le monolithe, des tâches de fond confi�
   number="P26"
   principle="N'implémentez pas quelque chose dont vous n'avez pas besoin maintenant."
 >
-  YAGNI n'est pas de la paresse — c'est de la discipline. Un monolithe bien structuré est presque toujours suffisant pour commencer. Si et quand vous avez besoin de microservices, vous le saurez (temps de build > 30 min, équipes qui se marchent dessus, besoin de scaler indépendamment).
+  YAGNI n'est pas de la paresse — c'est de la discipline. Un monolithe bien structuré est presque toujours suffisant pour commencer. Si et quand vous avez besoin de microservices, vous le saurez (builds interminables, équipes qui se marchent dessus, besoin de faire monter en charge une partie indépendamment des autres).
 </CraftPrinciple>
 
 ## Exercice
@@ -208,7 +208,7 @@ Ces candidats sont souvent déjà, dans le monolithe, des tâches de fond confi�
 <ExerciseBlock title="Découper une billetterie" difficulty={3}>
   Une billetterie de festival : comptes, catalogue des concerts, réservation (avec pic de trafic
   à l'ouverture des ventes), paiement via un prestataire externe, envoi des billets en PDF par
-  email, et une appli de contrôle à l'entrée. Équipe : 4 développeurs.
+  email, et une application de contrôle à l'entrée. Équipe : 4 développeurs.
 
   1. Proposez les modules du monolithe modulaire et ce que chacun possède comme données.
   2. Le jour de l'ouverture des ventes, quelle partie souffre ? Faut-il un service à part ?
@@ -233,7 +233,7 @@ Ces candidats sont souvent déjà, dans le monolithe, des tâches de fond confi�
 
 <TeacherNote title="Microservices — culture, pas implémentation">
 
-**En S5 :** Comprendre le concept et savoir quand (ne pas) l'utiliser. Exercice de décomposition (« si cette app devait scaler à 1M d'utilisateurs, comment la découper ? ») plus utile qu'un TP Kubernetes.
+**En S5 :** Comprendre le concept et savoir quand (ne pas) l'utiliser. Exercice de décomposition (« si cette application devait servir un million d'utilisateurs, comment la découper ? ») plus utile qu'un TP Kubernetes.
 
 **L'objectif pédagogique** est le jugement architectural, pas la technique.
 
@@ -241,7 +241,7 @@ Ces candidats sont souvent déjà, dans le monolithe, des tâches de fond confi�
 1. Débat d'ouverture : « votre projet en microservices ? » à main levée, puis le tableau — 15 min
 2. Monolithe modulaire : restructurer en direct l'arborescence d'un projet étudiant par domaine — 25 min
 3. Coût du réseau : quiz Promise.all, calcul de disponibilité au tableau — 20 min
-4. Synchrone ou messages : classer dix interactions d'une appli de livraison — 15 min
+4. Synchrone ou messages : classer dix interactions d'une application de livraison — 15 min
 5. Exercice billetterie en groupes de 3, restitution orale de 3 min par groupe — 45 min
 
 **Erreurs fréquentes :**

@@ -43,7 +43,7 @@ produits, de lignes, d'utilisateurs…).
 | O(1) | constant | `map.get(id)`, `set.has(x)`, `tableau[3]` | rien ne change |
 | O(log n) | logarithmique | recherche dichotomique dans une liste triée | une étape de plus |
 | O(n) | linéaire | une boucle, un `filter`, un `includes` | ×2 |
-| O(n log n) | quasi linéaire | `tableau.sort()` | un peu plus que ×2 |
+| O(n log n) | quasi linéaire | `tableau.sort()` (dans les moteurs actuels) | un peu plus que ×2 |
 | O(n²) | quadratique | une boucle dans une boucle sur les mêmes données | ×4 |
 
 Les tris par sélection et par insertion écrits à la main au S2 sont en O(n²) (voir
@@ -170,7 +170,7 @@ entre les deux. Trois précautions :
   }
   ```
   On a remplacé `includes` (O(n)) par `new Set` (O(n) aussi) : la
-  boucle reste en O(n²), et elle est même plus lente. Le Set se
+  boucle reste en O(n²), et elle est souvent plus lente encore. Le Set se
   construit **une fois, avant la boucle**.
 </CommonError>
 
@@ -194,7 +194,7 @@ for (const article of articles) {
 }
 ```
 
-Un aller-retour réseau coûte des dizaines de millisecondes : pour
+Un aller-retour réseau coûte souvent des dizaines de millisecondes : pour
 50 articles, la page attend 51 réponses l'une après l'autre. Les
 remèdes : une route qui renvoie les articles **avec** leurs auteurs
 (côté serveur, une jointure SQL, voir
@@ -298,8 +298,8 @@ qu'on fait sans hésiter.
   fonction de votre projet, et demandez-lui leur complexité en notation
   grand O, avec une justification ligne par ligne.
 
-  Puis vérifiez par la mesure : adaptez le playground pour doubler n à
-  chaque ligne. Si le temps double, c'est O(n) ; s'il quadruple, O(n²).
+  Puis vérifiez par la mesure, avec le playground de l'exercice qui double n
+  à chaque ligne (adaptez-le pour votre propre fonction). Si le temps double, c'est O(n) ; s'il quadruple, O(n²).
   L'IA a-t-elle vu toutes les boucles cachées (`indexOf`, `slice`) ?
   A-t-elle distingué le pire cas du cas moyen ? Notez où son
   raisonnement et votre mesure divergent.

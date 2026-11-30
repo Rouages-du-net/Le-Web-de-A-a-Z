@@ -146,6 +146,7 @@ export const playground2: Record<string, string> = {
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <h1>Recherche de produits</h1>
   <form id="filtres">
     <label>Recherche <input name="q" value="t-shirt bleu"></label>
     <label>Prix max <input name="prixMax" type="number" value="30"></label>
@@ -172,6 +173,7 @@ export const playground2: Record<string, string> = {
   '/styles.css': `body { font-family: system-ui, sans-serif; padding: 1.25rem; color: #1e293b; }
 form { display: grid; gap: 0.5rem; max-width: 22rem; }
 fieldset { border: 1px solid #cbd5e1; border-radius: 6px; }
+h1 { font-size: 1.2rem; margin-top: 0; }
 h2 { font-size: 1rem; margin: 1.25rem 0 0.25rem; }
 output {
   display: block;

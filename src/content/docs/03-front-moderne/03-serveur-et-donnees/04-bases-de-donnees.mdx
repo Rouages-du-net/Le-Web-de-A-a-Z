@@ -15,8 +15,9 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees';
 
-Jusqu'ici, vos données vivaient en mémoire (le tableau `produits` du
-chapitre [API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/)) ou dans
+Jusqu'ici, vos données vivaient en mémoire (le tableau `produits` des chapitres
+[Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/)
+et [API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/)) ou dans
 des fichiers JSON. Quand le serveur redémarre, tout disparaît ; quand deux
 requêtes écrivent en même temps, le fichier peut se corrompre. Une
 **base de données** résout cela : les données persistent, et le moteur gère
@@ -78,8 +79,10 @@ DELETE FROM produits WHERE id = 1;
 
 `NOT NULL`, `UNIQUE`, `CHECK` et `REFERENCES` sont des **contraintes** : la base
 refuse elle-même une ligne qui les viole. C'est une dernière ligne de défense,
-en plus de la validation de l'API. Attention, SQLite ne vérifie les clés
-étrangères qu'après `PRAGMA foreign_keys = ON;`, à exécuter à chaque connexion ;
+en plus de la validation de l'API. Attention, par défaut (dans le client `sqlite3`
+notamment), SQLite ne vérifie les clés étrangères qu'après
+`PRAGMA foreign_keys = ON;`, à exécuter à chaque connexion. Certains pilotes,
+comme better-sqlite3, l'activent d'office, mais l'écrire ne coûte rien.
 PostgreSQL les vérifie toujours.
 
 <KeyConcept title="CRUD = les 4 opérations fondamentales">

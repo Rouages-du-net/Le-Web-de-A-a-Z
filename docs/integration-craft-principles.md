@@ -77,6 +77,11 @@ dette technique sont précieux pour la maturité S4-S5.
 
 ## Les 30 principes — Progression complète
 
+> Les lignes « Chapitre(s) » listent les pages où l'encadré `<CraftPrinciple>` du principe
+> apparaît réellement (numérotation du site : semestre.groupe.page). La première est celle
+> qui l'introduit, les suivantes le reprennent. Titres identiques à ceux des encadrés. Le numéro suit la progression prévue :
+> P17, P23 et P26 apparaissent en fait un semestre plus tôt que leur partie.
+
 ### Partie 1 — Les fondations (S1) : « L'hygiène du code »
 
 > On forme des réflexes. Ces 6 principes sont les fondamentaux absolus
@@ -86,7 +91,7 @@ dette technique sont précieux pour la maturité S4-S5.
 
 **P01 — Des noms qui racontent une histoire**
 Source : 📒 Art of Readable Code, ch. 2 + 📘 Clean Code, ch. 2
-Chapitre : 1.4 — JavaScript, Variables et types
+Chapitres : 1.4.1 Variables et types · 2.2.2 Objets et unions · 2.4.1 Parcourir, rechercher, compter
 
 > « Mettez de l'information dans vos noms. »
 
@@ -107,7 +112,7 @@ parle davantage à un débutant que les règles abstraites de Martin.
 
 **P02 — Le code se lit comme une conversation**
 Source : 📒 Art of Readable Code, ch. 3-4
-Chapitre : 1.3 — CSS les bases + 1.4 — JavaScript
+Chapitres : 1.3.1 Sélecteurs et cascade · 1.4.2 Conditions
 
 > « Le code devrait être écrit pour minimiser le temps qu'il faut
 > à quelqu'un d'autre pour le comprendre. »
@@ -122,9 +127,9 @@ Règles concrètes :
 
 ---
 
-**P03 — DRY — La connaissance n'existe qu'une fois**
+**P03 — DRY — Ne vous répétez pas**
 Source : 📗 Pragmatic Programmer, tip #11
-Chapitre : 1.4 — JavaScript, Fonctions
+Chapitres : Prologue (Comment utiliser ce livre) · 1.4.4 Fonctions · 2.1.4 Variables CSS (custom properties)
 
 > « Chaque fragment de connaissance doit avoir une représentation
 > unique, non ambiguë, au sein d'un système. »
@@ -144,9 +149,9 @@ En CSS, c'est le rôle des variables CSS :
 
 ---
 
-**P04 — Commentez le pourquoi, jamais le quoi**
+**P04 — Commentez le pourquoi, pas le quoi**
 Source : 📘 Clean Code, ch. 4 + 📒 Art of Readable Code, ch. 5
-Chapitre : 1.4 — JavaScript, Premiers événements
+Chapitre : 1.4.7 Premiers événements
 
 > « Ne commentez pas le mauvais code — réécrivez-le. » (Kernighan & Plauger)
 
@@ -166,7 +171,7 @@ const MAX_CLICS = 5;
 
 **P05 — N'ayez pas peur d'expérimenter**
 Source : 📗 Pragmatic Programmer, tip #1 + #2
-Chapitre : 1.1 — Comment fonctionne le web (DevTools)
+Chapitres : 1.1.1 Le navigateur et les requêtes · 1.4.5 Algorithmes pas à pas
 
 > « Ne supposez pas : vérifiez. Une hypothèse se teste, dans la console ou les DevTools, avant d'être corrigée. »
 
@@ -179,7 +184,7 @@ comprenez. Un développeur qui ne bricole pas ne progresse pas.
 
 **P06 — Le principe de la vitre cassée**
 Source : 📗 Pragmatic Programmer, tip #4
-Chapitre : 1.2 — HTML sémantique
+Chapitre : 1.2.1 Balises et sens
 
 > « Ne laissez pas les "vitres cassées" (mauvais designs, mauvais
 > code, mauvaises décisions) sans réparation. »
@@ -200,7 +205,7 @@ L'entropie du logiciel commence toujours par un petit compromis.
 
 **P07 — Modules profonds, interfaces étroites**
 Source : 📙 Philosophy of Software Design, ch. 4
-Chapitre : 2.2 — JS événementiel, event → state → render
+Chapitres : Prologue (Comment utiliser ce livre) · 2.3.1 Le modèle event → state → render · 3.4.1 Structures de données · 3.5.3 Patterns de structure
 
 > « Les meilleurs modules sont ceux qui offrent une fonctionnalité
 > puissante derrière une interface simple. »
@@ -219,7 +224,7 @@ complexe qui cache de la simplicité.
 
 **P08 — Crash early, fail fast**
 Source : 📗 Pragmatic Programmer, tip #38
-Chapitre : 2.2 — API et fetch
+Chapitres : 2.2.4 TypeScript dans le navigateur · 2.3.4 API et fetch
 
 > « Un programme mort fait beaucoup moins de dégâts qu'un programme zombie. »
 
@@ -247,7 +252,7 @@ fetch(url)
 
 **P09 — Le contrôle de version comme machine à remonter le temps**
 Source : 📗 Pragmatic Programmer, tip #28
-Chapitre : 2.3 — Git
+Chapitre : 2.5.1 Git au quotidien et mise en ligne
 
 > « Utilisez toujours le contrôle de version. Toujours. Même si
 > vous êtes seul. Même si c'est un prototype. »
@@ -262,7 +267,7 @@ expérimenter davantage.
 
 **P10 — Orthogonalité — des briques indépendantes**
 Source : 📗 Pragmatic Programmer, tip #17
-Chapitre : 2.1 — CSS avancé, Grid + Variables CSS
+Chapitres : 2.1.1 CSS Grid · 3.5.2 Patterns de création
 
 > « Éliminez les effets de bord entre des éléments non reliés. »
 
@@ -276,7 +281,7 @@ primaire ne devrait pas casser le layout.
 
 **P11 — La règle du Boy Scout**
 Source : 📗 Pragmatic Programmer, tip #4 (entropie) + 📘 Clean Code, ch. 1
-Chapitre : 2.3 — Accessibilité WCAG
+Chapitre : 2.5.3 Accessibilité WCAG
 
 > « Laissez le code plus propre que vous ne l'avez trouvé. »
 
@@ -287,9 +292,9 @@ d'un coup — incrémentalement, fichier par fichier.
 
 ---
 
-**P12 — Complexité vient de l'accumulation**
+**P12 — La complexité vient de l'accumulation**
 Source : 📙 Philosophy of Software Design, ch. 2
-Chapitre : 2.2 — JavaScript événementiel (quand le code grandit)
+Chapitre : 2.3.3 Tableaux et objets
 
 > « La complexité est une maladie incrémentale. Elle n'arrive pas
 > d'un coup, mais s'accumule en petits morceaux. »
@@ -312,7 +317,7 @@ il impose une structure qui *résiste* à l'accumulation de complexité.
 
 **P13 — Penser en composants = penser en interfaces**
 Source : 📙 Philosophy of Software Design, ch. 4-5 + 📗 PP, tip #17
-Chapitre : 3.1 — Architecture composants
+Chapitre : 3.1.1 Décomposer une interface
 
 > « Chaque module devrait encapsuler quelques décisions de
 > conception. La seule chose visible de l'extérieur est l'interface. »
@@ -328,7 +333,7 @@ C'est exactement le "module profond" d'Ousterhout appliqué au web.
 
 **P14 — Information hiding — ne montrez que le nécessaire**
 Source : 📙 Philosophy of Software Design, ch. 5
-Chapitre : 3.1 — Props, état, cycle de vie
+Chapitres : 3.1.2 Props, état, cycle de vie · 3.4.3 Mémoïsation et cache · 3.5.5 Patterns du web
 
 > « La chose la plus importante pour bien concevoir un système
 > est de décider *quoi cacher*. »
@@ -342,7 +347,7 @@ le composant gère son menu déroulant — juste qu'il émet un
 
 **P15 — La complexité descend, la simplicité monte**
 Source : 📙 Philosophy of Software Design, ch. 8
-Chapitre : 3.2 — Introduction aux frameworks
+Chapitres : 3.2.2 Premiers pas framework · 3.5.5 Patterns du web
 
 > « Quand vous développez un module, prenez la complexité pour
 > vous afin que vos utilisateurs n'aient pas à la gérer. »
@@ -356,7 +361,7 @@ qui retournent du JSX. Comprendre ce principe, c'est comprendre
 
 **P16 — Refactoring : le jardin, pas la reconstruction**
 Source : 📕 Refactoring (Fowler), ch. 1-2 + 📗 PP, tip #47
-Chapitre : 3.2 — État global
+Chapitre : 3.2.4 État global
 
 > « Le refactoring, c'est comme le jardinage. Vous ne rasez pas
 > tout pour replanter — vous taillez, désherbez, réorganisez. »
@@ -374,7 +379,7 @@ Puis un autre.
 
 **P17 — Les tests racontent une histoire**
 Source : 📘 Clean Code, ch. 9 + 📕 Software Eng. at Google, ch. 11
-Chapitre : 3.3 — API REST
+Chapitres : 2.4.4 Résoudre un problème · 3.3.2 API REST · 4.1.3 Tests front-end
 
 > « Les tests bien écrits sont la meilleure documentation de votre code.
 > Ils montrent exactement comment le code est censé se comporter. »
@@ -387,12 +392,12 @@ contrat est violé. C'est plus fiable que n'importe quel commentaire.
 
 ---
 
-**P18 — Le pattern Observer — le seul pattern GoF indispensable en web**
+**P18 — Le pattern Observer — le seul GoF indispensable en web**
 Source : 📓 Design Patterns (GoF) + réalité du web moderne
-Chapitre : 3.1 — Communication entre composants
+Chapitres : 3.1.3 Communication entre composants · 3.5.4 Patterns de comportement
 
-> « Définissez une dépendance un-à-plusieurs pour que quand un
-> objet change d'état, tous ses dépendants sont notifiés. »
+> « Définissez une dépendance un-à-plusieurs pour que, lorsqu'un
+> objet change d'état, tous ses dépendants soient notifiés. »
 
 C'est le seul pattern GoF qui est *partout* dans le web moderne :
 événements DOM, event bus, stores réactifs (Pinia, Redux),
@@ -413,7 +418,7 @@ ses closures, la plupart deviennent inutiles ou triviaux.
 
 **P19 — Ne programmez pas par coïncidence**
 Source : 📗 Pragmatic Programmer, tip #44
-Chapitre : 4.2 — Sécurité web
+Chapitres : 4.1.1 State management avancé · 4.2.4 Sécurité web fondamentale
 
 > « Programmez délibérément. Pouvez-vous expliquer *pourquoi*
 > votre code fonctionne, et pas juste *que* il fonctionne ? »
@@ -431,7 +436,7 @@ par coïncidence. Exactement ce qu'on combat.
 
 **P20 — Le principe de moindre surprise**
 Source : 📗 Pragmatic Programmer + 📘 Clean Code
-Chapitre : 4.1 — Design systems
+Chapitre : 4.1.4 Design systems
 
 > « Un composant ne devrait jamais surprendre son utilisateur. »
 
@@ -445,11 +450,11 @@ Quand vous concevez une API de composant ou une interface REST :
 
 **P21 — Code review comme apprentissage mutuel**
 Source : 📕 Software Engineering at Google, ch. 9
-Chapitre : 4.3 — CI/CD et workflow pro
+Chapitre : 4.3.1 CI/CD pour débutants
 
-> « Le but premier d'une code review n'est pas de trouver des bugs.
-> C'est de diffuser la connaissance et de maintenir la qualité du
-> codebase dans le temps. »
+> Une revue de code ne sert pas seulement à trouver des bugs : elle
+> diffuse la connaissance dans l'équipe et entretient la qualité du code
+> dans le temps. (Reformulation, pas une citation du livre.)
 
 La code review professionnelle :
 - Vérifie la *lisibilité*, pas juste la *correction*
@@ -461,7 +466,7 @@ La code review professionnelle :
 
 **P22 — Estimation : honnêteté plutôt que précision**
 Source : 📗 Pragmatic Programmer, tip #21
-Chapitre : 4.3 — CI/CD et gestion de projet
+Chapitre : 4.3.3 Déploiement : VPS vs PaaS
 
 > « Estimez pour éviter les surprises. »
 
@@ -474,7 +479,7 @@ des complications côté API."
 
 **P23 — La dette technique est un crédit, pas une honte**
 Source : 📗 PP + 📕 Refactoring (Fowler)
-Chapitre : 4.1 — Performance et optimisation
+Chapitres : 3.4.2 Complexité · 4.1.2 Performance front-end
 
 > « Comme tout crédit, la dette technique est acceptable si elle
 > est consciente, documentée, et remboursée à terme. »
@@ -487,7 +492,7 @@ inconsciente. La première est un outil. La seconde est un cancer.
 
 **P24 — Survivre au code legacy**
 Source : 📔 Working Effectively with Legacy Code, ch. 1-2
-Chapitre : 4.2 — Back-end, architecture serveur
+Chapitre : 4.2.1 Architecture serveur
 
 > « Du code legacy, c'est tout simplement du code sans tests. »
 
@@ -509,9 +514,9 @@ C'est exactement ce que les étudiants vivront en stage.
 
 ---
 
-**P25 — Balles traçantes — du prototype à la production**
+**P25 — Balles traçantes — du squelette à la production**
 Source : 📗 Pragmatic Programmer, tip #20
-Chapitre : 5.4 — De l'idée au déploiement
+Chapitre : 5.4.1 De l'idée au déploiement
 
 > « Les balles traçantes fonctionnent dans le vrai environnement.
 > Les prototypes sont jetés. Les balles traçantes sont gardées. »
@@ -529,7 +534,7 @@ Jour 2-30 → on enrichit chaque couche.
 
 **P26 — YAGNI — Résistez à la tentation**
 Source : 📗 Pragmatic Programmer + XP
-Chapitre : 5.2 — Microservices et architecture
+Chapitres : 3.5.1 Pourquoi des patterns ? · 5.2.2 Microservices et architecture
 
 > « N'implémentez pas quelque chose dont vous n'avez pas besoin
 > maintenant. Vous n'en aurez probablement jamais besoin. »
@@ -543,9 +548,9 @@ YAGNI n'est pas de la paresse. C'est de la discipline.
 
 ---
 
-**P27 — Good Enough Software — le parfait est l'ennemi du bien**
+**P27 — Good Enough Software**
 Source : 📗 Pragmatic Programmer, tip #7
-Chapitre : 5.4 — Documentation et maintenabilité
+Chapitre : 5.4.2 Documentation et maintenabilité
 
 > « Sachez quand c'est assez bien. Impliquez vos utilisateurs
 > dans ce compromis. »
@@ -558,7 +563,7 @@ qui n'est jamais terminé. C'est aussi le cœur de l'agilité.
 
 **P28 — Votre boîte à outils — investissez en vous**
 Source : 📗 Pragmatic Programmer, tip #8 + #9
-Chapitre : 5.4 — Veille technologique
+Chapitre : 5.4.3 Veille technologique
 
 > « Investissez régulièrement dans votre portefeuille de
 > connaissances. Diversifiez. »
@@ -577,7 +582,7 @@ au back. Si vous faites du web, essayez le mobile.
 
 **P29 — Prenez la responsabilité de votre code**
 Source : 📗 Pragmatic Programmer, tip #3
-Chapitre : 5.3 — Cybersécurité et responsabilité
+Chapitre : 5.3.1 OWASP Top 10 en profondeur
 
 > « Donnez des options, pas des excuses. »
 
@@ -588,9 +593,9 @@ une issue" — ça, c'est la posture professionnelle.
 
 ---
 
-**P30 — Les règles sont un point de départ, pas une destination**
+**P30 — Les règles sont un point de départ**
 Source : 📙 Philosophy of Software Design (conclusion) + 📗 PP
-Chapitre : 5.4 — Projet intégrateur (conclusion du livre)
+Chapitres : 5.4.3 Veille technologique · annexe Les livres de l'artisan du web
 
 > « Les principes de ce livre sont des heuristiques, pas des lois.
 > Le vrai objectif est de *réduire la complexité*. Si une règle
@@ -612,38 +617,38 @@ maintenant suffisamment de bagage pour exercer votre jugement.
 
 ## Récapitulatif — Les 30 principes
 
-| # | Principe | Source principale | Partie | Chapitre |
+| # | Principe | Source principale | Partie | Chapitres |
 |---|---|---|---|---|
-| 1 | Nommage expressif | 📒 ARC + 📘 CC | 1 | Variables et types |
-| 2 | Code lisible comme une conversation | 📒 ARC | 1 | CSS + JS bases |
-| 3 | DRY — la connaissance unique | 📗 PP | 1 | Fonctions |
-| 4 | Commentaires : le pourquoi, pas le quoi | 📘 CC + 📒 ARC | 1 | Premiers événements |
-| 5 | Curiosité active — expérimentez | 📗 PP | 1 | DevTools |
-| 6 | La vitre cassée | 📗 PP | 1 | HTML sémantique |
-| 7 | Modules profonds, interfaces étroites | 📙 PSD | 2 | event → state → render |
-| 8 | Crash early, fail fast | 📗 PP | 2 | API et fetch |
-| 9 | Contrôle de version = réversibilité | 📗 PP | 2 | Git |
-| 10 | Orthogonalité — briques indépendantes | 📗 PP | 2 | CSS Grid + variables |
-| 11 | La règle du Boy Scout | 📗 PP + 📘 CC | 2 | Accessibilité |
-| 12 | Complexité incrémentale | 📙 PSD | 2 | JS événementiel |
-| 13 | Composants = interfaces profondes | 📙 PSD + 📗 PP | 3 | Architecture composants |
-| 14 | Information hiding | 📙 PSD | 3 | Props, état, cycle de vie |
-| 15 | La complexité descend, la simplicité monte | 📙 PSD | 3 | Frameworks |
-| 16 | Refactoring = jardinage | 📕 R + 📗 PP | 3 | État global |
-| 17 | Les tests racontent une histoire | 📘 CC + 📕 SEG | 3 | API REST |
-| 18 | Le pattern Observer | 📓 GoF | 3 | Communication composants |
-| 19 | Programmation délibérée | 📗 PP | 4 | Sécurité web |
-| 20 | Moindre surprise | 📗 PP + 📘 CC | 4 | Design systems |
-| 21 | Code review = apprentissage | 📕 SEG | 4 | CI/CD |
-| 22 | Estimation honnête | 📗 PP | 4 | Gestion de projet |
-| 23 | La dette technique consciente | 📗 PP + 📕 R | 4 | Performance |
-| 24 | Survivre au code legacy | 📔 WELC | 4 | Architecture serveur |
-| 25 | Balles traçantes | 📗 PP | 5 | Projet intégrateur |
-| 26 | YAGNI | 📗 PP | 5 | Microservices |
-| 27 | Good Enough Software | 📗 PP | 5 | Documentation |
-| 28 | Investir en soi | 📗 PP | 5 | Veille technologique |
-| 29 | Responsabilité du code | 📗 PP | 5 | Cybersécurité |
-| 30 | Les règles ne sont qu'un début | 📙 PSD + 📗 PP | 5 | Conclusion |
+| 1 | Nommage expressif | 📒 ARC + 📘 CC | 1 | 1.4.1, 2.2.2, 2.4.1 |
+| 2 | Code lisible comme une conversation | 📒 ARC | 1 | 1.3.1, 1.4.2 |
+| 3 | DRY — la connaissance unique | 📗 PP | 1 | Prologue, 1.4.4, 2.1.4 |
+| 4 | Commentaires : le pourquoi, pas le quoi | 📘 CC + 📒 ARC | 1 | 1.4.7 |
+| 5 | Curiosité active — expérimentez | 📗 PP | 1 | 1.1.1, 1.4.5 |
+| 6 | La vitre cassée | 📗 PP | 1 | 1.2.1 |
+| 7 | Modules profonds, interfaces étroites | 📙 PSD | 2 | Prologue, 2.3.1, 3.4.1, 3.5.3 |
+| 8 | Crash early, fail fast | 📗 PP | 2 | 2.2.4, 2.3.4 |
+| 9 | Contrôle de version = réversibilité | 📗 PP | 2 | 2.5.1 |
+| 10 | Orthogonalité — briques indépendantes | 📗 PP | 2 | 2.1.1, 3.5.2 |
+| 11 | La règle du Boy Scout | 📗 PP + 📘 CC | 2 | 2.5.3 |
+| 12 | Complexité incrémentale | 📙 PSD | 2 | 2.3.3 |
+| 13 | Composants = interfaces profondes | 📙 PSD + 📗 PP | 3 | 3.1.1 |
+| 14 | Information hiding | 📙 PSD | 3 | 3.1.2, 3.4.3, 3.5.5 |
+| 15 | La complexité descend, la simplicité monte | 📙 PSD | 3 | 3.2.2, 3.5.5 |
+| 16 | Refactoring = jardinage | 📕 R + 📗 PP | 3 | 3.2.4 |
+| 17 | Les tests racontent une histoire | 📘 CC + 📕 SEG | 3 | 2.4.4, 3.3.2, 4.1.3 |
+| 18 | Le pattern Observer | 📓 GoF | 3 | 3.1.3, 3.5.4 |
+| 19 | Programmation délibérée | 📗 PP | 4 | 4.1.1, 4.2.4 |
+| 20 | Moindre surprise | 📗 PP + 📘 CC | 4 | 4.1.4 |
+| 21 | Code review = apprentissage | 📕 SEG | 4 | 4.3.1 |
+| 22 | Estimation honnête | 📗 PP | 4 | 4.3.3 |
+| 23 | La dette technique consciente | 📗 PP + 📕 R | 4 | 3.4.2, 4.1.2 |
+| 24 | Survivre au code legacy | 📔 WELC | 4 | 4.2.1 |
+| 25 | Balles traçantes | 📗 PP | 5 | 5.4.1 |
+| 26 | YAGNI | 📗 PP | 5 | 3.5.1, 5.2.2 |
+| 27 | Good Enough Software | 📗 PP | 5 | 5.4.2 |
+| 28 | Investir en soi | 📗 PP | 5 | 5.4.3 |
+| 29 | Responsabilité du code | 📗 PP | 5 | 5.3.1 |
+| 30 | Les règles sont un point de départ | 📙 PSD + 📗 PP | 5 | 5.4.3, Annexe |
 
 ### Répartition par source :
 

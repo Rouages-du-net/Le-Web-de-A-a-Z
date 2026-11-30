@@ -17,12 +17,16 @@ export default function App() {
       </p>
       <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
         <button
+          type="button"
+          aria-label="Diminuer"
           onClick={() => setCompteur(compteur - 1)}
           style={{ fontSize: '1.5rem', padding: '0.5rem 1rem' }}
         >
           −
         </button>
         <button
+          type="button"
+          aria-label="Augmenter"
           onClick={() => setCompteur(compteur + 1)}
           style={{ fontSize: '1.5rem', padding: '0.5rem 1rem' }}
         >
@@ -30,6 +34,7 @@ export default function App() {
         </button>
       </div>
       <button
+        type="button"
         onClick={() => setCompteur(0)}
         style={{ marginTop: '1rem', padding: '0.5rem 1rem' }}
       >
@@ -80,7 +85,7 @@ export default function App() {
 
   function basculer(id: number) {
     // Un NOUVEAU tableau : React compare les références
-    setTaches(taches.map((t) => (t.id === id ? { ...t, faite: !t.faite } : t)));
+    setTaches((actuelles) => actuelles.map((t) => (t.id === id ? { ...t, faite: !t.faite } : t)));
   }
 
   return (

@@ -71,7 +71,7 @@ autour des zones répétées ou autonomes :
 
 Ici on voit au moins 5 composants : `Header`, `Logo`, `Navigation`,
 `Card`, `Footer`. La `Card` apparaît 3 fois avec des données
-différentes — c'est le signe qu'elle est un bon candidat composant.
+différentes — c'est le signe qu'elle mérite d'être un composant.
 
 <KeyConcept title="Les 3 critères d'un bon composant">
   1. **Autonome** — il fonctionne indépendamment du reste
@@ -126,7 +126,7 @@ c'est sur cet arbre que vous déciderez où placer chaque donnée qui change.
 ## En code — composants comme fonctions
 
 Voici à quoi ressemble la décomposition en code. Chaque composant
-est une **fonction** qui reçoit des données et retourne du HTML :
+est une **fonction** qui reçoit des données et renvoie du HTML, sous forme de chaîne :
 
 <CodePlayground
   client:load
@@ -163,7 +163,8 @@ Trois détails comptent dans ce code :
   ce qu'il encadre : on **compose** au lieu d'ajouter une prop
   `type="grille" | "texte"`.
 - **Le bouton « Ajouter au panier » ne fait rien** : faire remonter ce
-  clic jusqu'au panier est le sujet du chapitre 3.
+  clic jusqu'au panier est le sujet du chapitre
+  [Communication entre composants](/03-front-moderne/01-penser-en-composants/03-communication/).
 
 <PredictionQuiz
   client:load
@@ -192,7 +193,7 @@ Trois détails comptent dans ce code :
 />
 
 <CommonError title="Sur-décomposer au début">
-  Un `<Title>` qui ne fait que wraper un `<h2>` n'est pas un composant
+  Un `<Title>` qui ne fait qu'envelopper un `<h2>` n'est pas un composant
   utile — c'est de l'abstraction gratuite. Commencez avec des
   composants « assez gros » (une carte complète, pas chaque élément
   de la carte), puis extrayez des sous-composants quand la complexité
@@ -286,7 +287,7 @@ Trois détails comptent dans ce code :
   `BadgeStatut` se justifie si le badge sert ailleurs (page de détail) ;
   sinon, le laisser dans `LigneReservation` est aussi valable. Le statut
   est une **union de chaînes** : TypeScript refusera `statut: 'validée'`.
-  Le bouton « Annuler » recevra sa prop au chapitre 3.
+  Le bouton « Annuler » recevra sa prop au chapitre « Communication entre composants ».
   </details>
 </ExerciseBlock>
 
@@ -317,7 +318,7 @@ avec Excalidraw ou sur papier.
 7. Exercice des réservations, puis comparaison avec l'IA — 25 min
 
 **Critère clé :** Si deux étudiants décomposent la même maquette
-de manière très différente, discuter des trade-offs. Il n'y a pas
+de manière très différente, discuter des compromis. Il n'y a pas
 UNE bonne réponse.
 
 **Erreurs fréquentes :**

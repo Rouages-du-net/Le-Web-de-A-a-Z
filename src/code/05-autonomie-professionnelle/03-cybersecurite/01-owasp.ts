@@ -57,3 +57,21 @@ app.post('/api/avatar', exigerConnexion, async (req, res) => {
 app.use((err, req, res, next) => {
   res.status(500).json({ erreur: err.message, pile: err.stack });
 });`;
+
+/** Que se passe-t-il si le service de facturation est en panne ? */
+export const quiz3 = `// Middleware placé devant les routes réservées aux abonnés
+async function exigerAbonnement(req, res, next) {
+  try {
+    const abonnement = await serviceFacturation.verifier(req.user.id);
+    if (!abonnement.actif) {
+      return res.status(402).json({ erreur: 'Abonnement requis' });
+    }
+    next();
+  } catch (err) {
+    // Le service ne répond pas : on ne bloque pas le client
+    console.error(err);
+    next();
+  }
+}
+
+app.get('/api/cours-premium', exigerConnexion, exigerAbonnement, envoyerCours);`;

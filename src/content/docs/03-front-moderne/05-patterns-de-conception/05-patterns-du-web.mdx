@@ -119,7 +119,7 @@ const app = composer([gestionErreurs, journal, authentification], routes);
 
 Le playground contient `gestionErreurs` (un `try/catch` autour de `next()`) et `journal` (qui mesure
 le temps **après** `next()`). Envoyez les trois requêtes, puis déplacez `gestionErreurs` en fin de
-tableau et relancez `/boum`.
+tableau et relancez `/boum` : l'erreur n'est plus attrapée, regardez la console.
 
 <CodePlayground
   client:load
@@ -161,9 +161,9 @@ liste a trop de raisons de changer. Le pattern **Container / Presentational** s�
 - les **containers** : ils savent où sont les données et branchent la présentation dessus.
 
 Depuis les hooks, la logique réutilisable se range plutôt dans des **hooks personnalisés** :
-des fonctions dont le nom commence par `use`, qui appellent d'autres hooks et ne rendent rien.
-Le découpage reste utile, mais l'auteur du pattern, Dan Abramov, a lui-même nuancé l'idée
-qu'il faille l'appliquer systématiquement depuis leur arrivée.
+des fonctions dont le nom commence par `use`, qui appellent d'autres hooks et ne renvoient pas
+de JSX. Le découpage reste utile, mais Dan Abramov, qui avait popularisé ce pattern, a lui-même
+ajouté à son article une note déconseillant de l'appliquer systématiquement depuis l'arrivée des hooks.
 
 ```tsx
 // Même forme que useState : [valeur, setValeur], mais la valeur survit au rechargement
@@ -191,7 +191,8 @@ Le générique `<T>` est ce qui rend un hook réutilisable : `useFetch<Commande[
 `useFetch`, dans le playground, renvoie l'union discriminée du [chapitre 4](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/)
 et reçoit aussi le **chargeur** en paramètre (une fausse API ici, `fetch`
 en production) : c'est l'[injection de dépendances](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/)
-appliquée à un hook. Ajoutez des favoris, cochez la panne, puis décochez-la : les favoris ont survécu.
+appliquée à un hook. Ajoutez des favoris, cochez la panne, puis décochez-la : la liste se recharge
+et les favoris sont toujours là.
 
 <CodePlayground
   client:load

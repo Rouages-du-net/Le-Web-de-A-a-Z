@@ -15,7 +15,7 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/02-pwa';
 
-Une PWA (Progressive Web App) est un site web qui se **comporte comme une app native** : installation sur l'écran d'accueil, fonctionnement hors-ligne, notifications push. Sans passer par l'App Store.
+Une PWA (Progressive Web App) est un site web qui se **comporte comme une app native** : installation sur l'écran d'accueil, fonctionnement hors-ligne, notifications push. Sans passer obligatoirement par un magasin d'applications.
 
 Le mot important est **progressive** : une PWA reste un site. Dans un navigateur qui ne gère pas le
 service worker, elle fonctionne comme une page ordinaire ; là où les fonctions existent, elle en
@@ -68,8 +68,9 @@ self.addEventListener('fetch', (event: FetchEvent) => {
 });
 ```
 
-Pourquoi à la racine ? Un service worker ne contrôle que les pages situées **dans son dossier et en
-dessous** (son *scope*). Servi depuis `/js/sw.js`, il ne verrait que les URL en `/js/…`. La page
+Pourquoi à la racine ? Par défaut, un service worker ne contrôle que les pages situées **dans son
+dossier et en dessous** (son *scope*). Servi depuis `/js/sw.js`, il ne contrôlerait que les pages en
+`/js/…`, c'est-à-dire aucune page de votre application. La page
 l'enregistre ensuite, une fois chargée, pour ne pas concurrencer le premier affichage :
 
 ```ts
@@ -99,8 +100,9 @@ passe par des étapes précises.
 
 Deux conséquences surprennent toujours. À la toute première visite, la page qui enregistre le
 service worker **n'est pas contrôlée** par lui : il faudra une navigation suivante (ou un appel à
-`clients.claim()` dans `activate`). Et le navigateur ne cherche une mise à jour qu'en comparant
-`sw.js` **octet par octet** : si le fichier n'a pas changé, rien ne se passe, même si vos CSS ont changé.
+`clients.claim()` dans `activate`). Et le navigateur ne détecte une nouvelle version que si `sw.js`
+(ou un script qu'il importe) diffère **octet par octet** : si le fichier n'a pas changé, rien ne se
+passe, même si vos CSS ont changé.
 
 ```ts
 // sw.ts — precache versionné, nettoyage, deux stratégies
@@ -147,11 +149,11 @@ self.addEventListener('fetch', (event: FetchEvent) => {
   question="Quel styles.css reçoit-elle ?"
   options={[
     { text: "Le nouveau : le serveur a été mis à jour", correct: false },
-    { text: "Le nouveau, mais seulement après un rechargement forcé de la page", correct: false },
+    { text: "Le nouveau, dès qu'elle recharge la page", correct: false },
     { text: "L'ancien, et elle le gardera tant que ce service worker et son cache resteront en place", correct: true },
     { text: "Aucun : le cache est invalidé et la requête échoue", correct: false }
   ]}
-  explanation="sw.ts n'a pas changé d'un octet : le navigateur ne voit aucune nouvelle version, donc pas de nouvel install. Le service worker en place répond en cache d'abord : caches.match trouve l'ancien /styles.css et ne va jamais sur le réseau. Le serveur a beau avoir le bon fichier, la requête ne l'atteint pas. Il faut changer quelque chose dans sw.js (un numéro de version de cache, ou mieux, la liste de fichiers avec leurs empreintes générée au build) pour déclencher install puis activate et le nettoyage."
+  explanation="sw.js n'a pas changé d'un octet : le navigateur ne voit aucune nouvelle version, donc pas de nouvel install. Le service worker en place répond en cache d'abord : caches.match trouve l'ancien /styles.css et ne va jamais sur le réseau, même après un rechargement normal. Le serveur a beau avoir le bon fichier, la requête ne l'atteint pas (seul un rechargement forcé, qui contourne ponctuellement le service worker, le montrerait). Il faut changer quelque chose dans sw.js (un numéro de version de cache, ou mieux, la liste de fichiers avec leurs empreintes générée au build) pour déclencher install puis activate et le nettoyage."
 />
 
 ## Choisir une stratégie de cache par type de ressource
@@ -181,13 +183,13 @@ problèmes de versionnement que vous venez de voir.
     { text: "La page est blanche — pas de réseau", correct: false },
     { text: "L'interface s'affiche (depuis le cache) mais les données sont vides ou obsolètes", correct: true },
     { text: "Le Service Worker génère de fausses données", correct: false },
-    { text: "Le navigateur affiche 'Dinosaure offline'", correct: false }
+    { text: "Le navigateur affiche sa page « Aucune connexion » (le dinosaure de Chrome)", correct: false }
   ]}
-  explanation="Le Service Worker sert les fichiers statiques depuis le cache → l'interface s'affiche. Mais les données API ne sont pas en cache → le fetch échoue. Une bonne PWA gère ce cas : afficher les données cachées en dernier ou un message 'Vous êtes hors-ligne'."
+  explanation="Le Service Worker sert les fichiers statiques depuis le cache → l'interface s'affiche. Mais les données API ne sont pas en cache → le fetch échoue. Une bonne PWA gère ce cas : afficher les dernières données mises en cache, ou un message « Vous êtes hors-ligne »."
 />
 
 Pour des données que l'utilisateur **produit** hors-ligne (un formulaire d'inventaire, une note),
-le Cache API ne suffit plus : on les stocke dans **IndexedDB** et on les renvoie au retour du réseau.
+l'API Cache ne suffit plus : on les stocke dans **IndexedDB** et on les renvoie au retour du réseau.
 Le navigateur peut aussi vider ce stockage s'il manque de place ; `navigator.storage.persist()`
 demande qu'il soit conservé, sans garantie que la demande soit acceptée.
 
@@ -210,7 +212,7 @@ est donc toujours la détection de fonctionnalité, avec une solution de repli :
 
 ```ts
 async function partager(url: string, titre: string): Promise<void> {
-  if ('share' in navigator) {
+  if (typeof navigator.share === 'function') {
     await navigator.share({ url, title: titre }); // feuille de partage du système
   } else {
     await navigator.clipboard.writeText(url);     // repli : copier le lien
@@ -247,7 +249,7 @@ dans `activate`. Sachez-le avant d'en avoir besoin.
 - **DevTools → Network → Offline** : coupez le réseau et parcourez l'app ; notez chaque écran blanc.
 - **Sur un vrai téléphone** : l'installation et le mode `standalone` se testent mal sur ordinateur.
 
-Lighthouse a longtemps eu une catégorie « PWA » ; elle a été retirée, l'onglet Application et les
+Lighthouse a longtemps eu une catégorie « PWA » ; elle a été retirée. L'onglet Application et les
 tests manuels hors-ligne sont désormais vos outils principaux.
 
 ## Exercice
@@ -293,11 +295,11 @@ tests manuels hors-ligne sont désormais vos outils principaux.
 
 <TeacherNote title="PWA — S5, lien R5.DWeb-DI.07">
 
-**Montrer :** Le concept + manifest.json + un SW minimal. Workbox (Google) simplifie énormément le service worker.
+**Montrer :** le concept, le manifeste et un SW minimal. Workbox (Google) simplifie énormément le service worker.
 
-**Ne pas aborder en S5 (sauf projet spécifique) :** Push notifications (complexe, nécessite un serveur), Background Sync.
+**Ne pas aborder en S5 (sauf projet spécifique) :** notifications push (complexes, nécessitent un serveur), Background Sync.
 
-**Exercice :** Ajouter le mode PWA à un projet existant (manifest + SW), vérifier l'installation sur mobile, couper le réseau dans les DevTools.
+**Exercice :** ajouter le mode PWA à un projet existant (manifest + SW), vérifier l'installation sur mobile, couper le réseau dans les DevTools.
 
 **Déroulé suggéré (2 h, TP) :**
 1. Démonstration : une PWA connue installée sur téléphone, réseau coupé — 10 min

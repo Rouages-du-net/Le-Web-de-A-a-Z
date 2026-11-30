@@ -2,7 +2,7 @@
 
 **Parcours interactif du développement web — BUT MMI, parcours DWeb-DI**
 
-Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du Multimédia et de l'Internet : du premier `<h1>` au déploiement en production. Aligné avec le PPN national, à double lecture étudiant/enseignant, avec une intégration progressive et raisonnée des LLM.
+Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du Multimédia et de l'Internet : du premier `<h1>` au déploiement en production. Aligné avec le programme national (PN 2022) du parcours DWeb-DI, à double lecture étudiant/enseignant, avec une intégration progressive et raisonnée des LLM.
 
 ## Chiffres clés
 
@@ -78,6 +78,8 @@ PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx
 - **Notes enseignant** (`<TeacherNote>`) : masquées par défaut. Le bouton « 👨‍🏫 Notes enseignant » de l'en-tête
   les affiche (choix mémorisé dans le navigateur). Un lien avec `?enseignant=1` les active directement,
   `?enseignant=0` les désactive. Ce n'est **pas** une protection : le contenu reste dans le HTML et le dépôt est public.
+- **Contenu d'examen** (sujets, réponses attendues, barèmes d'épreuve) : jamais dans une `<TeacherNote>`, qui est
+  publiée. Il va dans `docs/enseignant/` (dans le dépôt, non publié sur le site) ; la note y renvoie.
 - **Progression** (`/progression/`) : case « J'ai terminé ce chapitre » en bas de chaque chapitre, coches dans la
   barre latérale, réponses aux quiz retenues (bouton « Réessayer »). Tout est stocké en `localStorage`
   (`src/lib/progress.ts`), rien n'est envoyé à un serveur.
@@ -169,9 +171,14 @@ docs/
 
 ### Fait
 
+- [x] Contenu de l'examen TD4 du S2 retiré des pages, déplacé dans `docs/enseignant/td4-examen-s2.md` (non publié)
 - [x] Compilation, vérifications et déploiement automatique sur o2switch (https://web-a-z.rouages.net)
 - [x] Tests automatiques des playgrounds (exécution et mise en page) et audit d'accessibilité en CI
 - [x] Mapping AC aligné sur le PN 2022 ; TypeScript et algorithmique rattachés à R2.13
+- [x] Codes et intitulés des SAÉ, ressources et AC vérifiés sur le texte officiel (annexe 19, PN 2022)
+- [x] Relecture par agents de tout le livre (S1 à S5, prologue, annexes)
+- [x] OWASP Top 10:2025 (S4, S5, glossaire), avec A03 chaîne d'approvisionnement et A10 conditions exceptionnelles
+- [x] Index des principes craft (`docs/integration-craft-principles.md` et pages de semestre) reconstruit d'après les encadrés réels
 - [x] Git dès le S1, outils (DevTools, Lighthouse, scanners d'accessibilité) dans les chapitres, annexe « Boîte à outils »
 - [x] Aide-mémoire téléchargeables en PDF (générés au déploiement dans `/telechargements/`)
 - [x] Export CodeSandbox fonctionnel pour les playgrounds TypeScript et React
@@ -182,19 +189,21 @@ docs/
 - [ ] **Protéger la branche `main`** (Settings → Branches ou Rules) : pull request obligatoire et
   vérification `tests` requise. Aujourd'hui, un push direct sur `main` est déployé sans passer par les
   tests des playgrounds ni l'audit d'accessibilité (le déploiement ne lance que types, build, liens).
-- [ ] **Notes enseignant publiques** : le mode enseignant ne fait que masquer les notes à l'écran ; le
-  dépôt étant public, elles sont lisibles par tous. Décider s'il faut retirer ou déplacer le contenu de
-  l'examen sur machine TD4 du S2 : questions de diagnostic avec « réponse attendue » dans
-  `01-css-avance/01-grid.mdx`, `01-css-avance/02-animations.mdx`,
-  `03-js-evenementiel/01-event-state-render.mdx`, barèmes TD4 dans `01-css-avance/04-variables-css.mdx`
-  et `05-outils-workflow/03-accessibilite.mdx`.
 - [ ] **Relecture humaine** des chapitres réécrits fin novembre 2026 (S1 à S5, environ 60 chapitres) :
-  une relecture par agents a été faite pour le S1 et le S2, pas pour S3 à S5.
+  la relecture par agents est faite partout ; reste le regard d'un enseignant.
+- [ ] **Écarts avec le PN à arbitrer** (relevés sur l'annexe 19) :
+  - SAÉ du parcours non préparées par une partie : SAÉ 3.DWeb-DI.03 (visualisations de données et
+    application interactive), SAÉ 4.DWeb-DI.02 (dispositif interactif), stage ;
+  - R3.14 (déploiement de services, AC24.05-06) n'est pas traité au S3, et CI/CD et Docker (4.3.1-4.3.2)
+    relèvent de R5.DWeb-DI.08 selon le PN (R4.DWeb-DI.08 : déploiement « pas en continu et pas automatisés ») ;
+  - TypeScript n'apparaît dans aucune fiche du PN (rattachement à R2.13 = choix pédagogique) ;
+  - badges de chapitre « R3/R4/R5.DWeb-DI » : préfixes, pas des codes de ressource exacts ;
+  - C5 : AC25.01 (méthode agile), AC35.03 et AC35.04 sans chapitre.
 - [ ] **Vérifier à l'écran les libellés d'interface** cités de mémoire : noms français des volets de
   Chrome et de Firefox (Accessibilité, Stockage, Portées), menus « Break on… », case « Ancestors » du
   volet Event Listeners, chemins des réglages GitHub (Pages, protection de branche).
 - [ ] Valider les choix de versions dans les exemples : Express 5 (quiz d'architecture S4),
-  Storybook 9, option `limit` d'express-rate-limit, Prisma (initialisation du client non montrée).
+  Storybook (version 10 publiée, le chapitre reste prudent), option `limit` d'express-rate-limit, Prisma (initialisation du client non montrée).
 
 ### Contenu à compléter
 

@@ -82,7 +82,8 @@ afficher(location.pathname); // premier affichage, selon l'adresse demandée
 
 `history.pushState(état, titre, url)` remplace l'adresse affichée et
 ajoute une entrée à l'historique, **sans aucune requête**. Le deuxième
-argument est ignoré par les navigateurs, on passe une chaîne vide.
+argument n'existe que pour des raisons historiques et n'est pas utilisé :
+on passe une chaîne vide.
 `popstate`, lui, se déclenche quand l'utilisateur **parcourt**
 l'historique, avec Précédent ou Suivant. Les deux ne se répondent pas :
 appeler `pushState` ne déclenche pas `popstate`, c'est donc à votre code
@@ -116,7 +117,7 @@ correspond à rien, ou un article inexistant, affiche une page
 
 <CodePlayground
   client:load
-  title="Mini SPA router — vanilla TypeScript"
+  title="Mini routeur SPA — vanilla TypeScript"
   template="static"
   difficulty={2}
   files={code.playground1}
@@ -142,7 +143,7 @@ demande, redirections).
     { text: "Le navigateur recharge la page", correct: false },
     { text: "Une requête AJAX pour charger contact.html", correct: false }
   ]}
-  explanation="Dans une SPA, le routeur change l'URL avec l'API History (ou le fragment #) SANS demander de nouvelle page au serveur : le JS remplace le composant affiché. Le code de la page Contact peut néanmoins déclencher ses propres requêtes, par exemple un fetch pour charger des données, ou le téléchargement d'un morceau de JavaScript chargé à la demande. C'est pour ça que les SPA sont rapides à naviguer — mais attention au SEO et au premier chargement."
+  explanation="Dans une SPA, le routeur change l'URL avec l'API History (ou le fragment #) SANS demander de nouvelle page au serveur : le JS remplace le composant affiché. Le code de la page Contact peut néanmoins déclencher ses propres requêtes, par exemple un fetch pour charger des données, ou le téléchargement d'un morceau de JavaScript chargé à la demande. C'est pourquoi la navigation dans une SPA est rapide — mais attention au référencement (SEO) et au premier chargement."
 />
 
 ## Recharger la page : le serveur doit suivre
@@ -210,7 +211,7 @@ n'est pas annoncé comme un lien.
 |---|---|
 | React | React Router ou TanStack Router |
 | Vue | Vue Router |
-| Svelte | SvelteKit (file-based routing) |
+| Svelte | SvelteKit (routage par fichiers) |
 | Vanilla | Vous écrivez le switch vous-même |
 
 Le concept est identique : une **table de correspondance** URL → composant.
@@ -253,10 +254,10 @@ route de secours. Vue Router déclare la même table en TypeScript
 car tous ne le déplacent pas pour vous.
 
 <CommonError title="SPA ≠ toujours la bonne solution">
-  Les SPA sont excellentes pour les applications (dashboards, outils).
+  Les SPA sont excellentes pour les applications (tableaux de bord, outils).
   Elles sont souvent excessives pour les sites de contenu (blog,
   vitrine) où le SSR/SSG est plus adapté. Vous verrez ces
-  alternatives en Partie 5 (SSR, SSG, ISR).
+  alternatives au S5 (SSR, SSG, ISR).
 </CommonError>
 
 ## Exercice
@@ -306,15 +307,17 @@ du menu.
 
 **Ce chapitre pose le concept.** La pratique dépend du framework :
 
-- **React :** React Router v7 (framework mode — a absorbé Remix)
+- **React :** React Router v7 (le « mode framework » a pris la suite de Remix)
 - **Vue :** Vue Router 4 (createRouter)
-- **Svelte :** SvelteKit (routing basé sur les fichiers)
+- **Svelte :** SvelteKit (routage par fichiers)
 
 **Ne pas sur-investir sur le routage en S3.** Le concept (URL →
-composant) suffit. Les subtilités (nested routes, guards,
-lazy loading) arrivent en S4.
+composant) suffit. Les subtilités (routes imbriquées, gardes de
+navigation) se découvrent en projet, dans la documentation du routeur ;
+le chargement à la demande revient au S4, au chapitre
+[Performance](/04-specialisation/01-front-profondeur/02-performance/).
 
-**Timing :** 1h30.
+**Timing :** 1 h 30.
 1. Site classique contre SPA, onglet Réseau ouvert sur un vrai site — 10 min
 2. Fragment contre API History, trois morceaux du routeur, quiz `popstate` — 20 min
 3. Playground et quiz réseau — 15 min

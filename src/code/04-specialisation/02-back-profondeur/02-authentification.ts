@@ -3,12 +3,12 @@
 // d'indentation par ligne dans les expressions JSX.
 
 /** Combien de problèmes de sécurité ce code contient-il ? */
-export const quiz1 = `// Login endpoint
-app.post('/api/login', async (req: Request, res: Response) => {
-  const user = await db.findByEmail(req.body.email);
-  if (user && req.body.password === user.password) {
-    const token = jwt.sign({ id: user.id }, 'secret123');
-    res.json({ token });
+export const quiz1 = `// Route de connexion
+app.post('/api/connexion', async (req: Request, res: Response) => {
+  const utilisateur = await db.trouverParEmail(req.body.email);
+  if (utilisateur && req.body.motDePasse === utilisateur.motDePasse) {
+    const jeton = jwt.sign({ id: utilisateur.id }, 'secret123');
+    res.json({ jeton });
   }
 });`;
 

@@ -118,7 +118,7 @@ flux plus difficile à suivre.
   source="gof"
   title="Le pattern Observer — le seul GoF indispensable en web"
   number={18}
-  principle="Définissez une dépendance un-à-plusieurs pour que quand un objet change d'état, tous ses dépendants sont notifiés."
+  principle="Définissez une dépendance un-à-plusieurs pour que, lorsqu'un objet change d'état, tous ses dépendants soient notifiés."
 >
   Sous le capot : une collection de fonctions et une boucle. La difficulté n'est jamais
   d'émettre, c'est de **gérer le cycle de vie** des abonnements.
@@ -155,7 +155,7 @@ règles de validation selon le type de champ, ou des frais de livraison (voir l'
 
 ## State : la machine à états
 
-Trois booléens `enChargement`, `enErreur`, `donnees` donnent 8 combinaisons, dont des absurdes
+Deux booléens (`enChargement`, `enErreur`) et des `donnees` présentes ou absentes donnent 8 combinaisons, dont des absurdes
 (« en chargement ET en erreur »). Avec une **union discriminée**, seuls les états réels existent,
 et chacun porte exactement ses données :
 
@@ -190,8 +190,8 @@ function transition<T>(etat: EtatChargement<T>, evt: EvenementChargement<T>): Et
 `etat.statut === 'succes'` : TypeScript l'impose.
 
 Même idée sur un formulaire d'inscription. Ouvrez la console : chaque événement y affiche sa
-transition. Cliquez très vite plusieurs fois sur « S'inscrire » : l'état `envoi` ignore les
-`SOUMETTRE` suivants, donc un seul envoi part.
+transition. Cliquez très vite plusieurs fois sur « S'inscrire » : un seul envoi part. Le bouton
+est désactivé pendant l'envoi, mais même sans cela l'état `envoi` ignorerait les `SOUMETTRE` suivants.
 
 <CodePlayground
   client:load
@@ -298,7 +298,7 @@ valider('abc', [requis, longueurMin(8), contientChiffre]); // "Au moins 8 caract
 ```
 
 Ajouter une règle = ajouter un maillon ; l'ordre de la liste est l'ordre de vérification. Le
-formulaire du playground fait exactement cela. La propagation des événements DOM (bubbling) suit
+formulaire d'inscription du playground (section State) fait exactement cela. La propagation des événements DOM (bubbling) suit
 la même logique : chaque ancêtre peut traiter le clic ou appeler `stopPropagation()`. Côté serveur, la même idée devient le
 **middleware** `(requete, next) => …`, au [chapitre suivant](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/).
 

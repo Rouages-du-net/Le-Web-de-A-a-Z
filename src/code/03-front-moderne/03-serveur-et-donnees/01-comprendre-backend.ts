@@ -20,4 +20,4 @@ await fetch('http://localhost:3000/api/commandes', {
   body: JSON.stringify({ produitId: 3, quantite: -50 }),
 });
 
-// Côté serveur, la route enregistre req.body sans rien vérifier.`;
+// Côté serveur (express.json() activé), la route enregistre req.body sans rien vérifier.`;

@@ -16,7 +16,7 @@ import LLMActivity from '@/components/interactive/LLMActivity';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/04-specialisation/02-back-profondeur/02-authentification';
 
-L'authentification est le premier vrai sujet de sécurité que vous implémentez. C'est aussi celui où les bugs ont les **conséquences les plus graves** — une faille auth expose toutes les données de tous les utilisateurs.
+L'authentification est le premier vrai sujet de sécurité que vous implémentez. C'est aussi celui où les bugs ont les **conséquences les plus graves** — une faille d'authentification peut exposer les données de tous les utilisateurs.
 
 HTTP est un protocole **sans mémoire** : chaque requête arrive seule, sans savoir que la
 précédente venait de la même personne. Quand une cliente se connecte à votre boutique, puis
@@ -24,7 +24,7 @@ ouvre la page « Mes commandes », le serveur doit pouvoir la reconnaître sans 
 mot de passe à chaque clic. Tout ce chapitre tourne autour de deux questions : comment vérifier
 une identité une fois, et comment s'en souvenir ensuite sans ouvrir de brèche.
 
-<KeyConcept title="L'authentification, c'est 3 étapes">
+<KeyConcept title="Contrôler un accès, c'est 3 étapes">
   1. **Identification** — « qui êtes-vous ? » (email)
   2. **Vérification** — « prouvez-le » (le mot de passe saisi est comparé à son empreinte bcrypt)
   3. **Autorisation** — « avez-vous le droit ? » (rôles, permissions)
@@ -48,15 +48,15 @@ Le chiffrement, lui, est réversible avec une clé : si la clé fuit avec la bas
 
 ```ts
 // ❌ JAMAIS de mot de passe en clair
-await db.insert({ email, password: req.body.password });
+await db.insert({ email, motDePasse: req.body.motDePasse });
 
-// ✅ Toujours hasher avec bcrypt (ou argon2)
-const hash = await bcrypt.hash(req.body.password, 12);
-await db.insert({ email, password: hash });
+// ✅ Toujours hacher avec bcrypt (ou argon2)
+const empreinte = await bcrypt.hash(req.body.motDePasse, 12);
+await db.insert({ email, empreinte });
 ```
 
 Pourquoi pas MD5, SHA-1 ou même SHA-256 ? Ces fonctions sont conçues pour être **rapides** : une
-carte graphique en calcule des milliards par seconde, ce qui rend réaliste l'essai de dictionnaires
+seule carte graphique en calcule un nombre énorme chaque seconde, ce qui rend réaliste l'essai de dictionnaires
 entiers sur une base volée. Et sans **sel** (une valeur aléatoire propre à chaque compte), deux
 utilisateurs ayant le même mot de passe ont la même empreinte, ce qui permet d'utiliser des tables
 précalculées. bcrypt et argon2 règlent les deux problèmes : ils sont volontairement **lents**
@@ -87,7 +87,7 @@ jamais de donnée confidentielle.
 |---|---|---|
 | **Stockage** | Côté serveur (Redis, BDD) | Côté client (cookie HttpOnly) |
 | **Révocation** | Simple (supprimer la session) | Difficile (le token est valide jusqu'à expiration) |
-| **Scalabilité** | Nécessite un stockage partagé | Stateless — chaque serveur peut vérifier |
+| **Montée en charge** | Nécessite un stockage partagé | Sans état (*stateless*) : chaque serveur peut vérifier |
 | **Usage type** | Apps classiques, SSR | APIs, microservices, mobile |
 
 Aucune des deux n'est « la bonne ». Pour une application web avec un seul back-end, la session
@@ -118,7 +118,7 @@ app.use(session({
 ```
 
 <CommonError title="Ne stockez JAMAIS un JWT dans localStorage">
-  localStorage est accessible par n'importe quel script JavaScript de la page. Une faille XSS = tous les tokens exposés. Utilisez des **cookies HttpOnly** — inaccessibles au JS, envoyés automatiquement.
+  `localStorage` est accessible par n'importe quel script JavaScript de la page. Une seule faille XSS suffit à exposer le jeton. Utilisez des **cookies HttpOnly** : inaccessibles au JavaScript, envoyés automatiquement.
 </CommonError>
 
 Le cookie a lui aussi un prix : puisqu'il part automatiquement, un site malveillant peut tenter de
@@ -136,10 +136,10 @@ Voici une route de connexion telle qu'on en trouve beaucoup dans les tutoriels.
   options={[
     { text: "1 (le secret en dur)", correct: false },
     { text: "2 (secret + comparaison en clair)", correct: false },
-    { text: "Au moins 4 (secret, comparaison clair, pas de HttpOnly, pas de gestion d'erreur)", correct: true },
+    { text: "Au moins 4 (secret, comparaison en clair, pas de cookie HttpOnly, pas de réponse en cas d'échec)", correct: true },
     { text: "0 — le code fonctionne", correct: false }
   ]}
-  explanation="1) Le mot de passe est comparé en clair (pas de bcrypt.compare), ce qui suppose qu'il est stocké en clair. 2) Le secret JWT est en dur dans le code (devrait être en variable d'env). 3) Le token est renvoyé dans le body (devrait être un cookie HttpOnly). 4) Aucune réponse en cas d'échec : la requête reste pendue jusqu'au timeout. 5) Pas de rate limiting (brute force). 6) Le jeton n'a pas d'expiration."
+  explanation="1) Le mot de passe est comparé en clair (pas de bcrypt.compare), ce qui suppose qu'il est stocké en clair. 2) Le secret JWT est en dur dans le code (il devrait venir d'une variable d'environnement). 3) Le jeton est renvoyé dans le corps de la réponse, donc stocké par le JavaScript de la page (il devrait être dans un cookie HttpOnly). 4) Aucune réponse en cas d'échec : la requête reste en attente jusqu'à l'expiration du délai. 5) Pas de limitation du nombre de tentatives (force brute). 6) Le jeton n'a pas d'expiration."
 />
 
 Et la version corrigée, ligne par ligne :
@@ -203,15 +203,15 @@ est l'une des failles les plus répandues ; vous la retrouverez dans le chapitre
 
 ## OAuth2 : « Se connecter avec Google »
 
-Le bouton « Se connecter avec GitHub » repose sur OAuth2, complété par OpenID Connect pour la
+Le bouton « Se connecter avec Google » repose sur OAuth2, complété par OpenID Connect pour la
 partie identité. L'idée tient en quatre temps : votre site redirige l'utilisateur vers le
 fournisseur ; l'utilisateur s'y connecte et accepte de partager son profil ; le fournisseur le
 renvoie vers votre site avec un **code** à usage unique ; votre serveur échange ce code, avec un
-secret qu'il est seul à connaître, contre les informations d'identité. Votre application ne voit
+secret qu'il est seul à connaître, contre des jetons qui portent l'identité de l'utilisateur. Votre application ne voit
 jamais le mot de passe Google.
 
 Vous n'implémenterez pas ce protocole à la main : ses détails (paramètre `state`, PKCE,
-vérification des jetons) sont exactement ceux qu'on se trompe à écrire. Une bibliothèque le fait,
+vérification des jetons) sont exactement ceux sur lesquels on se trompe. Une bibliothèque le fait,
 et vous retombez ensuite sur une session ou un jeton comme ci-dessus.
 
 ## 🤖 L'IA génère du code auth vulnérable
@@ -223,7 +223,7 @@ et vous retombez ensuite sur une session ou un jeton comme ci-dessus.
   title="Auditer du code auth généré par IA"
 >
   <p>
-    Demandez à un LLM de créer un système de login JWT. Checklist d'audit : le mot de passe utilise-t-il bcrypt ? Le secret est-il en variable d'environnement ? Le token est-il dans un cookie HttpOnly ? Y a-t-il une protection contre le brute force ? La réponse en cas d'échec est-elle volontairement vague (« Identifiants incorrects » et non « Email inconnu ») ?
+    Demandez à un LLM de créer un système de login JWT. Points à vérifier : le mot de passe est-il haché avec bcrypt ? Le secret est-il en variable d'environnement ? Le token est-il dans un cookie HttpOnly ? Y a-t-il une protection contre la force brute ? La réponse en cas d'échec est-elle volontairement vague (« Identifiants incorrects » et non « Email inconnu ») ?
   </p>
 </LLMActivity>
 
@@ -268,10 +268,10 @@ et vous retombez ensuite sur une session ou un jeton comme ci-dessus.
 
 <TeacherNote title="Auth — sujet sensible, à ne pas bâcler">
 
-**Message clé :** L'authentification est un domaine où les erreurs ont des conséquences réelles et juridiques (RGPD). Mieux vaut utiliser une bibliothèque éprouvée (Auth.js, Better Auth, Clerk ; Lucia, abandonnée en mars 2025, n'est plus qu'un guide d'implémentation) que de tout coder from scratch.
+**Message clé :** L'authentification est un domaine où les erreurs ont des conséquences réelles et juridiques (RGPD). Mieux vaut utiliser une bibliothèque éprouvée (Auth.js, Better Auth, Clerk ; Lucia, abandonnée en mars 2025, n'est plus qu'un guide d'implémentation) que de tout coder soi-même.
 
 **En S4 :** JWT vs sessions, bcrypt, cookies HttpOnly, rate limiting basique.
-**OAuth2 :** Le concept (redirection vers Google/GitHub), pas l'implémentation complète — les librairies le font.
+**OAuth2 :** Le concept (redirection vers Google/GitHub), pas l'implémentation complète : les bibliothèques le font.
 
 **Déroulé proposé (2h) :**
 1. HTTP sans mémoire, les 3 étapes, 401 contre 403 — 10 min

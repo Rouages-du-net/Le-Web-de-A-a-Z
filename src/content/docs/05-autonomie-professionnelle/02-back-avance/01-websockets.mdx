@@ -16,7 +16,7 @@ import CodePlayground from "@/components/interactive/CodePlayground";
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/05-autonomie-professionnelle/02-back-avance/01-websockets';
 
-HTTP est unidirectionnel : le client demande, le serveur répond. Tant que le client ne demande rien,
+HTTP fonctionne en requête-réponse : le client demande, le serveur répond. Tant que le client ne demande rien,
 le serveur n'a aucun moyen de lui annoncer qu'un message est arrivé, qu'une commande a changé de
 statut ou qu'un collègue modifie le même document. Les WebSockets ouvrent un canal
 **bidirectionnel** permanent. Mais ce ne sont pas la seule réponse au besoin « le serveur a des
@@ -25,10 +25,10 @@ nouvelles », ni toujours la meilleure : ce chapitre vous apprend d'abord à cho
 ## Trois façons de recevoir des nouvelles du serveur
 
 ```
-HTTP :     Client ──request──→ Server ──response──→ Client
+HTTP :     Client ──requête──→ Serveur ──réponse──→ Client
            (connexion fermée après chaque échange)
 
-WebSocket: Client ←────── canal ouvert ──────→ Server
+WebSocket : Client ←────── canal ouvert ──────→ Serveur
            (messages dans les deux sens à tout moment)
 ```
 
@@ -80,8 +80,9 @@ chat, édition collaborative, jeu multijoueur, curseurs partagés.
 | **Cas typique** | tableau de bord rafraîchi toutes les minutes | notifications, suivi d'une tâche, flux d'actualités | chat, collaboration, jeu |
 
 Une limite à connaître : en HTTP/1.1, les navigateurs n'ouvrent qu'un petit nombre de connexions
-simultanées par domaine (six en pratique), et chaque onglet ouvert sur un flux SSE en consomme
-une. Avec HTTP/2, les flux partagent une seule connexion et la contrainte disparaît.
+simultanées par domaine (de l'ordre de six, selon MDN), et chaque onglet ouvert sur un flux SSE en
+consomme une. Avec HTTP/2, les flux partagent une même connexion et le nombre de flux simultanés,
+négocié avec le serveur, est bien plus élevé : la contrainte devient rarement gênante.
 
 <KeyConcept title="Choisir le canal le plus simple qui suffit">
   Si le serveur seul a des nouvelles, commencez par SSE ; si quelques minutes de retard sont
@@ -97,7 +98,7 @@ Une connexion WebSocket commence par une requête HTTP ordinaire portant l'en-t�
 connexion TCP change de protocole : on n'échange plus des requêtes et des réponses, mais des
 **trames** (*frames*) texte ou binaires, plus des trames de contrôle (`ping`, `pong`, `close`).
 Les adresses s'écrivent `ws://` ou, chiffrées comme HTTPS, `wss://`. En production, utilisez
-toujours `wss://` : en plus de la confidentialité, les proxies intermédiaires laissent mieux passer
+toujours `wss://` : en plus de la confidentialité, les proxys intermédiaires laissent mieux passer
 un flux chiffré.
 
 ## L'API WebSocket du navigateur
@@ -208,7 +209,7 @@ io.on('connection', (socket) => {
   console.log('Utilisateur connecté');
 
   socket.on('chat:message', (msg: ChatMessage) => {
-    io.emit('chat:message', msg); // broadcast à tous
+    io.emit('chat:message', msg); // diffusion à tous
   });
 
   socket.on('disconnect', () => {
@@ -265,7 +266,9 @@ Avec l'API brute, c'est à vous de reconnecter, et la manière compte. Si mille 
 reconnectent tous immédiatement, en boucle, au moment où le serveur redémarre, ils l'assomment au
 moment où il est le plus fragile. On espace donc les tentatives avec un **backoff exponentiel**
 (500 ms, 1 s, 2 s, 4 s…), plafonné, et remis à zéro dès qu'une connexion réussit. On ne reconnecte
-pas après une fermeture volontaire (`wasClean` vrai, code 1000).
+pas après une fermeture volontaire (code 1000, demandée par le client). Le playground simplifie en
+testant `wasClean` ; en production, regardez aussi le code : un serveur qui redémarre ferme
+proprement avec le code 1001, et là, il faut bien se reconnecter.
 
 <CodePlayground
   client:load
@@ -337,18 +340,18 @@ client vers la même instance. C'est l'une des raisons pour lesquelles on isole 
 dans un service à part (voir [Microservices et architecture](/05-autonomie-professionnelle/02-back-avance/02-microservices/)).
 
 <CommonError title="WebSocket ≠ toujours nécessaire">
-  Un formulaire de contact → HTTP classique (pas besoin de temps réel). Un dashboard mis à jour toutes les 5 minutes → polling ou SSE suffit. Les WebSockets ajoutent de la complexité (gestion de reconnexion, état de connexion). Ne les utilisez que quand le temps réel est réellement nécessaire.
+  Un formulaire de contact → HTTP classique (pas besoin de temps réel). Un tableau de bord mis à jour toutes les 5 minutes → un polling ou SSE suffit. Les WebSockets ajoutent de la complexité (gestion de reconnexion, état de connexion). Ne les utilisez que quand le temps réel est réellement nécessaire.
 </CommonError>
 
-<TeacherNote title="WebSockets — Socket.io en S5">
+<TeacherNote title="WebSockets — Socket.IO en S5">
 
-**Exercice classique :** Chat temps réel en 30 min. Mais d'abord,
+**Exercice classique :** un chat temps réel. Mais d'abord,
 comprendre le concept avec une simulation côté client (premier playground),
 puis la reconnexion (second playground) avant de toucher au réseau.
 
 **Déroulé proposé (3 h) :**
 1. Arbitrage polling / SSE / WebSocket sur trois cas proposés par les étudiants — 20 min
-2. Handshake observé dans l'onglet Réseau des DevTools (filtre « WS », onglet Messages) — 15 min
+2. Handshake observé dans l'onglet Réseau des DevTools (filtre des WebSockets, puis les messages échangés) — 15 min
 3. API du navigateur, quiz readyState — 15 min
 4. Serveur `ws` branché sur Express, diffusion à tous — 40 min
 5. Playground de reconnexion et exercice backoff + jitter — 30 min

@@ -59,9 +59,9 @@ function ProductCard({ product }: { product: Product }) {
     <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: 8, padding: '1rem', textAlign: 'center' }}>
       <div style={{ fontSize: '2rem' }}>{product.emoji}</div>
       <strong>{product.name}</strong>
-      <div style={{ color: '#3b82f6', fontWeight: 'bold' }}>{product.price}€</div>
+      <div style={{ color: '#2563eb', fontWeight: 'bold' }}>{product.price}€</div>
       <button onClick={() => addItem(product)}
-        style={{ marginTop: '0.5rem', padding: '0.4rem 0.8rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: 6, cursor: 'pointer' }}>
+        style={{ marginTop: '0.5rem', padding: '0.4rem 0.8rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 6, cursor: 'pointer' }}>
         Ajouter
       </button>
     </div>

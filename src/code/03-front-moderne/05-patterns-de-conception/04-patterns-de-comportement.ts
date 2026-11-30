@@ -54,7 +54,7 @@ export const playground1: Record<string, string> = {
   border-radius: 999px;
   color: #64748b;
 }
-.etats li.actif { background: #7c3aed; border-color: #7c3aed; color: white; }
+.etats li.actif { background: #7c3aed; border-color: #7c3aed; color: white; font-weight: 700; }
 form {
   display: grid;
   gap: 0.75rem;
@@ -137,7 +137,12 @@ function envoyerEvenement(evt: Evenement): Etat {
 }
 
 function render(): void {
-  pastilles.forEach((li) => li.classList.toggle('actif', li.dataset.etat === etat.statut));
+  pastilles.forEach((li) => {
+    const actif = li.dataset.etat === etat.statut;
+    li.classList.toggle('actif', actif);
+    if (actif) li.setAttribute('aria-current', 'step');
+    else li.removeAttribute('aria-current');
+  });
   envoyer.disabled = etat.statut === 'envoi';
   envoyer.hidden = etat.statut === 'succes' || etat.statut === 'echec';
   reessayer.hidden = etat.statut !== 'echec';
@@ -215,10 +220,10 @@ form, .barre { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; align-items: 
 input { flex: 1; padding: 0.5rem; font: inherit; border: 1px solid #cbd5e1; border-radius: 0.4rem; }
 button { padding: 0.45rem 0.8rem; font: inherit; border: 1px solid #cbd5e1; border-radius: 0.4rem; background: white; cursor: pointer; }
 button:disabled { opacity: 0.4; cursor: not-allowed; }
-.barre span { font-size: 0.8rem; color: #94a3b8; }
+.barre span { font-size: 0.8rem; color: #64748b; }
 ul { list-style: none; padding: 0; }
 li { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px solid #f1f5f9; }
-li.faite span { text-decoration: line-through; color: #94a3b8; }
+li.faite span { text-decoration: line-through; color: #64748b; }
 li span { flex: 1; }
 #historique { font-size: 0.85rem; color: #475569; }`,
   '/script.ts': `type Tache = { id: number; texte: string; faite: boolean };
@@ -316,7 +321,12 @@ function render(): void {
     li.append(coche, texte, suppr);
     liste.append(li);
   }
-  journal.innerHTML = historique.map((c) => \`<li>\${c.libelle}</li>\`).join('');
+  // textContent, pas innerHTML : le libellé contient du texte saisi par l'utilisateur
+  journal.replaceChildren(...historique.map((c) => {
+    const item = document.createElement('li');
+    item.textContent = c.libelle;
+    return item;
+  }));
   boutonAnnuler.disabled = historique.length === 0;
   boutonRetablir.disabled = aRefaire.length === 0;
 }

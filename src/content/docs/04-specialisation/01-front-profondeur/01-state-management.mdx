@@ -25,7 +25,7 @@ inutiles, et surtout **quoi** y mettre (et quoi ne pas y mettre).
 
 ## Quand l'état local ne suffit plus
 
-Les signaux sont clairs : vous passez les mêmes props à travers 3+ niveaux, plusieurs composants non liés lisent les mêmes données, ou des actions dans un composant doivent affecter l'affichage d'un autre.
+Les signaux sont clairs : vous passez les mêmes props à travers trois niveaux ou plus, plusieurs composants non liés lisent les mêmes données, ou des actions dans un composant doivent affecter l'affichage d'un autre.
 
 Prenez une boutique en ligne. Le compteur du panier est dans l'en-tête, le
 bouton « Ajouter » est dans une carte produit au fond de la page catalogue, et
@@ -68,9 +68,9 @@ panier, les préférences, la session.
 
 | Framework | Store recommandé | Philosophie |
 |---|---|---|
-| React | Zustand | Minimal, pas de boilerplate |
+| React | Zustand | Minimal, peu de code d'infrastructure |
 | Vue | Pinia | Store officiel, composition API |
-| Svelte | Svelte stores natifs | Intégrés au langage |
+| Svelte | Stores natifs (ou runes depuis Svelte 5) | Intégrés au framework |
 
 <KeyConcept title="Un store = un état partagé avec des règles">
   Un store centralise l'état, expose des actions pour le modifier, et notifie automatiquement les composants qui l'utilisent. C'est le pattern Observer (P18) formalisé dans un outil.
@@ -92,7 +92,7 @@ partie de l'état et prévient les composants abonnés :
     { text: "Via les props du parent", correct: false },
     { text: "Il ne le sait pas — il faut rafraîchir la page", correct: false }
   ]}
-  explanation="C'est le pattern Observer : le store maintient une liste de 'subscribers'. Quand l'état change via set(), le store notifie tous les composants qui utilisent useCartStore(). Ils se re-rendent automatiquement."
+  explanation="C'est le pattern Observer : le store tient une liste d'abonnés. Quand l'état change via set(), il prévient tous les composants abonnés par useCartStore(), qui se re-rendent si la valeur qu'ils lisent a changé."
 />
 
 <CraftPrinciple
@@ -115,7 +115,7 @@ partie de l'état et prévient les composants abonnés :
 />
 
 Header et ProductCard **ne sont pas liés par des props** — ils
-communiquent via le store (Context ici, Zustand en production).
+communiquent par un état partagé (un Context ici, un store comme Zustand en production).
 Ajoutez un produit → le header se met à jour automatiquement.
 
 Le Context de React a cependant une limite : **tous** les composants qui lisent
@@ -245,7 +245,9 @@ Le vocabulaire change, l'idée reste. Avec **Pinia**, un store se déclare avec
 Vue suit les changements grâce à sa réactivité : on peut y écrire
 `this.lignes.push(...)` dans une action, car Pinia observe l'objet. Avec
 **Svelte**, un store `writable` expose `subscribe`, `set` et `update`, et le
-préfixe `$panier` dans un composant s'y abonne automatiquement. Dans les trois
+préfixe `$panier` dans un composant s'y abonne automatiquement. Depuis
+Svelte 5, un état partagé peut aussi s'écrire avec la rune `$state` dans un
+fichier `.svelte.ts` ; les stores restent pris en charge. Dans les trois
 cas, vous retrouvez la même question de conception : quelles données sont
 partagées, et qui a le droit de les modifier.
 
@@ -288,7 +290,7 @@ partagées, et qui a le droit de les modifier.
 
 <TeacherNote title="State management — S4">
 
-**Recommandation :** Zustand (React) ou Pinia (Vue). NE PAS enseigner Redux en 2026 — trop de boilerplate, pattern dépassé pour les nouveaux projets.
+**Recommandation :** Zustand (React) ou Pinia (Vue). Redux (aujourd'hui Redux Toolkit) n'est pas prioritaire : plus de code d'infrastructure, à réserver aux étudiants dont le projet l'utilise déjà.
 
 **Exercice clé :** Panier d'achat complet avec store. Ajout depuis une page produit, affichage dans le header, modification dans la page panier.
 
@@ -297,7 +299,7 @@ partagées, et qui a le droit de les modifier.
 2. Tableau « où ranger l'état » : faire classer 10 données d'un projet étudiant — 15 min
 3. Playground Context, puis store maison : lire le code ensemble, observer la console — 20 min
 4. Quiz immutabilité et erreur fréquente — 10 min
-5. Exercice quantités / retirer, d'abord dans le store maison, puis avec Zustand installé dans le projet — 35 min
+5. Exercice quantités / retirer avec Zustand installé dans le projet (le store maison sert de référence) — 35 min
 
 **Erreurs fréquentes :**
 - Tout mettre dans le store, y compris l'état d'un champ de formulaire ou d'une modale.

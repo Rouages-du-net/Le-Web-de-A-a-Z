@@ -13,24 +13,26 @@ export const playground1: Record<string, string> = {
 <body>
   <h1>💬 Chat simulé</h1>
   <p class="note">Simulation locale — en vrai, les messages transiteraient par un serveur WebSocket.</p>
-  <div id="messages"></div>
+  <div id="messages" role="log" aria-label="Messages du chat"></div>
   <form id="form">
-    <input type="text" id="input" placeholder="Votre message..." autocomplete="off" required>
+    <label for="input" class="visuellement-cache">Votre message</label>
+    <input type="text" id="input" placeholder="Votre message…" autocomplete="off" required>
     <button type="submit">Envoyer</button>
   </form>
   <script src="script.ts"></script>
 </body>
 </html>`,
     '/styles.css': `body { font-family: system-ui, sans-serif; max-width: 30rem; margin: 2rem auto; padding: 0 1rem; background: #f8fafc; }
-.note { font-size: 0.8rem; color: #9ca3af; font-style: italic; }
+.note { font-size: 0.8rem; color: #475569; font-style: italic; }
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #messages { height: 250px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; background: white; margin-bottom: 0.75rem; }
 .msg { padding: 0.4rem 0.75rem; margin-bottom: 0.4rem; border-radius: 12px; max-width: 80%; }
-.msg.user { background: #3b82f6; color: white; margin-left: auto; text-align: right; }
+.msg.user { background: #2563eb; color: white; margin-left: auto; text-align: right; }
 .msg.bot { background: #e2e8f0; }
-.msg .author { font-size: 0.7rem; opacity: 0.7; }
+.msg .author { font-size: 0.75rem; opacity: 0.9; }
 form { display: flex; gap: 0.5rem; }
 input { flex: 1; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 8px; }
-button { padding: 0.6rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer; }`,
+button { padding: 0.6rem 1rem; background: #2563eb; color: white; border: none; border-radius: 8px; cursor: pointer; }`,
     '/script.ts': `const messagesDiv = document.querySelector<HTMLDivElement>('#messages')!;
 const form = document.querySelector<HTMLFormElement>('#form')!;
 const input = document.querySelector<HTMLInputElement>('#input')!;
@@ -67,7 +69,7 @@ form.addEventListener('submit', (e) => {
   addMessage(text, 'Moi', true);
   input.value = '';
 
-  // Simulation : un bot répond après 0.5-2s
+  // Simulation : un bot répond après 0,5 à 2 s
   const bot = bots[Math.floor(Math.random() * bots.length)];
   const delay = 500 + Math.random() * 1500;
   setTimeout(() => {

@@ -12,6 +12,7 @@ export const playground1: Record<string, string> = {
 </head>
 <body>
   <h1>Mini-éditeur</h1>
+  <label for="editeur">Texte</label>
   <textarea id="editeur" rows="4" placeholder="Tapez du texte, faites une pause, recommencez…"></textarea>
   <div class="actions">
     <button id="annuler" type="button">↶ Annuler</button>
@@ -39,6 +40,7 @@ export const playground1: Record<string, string> = {
 }
 h1 { font-size: 1.3rem; margin: 0 0 0.5rem; }
 h2 { font-size: 0.95rem; margin: 0 0 0.4rem; }
+label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
 textarea { width: 100%; font: inherit; padding: 0.5rem; box-sizing: border-box; }
 .actions { display: flex; gap: 0.5rem; margin: 0.5rem 0 1rem; }
 button { font: inherit; padding: 0.4rem 0.8rem; cursor: pointer; }
@@ -57,7 +59,8 @@ li {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-li:first-child { background: #dbeafe; border-color: #3b82f6; } /* le sommet */`,
+li:first-child { background: #dbeafe; border-color: #3b82f6; } /* le sommet */
+li:first-child::before { content: 'sommet : '; font-weight: 600; }`,
   '/script.ts': `// Une pile générique : on n'ajoute et on ne retire qu'au sommet (LIFO).
 class Pile<T> {
   private elements: T[] = [];
@@ -181,7 +184,7 @@ ul { list-style: none; padding-left: 1.25rem; margin: 0.2rem 0; border-left: 2px
 #arbre > ul { border-left: none; padding-left: 0; }
 .noeud { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px; transition: background 0.2s; }
 .noeud.visite { background: #fde68a; }
-.noeud.actuel { background: #f59e0b; color: white; }
+.noeud.actuel { background: #f59e0b; color: #1f2937; font-weight: 700; outline: 2px solid #92400e; }
 #ordre { font-family: ui-monospace, monospace; font-size: 0.85rem; }`,
   '/script.ts': `interface Noeud {
   nom: string;

@@ -50,8 +50,8 @@ universel et simple : **les données descendent** (props),
 </KeyConcept>
 
 Ce n'est pas nouveau — en vanilla TypeScript du S2, vous faisiez déjà ça :
-l'état vivait dans le scope global, et les listeners modifiaient cet
-état puis appelaient `render()`. Le framework formalise ce flux.
+l'état vivait dans la portée globale, et les écouteurs d'événements
+modifiaient cet état puis appelaient `render()`. Le framework formalise ce flux.
 
 <CodePlayground
   client:load
@@ -147,7 +147,7 @@ quand l'application grandit.
   Passer une prop à travers 4 niveaux de composants juste pour
   qu'elle arrive au bon endroit, c'est du « prop drilling ».
   Si ça arrive, c'est un signal qu'il faut soit restructurer
-  l'arbre, soit utiliser un store ou du context.
+  l'arbre, soit utiliser un store ou un Context.
 </CommonError>
 
 Avant de sortir le Context, essayez de restructurer : passer un composant
@@ -174,17 +174,17 @@ relayer des props qu'ils n'utilisent pas.
   options={[
     { text: "LigneTache — il sait quelle tâche supprimer", correct: false },
     { text: "ListeTaches — il contient la liste", correct: false },
-    { text: "App — l'état vit au niveau le plus haut qui en a besoin", correct: true },
+    { text: "App — il possède l'état, en parent commun le plus proche", correct: true },
     { text: "Le navigateur gère ça automatiquement", correct: false }
   ]}
-  explanation="L'état vit dans le composant 'propriétaire'. Si App possède la liste, c'est App qui la modifie. LigneTache envoie un événement 'supprimer(id)' qui remonte jusqu'à App. App modifie l'état, le re-rendu descend automatiquement."
+  explanation="L'état vit dans le composant « propriétaire ». Si App possède la liste, c'est App qui la modifie. LigneTache appelle un callback reçu en prop, par exemple onSupprimer(id), qui remonte jusqu'à App. App modifie l'état, le re-rendu descend automatiquement."
 />
 
 <CraftPrinciple
   source="gof"
   title="Le pattern Observer — le seul GoF indispensable en web"
   number="P18"
-  principle="Définissez une dépendance un-à-plusieurs pour que quand un objet change d'état, tous ses dépendants sont notifiés."
+  principle="Définissez une dépendance un-à-plusieurs pour que, lorsqu'un objet change d'état, tous ses dépendants soient notifiés."
 >
   Ce pattern est partout dans le web : événements DOM, stores
   réactifs (Pinia, Redux, Zustand), WebSockets, observables.
@@ -296,9 +296,9 @@ les stores arrivent en S4.
 
 **Déroulé recommandé (séance de 2 h) :**
 1. Flèches sur l'arbre papier du chapitre 3.1.1 — 15 min
-2. Playground des tâches : repérer props, callbacks, propriétaire de l'état, quiz 1 — 15 min
+2. Playground des tâches : repérer props, callbacks, propriétaire de l'état, quiz « Quel composant modifie l'état ? » — 15 min
 3. Remonter l'état : la boutique, méthode en quatre étapes au tableau — 20 min
-4. Quiz 2 sur les re-rendus, vérifié en ajoutant des `console.log` au playground — 10 min
+4. Quiz sur les re-rendus, vérifié en ajoutant des `console.log` au playground — 10 min
 5. Erreurs : prop drilling, copie de prop dans l'état — 10 min
 6. Exercice des réservations — 30 min
 7. Activité IA et mise en commun des propositions — 20 min

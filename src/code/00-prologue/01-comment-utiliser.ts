@@ -13,7 +13,7 @@ export const playground1: Record<string, string> = {
 <body>
   <h1>Bonjour le web !</h1>
   <p>Modifiez ce texte et regardez à droite →</p>
-  <button id="btn">Clique-moi</button>
+  <button id="btn">Cliquez-moi</button>
   <p id="resultat"></p>
   <script src="script.js"></script>
 </body>

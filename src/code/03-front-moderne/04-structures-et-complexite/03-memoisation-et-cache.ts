@@ -122,7 +122,7 @@ export const playground2: Record<string, string> = {
     <button type="button" data-id="3">Écran</button>
     <button type="button" id="vider">Vider le cache</button>
   </div>
-  <div id="fiche">Choisissez un produit.</div>
+  <div id="fiche" aria-live="polite">Choisissez un produit.</div>
   <p>Requêtes réseau : <strong id="compteur">0</strong></p>
   <ol id="journal"></ol>
   <script src="script.ts"></script>

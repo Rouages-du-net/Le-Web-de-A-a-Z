@@ -47,12 +47,12 @@ function Header() {
   );
 }
 
-interface CardProps {
-  title: string;
+interface CarteProps {
+  titre: string;
   children: ReactNode;
 }
 
-function Card({ title, children }: CardProps) {
+function Carte({ titre, children }: CarteProps) {
   const { dark } = useContext(ThemeContext);
   return (
     <div style={{
@@ -61,7 +61,7 @@ function Card({ title, children }: CardProps) {
       border: '1px solid ' + (dark ? '#334155' : '#e2e8f0'),
       borderRadius: 8, padding: '1rem', marginBottom: '0.75rem',
     }}>
-      <h3 style={{ margin: '0 0 0.5rem', color: dark ? '#93c5fd' : '#1e40af' }}>{title}</h3>
+      <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.1rem', color: dark ? '#93c5fd' : '#1e40af' }}>{titre}</h2>
       <p style={{ margin: 0 }}>{children}</p>
     </div>
   );
@@ -73,12 +73,12 @@ export default function App() {
       <div style={{ fontFamily: 'system-ui', minHeight: '100vh' }}>
         <Header />
         <main style={{ maxWidth: '30rem', margin: '1.5rem auto', padding: '0 1rem' }}>
-          <Card title="Sans prop drilling">
-            Header et Card accèdent au thème via useContext — pas besoin de passer dark={'{dark}'} à travers 5 niveaux.
-          </Card>
-          <Card title="Context = données ambiantes">
+          <Carte titre="Sans prop drilling">
+            Header et Carte accèdent au thème via useContext — pas besoin de passer dark={'{dark}'} à travers 5 niveaux.
+          </Carte>
+          <Carte titre="Context = données ambiantes">
             Le thème, la langue, l'utilisateur connecté — ce sont des données dont toute l'app a besoin.
-          </Card>
+          </Carte>
         </main>
       </div>
     </ThemeProvider>
@@ -138,7 +138,7 @@ const textes = {
   en: { bonjour: 'Hello', panier: 'Your cart is empty.' },
 };
 
-// Salutation est le SEUL composant qui utilise la langue…
+// Salutation et Panier sont les SEULS composants qui utilisent la langue…
 function Salutation({ langue }: { langue: Langue }) {
   return <strong>{textes[langue].bonjour}, Alice</strong>;
 }

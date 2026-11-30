@@ -10,11 +10,11 @@ sidebar:
 ## Variables
 
 ```js
-const nom = 'Alice';       // ne change jamais (par défaut)
-let compteur = 0;          // peut changer
+const nom = 'Alice';       // jamais réaffectée (choix par défaut)
+let compteur = 0;          // peut être réaffectée
 // var → ancien, ne pas utiliser
 
-const fruits = ['pomme', 'banane'];   // tableau
+const fruits = ['pomme', 'banane'];   // tableau (const : contenu modifiable, pas la variable)
 const etudiant = { nom: 'Alice', age: 21 }; // objet
 ```
 
@@ -39,7 +39,7 @@ Boolean('hello')  // true
 ```js
 const prenom = 'Alice';
 const message = `Bonjour ${prenom}, vous avez ${2 + 3} messages.`;
-// Multiline automatique avec les backticks
+// Plusieurs lignes possibles entre accents graves (backticks)
 ```
 
 ## Conditions
@@ -116,8 +116,8 @@ function saluer(prenom) {
   return `Bonjour ${prenom}`;
 }
 
-// Arrow function
-const saluer = (prenom) => `Bonjour ${prenom}`;
+// Fonction fléchée (arrow function) : même fonction, autre syntaxe
+const saluerCourt = (prenom) => `Bonjour ${prenom}`;
 
 // Valeurs par défaut
 function prix(montant, tva = 0.20) {
@@ -149,12 +149,12 @@ nombres
   .map(n => n * 10);             // [30, 40, 50]
 ```
 
-## Objets — destructuring et spread
+## Objets — déstructuration et spread
 
 ```js
 const etudiant = { nom: 'Alice', age: 21, ville: 'Paris' };
 
-// Destructuring
+// Déstructuration
 const { nom, age } = etudiant;
 
 // Spread — copier et étendre
@@ -171,16 +171,16 @@ const fusion = [...tableau1, ...tableau2];
 // Set — valeurs uniques
 const uniques = [...new Set(['a', 'b', 'a', 'c'])]; // ['a', 'b', 'c']
 
-// Falsy : false, 0, '', null, undefined, NaN
+// Falsy : false, 0, -0, 0n, '', null, undefined, NaN
 // Truthy : tout le reste (y compris [] et {} !)
 
 // || → défaut si falsy (⚠️ 0 et '' comptent comme falsy)
-const port = config.port || 3000;    // 0 → 3000 (bug si 0 est valide)
+const portFaux = config.port || 3000;  // 0 → 3000 (bug si 0 est valide)
 
 // ?? → défaut si null/undefined seulement
 const port = config.port ?? 3000;    // 0 → 0 ✅
 
-// ?. → chaînage optionnel (pas d'erreur si null)
+// ?. → chaînage optionnel (pas d'erreur si null ou undefined)
 const ville = etudiant?.adresse?.ville;  // undefined si etudiant est null
 
 // Combinaison courante
@@ -197,7 +197,7 @@ JSON.stringify(objet)    // objet JS → texte JSON
 JSON.parse(texte)        // texte JSON → objet JS
 
 // Différences : JSON = guillemets doubles obligatoires,
-// pas de fonctions, pas de commentaires, pas de trailing comma
+// pas de fonctions, pas de commentaires, pas de virgule finale
 ```
 
 ## DOM
@@ -233,13 +233,13 @@ el.dataset.id;                        // raccourci pour data-id
 ```js
 // Écouter
 bouton.addEventListener('click', (event) => {
-  console.log(event.target);          // l'élément cliqué
+  console.log(event.target);          // l'élément cliqué (currentTarget : celui qui écoute)
 });
 
 // Événements courants
-'click'        // clic souris
-'input'        // saisie dans un champ (à chaque frappe)
-'change'       // valeur changée (au blur)
+'click'        // clic (souris, tactile, ou Entrée/Espace sur un bouton)
+'input'        // saisie dans un champ (à chaque modification)
+'change'       // valeur validée (à la perte du focus pour un champ texte)
 'submit'       // soumission de formulaire
 'keydown'      // touche appuyée (event.key === 'Escape')
 
@@ -260,7 +260,7 @@ async function charger() {
     const donnees = await reponse.json();
     return donnees;
   } catch (erreur) {
-    console.error('Erreur:', erreur.message);
+    console.error('Erreur :', erreur.message);
   }
 }
 
@@ -305,7 +305,7 @@ ci-dessus reste valable, on y ajoute des types. Détails en
 
 ```ts
 // Annotations : paramètres et retour ; le reste s'infère
-let quantite: number = 1;
+let quantite: number;                // sans valeur initiale : annotation utile
 const nom = 'Clavier';               // inféré : string
 function prixTTC(prixHT: number, tva = 0.2): number {
   return prixHT * (1 + tva);
@@ -328,7 +328,7 @@ let statut: Statut = 'idle';
 // Narrowing : un test affine le type
 function afficherPrix(prix: number | string): string {
   if (typeof prix === 'number') return prix.toFixed(2) + ' €';
-  return prix;                       // ici prix est un string
+  return prix;                       // ici prix est une chaîne (string)
 }
 
 // Union discriminée + switch exhaustif

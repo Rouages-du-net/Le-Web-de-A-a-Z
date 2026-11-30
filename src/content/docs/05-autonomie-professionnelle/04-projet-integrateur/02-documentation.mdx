@@ -59,14 +59,14 @@ npm run dev
 
 src/
 ├── components/  # Composants React
-├── pages/       # Routes (Next.js)
+├── app/         # Routes (App Router de Next.js)
 ├── lib/         # Utilitaires et services
 └── styles/      # CSS / Tailwind
 
 ## Choix techniques
 
 - **Next.js 16** — SSR pour le SEO + Server Actions
-- **SQLite + Prisma** — Simple, pas de serveur BDD
+- **PostgreSQL + Prisma** — base hébergée, contraintes d'unicité
 - **Vercel** — Déploiement automatique
 
 ## Variables d'environnement
@@ -75,7 +75,7 @@ Copier `.env.example` en `.env.local` et remplir les valeurs.
 ```
 
 <KeyConcept title="Le README est lu AVANT le code">
-  Quand quelqu'un arrive sur votre repo GitHub, il lit le README. Si en 30 secondes il ne comprend pas ce que fait le projet et comment le lancer, il part. Le README est votre page d'accueil.
+  Quand quelqu'un arrive sur votre dépôt GitHub, il lit le README. Si en 30 secondes il ne comprend pas ce que fait le projet et comment le lancer, il part. Le README est votre page d'accueil.
 </KeyConcept>
 
 ## L'objectif des 10 minutes
@@ -104,7 +104,7 @@ questions que vous ne vous posez plus, parce que votre machine y a déjà répon
     { text: "L'étape de configuration : copier .env.example et renseigner DATABASE_URL", correct: true },
     { text: "La licence du projet", correct: false }
   ]}
-  explanation="Le message d'erreur dit exactement ce qui manque : une variable d'environnement. Le développeur qui a écrit le README avait son .env.local depuis des semaines et a oublié cette étape. La capture, la stack et la licence sont utiles, mais le nouvel arrivant est bloqué tant que la configuration n'est pas documentée. Seul un test sur une machine vierge (ou un clone dans un dossier neuf) révèle ce genre d'oubli."
+  explanation="Le message d'erreur dit exactement ce qui manque : une variable d'environnement. Le développeur qui a écrit le README avait son .env.local depuis des semaines et a oublié cette étape. La capture, la liste des technologies et la licence sont utiles, mais le nouvel arrivant est bloqué tant que la configuration n'est pas documentée. Seul un test sur une machine vierge (ou un clone dans un dossier neuf) révèle ce genre d'oubli."
 />
 
 ## Commenter le « pourquoi »
@@ -149,7 +149,7 @@ documentation qui vient au lecteur, au lieu d'attendre qu'il aille la chercher.
 
 ## Le journal de décisions (ADR)
 
-Dans trois mois, quelqu'un demandera : « Pourquoi SQLite et pas PostgreSQL ? »
+Dans trois mois, quelqu'un demandera : « Pourquoi PostgreSQL et pas MongoDB ? »
 Si la réponse n'est écrite nulle part, elle est perdue, ou pire, réinventée.
 Un **ADR** (*Architecture Decision Record*) est une fiche courte, une par
 décision importante, rangée dans un dossier `docs/decisions/` et numérotée.
@@ -194,11 +194,11 @@ Une convention répandue, *Keep a Changelog*, regroupe les entrées par type :
 ### Ajouté
 - Annulation d'une réservation depuis « Mes réservations ».
 
-### Corrigé
-- Les créneaux du lundi s'affichaient décalés d'une heure (fuseau horaire).
-
 ### Modifié
 - La liste des salles est triée par bâtiment, puis par nom.
+
+### Corrigé
+- Les créneaux du lundi s'affichaient décalés d'une heure (fuseau horaire).
 ```
 
 Au rythme du projet intégrateur, une entrée par tranche terminée suffit. C'est
@@ -259,7 +259,7 @@ lister des alternatives, mais la décision et ses raisons sont les vôtres.
   # Test du nouvel arrivant — dépôt : resa-salles
 
   Testé par : équipe B · Machine : Windows, Node 22
-  Résultat : application lancée en 14 min (objectif : 10)
+  Résultat : à 10 min, l'application tourne mais la page reste vide (objectif non atteint)
 
   | Minute | Étape | Blocage | Suggestion |
   |---|---|---|---|
@@ -275,7 +275,7 @@ lister des alternatives, mais la décision et ses raisons sont les vôtres.
 
 <TeacherNote title="Documentation — critère d'évaluation">
 
-Un README absent = **-2 points systématiquement**. Un README minimal (install + run + structure) = base. Un README avec choix techniques documentés et justifiés = bonus.
+Un README absent = **-2 points systématiquement**. Un README minimal (installation, lancement, structure) = base. Un README avec choix techniques documentés et justifiés = bonus.
 
 **Séance (2 h) :**
 1. Tableau « document / lecteur / question », quiz 1 — 15 min

@@ -17,7 +17,7 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement';
 
-Le projet intégrateur est l'aboutissement de 5 semestres. L'erreur classique : 3 semaines sur le design, 2 jours sur le code. La méthode professionnelle : **balles traçantes**.
+Le projet intégrateur est l'aboutissement de cinq semestres. L'erreur classique : 3 semaines sur le design, 2 jours sur le code. La méthode professionnelle : **balles traçantes**.
 
 Ce chapitre ne vous apprend aucune nouvelle technologie. Vous les avez toutes :
 React, une API, une base de données, des tests, une CI, un hébergement. Il vous
@@ -36,7 +36,7 @@ Fil rouge du chapitre : **Résa-Salles**, une application qui permet aux
   number="P25"
   principle="Les balles traçantes fonctionnent dans le vrai environnement. Les prototypes sont jetés. Les balles traçantes sont gardées."
 >
-  **Jour 1 :** Un formulaire → une requête API → une écriture en BDD → un retour à l'écran. Moche, minimal, mais complet de bout en bout. **Jours 2-30 :** On enrichit chaque couche. Contrairement au prototype (qu'on jette), la balle traçante est le squelette de l'app finale.
+  **Jour 1 :** Un formulaire → une requête API → une écriture en BDD → un retour à l'écran. Moche, minimal, mais complet de bout en bout. **Jours 2 à 30 :** on enrichit chaque couche. Contrairement au prototype (qu'on jette), la balle traçante est le squelette de l'application finale.
 </CraftPrinciple>
 
 L'image vient de *The Pragmatic Programmer* (voir la
@@ -82,7 +82,7 @@ moitiés de rien.
 Le **MVP** (*Minimum Viable Product*, produit minimum viable) est le plus petit
 ensemble de tranches qui rend le produit utile. Pour Résa-Salles : voir les
 salles, réserver un créneau, empêcher deux réservations sur le même créneau. La
-connexion, les notifications par mail, le mode sombre ne sont pas le MVP.
+connexion, les notifications par email, le mode sombre ne sont pas le MVP.
 
 Le **backlog** est la liste ordonnée de tout ce qui reste à faire. L'ordre
 compte plus que le contenu. Pour classer, posez deux questions à chaque ligne :
@@ -105,12 +105,12 @@ cela échoue, mieux vaut le savoir tôt.
 
 ## Planning type (4 semaines)
 
-| Semaine | Focus | Livrable |
+| Semaine | Objectif | Livrable |
 |---|---|---|
 | **1** | Balle traçante : front → API → BDD → rendu | Squelette déployé sur Vercel |
-| **2** | Fonctionnalités core (CRUD complet, auth) | App fonctionnelle basique |
+| **2** | Fonctionnalités essentielles (CRUD complet, puis connexion si le temps le permet) | Application fonctionnelle minimale |
 | **3** | Qualité (tests, accessibilité, performance) | Lighthouse > 70, tests verts |
-| **4** | Polish, documentation, préparation orale | Projet prêt + README complet |
+| **4** | Finitions, documentation, préparation de l'oral | Projet prêt + README complet |
 
 Ce planning est un point de départ, pas un contrat. Revoyez-le à la fin de
 chaque semaine : qu'est-ce qui a pris plus longtemps que prévu, et qu'est-ce
@@ -127,7 +127,7 @@ est une décision de pilotage ; la découvrir manquante en semaine 4 est un éch
     { text: "Les deux sont équivalentes", correct: false },
     { text: "Aucune — il faut plus de 4 semaines", correct: false }
   ]}
-  explanation="B est moins risqué : la balle traçante révèle les problèmes techniques (CORS, déploiement, auth) dès la semaine 1. Avec A, ces problèmes n'apparaissent qu'en semaine 3, quand il est trop tard pour changer d'approche. Le Figma parfait ne garantit pas que le code marchera."
+  explanation="B est l'approche la moins risquée : la balle traçante révèle les problèmes techniques (CORS, déploiement, auth) dès la semaine 1. Avec A, ces problèmes n'apparaissent qu'en semaine 3, quand il est trop tard pour changer d'approche. Le Figma parfait ne garantit pas que le code marchera."
 />
 
 ## La définition de « terminé »
@@ -196,10 +196,10 @@ est-il oublié ? Pourrais-je expliquer chaque ligne à l'oral ?
   | 1 | Je vois la liste des salles | forte | lecture BDD en prod |
   | 2 | Je réserve un créneau | forte | écriture + validation |
   | 3 | Je ne peux pas réserver un créneau pris | forte | contrainte d'unicité |
-  | 4 | Je me connecte avec mon compte | moyenne | auth, sessions |
   | — | **— fin du MVP —** | | |
+  | 4 | Je me connecte avec mon compte | moyenne | authentification, sessions |
   | 5 | J'annule ma réservation | moyenne | droits (qui annule quoi) |
-  | 6 | Je reçois un rappel par mail | faible | service externe |
+  | 6 | Je reçois un rappel par email | faible | service externe |
 
   ## Définition de terminé
   (voir la liste du chapitre, adaptée)
@@ -215,8 +215,8 @@ est-il oublié ? Pourrais-je expliquer chaque ligne à l'oral ?
   level="expert"
   title="Quand utiliser (et ne pas utiliser) le LLM"
 >
-  <p><strong>Utilisez le LLM pour :</strong> scaffolding initial (structure du projet), génération de tests, documentation API, revue de code, rédaction du README.</p>
-  <p><strong>Ne l'utilisez PAS pour :</strong> décisions d'architecture (vous devez les comprendre et les défendre à l'oral), code que vous ne pourriez pas débugger seul, sécurité critique (auth, sanitization).</p>
+  <p><strong>Utilisez le LLM pour :</strong> la structure initiale du projet, la génération de tests, la documentation de l'API, la revue de code, la rédaction du README.</p>
+  <p><strong>Ne l'utilisez PAS pour :</strong> les décisions d'architecture (vous devez les comprendre et les défendre à l'oral), du code que vous ne pourriez pas déboguer seul, la sécurité critique (authentification, assainissement des entrées).</p>
   <p><strong>La règle d'or :</strong> ne commitez jamais du code que vous ne comprenez pas.</p>
 </LLMActivity>
 
@@ -232,15 +232,15 @@ calendrier, que l'IA ne connaît pas.
 - Code fonctionnel : /4 (LLM autorisé)
 - Qualité (accessibilité, sémantique, perf Lighthouse) : /6
 - Justification orale des choix : /8
-- Modification en live (« ajoute X en 10 min ») : /4
+- Modification en direct (« ajoutez X en 10 min ») : /4
 - Tests (au moins 5 tests pertinents) : /3
 - Documentation (README, commentaires) : /3
 - Brief technique / rapport IA : /2
 
 **Règles spéciales :**
 - Site non navigable au clavier → max 10/20
-- Console avec erreurs rouges → malus -2
-- Pas de README → malus -2
+- Console avec erreurs rouges → malus de 2 points
+- Pas de README → malus de 2 points
 
 **Séance de lancement (3 h) :**
 1. Balles traçantes contre maquettes d'abord, quiz 1 — 20 min
@@ -250,7 +250,7 @@ calendrier, que l'IA ne connaît pas.
 5. Revue croisée des backlogs entre deux équipes — 30 min
 
 **Jalon recommandé :** URL de production exigée en fin de semaine 1, même
-vide. C'est le meilleur prédicteur d'un projet qui arrive au bout.
+vide. D'expérience, c'est un bon indicateur d'un projet qui arrivera au bout.
 
 **Erreurs fréquentes :**
 - Backlog écrit en couches techniques (« faire la BDD ») au lieu de tranches.

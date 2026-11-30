@@ -48,7 +48,7 @@ Chaque test suit la même structure en trois temps, qu'on appelle souvent
 |---|---|---|---|
 | **Unitaire** | Fonctions isolées | Vitest | ⚡ ms |
 | **Composant** | Un composant + ses interactions | Testing Library | ⚡ ms |
-| **E2E** | L'app complète dans un vrai navigateur | Playwright | 🐌 secondes |
+| **E2E** (de bout en bout) | L'application complète dans un vrai navigateur | Playwright | 🐌 secondes |
 
 Plus on monte, plus le test ressemble à ce que vit l'utilisateur, mais plus il
 est lent et fragile (réseau, base de données, délais). Un projet sain a donc
@@ -78,7 +78,7 @@ import { describe, it, expect } from 'vitest';
 import { calculerTTC } from './utils';
 
 describe('calculerTTC', () => {
-  it('calcule la TVA à 20% par défaut', () => {
+  it('calcule la TVA à 20 % par défaut', () => {
     expect(calculerTTC(100)).toBe(120);
   });
 
@@ -106,7 +106,7 @@ note, disponibilité d'un créneau) de vos composants.
 ### À vous : faire passer les tests au vert
 
 Le playground contient une fonction `calculerTotal` et un Vitest miniature
-(`it` et `expect` écrits en vingt lignes, pour voir qu'il n'y a pas de magie).
+(`it` et `expect` écrits en une trentaine de lignes, pour voir qu'il n'y a pas de magie).
 Deux tests sur cinq passent. Corrigez la fonction **sans toucher aux tests**.
 
 <CodePlayground
@@ -209,7 +209,7 @@ it('refuse une note supérieure à 20', async () => {
 });
 ```
 
-Comment chercher un élément ? Testing Library recommande, dans l'ordre :
+Comment chercher un élément ? Testing Library recommande, entre autres et dans cet ordre :
 `getByRole` (le rôle accessible : bouton, lien, titre, champ), `getByLabelText`
 (le libellé d'un champ), `getByText`, et seulement en dernier recours
 `getByTestId`. Cet ordre a un avantage caché : si votre bouton n'est pas
@@ -248,7 +248,7 @@ Chaque recherche existe en trois versions :
     { text: "Les deux sont équivalents", correct: false },
     { text: "Aucun des deux n'est utile", correct: false }
   ]}
-  explanation="B teste le COMPORTEMENT visible : 'quand je clique, je vois 1'. A teste un détail d'implémentation (le hook useState). Si vous changez useState par useReducer, A casse mais le composant fonctionne toujours. B reste vert. Testez le comportement, pas l'implémentation."
+  explanation="B teste le comportement visible : « quand je clique, je vois 1 ». A ne teste même pas Counter : il appelle useState lui-même, donc il vérifie React, pas votre composant. Si Counter passe à useReducer, ou si son bouton ne fait plus rien, A reste vert sans rien prouver ; B, lui, détecte la panne et survit au changement d'implémentation. Testez le comportement, pas l'implémentation."
 />
 
 <CommonError title="Tester les détails d'implémentation">
@@ -302,7 +302,7 @@ métier, pas à partir du code.
   number="P17"
   principle="Les tests bien écrits sont la meilleure documentation de votre code."
 >
-  Un test bien nommé est un contrat : `test('le panier calcule la TVA à 20% sur chaque article')`. Si le test passe, le contrat est respecté. Si le test casse, le contrat est violé. C'est plus fiable que n'importe quel commentaire.
+  Un test bien nommé est un contrat : `test('le panier calcule la TVA à 20 % sur chaque article')`. Si le test passe, le contrat est respecté. Si le test casse, le contrat est violé. C'est plus fiable que n'importe quel commentaire.
 </CraftPrinciple>
 
 ## Exercice
@@ -345,9 +345,9 @@ métier, pas à partir du code.
 
 **Commencer par :** Tests unitaires de fonctions pures (pas de DOM, pas de mocks). Puis Testing Library pour les composants.
 
-**NE PAS commencer par :** Les mocks, les spies, Playwright. La complexité du testing vient des mocks — retardez-les.
+**NE PAS commencer par :** Les mocks, les spies, Playwright. La complexité des tests vient surtout des mocks — retardez-les.
 
-**Exercice fondateur :** Écrire 3 tests pour `calculerTTC` (cas normal, taux custom, prix 0, prix négatif). L'étudiant qui sait écrire ce test sait tester.
+**Exercice fondateur :** Écrire 4 tests pour `calculerTTC` (cas normal, taux personnalisé, prix 0, prix négatif). L'étudiant qui sait écrire ce test sait tester.
 
 **Déroulé suggéré (TP 2h) :**
 1. Pourquoi tester : raconter une régression vécue, structure Arrange / Act / Assert — 10 min

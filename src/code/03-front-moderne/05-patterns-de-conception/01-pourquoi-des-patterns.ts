@@ -71,8 +71,8 @@ const tarifs: Record<ModeLivraison, Tarif> = {
   standard: { libelle: 'Standard (3-5 jours)', calculer: (kg) => 4.9 + 0.5 * kg },
   express: { libelle: 'Express (24 h)', calculer: (kg) => 9.9 + 1.2 * kg },
   retrait: { libelle: 'Retrait en magasin', calculer: () => 0 },
-  // 👉 Ajoutez ici un mode « relais » (2,90 € quel que soit le poids)
-  //    sans toucher au reste du fichier.
+  // 👉 Ajoutez ici un mode « relais » (2,90 € quel que soit le poids),
+  //    plus 'relais' dans le type ModeLivraison : afficherFrais() ne change pas.
 };
 
 const champPoids = document.querySelector<HTMLInputElement>('#poids')!;

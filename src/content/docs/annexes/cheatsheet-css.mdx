@@ -20,7 +20,7 @@ parent > direct   /* ul > li (enfants directs) */
 :hover            /* survol */
 :focus-visible    /* focus clavier uniquement */
 :first-child      /* premier enfant */
-:nth-child(2n)    /* éléments pairs */
+:nth-child(2n)    /* enfants de rang pair */
 ```
 
 ## Spécificité
@@ -39,7 +39,7 @@ element, ::before          → (0, 0, 1)
 - À spécificité égale, la dernière règle gagne. Détails :
   [Sélecteurs et cascade](/01-fondations/03-css-les-bases/01-selecteurs-cascade/).
 
-## Box Model
+## Modèle de boîte
 
 ```css
 *, *::before, *::after { box-sizing: border-box; }
@@ -59,8 +59,8 @@ element, ::before          → (0, 0, 1)
 .container {
   display: flex;
   gap: 1rem;                        /* espace entre éléments */
-  justify-content: space-between;   /* axe principal (horizontal) */
-  align-items: center;              /* axe croisé (vertical) */
+  justify-content: space-between;   /* axe principal (horizontal par défaut) */
+  align-items: center;              /* axe croisé (vertical par défaut) */
   flex-wrap: wrap;                  /* passage à la ligne */
   flex-direction: column;           /* changer l'axe */
 }
@@ -110,9 +110,9 @@ h1 { font-size: clamp(1.5rem, 4vw, 3rem); }
 
 /* Unités */
 rem    /* relative à la racine (16px par défaut) */
-em     /* relative au parent */
+em     /* relative à la taille de police de l'élément (du parent pour font-size) */
 vw/vh  /* viewport width/height */
-ch     /* largeur du caractère "0" — idéal pour max-width: 65ch */
+ch     /* largeur du caractère « 0 » — idéal pour max-width: 65ch */
 ```
 
 ## Variables CSS
@@ -150,6 +150,11 @@ ch     /* largeur du caractère "0" — idéal pour max-width: 65ch */
 }
 .spinner { animation: spin 1s linear infinite; }
 
-/* ⚡ Performant : transform, opacity (GPU) */
-/* 🐌 Lent : width, height, margin, top (re-layout) */
+/* Respecter le réglage « réduire les animations » */
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}
+
+/* ⚡ Performant : transform, opacity (composition, souvent sur le GPU) */
+/* 🐌 Lent : width, height, margin, top (recalcul de la mise en page) */
 ```

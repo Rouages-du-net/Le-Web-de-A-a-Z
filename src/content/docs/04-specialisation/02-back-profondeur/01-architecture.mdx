@@ -42,7 +42,7 @@ règle d'unicité de l'email, ou pour passer de SQL à un ORM.
     { text: "Il devrait utiliser un ORM", correct: false },
     { text: "Le code de statut 201 est incorrect", correct: false }
   ]}
-  explanation="Ce handler fait 4 choses : validation, vérification métier, hashage, et requête BDD. En architecture en couches, chaque responsabilité irait dans sa couche : le contrôleur valide, le service vérifie et hashe, le repository insère. Ça ne change rien au fonctionnement — ça change tout à la maintenabilité."
+  explanation="Ce handler fait 4 choses : validation, vérification métier, hachage et requêtes BDD. En architecture en couches, chaque responsabilité irait dans sa couche : le contrôleur valide, le service vérifie et hache, le repository lit et insère. Ça ne change rien au fonctionnement — ça change tout à la maintenabilité."
 />
 
 Ce code n'est pas faux. Il est simplement **soudé** : la règle métier (« un email ne sert
@@ -85,7 +85,7 @@ Concrètement, chaque couche répond à une seule question :
 - **Le repository** sait lire et écrire les données. Il ne décide de rien : il exécute.
 
 <KeyConcept title="La règle de dépendance">
-  Les dépendances descendent, jamais ne remontent. Un service n'importe pas Express ; un
+  Les dépendances descendent et ne remontent jamais. Un service n'importe pas Express ; un
   repository n'appelle pas un service. Si vous devez écrire `import type { Request }` dans un
   service, c'est le signe qu'une responsabilité HTTP s'est glissée au mauvais étage.
 </KeyConcept>
@@ -200,7 +200,7 @@ après toutes les routes, la traduit en réponse HTTP. Ce middleware se reconna�
     { text: "500 et { erreur: 'Erreur interne' }", correct: false },
     { text: "Rien : la requête reste sans réponse", correct: false }
   ]}
-  explanation="trouverParEmail renvoie le compte existant, donc creerCompte lève une ErreurMetier(409, …) avant d'appeler repo.creer. Le await de la route propage l'erreur : la fonction async de la route renvoie une promesse rejetée, et la ligne res.status(201) n'est jamais atteinte. Express 5 transmet cette promesse rejetée au middleware d'erreurs ; err instanceof ErreurMetier est vrai, donc il répond 409 avec le message. En Express 4, il aurait fallu un try/catch et next(err) : sinon, la requête serait restée sans réponse."
+  explanation="trouverParEmail renvoie le compte existant, donc creerCompte lève une ErreurMetier(409, …) avant d'appeler repo.creer. Le await de la route propage l'erreur : la fonction async de la route renvoie une promesse rejetée, et la ligne res.status(201) n'est jamais atteinte. Express 5 transmet le rejet de cette promesse au middleware d'erreurs ; err instanceof ErreurMetier est vrai, donc il répond 409 avec le message. En Express 4, il aurait fallu un try/catch et next(err) : sinon, la requête serait restée sans réponse."
 />
 
 Ce découpage a un autre avantage : les erreurs **inattendues** (base de données injoignable,
@@ -314,7 +314,7 @@ Ce n'est pas de la répétition : c'est une répartition.
 
 <TeacherNote title="Architecture — patterns, pas dogmes">
 
-Montrer l'architecture en couches comme un pattern courant, pas comme LA vérité. Next.js API routes, SvelteKit, Hono — chaque framework a sa propre organisation.
+Montrer l'architecture en couches comme un pattern courant, pas comme LA vérité. Routes d'API de Next.js, SvelteKit, Hono : chaque framework a sa propre organisation.
 
 **Déroulé proposé (1h30) :**
 1. Le handler monolithique (quiz 1) : faire lister à voix haute ce qu'il faudrait toucher pour trois changements différents — 10 min

@@ -4,7 +4,8 @@
 
 /** Que se passe-t-il ? */
 export const quiz1 = `# Situation :
-# Alice push sur main directement (pas de PR)
+# Le workflow du dépôt (on: push) teste, construit, puis déploie
+# Alice pousse directement sur main (pas de PR)
 # Ses tests passent en local
 # Mais elle a oublié de commiter un fichier (utils.ts)
 # Le build échoue sur GitHub Actions`;

@@ -29,12 +29,12 @@ export const playground1: Record<string, string> = {
   padding: 1.25rem;
   margin-bottom: 0.75rem;
 }
-.card h3 { margin: 0 0 0.5rem; color: #1e40af; }
+.card h2 { margin: 0 0 0.5rem; font-size: 1.1rem; color: #1e40af; }
 .card p { margin: 0; font-size: 0.9rem; color: #4b5563; }
 .card button {
   margin-top: 0.5rem;
   padding: 0.3rem 0.8rem;
-  background: #ef4444;
+  background: #b91c1c;
   color: white;
   border: none;
   border-radius: 4px;
@@ -53,7 +53,7 @@ input {
   border-radius: 6px;
 }`,
     '/script.ts': `// === COMPOSANTS VANILLA ===
-// Chaque "composant" est une fonction qui retourne du HTML
+// Chaque « composant » est une fonction qui renvoie du HTML
 
 interface Item {
   id: number;
@@ -67,12 +67,12 @@ interface State {
 }
 
 function CardComponent(item: Item): string {
-  // Retourne un string HTML
+  // Renvoie une chaîne de HTML
   return \`
     <div class="card" data-id="\${item.id}">
-      <h3>\${item.title}</h3>
+      <h2>\${item.title}</h2>
       <p>\${item.description}</p>
-      <button class="delete-btn">Supprimer</button>
+      <button type="button" class="delete-btn">Supprimer</button>
     </div>
   \`;
 }
@@ -81,7 +81,8 @@ function AppComponent(state: State): string {
   return \`
     <h1>Mes projets (\${state.items.length})</h1>
     <form id="add-form">
-      <input type="text" id="new-title" placeholder="Nouveau projet" required>
+      <label for="new-title">Titre du projet</label>
+      <input type="text" id="new-title" required>
       <button type="submit">Ajouter</button>
     </form>
     <div id="list">
@@ -186,7 +187,7 @@ export const playground2: Record<string, string> = {
   </carte-membre>
   <carte-membre id="bob" name="Bob" role="alternant"></carte-membre>
 
-  <button id="changer">Changer le rôle de Bob</button>
+  <button type="button" id="changer">Changer le rôle de Bob</button>
 
   <h2>Ce titre de la page est rouge : la règle h2 ne traverse pas le Shadow DOM</h2>
 

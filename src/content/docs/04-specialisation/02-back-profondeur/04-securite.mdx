@@ -24,7 +24,7 @@ La sécurité n'est pas un module optionnel ajouté en fin de projet. Chaque fai
 Ce chapitre ne cherche pas l'exhaustivité : il présente cinq familles de failles que l'on retrouve
 sans cesse dans les projets étudiants comme dans les applications professionnelles, avec pour
 chacune le mécanisme, un exemple et la parade. La liste complète de référence, le
-[OWASP Top 10 (édition 2021)](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/), et les
+[OWASP Top 10 (édition 2025)](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/), et les
 en-têtes de sécurité ([HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/))
 sont approfondis au S5.
 
@@ -45,7 +45,7 @@ La seconde idée est la **défense en profondeur** : on ne compte jamais sur une
 Requêtes paramétrées, échappement à l'affichage, cookies `HttpOnly`, contrôle des droits : si l'une
 cède, les autres limitent les dégâts.
 
-## Les 5 failles les plus courantes
+## Cinq familles de failles
 
 ### 1. XSS (Cross-Site Scripting)
 
@@ -59,9 +59,11 @@ Un attaquant injecte du JavaScript dans votre page via un champ de formulaire.
   files={code.playground1}
 />
 
-Essayez d'entrer `<b>gras</b>` — innerHTML l'interprète comme du HTML,
-textContent l'affiche en texte brut. Maintenant imaginez avec du
-`<script>` malveillant...
+Essayez d'entrer `<b>gras</b>` : `innerHTML` l'interprète comme du HTML,
+`textContent` l'affiche en texte brut. La valeur proposée par défaut va plus loin :
+l'attribut `onerror` de l'image exécute du JavaScript. Une balise `<script>`
+insérée par `innerHTML` ne s'exécute pas, mais les attributs d'événement
+suffisent à l'attaquant.
 
 Le danger n'est pas l'`alert` : c'est que le script injecté s'exécute **avec les droits de votre
 site**. Il peut lire la page, envoyer des requêtes au nom de l'utilisateur connecté, modifier un
@@ -86,11 +88,11 @@ nettoyage reconnue comme DOMPurify, qui retire scripts et attributs dangereux.
     { text: "CSRF", correct: false },
     { text: "Le code est sécurisé", correct: false }
   ]}
-  explanation="L'insertion en BDD est sûre (requête paramétrée ✅). Mais l'AFFICHAGE utilise innerHTML sans échapper le texte. Un commentaire contenant <script>...</script> serait exécuté. Solution : textContent ou un framework qui échappe automatiquement."
+  explanation="L'insertion en BDD est sûre (requête paramétrée ✅). Mais l'AFFICHAGE utilise innerHTML sans échapper le texte. Un commentaire contenant <img src=x onerror=…> exécuterait son code chez chaque visiteur (une balise <script> insérée par innerHTML ne s'exécute pas, mais les attributs d'événement, si). Solution : textContent ou un framework qui échappe automatiquement."
 />
 
 <CommonError title="Sécuriser l'insertion ≠ sécuriser l'affichage">
-  Beaucoup de développeurs pensent que les requêtes paramétrées suffisent. Elles protègent la BDD, mais pas l'affichage. L'XSS se produit au moment du RENDU, pas de l'insertion.
+  Beaucoup de développeurs pensent que les requêtes paramétrées suffisent. Elles protègent la BDD, mais pas l'affichage. La XSS se produit au moment du RENDU, pas de l'insertion.
 </CommonError>
 
 ### 2. Injection SQL
@@ -141,15 +143,15 @@ changement d'email. Il n'a jamais été question de voler le cookie : il suffit 
 L'attribut `SameSite` du cookie est la première défense. Avec `SameSite=Lax`, le navigateur
 n'envoie pas le cookie sur une requête `POST` déclenchée depuis un autre site ; il l'envoie encore
 quand l'utilisateur **clique** sur un lien qui mène chez vous (une requête `GET`). D'où une règle
-qui découle de REST : une requête `GET` ne modifie jamais rien. Pour les actions sensibles, on
+de HTTP, déjà rencontrée avec REST : une requête `GET` ne modifie jamais rien. Pour les actions sensibles, on
 ajoute un jeton CSRF : une valeur aléatoire placée dans le formulaire par votre serveur, qu'un site
 tiers ne peut pas connaître.
 
 ### 4. Contrôle d'accès défaillant
 
-C'est la première catégorie du Top 10 2021 (*Broken Access Control*), et la plus simple à
-commettre. La route vérifie que l'utilisateur est **connecté**, mais pas que la ressource
-demandée **lui appartient**.
+C'est la première catégorie du Top 10 de l'OWASP, en 2021 comme en 2025 (*Broken Access Control*,
+A01), et l'une des plus simples à commettre. La route vérifie que l'utilisateur est **connecté**,
+mais pas que la ressource demandée **lui appartient**.
 
 ```ts
 // ❌ N'importe quel client connecté lit la commande 1042 d'un autre client
@@ -182,7 +184,9 @@ l'application laisse traîner.
 - **Les messages d'erreur** renvoyés au client restent génériques. La pile d'appels et le texte de
   l'erreur SQL vont dans les journaux du serveur, pas dans la réponse.
 - **Les en-têtes de sécurité** se posent en une ligne avec le middleware Helmet pour Express.
-- **Les dépendances** se surveillent : `npm audit` signale les paquets ayant des failles connues.
+- **Les dépendances** se surveillent : `npm audit` signale les paquets ayant des failles connues,
+  et le fichier `package-lock.json`, commité, fige les versions installées. Le S5 approfondit ce
+  sujet, devenu une catégorie à part entière du Top 10 en 2025.
 
 <CommonError title="« C'est un projet étudiant, personne ne l'attaquera »">
   Les robots qui parcourent Internet ne savent pas que votre site est un projet de BUT. Ils testent
@@ -195,8 +199,8 @@ l'application laisse traîner.
 <ExerciseBlock title="Six failles dans la boutique" difficulty={2}>
 
   Ce serveur fonctionne : on peut se connecter, chercher des produits, consulter une commande.
-  Cliquez sur les lignes qui contiennent une faille. Il y en a six, réparties dans les cinq
-  familles de ce chapitre (l'une touche l'authentification vue au chapitre précédent).
+  Cliquez sur les lignes qui contiennent une faille. Il y en a six : quatre relèvent des familles
+  de ce chapitre, deux de l'authentification vue au chapitre précédent.
 
   <BugHunt
     client:load
@@ -265,7 +269,7 @@ l'application laisse traîner.
   title="Trouver les failles dans du code généré"
 >
   <p>
-    Demandez à un LLM de créer un formulaire de connexion avec back-end Express. Auditez avec cette checklist : mot de passe hashé (bcrypt) ? Protection brute force ? Données sensibles dans les logs ? CORS configuré ? Cookies HttpOnly ? Headers de sécurité (Helmet) ?
+    Demandez à un LLM de créer un formulaire de connexion avec back-end Express. Auditez-le avec ces questions : mot de passe haché (bcrypt) ? Protection contre la force brute ? Données sensibles dans les journaux ? CORS configuré ? Cookies HttpOnly ? En-têtes de sécurité (Helmet) ?
   </p>
 </LLMActivity>
 
@@ -273,7 +277,7 @@ l'application laisse traîner.
   source="pragmatic"
   title="Ne programmez pas par coïncidence"
   number="P19"
-  principle="Programmez délibérément. Ne pas avoir de faille XSS 'parce que ça marche' est de la coïncidence."
+  principle="Programmez délibérément. Ne pas avoir de faille XSS « parce que ça marche », c'est de la coïncidence."
 >
   La sécurité par coïncidence — « on n'a pas été attaqué, donc c'est sûr » — est la pire approche. Chaque décision de sécurité doit être délibérée, documentée et testable.
 </CraftPrinciple>
@@ -282,7 +286,7 @@ l'application laisse traîner.
 
 **Focus S4 :** XSS + injection SQL + auth cassée. CSRF et CORS en surface.
 
-**Exercice recommandé :** Donner un serveur Express volontairement vulnérable (5 failles). Les étudiants trouvent et corrigent en binômes. Les failles : innerHTML avec des données utilisateur, SQL sans paramètres, mot de passe en clair, secret JWT en dur, pas de rate limiting. Le BugHunt du chapitre en est une version courte, côté serveur uniquement.
+**Exercice recommandé :** Donner un serveur Express volontairement vulnérable (5 failles). Les étudiants les trouvent et les corrigent en binômes. Les failles : innerHTML avec des données utilisateur, SQL sans paramètres, mot de passe en clair, secret JWT en dur, pas de rate limiting. Le BugHunt du chapitre en est une version courte, côté serveur uniquement.
 
 **Déroulé proposé (2h) :**
 1. Penser comme un attaquant : envoyer une requête avec `curl` qui contourne la validation HTML d'un formulaire — 10 min
