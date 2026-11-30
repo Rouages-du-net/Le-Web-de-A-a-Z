@@ -175,6 +175,10 @@ docs/
 - [x] Compilation, vérifications et déploiement automatique sur o2switch (https://web-a-z.rouages.net)
 - [x] Tests automatiques des playgrounds (exécution et mise en page) et audit d'accessibilité en CI
 - [x] Mapping AC aligné sur le PN 2022 ; TypeScript et algorithmique rattachés à R2.13
+- [x] Codes et intitulés des SAÉ, ressources et AC vérifiés sur le texte officiel (annexe 19, PN 2022)
+- [x] Relecture par agents de tout le livre (S1 à S5, prologue, annexes)
+- [x] OWASP Top 10:2025 (S4, S5, glossaire), avec A03 chaîne d'approvisionnement et A10 conditions exceptionnelles
+- [x] Index des principes craft (`docs/integration-craft-principles.md` et pages de semestre) reconstruit d'après les encadrés réels
 - [x] Git dès le S1, outils (DevTools, Lighthouse, scanners d'accessibilité) dans les chapitres, annexe « Boîte à outils »
 - [x] Aide-mémoire téléchargeables en PDF (générés au déploiement dans `/telechargements/`)
 - [x] Export CodeSandbox fonctionnel pour les playgrounds TypeScript et React
@@ -186,7 +190,15 @@ docs/
   vérification `tests` requise. Aujourd'hui, un push direct sur `main` est déployé sans passer par les
   tests des playgrounds ni l'audit d'accessibilité (le déploiement ne lance que types, build, liens).
 - [ ] **Relecture humaine** des chapitres réécrits fin novembre 2026 (S1 à S5, environ 60 chapitres) :
-  une relecture par agents a été faite pour le S1 et le S2, pas pour S3 à S5.
+  la relecture par agents est faite partout ; reste le regard d'un enseignant.
+- [ ] **Écarts avec le PN à arbitrer** (relevés sur l'annexe 19) :
+  - SAÉ du parcours non préparées par une partie : SAÉ 3.DWeb-DI.03 (visualisations de données et
+    application interactive), SAÉ 4.DWeb-DI.02 (dispositif interactif), stage ;
+  - R3.14 (déploiement de services, AC24.05-06) n'est pas traité au S3, et CI/CD et Docker (4.3.1-4.3.2)
+    relèvent de R5.DWeb-DI.08 selon le PN (R4.DWeb-DI.08 : déploiement « pas en continu et pas automatisés ») ;
+  - TypeScript n'apparaît dans aucune fiche du PN (rattachement à R2.13 = choix pédagogique) ;
+  - badges de chapitre « R3/R4/R5.DWeb-DI » : préfixes, pas des codes de ressource exacts ;
+  - C5 : AC25.01 (méthode agile), AC35.03 et AC35.04 sans chapitre.
 - [ ] **Vérifier à l'écran les libellés d'interface** cités de mémoire : noms français des volets de
   Chrome et de Firefox (Accessibilité, Stockage, Portées), menus « Break on… », case « Ancestors » du
   volet Event Listeners, chemins des réglages GitHub (Pages, protection de branche).
