@@ -34,7 +34,7 @@ const clients = db
   )
   .all('Lyon');
 
-// Prisma — typé, auto-complété, protégé contre l'injection
+// Prisma — typé, autocomplété, protégé contre l'injection
 const clientsPrisma = await prisma.client.findMany({
   where: { ville: 'Lyon' },
   include: { _count: { select: { avis: true } } },
@@ -86,7 +86,7 @@ model Avis {
 Lisez la relation dans les deux sens. Côté `Avis`, `clientId` est la vraie colonne : une **clé
 étrangère** qui contient l'id d'un `Client`. Le champ `client` n'existe pas dans la table, c'est un
 raccourci pour naviguer dans le code. Côté `Client`, `avis` n'existe pas non plus en base : Prisma
-le reconstruit en cherchant les avis dont `clientId` vaut l'id du client. Un client écrit
+le reconstruit en cherchant les avis dont `clientId` vaut l'id du client. Un client peut écrire
 plusieurs avis, un avis a un seul auteur : c'est une relation **1-N**.
 
 ### Une relation N-N avec des données : la ligne de commande
@@ -161,7 +161,7 @@ const commande = await prisma.commande.create({
 empreinte du mot de passe comprise, et un `res.json(compte)` distrait l'enverrait au navigateur.
 
 <KeyConcept title="L'ORM ne remplace pas la compréhension du SQL">
-  Un ORM génère du SQL. Si vous ne comprenez pas le SQL généré, vous ne pourrez pas debugger les requêtes lentes ni repérer les problèmes N+1. SQL d'abord (S3), ORM ensuite (S4).
+  Un ORM génère du SQL. Si vous ne comprenez pas le SQL généré, vous ne pourrez pas déboguer les requêtes lentes ni repérer les problèmes N+1. SQL d'abord (S3), ORM ensuite (S4).
 </KeyConcept>
 
 Pour voir ce SQL, Prisma accepte une option de journalisation à la création du client
@@ -180,20 +180,20 @@ naviguez dans votre application. C'est ainsi qu'on repère le problème suivant.
     { text: "A: 100, B: 100", correct: false },
     { text: "A: 2, B: 2", correct: false }
   ]}
-  explanation="La version A fait 1 requête pour les avis + 100 requêtes individuelles, une par auteur = le problème N+1 (101 requêtes !). La version B utilise include qui fait un JOIN ou 2 requêtes optimisées. C'est LE problème de performance le plus courant avec les ORM."
+  explanation="La version A fait 1 requête pour les avis + 100 requêtes individuelles, une par auteur = le problème N+1 (101 requêtes !). La version B utilise include, que Prisma traduit en une jointure ou en 2 requêtes selon sa configuration. C'est l'un des problèmes de performance les plus courants avec les ORM."
 />
 
 <CommonError title="Le problème N+1 — le piège classique des ORM">
-  Boucler sur des résultats et faire une requête par itération est catastrophique en performance. Utilisez toujours `include` (Prisma) ou `populate` (Mongoose) pour charger les relations en une seule passe.
+  Boucler sur des résultats et faire une requête par itération est catastrophique en performance. Utilisez toujours `include` (Prisma) ou `populate` (Mongoose) pour charger les relations sans une requête par élément.
 </CommonError>
 
 Pourquoi c'est si coûteux : voir [Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/) (S3).
 Et pour que le reste de l'application ignore s'il y a Prisma ou du SQL derrière, rangez ces requêtes
 dans un [Repository](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/).
 
-Le piège est d'autant plus sournois qu'il ne se voit pas en développement : avec dix articles de
+Le piège est d'autant plus sournois qu'il ne se voit pas en développement : avec dix avis de
 test et une base sur votre machine, 11 requêtes passent inaperçues. En production, avec des
-centaines d'articles et une base sur un autre serveur, chaque requête ajoute un aller-retour réseau.
+centaines d'avis et une base sur un autre serveur, chaque requête ajoute un aller-retour réseau.
 
 ## Les transactions : tout ou rien
 
@@ -224,7 +224,7 @@ async function passerCommande(clientId: number, produitId: number, quantite: num
       where: { id: produitId },
       data: { stock: { decrement: quantite } },
     });
-    if (produit.stock < 0) throw new Error('Stock insuffisant'); // annule le decrement
+    if (produit.stock < 0) throw new Error('Stock insuffisant'); // annule la décrémentation
     return tx.commande.create({
       data: {
         clientId,
@@ -245,7 +245,7 @@ arrive si elle s'interrompt au milieu.
 Les migrations versionnent l'évolution du schéma de base de données, comme Git versionne le code.
 
 ```bash
-# Créer une migration après modification du schema
+# Créer une migration après modification du schéma
 npx prisma migrate dev --name "ajout-ville-client"
 
 # Appliquer en production
@@ -253,7 +253,7 @@ npx prisma migrate deploy
 ```
 
 Concrètement, `migrate dev` compare votre `schema.prisma` à la base de développement, écrit le SQL
-nécessaire dans un fichier daté du dossier `prisma/migrations/`, puis l'applique. Ce fichier se
+nécessaire dans un fichier `migration.sql`, rangé dans un sous-dossier daté de `prisma/migrations/`, puis l'applique. Ce fichier se
 **commite** avec le code : vos coéquipiers et le serveur de production rejoueront exactement les
 mêmes étapes, dans le même ordre. `migrate deploy`, lui, n'invente rien : il applique les fichiers
 qui ne l'ont pas encore été. C'est la commande à lancer dans votre pipeline de
@@ -268,12 +268,12 @@ qui ne l'ont pas encore été. C'est la commande à lancer dans votre pipeline d
 
 Enfin, un **script de seed** remplit la base de développement avec des données d'exemple
 (quelques clients, une vingtaine de produits). Toute l'équipe travaille ainsi sur les mêmes données,
-et une base remise à zéro redevient utilisable en une commande.
+et une base remise à zéro redevient utilisable en relançant ce script.
 
 <ExerciseBlock title="Exercice : l'historique d'un client" difficulty={2}>
 
   Avec le schéma de la boutique, écrivez la requête Prisma qui renvoie les **5 dernières commandes**
-  du client 3, avec pour chacune sa date et ses lignes, et pour chaque ligne la quantité et le
+  du client 3, avec pour chacune son identifiant, sa date et ses lignes, et pour chaque ligne la quantité et le
   **nom** du produit. Contraintes : une seule instruction (pas de boucle de requêtes) et aucune
   colonne inutile.
 
@@ -291,7 +291,6 @@ et une base remise à zéro redevient utilisable en une commande.
       lignes: {
         select: {
           quantite: true,
-          prixCentimes: true,
           produit: { select: { nom: true } },
         },
       },
@@ -300,7 +299,7 @@ et une base remise à zéro redevient utilisable en une commande.
   ```
 
   Les `select` imbriqués chargent les relations **et** limitent les colonnes : pas de N+1, et le
-  stock des produits ne part pas inutilement vers le client. `orderBy` + `take` correspondent à
+  stock des produits ne part pas inutilement vers le navigateur. `orderBy` + `take` correspondent à
   `ORDER BY creeLe DESC LIMIT 5`. Activez `log: ['query']` pour compter les requêtes réellement
   envoyées.
   </details>
@@ -309,7 +308,7 @@ et une base remise à zéro redevient utilisable en une commande.
 
 <TeacherNote title="ORM — Prisma ou Drizzle">
 
-**Prisma :** Le plus populaire, excellente DX, migration intégrée. Inconvénient : runtime lourd.
+**Prisma :** Très répandu, confortable à utiliser, migrations intégrées. Inconvénient : son propre langage de schéma, et un client à régénérer après chaque modification du schéma.
 **Drizzle :** Plus léger, proche du SQL, meilleur pour apprendre ce que l'ORM fait « sous le capot ».
 Vérifier la version installée en début de semestre : l'initialisation du client Prisma a changé entre versions majeures, alors que les requêtes de ce chapitre (`findMany`, `include`, `select`, `$transaction`) restent les mêmes.
 

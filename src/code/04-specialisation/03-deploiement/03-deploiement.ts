@@ -4,10 +4,10 @@
 
 /** Quel est le problème ? */
 export const quiz1 = `# Votre .env contient :
-DATABASE_URL=postgresql://user:password@localhost:5432/mydb
+DATABASE_URL=postgresql://boutique:motdepasse@localhost:5432/boutique
 JWT_SECRET=abc123
 
-# Vous faites git add . && git push`;
+# Vous faites git add . && git commit -m "Config" && git push`;
 
 /** Qui peut lire la clé ? */
 export const quiz2 = `# .env du front (projet Vite), variables configurées aussi chez l'hébergeur

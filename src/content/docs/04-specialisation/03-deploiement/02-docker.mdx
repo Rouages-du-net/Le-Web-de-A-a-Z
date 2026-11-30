@@ -43,7 +43,7 @@ démarre donc en quelques instants et occupe beaucoup moins de place. Sur macOS
 et Windows, Docker Desktop fait tourner discrètement une petite machine Linux
 pour héberger vos conteneurs ; vous n'avez pas à vous en occuper.
 
-<KeyConcept title="Image vs Conteneur">
+<KeyConcept title="Image ou conteneur">
   L'**image** est la recette (le Dockerfile compilé). Le **conteneur** est le plat servi (une instance en cours d'exécution). On peut lancer plusieurs conteneurs depuis la même image.
 </KeyConcept>
 
@@ -114,7 +114,9 @@ Reprenons les choix un par un :
   elle seule ; c'est `docker run -p` qui publie le port.
 - **`CMD ["node", "dist/server.js"]`** : lancer Node directement plutôt que
   `npm start` supprime un intermédiaire entre Docker et votre processus. Quand
-  Docker arrête le conteneur, le signal d'arrêt arrive directement à Node.
+  Docker arrête le conteneur, le signal d'arrêt arrive directement à Node (à
+  votre code de l'écouter, avec `process.on('SIGTERM', …)`, pour s'arrêter
+  proprement).
 
 <PredictionQuiz
   client:load
@@ -122,11 +124,11 @@ Reprenons les choix un par un :
   question="Pourquoi cette séparation en 2 COPY ?"
   options={[
     { text: "C'est une convention sans impact", correct: false },
-    { text: "Docker met en cache chaque étape — si le code change mais pas package.json, npm ci est skipé", correct: true },
+    { text: "Docker met en cache chaque étape : si le code change mais pas package.json, npm ci n'est pas relancé", correct: true },
     { text: "Parce que COPY ne peut copier qu'un fichier à la fois", correct: false },
     { text: "Pour des raisons de sécurité", correct: false }
   ]}
-  explanation="Docker cache chaque layer (étape). Si package.json n'a pas changé, l'étape 'npm ci' est servie depuis le cache — gain de temps énorme. Si vous faites COPY . . d'abord, le moindre changement dans votre code invalide le cache npm ci."
+  explanation="Docker met en cache chaque couche (layer), c'est-à-dire chaque instruction. Si package.json et package-lock.json n'ont pas changé, l'étape « npm ci » est reprise du cache : un gain de temps important à chaque build. Si vous faites COPY . . d'abord, le moindre changement dans votre code invalide le cache de npm ci."
 />
 
 ## Le fichier .dockerignore
@@ -285,7 +287,7 @@ part de là.
   docker logs api                           # en cas de problème
   ```
 
-  Si `curl` ne reçoit rien alors que les logs annoncent un serveur lancé,
+  Si `curl` ne reçoit rien alors que les journaux annoncent un serveur lancé,
   vérifiez que l'API écoute `0.0.0.0` et que le second nombre de `-p` est bien
   le port lu dans `PORT`. Si la base de données tourne sur votre machine, le
   `localhost` de `DATABASE_URL` désigne le conteneur, pas votre ordinateur : avec
@@ -295,11 +297,11 @@ part de là.
 
 <TeacherNote title="Docker — concept avant pratique avancée">
 
-**En S4 :** Comprendre image/conteneur, écrire un Dockerfile simple, builder et lancer. NE PAS aborder docker-compose, orchestration, Kubernetes.
+**En S4 :** Comprendre image/conteneur, écrire un Dockerfile simple, construire l'image et la lancer. NE PAS aborder Docker Compose, l'orchestration, Kubernetes.
 
-**En S5 :** Docker dans un pipeline CI/CD, docker-compose pour dev multi-services si pertinent.
+**En S5 :** Docker dans un pipeline CI/CD, Docker Compose pour un développement multi-services si pertinent.
 
-**Exercice :** Dockeriser le projet Express du S3-S4. Builder, lancer, vérifier que l'API répond.
+**Exercice :** Conteneuriser le projet Express du S3-S4. Construire, lancer, vérifier que l'API répond.
 
 **Prérequis matériel :** vérifier avant la séance que Docker est installable sur les postes (droits administrateur, virtualisation activée). Prévoir des binômes si certains postes ne le permettent pas.
 

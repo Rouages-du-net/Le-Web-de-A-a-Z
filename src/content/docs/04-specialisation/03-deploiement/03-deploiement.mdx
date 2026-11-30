@@ -37,7 +37,7 @@ le publier, et **comment revenir en arrière**. L'objectif : une solution
 
 ## Les options
 
-| Option | Modèle de prix | Mise en route | Contrôle | Meilleur pour |
+| Option | Modèle de prix | Mise en route | Contrôle | Adapté à |
 |---|---|---|---|---|
 | **Vercel / Netlify / GitHub Pages** | Souvent un palier gratuit limité | Très rapide | Faible | Sites statiques, Next.js, projets étudiants |
 | **Railway / Render** | Abonnement ou paiement à l'usage | Rapide | Moyen | Full-stack simple (API + BDD) |
@@ -49,7 +49,7 @@ Offres et paliers gratuits changent souvent : vérifiez les conditions actuelles
 et ce qui se passe quand une limite est dépassée (suspension ou facture).
 
 <KeyConcept title="Commencez simple, complexifiez si besoin">
-  Pour un projet étudiant ou un MVP, Vercel + Railway est parfait. Le VPS n'a de sens que quand vous avez besoin de contrôle fin (config serveur, volume de données, budget optimisé). Ne sur-ingénieriez pas le déploiement.
+  Pour un projet étudiant ou un premier prototype, Vercel + Railway convient très bien. Le VPS n'a de sens que quand vous avez besoin d'un contrôle fin (configuration du serveur, volume de données, budget maîtrisé). Ne compliquez pas le déploiement plus que nécessaire.
 </KeyConcept>
 
 ## Le PaaS : vous fournissez le code, il fait le reste
@@ -83,8 +83,8 @@ Un VPS (*Virtual Private Server*) est une machine Linux louée, vide. Tout ce
 qu'une plateforme faisait pour vous devient une tâche à votre charge :
 
 - installer Node (ou Docker) et tenir le système à jour ;
-- un pare-feu et un accès SSH par clé, sans mot de passe ;
-- un **reverse proxy** (Nginx, Caddy) qui reçoit le HTTPS et le transmet à votre API ;
+- configurer un pare-feu et un accès SSH par clé, sans mot de passe ;
+- installer un **reverse proxy** (Nginx, Caddy) qui reçoit le HTTPS et le transmet à votre API ;
 - relancer l'application après une panne ou un redémarrage ;
 - sauvegarder la base, **et tester la restauration**.
 
@@ -95,7 +95,7 @@ qui en a réellement besoin.
 
 Ce livre est un site statique publié chez un hébergeur mutualisé (une offre
 cPanel), sur un sous-domaine. Les trois questions y mènent directement : aucun
-serveur, aucune donnée, une maintenance assurée par l'hébergeur. Le workflow de
+serveur applicatif, aucune base de données, une maintenance assurée par l'hébergeur. Le workflow de
 [CI/CD pour débutants](/04-specialisation/03-deploiement/01-ci-cd/) vérifie,
 compile, puis envoie par FTPS les seuls fichiers modifiés. Un VPS n'apporterait
 ici que du travail d'administration.
@@ -108,7 +108,7 @@ const secret = 'mon-super-secret-123';
 
 // ✅ Dans les variables d'environnement
 const secret = process.env.JWT_SECRET;
-// → Configurées dans le dashboard Vercel/Railway
+// → Configurées dans le tableau de bord de Vercel ou de Railway
 ```
 
 Le principe vient de la méthode *The Twelve-Factor App* : le **code** est le
@@ -149,7 +149,7 @@ c'est la documentation de ce qu'il faut configurer.
     { text: "Les variables ne fonctionneront pas en production", correct: false },
     { text: "PostgreSQL refuse les connexions depuis GitHub", correct: false }
   ]}
-  explanation="Si .env n'est pas dans .gitignore, il est poussé sur GitHub — vos mots de passe BDD et secrets JWT sont publics. TOUJOURS ajouter .env dans .gitignore, et configurer les variables d'environnement dans le dashboard de votre hébergeur."
+  explanation="Si .env n'est pas dans .gitignore, git add . l'ajoute au commit et il part sur GitHub : votre mot de passe de base de données et votre secret JWT deviennent publics. TOUJOURS ajouter .env dans .gitignore, et configurer les variables d'environnement dans le tableau de bord de votre hébergeur."
 />
 
 ### Variable publique ou secret ?
@@ -181,8 +181,9 @@ de sa mesure d'audience en `PUBLIC_` : elle finit dans le HTML, c'est voulu.
 
 ## Nom de domaine et HTTPS
 
-L'URL fournie par l'hébergeur suffit pour un TP. Pour un vrai projet, on relie
-un nom de domaine acheté auprès d'un *registrar*, dans sa zone DNS :
+L'URL fournie par l'hébergeur suffit pour un TP. Pour un vrai projet, on achète
+un nom de domaine auprès d'un *registrar* (bureau d'enregistrement), puis on le
+relie à l'hébergement dans sa zone DNS :
 
 | Enregistrement | Rôle | Usage typique |
 |---|---|---|
@@ -221,8 +222,9 @@ git push                      # la CI vérifie et redéploie
 
 Limite : revenir en arrière dans le code ne défait pas une **migration de base
 de données**. Si la nouvelle version a supprimé une colonne, l'ancienne ne la
-retrouvera pas. Ajoutez avant de retirer (voir
-[ORM et bases relationnelles](/04-specialisation/02-back-profondeur/03-orm-bdd/)),
+retrouvera pas. Faites évoluer le schéma en ajoutant d'abord, et ne retirez une
+colonne qu'une fois qu'aucune version en service ne s'en sert (sur les migrations,
+voir [ORM et bases relationnelles](/04-specialisation/02-back-profondeur/03-orm-bdd/)) ;
 et sauvegardez la base avant chaque migration.
 
 <CraftPrinciple
@@ -231,7 +233,7 @@ et sauvegardez la base avant chaque migration.
   number="P22"
   principle="Estimez pour éviter les surprises. Donnez des fourchettes, pas des certitudes."
 >
-  « Le déploiement prendra 30 minutes » est naïf. « Entre 30 min et 2h — 30 min si tout va bien, 2h si je découvre des problèmes de variables d'environnement ou de CORS » est honnête et professionnel.
+  « Le déploiement prendra 30 minutes » est naïf. « Entre 30 min et 2 h : 30 min si tout va bien, 2 h si je découvre des problèmes de variables d'environnement ou de CORS » est honnête et professionnel.
 </CraftPrinciple>
 
 ## Exercice
@@ -270,7 +272,7 @@ et sauvegardez la base avant chaque migration.
 
 **Objectif :** Chaque étudiant a au moins un projet déployé avec URL publique avant fin S4.
 
-**Recommandation :** Vercel pour le front (gratuit, zéro config). Railway ou Render pour le back si nécessaire. VPS uniquement en S5 pour les étudiants motivés. Vérifier en début d'année les conditions des offres gratuites, qui changent : le tableau du chapitre reste volontairement qualitatif.
+**Recommandation :** Vercel pour le front (palier gratuit, configuration minimale). Railway ou Render pour le back si nécessaire. VPS uniquement en S5 pour les étudiants motivés. Vérifier en début d'année les conditions des offres gratuites, qui changent : le tableau du chapitre reste volontairement qualitatif.
 
 **Exercice :** Déployer le projet, puis casser volontairement quelque chose : constater qu'un build échoué ne remplace pas la version en ligne, puis remettre en production un déploiement précédent depuis le tableau de bord (ou par `git revert`).
 

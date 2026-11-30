@@ -447,9 +447,9 @@ Quand vous concevez une API de composant ou une interface REST :
 Source : 📕 Software Engineering at Google, ch. 9
 Chapitre : 4.3 — CI/CD et workflow pro
 
-> « Le but premier d'une code review n'est pas de trouver des bugs.
-> C'est de diffuser la connaissance et de maintenir la qualité du
-> codebase dans le temps. »
+> Une revue de code ne sert pas seulement à trouver des bugs : elle
+> diffuse la connaissance dans l'équipe et entretient la qualité du code
+> dans le temps. (Reformulation, pas une citation du livre.)
 
 La code review professionnelle :
 - Vérifie la *lisibilité*, pas juste la *correction*
