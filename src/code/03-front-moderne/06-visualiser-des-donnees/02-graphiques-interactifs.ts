@@ -286,7 +286,7 @@ function mettreAJour(): void {
   const max = Math.max(...valeurs);
   const moisMax = MOIS_LONGS[valeurs.indexOf(max)];
 
-  resume.textContent = etat.station + ' : ' + total + ' mm sur l\\'année ; mois le plus pluvieux : ' +
+  resume.textContent = etat.station + ' : ' + arrondi.format(total) + ' mm sur l\\'année ; mois le plus pluvieux : ' +
     moisMax + ' (' + max + ' mm).';
   description.textContent = 'Diagramme en barres des précipitations mensuelles de 2024, ' +
     etat.station.toLowerCase() + ', en millimètres, axe vertical de 0 à ' + Y_MAX + ' mm. ' + resume.textContent;

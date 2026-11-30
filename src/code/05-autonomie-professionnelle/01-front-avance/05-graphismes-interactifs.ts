@@ -26,8 +26,8 @@ export const quizLecteurEcran = `<canvas id="tableau" width="400" height="200"><
   ctx.fillRect(20, 80, 240, 30); // barre de vie
 </script>`;
 
-/** Playground : mini-jeu en Canvas 2D (boucle, temps écoulé, clavier et pointeur, pause). */
-export const playgroundJeu: Record<string, string> = {
+/** Playground : une scène prête pour la réalité virtuelle (WebXR), utilisable aussi à la souris. */
+export const playgroundXr: Record<string, string> = {
   '/index.html': `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -35,241 +35,15 @@ export const playgroundJeu: Record<string, string> = {
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h1>Attrape-fruits</h1>
+  <h1>Galerie en réalité virtuelle</h1>
   <p id="aide">
-    Déplacez le panier avec les flèches gauche et droite,
-    ou avec la souris ou le doigt sur la zone de jeu.
+    À la souris : cliquez sur une forme pour la sélectionner, sur le sol pour vous y déplacer.
+    En réalité virtuelle : visez avec une manette et appuyez sur la gâchette.
   </p>
-  <canvas id="jeu" role="img" aria-label="Zone de jeu : un panier en bas, des fruits qui tombent"></canvas>
-  <div class="barre">
-    <button type="button" id="pause">Jouer</button>
-    <p id="score">Score : 0 · Manqués : 0</p>
-  </div>
-  <p id="annonce" role="status"></p>
-  <script src="script.ts"></script>
-</body>
-</html>`,
-  '/styles.css': `body {
-  font-family: system-ui, sans-serif;
-  max-width: 32rem;
-  margin: 1.5rem auto;
-  padding: 0 1rem;
-  background: #f8fafc;
-  color: #0f172a;
-}
-h1 { font-size: 1.4rem; margin: 0 0 0.5rem; }
-#aide { margin: 0 0 0.75rem; color: #334155; }
-#jeu {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  background: #e0f2fe;
-  border-radius: 8px;
-  touch-action: none; /* le doigt déplace le panier, pas la page */
-}
-.barre { display: flex; align-items: center; gap: 1rem; margin-top: 0.75rem; }
-.barre p { margin: 0; font-variant-numeric: tabular-nums; }
-button {
-  font: inherit;
-  padding: 0.4rem 1rem;
-  border: none;
-  border-radius: 6px;
-  background: #1e3a8a;
-  color: white;
-  cursor: pointer;
-}
-button:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }`,
-  '/script.ts': `interface Fruit {
-  x: number;
-  y: number;
-  vitesse: number; // pixels par seconde
-}
-
-const RAYON = 10;
-const HAUTEUR_PANIER = 14;
-
-const canvas = document.querySelector<HTMLCanvasElement>('#jeu')!;
-const ctx = canvas.getContext('2d')!;
-const boutonPause = document.querySelector<HTMLButtonElement>('#pause')!;
-const affichageScore = document.querySelector<HTMLParagraphElement>('#score')!;
-const annonce = document.querySelector<HTMLParagraphElement>('#annonce')!;
-
-// 1. L'état : tout ce qui décrit le jeu à un instant donné
-const etat = {
-  largeur: 0,
-  hauteur: 0,
-  panierX: 0, // centre du panier, en pixels CSS
-  largeurPanier: 70,
-  vitessePanier: 360, // pixels par seconde
-  touches: { gauche: false, droite: false },
-  cibleX: null as number | null, // position demandée par le pointeur
-  fruits: [] as Fruit[],
-  avantProchainFruit: 0, // secondes
-  score: 0,
-  manques: 0,
-  enPause: true,
-};
-
-const borner = (x: number): number =>
-  Math.min(Math.max(x, etat.largeurPanier / 2), etat.largeur - etat.largeurPanier / 2);
-
-const texteScore = (): string => 'Score : ' + etat.score + ' · Manqués : ' + etat.manques;
-
-// Rendu net : le tampon du canvas suit la densité de pixels de l'écran
-function ajusterTaille(): void {
-  const ratio = window.devicePixelRatio || 1;
-  etat.largeur = canvas.clientWidth;
-  etat.hauteur = canvas.clientHeight;
-  canvas.width = Math.round(etat.largeur * ratio);
-  canvas.height = Math.round(etat.hauteur * ratio);
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0); // ensuite, on dessine en pixels CSS
-  etat.panierX = borner(etat.panierX || etat.largeur / 2);
-  dessiner();
-}
-
-// 2. La mise à jour : dt est le temps écoulé depuis l'image précédente, en secondes
-function mettreAJour(dt: number): void {
-  const direction = Number(etat.touches.droite) - Number(etat.touches.gauche);
-  if (direction !== 0) {
-    etat.cibleX = null; // le clavier reprend la main
-    etat.panierX += direction * etat.vitessePanier * dt;
-  } else if (etat.cibleX !== null) {
-    etat.panierX = etat.cibleX;
-  }
-  etat.panierX = borner(etat.panierX);
-
-  etat.avantProchainFruit -= dt;
-  if (etat.avantProchainFruit <= 0) {
-    etat.fruits.push({
-      x: RAYON + Math.random() * (etat.largeur - 2 * RAYON),
-      y: -RAYON,
-      vitesse: 120 + Math.random() * 80,
-    });
-    etat.avantProchainFruit = 0.9;
-  }
-
-  const hautPanier = etat.hauteur - HAUTEUR_PANIER - 6;
-  const restants: Fruit[] = [];
-  for (const fruit of etat.fruits) {
-    fruit.y += fruit.vitesse * dt;
-    const attrape =
-      fruit.y + RAYON >= hautPanier &&
-      fruit.y < hautPanier + HAUTEUR_PANIER &&
-      Math.abs(fruit.x - etat.panierX) <= etat.largeurPanier / 2;
-    if (attrape) etat.score++;
-    else if (fruit.y - RAYON > etat.hauteur) etat.manques++;
-    else restants.push(fruit);
-  }
-  etat.fruits = restants;
-}
-
-// 3. Le dessin : on efface tout et on redessine l'état, à chaque image
-function dessiner(): void {
-  ctx.clearRect(0, 0, etat.largeur, etat.hauteur);
-
-  ctx.fillStyle = '#15803d';
-  for (const fruit of etat.fruits) {
-    ctx.beginPath();
-    ctx.arc(fruit.x, fruit.y, RAYON, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = '#1e3a8a';
-  ctx.fillRect(
-    etat.panierX - etat.largeurPanier / 2,
-    etat.hauteur - HAUTEUR_PANIER - 6,
-    etat.largeurPanier,
-    HAUTEUR_PANIER,
-  );
-
-  if (etat.enPause) {
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.6)';
-    ctx.fillRect(0, 0, etat.largeur, etat.hauteur);
-    ctx.fillStyle = 'white';
-    ctx.font = '600 20px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    const debut = etat.score === 0 && etat.manques === 0;
-    ctx.fillText(debut ? 'Appuyez sur Jouer' : 'Pause', etat.largeur / 2, etat.hauteur / 2);
-  }
-}
-
-// La boucle : rAF appelle boucle() avant chaque image affichée
-let idImage = 0;
-let precedent: number | null = null;
-
-function boucle(maintenant: number): void {
-  // Premier appel : rien à mesurer. Après une longue absence : on borne le saut.
-  const dt = precedent === null ? 0 : Math.min((maintenant - precedent) / 1000, 0.1);
-  precedent = maintenant;
-  mettreAJour(dt);
-  dessiner();
-  const texte = texteScore();
-  if (affichageScore.textContent !== texte) affichageScore.textContent = texte;
-  if (!etat.enPause) idImage = requestAnimationFrame(boucle);
-}
-
-function reprendre(): void {
-  etat.enPause = false;
-  precedent = null;
-  boutonPause.textContent = 'Pause';
-  annonce.textContent = '';
-  idImage = requestAnimationFrame(boucle);
-}
-
-function mettreEnPause(): void {
-  etat.enPause = true;
-  cancelAnimationFrame(idImage);
-  boutonPause.textContent = 'Reprendre';
-  annonce.textContent = 'Jeu en pause. ' + texteScore() + '.';
-  dessiner();
-}
-
-// Les événements ne déplacent rien : ils modifient l'état, la boucle fait le reste
-boutonPause.addEventListener('click', () => (etat.enPause ? reprendre() : mettreEnPause()));
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft') etat.touches.gauche = true;
-  else if (e.key === 'ArrowRight') etat.touches.droite = true;
-  else return;
-  e.preventDefault(); // pas de défilement de la page
-});
-document.addEventListener('keyup', (e) => {
-  if (e.key === 'ArrowLeft') etat.touches.gauche = false;
-  if (e.key === 'ArrowRight') etat.touches.droite = false;
-});
-window.addEventListener('blur', () => {
-  etat.touches = { gauche: false, droite: false }; // évite une touche « collée »
-});
-
-canvas.addEventListener('pointermove', (e) => { etat.cibleX = e.offsetX; });
-canvas.addEventListener('pointerdown', (e) => { etat.cibleX = e.offsetX; });
-
-// Onglet caché : on met en pause plutôt que de laisser filer la partie
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && !etat.enPause) mettreEnPause();
-});
-
-window.addEventListener('resize', ajusterTaille);
-ajusterTaille();`,
-};
-
-/** Playground : un cube Three.js piloté par un curseur et un bouton. */
-export const playgroundThree: Record<string, string> = {
-  '/index.html': `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <h1>Un cube en WebGL</h1>
   <div id="scene"></div>
-  <div class="commandes">
-    <label for="vitesse">Vitesse de rotation</label>
-    <input type="range" id="vitesse" min="-3" max="3" step="0.1" value="1">
-    <output id="valeur" for="vitesse">1.0 rad/s</output>
-    <button type="button" id="pause">Pause</button>
-  </div>
+  <p id="etat-xr">Vérification de la prise en charge de WebXR…</p>
+  <button type="button" id="entrer" hidden>Entrer en réalité virtuelle</button>
+  <p id="annonce" role="status"></p>
   <script type="module" src="script.ts"></script>
 </body>
 </html>`,
@@ -281,11 +55,11 @@ export const playgroundThree: Record<string, string> = {
   background: #f8fafc;
   color: #0f172a;
 }
-h1 { font-size: 1.4rem; margin: 0 0 0.75rem; }
+h1 { font-size: 1.4rem; margin: 0 0 0.5rem; }
+#aide, #etat-xr { margin: 0 0 0.75rem; color: #334155; }
+#etat-xr { margin-top: 0.75rem; }
 #scene { width: 100%; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; }
 #scene canvas { display: block; }
-.commandes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
-output { font-variant-numeric: tabular-nums; min-width: 5rem; }
 button {
   font: inherit;
   padding: 0.4rem 1rem;
@@ -295,81 +69,163 @@ button {
   color: white;
   cursor: pointer;
 }
-button:focus-visible, input:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }`,
-  '/script.ts': `// Version figée dans l'URL : le même code à chaque chargement,
-// même quand une nouvelle version de Three.js est publiée
-import * as THREE from 'https://esm.sh/three@0.170.0';
+button:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }`,
+  '/script.ts': `import * as THREE from 'https://esm.sh/three@0.170.0';
 
 const conteneur = document.querySelector<HTMLDivElement>('#scene')!;
-const curseur = document.querySelector<HTMLInputElement>('#vitesse')!;
-const valeur = document.querySelector<HTMLOutputElement>('#valeur')!;
-const boutonPause = document.querySelector<HTMLButtonElement>('#pause')!;
+const etatXr = document.querySelector<HTMLParagraphElement>('#etat-xr')!;
+const boutonEntrer = document.querySelector<HTMLButtonElement>('#entrer')!;
+const annonce = document.querySelector<HTMLParagraphElement>('#annonce')!;
+const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-// 1. La scène, la caméra et le moteur de rendu
+// ---------- Scène : unités en mètres, comme WebXR ----------
 const scene = new THREE.Scene();
-// champ de vision vertical (degrés), ratio largeur/hauteur, plans proche et lointain
-const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-camera.position.z = 4;
+scene.background = new THREE.Color(0xe2e8f0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.5));
+const soleil = new THREE.DirectionalLight(0xffffff, 2);
+soleil.position.set(2, 4, 3);
+scene.add(soleil);
 
 const rendu = new THREE.WebGLRenderer({ antialias: true });
-rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // net, sans exploser le coût
-rendu.setClearColor(0xe2e8f0);
+rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+rendu.xr.enabled = true; // le moteur saura dessiner dans un casque
 rendu.domElement.setAttribute('role', 'img');
-rendu.domElement.setAttribute('aria-label', 'Un cube bleu qui tourne sur lui-même');
+rendu.domElement.setAttribute('aria-label', 'Trois formes posées à hauteur de table devant vous, sur un sol gris');
 conteneur.append(rendu.domElement);
 
-// 2. Un maillage = une géométrie (la forme) + un matériau (l'aspect)
-const geometrie = new THREE.BoxGeometry(1.5, 1.5, 1.5);
-const materiau = new THREE.MeshStandardMaterial({ color: 0x2563eb });
-const cube = new THREE.Mesh(geometrie, materiau);
-scene.add(cube);
+// Le « rig » porte la caméra et les manettes : pour déplacer l'utilisateur,
+// on déplace le rig. En immersion, le casque impose la pose de la caméra.
+const rig = new THREE.Group();
+scene.add(rig);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 50);
+camera.position.set(0, 1.6, 0); // hauteur des yeux, hors immersion
+rig.add(camera);
+camera.lookAt(0, 1, -1.5);
 
-// 3. Des lumières : sans elles, un MeshStandardMaterial reste noir
-const soleil = new THREE.DirectionalLight(0xffffff, 2);
-soleil.position.set(3, 4, 5);
-scene.add(soleil, new THREE.AmbientLight(0xffffff, 0.5));
+const sol = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
+sol.rotation.x = -Math.PI / 2;
+scene.add(sol);
 
-// 4. Redimensionnement : ratio de la caméra et taille du canvas
+function creer(nom: string, geometrie: THREE.BufferGeometry, couleur: number, x: number): THREE.Mesh {
+  const maillage = new THREE.Mesh(geometrie, new THREE.MeshStandardMaterial({ color: couleur }));
+  maillage.name = nom;
+  maillage.position.set(x, 1, -1.5); // 1 m de haut, 1,5 m devant
+  scene.add(maillage);
+  return maillage;
+}
+const formes = [
+  creer('cube', new THREE.BoxGeometry(0.3, 0.3, 0.3), 0x2563eb, -0.6),
+  creer('sphère', new THREE.SphereGeometry(0.18, 32, 16), 0x16a34a, 0),
+  creer('cône', new THREE.ConeGeometry(0.18, 0.36, 32), 0xea580c, 0.6),
+];
+
+// ---------- Une seule logique d'interaction, quelle que soit l'entrée ----------
+let choisie: THREE.Mesh | null = null;
+const rayon = new THREE.Raycaster();
+
+function agir(source: string): void {
+  // Le rayon a été orienté par la souris ou par une manette : la suite est commune
+  const surForme = rayon.intersectObjects(formes, false)[0];
+  if (surForme) {
+    choisie = surForme.object as THREE.Mesh;
+    for (const f of formes) (f.material as THREE.MeshStandardMaterial).emissive.setHex(f === choisie ? 0x444444 : 0);
+    annonce.textContent = 'Sélection : ' + choisie.name + ' (' + source + ').';
+    return;
+  }
+  const surSol = rayon.intersectObject(sol, false)[0];
+  if (surSol) {
+    // Téléportation : le rig se place sous le point visé, en tenant compte
+    // du décalage de la tête dans l'espace de jeu
+    rig.position.set(surSol.point.x - camera.position.x, 0, surSol.point.z - camera.position.z);
+    annonce.textContent = 'Déplacement (' + source + ').';
+  }
+}
+
+// Souris, doigt, stylet : rayon depuis la caméra
+const pointeur = new THREE.Vector2();
+rendu.domElement.addEventListener('click', (e) => {
+  const zone = rendu.domElement.getBoundingClientRect();
+  pointeur.x = ((e.clientX - zone.left) / zone.width) * 2 - 1;
+  pointeur.y = -((e.clientY - zone.top) / zone.height) * 2 + 1;
+  rayon.setFromCamera(pointeur, camera);
+  agir('pointeur');
+});
+
+// Manettes : rayon depuis la manette, dans la direction où elle pointe (-z local)
+const rotation = new THREE.Matrix4();
+for (const indice of [0, 1]) {
+  const manette = rendu.xr.getController(indice); // espace de visée de la manette
+  rig.add(manette);
+  // un trait de 3 m matérialise la visée
+  const trait = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -3)]),
+    new THREE.LineBasicMaterial({ color: 0x1e3a8a }),
+  );
+  manette.add(trait);
+  manette.addEventListener('connected', (e) => {
+    manette.userData.main = e.data.handedness; // 'left', 'right' ou 'none'
+  });
+  manette.addEventListener('select', () => {
+    rotation.identity().extractRotation(manette.matrixWorld);
+    rayon.ray.origin.setFromMatrixPosition(manette.matrixWorld);
+    rayon.ray.direction.set(0, 0, -1).applyMatrix4(rotation);
+    agir('manette ' + (manette.userData.main ?? indice));
+  });
+}
+
+// ---------- Entrer en réalité virtuelle : détecter, puis demander sur un geste ----------
+function indisponible(message: string): void {
+  etatXr.textContent = message + ' La scène reste utilisable à la souris.';
+  boutonEntrer.hidden = true;
+}
+
+async function preparerBouton(): Promise<void> {
+  // Dans un projet, installez @types/webxr pour typer navigator.xr ; ici, any suffit
+  const xr = (navigator as Navigator & { xr?: any }).xr;
+  if (!xr) return indisponible('WebXR n\\'est pas disponible ici (navigateur, ou page non sécurisée).');
+  try {
+    if (!(await xr.isSessionSupported('immersive-vr'))) return indisponible('Aucun casque de réalité virtuelle détecté.');
+  } catch {
+    // Dans une iframe, WebXR doit être autorisé (allow="xr-spatial-tracking") : ce n'est pas le cas de cet aperçu
+    return indisponible('WebXR est bloqué dans cet aperçu.');
+  }
+  etatXr.textContent = 'Casque détecté.';
+  boutonEntrer.hidden = false;
+  boutonEntrer.addEventListener('click', async () => {
+    const actuelle = rendu.xr.getSession();
+    if (actuelle) return void actuelle.end();
+    try {
+      // local-floor : origine au sol, sous les pieds de l'utilisateur
+      const session = await xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
+      await rendu.xr.setSession(session);
+      boutonEntrer.textContent = 'Quitter la réalité virtuelle';
+      session.addEventListener('end', () => { boutonEntrer.textContent = 'Entrer en réalité virtuelle'; });
+    } catch {
+      annonce.textContent = 'Impossible d\\'ouvrir la session immersive.';
+    }
+  });
+}
+void preparerBouton();
+
+// ---------- Taille et boucle ----------
 function ajusterTaille(): void {
+  if (rendu.xr.isPresenting) return; // en immersion, le casque fixe la taille
   const largeur = conteneur.clientWidth;
   const hauteur = conteneur.clientHeight;
+  if (largeur === 0 || hauteur === 0) return;
   camera.aspect = largeur / hauteur;
   camera.updateProjectionMatrix();
   rendu.setSize(largeur, hauteur);
-  rendu.render(scene, camera);
 }
-window.addEventListener('resize', ajusterTaille);
+new ResizeObserver(ajusterTaille).observe(conteneur);
 ajusterTaille();
 
-// 5. La boucle : setAnimationLoop appelle animer() avant chaque image
-let vitesse = Number(curseur.value); // radians par seconde
 let precedent: number | null = null;
-
-function animer(temps: number): void {
+// setAnimationLoop, et non requestAnimationFrame : en immersion, c'est le casque qui cadence
+rendu.setAnimationLoop((temps: number) => {
   const dt = precedent === null ? 0 : Math.min((temps - precedent) / 1000, 0.1);
   precedent = temps;
-  cube.rotation.y += vitesse * dt;
-  cube.rotation.x += vitesse * 0.3 * dt;
+  if (choisie && !mouvementReduit.matches) choisie.rotation.y += 1 * dt;
   rendu.render(scene, camera);
-}
-
-let enPause = false;
-function basculer(pause: boolean): void {
-  enPause = pause;
-  precedent = null;
-  rendu.setAnimationLoop(pause ? null : animer); // null arrête la boucle
-  boutonPause.textContent = pause ? 'Reprendre' : 'Pause';
-}
-
-curseur.addEventListener('input', () => {
-  vitesse = Number(curseur.value);
-  valeur.textContent = vitesse.toFixed(1) + ' rad/s';
-});
-boutonPause.addEventListener('click', () => basculer(!enPause));
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) basculer(true);
-});
-
-// Mouvement réduit demandé : on démarre à l'arrêt, l'utilisateur décide
-basculer(window.matchMedia('(prefers-reduced-motion: reduce)').matches);`,
+});`,
 };

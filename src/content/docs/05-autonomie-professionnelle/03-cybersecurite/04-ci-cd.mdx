@@ -338,8 +338,10 @@ machine. Si la clé fuit, on la révoque sans toucher au reste.
 
 ## Du script manuel au déploiement continu
 
-Au S4, votre script de déploiement envoyait une version construite sur votre
-machine, puis relançait le service. Le job ci-dessous fait la même chose, mais
+Au S4, votre [script de déploiement](/04-specialisation/03-deploiement/02-deploiement/)
+envoyait une version construite sur votre machine, puis, pour une
+[API sur un VPS](/04-specialisation/03-deploiement/02-deploiement/#une-api-sur-un-vps),
+relançait le service systemd et vérifiait qu'il répondait. Le job ci-dessous fait la même chose, mais
 depuis un runner, sur une version qui vient de passer toutes les barrières.
 On suppose ici que le script du S4 s'appelle `scripts/deployer.sh`, qu'il reçoit
 l'identifiant de la version à publier, et qu'il sait revenir à la précédente

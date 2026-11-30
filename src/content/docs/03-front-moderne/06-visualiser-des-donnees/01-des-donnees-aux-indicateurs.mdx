@@ -132,7 +132,7 @@ function parserCsv(texte: string, separateur = ';'): LigneBrute[] {
 
 Chaque détail répond à un piège réel : `﻿` est la marque d'ordre des octets (*BOM*) que
 certains logiciels placent au début d'un fichier UTF-8 et qui, sans ce `replace`, colle un
-caractère invisible devant le premier en-tête (`row.date` vaut alors `undefined`) ;
+caractère invisible devant le premier en-tête (`brute.date` vaut alors `undefined`) ;
 `\r?\n` accepte les fins de ligne Windows ; `trim()` retire les espaces parasites autour des
 cellules. Autre piège, l'**encodage** : si les accents s'affichent « Ã© », le fichier est sans
 doute en Windows-1252 et non en UTF-8. Lisez-le alors avec

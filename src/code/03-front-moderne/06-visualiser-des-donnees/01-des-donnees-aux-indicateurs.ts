@@ -27,7 +27,7 @@ export const playgroundIndicateurs: Record<string, string> = {
   <ul id="anomalies"></ul>
 
   <h2>Indicateurs par médiathèque</h2>
-  <div class="defile">
+  <div class="defile" tabindex="0" role="region" aria-label="Tableau des indicateurs, défilable">
     <table>
       <caption>Prêts mensuels, sur les mois renseignés</caption>
       <thead>
@@ -45,7 +45,7 @@ export const playgroundIndicateurs: Record<string, string> = {
   </div>
 
   <h2>Total par mois</h2>
-  <div class="defile">
+  <div class="defile" tabindex="0" role="region" aria-label="Tableau des totaux, défilable">
     <table>
       <caption>Toutes médiathèques confondues</caption>
       <thead>
@@ -73,6 +73,7 @@ h1 { font-size: 1.35rem; margin: 0 0 0.25rem; }
 h2 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
 .note { color: #475569; margin: 0; }
 .defile { overflow-x: auto; }
+.defile:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }
 table { border-collapse: collapse; width: 100%; }
 caption { text-align: left; color: #475569; padding-bottom: 0.25rem; }
 th, td { border-bottom: 1px solid #cbd5e1; padding: 0.35rem 0.5rem; text-align: right; }
