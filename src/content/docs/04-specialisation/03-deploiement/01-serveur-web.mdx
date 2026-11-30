@@ -20,9 +20,10 @@ import * as code from '@/code/04-specialisation/03-deploiement/01-serveur-web';
 Jusqu'ici, « mettre en ligne » voulait dire déposer des fichiers chez un hébergeur et laisser faire.
 Mais entre le navigateur et vos fichiers, un programme décide de tout : quelle adresse correspond à
 quel fichier, quelles adresses sont redirigées, quels en-têtes accompagnent la réponse, qui a le
-droit de lire quoi. Ce programme, c'est le **serveur web**. Ce chapitre vous apprend à le
-configurer : sur un hébergement mutualisé, où vous n'avez la main que sur un fichier `.htaccess`,
-puis sur un serveur que vous administrez. Le [chapitre suivant](/04-specialisation/03-deploiement/02-deploiement/)
+droit de lire quoi. Ce programme, c'est le **serveur web**. Au S3, en
+[installant un service](/03-front-moderne/07-heberger-un-service/01-installer-un-service/), vous avez
+lu le `.htaccess` de ce livre. Ce chapitre vous apprend à écrire le vôtre sur un hébergement
+mutualisé, où ce fichier est votre seul levier, puis à configurer un serveur que vous administrez. Le [chapitre suivant](/04-specialisation/03-deploiement/02-deploiement/)
 s'occupe d'y envoyer votre code.
 
 ## Qui répond à la requête ?
@@ -338,8 +339,10 @@ par une autorité de certification, pour une liste précise de noms : `exemple.f
 `www.exemple.fr` si vous servez les deux. Il a une durée de validité courte, d'où un renouvellement
 automatique indispensable.
 
-- **Mutualisé** : cPanel émet et renouvelle des certificats gratuits pour chaque domaine déclaré
-  (outil AutoSSL ou Let's Encrypt selon l'hébergeur). Vérifiez que les sous-domaines y figurent.
+- **Mutualisé** : l'outil AutoSSL de cPanel émet et renouvelle des certificats gratuits pour chaque
+  domaine déclaré, une fois que le DNS pointe vers l'hébergement (voir
+  [Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/#activer-https)).
+  Vérifiez que les sous-domaines y figurent.
 - **VPS** : l'outil Certbot obtient un certificat Let's Encrypt, modifie la configuration Nginx et
   programme le renouvellement (`sudo certbot --nginx -d exemple.fr -d www.exemple.fr`). Caddy fait
   tout cela par défaut. La clé privée (`privkey.pem`) ne quitte jamais le serveur.

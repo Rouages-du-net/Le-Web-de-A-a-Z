@@ -431,18 +431,11 @@ n'apporterait ici que du travail d'administration.
 
 ## Nom de domaine et HTTPS
 
-L'URL fournie par l'hébergeur suffit pour un TP. Pour un vrai projet, on achète
-un nom de domaine auprès d'un *registrar* (bureau d'enregistrement), puis on le
-relie à l'hébergement dans sa zone DNS :
-
-| Enregistrement | Rôle | Usage typique |
-|---|---|---|
-| **A** / **AAAA** | Associe un nom à une adresse IPv4 / IPv6 | Domaine pointé vers un VPS |
-| **CNAME** | Associe un nom à un autre nom | Sous-domaine pointé vers une plateforme |
-| **TXT** | Texte libre | Prouver à l'hébergeur que le domaine vous appartient |
-
-L'hébergeur indique la valeur exacte à saisir. Un changement n'est pas
-instantané : chaque enregistrement est mis en cache pendant sa durée (TTL).
+L'URL fournie par l'hébergeur suffit pour un TP. Pour un vrai projet, le nom de domaine se relie à
+l'hébergement dans sa zone DNS : un enregistrement A ou AAAA vers l'adresse d'un VPS, un CNAME pour
+un sous-domaine pointé vers une plateforme, un TXT pour prouver que le domaine vous appartient.
+Tout cela, TTL et diagnostic compris, est détaillé au S3 dans
+[Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/).
 
 Le HTTPS n'est pas une option : les navigateurs signalent les sites en HTTP, et plusieurs API
 (service workers, géolocalisation) l'exigent. Plateformes et hébergeurs émettent et renouvellent un
