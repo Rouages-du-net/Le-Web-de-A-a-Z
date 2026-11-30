@@ -1,10 +1,10 @@
 ---
-title: CI/CD pour débutants
-description: "GitHub Actions — automatiser tests et déploiement"
+title: Intégration et déploiement continus
+description: "GitHub Actions — tester, contrôler la sécurité et déployer automatiquement"
 sidebar:
   order: 11
   badge:
-    text: R4.DWeb-DI
+    text: R5.DWeb-DI.08
     variant: note
 ---
 
@@ -18,29 +18,39 @@ import BugHunt from '@/components/interactive/BugHunt';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd';
 
-Le CI/CD automatise ce que vous faisiez à la main : tester, construire, déployer. À chaque push, un robot vérifie que tout fonctionne.
+Le CI/CD automatise ce que vous faisiez à la main : tester, construire, contrôler, déployer. À chaque push, un robot vérifie que tout fonctionne, puis met en ligne si vous l'y autorisez.
 
-Au S2, vous avez [mis un site statique en ligne](/02-integration-maitrisee/05-outils-workflow/01-git/) : un build, un dossier `dist/`,
-un hébergeur. Cela suffit tant que vous êtes seul et pensez à tout lancer avant
-de publier. Avec une équipe, des tests et une API, ce n'est plus tenable : ce
-chapitre confie ce travail à une machine qui n'oublie rien.
+Au S4, vous avez [configuré un serveur web](/04-specialisation/03-deploiement/01-serveur-web/)
+et [déployé votre projet](/04-specialisation/03-deploiement/02-deploiement/) avec
+un script lancé depuis votre machine. Cela fonctionne tant que vous êtes seul, que
+vous pensez à lancer les tests avant, et que personne ne déploie en même temps
+que vous. Avec une équipe, une API, une base de données et un commanditaire qui
+attend, ce n'est plus tenable : ce chapitre confie ce travail à une machine qui
+n'oublie rien, n'a pas de « petite modification rapide » à faire passer, et
+garde une trace de chaque mise en ligne.
 
-## Deux sigles, deux promesses
+## Trois promesses, deux sigles
 
 - **CI** (*Continuous Integration*, intégration continue) : chaque modification
   poussée sur le dépôt est **vérifiée automatiquement** (installation, tests,
-  compilation). La promesse : la branche principale reste toujours en état de marche.
-- **CD** (*Continuous Delivery* ou *Deployment*, livraison ou déploiement continu) :
-  une fois les vérifications passées, le projet est **publié automatiquement**.
-  La promesse : mettre en ligne devient un non-événement, plusieurs fois par jour
-  si besoin.
+  compilation, contrôles de sécurité). La promesse : la branche principale reste
+  toujours en état de marche.
+- **Livraison continue** (*Continuous Delivery*) : chaque version qui passe la CI
+  est **prête à être déployée**, emballée et rangée ; un humain appuie sur le
+  bouton de mise en production.
+- **Déploiement continu** (*Continuous Deployment*) : il n'y a plus de bouton.
+  Toute version qui passe les barrières part en production, puis est vérifiée en
+  ligne.
 
-La CI vient toujours en premier : déployer automatiquement du code non vérifié,
-c'est simplement casser la production plus vite.
+Le « CD » de CI/CD désigne l'une ou l'autre des deux dernières : demandez
+toujours laquelle. La CI vient toujours en premier : déployer automatiquement du
+code non vérifié, c'est simplement casser la production plus vite.
 
 ## Le vocabulaire de GitHub Actions
 
-GitHub Actions est le service d'automatisation intégré à GitHub. Cinq mots suffisent :
+GitHub Actions est le service d'automatisation intégré à GitHub. GitLab CI, Forgejo
+Actions ou Woodpecker reposent sur les mêmes idées avec une syntaxe voisine.
+Cinq mots suffisent :
 
 | Terme | Ce que c'est | Dans le fichier |
 |---|---|---|
@@ -54,21 +64,30 @@ Le mot important est « neuve » : le runner ne voit que ce qui est **commité**
 réinstalle tout à chaque exécution, comme un nouveau développeur qui clonerait
 le projet. C'est ce qui fait sa valeur.
 
-## Le pipeline minimal
+## Le pipeline
 
 ```
-Push sur main
+Push sur main ou pull request
      ↓
-┌─── GitHub Actions ───────────────────────┐
-│  1. Installer les dépendances            │
-│  2. Lancer les tests (npm test)          │
-│  3. Construire le projet (npm run build) │
-│  4. Déployer (si tout est vert)          │
-└──────────────────────────────────────────┘
+┌─── Intégration continue ───────────────────────────┐
+│  1. Installer les dépendances (npm ci)             │
+│  2. Contrôles rapides : types, lint                │
+│  3. Tests                                          │
+│  4. Contrôles de sécurité : npm audit              │
+│  5. Construire le projet (npm run build)           │
+└────────────────────────────────────────────────────┘
+     ↓  seulement sur main, et seulement si tout est vert
+┌─── Déploiement continu ────────────────────────────┐
+│  6. Envoyer la version construite                  │
+│  7. Vérifier qu'elle répond en ligne               │
+│  8. Revenir à la précédente sinon                  │
+└────────────────────────────────────────────────────┘
 ```
 
 Une commande qui échoue (code de sortie différent de 0) arrête le job et le
 marque en rouge : les étapes suivantes, dont le déploiement, n'ont pas lieu.
+On place les contrôles **les plus rapides en premier** : une faute de type est
+signalée en quelques secondes, sans attendre la fin des tests.
 
 ## En pratique — un workflow GitHub Actions
 
@@ -106,8 +125,8 @@ Quelques choix méritent une explication :
 - **`npm ci` et non `npm install`** : installe exactement les versions du
   `package-lock.json`, et échoue s'il manque ou ne correspond pas au
   `package.json`. La CI teste ainsi les mêmes dépendances que vous.
-- **Une version de Node explicite**, la même que sur votre machine et chez
-  l'hébergeur.
+- **Une version de Node explicite**, la même que sur votre machine et sur le
+  serveur de production.
 - **`npm test` doit se terminer** : un mode surveillance (*watch*) attendrait
   indéfiniment. Vitest, vu dans [Tests front-end](/04-specialisation/01-front-profondeur/03-tests/),
   détecte la CI et n'exécute les tests qu'une fois.
@@ -164,6 +183,72 @@ qui fait le workflow professionnel.
   explanation="Sans règle de protection (ou ruleset) exigeant des status checks réussis, GitHub affiche l'échec mais laisse fusionner. Le code cassé arrive sur main. C'est la règle de branche, pas le workflow, qui transforme la CI en barrière."
 />
 
+## Tests et sécurité dans la chaîne
+
+Une CI qui ne lance que `npm test` laisse passer tout ce que vos tests ne
+couvrent pas. Au niveau d'un projet professionnel, on y ajoute des barrières de
+nature différente, chacune pour une famille de défauts :
+
+| Barrière | Commande type | Ce qu'elle arrête |
+|---|---|---|
+| Types et lint | `npm run check`, `npx eslint .` | Fautes de frappe, imports cassés, code mort |
+| Tests unitaires et d'intégration | `npm test` | Régressions de logique, routes d'API qui changent de contrat |
+| Tests de bout en bout | `npx playwright test` | Parcours critique cassé (connexion, réservation) dans un vrai navigateur |
+| Accessibilité | un audit automatique sur les pages construites | Les défauts détectables par machine (contraste, nom accessible manquant) |
+| Dépendances | `npm audit --audit-level=high`, `npm audit signatures` | Failles connues, paquets dont la provenance ne se vérifie pas |
+| Analyse statique de sécurité | CodeQL ou équivalent | Injections, secrets écrits dans le code, motifs dangereux |
+
+Les deux commandes `npm audit` traitent la catégorie **A03 *Software Supply Chain
+Failures*** du [Top 10 de l'OWASP](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/) :
+la première échoue s'il reste une faille connue de gravité haute ou critique, la
+seconde vérifie les signatures du registre et la provenance des paquets. Elles
+signalent ce qui est connu **le jour où la CI tourne** ; pour être prévenu entre
+deux push, on ajoute des mises à jour automatiques :
+
+```yaml
+# .github/dependabot.yml : une pull request par mise à jour, chaque semaine
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions   # les actions du workflow vieillissent aussi
+    directory: /
+    schedule:
+      interval: weekly
+```
+
+Chaque pull request de Dependabot passe par la même CI : une mise à jour qui
+casse un test est arrêtée comme n'importe quel code.
+
+Le workflow lui-même est une cible : il manipule vos secrets et peut publier en
+production. Trois réglages réduisent ce qu'un attaquant gagnerait à le détourner :
+
+```yaml
+permissions:
+  contents: read          # le jeton du workflow ne peut que lire le dépôt
+```
+
+- **`permissions` au minimum.** Le jeton `GITHUB_TOKEN` fourni à chaque
+  exécution peut recevoir des droits d'écriture ; déclarez uniquement ce dont le
+  workflow a besoin, en tête de fichier, et élargissez job par job si nécessaire.
+- **Des actions de confiance, à une version fixée.** Une action tierce s'exécute
+  avec vos secrets. Une étiquette comme `v4` peut être déplacée par son auteur
+  (ou par quelqu'un qui a volé son compte) ; un identifiant complet de commit
+  (SHA) ne le peut pas. C'est l'objet de la catégorie A08 de l'OWASP, l'intégrité
+  de ce que vous exécutez.
+- **Aucun secret dans les journaux**, ni dans le code : voir plus bas.
+
+<CommonError title="« npm audit fix --force » pour que la CI repasse au vert">
+  `--force` accepte des montées de version majeure : il peut remplacer une
+  dépendance par une version incompatible, et casser l'application que la CI
+  était censée protéger. Lisez le rapport : la faille concerne-t-elle du code
+  réellement exécuté en production, ou un outil de développement ? Existe-t-il
+  une version corrigée compatible ? Mettez à jour dans une pull request dédiée,
+  tests à l'appui, et notez la décision si vous acceptez temporairement un risque.
+</CommonError>
+
 ## Cas réel : le workflow qui publie ce livre
 
 Le livre que vous lisez est déployé par GitHub Actions. Le dépôt contient deux
@@ -218,7 +303,8 @@ jobs:
 Lisez-le comme une suite de barrières : vérification des types, compilation,
 aide-mémoire PDF, liens. L'envoi FTPS n'arrive qu'en dernier. Si une barrière tombe, **rien n'est
 envoyé** et le site en ligne reste dans son état précédent : un échec de CI ne
-casse jamais la production, il la protège.
+casse jamais la production, il la protège. C'est du **déploiement continu** : aucun
+humain n'intervient entre le merge et la mise en ligne.
 
 Trois détails transposables :
 
@@ -228,6 +314,10 @@ Trois détails transposables :
   HTML public, c'est une *variable* ; le mot de passe FTP est un *secret*.
 - **Un nom par étape** (`name:`) : en cas d'échec, l'onglet Actions affiche
   « Liens internes » plutôt que la commande brute.
+
+Ce workflow convient à un site statique. Il lui manque deux choses qu'une
+application avec un serveur exige : une **vérification après l'envoi** et un
+**retour arrière** automatique. C'est l'objet de la section suivante.
 
 ## Les secrets dans un workflow
 
@@ -240,6 +330,119 @@ GitHub masque la valeur d'un secret (`***`) dans les journaux et ne transmet
 pas les secrets aux pull requests venues d'un *fork*. Mais un secret transformé
 (encodé, découpé) échappe au masquage : n'affichez jamais un secret dans les
 journaux, et changez-le immédiatement s'il a fuité.
+
+Pour un déploiement par SSH, le secret est une **clé dédiée** au déploiement :
+pas votre clé personnelle, et sur le serveur un compte qui n'a le droit que de
+déposer la nouvelle version et de relancer le service, pas d'administrer la
+machine. Si la clé fuit, on la révoque sans toucher au reste.
+
+## Du script manuel au déploiement continu
+
+Au S4, votre script de déploiement envoyait une version construite sur votre
+machine, puis relançait le service. Le job ci-dessous fait la même chose, mais
+depuis un runner, sur une version qui vient de passer toutes les barrières.
+On suppose ici que le script du S4 s'appelle `scripts/deployer.sh`, qu'il reçoit
+l'identifiant de la version à publier, et qu'il sait revenir à la précédente
+avec `--retour`.
+
+```yaml
+# .github/workflows/ci.yml (suite) — le job test publie dist/ avec
+# actions/upload-artifact sous le nom « dist »
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production        # règles et secrets propres à la production
+    concurrency: production        # un seul déploiement à la fois
+    steps:
+      - uses: actions/checkout@v7  # pour disposer de scripts/deployer.sh
+      - uses: actions/download-artifact@v4   # vérifiez la version actuelle
+        with:
+          name: dist
+          path: dist/
+      - name: Clé SSH de déploiement
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Envoi et bascule
+        id: envoi
+        run: ./scripts/deployer.sh "$GITHUB_SHA"
+      - name: Vérification en ligne
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors https://app.example.org/api/health
+      - name: Retour à la version précédente
+        if: failure() && steps.envoi.outcome == 'success'
+        run: ./scripts/deployer.sh --retour
+```
+
+Ce job applique quatre principes, qui valent quel que soit l'outil :
+
+- **Construire une fois, déployer ce qu'on a testé.** Le dossier `dist/` vient
+  du job `test`, transmis comme *artefact* : ce qui part en production est
+  exactement ce qui a passé les tests, pas une nouvelle compilation qui pourrait
+  différer.
+- **Des environnements distincts.** Le mot-clé `environment` rattache le job à un
+  environnement déclaré dans **Settings → Environments**, avec ses propres
+  secrets (la clé de production n'est lisible que par ce job) et ses règles. Si
+  vous y exigez l'approbation d'un relecteur, le job attend un clic : vous êtes
+  passé du déploiement continu à la **livraison continue**. Un environnement
+  `preproduction`, déployé automatiquement, permet de montrer une version au
+  commanditaire avant la production.
+- **Vérifier en ligne.** Les tests prouvent que le code fonctionne sur le
+  runner, pas que le serveur a bien redémarré, que la base est joignable ou que
+  la variable d'environnement de production existe. La route `/api/health`,
+  détaillée dans [Surveiller en production](/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production/),
+  répond 200 seulement si l'application est réellement prête.
+- **Prévoir le retour.** `failure()` est vrai dès qu'une étape précédente a
+  échoué ; la condition sur `steps.envoi.outcome` évite de « revenir » alors que
+  rien n'a été envoyé. Le retour arrière n'est pas un plan B qu'on improvise :
+  c'est une étape du pipeline, testée comme les autres.
+
+Les secrets passent par `env:` puis par des variables du shell, et non par
+`${{ secrets.… }}` écrit au milieu du script : la valeur n'est ainsi jamais
+recopiée dans le texte de la commande, et ne peut pas en casser la syntaxe.
+
+### Stratégies de mise en production
+
+Remplacer l'ancienne version par la nouvelle d'un coup est la stratégie la plus
+simple, et celle de votre script. D'autres réduisent le risque, au prix d'une
+infrastructure plus riche ; connaissez au moins leur nom :
+
+| Stratégie | Principe | Ce qu'elle apporte |
+|---|---|---|
+| **Remplacement** | On arrête l'ancienne version, on démarre la nouvelle | Simple ; courte interruption possible |
+| **Bleu/vert** (*blue-green*) | Deux environnements identiques ; la nouvelle version démarre à côté, puis le serveur frontal bascule | Bascule et retour instantanés |
+| **Canari** (*canary*) | Une petite part du trafic va d'abord vers la nouvelle version | Un défaut ne touche qu'une partie des utilisateurs, et se voit dans les métriques |
+| **Drapeaux de fonctionnalité** (*feature flags*) | Le code est déployé éteint, on l'active par configuration | Séparer « déployer » de « mettre à disposition » |
+
+Une contrainte traverse toutes ces stratégies : pendant quelques secondes ou
+quelques minutes, l'ancienne et la nouvelle version tournent en même temps sur
+**la même base de données**. Une migration qui supprime ou renomme une colonne
+casse l'ancienne version encore en service. On procède donc en deux
+déploiements : d'abord ajouter (nouvelle colonne, le code écrit dans les deux),
+ensuite seulement retirer ce qui ne sert plus.
+
+### Configurer les machines automatiquement
+
+Le programme parle aussi d'outils de **configuration automatique**. Votre script
+suppose un serveur déjà prêt ; au S4, vous l'avez préparé à la main. Quand il
+faut le reconstruire, ou en préparer dix identiques, on décrit cet état dans
+des fichiers versionnés plutôt que dans une procédure :
+
+- **Ansible** décrit la configuration d'un serveur existant (paquets installés,
+  utilisateurs, fichiers de configuration du serveur web) et l'applique par SSH ;
+- **Terraform** et son équivalent libre **OpenTofu** décrivent l'infrastructure
+  elle-même (machines, réseaux, bases managées chez un fournisseur de cloud) :
+  c'est l'**infrastructure as code** ;
+- un **Dockerfile** décrit l'environnement d'exécution de l'application : c'est
+  le [chapitre suivant](/05-autonomie-professionnelle/03-cybersecurite/05-docker/).
+
+L'intérêt est le même que pour le code : relecture en pull request, historique,
+et la possibilité de tout recréer à l'identique après une panne.
 
 ## Lire un échec
 
@@ -260,6 +463,12 @@ Si cela passe chez vous mais pas sur le runner, cherchez ce qui diffère : un
 fichier non commité, la version de Node, une variable définie seulement chez
 vous, ou la casse d'un nom de fichier (`Header.tsx` importé en `header.tsx`
 passe sur macOS ou Windows, pas sur le Linux du runner).
+
+Si c'est la **vérification en ligne** qui échoue, le code n'est pas forcément en
+cause : lisez les journaux du serveur (variable d'environnement absente, base
+injoignable, port déjà pris). Le chapitre
+[Surveiller en production](/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production/)
+montre comment les rendre lisibles.
 
 <CommonError title="« Ça passe chez moi » : le package-lock.json oublié">
   Le fichier `package-lock.json` est dans le `.gitignore`, ou n'a pas été commité
@@ -290,7 +499,7 @@ passe sur macOS ou Windows, pas sur le Linux du runner).
   CI + code review = le workflow professionnel standard. PR → review humaine → CI verte → merge. Chaque étape protège la qualité. La review diffuse la connaissance dans l'équipe.
 </CraftPrinciple>
 
-## Exercice
+## Exercices
 
 <ExerciseBlock title="Séparer vérification et déploiement" difficulty={2}>
   Partez du workflow `ci.yml` de ce chapitre et transformez-le en deux jobs :
@@ -347,9 +556,97 @@ passe sur macOS ou Windows, pas sur le Linux du runner).
   `needs: test` attend la réussite du premier job ; `if` exclut les pull
   requests. Remarquez que `deploy` refait `checkout`, `npm ci` et `build` :
   chaque job tourne sur **son propre runner neuf**, le `dist/` du job `test`
-  n'existe plus. Pour éviter de compiler deux fois, on peut transmettre le
-  dossier avec `actions/upload-artifact` et `actions/download-artifact`, mais ce
-  n'est pas nécessaire pour un premier pipeline.
+  n'existe plus. Pour ne compiler qu'une fois, on transmet le dossier avec
+  `actions/upload-artifact` et `actions/download-artifact`, comme dans la
+  section « Du script manuel au déploiement continu » : c'est l'objet de
+  l'exercice suivant.
+  </details>
+</ExerciseBlock>
+
+<ExerciseBlock title="Une chaîne complète pour votre projet" difficulty={3}>
+  Sur le dépôt de votre projet intégrateur :
+
+  1. Limitez les droits du workflow (`permissions`) et ajoutez au job `test`
+     `npm audit --audit-level=high` après l'installation.
+  2. Faites publier `dist/` comme artefact par `test`, et faites-le récupérer par
+     `deploy` au lieu de recompiler.
+  3. Rattachez `deploy` à un environnement `production` qui détient la clé SSH,
+     puis ajoutez la vérification en ligne et le retour arrière.
+  4. Provoquez un échec : déployez une version dont la route de santé répond 500.
+     Vérifiez dans l'onglet Actions que le retour arrière s'est exécuté et que
+     l'ancienne version répond.
+  5. Ajoutez `.github/dependabot.yml`.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```yaml
+  name: CI
+  on:
+    push:
+      branches: [main]
+    pull_request:
+      branches: [main]
+
+  permissions:
+    contents: read
+
+  jobs:
+    test:
+      runs-on: ubuntu-24.04
+      steps:
+        - uses: actions/checkout@v7
+        - uses: actions/setup-node@v7
+          with:
+            node-version: 26
+            cache: npm
+        - run: npm ci
+        - run: npm audit --audit-level=high
+        - run: npm test
+        - run: npm run build
+        - uses: actions/upload-artifact@v4   # vérifiez la version actuelle
+          with:
+            name: dist
+            path: dist/
+
+    deploy:
+      needs: test
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      runs-on: ubuntu-24.04
+      environment: production
+      concurrency: production
+      steps:
+        - uses: actions/checkout@v7
+        - uses: actions/download-artifact@v4
+          with:
+            name: dist
+            path: dist/
+        - name: Clé SSH de déploiement
+          env:
+            SSH_KEY: ${{ secrets.SSH_KEY }}
+            SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          run: |
+            install -m 700 -d ~/.ssh
+            printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+            chmod 600 ~/.ssh/id_ed25519
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        - name: Envoi et bascule
+          id: envoi
+          run: ./scripts/deployer.sh "$GITHUB_SHA"
+        - name: Vérification en ligne
+          run: curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors https://app.example.org/api/health
+        - name: Retour à la version précédente
+          if: failure() && steps.envoi.outcome == 'success'
+          run: ./scripts/deployer.sh --retour
+  ```
+
+  Points de contrôle : le secret `SSH_KEY` est enregistré dans l'environnement
+  `production`, pas au niveau du dépôt ; la ligne `npm audit` est placée avant
+  les tests, pour échouer vite ; à l'étape 4, l'exécution est rouge (la
+  vérification a échoué) mais la production sert l'ancienne version. Une
+  exécution rouge avec une production saine, c'est le comportement attendu.
+  Si votre audit échoue dès le départ, traitez-le comme expliqué dans l'erreur
+  fréquente sur `npm audit fix --force`, pas en retirant la ligne.
   </details>
 </ExerciseBlock>
 
@@ -360,36 +657,50 @@ passe sur macOS ou Windows, pas sur le Linux du runner).
   - les versions des actions (`actions/checkout`, `actions/setup-node`) : sont-elles
     les versions actuelles ? Les IA proposent souvent des versions anciennes, vues
     plus fréquemment dans leurs données ;
-  - la version de Node : correspond-elle à celle de votre projet et de votre hébergeur ?
-  - les identifiants : viennent-ils tous de `secrets` ?
-  - l'ordre des étapes : le déploiement est-il bien la dernière barrière ?
+  - la version de Node : correspond-elle à celle de votre projet et de votre serveur ?
+  - les identifiants : viennent-ils tous de `secrets`, et passent-ils par `env:`
+    plutôt que d'être recopiés dans le texte des commandes ?
+  - les droits : le workflow déclare-t-il `permissions`, et au plus juste ?
+  - l'ordre des étapes : le déploiement est-il bien la dernière barrière, et
+    est-il suivi d'une vérification en ligne ?
+  - les actions tierces : qui les maintient, et pourquoi en avoir besoin quand
+    une commande `run` de deux lignes ferait l'affaire ?
 
   Notez chaque correction apportée et pourquoi.
 </LLMActivity>
 
-<TeacherNote title="CI/CD — GitHub Actions minimal">
+<TeacherNote title="CI/CD — S5, R5.DWeb-DI.08">
 
-**Objectif S4 :** Chaque étudiant a un pipeline CI fonctionnel dans son projet. Un fichier `.github/workflows/ci.yml` avec test + build suffit.
+**Objectif S5 :** chaque projet intégrateur a une chaîne qui teste, contrôle les dépendances et déploie automatiquement sur le serveur préparé au S4, avec vérification en ligne et retour arrière. Couvre AC34.05 (« Maîtriser l'hébergement et le déploiement d'applications ») et, dans R5.DWeb-DI.08, les items « intégration et déploiement continus : outils de déploiement et de configuration automatique » et « tests et sécurité logiciels ». Mobilisé dans la SAÉ 5.DWeb-DI.01.
 
-**NE PAS aborder :** Les matrix builds, les caches avancés, les workflows multi-jobs complexes. Un job unique avec 3 étapes suffit ; l'exercice à deux jobs (`needs`, `if`) est le plafond.
+**Prérequis :** le script de déploiement et le serveur du S4. Un étudiant sans serveur peut viser un environnement de préproduction chez un PaaS ; le principe (artefact, environnement, vérification, retour) reste le même.
 
-**Extension :** Vercel déploie automatiquement sur chaque push — montrer le lien CI + déploiement automatique.
+**NE PAS aborder :** les matrices de build, les workflows réutilisables, l'écriture d'actions personnalisées. Ansible et Terraform restent du vocabulaire : pas de TP.
 
-**Déroulé (TP 2h) :**
-1. Vocabulaire, pipeline, lecture du `ci.yml` — 15 min
-2. Chaque étudiant pousse le workflow sur son projet, première exécution — 20 min
-3. Casser volontairement un test, observer la croix rouge, puis le quiz 2 — 15 min
-4. Activer la règle de branche, tenter de merger une PR rouge — 15 min
-5. Lecture commentée du `deploy.yml` du livre, BugHunt — 20 min
-6. Exercice à deux jobs — 30 min
-7. Bilan : montrer un journal d'échec réel et le lire ensemble — 5 min
+**Séance 1 (TP 2 h) :**
+1. Rappel du déploiement manuel du S4 ; CI, livraison et déploiement continus — 10 min
+2. Chaque étudiant pousse `ci.yml` sur son projet, première exécution — 20 min
+3. Casser volontairement un test, quiz 1 et 2, activer la règle de branche et tenter de merger une PR rouge — 25 min
+4. Tests et sécurité : ajouter `npm audit`, `permissions`, Dependabot ; lire un premier rapport d'audit — 25 min
+5. Lecture commentée du `deploy.yml` du livre, BugHunt — 15 min
+6. Exercice à deux jobs — 25 min
+
+**Séance 2 (TP 2 h) :**
+1. Du script du S4 au job `deploy` : artefact, environnement, clé SSH dédiée — 25 min
+2. Vérification en ligne et retour arrière ; provoquer un échec devant la classe — 25 min
+3. Stratégies de mise en production, migrations en deux temps, infrastructure as code (vocabulaire) — 15 min
+4. Exercice « chaîne complète » sur le projet intégrateur — 45 min
+5. Activité LLM et bilan — 10 min
 
 **Erreurs fréquentes :**
 - Croire qu'une CI rouge bloque le merge sans règle de branche.
 - `package-lock.json` non commité, ou `npm install` à la place de `npm ci`.
 - Tests en mode surveillance qui ne se terminent jamais (le job tourne jusqu'au délai maximal).
 - Indentation YAML fausse (tabulations, `with:` mal aligné) : faire lire l'erreur de syntaxe affichée dans l'onglet Actions.
-- Secrets collés dans le YAML « pour tester » : exiger un changement immédiat du mot de passe si cela arrive.
+- Secrets collés dans le YAML « pour tester » : exiger un changement immédiat du mot de passe ou de la clé si cela arrive.
+- Clé SSH personnelle utilisée comme clé de déploiement ; compte de déploiement administrateur du serveur.
+- `npm audit fix --force` lancé pour faire passer la CI, ou ligne d'audit supprimée.
+- Recompiler dans le job `deploy` au lieu de déployer l'artefact testé.
 - Casse des noms de fichiers : passe sur macOS/Windows, échoue sur le runner Linux.
 
 </TeacherNote>

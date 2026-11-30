@@ -1,0 +1,371 @@
+---
+title: Un mini-jeu en Canvas
+description: "Boucle d'animation, machine à états, entrées, collisions, son et accessibilité d'un jeu 2D en TypeScript"
+sidebar:
+  order: 1
+  badge:
+    text: R4.DWeb-DI.06
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas';
+
+Une borne de jeu pour un festival, un quiz animé pour promouvoir un produit, une installation
+artistique qui réagit aux visiteurs : la SAÉ « Concevoir un dispositif interactif » vous demande
+une application qui place **l'utilisateur au centre**. Ce groupe de chapitres en pose les bases
+techniques : un jeu 2D complet ici, les entrées et capteurs ensuite, un premier pas en 3D pour
+finir. Le S5 approfondira (réalité virtuelle, moteurs de jeu).
+
+Le fil conducteur est le modèle [event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/)
+du S2, avec une différence de taille : le rendu n'attend plus un événement, il a lieu à **chaque image**.
+
+## Quand sortir du DOM
+
+Jusqu'ici, tout ce que vous affichiez était un élément du DOM (ou du SVG, qui en fait partie). Le
+navigateur s'occupe de la mise en page, du dessin, du focus, des événements et de l'accessibilité.
+Avec un `<canvas>`, vous recevez une surface de pixels et vous faites **tout** vous-même : le
+navigateur ne sait plus qu'il y a un bouton, un personnage ou un texte à l'intérieur.
+
+| Critère | DOM / SVG | Canvas 2D | WebGL / WebGPU |
+|---|---|---|---|
+| **Nombre d'objets** | Modéré : chaque objet est un nœud, avec styles et mise en page | Élevé : on redessine des pixels, sans nœud par objet | Très élevé : le calcul est confié à la carte graphique |
+| **Accessibilité** | Native (arbre d'accessibilité, focus) | Aucune : tout est à reconstruire à côté | Aucune : tout est à reconstruire à côté |
+| **Interactions** | Un écouteur par élément, focus clavier | À calculer : quel objet est sous le pointeur ? | À calculer en 3D (lancer de rayon) |
+| **Coût de développement** | Faible | Moyen | Élevé, une bibliothèque est presque indispensable |
+| **Cas typiques** | Interfaces, graphiques simples, icônes animées | Jeux 2D, dessin, nuages de points | 3D, effets visuels, très grands volumes |
+
+La règle d'arbitrage : restez dans le DOM tant qu'il tient la charge. Un jeu de cartes ou un quiz
+s'écrit très bien avec des boutons et des transitions CSS, et reste accessible pour presque rien.
+Passez au canvas quand des dizaines d'objets bougent à chaque image, **mesure à l'appui** ; la 3D
+fait l'objet du [troisième chapitre](/04-specialisation/04-dispositifs-interactifs/03-premiers-pas-en-3d/).
+
+## La boucle de jeu
+
+`requestAnimationFrame(callback)` demande au navigateur d'appeler `callback` avant la prochaine
+image affichée. Le rappel reçoit l'instant courant en millisecondes ; on en déduit le **temps
+écoulé** depuis l'image précédente, noté `dt` (*delta time*). Il est indispensable, car la fréquence
+des images dépend de l'écran (60 Hz, 120 Hz, davantage) et de la charge de la machine : une vitesse
+exprimée en pixels **par image** ferait aller le jeu deux fois plus vite sur un écran à 120 Hz.
+On l'exprime donc en pixels **par seconde**, multipliée par `dt`.
+
+```ts
+let precedent: number | null = null;
+
+function boucle(maintenant: number): void {
+  // Premier appel : rien à mesurer. Après une longue absence : saut borné.
+  const dt = precedent === null ? 0 : Math.min((maintenant - precedent) / 1000, 0.1);
+  precedent = maintenant;
+  mettreAJour(dt); // l'état avance de dt secondes
+  dessiner();      // on efface tout et on redessine l'état
+  requestAnimationFrame(boucle);
+}
+requestAnimationFrame(boucle);
+```
+
+La borne à un dixième de seconde évite la « téléportation » des objets après une interruption
+(onglet en arrière-plan, point d'arrêt du débogueur) : sans elle, un drone pourrait traverser un
+mur ou le joueur en une seule image.
+
+<KeyConcept title="Entrées → état → mise à jour → dessin">
+  Les événements (clavier, pointeur, manette) ne déplacent rien : ils **modifient l'état** (« la flèche gauche est enfoncée », « le doigt vise tel point »). À chaque image, `mettreAJour(dt)` fait avancer l'état selon ces entrées et le temps écoulé, puis `dessiner()` le traduit en pixels. Le dessin ne modifie jamais l'état ; la mise à jour ne dessine jamais. Cette séparation rend le jeu testable, et permet de mettre en pause en arrêtant simplement la boucle.
+</KeyConcept>
+
+Un canvas a deux tailles : sa taille d'affichage, fixée en CSS, et la taille de son tampon de pixels,
+fixée par ses attributs `width` et `height`. Sur un écran à haute densité, `window.devicePixelRatio`
+vaut souvent 2 ou plus : un pixel CSS correspond à plusieurs pixels physiques.
+
+<CommonError title="Un canvas flou sur écran haute densité">
+  Si le tampon a la même taille que l'affichage en pixels CSS, le navigateur l'étire sur l'écran et le dessin devient flou. Donnez au tampon la taille d'affichage multipliée par `devicePixelRatio`, puis appelez `ctx.setTransform(ratio, 0, 0, ratio, 0, 0)` pour continuer à dessiner en pixels CSS. Refaites ce calcul au redimensionnement : modifier `width` ou `height` efface le canvas et réinitialise son contexte.
+</CommonError>
+
+## Une machine à états pour les écrans du jeu
+
+Un jeu passe par plusieurs **phases** : le menu, la partie, la pause, la fin. Avec des booléens
+(`enPause`, `termine`, `dansLeMenu`), huit combinaisons existent, dont la plupart n'ont aucun sens
+(« en pause **et** terminé **et** dans le menu ? »), et chaque bouton doit les tester toutes. Une
+**machine à états** remplace ces booléens par une seule valeur, et liste les transitions permises :
+
+```ts
+type Phase = 'menu' | 'partie' | 'pause' | 'fin';
+type Evenement = 'jouer' | 'pause' | 'reprendre' | 'terminer' | 'menu';
+
+const TRANSITIONS: Record<Phase, Partial<Record<Evenement, Phase>>> = {
+  menu: { jouer: 'partie' },
+  partie: { pause: 'pause', terminer: 'fin' },
+  pause: { reprendre: 'partie', menu: 'menu' },
+  fin: { jouer: 'partie', menu: 'menu' },
+};
+
+function envoyer(evenement: Evenement): void {
+  const suivante = TRANSITIONS[etat.phase][evenement];
+  if (!suivante) return; // « pause » depuis le menu : ignoré, pas de bogue
+  const precedente = etat.phase;
+  etat.phase = suivante;
+  entrer(suivante, precedente); // démarrer ou arrêter la boucle, annoncer, mettre à jour les boutons
+}
+```
+
+Tout changement de phase passe par `envoyer`. Les effets de chaque phase (lancer la boucle,
+l'arrêter, jouer le son de fin, annoncer le changement) sont regroupés dans `entrer`. Le tableau
+`TRANSITIONS` se lit comme un schéma : c'est aussi le document que vous montrerez à votre équipe
+pour vous mettre d'accord sur le déroulé du dispositif.
+
+## Entrées : clavier et pointeur
+
+Pour le clavier, on **mémorise** les touches enfoncées dans un `Set` au `keydown` et on les retire au
+`keyup` ; la mise à jour lit cet ensemble. Déplacer le joueur directement dans l'écouteur `keydown`
+dépendrait de la répétition automatique du clavier : un démarrage saccadé, puis une vitesse fixée
+par le système. Videz l'ensemble sur l'événement `blur` de la fenêtre, sinon une touche relâchée
+pendant que la fenêtre avait perdu le focus reste « collée ».
+
+Utilisez `e.code` plutôt que `e.key` pour les déplacements. `e.key` donne le **caractère** produit
+(`"z"` sur un clavier AZERTY, `"w"` en QWERTY pour la même touche) ; `e.code` donne la **position
+physique** de la touche (`"KeyW"` dans les deux cas). Des commandes « ZQSD » codées avec `e.key`
+deviennent inutilisables pour un joueur en QWERTY. Gardez `e.key` pour afficher le nom de la touche.
+
+Pour la souris, le doigt et le stylet, les *Pointer Events* offrent un modèle unique, détaillé dans le
+[chapitre suivant](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/). Deux
+précautions suffisent ici : `touch-action: none` en CSS sur le canvas, pour que le doigt pilote le
+jeu au lieu de faire défiler la page, et `setPointerCapture` au `pointerdown`, pour continuer à
+recevoir les mouvements quand le doigt sort du canvas.
+
+## Collisions : le test AABB
+
+Le joueur a-t-il touché un drone ? Pour des formes approchées par des rectangles alignés sur les
+axes (*axis-aligned bounding boxes*, AABB), le test tient en une ligne : deux rectangles se
+chevauchent **si et seulement si** ils se chevauchent sur l'axe horizontal **et** sur l'axe vertical.
+
+<PredictionQuiz
+  client:load
+  code={code.quizCollision}
+  language="typescript"
+  question="Qu'affichent les trois appels ?"
+  options={[
+    { text: "true, true, false", correct: false },
+    { text: "false, true, false", correct: true },
+    { text: "false, false, false", correct: false },
+    { text: "true, true, true", correct: false }
+  ]}
+  explanation="(1) Le joueur va de x = 0 à x = 10, l'autre rectangle de 10 à 20 : ils partagent un bord. La condition a.x + a.l > b.x devient 10 > 10, fausse : avec des inégalités strictes, se toucher n'est pas se chevaucher. (2) Le petit rectangle (de 4 à 6 sur les deux axes) est entièrement à l'intérieur du joueur : les quatre conditions sont vraies, true. Le test ne vérifie pas que les bords se croisent, il compare des intervalles. (3) Sur l'axe x, les intervalles 0-10 et 5-15 se chevauchent ; sur l'axe y, 0-10 et 20-30 non : a.y + a.h > b.y devient 10 > 20, false. Il faut les deux axes."
+/>
+
+Le choix entre `<` et `<=` est une décision de *game design* : avec `<=`, un simple contact compte.
+Deux limites sont à connaître. Une hitbox rectangulaire autour d'une forme ronde touche « dans le
+vide » aux coins : soyez **indulgent** pour le joueur, quitte à réduire un peu la boîte des
+ennemis. Et un objet très rapide peut traverser un obstacle fin entre deux images (*tunneling*) :
+bornez `dt`, limitez les vitesses, ou découpez la mise à jour en plusieurs petits pas.
+
+## Score et son
+
+Le score vit dans l'état et s'affiche **dans le DOM**, à côté du canvas : il est ainsi lisible par
+un lecteur d'écran et nettement rendu à toute taille de texte. Le son, lui, passe par l'**API Web
+Audio** : un `AudioContext` relie des nœuds (un oscillateur qui produit un son, un gain qui règle
+son volume) jusqu'aux haut-parleurs. Pour un bip court, inutile de charger un fichier :
+
+```ts
+let audio: AudioContext | null = null;
+
+function activerSon(): void {
+  audio ??= new AudioContext(); // à appeler dans un écouteur de clic ou de touche
+  if (audio.state === 'suspended') void audio.resume();
+}
+
+function bip(frequence: number, duree: number): void {
+  if (!audio) return;
+  const t = audio.currentTime;
+  const oscillateur = audio.createOscillator();
+  const volume = audio.createGain();
+  oscillateur.frequency.value = frequence; // en hertz
+  volume.gain.setValueAtTime(0.15, t);
+  volume.gain.exponentialRampToValueAtTime(0.001, t + duree); // fondu : pas de « clic »
+  oscillateur.connect(volume);
+  volume.connect(audio.destination);
+  oscillateur.start(t);
+  oscillateur.stop(t + duree);
+}
+```
+
+Les navigateurs bloquent la lecture automatique du son : un `AudioContext` créé au chargement de la
+page reste à l'état `"suspended"` tant que l'utilisateur n'a pas interagi. Créez-le (ou reprenez-le)
+dans l'écouteur du bouton « Jouer ». Prévoyez une case pour couper les effets, et ne faites jamais
+du son l'**unique** porteur d'une information : le joueur sourd, ou celui qui joue sans le son dans
+les transports, doit voir ce qu'il entend.
+
+## Le jeu complet
+
+Le playground rassemble tout : machine à états, boucle avec `dt`, clavier et pointeur, collisions,
+score, son, réglages. Cliquez dans l'aperçu avant d'utiliser le clavier : les touches n'atteignent
+l'iframe que si elle a le focus.
+
+<CodePlayground
+  client:load
+  title="Récolte : un mini-jeu en Canvas 2D"
+  template="static"
+  files={code.playgroundJeu}
+  activeFile="/script.ts"
+  difficulty={3}
+/>
+
+Repérez dans le code : l'état unique `etat`, `envoyer` et `entrer`, la boucle qui ne redemande une
+image que pendant la phase `partie`, et les écouteurs qui se contentent de modifier l'état.
+
+## Mettre en pause quand l'onglet est caché
+
+Quand l'utilisateur change d'onglet, la plupart des navigateurs ralentissent ou suspendent
+`requestAnimationFrame`. La partie ne file donc pas, mais au retour, le joueur découvrirait un jeu
+qui repart sans prévenir. Écoutez `visibilitychange` et passez en pause : c'est le joueur qui décide
+quand reprendre.
+
+```ts
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && etat.phase === 'partie') envoyer('pause');
+});
+```
+
+Arrêter la boucle en pause (`cancelAnimationFrame`) plutôt que de la laisser tourner « à vide »
+économise aussi la batterie des appareils mobiles.
+
+## Un jeu accessible
+
+Un canvas est une image pour les technologies d'assistance : le texte dessiné avec `fillText`
+n'est que des pixels. L'accessibilité se construit donc **à côté** du canvas, en HTML.
+
+- **Pouvoir s'arrêter** : un vrai bouton Pause, la touche Échap et une touche dédiée. Un joueur qui
+  se fatigue, qui est interrompu ou qui a besoin de plus de temps doit pouvoir suspendre la partie.
+- **Commandes remappables** : certaines personnes jouent d'une main, avec un clavier adapté ou un
+  logiciel qui simule des touches. Le WCAG (critère 2.1.4) demande d'ailleurs qu'un raccourci d'une
+  seule lettre, comme « P », puisse être désactivé ou modifié. Pendant le remappage, ne capturez
+  jamais la touche Tab : l'utilisateur au clavier resterait bloqué.
+- **Mouvement réduit** : avec `prefers-reduced-motion: reduce`, le jeu garde ses mécaniques mais
+  supprime les effets décoratifs (la pièce qui « respire », le contour qui s'élargit). Le mouvement
+  essentiel au jeu reste, et le réglage « Vitesse des drones : lente » apporte une autre adaptation.
+- **Alternative textuelle de l'état** : un paragraphe visible résume la phase, le score et le temps
+  restant ; une région `role="status"` annonce les **changements de phase** seulement (« Pause »,
+  « Touché par un drone ! Score final : 7 »). Annoncer chaque point rendrait le lecteur d'écran
+  inutilisable.
+
+Le jeu n'est pas pour autant jouable sans la vue : l'esquive repose sur la position des drones.
+Soyez honnête sur ce point dans votre dossier de SAÉ, et quand l'expérience ne peut pas être
+rendue accessible, proposez une **alternative** de même intérêt. Le site
+[Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/) classe les
+recommandations par difficulté de mise en œuvre : une bonne liste de vérification pour un projet.
+
+## Exercice
+
+<ExerciseBlock title="Un meilleur score qui survit au rechargement" difficulty={2}>
+  Dans le playground Récolte, enregistrez le meilleur score avec `localStorage`. Affichez-le dans le
+  résumé textuel (« Meilleur score : 12 »). À la fin d'une partie qui bat le record, annoncez
+  « Nouveau record ! » et jouez un son différent. Le stockage peut être indisponible (navigation
+  privée stricte, quota dépassé) : le jeu doit continuer à fonctionner.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  const CLE_RECORD = 'recolte.record';
+
+  function lireRecord(): number {
+    try {
+      const valeur = Number(localStorage.getItem(CLE_RECORD));
+      return Number.isFinite(valeur) ? valeur : 0; // donnée absente ou corrompue
+    } catch {
+      return 0; // stockage indisponible : on joue sans record
+    }
+  }
+
+  function enregistrerRecord(score: number): void {
+    try {
+      localStorage.setItem(CLE_RECORD, String(score));
+    } catch {
+      // tant pis : le record ne sera pas conservé
+    }
+  }
+
+  let record = lireRecord();
+
+  const texteResume = (): string =>
+    NOM_PHASE[etat.phase] + '. Score : ' + etat.score +
+    '. Temps restant : ' + Math.ceil(etat.temps) + ' s. Meilleur score : ' + record + '.';
+
+  // Dans entrer(), branche « fin »
+  if (phase === 'fin') {
+    const nouveauRecord = etat.score > record;
+    if (nouveauRecord) {
+      record = etat.score;
+      enregistrerRecord(record);
+    }
+    bip(nouveauRecord ? 660 : 196, 0.4);
+    annoncer(etat.raison + ' Score final : ' + etat.score + '.' + (nouveauRecord ? ' Nouveau record !' : ''));
+  }
+  ```
+
+  `Number(null)` vaut `0` au premier lancement, et `Number('abc')` vaut `NaN`, d'où le test
+  `Number.isFinite`. Le `try … catch` couvre les deux appels, car `localStorage` peut lever une
+  exception aussi bien en lecture qu'en écriture. On n'écrit qu'en fin de partie, jamais à chaque
+  image : l'écriture est synchrone et bloquerait la boucle.
+  </details>
+</ExerciseBlock>
+
+## Vérifier du code de jeu généré
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="professional"
+  title="Relire un mini-jeu Canvas écrit par une IA"
+>
+  <p>
+    Demandez à une IA : « Écris en TypeScript un jeu de type Snake dans un canvas, avec un score et
+    un son quand le serpent mange. » Relisez ensuite la réponse avec la grille de ce chapitre, sans
+    rien corriger d'abord.
+  </p>
+  <p>
+    <strong>Boucle :</strong> <code>requestAnimationFrame</code> ou <code>setInterval</code> ? Les
+    vitesses dépendent-elles de <code>dt</code>, et <code>dt</code> est-il borné ?
+    <strong>État :</strong> les phases sont-elles des booléens qui peuvent se contredire ? Peut-on
+    mettre en pause, et la boucle s'arrête-t-elle vraiment ?
+    <strong>Entrées :</strong> <code>e.key</code> ou <code>e.code</code> ? Que se passe-t-il en
+    AZERTY ? Les touches restent-elles collées après un changement de fenêtre ?
+    <strong>Son :</strong> l'<code>AudioContext</code> est-il créé au chargement (et donc bloqué) ?
+    <strong>Accessibilité :</strong> score dans le DOM ou seulement dessiné ? Pause à l'onglet
+    caché ? <code>prefers-reduced-motion</code> ?
+  </p>
+  <p>
+    Livrable : la liste des écarts trouvés, chacun avec la ligne concernée et la correction, puis
+    la version corrigée qui tourne dans un playground.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Un mini-jeu en Canvas — S4 DWeb-DI">
+
+**Déroulé suggéré (2 h, TP) :**
+1. Présentation de la SAÉ 4.DWeb-DI.02 et arbitrage DOM / Canvas à partir de trois idées de dispositifs — 10 min
+2. Boucle de jeu, `dt`, borne ; démonstration avec le ralentissement du processeur dans les DevTools — 15 min
+3. Machine à états : les étudiants dessinent le schéma des transitions de leur propre idée de jeu — 15 min
+4. Entrées (`Set` des touches, `e.code` en AZERTY/QWERTY), collisions et quiz AABB — 15 min
+5. Lecture guidée du playground Récolte, puis modification libre (vitesses, couleurs, sons) — 20 min
+6. Accessibilité : test du jeu au clavier seul, au lecteur d'écran et avec le mouvement réduit activé — 15 min
+7. Exercice du meilleur score — 20 min
+8. Activité LLM (à terminer en autonomie) et bilan — 10 min
+
+**Erreurs fréquentes :**
+- Vitesses en pixels par image ; `dt` non borné qui téléporte les objets au retour sur l'onglet.
+- Déplacement dans l'écouteur `keydown`, touches « collées » faute de vider l'ensemble sur `blur`.
+- Booléens contradictoires au lieu d'une phase unique ; boucle qui tourne en pause.
+- `AudioContext` créé au chargement, resté suspendu : « le son ne marche pas ».
+- Score uniquement dessiné dans le canvas ; région `role="status"` qui annonce chaque point.
+- Oubli de `touch-action: none` : sur mobile, la page défile au lieu de déplacer le joueur.
+
+**PN visé :** SAÉ 4.DWeb-DI.02 (Concevoir un dispositif interactif), AC24.03 (interactions riches et
+dispositifs interactifs), ressources R4.DWeb-DI.06 (programmation événementielle, stockage local
+dans l'exercice) et R4.DWeb-DI.05 (jeu vidéo, son). Le volet design sonore et animation relève
+aussi d'AC23.06, travaillé avec les enseignants de la compétence « Exprimer ».
+
+</TeacherNote>
