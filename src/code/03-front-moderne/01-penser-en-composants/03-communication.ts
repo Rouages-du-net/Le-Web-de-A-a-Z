@@ -30,12 +30,13 @@ function LigneTache({ tache, onBasculer, onSupprimer }: LigneTacheProps) {
       <input
         type="checkbox"
         checked={tache.faite}
+        aria-label={tache.texte}
         onChange={() => onBasculer(tache.id)}  // ↑ événement remonte
       />
       <span style={{
         flex: 1,
         textDecoration: tache.faite ? 'line-through' : 'none',
-        color: tache.faite ? '#9ca3af' : '#1f2937',
+        color: tache.faite ? '#6b7280' : '#1f2937',
       }}>
         {tache.texte}
       </span>
@@ -83,10 +84,11 @@ export default function App() {
         <input
           value={saisie}
           onChange={e => setSaisie(e.target.value)}
-          placeholder="Nouvelle tâche..."
+          placeholder="Nouvelle tâche…"
+          aria-label="Nouvelle tâche"
           style={{ flex: 1, padding: '0.5rem', borderRadius: 6, border: '1px solid #cbd5e1' }}
         />
-        <button type="submit" style={{ padding: '0.5rem 1rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: 6 }}>
+        <button type="submit" style={{ padding: '0.5rem 1rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 6 }}>
           Ajouter
         </button>
       </form>

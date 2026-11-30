@@ -391,8 +391,8 @@ contrat est violé. C'est plus fiable que n'importe quel commentaire.
 Source : 📓 Design Patterns (GoF) + réalité du web moderne
 Chapitre : 3.1 — Communication entre composants
 
-> « Définissez une dépendance un-à-plusieurs pour que quand un
-> objet change d'état, tous ses dépendants sont notifiés. »
+> « Définissez une dépendance un-à-plusieurs pour que, lorsqu'un
+> objet change d'état, tous ses dépendants soient notifiés. »
 
 C'est le seul pattern GoF qui est *partout* dans le web moderne :
 événements DOM, event bus, stores réactifs (Pinia, Redux),

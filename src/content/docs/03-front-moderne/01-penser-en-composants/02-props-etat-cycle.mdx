@@ -25,8 +25,9 @@ changent jamais — seule la syntaxe change.
 
 Le fil rouge de ce chapitre reste la boutique du BDE du
 [chapitre précédent](/03-front-moderne/01-penser-en-composants/01-decomposer/) :
-une carte qui affiche un produit, un bouton qui compte, un minuteur
-d'offre flash.
+un badge de promotion, un minuteur d'offre flash, une ligne de panier.
+Une carte de membre de l'équipe, avec son bouton « J'aime », sert
+d'exemple pour l'état local.
 
 ## Props — les données d'entrée
 
@@ -100,7 +101,9 @@ La différence en framework : le re-rendu est **automatique**.
 <KeyConcept title="Le framework = render() automatique">
   La seule vraie différence entre votre code vanilla du S2 et un
   framework, c'est que vous n'appelez plus `render()` vous-même.
-  Le framework détecte les changements d'état et re-rend pour vous.
+  Le framework est prévenu des changements d'état (par `setCompteur` en
+  React, par la variable réactive elle-même en Vue et en Svelte) et
+  re-rend pour vous.
   Le modèle mental est strictement identique.
 </KeyConcept>
 
@@ -167,13 +170,13 @@ rendu. C'est moins coûteux que les bugs d'un état qui oublie de suivre l'autre
 
 Un composant a des **moments clés** :
 
-1. **Montage** — le composant apparaît dans la page (fetch initial, setup)
+1. **Montage** — le composant apparaît dans la page (chargement initial des données, initialisation)
 2. **Mise à jour** — l'état ou les props changent (re-rendu)
-3. **Démontage** — le composant disparaît (nettoyage, unsubscribe)
+3. **Démontage** — le composant disparaît (nettoyage, désabonnement)
 
 ```
 Montage  →  Mise à jour (×n)  →  Démontage
- "init"      "l'état change"     "cleanup"
+ "init"      "l'état change"     "nettoyage"
 ```
 
 En vanilla TypeScript, vous gériez ça implicitement. En framework, des
@@ -215,11 +218,11 @@ rien.
   question="Que se passe-t-il si on oublie le démontage (clearInterval) ?"
   options={[
     { text: "Rien — le navigateur nettoie automatiquement", correct: false },
-    { text: "Le timer continue en arrière-plan, consomme des ressources, peut causer des bugs", correct: true },
+    { text: "Le minuteur continue en arrière-plan, consomme des ressources, peut causer des bugs", correct: true },
     { text: "Le composant refuse de se démonter", correct: false },
     { text: "Erreur JavaScript", correct: false }
   ]}
-  explanation="Un setInterval non nettoyé continue de tourner même quand le composant n'est plus visible. C'est une 'fuite mémoire'. En React : return d'une cleanup dans useEffect. En Vue : onUnmounted. En vanilla : vous deviez y penser vous-même."
+  explanation="Un setInterval non nettoyé continue de tourner même quand le composant n'est plus affiché : c'est une fuite de ressources (le minuteur et tout ce que sa fonction référence restent en mémoire). En React : l'effet renvoie une fonction de nettoyage qui appelle clearInterval. En Vue : onUnmounted. En Svelte : la fonction renvoyée par onMount ou $effect. En vanilla : vous deviez y penser vous-même."
 />
 
 <PredictionQuiz

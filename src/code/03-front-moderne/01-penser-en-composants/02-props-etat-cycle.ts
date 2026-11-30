@@ -45,7 +45,7 @@ export default function App() {
       <CarteMembre nom="Bob" poste="dev back" />
       <CarteMembre nom="Charlie" poste="designer" />
       <p style={{ color: '#6b7280', fontSize: '0.85rem' }}>
-        Chaque carte a son propre compteur de likes (état local).
+        Chaque carte a son propre compteur de « J'aime » (état local).
         Le nom et le rôle viennent du parent (props).
       </p>
     </div>

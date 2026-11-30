@@ -22,10 +22,10 @@ nav a { color: #93c5fd; text-decoration: none; margin-left: 1rem; }
 main { max-width: 50rem; margin: 2rem auto; padding: 0 1.5rem; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
 .card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; }
-.card h3 { margin: 0 0 0.5rem; color: #1e40af; }
+.card h2 { margin: 0 0 0.5rem; font-size: 1.1rem; color: #1e40af; }
 .card p { margin: 0; font-size: 0.9rem; color: #4b5563; }
-.tag { display: inline-block; font-size: 0.7rem; background: #eff6ff; color: #3b82f6; padding: 0.1rem 0.5rem; border-radius: 10px; margin-right: 0.25rem; }
-footer { text-align: center; padding: 2rem; color: #94a3b8; margin-top: 3rem; }`,
+.tag { display: inline-block; font-size: 0.7rem; background: #eff6ff; color: #1d4ed8; padding: 0.1rem 0.5rem; border-radius: 10px; margin-right: 0.25rem; }
+footer { text-align: center; padding: 2rem; color: #475569; margin-top: 3rem; }`,
     '/script.ts': `// === CHAQUE COMPOSANT = UNE FONCTION ===
 
 interface Projet {
@@ -46,7 +46,7 @@ function Header(): string {
 
 function Card(projet: Projet): string {
   return \`<div class="card">
-    <h3>\${projet.titre}</h3>
+    <h2>\${projet.titre}</h2>
     <p>\${projet.description}</p>
     <div>\${projet.tags.map(t => \`<span class="tag">\${t}</span>\`).join('')}</div>
   </div>\`;
@@ -117,7 +117,7 @@ function EnTete() {
       <strong>Boutique du BDE</strong>
       <nav style={{ display: 'flex', gap: '1rem' }}>
         <a href="#nouveautes" style={{ color: '#93c5fd' }}>Nouveautés</a>
-        <a href="#panier" style={{ color: '#93c5fd' }}>Panier</a>
+        <a href="#disponibles" style={{ color: '#93c5fd' }}>Disponibles</a>
       </nav>
     </header>
   );
@@ -184,7 +184,7 @@ export default function App() {
         <Panneau id="nouveautes" titre="Nouveautés">
           <GrilleProduits produits={produits} />
         </Panneau>
-        <Panneau id="panier" titre="Disponibles tout de suite">
+        <Panneau id="disponibles" titre="Disponibles tout de suite">
           <p>{disponibles.length} articles sur {produits.length} sont en stock.</p>
         </Panneau>
       </main>

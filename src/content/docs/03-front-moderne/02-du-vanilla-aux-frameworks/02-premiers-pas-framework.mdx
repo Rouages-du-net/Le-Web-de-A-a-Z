@@ -20,7 +20,7 @@ import * as code from '@/code/03-front-moderne/02-du-vanilla-aux-frameworks/02-p
 
 Le playground du chapitre précédent fonctionnait — mais avec deux
 problèmes majeurs : **tout le DOM est reconstruit** à chaque rendu
-(performance), et **tous les listeners doivent être rebranchés**
+(performance, saisie et focus perdus), et **tous les écouteurs doivent être rebranchés**
 (fragilité). Un framework résout ces deux problèmes.
 
 Le changement de fond est ailleurs : on passe d'un code **impératif** à un
@@ -34,8 +34,8 @@ mettre à jour la page, seulement *à quoi* elle doit ressembler.
 <KeyConcept title="Le framework automatise, il n'invente rien">
   React, Vue et Svelte font exactement ce que vous faisiez en vanilla :
   état → rendu. Ils ajoutent trois choses : le **re-rendu automatique**
-  (plus de `render()` manuel), le **rendu optimal** (seul ce qui change
-  est mis à jour), et la **déclaration des événements** dans le template
+  (plus de `render()` manuel), le **rendu ciblé** (seul ce qui change
+  est mis à jour dans le DOM), et la **déclaration des événements** dans le template
   (plus de `addEventListener` séparé).
 </KeyConcept>
 
@@ -248,7 +248,7 @@ permettent de reconnaître chaque élément d'une liste d'un rendu à l'autre.
 | Outils officiels | peu : l'écosystème choisit (routeur, store) | routeur et store officiels | SvelteKit pour le routage et le serveur |
 
 Ce livre utilise React en TSX comme référence, parce qu'il faut en choisir
-un et que React est le plus répandu des trois. Les concepts, eux, sont
+un et que React est très répandu. Les concepts, eux, sont
 transférables : état, valeur dérivée, événement, liste avec clé. Pour
 essayer Vue ou Svelte sans rien installer, recopiez les exemples de cette
 page dans le [Vue SFC Playground](https://play.vuejs.org/) ou le
@@ -261,9 +261,9 @@ officiels de chaque framework.
   number="P15"
   principle="Quand vous développez un module, prenez la complexité pour vous afin que vos utilisateurs n'aient pas à la gérer."
 >
-  C'est exactement ce que fait un framework : React prend la
-  complexité du DOM diffing, du batching des mises à jour, de la
-  réconciliation — pour que vous n'ayez qu'à écrire des fonctions
+  C'est exactement ce que fait un framework : React prend en charge la
+  comparaison des arbres (*diffing*), le regroupement des mises à jour
+  (*batching*), la réconciliation — pour que vous n'ayez qu'à écrire des fonctions
   qui retournent du TSX. Comprendre ce principe, c'est comprendre
   *pourquoi* les frameworks existent.
 </CraftPrinciple>
@@ -295,12 +295,12 @@ function ajouter(e: FormEvent<HTMLFormElement>) {
   const propre = titre.trim();
   if (!propre) return;
   const id = Math.max(0, ...taches.map((t) => t.id)) + 1;
-  setTaches([...taches, { id, titre: propre, faite: false }]);
+  setTaches((actuelles) => [...actuelles, { id, titre: propre, faite: false }]);
   setTitre('');
 }
 
 function nettoyer() {
-  setTaches(taches.filter((t) => !t.faite));
+  setTaches((actuelles) => actuelles.filter((t) => !t.faite));
 }
 
 // Dans le TSX renvoyé
@@ -323,7 +323,7 @@ qui déclenche le nouveau rendu.
 <TeacherNote title="Premiers pas framework — le déclic">
 
 **C'est le moment du déclic.** L'étudiant doit réaliser que
-`useState` = son `let compteur` du S2, et que le re-render est juste
+`useState` = son `let compteur` du S2, et que le re-rendu est juste
 son `render()` en automatique.
 
 **Approche recommandée :** Montrer le compteur vanilla d'abord
@@ -336,7 +336,7 @@ Les playgrounds du livre exécutent React (en TSX) directement — pour Vue
 et Svelte, utiliser des liens vers les playgrounds officiels
 (Vue SFC Playground, playground Svelte).
 
-**Timing :** 2h.
+**Timing :** 2 h.
 1. Compteur vanilla puis React, « qu'est-ce qui a disparu ? » — 15 min
 2. Lecture comparée des quatre compteurs, mécanisme de chaque framework — 20 min
 3. Playground 1, modifications guidées et quiz — 20 min
