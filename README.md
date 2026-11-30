@@ -196,8 +196,6 @@ docs/
     application interactive), SAÉ 4.DWeb-DI.02 (dispositif interactif), stage ;
   - R3.14 (déploiement de services, AC24.05-06) n'est pas traité au S3, et CI/CD et Docker (4.3.1-4.3.2)
     relèvent de R5.DWeb-DI.08 selon le PN (R4.DWeb-DI.08 : déploiement « pas en continu et pas automatisés ») ;
-  - TypeScript n'apparaît dans aucune fiche du PN (rattachement à R2.13 = choix pédagogique) ;
-  - badges de chapitre « R3/R4/R5.DWeb-DI » : préfixes, pas des codes de ressource exacts ;
   - C5 : AC25.01 (méthode agile), AC35.03 et AC35.04 sans chapitre.
 - [ ] **Vérifier à l'écran les libellés d'interface** cités de mémoire : noms français des volets de
   Chrome et de Firefox (Accessibilité, Stockage, Portées), menus « Break on… », case « Ancestors » du
