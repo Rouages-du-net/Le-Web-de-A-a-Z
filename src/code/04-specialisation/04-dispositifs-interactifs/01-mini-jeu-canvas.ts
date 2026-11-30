@@ -214,7 +214,7 @@ function entrer(phase: Phase, depuis: Phase): void {
     annoncer(depuis === 'pause' ? 'Reprise.' : 'Partie lancée.');
   } else {
     arreterBoucle();
-    if (phase === 'pause') annoncer('Pause. ' + texteResume());
+    if (phase === 'pause') annoncer(texteResume()); // « Pause. Score : … »
     if (phase === 'menu') { nouvellePartie(); annoncer('Retour au menu.'); }
     if (phase === 'fin') { bip(196, 0.4); annoncer(etat.raison + ' Score final : ' + etat.score + '.'); }
   }
@@ -263,8 +263,8 @@ function nouvellePartie(): void {
   etat.joueur.x = (etat.largeur - TAILLE) / 2;
   etat.joueur.y = (etat.hauteur - TAILLE) / 2;
   etat.drones = [
-    { x: 8, y: 8, l: 30, h: 30, vx: 140, vy: 100 },
-    { x: etat.largeur - 38, y: etat.hauteur - 38, l: 30, h: 30, vx: -110, vy: -130 },
+    { x: 8, y: 8, l: 30, h: 30, vx: 140, vy: 45 }, // départ le long des bords :
+    { x: etat.largeur - 38, y: etat.hauteur - 38, l: 30, h: 30, vx: -110, vy: -55 }, // le joueur a le temps de réagir
   ];
   etat.score = 0;
   etat.temps = DUREE;
