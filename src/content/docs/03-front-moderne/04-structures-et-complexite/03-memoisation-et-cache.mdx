@@ -133,7 +133,7 @@ limitée (on parle de TTL, *time to live*), avec sa date d'expiration.
 ```ts
 interface EntreeCache {
   promesse: Promise<unknown>;
-  expireLe: number; // timestamp en millisecondes
+  expireLe: number; // horodatage en millisecondes
 }
 
 const cacheRequetes = new Map<string, EntreeCache>();
@@ -238,17 +238,17 @@ class CacheLRU<K, V> {
   explanation="Après set('a') et set('b'), l'ordre est a, b. get('a') déplace a à la fin : b, a. set('c') dépasse la capacité de 2 : on supprime la première clé, b. Il reste a, c, dans cet ordre."
 />
 
-## Débounce et throttle : limiter la fréquence
+## Debounce et throttle : limiter la fréquence
 
 Mettre en cache évite de refaire un calcul. Limiter la fréquence évite
 de le **lancer** trop souvent. Certains événements arrivent en rafale :
 `input` à chaque frappe, `scroll` et `resize` des dizaines de fois par
-seconde. Vous avez déjà écrit un débounce à la main au S2, dans
+seconde. Vous avez déjà écrit un debounce à la main au S2, dans
 [API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/) ;
 en voici deux versions génériques.
 
 ```ts
-// Débounce : on attend que la rafale soit FINIE (barre de recherche).
+// Debounce : on attend que la rafale soit FINIE (barre de recherche).
 function debounce<A extends unknown[]>(fn: (...args: A) => void, delai: number): (...args: A) => void {
   let minuteur: ReturnType<typeof setTimeout> | undefined;
   return (...args: A): void => {
@@ -382,17 +382,17 @@ recharger deux fois la page : repérer les réponses servies depuis le
 cache du navigateur. « Comment le navigateur sait-il qu'il peut ? »
 
 **Progression :**
-1. Fibonacci, quiz 1, playground (faire monter n jusqu'à 32) — 25 min
+1. Fibonacci, quiz 1, playground (faire monter n jusqu'à 32) — 20 min
 2. `memoiser` générique, fonctions pures, CommonError — 15 min
-3. Cache avec expiration, playground — 25 min
+3. Cache avec expiration, playground — 20 min
 4. LRU et quiz 2 — 15 min
-5. Débounce / throttle, quiz 3 — 15 min
+5. Debounce / throttle, quiz 3 — 15 min
 6. Invalidation et exercice — 25 min
 
 **Erreurs fréquentes :**
 - Mémoïser une fonction qui dépend de l'heure ou d'un état extérieur.
 - Mettre en cache la réponse au lieu de la promesse (requêtes en double).
-- Confondre débounce (attendre la fin) et throttle (régulariser).
+- Confondre debounce (attendre la fin) et throttle (régulariser).
 
 **Évaluation possible :** sur le projet de SAÉ, identifier une donnée
 mise en cache (ou qui devrait l'être), justifier sa durée de vie et

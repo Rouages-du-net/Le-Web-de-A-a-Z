@@ -91,7 +91,8 @@ vous oblige à traiter le cas « id inconnu ».
   ```
   Avec 20 produits, personne ne le remarque. Avec 5 000 produits et
   300 lignes, c'est 1,5 million de comparaisons au pire. Construisez la
-  `Map` une fois avant la boucle, puis utilisez `catalogue.get(id)`.
+  `Map` une fois avant la boucle (`const parId = indexerParId(catalogue)`),
+  puis utilisez `parId.get(ligne.idProduit)`.
 </CommonError>
 
 ## La pile : le dernier arrivé sort le premier
@@ -150,7 +151,7 @@ faites une pause, recommencez, puis annulez et rétablissez :
 
 <CodePlayground
   client:load
-  title="Undo / redo avec deux piles"
+  title="Annuler / rétablir avec deux piles"
   template="static"
   difficulty={2}
   files={code.playground1}
@@ -166,7 +167,7 @@ des actions qui savent s'exécuter et s'annuler.
   number="P07"
   principle="Les meilleurs modules sont ceux qui offrent une fonctionnalité puissante derrière une interface simple."
 >
-  `Pile<T>` n'expose que quatre opérations. Demain, vous pourrez
+  `Pile<T>` n'expose que quelques opérations. Demain, vous pourrez
   limiter l'historique à 100 étapes ou le sauvegarder dans
   `localStorage` sans toucher au code de l'éditeur. Le tableau
   interne est un détail, et `private` le garde caché.
@@ -193,7 +194,6 @@ class File<T> {
   defiler(): T | undefined {
     return this.elements.shift();  // on sort par l'avant
   }
-
 }
 ```
 
@@ -367,7 +367,7 @@ circulaire ».
 (Ctrl+Z, bouton Retour, notifications du téléphone…).
 
 **Progression :**
-1. Tableau / objet / Map / Set + quiz 1 — 25 min
+1. Tableau / objet / Map / Set + quiz 1 — 15 min
 2. Index par id, CommonError `find` dans une boucle — 15 min
 3. Pile, playground undo/redo, lecture du code — 30 min
 4. File + arbre, playground des parcours — 25 min
