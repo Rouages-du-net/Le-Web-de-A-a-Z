@@ -6,15 +6,15 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 
 ## Chiffres clés
 
-- **100 pages** de contenu (~30 700 lignes MDX)
-- 🎮 **108 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **180 quiz prédictifs**
-- 🤖 **36 activités LLM** (progression Découverte → Expert)
+- **112 pages** de contenu (~37 000 lignes MDX)
+- 🎮 **119 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **199 quiz prédictifs**
+- 🤖 **50 activités LLM** (progression Découverte → Expert)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **8 annexes** : glossaire (113 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
+- 📎 **8 annexes** : glossaire (125 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
 
 ## Stack technique
 
@@ -136,14 +136,16 @@ src/
 │   │   ├── 03-js-evenementiel/   # code en TypeScript
 │   │   ├── 04-algorithmique/
 │   │   └── 05-outils-workflow/   # Git, collaboratif, accessibilité
-│   ├── 03-front-moderne/         # S3 — React en TSX (20 pages)
+│   ├── 03-front-moderne/         # S3 — React en TSX, données, hébergement (24 pages)
 │   │   ├── 01-penser-en-composants/
 │   │   ├── 02-du-vanilla-aux-frameworks/
 │   │   ├── 03-serveur-et-donnees/
 │   │   ├── 04-structures-et-complexite/
-│   │   └── 05-patterns-de-conception/
-│   ├── 04-specialisation/        # S4 — Tests, sécurité, CI/CD, déploiement (12 pages)
-│   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, graphismes, OWASP, projet (15 pages)
+│   │   ├── 05-patterns-de-conception/
+│   │   ├── 06-visualiser-des-donnees/
+│   │   └── 07-heberger-un-service/
+│   ├── 04-specialisation/        # S4 — Tests, sécurité, serveur et déploiement, dispositifs interactifs, stage (16 pages)
+│   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, WebXR, hébergement et cybersécurité, DevOps, projet (19 pages)
 │   └── annexes/                  # Glossaire, cheatsheets, boîte à outils, mapping AC (8 pages)
 ├── code/                         # Code des exemples interactifs (un module .ts par page)
 ├── components/
@@ -178,6 +180,8 @@ docs/
 - [x] Codes et intitulés des SAÉ, ressources et AC vérifiés sur le texte officiel (annexe 19, PN 2022)
 - [x] Relecture par agents de tout le livre (S1 à S5, prologue, annexes)
 - [x] OWASP Top 10:2025 (S4, S5, glossaire), avec A03 chaîne d'approvisionnement et A10 conditions exceptionnelles
+- [x] Couverture du PN complétée : SAÉ 3.DWeb-DI.03 (3.6), R3.14 (3.7), R4.DWeb-DI.08 (4.3), SAÉ 4.DWeb-DI.02 (4.4),
+  stage et AC25.01 (4.5), R5.DWeb-DI.08 (CI/CD et conteneurs au S5, surveillance), AC35.04 (5.4.4)
 - [x] Index des principes craft (`docs/integration-craft-principles.md` et pages de semestre) reconstruit d'après les encadrés réels
 - [x] Git dès le S1, outils (DevTools, Lighthouse, scanners d'accessibilité) dans les chapitres, annexe « Boîte à outils »
 - [x] Aide-mémoire téléchargeables en PDF (générés au déploiement dans `/telechargements/`)
@@ -191,12 +195,13 @@ docs/
   tests des playgrounds ni l'audit d'accessibilité (le déploiement ne lance que types, build, liens).
 - [ ] **Relecture humaine** des chapitres réécrits fin novembre 2026 (S1 à S5, environ 60 chapitres) :
   la relecture par agents est faite partout ; reste le regard d'un enseignant.
-- [ ] **Écarts avec le PN à arbitrer** (relevés sur l'annexe 19) :
-  - SAÉ du parcours non préparées par une partie : SAÉ 3.DWeb-DI.03 (visualisations de données et
-    application interactive), SAÉ 4.DWeb-DI.02 (dispositif interactif), stage ;
-  - R3.14 (déploiement de services, AC24.05-06) n'est pas traité au S3, et CI/CD et Docker (4.3.1-4.3.2)
-    relèvent de R5.DWeb-DI.08 selon le PN (R4.DWeb-DI.08 : déploiement « pas en continu et pas automatisés ») ;
-  - C5 : AC25.01 (méthode agile), AC35.03 et AC35.04 sans chapitre.
+- [ ] **Relire en priorité les chapitres ajoutés le 30/11/2026** pour couvrir le PN : 3.6 Visualiser des
+  données, 3.7 Héberger un service, 4.3.1 Configurer un serveur web, 4.3.2 Déployer une application
+  (refondu), 4.4 Dispositifs interactifs, 4.5 Vers le stage, 5.1.5 (recentré sur WebXR et moteurs),
+  5.3.4-5.3.5 (CI/CD et conteneurs, déplacés du S4 et complétés), 5.3.6 Surveiller en production,
+  5.4.4 Présenter et défendre son projet.
+- [ ] **Vérifier à l'écran** : extension « Immersive Web Emulator », volet « Capteurs » des DevTools,
+  accès SSH sur l'hébergement de TP (à activer ou adresse IP à autoriser dans cPanel selon l'offre).
 - [ ] **Vérifier à l'écran les libellés d'interface** cités de mémoire : noms français des volets de
   Chrome et de Firefox (Accessibilité, Stockage, Portées), menus « Break on… », case « Ancestors » du
   volet Event Listeners, chemins des réglages GitHub (Pages, protection de branche).
@@ -207,8 +212,9 @@ docs/
 
 - [ ] Caler dans R2.13 les 6 h restantes (MVC côté serveur, base de données) : avancer 3.3.1 et 3.3.4,
   écrits pour être lus en fin de S2.
-- [ ] AC34.03 (dispositifs interactifs sophistiqués) : moteurs de jeu et réalité virtuelle non traités
-  (relèvent de R5.DWeb-DI.07).
+- [ ] AC34.03 : WebXR et moteurs introduits au S5 (5.1.5) ; un TP complet de réalité virtuelle reste à
+  écrire (R5.DWeb-DI.07, 20 h de TP).
+- [ ] AC35.03 (nom, identité, forme juridique d'une entreprise) : hors du champ du livre (R5.03, R6.01).
 - [ ] Playgrounds Vue et Svelte (aujourd'hui : liens vers les REPL officiels).
 
 ### Technique
