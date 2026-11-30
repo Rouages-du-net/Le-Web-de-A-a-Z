@@ -43,7 +43,7 @@
 | Spécificité CSS (1000/100/10/1) | ✓ Modèle pédagogique standard |
 | Cowan 4±1 (charge cognitive), Sweller 1988 | ✓ |
 | axe-core détecte ~30-40 % des problèmes | ✓ Fourchette prudente cohérente avec les études Deque |
-| OWASP Top 10 2021 (#1 Broken Access Control) | ✓ |
+| OWASP Top 10:2025 (#1 Broken Access Control ; SSRF fusionnée dans A01 ; nouvelles A03 Software Supply Chain Failures et A10 Mishandling of Exceptional Conditions) | ✓ Vérifié sur owasp.org/Top10/2025 |
 | jQuery 2006, moment.js déprécié par ses auteurs, `structuredClone` | ✓ |
 | Problème N+1 des ORM (101 requêtes pour 100 posts) | ✓ |
 

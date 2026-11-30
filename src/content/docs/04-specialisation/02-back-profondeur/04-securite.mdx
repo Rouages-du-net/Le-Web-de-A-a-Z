@@ -24,7 +24,7 @@ La sécurité n'est pas un module optionnel ajouté en fin de projet. Chaque fai
 Ce chapitre ne cherche pas l'exhaustivité : il présente cinq familles de failles que l'on retrouve
 sans cesse dans les projets étudiants comme dans les applications professionnelles, avec pour
 chacune le mécanisme, un exemple et la parade. La liste complète de référence, le
-[OWASP Top 10 (édition 2021)](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/), et les
+[OWASP Top 10 (édition 2025)](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/), et les
 en-têtes de sécurité ([HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/))
 sont approfondis au S5.
 
@@ -149,9 +149,9 @@ tiers ne peut pas connaître.
 
 ### 4. Contrôle d'accès défaillant
 
-C'est la première catégorie du Top 10 2021 (*Broken Access Control*), et l'une des plus simples à
-commettre. La route vérifie que l'utilisateur est **connecté**, mais pas que la ressource
-demandée **lui appartient**.
+C'est la première catégorie du Top 10 de l'OWASP, en 2021 comme en 2025 (*Broken Access Control*,
+A01), et l'une des plus simples à commettre. La route vérifie que l'utilisateur est **connecté**,
+mais pas que la ressource demandée **lui appartient**.
 
 ```ts
 // ❌ N'importe quel client connecté lit la commande 1042 d'un autre client
@@ -184,7 +184,9 @@ l'application laisse traîner.
 - **Les messages d'erreur** renvoyés au client restent génériques. La pile d'appels et le texte de
   l'erreur SQL vont dans les journaux du serveur, pas dans la réponse.
 - **Les en-têtes de sécurité** se posent en une ligne avec le middleware Helmet pour Express.
-- **Les dépendances** se surveillent : `npm audit` signale les paquets ayant des failles connues.
+- **Les dépendances** se surveillent : `npm audit` signale les paquets ayant des failles connues,
+  et le fichier `package-lock.json`, commité, fige les versions installées. Le S5 approfondit ce
+  sujet, devenu une catégorie à part entière du Top 10 en 2025.
 
 <CommonError title="« C'est un projet étudiant, personne ne l'attaquera »">
   Les robots qui parcourent Internet ne savent pas que votre site est un projet de BUT. Ils testent

@@ -25,38 +25,60 @@ entière, la vôtre, et de construire une **défense en profondeur**, pour qu'un
 seule erreur ne suffise pas à tout compromettre.
 
 L'outil de référence est l'**OWASP Top 10**, publié par la fondation OWASP
-à partir de données remontées par des entreprises et des chercheurs. La liste
-est révisée régulièrement ; ce chapitre s'appuie sur l'édition **2021**.
-L'OWASP a préparé une édition 2025 : vérifiez sur owasp.org laquelle est en
-vigueur et comment les catégories ont été regroupées. Les catégories bougent,
-les principes de défense restent.
+à partir de données remontées par des entreprises et des chercheurs, complétées
+par une enquête auprès des professionnels. La liste est révisée tous les trois
+ou quatre ans ; ce chapitre s'appuie sur l'édition **2025**, qui succède à
+celle de 2021. Vous croiserez encore longtemps les codes de 2021 dans des
+articles, des outils ou des rapports d'audit : citez toujours une catégorie
+avec son année (`A05:2025`), car un même numéro ne désigne pas la même chose
+d'une édition à l'autre. Les catégories bougent, les principes de défense
+restent.
 
-## L'OWASP Top 10 (2021)
+## L'OWASP Top 10:2025
 
 Retenez surtout la question d'audit de chaque catégorie : c'est elle que vous
 poserez à votre code.
 
 | Code | Intitulé officiel | En clair | Question d'audit |
 |---|---|---|---|
-| A01 | Broken Access Control | Un utilisateur accède à ce qui ne lui appartient pas | Chaque route vérifie-t-elle **qui** peut faire **quoi** sur **cette** ressource ? |
-| A02 | Cryptographic Failures | Données sensibles mal ou pas chiffrées | Mots de passe hachés avec un algorithme adapté ? Tout en HTTPS ? |
-| A03 | Injection | Des données sont interprétées comme du code (SQL, commande système, XSS…) | Les entrées sont-elles paramétrées ou échappées là où on les utilise ? |
-| A04 | Insecure Design | Faille de conception, pas d'implémentation | Le scénario d'abus a-t-il été envisagé avant d'écrire le code ? |
-| A05 | Security Misconfiguration | Configuration par défaut, en-têtes manquants, erreurs bavardes | Que révèle une erreur ? Les en-têtes de sécurité sont-ils posés ? |
-| A06 | Vulnerable and Outdated Components | Dépendances avec des failles connues | `npm audit` est-il propre ? Qui surveille les mises à jour ? |
-| A07 | Identification and Authentication Failures | Connexion et sessions mal protégées | La connexion résiste-t-elle aux essais en série ? |
-| A08 | Software and Data Integrity Failures | Code ou données dont l'intégrité n'est pas vérifiée | D'où viennent les scripts chargés, les paquets, les artefacts de la CI ? |
-| A09 | Security Logging and Monitoring Failures | On ne voit pas l'attaque, ou on la voit trop tard | Un échec de connexion répété laisse-t-il une trace exploitable ? |
-| A10 | Server-Side Request Forgery (SSRF) | Le serveur est amené à appeler une adresse choisie par l'utilisateur | Le serveur fait-il des requêtes vers des URL fournies par le client ? |
+| A01 | Broken Access Control | Un utilisateur accède à ce qui ne lui appartient pas, directement ou en faisant appeler au serveur une adresse de son choix (SSRF) | Chaque route vérifie-t-elle **qui** peut faire **quoi** sur **cette** ressource ? |
+| A02 | Security Misconfiguration | Configuration par défaut, en-têtes manquants, options de débogage laissées actives | Les en-têtes de sécurité sont-ils posés ? Que reste-t-il de la configuration de développement en production ? |
+| A03 | Software Supply Chain Failures | Dépendances vulnérables ou malveillantes, chaîne de construction compromise | Sait-on ce qu'on installe, d'où cela vient, et qui surveille les alertes ? |
+| A04 | Cryptographic Failures | Données sensibles mal ou pas chiffrées | Mots de passe hachés avec un algorithme adapté ? Tout en HTTPS ? |
+| A05 | Injection | Des données sont interprétées comme du code (SQL, commande système, XSS…) | Les entrées sont-elles paramétrées ou échappées là où on les utilise ? |
+| A06 | Insecure Design | Faille de conception, pas d'implémentation | Le scénario d'abus a-t-il été envisagé avant d'écrire le code ? |
+| A07 | Authentication Failures | Connexion et sessions mal protégées | La connexion résiste-t-elle aux essais en série ? |
+| A08 | Software or Data Integrity Failures | Code ou données dont l'intégrité n'est pas vérifiée | D'où viennent les scripts chargés depuis un CDN, les mises à jour, les artefacts de la CI ? |
+| A09 | Security Logging and Alerting Failures | On ne voit pas l'attaque, ou personne n'est prévenu à temps | Un échec de connexion répété laisse-t-il une trace, et déclenche-t-il une alerte ? |
+| A10 | Mishandling of Exceptional Conditions | Une erreur mal gérée ouvre une brèche : accès accordé par défaut, détails internes affichés, opération laissée à moitié faite | Que se passe-t-il quand une vérification lève une exception ? |
 
-Deux remarques. La XSS du S4 est rangée dans **A03 Injection** : le mécanisme
-est le même (une donnée devient du code). Et le contrôle d'accès est en tête :
-c'est la catégorie la plus fréquente dans les applications testées pour
-l'édition 2021, et les outils automatiques la détectent mal, parce que seul le
+Deux remarques. La XSS du S4 est rangée dans **A05 Injection** : le mécanisme
+est le même (une donnée devient du code). Et le contrôle d'accès reste en tête,
+comme en 2021 : les outils automatiques le détectent mal, parce que seul le
 développeur sait qui a le droit de voir quoi.
 
+### Ce qui change par rapport à 2021
+
+- **Deux catégories nouvelles.** A03 *Software Supply Chain Failures* élargit
+  l'ancienne A06:2021 (*Vulnerable and Outdated Components*) à toute la chaîne
+  d'approvisionnement : dépendances, outils de construction, distribution.
+  A10 *Mishandling of Exceptional Conditions* est entièrement nouvelle : elle
+  vise la gestion des erreurs et des situations anormales.
+- **Une fusion.** La SSRF, qui occupait seule la case A10 en 2021, est
+  désormais rangée dans A01 *Broken Access Control*.
+- **Des déplacements.** *Security Misconfiguration* monte de la 5ᵉ à la
+  2ᵉ place ; *Cryptographic Failures* (2ᵉ → 4ᵉ), *Injection* (3ᵉ → 5ᵉ) et
+  *Insecure Design* (4ᵉ → 6ᵉ) reculent. Un recul dans le classement ne rend
+  pas une faille anodine : une injection SQL reste critique.
+- **Deux renommages.** A07 devient *Authentication Failures* et A09
+  *Security Logging and Alerting Failures* : journaliser ne suffit pas,
+  encore faut-il que quelqu'un soit alerté.
+
+La liste officielle, avec le détail de chaque catégorie, se trouve sur
+[owasp.org/Top10/2025](https://owasp.org/Top10/2025/).
+
 <KeyConcept title="La sécurité commence par le design">
-  Le A04 (Insecure Design) est apparu dans l'édition 2021. Le message : certaines failles ne peuvent pas être corrigées par du code — elles nécessitent de repenser l'architecture. Exemple : un système de « mot de passe oublié » basé sur des questions secrètes est fondamentalement fragile, peu importe l'implémentation, car les réponses se devinent ou se trouvent en ligne.
+  La catégorie Insecure Design (A06 en 2025) est apparue dans l'édition 2021. Le message : certaines failles ne peuvent pas être corrigées par du code — elles nécessitent de repenser l'architecture. Exemple : un système de « mot de passe oublié » basé sur des questions secrètes est fondamentalement fragile, peu importe l'implémentation, car les réponses se devinent ou se trouvent en ligne.
 </KeyConcept>
 
 ## A01 en détail : le contrôle d'accès
@@ -108,6 +130,114 @@ app.get('/api/factures/:id', exigerConnexion, async (req, res) => {
   propriétaire côté serveur.
 </CommonError>
 
+Depuis 2025, la **SSRF** (*Server-Side Request Forgery*) appartient aussi à
+cette catégorie. Quand le serveur appelle une URL fournie par le client,
+l'attaquant peut lui faire atteindre des services internes qu'il ne peut pas
+joindre lui-même (une base d'administration, l'adresse de métadonnées d'un
+hébergeur cloud). C'est un contrôle d'accès contourné par l'intermédiaire du
+serveur ; vous en trouverez un cas dans l'audit plus bas.
+
+## A03 en détail : la chaîne d'approvisionnement
+
+Une application Express ou Astro ordinaire installe plusieurs centaines de
+paquets, dont une poignée seulement figure dans votre `package.json` : les
+autres sont des dépendances de dépendances (dites **transitives**). Chacun
+s'exécute avec les mêmes droits que votre code, et certains lancent un script
+dès leur installation.
+
+Le risque n'est donc plus seulement la faille connue d'un paquet ancien, ce que
+couvrait A06 en 2021 : c'est aussi le paquet **malveillant**, publié par un
+attaquant qui a volé le compte d'un mainteneur. L'OWASP cite par exemple le ver
+npm Shai-Hulud (2025) : des versions piégées de paquets exécutaient un script à
+l'installation, récoltaient les secrets présents sur la machine, puis se
+servaient des jetons npm trouvés pour publier à leur tour des versions piégées
+d'autres paquets.
+
+À votre échelle, quelques gestes réduisent nettement l'exposition :
+
+| Geste | Ce qu'il apporte |
+|---|---|
+| Commiter `package-lock.json`, installer avec `npm ci` (CI, Dockerfile) | Tout le monde installe exactement les versions relues ; `npm ci` échoue si le fichier de verrouillage ne correspond plus au `package.json` |
+| `npm audit` en CI, alertes automatiques (Dependabot, Renovate) | Les failles connues sont signalées dès leur publication, pas au prochain audit |
+| `npm audit signatures` | Vérifie les signatures du registre et, quand elles existent, les attestations de **provenance** : le paquet a-t-il été construit à partir du dépôt annoncé ? |
+| Examiner un paquet avant de l'ajouter : nom exact, mainteneurs, activité, nombre de dépendances | Un nom presque identique à celui d'un paquet connu (*typosquatting*) ou un paquet abandonné sont des portes d'entrée |
+| Mettre à jour délibérément : lire le journal des modifications, ne pas se précipiter sur une version publiée le matin même | Les versions piégées sont souvent repérées et retirées en quelques heures ou quelques jours |
+| Double authentification sur les comptes npm et GitHub, jetons de CI aux droits minimaux | Un jeton volé ne suffit plus à publier en votre nom |
+
+```bash
+# Dans la CI : installation reproductible, puis contrôles
+npm ci                          # versions exactes du package-lock.json
+npm audit --audit-level=high    # échoue s'il reste une faille haute ou critique
+npm audit signatures            # signatures et provenance des paquets installés
+```
+
+Pour aller plus loin, `npm ci --ignore-scripts` empêche les scripts
+d'installation de s'exécuter ; certains paquets en ont besoin (compilation de
+modules natifs), testez donc avant de l'imposer. Sa voisine A08 vise
+l'intégrité de ce que vous chargez ou recevez à l'exécution : un script tiers
+chargé depuis un CDN sans attribut `integrity`, une mise à jour non signée,
+des données désérialisées sans contrôle.
+
+## A10 en détail : les conditions exceptionnelles
+
+Une base qui ne répond plus, un jeton mal formé, un fichier trop gros, un
+service tiers en panne : ces situations sont rares en développement, fréquentes
+en production, et un attaquant sait les provoquer. La catégorie A10, nouvelle
+en 2025, regroupe ce qui se passe quand l'application les gère mal. Trois
+symptômes à reconnaître :
+
+- **échouer ouvert** (*fail open*) : en cas d'erreur, la vérification est
+  sautée et l'accès accordé ;
+- **laisser fuiter** des détails internes dans la réponse (message SQL, pile
+  d'appels, chemins de fichiers), qui guident l'attaque suivante ;
+- **rester à mi-chemin** : une opération en plusieurs étapes (débiter,
+  créditer, journaliser) interrompue par une erreur laisse des données
+  incohérentes, parfois exploitables.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Que se passe-t-il si le service de facturation est en panne ?"
+  options={[
+    { text: "La requête est refusée avec une erreur 500", correct: false },
+    { text: "Tout utilisateur connecté accède au contenu réservé aux abonnés", correct: true },
+    { text: "L'utilisateur reçoit le message « Abonnement requis »", correct: false },
+    { text: "Le serveur s'arrête, car l'exception n'est pas attrapée", correct: false }
+  ]}
+  explanation="L'exception est bien attrapée, mais le catch appelle next() : la vérification est simplement sautée et la route suivante s'exécute. Il suffit que le service tombe, ou qu'un attaquant provoque une erreur (identifiant malformé, requête trop lourde), pour que le contenu payant soit ouvert à tous. C'est un « fail open », typique de A10:2025. Le bon réflexe est d'échouer fermé : dans le catch, passer l'erreur au gestionnaire global avec next(err), ou répondre 503 (service indisponible)."
+/>
+
+La correction tient, là encore, en quelques règles :
+
+1. **Échouer fermé** : en cas de doute, on refuse.
+2. **Centraliser** : un gestionnaire d'erreurs global, déclaré après toutes les
+   routes, journalise le détail côté serveur et ne renvoie au client qu'un
+   message générique.
+3. **Tout ou rien** : une opération en plusieurs étapes passe par une
+   **transaction** de base de données, annulée entièrement si une étape échoue.
+4. **Rien d'illimité** : taille des envois, nombre de requêtes, délai d'attente
+   des appels externes. Une ressource jamais libérée après une erreur finit par
+   épuiser le serveur.
+
+```ts
+// ✅ Échouer fermé : l'erreur part au gestionnaire global
+async function exigerAbonnement(req, res, next) {
+  try {
+    const abonnement = await serviceFacturation.verifier(req.user.id);
+    if (!abonnement.actif) return res.status(402).json({ erreur: 'Abonnement requis' });
+    next();
+  } catch (err) {
+    next(err); // jamais next() seul : ce serait laisser passer
+  }
+}
+
+// Gestionnaire global, déclaré après toutes les routes
+app.use((err, req, res, next) => {
+  logger.error('Erreur non gérée', { route: req.originalUrl, message: err.message, pile: err.stack });
+  res.status(500).json({ erreur: 'Erreur interne' }); // rien d'interne pour le client
+});
+```
+
 ## La défense en profondeur
 
 Aucune protection n'est parfaite : on empile des couches **indépendantes**,
@@ -147,16 +277,19 @@ Un audit est une démarche reproductible, applicable à votre projet intégrateu
    qui doit pouvoir l'appeler. Ce tableau détecte déjà à lui seul bien des A01.
 2. **Passer chaque route au crible.** Utilisez la colonne « Question d'audit » ;
    une catégorie qui ne s'applique pas se note « sans objet », avec la raison.
-3. **Outiller.** `npm audit` pour A06 ; un scanner d'en-têtes pour A05 ; une
-   recherche de `req.body` dans les journaux ou de `fetch(req.` pour A09 et A10.
+3. **Outiller.** `npm audit` et `npm audit signatures` pour A03 ; un scanner
+   d'en-têtes pour A02 ; une recherche de `req.body` dans les journaux (A09),
+   de `fetch(req.` (SSRF, rangée dans A01), de `err.stack` dans les réponses et
+   de `catch` qui appellent `next()` sans l'erreur (A10).
 4. **Prioriser** selon la gravité et la facilité d'exploitation : une faille A01
    sur les données des clients passe avant un en-tête manquant.
 5. **Rédiger** chaque constat : localisation, risque, correction, et preuve que
    la correction fonctionne (idéalement un test automatisé).
 
 <CommonError title="« npm audit ne signale rien, l'application est sûre »">
-  `npm audit` ne couvre que A06, les dépendances connues comme vulnérables.
-  Il ne voit ni un contrôle d'accès manquant, ni un mot de passe journalisé.
+  `npm audit` ne couvre qu'une partie de A03 : les dépendances **déjà
+  signalées** comme vulnérables. Il ne voit ni un paquet malveillant pas encore
+  repéré, ni un contrôle d'accès manquant, ni un mot de passe journalisé.
   Les outils trouvent le générique ; votre logique métier, c'est à vous de
   l'auditer.
 </CommonError>
@@ -177,13 +310,13 @@ d'une IA typique.
   language="typescript"
   code={code.codeReview1}
   criteria={[
-    { category: 'security', issue: "A02 — MD5 est un algorithme de hachage rapide et sans sel : inadapté aux mots de passe. Utilisez bcrypt, scrypt ou argon2.", line: 9, llmCatches: true, severity: 'high' },
+    { category: 'security', issue: "A04 — MD5 est un algorithme de hachage rapide et sans sel : inadapté aux mots de passe. Utilisez bcrypt, scrypt ou argon2.", line: 9, llmCatches: true, severity: 'high' },
     { category: 'security', issue: "A07 — Aucune limitation des tentatives sur /api/connexion : les essais de mots de passe en série ne sont ni freinés ni bloqués.", line: 7, llmCatches: true, severity: 'high' },
     { category: 'security', issue: "A07 — L'identifiant de session n'est pas régénéré après la connexion (req.session.regenerate) : risque de fixation de session.", line: 13, llmCatches: false, severity: 'medium' },
-    { category: 'security', issue: "A01/A02 — res.json(utilisateur) renvoie l'objet complet, empreinteMotDePasse compris. Ne renvoyez que les champs utiles.", line: 14, llmCatches: false, severity: 'high' },
+    { category: 'security', issue: "A01/A04 — res.json(utilisateur) renvoie l'objet complet, empreinteMotDePasse compris. Ne renvoyez que les champs utiles.", line: 14, llmCatches: false, severity: 'high' },
     { category: 'security', issue: "A01 — La facture est chargée par son seul id : n'importe quel utilisateur connecté lit les factures des autres.", line: 18, llmCatches: true, severity: 'high' },
-    { category: 'security', issue: "A10 — fetch(req.body.url) : le serveur appelle n'importe quelle adresse fournie par le client, y compris des services internes. Validez l'URL (liste de domaines autorisés, refus des adresses privées) ou faites téléverser le fichier.", line: 23, llmCatches: false, severity: 'high' },
-    { category: 'security', issue: "A05 — Le gestionnaire d'erreurs renvoie le message et la pile d'appels au client : il révèle la structure interne. Journalisez côté serveur, renvoyez un message générique.", line: 29, llmCatches: true, severity: 'medium' },
+    { category: 'security', issue: "A01 (SSRF) — fetch(req.body.url) : le serveur appelle n'importe quelle adresse fournie par le client, y compris des services internes. Validez l'URL (liste de domaines autorisés, refus des adresses privées) ou faites téléverser le fichier.", line: 23, llmCatches: false, severity: 'high' },
+    { category: 'security', issue: "A10/A02 — Le gestionnaire d'erreurs renvoie le message et la pile d'appels au client : il révèle la structure interne. Journalisez côté serveur, renvoyez un message générique.", line: 29, llmCatches: true, severity: 'medium' },
     { category: 'security', issue: "A09 — Aucun échec de connexion ni refus n'est journalisé : une attaque en cours resterait invisible.", line: 11, llmCatches: false, severity: 'medium' }
   ]}
   llmReview="Voici les problèmes de sécurité : 1) MD5 n'est pas sûr pour les mots de passe, utilisez bcrypt. 2) Il faudrait ajouter un rate limiting sur la route de connexion (express-rate-limit). 3) La route /api/factures/:id ne vérifie pas que la facture appartient à l'utilisateur. 4) Le gestionnaire d'erreurs expose la stack trace en production. Je recommande aussi d'ajouter Helmet et de valider les entrées avec une bibliothèque comme zod."
@@ -203,8 +336,8 @@ vers le réseau interne). C'est un point de départ, pas un audit.
      administrateur (`req.user.role === 'admin'`) les lit toutes.
   2. Journalisez chaque refus (utilisateur, id demandé, heure), sans donnée de
      la facture.
-  3. Pour `/api/avatar`, proposez une conception qui supprime le risque A10
-     au lieu de le filtrer.
+  3. Pour `/api/avatar`, proposez une conception qui supprime le risque de
+     SSRF au lieu de le filtrer.
 
   <details>
   <summary>Solution</summary>
@@ -247,7 +380,7 @@ vers le réseau interne). C'est un point de départ, pas un audit.
   title="Audit OWASP complet"
 >
   <p>
-    Auditez votre projet (ou un exemple fourni) avec la grille OWASP : les accès sont-ils vérifiés sur chaque route ? Les données sensibles sont-elles chiffrées ? Les dépendances sont-elles à jour (`npm audit`) ? Les en-têtes de sécurité sont-ils configurés ? Les journaux enregistrent-ils les tentatives d'accès non autorisé ?
+    Auditez votre projet (ou un exemple fourni) avec la grille OWASP : les accès sont-ils vérifiés sur chaque route ? Les données sensibles sont-elles chiffrées ? Les dépendances sont-elles à jour (`npm audit`) ? Les en-têtes de sécurité sont-ils configurés ? Les journaux enregistrent-ils les tentatives d'accès non autorisé, et quelqu'un en est-il alerté ? Le `package-lock.json` est-il commité, et la CI installe-t-elle avec `npm ci` ? Les erreurs échouent-elles « fermées », sans détail interne renvoyé au client ?
   </p>
   <p>
     Faites d'abord votre inventaire, puis demandez le même audit à une IA. Vérifiez chacun de ses constats dans le code, et demandez-vous pourquoi elle a manqué les vôtres.
@@ -265,22 +398,28 @@ vers le réseau interne). C'est un point de départ, pas un audit.
 
 <TeacherNote title="OWASP — audit en projet S5">
 
-L'audit de sécurité (même simplifié) devrait être une partie notée du projet intégrateur. Au minimum : `npm audit`, vérification des en-têtes (securityheaders.com), vérification du contrôle d'accès sur 3 routes.
+L'audit de sécurité (même simplifié) devrait être une partie notée du projet intégrateur. Au minimum : `npm ci` et `npm audit` en CI, vérification des en-têtes (securityheaders.com), vérification du contrôle d'accès sur 3 routes.
 
 **Déroulé proposé (TD 2 h) :**
-1. Rappel S4 et tableau du Top 10, faire associer chaque catégorie à un incident vécu en projet — 20 min
-2. A01 : quiz 1, puis correction collective de la route factures — 20 min
-3. Défense en profondeur et journalisation, quiz 2 — 15 min
-4. AICodeReview en binômes, puis comparaison avec la revue de l'IA — 25 min
-5. Exercice — 25 min
-6. Lancement de l'audit du projet intégrateur (inventaire des routes à rendre) — 15 min
+1. Rappel S4 et tableau du Top 10:2025, ce qui a changé depuis 2021, faire associer chaque catégorie à un incident vécu en projet — 15 min
+2. A01 : quiz sur les documents, puis correction collective de la route factures — 15 min
+3. A03 : ouvrir le `package-lock.json` du projet (combien de paquets ?), lancer `npm audit` et `npm audit signatures` — 15 min
+4. A10 : quiz sur l'abonnement, échouer fermé et gestionnaire global — 10 min
+5. Défense en profondeur et journalisation, quiz sur le journal — 10 min
+6. AICodeReview en binômes, puis comparaison avec la revue de l'IA — 20 min
+7. Exercice — 20 min
+8. Lancement de l'audit du projet intégrateur (inventaire des routes à rendre) — 15 min
 
 **Erreurs fréquentes :**
 - Confondre authentification et autorisation : « la route est protégée, il faut être connecté ».
 - Croire que masquer un bouton côté front est un contrôle d'accès.
-- Considérer `npm audit` comme un audit complet.
+- Considérer `npm audit` comme un audit complet, ou ne pas commiter le `package-lock.json`.
+- Attraper une exception « pour ne pas bloquer l'utilisateur » et laisser passer la requête (*fail open*).
+- Citer un code sans son année : A03:2021 (Injection) et A03:2025 (Software Supply Chain Failures) n'ont rien à voir.
 - Journaliser `req.body` entier, mots de passe compris.
 - Rendre un audit sans priorisation ni preuve de correction.
+
+**Édition :** le chapitre suit le Top 10:2025. Si vos grilles d'évaluation, supports ou outils (scanners, modèles de rapport) citent encore l'édition 2021, faites préciser l'année à chaque code.
 
 **Éthique :** rappeler explicitement que les tests se font sur le code des étudiants ou un environnement fourni, jamais sur un site tiers.
 
