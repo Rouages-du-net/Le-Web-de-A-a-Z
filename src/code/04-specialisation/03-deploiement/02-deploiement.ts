@@ -1,4 +1,4 @@
-// Code des exemples interactifs de la page `04-specialisation/03-deploiement/03-deploiement.mdx`.
+// Code des exemples interactifs de la page `04-specialisation/03-deploiement/02-deploiement.mdx`.
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 
