@@ -1,0 +1,397 @@
+---
+title: Travailler en agile
+description: "Amélioration continue, Scrum, Kanban, récits utilisateur et estimation : piloter un projet par petites itérations"
+sidebar:
+  order: 1
+  badge:
+    text: SAÉ 4.DWeb-DI.01
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/05-vers-le-stage/01-travailler-en-agile';
+
+Dans quelques semaines, vous arriverez en stage dans une équipe qui a déjà ses habitudes : un
+point quotidien à heure fixe, un tableau de tickets, des « sprints », une « rétro » le vendredi.
+Personne ne vous expliquera ces rituels : on supposera que vous les connaissez. Ce chapitre vous
+donne le vocabulaire, mais surtout la logique qui est derrière, pour que vous puissiez
+**gérer un projet avec une méthode d'amélioration continue** (AC25.01) et non simplement
+assister à des réunions.
+
+## L'amélioration continue : le cycle PDCA
+
+Avant les méthodes agiles, l'industrie a formalisé une idée simple : on ne réussit pas un
+processus du premier coup, on l'améliore par petites boucles. C'est le cycle **PDCA**, associé
+aux travaux de Walter Shewhart puis de W. Edwards Deming sur la qualité :
+
+1. **Planifier** (*Plan*) : fixer un objectif modeste et la façon de l'atteindre ;
+2. **Faire** (*Do*) : le réaliser, à petite échelle ;
+3. **Vérifier** (*Check*) : mesurer le résultat et le comparer à l'objectif ;
+4. **Agir** (*Act*) : garder ce qui a marché, corriger ce qui n'a pas marché, et repartir.
+
+Appliqué au développement web : planifier une fonctionnalité, la livrer, observer si elle sert
+vraiment aux utilisateurs et si l'équipe a bien travaillé, puis ajuster le prochain cycle. Toutes
+les méthodes de ce chapitre sont des PDCA emboîtés à plusieurs échelles : la journée, l'itération
+de deux semaines, la version du produit.
+
+<KeyConcept title="Inspecter et adapter, à intervalles courts">
+  Une méthode d'amélioration continue n'est pas une liste de réunions. C'est l'engagement de
+  **produire quelque chose de vérifiable** à intervalles courts, de **regarder honnêtement** le
+  résultat (le produit et la façon de travailler), puis de **changer** ce qui doit l'être. Une
+  équipe qui fait toutes les réunions sans jamais rien changer n'est pas agile.
+</KeyConcept>
+
+## Le manifeste agile
+
+En 2001, dix-sept praticiens du logiciel publient le *Manifeste pour le développement agile de
+logiciels* (agilemanifesto.org, qui en propose une traduction française). Il tient en quatre
+valeurs, que l'on peut résumer ainsi :
+
+| On valorise davantage… | …que |
+|---|---|
+| les individus et leurs interactions | les processus et les outils |
+| un logiciel qui fonctionne | une documentation exhaustive |
+| la collaboration avec le client | la négociation contractuelle |
+| l'adaptation au changement | le suivi d'un plan |
+
+Le texte précise que les éléments de droite ont de la valeur, mais que ceux de gauche en ont
+davantage. Ce n'est donc pas « pas de documentation » ni « pas de plan » : c'est une question de
+priorité quand il faut choisir. Les douze principes qui accompagnent ces valeurs insistent sur
+les livraisons fréquentes, le rythme soutenable et l'amélioration régulière de l'équipe.
+
+« Agile » est un adjectif, pas une méthode. Les méthodes les plus répandues sont **Scrum** et
+**Kanban**, souvent mélangées (on parle alors de *Scrumban*).
+
+## Scrum : un cadre en itérations fixes
+
+Scrum est décrit dans un document court et gratuit, le *Scrum Guide* (scrumguides.org, version de
+2020 à la date d'écriture). Il découpe le travail en **sprints** : des itérations de durée fixe,
+d'un mois au plus, souvent deux semaines. Chaque sprint doit produire un **incrément** : une
+version du produit utilisable, qui respecte la définition de « terminé ».
+
+### Trois responsabilités
+
+- Le ***Product Owner*** (responsable produit) ordonne le backlog et décide de ce qui apporte le
+  plus de valeur. En stage, c'est souvent un chef de projet, un client ou le fondateur.
+- Le ***Scrum Master*** fait respecter le cadre, anime les événements et lève les obstacles. Ce
+  n'est pas un chef : il ne distribue pas les tâches.
+- Les **développeurs** (au sens large : toute personne qui construit l'incrément, y compris
+  designers et testeurs) s'organisent eux-mêmes pour atteindre l'objectif du sprint.
+
+### Les événements
+
+| Événement | Quand | Question à laquelle il répond |
+|---|---|---|
+| **Planification du sprint** | Début du sprint | Pourquoi ce sprint (objectif) ? Quoi (récits choisis) ? Comment (premières tâches) ? |
+| **Mêlée quotidienne** (*Daily Scrum*) | Chaque jour, 15 minutes au plus | Avançons-nous vers l'objectif du sprint ? Qu'est-ce qui bloque ? |
+| **Revue de sprint** | Fin du sprint | Voici ce qui fonctionne : qu'en pensent les utilisateurs et les commanditaires, que fait-on ensuite ? |
+| **Rétrospective** | Après la revue | Comment avons-nous travaillé, et que changeons-nous au prochain sprint ? |
+
+La **revue** porte sur le **produit** et se fait avec les parties prenantes, logiciel en
+démonstration. La **rétrospective** porte sur l'**équipe** et sa manière de travailler ; elle se
+conclut par une ou deux actions d'amélioration concrètes, qu'on vérifie à la rétrospective
+suivante. C'est exactement le « Vérifier » puis « Agir » du PDCA.
+
+### Les artefacts
+
+- Le **backlog produit** : la liste **ordonnée** de tout ce qui pourrait être fait, la plus
+  importante en haut. Il est vivant : on le réordonne et on le précise en continu.
+- Le **backlog de sprint** : les éléments retenus pour le sprint, plus le plan pour les réaliser.
+- L'**incrément** : ce qui est terminé, et que l'on pourrait livrer.
+
+## Kanban : faire circuler le travail
+
+Kanban ne découpe pas le temps en sprints : il organise un **flux**. Trois pratiques suffisent à
+le démarrer.
+
+1. **Visualiser** le travail sur un tableau dont les colonnes sont les étapes réelles
+   (« À faire », « En cours », « En revue », « Terminé »).
+2. **Limiter le travail en cours** (*Work In Progress*, WIP) : chaque colonne a un nombre maximal
+   de cartes. Quand « En revue » est pleine, on ne commence rien de nouveau : on va relire le code
+   d'un collègue.
+3. **Mesurer le flux** : le **temps de cycle** d'une carte, entre le moment où l'on commence et le
+   moment où elle est terminée, et le **débit**, le nombre de cartes terminées par semaine.
+
+Pourquoi limiter ? Parce qu'une équipe qui commence tout en même temps ne termine rien : chaque
+changement de tâche coûte de la concentration, et les cartes à moitié faites n'apportent aucune
+valeur. Sur la durée, à débit égal, plus il y a de travail en cours, plus chaque carte met de
+temps à traverser le tableau (c'est ce que formalise la loi de Little en théorie des files
+d'attente). D'où l'adage des praticiens du Kanban : « arrêtez de commencer, commencez à finir ».
+
+| | Scrum | Kanban |
+|---|---|---|
+| Rythme | Sprints de durée fixe | Flux continu |
+| Engagement | Un objectif de sprint | Des limites de travail en cours |
+| Changement en cours de route | Évité pendant le sprint | Possible à tout moment, si une place se libère |
+| Mesure habituelle | Vélocité (points terminés par sprint) | Temps de cycle, débit |
+| Adapté à | Développement de produit | Maintenance, support, flux de demandes imprévisibles |
+
+Faites avancer les récits ci-dessous : la limite de travail en cours vous arrête quand
+« En cours » ou « En revue » est pleine. Modifiez ensuite les limites dans `script.ts` et
+observez la différence.
+
+<CodePlayground
+  client:load
+  title="Tableau Kanban avec limites de travail en cours"
+  template="static"
+  files={code.playgroundKanban}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+La règle métier (`deplacer`) ne touche pas au DOM : elle renvoie un résultat, et l'affichage en
+tire les conséquences. C'est la même séparation que dans
+[l'architecture en couches](/04-specialisation/02-back-profondeur/01-architecture/), et c'est ce
+qui la rend facile à tester.
+
+## Écrire des récits utilisateur
+
+Un élément de backlog se rédige le plus souvent comme un **récit utilisateur** (*user story*) :
+un besoin vu du côté de l'utilisateur, pas une tâche technique.
+
+```md
+En tant que client de la boutique,
+je veux saisir un code promo dans mon panier,
+afin de payer le prix réduit annoncé dans la newsletter.
+```
+
+La phrase ne suffit pas : c'est une promesse de conversation. Ce qui rend le récit
+**vérifiable**, ce sont ses **critères d'acceptation**, écrits avant de coder. La forme
+« Étant donné… Quand… Alors… » (traduction de *Given / When / Then*) force à décrire des
+situations précises :
+
+```md
+Critères d'acceptation
+- Étant donné un panier de 50 € et le code BIENVENUE10 valide (−10 %),
+  quand je l'applique, alors le total affiché est 45 €.
+- Étant donné un code expiré,
+  quand je l'applique, alors le total ne change pas
+  et le message « Ce code a expiré » s'affiche près du champ.
+- Étant donné un code déjà appliqué,
+  quand j'en saisis un second, alors il remplace le premier (pas de cumul).
+```
+
+Chaque critère deviendra presque mot pour mot un test (voir
+[les tests](/04-specialisation/01-front-profondeur/03-tests/)) : c'est ainsi que l'on sait qu'un
+récit est fini. Un bon récit respecte aussi la grille **INVEST** : *Indépendant*, *Négociable*,
+*Valorisable* (il apporte quelque chose à quelqu'un), *Estimable*, *Suffisamment petit* pour tenir
+dans un sprint, *Testable*.
+
+### Découper verticalement
+
+Une fonctionnalité entière (« les codes promo ») est trop grosse pour un sprint. On la découpe,
+mais **verticalement** : chaque morceau traverse toutes les couches (interface, API, base) et
+apporte quelque chose de démontrable. Le découpage horizontal (« d'abord toute la base, puis
+toute l'API, puis tout le front ») ne produit rien d'utilisable avant la fin, et cache les
+problèmes d'intégration jusqu'au dernier moment.
+
+Les découpages verticaux les plus utiles : par **cas** (le cas nominal d'abord, les cas d'erreur
+ensuite), par **règle métier** (un code à usage unique est un récit à part), par **type
+d'utilisateur** (le client applique, l'administrateur crée). Le chapitre
+[De l'idée au déploiement](/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement/)
+applique cette méthode au projet intégrateur du S5.
+
+### La définition de « terminé »
+
+« C'est presque fini » ne veut rien dire. L'équipe fixe une **définition de « terminé »**
+(*Definition of Done*), commune à tous les récits : par exemple, critères d'acceptation vérifiés,
+tests écrits et verts, code relu en pull request, CI verte, déployé en préproduction. Les
+critères d'acceptation disent **ce que** fait un récit ; la définition de « terminé » dit **avec
+quel niveau de qualité** tout récit est livré. Un récit qui ne la respecte pas ne compte pas dans
+le sprint, même s'il « marche sur ma machine ».
+
+## Estimer relativement
+
+Estimer une durée en heures est difficile ; comparer deux tâches l'est beaucoup moins. Beaucoup
+d'équipes estiment donc en **points** : une unité sans dimension, relative à un récit de
+référence. « Afficher la remise sur la facture » vaut 2 points ? Alors « créer un code promo dans
+l'administration », plus gros et plus incertain, en vaut peut-être 5. On utilise une échelle aux
+écarts croissants (1, 2, 3, 5, 8, 13…) parce que l'incertitude grandit avec la taille : hésiter
+entre 8 et 13 a un sens, hésiter entre 9 et 10 n'en a pas.
+
+En **planning poker**, chacun choisit sa carte en secret, puis tout le monde la montre en même
+temps. Les écarts sont l'information intéressante : celui qui a mis 13 a peut-être vu une
+difficulté que les autres ont manquée. On en discute, puis on vote à nouveau.
+
+La **vélocité** est le nombre de points **terminés** (au sens de la définition de « terminé »)
+par sprint. Sa moyenne sur quelques sprints permet de prévoir, sans promettre.
+
+<PredictionQuiz
+  client:load
+  code={code.quizVelocite}
+  question="Qu'affiche ce code ?"
+  options={[
+    { text: "3", correct: false },
+    { text: "4", correct: true },
+    { text: "5", correct: false },
+    { text: "4.0", correct: false }
+  ]}
+  explanation="La vélocité se calcule sur les points terminés : (18 + 13 + 17) / 3 = 16. Puis 64 / 16 = 4, et Math.ceil(4) vaut 4 (un entier : console.log affiche 4, pas 4.0). Avec les points engagés, on aurait trouvé (24 + 22 + 20) / 3 = 22, puis 64 / 22 ≈ 2,9, arrondi à 3 sprints : une prévision trop optimiste. Plus honnête encore : une fourchette. Avec le pire sprint (13 points), il en faudrait 5 ; avec le meilleur (18), 4. On annonce donc « entre 4 et 5 sprints »."
+/>
+
+Cette prudence est le principe **P22, « Estimation : honnêteté plutôt que précision »**, vu dans
+[Déploiement : VPS vs PaaS](/04-specialisation/03-deploiement/02-deploiement/) : une fourchette
+expliquée vaut mieux qu'un chiffre unique qui se révélera faux. Deux limites à garder en tête :
+la vélocité d'une équipe ne se compare pas à celle d'une autre (leurs points ne mesurent pas la
+même chose), et elle ne doit jamais devenir un objectif à atteindre, sinon les estimations
+gonflent et l'indicateur ne mesure plus rien.
+
+## Tableaux de bord et risques
+
+Un tableau de bord de projet répond à une question : « allons-nous tenir l'objectif ? ». En
+agile, on y trouve le plus souvent :
+
+- le **graphique d'avancement** (*burndown chart*) : les points restants du sprint, jour après
+  jour, comparés à une descente régulière ;
+- la **vélocité** des derniers sprints, ou le **temps de cycle** et le **débit** en Kanban ;
+- le nombre de bogues ouverts et l'état de la CI.
+
+En gestion de projet classique, on suit aussi deux indicateurs issus de la méthode de la valeur
+acquise : l'**indice de performance des coûts** (IPC, valeur acquise ÷ coût réel) et l'**indice
+de performance des délais** (IPD, valeur acquise ÷ valeur planifiée). En dessous de 1, le projet
+coûte plus ou avance moins vite que prévu.
+
+Les **risques** se gèrent dans un registre simple : le risque, sa probabilité, son impact, la
+réponse prévue et la personne qui le surveille. Exemple pour les codes promo : « le prestataire
+de paiement ne gère pas les remises » (probabilité moyenne, impact fort) ; réponse : vérifier
+l'API du prestataire **dès le premier sprint**. Un backlog bien ordonné traite tôt ce qui est à la
+fois utile et risqué.
+
+## Les outils
+
+Le tableau peut être un mur de post-it, Trello, Jira ou GitLab. Si votre code est sur GitHub,
+**GitHub Issues** et **GitHub Projects** suffisent largement pour un projet étudiant :
+
+- une **issue** par récit, avec ses critères d'acceptation en liste à cocher, et un modèle
+  d'issue (dossier `.github/ISSUE_TEMPLATE/`) pour que tous les récits aient la même forme ;
+- un **projet** en vue tableau, dont les colonnes sont les statuts, avec un champ pour les points
+  et un champ d'itération pour les sprints ;
+- des **automatisations** : une issue fermée passe dans « Terminé » ;
+- le **lien entre code et récit** : écrire `Closes #12` dans la description d'une pull request
+  ferme l'issue 12 quand la pull request est fusionnée dans la branche par défaut.
+
+L'outil ne fait pas la méthode. Choisissez le plus simple qui rend le travail visible pour toute
+l'équipe, y compris pour le client.
+
+<CommonError title="L'agilité de façade">
+  On appelle parfois « agile cargo-culte » l'équipe qui reproduit les formes sans le fond : une
+  mêlée quotidienne de 45 minutes qui sert de compte rendu au chef, des sprints qui se terminent
+  sans **démonstration** à un utilisateur, une rétrospective dont les actions ne sont jamais
+  suivies, une vélocité qui sert à comparer les développeurs. Deux tests simples : à la fin du
+  sprint, pouvez-vous **montrer** un logiciel qui fonctionne à quelqu'un d'extérieur à l'équipe ?
+  Et qu'avez-vous **changé** dans votre façon de travailler depuis la dernière rétrospective ? Si
+  la réponse est « rien » deux fois de suite, la boucle d'amélioration est cassée.
+</CommonError>
+
+## Exercice
+
+<ExerciseBlock title="Découper les codes promo de la boutique" difficulty={2}>
+  Le responsable produit de la boutique demande : « Je veux des codes promo, comme chez tout le
+  monde. » Vous disposez du catalogue, du panier et des commandes construits dans les chapitres
+  précédents.
+
+  1. Découpez cette demande en **cinq récits verticaux au plus**, au format « En tant que… je
+     veux… afin de… ».
+  2. Écrivez deux critères d'acceptation « Étant donné… Quand… Alors… » pour le premier récit.
+  3. Ordonnez les récits : lequel en premier, et pourquoi ?
+  4. Repérez un découpage horizontal qu'il ne faudrait **pas** faire.
+
+  <details>
+  <summary>Solution</summary>
+
+  1. Un découpage possible :
+     - **R1** — En tant que client, je veux appliquer un code de réduction en pourcentage à mon
+       panier, afin de payer le prix annoncé. (Les codes sont créés directement en base pour
+       l'instant.)
+     - **R2** — En tant que client, je veux être prévenu clairement quand un code est inconnu ou
+       expiré, afin de comprendre pourquoi mon total ne change pas.
+     - **R3** — En tant que client, je veux voir la remise détaillée sur ma confirmation de
+       commande, afin de vérifier ce que j'ai payé.
+     - **R4** — En tant qu'administrateur, je veux créer un code avec un taux et une date de fin,
+       afin de lancer une promotion sans développeur.
+     - **R5** — En tant qu'administrateur, je veux limiter un code à une utilisation par client,
+       afin d'éviter les abus.
+  2. Pour R1 : « Étant donné un panier de 80 € et le code ETE20 valide (−20 %), quand je
+     l'applique, alors le total affiché est 64 €. » ; « Étant donné le code ETE20 appliqué, quand
+     je passe commande, alors la commande enregistrée porte le montant de 64 € et le code
+     utilisé. » (Le second vérifie que la remise est calculée **côté serveur**, pas seulement
+     affichée.)
+  3. R1 d'abord : c'est la plus petite tranche qui apporte de la valeur, et elle lève le risque
+     principal (calcul serveur, intégration au paiement). R2 ensuite (sans elle, le client est
+     perdu). R4 peut attendre : tant qu'elle n'existe pas, on crée les codes à la main. R5 est
+     la plus facile à repousser.
+  4. « Sprint 1 : créer la table `promotions` et toutes les routes d'API ; sprint 2 : l'écran
+     d'administration ; sprint 3 : le champ dans le panier. » Rien n'est démontrable avant la fin
+     du sprint 3, et une erreur de conception de la table ne serait découverte qu'à ce moment-là.
+
+  D'autres découpages sont valables s'ils restent verticaux, ordonnés par valeur et risque, et si
+  chaque récit est démontrable seul.
+  </details>
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="collaborative"
+  title="Auditer un backlog généré par une IA"
+>
+  <p>
+    Demandez à une IA : « Écris les récits utilisateur, avec critères d'acceptation et estimation
+    en points, pour ajouter une liste d'envies à une boutique en ligne. » Puis auditez la réponse
+    en binôme.
+  </p>
+  <p>
+    <strong>Vertical ou technique ?</strong> Repérez les « récits » qui sont en fait des tâches
+    (« créer la table », « faire le composant ») : ils n'apportent rien à un utilisateur.
+    <strong>Critères testables ?</strong> Un critère comme « l'interface est intuitive » ne se
+    vérifie pas ; réécrivez-le en « Étant donné… Quand… Alors… » avec des valeurs précises.
+    <strong>Estimations :</strong> l'IA ne connaît ni votre code, ni votre équipe, ni votre récit
+    de référence ; ses points n'ont aucune valeur. Refaites l'estimation en planning poker.
+    <strong>Oublis :</strong> accessibilité, cas d'erreur, utilisateur non connecté, données
+    personnelles.
+  </p>
+  <p>
+    Livrable : le backlog corrigé, ordonné, avec une ligne « ce que l'IA avait raté » par récit.
+    L'IA est utile pour proposer une première liste à critiquer ; la décision d'ordre et
+    d'estimation reste à l'équipe.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Travailler en agile — S4 DWeb-DI">
+
+**Ancrage dans le PN :** AC25.01 « Gérer un projet avec une méthode d'amélioration continue (par
+exemple une méthode agile) », travaillé en ressource dans R3.16 Gestion de projet (manifeste
+agile, Scrum ou Scrumban, workflows, tableaux de bord, risques) et mobilisé au S4 dans
+SAÉ 4.DWeb-DI.01, puis évalué en situation pendant le STAGE.DWeb-DI. Ce chapitre sert de rappel
+opérationnel avant la SAÉ et le stage ; s'il est traité en R3.16, le compléter par un cours sur
+la communication projet (réunions, relation client, télétravail), seulement effleurée ici.
+
+**Déroulé suggéré (TD/TP 2 h) :**
+1. PDCA et manifeste : faire reformuler chaque valeur par un exemple vécu en SAÉ — 15 min
+2. Scrum : rôles, événements, artefacts ; insister sur revue (produit) contre rétrospective (équipe) — 20 min
+3. Kanban et playground : faire bloquer la colonne « En revue », puis passer la limite à `null` et discuter de ce qui change — 15 min
+4. Récits, critères d'acceptation, INVEST : réécriture collective d'un récit flou — 15 min
+5. Exercice des codes promo en binômes, mise en commun au tableau — 25 min
+6. Planning poker sur les récits de l'exercice, quiz de vélocité, P22 — 15 min
+7. Mise en place d'un GitHub Projects pour le projet de SAÉ de chaque équipe — 15 min
+
+**Erreurs fréquentes :**
+- Récits rédigés comme des tâches techniques (« faire la BDD »), donc découpage horizontal.
+- Critères d'acceptation non testables (« rapide », « intuitif »).
+- Confondre revue et rétrospective, ou supprimer la rétrospective « faute de temps ».
+- Compter un récit à moitié fait dans la vélocité ; convertir les points en heures.
+- Colonne « En cours » qui contient une carte par personne et par jour : aucune limite de travail en cours.
+- Tableau tenu à jour pour l'enseignant la veille de l'évaluation, et non utilisé par l'équipe.
+
+**Pour la SAÉ et le stage :** demander à chaque équipe un tableau public au groupe et, à chaque
+fin d'itération, une démonstration de cinq minutes et une action de rétrospective écrite. En
+stage, l'étudiant décrit dans son journal la méthode réellement pratiquée par l'entreprise,
+écarts compris : c'est une bonne matière pour le rapport.
+
+</TeacherNote>
