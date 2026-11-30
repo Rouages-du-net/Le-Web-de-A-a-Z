@@ -1,0 +1,577 @@
+---
+title: Déployer une application
+description: "Choisir l'hébergement, gérer les environnements et les paquets, écrire un script de déploiement reproductible"
+sidebar:
+  order: 10
+  badge:
+    text: R4.DWeb-DI.08
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/03-deploiement/02-deploiement';
+
+Votre code est testé, sécurisé, performant. Il est temps de le mettre en ligne, pour de vrai.
+
+Au S2, [mettre en ligne](/02-integration-maitrisee/05-outils-workflow/01-git/) voulait dire publier
+un dossier `dist/` chez un hébergeur statique. Au S4, votre projet a une API, une base de données et
+des secrets. Mettre en ligne devient une série de décisions : **où** faire tourner chaque morceau,
+**comment** lui transmettre sa configuration, **comment** l'envoyer sans rien oublier, **sous quelle
+adresse** le publier, et **comment revenir en arrière**. Le
+[chapitre précédent](/04-specialisation/03-deploiement/01-serveur-web/) a configuré le serveur ; celui-ci
+y installe votre application. L'objectif : une solution *adaptée aux besoins*, pas la plus
+impressionnante, et un déploiement que n'importe qui dans l'équipe peut refaire à l'identique.
+
+## Trois questions avant de choisir
+
+1. **Y a-t-il un serveur à faire tourner ?** Un site statique se contente d'un
+   serveur de fichiers ; une API Express exige un processus Node permanent.
+2. **Où vivent les données ?** Une base PostgreSQL doit être sauvegardée, les
+   fichiers envoyés par les utilisateurs aussi : sur beaucoup de plateformes, le
+   disque de l'application est effacé à chaque redéploiement.
+3. **Qui assure la maintenance ?** Mises à jour, certificats, redémarrage après
+   une panne : la plateforme ou vous. C'est le vrai critère, bien plus que le prix.
+
+## Les formules d'hébergement
+
+Les offres « en nuage » (*cloud*) se rangent selon ce que le fournisseur prend en charge :
+
+- **IaaS** (*Infrastructure as a Service*) : une machine virtuelle, un disque, un réseau. Vous
+  installez et maintenez tout le reste. Le VPS en est la forme la plus simple.
+- **PaaS** (*Platform as a Service*) : vous fournissez le code, la plateforme le construit, le lance
+  et le maintient en ligne.
+- **SaaS** (*Software as a Service*) : vous ne déployez pas de code, vous utilisez et configurez un
+  logiciel prêt à l'emploi.
+
+| Option | Modèle de prix | Mise en route | Contrôle | Adapté à |
+|---|---|---|---|---|
+| **Vercel / Netlify / GitHub Pages** | Souvent un palier gratuit limité | Très rapide | Faible | Sites statiques, Next.js, projets étudiants |
+| **Railway / Render** | Abonnement ou paiement à l'usage | Rapide | Moyen | Full-stack simple (API + BDD) |
+| **Fly.io** | Paiement à l'usage | Moyenne | Moyen-élevé | Applications réparties dans plusieurs régions |
+| **Mutualisé (cPanel)** | Abonnement | Rapide | Moyen | Sites statiques, PHP, petits sites |
+| **VPS** (OVH, Hetzner) | Abonnement fixe | Plusieurs heures | Total | Production sérieuse, contrôle fin |
+
+Offres et paliers gratuits changent souvent : vérifiez les conditions actuelles,
+et ce qui se passe quand une limite est dépassée (suspension ou facture).
+
+<KeyConcept title="Commencez simple, complexifiez si besoin">
+  Pour un projet étudiant ou un premier prototype, une plateforme comme Vercel pour le front et Railway pour l'API convient très bien. Le VPS n'a de sens que quand vous avez besoin d'un contrôle fin (configuration du serveur, volume de données, budget maîtrisé). Ne compliquez pas le déploiement plus que nécessaire.
+</KeyConcept>
+
+### Le PaaS : vous fournissez le code, il fait le reste
+
+Une plateforme construit et lance le projet derrière une URL en HTTPS, conserve chaque déploiement,
+affiche les journaux et redémarre l'application si elle plante. On peut la piloter à la main, en
+ligne de commande :
+
+```bash
+# 1. Lancer l'outil de Vercel sans l'installer globalement
+npx vercel            # un déploiement de prévisualisation, avec sa propre URL
+
+# 2. Après vérification, en production
+npx vercel --prod
+```
+
+Ces plateformes savent aussi se brancher sur votre dépôt GitHub et redéployer à chaque push, avec
+une URL de prévisualisation par pull request. C'est du déploiement **automatisé**, traité au S5
+avec la [CI/CD](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/). La contrepartie, dans
+les deux cas : vous acceptez les règles de la plateforme (disque non persistant, limites d'usage)
+et dépendez de ses évolutions commerciales.
+
+### Le SaaS : utiliser plutôt que développer
+
+Tout ne mérite pas d'être développé. Une boutique sur Shopify, un site vitrine sur Webflow ou
+WordPress.com, un formulaire, une newsletter, une base de données ou une authentification
+hébergées (Supabase, Firebase) : vous configurez, l'éditeur héberge et maintient. Pour un client
+qui doit pouvoir modifier son site seul, c'est souvent la bonne réponse. Avant de choisir, posez
+trois questions : **pouvez-vous récupérer vos données** (export complet, format ouvert) si vous
+changez d'outil ? **Où sont-elles hébergées**, et l'éditeur est-il conforme au
+[RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/) ? **Combien cela coûtera-t-il**
+quand l'usage grandira ?
+
+### Le VPS : vous êtes l'administrateur
+
+Un VPS (*Virtual Private Server*) est une machine Linux louée, vide. Tout ce
+qu'une plateforme faisait pour vous devient une tâche à votre charge :
+
+- installer Node et tenir le système à jour ;
+- configurer un pare-feu et un accès SSH par clé, sans mot de passe ;
+- installer un [proxy inverse](/04-specialisation/03-deploiement/01-serveur-web/#le-même-travail-avec-nginx)
+  (Nginx, Caddy) qui reçoit le HTTPS et le transmet à votre API ;
+- relancer l'application après une panne ou un redémarrage (un service systemd, ou un gestionnaire
+  de processus comme PM2) ;
+- sauvegarder la base, **et tester la restauration**.
+
+Chaque point oublié est une panne ou une faille : réservez le VPS à un projet
+qui en a réellement besoin.
+
+## Développement, préproduction, production
+
+Le même code tourne dans plusieurs **environnements**, qui ne diffèrent que par leur configuration :
+
+| | Développement | Préproduction (recette) | Production |
+|---|---|---|---|
+| **Où** | Votre machine | Même type d'hébergement que la production | L'hébergement réel |
+| **Adresse** | `localhost:5173` | `preprod.exemple.fr`, protégée par mot de passe | `exemple.fr` |
+| **Données** | Factices, réinitialisables | Jeu de test, ou copie **anonymisée** | Réelles |
+| **Secrets** | Les vôtres, dans `.env` | Propres à la préproduction | Connus de peu de personnes |
+| **Pour qui** | Vous | L'équipe, le client qui valide | Les utilisateurs |
+
+La préproduction sert à vérifier une version dans des conditions proches du réel **avant** de la
+publier : c'est là que le client valide, et là qu'on répète une migration de base de données. Elle
+ne doit pas être indexée par les moteurs de recherche, ni contenir de données personnelles réelles.
+
+### Variables d'environnement
+
+```ts
+// ❌ JAMAIS dans le code
+const secret = 'mon-super-secret-123';
+
+// ✅ Dans les variables d'environnement
+const secret = process.env.JWT_SECRET;
+```
+
+Le principe vient de la méthode *The Twelve-Factor App* : le **code** est le même partout, la
+**configuration** (base, secrets, URL publique) vit en dehors : `.env` non commité en local, fichier
+`.env` du serveur (droits `600`) ou tableau de bord de l'hébergeur ailleurs.
+
+Une variable manquante doit faire échouer l'application **au démarrage**, avec
+un message clair, plutôt qu'au premier utilisateur qui se connecte :
+
+```ts
+// src/config.ts
+function lireVariable(nom: string): string {
+  const valeur = process.env[nom];
+  if (!valeur) throw new Error(`Variable d'environnement manquante : ${nom}`);
+  return valeur;
+}
+
+export const config = {
+  port: Number(process.env.PORT ?? 3000),
+  databaseUrl: lireVariable('DATABASE_URL'),
+  jwtSecret: lireVariable('JWT_SECRET'),
+};
+```
+
+Le reste du code importe `config` au lieu de lire `process.env` partout. En
+local, Node charge le fichier lui-même : `node --env-file=.env dist/server.js`.
+Commitez un `.env.example` qui liste les variables avec des valeurs factices :
+c'est la documentation de ce qu'il faut configurer.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Quel est le problème ?"
+  options={[
+    { text: "Rien — .env est ignoré par Git par défaut", correct: false },
+    { text: "Le fichier .env avec vos secrets est poussé sur GitHub (si pas dans .gitignore)", correct: true },
+    { text: "Les variables ne fonctionneront pas en production", correct: false },
+    { text: "PostgreSQL refuse les connexions depuis GitHub", correct: false }
+  ]}
+  explanation="Si .env n'est pas dans .gitignore, git add . l'ajoute au commit et il part sur GitHub : votre mot de passe de base de données et votre secret JWT deviennent publics. TOUJOURS ajouter .env dans .gitignore, et configurer les variables d'environnement sur le serveur ou dans le tableau de bord de votre hébergeur."
+/>
+
+### Variable publique ou secret ?
+
+Côté front, Vite n'expose au navigateur que les variables préfixées par `VITE_`
+(`PUBLIC_` pour Astro), et les **recopie en clair** dans le JavaScript compilé :
+le préfixe signifie « publié », pas « protégé ». Ce livre passe ainsi l'adresse
+de sa mesure d'audience en `PUBLIC_` : elle finit dans le HTML, c'est voulu.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Une fois le front déployé, qui peut lire la clé secrète ?"
+  options={[
+    { text: "Personne : les variables d'environnement restent sur le serveur", correct: false },
+    { text: "Seulement l'hébergeur, qui l'a dans son tableau de bord", correct: false },
+    { text: "N'importe quel visiteur : elle est écrite en clair dans le JavaScript envoyé au navigateur", correct: true },
+    { text: "Seulement les utilisateurs connectés", correct: false }
+  ]}
+  explanation="Au build, Vite remplace import.meta.env.VITE_… par sa valeur dans le bundle. N'importe qui l'y retrouve avec les DevTools (onglet Sources ou Réseau). Une clé secrète ne doit jamais atteindre le front : c'est votre API qui la lit dans process.env et appelle le service à la place du navigateur."
+/>
+
+<CommonError title="Supprimer le .env commité ne suffit pas">
+  Vous avez poussé un `.env`, puis l'avez retiré et ajouté au `.gitignore`. Le
+  secret reste dans **l'historique** Git, et des robots fouillent les dépôts
+  publics à la recherche de ces fuites. Seule réponse sûre : **changer
+  immédiatement** chaque secret exposé, puis seulement nettoyer.
+</CommonError>
+
+## Un projet que toute l'équipe installe à l'identique
+
+« Ça marche sur ma machine » vient presque toujours d'un écart d'environnement : une autre version
+de Node, d'une dépendance, une variable oubliée. Un projet collaboratif fixe ces points **dans le
+dépôt** :
+
+- le fichier de verrouillage (`package-lock.json`) **commité**, et jamais `node_modules/` ;
+- la version de Node attendue, dans un fichier `.nvmrc` (lu par nvm et d'autres gestionnaires de
+  versions) ou le champ `engines` de `package.json` ;
+- un `.env.example`, un `.gitignore` (`node_modules/`, `dist/`, `.env`) et une configuration
+  commune de formatage (`.editorconfig`, Prettier) ;
+- des scripts npm qui servent de contrat : `npm run dev`, `npm test`, `npm run build`,
+  `npm run deploy`, documentés dans le README.
+
+### Les paquets : npm install ou npm ci ?
+
+Dans `package.json`, `"express": "^4.18.0"` est une **plage** : toute version 4.x à partir de
+4.18.0. Le fichier de verrouillage, lui, note la version **exacte** installée de chaque paquet, y
+compris des dépendances de vos dépendances.
+
+| Commande | Ce qu'elle fait | Quand |
+|---|---|---|
+| `npm install` | Installe, et met à jour le lockfile si besoin | Ajouter ou changer une dépendance, en développement |
+| `npm ci` | Efface `node_modules/` et installe **exactement** le lockfile ; échoue s'il ne correspond pas à `package.json` | Toute installation qui doit être reproductible : déploiement, nouveau poste |
+| `npm ci --omit=dev` | Idem, sans les dépendances de développement | Serveur qui n'a pas besoin de construire |
+
+Côté PHP, Composer suit la même logique : `composer.lock` se commite, et `composer install --no-dev`
+installe en production exactement les versions verrouillées. Yarn et pnpm ont leurs propres
+lockfiles : une équipe choisit **un** gestionnaire de paquets et s'y tient.
+
+<PredictionQuiz
+  client:load
+  code={code.quizNpmCi}
+  question="Quelle version d'express votre collègue obtient-elle ?"
+  options={[
+    { text: "4.18.0, le minimum indiqué par la plage", correct: false },
+    { text: "4.18.2, la version notée dans le lockfile", correct: true },
+    { text: "La dernière 4.21, puisque ^ autorise les versions mineures suivantes", correct: false },
+    { text: "Une erreur : le lockfile est trop ancien", correct: false }
+  ]}
+  explanation="npm ci installe exactement ce qu'indique package-lock.json : express 4.18.2, la même version que sur toutes les autres machines de l'équipe. Il n'échoue que si le lockfile ne correspond plus à package.json (une dépendance ajoutée à la main sans npm install, par exemple), pas parce qu'il est ancien. Pour passer à une version plus récente, on le décide explicitement (npm update express, ou npm install express@…), on teste, et on commite le nouveau lockfile."
+/>
+
+### Versionner ce qui part en production
+
+Git sait déjà tout de votre code ; il manque de savoir **quelle version** est en ligne. Avant
+chaque mise en production, étiquetez le commit :
+
+```bash
+git tag -a v1.3.0 -m "Réservation de groupe"
+git push origin v1.3.0
+```
+
+Revenir à une version, la comparer à la suivante (`git diff v1.2.0 v1.3.0`), rédiger les notes de
+version : tout part de ces étiquettes. Ne déployez que depuis la branche principale, à jour et
+sans modification en cours (sur les branches et les revues, voir
+[Git collaboratif](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/)).
+
+## Le script de déploiement
+
+Déployer à la main ne veut pas dire improviser. Une suite d'opérations tapées de mémoire finit
+toujours par en oublier une : le build, un fichier, une vérification. On l'écrit donc **une fois**
+dans un script, que tout le monde lance de la même façon.
+
+<KeyConcept title="Les quatre temps d'un déploiement">
+  **Partir d'un état connu** (tout est commité, on sait quelle version part) ; **installer et
+  construire** exactement comme prévu (`npm ci`, tests, build) ; **envoyer** ; **vérifier** que
+  la version en ligne est bien la bonne. Le script s'arrête à la première erreur : un build raté ne
+  doit jamais remplacer le site en ligne.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={code.quizSetE}
+  question="La construction échoue. Que se passe-t-il ensuite ?"
+  options={[
+    { text: "Le script s'arrête après l'erreur : rien n'est envoyé", correct: false },
+    { text: "rsync envoie le dist/ laissé par la construction précédente, puis le script affiche « Déployé ! »", correct: true },
+    { text: "rsync envoie un dist/ vide, et le site disparaît", correct: false },
+    { text: "rsync refuse de s'exécuter, puisque la commande précédente a échoué", correct: false }
+  ]}
+  explanation="Par défaut, bash passe à la ligne suivante quelle que soit l'issue de la précédente. tsc échoue, donc vite build ne s'exécute pas (à cause du &&) et dist/ reste tel que la dernière construction réussie l'a laissé, ou n'existe pas. rsync envoie ce dossier périmé (ou échoue s'il n'existe pas), et le message de succès s'affiche quand même. La première ligne de tout script de déploiement est set -euo pipefail : arrêt à la première commande en échec (-e), à la première variable non définie (-u), et échec d'un enchaînement par | dès qu'une de ses commandes échoue (pipefail)."
+/>
+
+Voici un script complet pour un site statique sur un hébergement accessible en SSH (c'est possible
+sur la plupart des mutualisés ; sur certains, il faut d'abord activer l'accès ou autoriser votre
+adresse IP dans cPanel) :
+
+```bash
+#!/usr/bin/env bash
+# scripts/deploy.sh : construire, envoyer et vérifier le site statique
+set -euo pipefail
+
+# Configuration lue dans l'environnement ; aucun mot de passe ici (connexion SSH par clé)
+DESTINATION="${DEPLOY_DEST:?Définissez DEPLOY_DEST, par exemple moncompte@ssh.exemple.fr:~/www/}"
+URL="${DEPLOY_URL:?Définissez DEPLOY_URL, par exemple https://exemple.fr}"
+
+# 1. Partir d'un état connu
+if [ -n "$(git status --porcelain)" ]; then
+  echo "Modifications non commitées : déploiement annulé." >&2
+  exit 1
+fi
+VERSION="$(git rev-parse --short HEAD)"
+
+# 2. Installer exactement le lockfile, tester, construire
+npm ci
+npm test
+npm run build
+echo "$VERSION" > dist/version.txt
+
+# 3. Envoyer : d'abord à blanc pour voir ce qui changera, puis pour de vrai
+rsync -az --delete --dry-run --itemize-changes dist/ "$DESTINATION"
+read -r -p "Envoyer ces changements ? (o/N) " reponse
+[ "$reponse" = "o" ] || { echo "Annulé."; exit 0; }
+rsync -az --delete dist/ "$DESTINATION"
+
+# 4. Vérifier que la version en ligne est bien celle-ci
+EN_LIGNE="$(curl --fail --silent --show-error -H 'Cache-Control: no-cache' "$URL/version.txt")"
+if [ "$EN_LIGNE" != "$VERSION" ]; then
+  echo "En ligne : $EN_LIGNE, attendu : $VERSION" >&2
+  exit 1
+fi
+echo "Version $VERSION en ligne sur $URL"
+```
+
+`rsync` n'envoie que les fichiers modifiés et, avec `--delete`, supprime sur le serveur ceux qui
+ont disparu de `dist/`. C'est aussi son danger : avec une mauvaise destination, il efface tout ce
+qui s'y trouve. D'où l'envoi à blanc (`--dry-run`) et la barre oblique finale de `dist/`, qui
+signifie « le **contenu** de dist » (sans elle, rsync crée un dossier `dist` dans la destination).
+Sans accès SSH, on envoie en **FTPS** ou en **SFTP**, jamais en FTP simple, qui fait circuler le
+mot de passe en clair ; l'outil `lftp` sait synchroniser un dossier de la même façon
+(`mirror --reverse --delete`).
+
+### Le même script sous Windows
+
+Bash est disponible sous Windows avec Git Bash ou WSL. Si l'équipe préfère PowerShell, le même
+déroulé s'écrit ainsi. Attention à une différence : `$ErrorActionPreference = 'Stop'` arrête le
+script sur une erreur PowerShell, mais **pas** quand un programme externe (`npm`, `git`) échoue. Il
+faut tester son code de sortie, `$LASTEXITCODE`, après chaque appel.
+
+```powershell
+# scripts/deploy.ps1 : même déroulé, pour PowerShell 7
+$ErrorActionPreference = 'Stop'
+$serveur = $env:DEPLOY_SERVEUR    # moncompte@ssh.exemple.fr
+$dossier = $env:DEPLOY_DOSSIER    # www
+$url = $env:DEPLOY_URL            # https://exemple.fr
+if (-not $serveur -or -not $dossier -or -not $url) {
+  throw 'Définissez DEPLOY_SERVEUR, DEPLOY_DOSSIER et DEPLOY_URL.'
+}
+
+# 1. Partir d'un état connu
+if (git status --porcelain) { throw 'Modifications non commitées : déploiement annulé.' }
+$version = git rev-parse --short HEAD
+
+# 2. Installer, tester, construire
+npm ci;        if ($LASTEXITCODE -ne 0) { exit 1 }
+npm test;      if ($LASTEXITCODE -ne 0) { exit 1 }
+npm run build; if ($LASTEXITCODE -ne 0) { exit 1 }
+Set-Content -Path dist/version.txt -Value $version
+
+# 3. Envoyer avec sftp (client OpenSSH fourni avec Windows)
+#    Contrairement à rsync --delete, sftp ne supprime pas les fichiers retirés.
+"put -r dist/* $dossier" | sftp -b - $serveur
+if ($LASTEXITCODE -ne 0) { exit 1 }
+
+# 4. Vérifier
+$enLigne = (Invoke-RestMethod "$url/version.txt" -Headers @{ 'Cache-Control' = 'no-cache' }).Trim()
+if ($enLigne -ne $version) { throw "En ligne : $enLigne, attendu : $version" }
+"Version $version en ligne sur $url"
+```
+
+Enfin, un script npm donne à chacun la même porte d'entrée, quel que soit son système :
+
+```json
+{
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "deploy": "bash scripts/deploy.sh",
+    "deploy:windows": "pwsh -File scripts/deploy.ps1"
+  }
+}
+```
+
+### Une API sur un VPS
+
+Pour une API, le serveur peut récupérer lui-même la version étiquetée, puis appliquer les
+migrations et redémarrer le service. Le `.env` de production n'existe que sur le serveur, avec les
+droits `600`.
+
+```bash
+ssh deploy@vps.exemple.fr 'set -e
+  cd /srv/reservation
+  git fetch --tags
+  git checkout v1.3.0
+  npm ci
+  npm run build
+  npx prisma migrate deploy
+  sudo systemctl restart reservation'
+curl --fail https://api.exemple.fr/sante    # la route de santé répond-elle ?
+```
+
+Pendant un envoi fichier par fichier, le site mélange un instant anciens et nouveaux fichiers. Sur
+un VPS, on évite ce moment en installant chaque version dans son propre dossier
+(`/srv/reservation/releases/v1.3.0`), puis en faisant pointer un lien symbolique `current` vers
+elle : la bascule est instantanée, et le retour arrière aussi.
+
+<KeyConcept title="Un script aujourd'hui, une CI demain">
+  Tout ce que fait ce script (installer, tester, construire, envoyer, vérifier), une CI le fera au
+  S5 sur une machine distante, à chaque push : c'est le même déroulé, lancé par un événement au
+  lieu d'une personne. Un déploiement manuel bien écrit est la meilleure préparation à son
+  automatisation.
+</KeyConcept>
+
+## Cas réel : où vit ce livre
+
+Ce livre est un site statique publié chez un hébergeur mutualisé (une offre cPanel), sur un
+sous-domaine. Les trois questions y mènent directement : aucun serveur applicatif, aucune base de
+données, une maintenance assurée par l'hébergeur. Son déploiement suit les quatre temps ci-dessus :
+vérification des types, compilation, vérification des liens, puis envoi par FTPS des seuls fichiers
+modifiés, rien n'étant envoyé si une étape échoue. Ces étapes sont confiées à une CI, présentée au
+S5 dans [CI/CD pour débutants](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/). Un VPS
+n'apporterait ici que du travail d'administration.
+
+## Nom de domaine et HTTPS
+
+L'URL fournie par l'hébergeur suffit pour un TP. Acheter un nom de domaine, écrire sa zone DNS
+(A, AAAA, CNAME, MX, TXT) et comprendre le TTL ont été vus au S3 dans
+[Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/) : sur un VPS ou
+une plateforme, seule la valeur à saisir change.
+
+Le HTTPS n'est pas une option : les navigateurs signalent les sites en HTTP, et plusieurs API
+(service workers, géolocalisation) l'exigent. Plateformes et hébergeurs émettent et renouvellent un
+certificat gratuit ; sur un VPS, c'est votre travail, décrit dans
+[Configurer un serveur web](/04-specialisation/03-deploiement/01-serveur-web/#certificats-tls). La
+suite au S5 dans [HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/).
+
+## Prévoir le retour arrière
+
+Une mise en production finira par casser quelque chose. Ce qui compte, c'est le
+temps pour revenir à une version saine. Trois mécanismes :
+
+- **Le build échoué ne remplace rien.** Avec un script qui s'arrête à la première erreur, une
+  version qui ne compile pas ou ne passe pas les tests n'est jamais envoyée.
+- **Redéployer la version précédente.** Les plateformes le permettent depuis leur tableau de bord.
+  Avec vos étiquettes Git, il suffit de relancer le déploiement sur la précédente ; avec des
+  dossiers de versions sur un VPS, de faire pointer `current` vers l'ancien dossier.
+- **Annuler dans Git.** `git revert <commit>` crée un commit qui annule le
+  fautif ; un nouveau déploiement publie la correction. Cette méthode fonctionne partout.
+
+```bash
+git log --oneline -5          # repérer le commit fautif
+git revert 3f9c2e1            # créer le commit d'annulation
+git push
+npm run deploy                # vérifier, construire, envoyer
+```
+
+Limite : revenir en arrière dans le code ne défait pas une **migration de base
+de données**. Si la nouvelle version a supprimé une colonne, l'ancienne ne la
+retrouvera pas. Faites évoluer le schéma en ajoutant d'abord, et ne retirez une
+colonne qu'une fois qu'aucune version en service ne s'en sert (sur les migrations,
+voir [ORM et bases relationnelles](/04-specialisation/02-back-profondeur/03-orm-bdd/)) ;
+et sauvegardez la base avant chaque migration.
+
+<CraftPrinciple
+  source="pragmatic"
+  title="Estimation : honnêteté plutôt que précision"
+  number="P22"
+  principle="Estimez pour éviter les surprises. Donnez des fourchettes, pas des certitudes."
+>
+  « Le déploiement prendra 30 minutes » est naïf. « Entre 30 min et 2 h : 30 min si tout va bien, 2 h si je découvre des problèmes de variables d'environnement ou de CORS » est honnête et professionnel.
+</CraftPrinciple>
+
+## Exercice
+
+<ExerciseBlock title="Le bon hébergement pour chaque projet" difficulty={2}>
+  Pour chaque projet : un type d'hébergement justifié par les trois questions,
+  les variables d'environnement à configurer, la façon de déployer et de revenir en arrière.
+
+  1. Votre portfolio : un site Vite statique, sans formulaire.
+  2. L'application de réservation de votre équipe : un front React, une API
+     Express, une base PostgreSQL, un secret JWT.
+  3. L'API d'une association qui veut garder la maîtrise de sa machine, avec
+     un budget mensuel fixe et un bénévole pour la maintenance.
+  4. Le site d'une boulangerie qui veut publier ses horaires et ses produits du jour elle-même,
+     sans développeur.
+
+  <details>
+  <summary>Solution</summary>
+
+  1. **Hébergement statique** (mutualisé ou plateforme) : ni serveur ni données. Variables :
+     aucune, ou des `VITE_` publiques. Déploiement : le script `deploy.sh`, ou `npx vercel --prod`.
+     Retour arrière : redéployer l'étiquette précédente, ou `git revert` puis redéploiement.
+  2. **Front statique, API et base sur un PaaS applicatif** : un processus Node
+     permanent et une base sauvegardée, sans administrer de serveur. API :
+     `DATABASE_URL`, `JWT_SECRET`, origine CORS autorisée ; front :
+     `VITE_API_URL` seulement. Une préproduction avec ses propres secrets pour répéter les
+     migrations. Retour arrière : déploiement précédent depuis le tableau de bord, en vérifiant
+     qu'aucune migration n'est en cause.
+  3. **VPS**, API Node lancée par systemd derrière Nginx : maîtrise et budget fixe le justifient,
+     et quelqu'un assure la maintenance. Variables dans un `.env` présent sur le serveur seulement
+     (droits `600`). Déploiement : le serveur récupère une version étiquetée, migre, redémarre.
+     Retour arrière : la version étiquetée précédente (ou le lien `current`) ; sauvegardes testées.
+  4. **SaaS** (un constructeur de sites ou un CMS hébergé) : aucun code à déployer, la boulangerie
+     modifie elle-même son contenu. Points à vérifier : export des contenus, hébergement des
+     données, coût mensuel, nom de domaine à son nom.
+
+  Une justification cohérente avec les trois questions compte plus que le nom
+  de l'hébergeur.
+  </details>
+</ExerciseBlock>
+
+## Vérifier un script généré
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="collaborative"
+  title="Auditer un script de déploiement généré par une IA"
+>
+  <p>
+    Demandez à une IA : « Écris un script bash qui déploie mon site Vite sur mon hébergement
+    mutualisé par SSH. » Puis auditez la réponse avec les quatre temps du chapitre.
+  </p>
+  <p>
+    <strong>Arrêt sur erreur :</strong> <code>set -euo pipefail</code> est-il présent ? Que se
+    passe-t-il si le build échoue ? <strong>Reproductibilité :</strong> <code>npm ci</code> ou
+    <code>npm install</code> ? Le script vérifie-t-il qu'il n'y a pas de modification non commitée ?
+    <strong>Secrets :</strong> un mot de passe écrit dans le script, ou passé en argument
+    (visible dans l'historique du terminal) ? <strong>Envoi :</strong> <code>--delete</code> avec
+    une destination construite à partir d'une variable qui pourrait être vide ? FTP en clair ?
+    <code>chmod -R 777</code> « pour être sûr » ? <strong>Vérification :</strong> le script se
+    contente-t-il d'afficher « Déployé ! » ?
+  </p>
+  <p>
+    Livrable : le script corrigé, essayé sur votre hébergement de TP, avec une phrase par correction.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Déploiement — R4.DWeb-DI.08">
+
+**Visée :** AC24.06 « Configurer une solution d'hébergement adaptée aux besoins ». Items de R4.DWeb-DI.08 traités ici : scripts sur différents systèmes (bash, PowerShell, scripts npm), environnements de développement collaboratifs et gestion des paquets, gestion de versions (étiquettes), déploiement manuel (« pas en continu et pas automatisés » selon le PN), découverte des offres cloud dont le SaaS. Les configurations de serveur sont au chapitre précédent. La CI/CD et Docker sont au S5 : ne pas les introduire ici, le script manuel en est la préparation.
+
+**Objectif :** chaque étudiant a au moins un projet déployé avec URL publique avant la fin du S4, **par un script** que son binôme sait relancer.
+
+**Recommandation :** un hébergement mutualisé de TP avec accès SSH pour le script ; une plateforme (Vercel, Railway ou Render) pour l'API si nécessaire. Vérifier en début d'année les conditions des offres gratuites, qui changent : le tableau du chapitre reste volontairement qualitatif. Sous Windows sans PowerShell 7 ni WSL, Git Bash suffit pour le script bash, mais `rsync` n'y est pas fourni : utiliser alors la version PowerShell avec `sftp`.
+
+**Déroulé suggéré (TP 2 h) :**
+1. Les trois questions, IaaS / PaaS / SaaS, discussion sur le projet de chaque équipe — 15 min
+2. Environnements et variables : `config.ts`, `.env.example`, quiz 1 et 2 — 15 min
+3. Paquets : quiz `npm ci`, comparaison des deux commandes sur un projet réel, étiquette Git — 15 min
+4. Script de déploiement : quiz `set -e`, écriture du script, premier envoi à blanc puis réel — 35 min
+5. Le binôme relance le script depuis son propre poste ; vérification de `version.txt` — 10 min
+6. Rappel du S3 : nom de domaine et HTTPS pour le projet — 5 min
+7. Casser puis revenir en arrière (build en échec, puis `git revert` et redéploiement) — 15 min
+8. Exercice des quatre projets, mise en commun — 10 min
+
+**Erreurs fréquentes :**
+- Script sans `set -e` : un build raté envoie l'ancien `dist/` et affiche « succès ».
+- `npm install` au lieu de `npm ci`, ou `package-lock.json` absent du dépôt.
+- `rsync dist` sans barre oblique finale : un dossier `dist/` apparaît sur le serveur.
+- Mot de passe FTP écrit dans le script commité.
+- Secret côté front avec un préfixe `VITE_` « parce que sinon ça ne marche pas ».
+- Variable oubliée sur le serveur : l'application démarre puis plante à la première requête (d'où la validation au démarrage).
+- URL de l'API codée en dur sur `localhost` dans le front déployé ; CORS non configuré pour l'URL de production.
+- Fichiers envoyés par les utilisateurs stockés sur le disque d'un PaaS, perdus au redéploiement.
+- `.env` commité puis supprimé sans changer les secrets.
+- Attendre que le DNS « se propage » alors que l'enregistrement saisi est faux : faire vérifier la valeur avec `dig` ou un outil en ligne.
+
+</TeacherNote>

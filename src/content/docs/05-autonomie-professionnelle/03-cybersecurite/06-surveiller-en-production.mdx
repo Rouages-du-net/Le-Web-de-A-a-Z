@@ -1,0 +1,590 @@
+---
+title: Surveiller en production
+description: "Journaux structurés, métriques et alertes, suivi des erreurs et des bogues, critères DICP, post-mortem"
+sidebar:
+  order: 13
+  badge:
+    text: R5.DWeb-DI.08
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production';
+
+La CI est verte, l'image tourne, la vérification après déploiement a répondu
+200. Le travail commence : une application en production vit sa vie sans vous.
+Une base qui sature un mardi soir, une route qui ralentit après une mise à jour
+de dépendance, un bouton qui plante sur un seul navigateur, une série d'essais
+de connexion à 3 h du matin. Ce chapitre vous donne les moyens de répondre à
+quatre questions **avant** qu'un utilisateur vous écrive :
+
+1. L'application répond-elle ?
+2. Répond-elle assez vite, et sans erreur ?
+3. Que s'est-il passé, exactement, quand quelque chose a mal tourné ?
+4. Qui est prévenu, et que fait-il ?
+
+On suit le fil rouge du projet intégrateur, **Résa-Salles** : une API Express de
+réservation de salles, déployée par la [chaîne du chapitre CI/CD](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/),
+dans les [conteneurs du chapitre précédent](/05-autonomie-professionnelle/03-cybersecurite/05-docker/).
+
+## Les critères DICP : ce que l'on surveille, et pourquoi
+
+Le programme vous demande de connaître les bases de la sécurité selon quatre
+critères que l'ANSSI (Agence nationale de la sécurité des systèmes
+d'information) utilise pour exprimer des **besoins de sécurité** : on les note
+DICP. On rencontre aussi DICT, le T désignant la traçabilité, qui joue le même
+rôle que la preuve.
+
+| Critère | La question | Ce que la surveillance apporte |
+|---|---|---|
+| **Disponibilité** | Le service est-il accessible quand on en a besoin ? | Sonde de disponibilité, taux d'erreur, alertes, sauvegardes testées |
+| **Intégrité** | Les données et le code sont-ils exacts, non altérés ? | Erreurs d'écriture détectées, contrôles en CI (chapitre CI/CD), journal des modifications sensibles |
+| **Confidentialité** | Seules les personnes autorisées y accèdent-elles ? | Refus d'accès journalisés, journaux sans données personnelles, accès aux journaux restreint |
+| **Preuve** (traçabilité) | Peut-on établir qui a fait quoi, et quand ? | Journaux horodatés, conservés une durée définie, protégés contre la modification |
+
+On n'exprime pas ces besoins dans l'absolu, mais **par niveau**, pour un projet
+donné. Pour Résa-Salles :
+
+- **Disponibilité moyenne** : une heure d'interruption gêne, mais personne n'est
+  en danger, et la réservation peut se faire au secrétariat.
+- **Intégrité élevée** : une double réservation, ou une réservation effacée,
+  ruine la confiance dans l'outil.
+- **Confidentialité moyenne** : les noms des étudiants et leurs horaires ne
+  sont pas publics.
+- **Preuve moyenne** : en cas de litige, on doit savoir qui a annulé une
+  réservation.
+
+Ce classement décide de l'effort : une alerte qui réveille quelqu'un la nuit se
+justifie pour un site de paiement, pas pour Résa-Salles un samedi. La sécurité
+demande aussi une **veille** : les avis et alertes du CERT-FR, le centre de
+réponse aux incidents de l'ANSSI, signalent les failles qui touchent des
+logiciels courants. Voir le chapitre
+[Veille technologique](/05-autonomie-professionnelle/04-projet-integrateur/03-veille/)
+pour l'organiser.
+
+## Des journaux structurés
+
+Un `console.log('ça plante ici')` aide sur votre machine. En production, sur
+plusieurs instances et des milliers de lignes par heure, il ne sert à rien : on
+ne peut ni le filtrer, ni le compter, ni le relier à une requête. Un **journal
+structuré** écrit chaque événement sur **une ligne JSON**, avec des champs
+toujours présents :
+
+```json
+{"horodatage":"2026-11-30T14:02:11.418Z","niveau":"error","message":"requête","requeteId":"7f3c9a2e-5b1d-4c8e-9f0a-2d6e4b8c1a37","methode":"POST","chemin":"/api/reservations","statut":500,"dureeMs":2980}
+```
+
+- **L'horodatage** en ISO 8601, en UTC : toutes les machines parlent la même heure.
+- **Le niveau**, qui dit la gravité, et permet de régler le volume :
+
+| Niveau | Quand l'utiliser | Exemple |
+|---|---|---|
+| `error` | Une opération a échoué et il faut agir | Base injoignable, exception non prévue |
+| `warn` | Situation anormale, mais gérée | Créneau déjà pris (409), échec de connexion |
+| `info` | Événement normal qu'on veut pouvoir retrouver | Requête traitée, réservation créée, démarrage |
+| `debug` | Détail utile pour diagnostiquer, coupé en production | Requête SQL générée, valeurs intermédiaires |
+
+- **Un identifiant de requête** (`requeteId`), le même dans toutes les lignes
+  écrites pendant le traitement d'une requête : c'est ce qui permet, à partir
+  d'une erreur, de retrouver tout ce qui s'est passé avant.
+- **Des champs, pas des phrases** : `statut: 500` se filtre et se compte ;
+  « la requête a échoué avec le code 500 » ne se compte pas.
+
+Dans un conteneur, l'application écrit simplement sur la **sortie standard** ;
+c'est Docker, Compose ou l'orchestrateur qui collecte. L'application n'a pas à
+gérer de fichiers de journal ni leur rotation.
+
+Le logger se règle par une variable d'environnement, `LOG_LEVEL` : `debug` sur
+votre machine, `info` ou `warn` en production. Chaque ligne en dessous du seuil
+est ignorée.
+
+<PredictionQuiz
+  client:load
+  code={code.quizNiveau}
+  question="Quelles lignes sont écrites ?"
+  options={[
+    { text: "Les quatre : le niveau ne sert qu'à colorer l'affichage", correct: false },
+    { text: "Seulement la ligne error", correct: false },
+    { text: "Les lignes warn et error", correct: true },
+    { text: "Les lignes debug et info, les autres partent dans un fichier séparé", correct: false }
+  ]}
+  explanation="Les niveaux sont ordonnés : debug < info < warn < error. Avec un seuil à warn, le logger écrit warn et tout ce qui est plus grave (error), et ignore debug et info. En production, on choisit souvent info pour garder la trace des requêtes ; warn réduit le volume, au prix de cette trace."
+/>
+
+### Ce qu'on ne journalise pas
+
+Les journaux sont copiés, envoyés à des outils tiers, lus par plus de monde que
+la base de données, et souvent conservés plus longtemps qu'elle. On n'y écrit
+donc **jamais** :
+
+- de **secrets** : mots de passe, jetons, en-têtes `Authorization`, cookies de
+  session, clés d'API ;
+- de **données personnelles** inutiles : le corps complet d'une requête, l'objet
+  utilisateur entier, une adresse électronique quand l'identifiant suffit ;
+- la **chaîne de requête** d'une URL telle quelle (`?email=…&token=…`).
+
+Une adresse IP journalisée lors d'un échec de connexion est légitime (c'est la
+catégorie A09 du [Top 10 de l'OWASP](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/)) ;
+c'est pourtant une donnée personnelle : elle impose une **durée de conservation**
+et une purge, comme le rappelle le chapitre
+[RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/).
+
+<CommonError title="Journaliser req.body « pour avoir tout le contexte »">
+  ```ts
+  // ❌ Le mot de passe, l'adresse et tout le formulaire finissent en clair
+  logger.info('connexion', { corps: req.body });
+
+  // ✅ Seulement ce qui sert à diagnostiquer, rien qui permette de se connecter
+  logger.warn('échec de connexion', { requeteId, utilisateurId: compte?.id ?? null, ip: req.ip });
+  ```
+  Une ligne de journal se copie partout. Si un mot de passe y figure, il faut le
+  considérer comme compromis. Ajoutez au logger une liste de champs masqués
+  (la bibliothèque pino propose une option `redact` pour cela), mais ne comptez
+  pas seulement sur elle : choisissez explicitement les champs écrits.
+</CommonError>
+
+## Un logger et des indicateurs, à la main
+
+Le playground ci-dessous contient un logger structuré d'une trentaine de
+lignes, puis analyse vingt lignes de journal de Résa-Salles. Lisez le code
+avant de cliquer : quelles lignes du logger seront écrites ? Lesquelles seront
+masquées ? Changez le seuil d'alerte, puis le niveau minimal du logger
+(`creerLogger('info', …)`), et observez.
+
+<CodePlayground
+  client:load
+  title="Logger structuré et taux d'erreur"
+  template="static"
+  files={code.playgroundJournaux}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+En production, vous utiliserez une bibliothèque éprouvée, comme pino pour
+Node, plutôt que ce logger : elle écrit plus vite, gère les erreurs et leur pile
+d'appels, et propose le masquage de champs. Mais elle fait la même chose, et vous
+savez maintenant lire ce qu'elle produit.
+
+## Agréger et lire les journaux
+
+Sur un seul serveur, les journaux se lisent là où ils sont collectés :
+
+```bash
+docker compose logs -f --since 1h api                  # conteneurs : suivre la dernière heure
+journalctl -u resa-salles --since "1 hour ago"         # service systemd (serveur du S4)
+
+# Filtrer les erreurs avec jq, l'outil de traitement du JSON en ligne de commande
+docker compose logs --no-log-prefix api | jq -c 'select(.niveau == "error")'
+
+# Tout ce qui s'est passé pendant une requête
+docker compose logs --no-log-prefix api | jq -c 'select(.requeteId == "7f3c9a2e-5b1d-4c8e-9f0a-2d6e4b8c1a37")'
+```
+
+Dès qu'il y a plusieurs instances ou plusieurs services, on **centralise** :
+chaque machine envoie ses journaux vers un même outil, qui les indexe et
+permet de chercher sur tous à la fois. Les piles libres les plus courantes
+associent un collecteur et un moteur de recherche : Grafana Loki, ou la
+famille Elasticsearch / OpenSearch avec leurs tableaux de bord. Les fournisseurs
+de cloud ont aussi leur service. Trois règles valent pour tous :
+
+- **Une durée de conservation définie**, et une purge automatique au-delà.
+- **Un accès restreint** : lire les journaux, c'est lire l'activité des
+  utilisateurs.
+- **Des journaux de sécurité hors d'atteinte** de l'application : si un
+  attaquant prend la main sur le serveur, il ne doit pas pouvoir effacer ses
+  traces (c'est le P de DICP).
+
+## Métriques et alertes
+
+Lire des journaux répond à « que s'est-il passé ? ». Pour savoir **en
+permanence** si tout va bien, on calcule des **métriques** : des nombres, mesurés
+à intervalles réguliers. Pour une API, trois suffisent à commencer :
+
+| Métrique | Définition | Pourquoi |
+|---|---|---|
+| **Disponibilité** | Part des vérifications de santé réussies sur une période | Le service est-il là ? |
+| **Taux d'erreur** | Réponses 5xx divisées par le nombre total de réponses | Le service fait-il son travail ? Un 401 ou un 409 n'en sont pas : ce sont des réponses normales |
+| **Latence** | Temps de réponse, exprimé en **centiles** | Le service est-il utilisable ? |
+
+On y ajoute la **saturation** des ressources (processeur, mémoire, connexions à
+la base), qui annonce souvent les pannes à venir.
+
+<PredictionQuiz
+  client:load
+  code={code.quizCentile}
+  question="Qu'affiche ce code ?"
+  options={[
+    { text: "583 2400", correct: true },
+    { text: "583 130", correct: false },
+    { text: "105 2600", correct: false },
+    { text: "583 583", correct: false }
+  ]}
+  explanation="La somme vaut 5 830 ms, d'où une moyenne de 583 ms. Pour le 90e centile, le rang est ⌈0,9 × 10⌉ = 9 : la 9e valeur triée, 2 400 ms. La moyenne laisse croire que chacun attend un peu plus d'une demi-seconde ; en réalité, huit requêtes sur dix répondent en 130 ms ou moins, et une sur dix attend plus de 2 secondes. C'est pourquoi on suit la médiane (p50) et un centile élevé (p95, p99), pas la moyenne."
+/>
+
+<KeyConcept title="On surveille les symptômes, pas seulement les causes">
+  Les utilisateurs ne voient ni le processeur ni la mémoire : ils voient une
+  page qui ne répond pas, une erreur, une lenteur. Les alertes qui comptent
+  portent donc sur ce qu'ils vivent : disponibilité, taux d'erreur, latence au
+  95e centile. Les métriques internes servent ensuite à trouver la cause.
+</KeyConcept>
+
+Une **alerte** est une règle sur une métrique, qui prévient quelqu'un :
+« taux d'erreur supérieur à 5 % pendant 5 minutes consécutives ». Chaque mot
+compte :
+
+- **Un seuil réaliste**, fixé à partir des valeurs normales observées, pas au
+  hasard.
+- **Une durée** : un pic d'une seconde ne mérite pas qu'on se lève.
+- **Un destinataire et une action** : qui est prévenu, par quel canal, et que
+  doit-il faire en premier ? Une alerte sans action prévue n'est qu'un bruit.
+- **Peu d'alertes** : une équipe qui reçoit vingt alertes par jour finit par
+  toutes les ignorer, y compris la vraie.
+
+La catégorie **A09:2025 *Security Logging and Alerting Failures*** de l'OWASP
+s'applique ici à la sécurité : une série d'échecs de connexion depuis une même
+adresse, une rafale de refus d'accès (403) ou de réponses 404 sur des chemins
+d'administration sont des **métriques de sécurité**, avec leurs seuils et leurs
+alertes. Journaliser sans alerter, c'est découvrir l'attaque des mois plus tard.
+
+Côté outils, le couple libre **Prometheus** (qui collecte et stocke les
+métriques) et **Grafana** (qui les affiche et gère les alertes) est très
+répandu ; les fournisseurs de cloud et les PaaS proposent leurs équivalents.
+
+<CommonError title="Alerter sur tout, ou sur la moyenne">
+  Une alerte par erreur 500 isolée, une alerte quand le processeur dépasse
+  80 % une seconde, une alerte sur la latence moyenne : la première noie
+  l'équipe, la deuxième se déclenche pour rien, la troisième ne voit pas les
+  utilisateurs qui attendent. Alertez sur un taux, sur une durée, et sur un
+  centile.
+</CommonError>
+
+## La sonde de disponibilité
+
+Une **sonde** est une requête envoyée régulièrement à l'application pour
+vérifier qu'elle répond. Elle vise une route dédiée, qui ne se contente pas de
+répondre « je tourne » mais vérifie ce dont l'application a besoin :
+
+```ts
+// src/routes/sante.ts
+import { Router } from 'express';
+import { prisma } from '../prisma';
+
+export const sante = Router();
+
+sante.get('/api/health', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;              // la base répond-elle ?
+    res.json({ statut: 'ok', version: process.env.GIT_SHA ?? 'inconnue' });
+  } catch {
+    res.status(503).json({ statut: 'indisponible' }); // sans détail interne
+  }
+});
+```
+
+Cette route sert trois fois : à la vérification après déploiement dans la CI,
+au `healthcheck` de Docker ou à la sonde de Kubernetes, et à la **sonde externe**.
+Cette dernière tourne **hors** de votre serveur (si le serveur tombe, une sonde
+installée dessus tombe avec lui) et interroge l'URL publique toutes les minutes.
+Uptime Kuma est un outil libre qui fait cela et prévient par courriel ou
+messagerie ; de nombreux services en ligne aussi. Le champ `version` permet de
+vérifier quelle version tourne réellement ; il ne révèle que l'identifiant du
+commit, jamais une version de bibliothèque ni un message d'erreur.
+
+## Suivre les erreurs, côté serveur et côté client
+
+Une erreur 500 dans les journaux indique **qu'il** y a un problème ; pour le
+corriger, il faut la pile d'appels, la version, le navigateur, la fréquence.
+Un outil de **suivi des erreurs** regroupe les occurrences d'une même erreur,
+compte les utilisateurs touchés, et indique la version dans laquelle elle est
+apparue. Sentry est le plus connu (service hébergé, ou installé chez vous) ;
+**GlitchTip** est un logiciel libre compatible avec les bibliothèques de Sentry.
+
+Côté serveur, on initialise la bibliothèque au démarrage et on branche son
+gestionnaire d'erreurs après les routes :
+
+```ts
+// src/instrument.ts — importé en tout premier dans server.ts
+import * as Sentry from '@sentry/node';
+
+Sentry.init({
+  dsn: process.env.SENTRY_DSN,          // adresse du projet, fournie par l'outil
+  environment: process.env.NODE_ENV,
+  release: process.env.GIT_SHA,         // le commit déployé, fourni par la CI
+  sendDefaultPii: false,                // pas d'IP, de cookies ni d'en-têtes d'identification
+});
+
+// src/server.ts, après toutes les routes
+Sentry.setupExpressErrorHandler(app);
+```
+
+`sendDefaultPii: false` est la valeur par défaut ; l'écrire rend le choix
+visible à la relecture. Le champ `release` relie chaque erreur au commit qui l'a
+introduite : c'est le pont entre la surveillance et la CI.
+
+Côté client, les erreurs se produisent dans le navigateur de l'utilisateur, où
+vous ne voyez rien. Le principe, sans outil, tient en quelques lignes :
+
+```ts
+// src/surveillance.ts — côté navigateur
+function signaler(erreur: { type: string; message: string; source?: string; ligne?: number }): void {
+  const corps = JSON.stringify({ ...erreur, page: location.pathname, version: import.meta.env.VITE_VERSION });
+  // sendBeacon : l'envoi aboutit même si l'utilisateur quitte la page
+  navigator.sendBeacon('/api/erreurs-client', new Blob([corps], { type: 'application/json' }));
+}
+
+window.addEventListener('error', (e) =>
+  signaler({ type: 'erreur', message: e.message, source: e.filename, ligne: e.lineno }),
+);
+window.addEventListener('unhandledrejection', (e) =>
+  signaler({ type: 'promesse rejetée', message: String(e.reason) }),
+);
+```
+
+Deux points distinguent le client du serveur :
+
+- **Le code est minifié.** Une pile d'appels pointe vers `index-a1b2c3.js:1:48213`.
+  Les *source maps* générées par le build permettent de retrouver le fichier
+  TypeScript d'origine ; on les téléverse vers l'outil de suivi plutôt que de
+  les publier avec le site.
+- **Le navigateur est chez l'utilisateur.** Ne joignez pas le contenu des
+  formulaires ni le texte de la page aux rapports d'erreur. Selon l'outil et
+  les données collectées, vérifiez la base légale avec le chapitre
+  [RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/).
+
+## Du signalement au ticket
+
+Une erreur détectée, une alerte, un courriel d'utilisateur : tout aboutit à un
+**ticket** dans l'outil de suivi du projet (*issues* de GitHub ou GitLab, par
+exemple). Un ticket utile est un ticket **reproductible** : quelqu'un qui ne
+connaît pas l'incident doit pouvoir constater le bogue en suivant le texte.
+
+```md
+## Réservation refusée à tort le dernier créneau de la journée
+
+**Version** : 4f2c1a9 (production) · **Navigateur** : Firefox, Windows 11
+**Fréquence** : systématique, depuis le déploiement du 28/11
+
+### Étapes pour reproduire
+1. Se connecter avec le compte de démonstration `etudiant-demo`.
+2. Choisir la salle B204, le vendredi, créneau 17 h – 18 h.
+3. Cliquer sur « Réserver ».
+
+### Résultat attendu
+La réservation est créée (201).
+
+### Résultat obtenu
+Message « Créneau indisponible » ; l'API répond 409.
+
+### Éléments
+- requeteId : 7f3c9a2e-5b1d-4c8e-9f0a-2d6e4b8c1a37
+- Ligne de journal : `{"niveau":"warn","chemin":"/api/reservations","statut":409,…}`
+- Hypothèse : comparaison de l'heure de fin avec `<=` au lieu de `<`.
+
+**Gravité** : moyenne (contournement : réserver au secrétariat)
+```
+
+Remarquez ce qui n'y figure pas : le nom de l'étudiant qui a signalé, son
+adresse, une capture d'écran avec ses réservations. On décrit le bogue avec un
+compte de démonstration.
+
+Ensuite, le cycle est toujours le même : **trier** (gravité, nombre
+d'utilisateurs touchés, contournement possible), **reproduire** par un test
+automatisé qui échoue, **corriger** jusqu'à ce que ce test passe, **déployer**
+par la chaîne habituelle, **vérifier** en production que l'erreur a disparu de
+l'outil de suivi. Le test reste dans le projet : le même bogue ne reviendra pas
+sans que la CI le signale.
+
+## Le post-mortem sans reproche
+
+Après un incident qui a touché les utilisateurs, on écrit un **post-mortem** :
+un compte rendu court, partagé avec l'équipe, dont le but est que l'incident ne
+se reproduise pas. Il est **sans reproche** (*blameless*) : on ne cherche pas
+qui a fait l'erreur, mais pourquoi le système l'a laissée passer. Une personne
+qui a lancé la mauvaise commande n'est pas la cause ; la cause est qu'une seule
+commande pouvait vider la base de production sans confirmation ni sauvegarde
+récente.
+
+```md
+# Post-mortem — API indisponible le 28/11, 14 h 02 – 14 h 41
+
+## Résumé
+Pendant 39 minutes, toutes les réservations ont échoué (erreur 500).
+
+## Impact
+Environ 60 tentatives de réservation échouées ; aucune donnée perdue.
+
+## Chronologie
+- 13 h 55 : déploiement de 4f2c1a9 (migration : colonne `salle` renommée en `salle_id`)
+- 14 h 02 : la sonde externe passe au rouge ; alerte sur la messagerie de l'équipe
+- 14 h 15 : l'erreur est identifiée dans l'outil de suivi : « column salle does not exist »
+- 14 h 41 : retour à la version précédente et restauration du nom de colonne
+
+## Causes
+- La migration renommait une colonne encore lue par l'ancienne version, toujours en service.
+- La vérification après déploiement testait /api/health, qui ne lit pas cette table.
+
+## Ce qui a bien fonctionné
+- La sonde externe a détecté la panne en moins de 7 minutes.
+
+## Actions
+- [ ] Migrations en deux temps (ajouter, puis retirer) — responsable : Inès, semaine 49
+- [ ] Ajouter au smoke test une lecture de /api/reservations — responsable : Hugo, semaine 49
+```
+
+Chaque action a un responsable et une échéance ; sinon, le post-mortem n'est
+qu'un récit. L'esprit « sans reproche » n'est pas de la gentillesse : une équipe
+qui craint d'être blâmée cache les incidents, et ceux-ci se répètent.
+
+## Exercice
+
+<ExerciseBlock title="Instrumenter l'API de votre projet" difficulty={3}>
+  Sur l'API de votre projet intégrateur :
+
+  1. Écrivez un module `logger.ts` qui produit des lignes JSON, dont le niveau
+     minimal se règle par `LOG_LEVEL`, et qui masque les champs sensibles.
+  2. Ajoutez un middleware Express qui attribue un identifiant à chaque requête
+     (renvoyé dans l'en-tête `x-request-id`) et journalise à la fin de chaque
+     réponse la méthode, le chemin sans chaîne de requête, le statut et la durée,
+     au niveau `error` pour un 5xx, `warn` pour un 4xx, `info` sinon.
+  3. Ajoutez la route `/api/health` qui vérifie la base.
+  4. Faites tourner l'API, provoquez quelques erreurs, et retrouvez avec `jq`
+     toutes les lignes d'une même requête.
+  5. Écrivez la règle d'alerte que vous mettriez en place (métrique, seuil,
+     durée, destinataire, première action), et justifiez-la par vos besoins DICP.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // src/logger.ts
+  type Niveau = 'debug' | 'info' | 'warn' | 'error';
+  type Contexte = Record<string, unknown>;
+
+  const ORDRE: Record<Niveau, number> = { debug: 10, info: 20, warn: 30, error: 40 };
+  const SENSIBLES = new Set(['motDePasse', 'password', 'token', 'authorization', 'cookie']);
+
+  function estNiveau(valeur: unknown): valeur is Niveau {
+    return typeof valeur === 'string' && valeur in ORDRE;
+  }
+  const niveauMin: Niveau = estNiveau(process.env.LOG_LEVEL) ? process.env.LOG_LEVEL : 'info';
+
+  function journaliser(niveau: Niveau, message: string, contexte: Contexte = {}): void {
+    if (ORDRE[niveau] < ORDRE[niveauMin]) return;
+    const champs = Object.fromEntries(
+      Object.entries(contexte).map(([cle, valeur]) => [cle, SENSIBLES.has(cle) ? '[masqué]' : valeur]),
+    );
+    process.stdout.write(
+      JSON.stringify({ horodatage: new Date().toISOString(), niveau, message, ...champs }) + '\n',
+    );
+  }
+
+  export const logger = {
+    debug: (m: string, c?: Contexte) => journaliser('debug', m, c),
+    info: (m: string, c?: Contexte) => journaliser('info', m, c),
+    warn: (m: string, c?: Contexte) => journaliser('warn', m, c),
+    error: (m: string, c?: Contexte) => journaliser('error', m, c),
+  };
+  ```
+
+  ```ts
+  // src/middlewares/journal.ts
+  import { randomUUID } from 'node:crypto';
+  import type { RequestHandler } from 'express';
+  import { logger } from '../logger';
+
+  export const journalDesRequetes: RequestHandler = (req, res, next) => {
+    const debut = performance.now();
+    const requeteId = randomUUID();
+    res.locals.requeteId = requeteId;          // pour les autres lignes de la même requête
+    res.setHeader('x-request-id', requeteId);  // l'utilisateur peut le citer dans un ticket
+
+    res.on('finish', () => {
+      const statut = res.statusCode;
+      const niveau = statut >= 500 ? 'error' : statut >= 400 ? 'warn' : 'info';
+      logger[niveau]('requête', {
+        requeteId,
+        methode: req.method,
+        chemin: req.originalUrl.split('?')[0],  // sans la chaîne de requête
+        statut,
+        dureeMs: Math.round(performance.now() - debut),
+      });
+    });
+    next();
+  };
+  ```
+
+  Le middleware s'enregistre avant les routes (`app.use(journalDesRequetes)`).
+  Pour l'étape 4 : `docker compose logs --no-log-prefix api | jq -c 'select(.requeteId == "…")'`.
+
+  Exemple de règle pour Résa-Salles : « taux de réponses 5xx supérieur à 5 %
+  pendant 5 minutes, sur les jours ouvrés de 8 h à 19 h, message sur le canal
+  de l'équipe ; première action : consulter l'outil de suivi des erreurs et le
+  dernier déploiement ». La plage horaire découle du besoin de disponibilité
+  moyen ; une alerte nocturne ne se justifierait pas.
+  </details>
+</ExerciseBlock>
+
+<LLMActivity client:load type="audit" level="professional" title="Auditer un middleware de journalisation généré par une IA">
+  <p>
+    Demandez à une IA : « Écris en TypeScript un middleware Express de
+    journalisation pour la production, qui enregistre les requêtes et les
+    erreurs. » Puis auditez la réponse avec la grille du chapitre.
+  </p>
+  <p>
+    <strong>Données :</strong> le corps de la requête, les en-têtes (dont
+    <code>Authorization</code> et <code>Cookie</code>) ou l'URL complète avec sa
+    chaîne de requête sont-ils journalisés ?
+    <strong>Format :</strong> une ligne JSON par événement, ou des phrases
+    impossibles à filtrer ? Un identifiant de requête ?
+    <strong>Niveaux :</strong> les 4xx et les 5xx sont-ils distingués ? Le niveau
+    minimal est-il réglable sans modifier le code ?
+    <strong>Fonctionnement :</strong> la durée est-elle mesurée à la fin de la
+    réponse (<code>finish</code>) ou au moment où le middleware s'exécute ? Les
+    écritures dans un fichier sont-elles synchrones, au risque de ralentir chaque
+    requête ?
+  </p>
+  <p>
+    Livrable : un tableau « ligne, problème, critère DICP ou règle RGPD concerné,
+    correction ».
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Surveiller en production — S5, R5.DWeb-DI.08">
+
+**Objectif :** l'API du projet intégrateur produit des journaux JSON sans données personnelles, expose une route de santé surveillée de l'extérieur, et l'équipe sait rédiger un ticket reproductible et un post-mortem. Couvre AC34.05 et, dans R5.DWeb-DI.08, « les bases de la sécurité : critères DICP de l'ANSSI, mise en place d'une veille » et « surveillance d'une application en production (analyse de logs, système de reporting, suivi des bugs) ». Mobilisé dans la SAÉ 5.DWeb-DI.01.
+
+**NE PAS aborder :** l'installation complète d'une pile Prometheus / Grafana / Loki (une démonstration suffit, si l'infrastructure du département le permet), le traçage distribué, OpenTelemetry au-delà du nom.
+
+**Séance 1 (TP 2 h) :**
+1. « Déployé n'est pas fini » ; DICP, chaque groupe exprime ses besoins par niveau pour son projet — 15 min
+2. Journaux structurés, niveaux, quiz sur `LOG_LEVEL`, ce qu'on ne journalise pas — 20 min
+3. Playground : lecture du code, prédiction, puis variation du seuil et du niveau ; quiz sur les centiles — 25 min
+4. Agréger et lire : `docker compose logs`, `jq` sur un fichier de journaux fourni — 10 min
+5. Métriques, alertes, A09:2025 — 15 min
+6. Exercice « Instrumenter l'API » (étapes 1 à 3) — 35 min
+
+**Séance 2 (TD 2 h) :**
+1. Fin de l'exercice : `jq` sur une requête, règle d'alerte justifiée par les besoins DICP ; mise en place d'une sonde externe si un outil est disponible — 30 min
+2. Suivi des erreurs : démonstration avec GlitchTip ou Sentry, `release`, source maps — 25 min
+3. Tickets : réécrire en binôme trois tickets mal rédigés fournis par l'enseignant — 20 min
+4. Post-mortem sans reproche : à partir d'un incident fictif, un groupe joue l'équipe, un autre rédige ; débat sur « cause humaine » contre « cause système » — 30 min
+5. Activité LLM — 15 min
+
+**Erreurs fréquentes :**
+- `console.log` de chaînes libres, impossibles à filtrer ; horodatage en heure locale.
+- `req.body`, l'URL complète ou les en-têtes journalisés.
+- Compter les 4xx dans le taux d'erreur : un mot de passe faux n'est pas une panne.
+- Surveiller la moyenne de latence plutôt qu'un centile.
+- Sonde installée sur le serveur qu'elle surveille.
+- Route de santé qui renvoie toujours 200, ou qui renvoie le message d'erreur de la base.
+- Ticket « ça marche pas » sans version, sans étapes, ou avec les données réelles d'un utilisateur.
+- Post-mortem qui désigne un coupable, ou dont les actions n'ont ni responsable ni échéance.
+
+</TeacherNote>

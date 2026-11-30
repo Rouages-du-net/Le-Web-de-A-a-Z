@@ -1,0 +1,697 @@
+---
+title: Conteneurs, cloud et mise à l'échelle
+description: "Dockerfile, Docker Compose, Kubernetes, architectures cloud, cache et mise à l'échelle"
+sidebar:
+  order: 12
+  badge:
+    text: R5.DWeb-DI.08
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import BugHunt from '@/components/interactive/BugHunt';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/05-docker';
+
+« Ça marche sur ma machine » — le problème que Docker résout. Un conteneur Docker empaquette votre application avec **toutes ses dépendances**, garantissant un fonctionnement identique partout.
+
+Au S4, votre API tournait sur un [serveur que vous aviez configuré à la
+main](/04-specialisation/03-deploiement/01-serveur-web/) : une version de Node
+installée, des paquets, un gestionnaire de processus, des variables
+d'environnement. Ce serveur fonctionne, mais il est unique : personne ne saurait
+le reconstruire à l'identique après une panne, et votre machine de développement
+ne lui ressemble qu'à peu près. Un site statique n'a pas ce problème : une fois
+compilé, ce n'est qu'un dossier de fichiers qu'un serveur web distribue. Une API
+Express, elle, est un **processus** qui tourne en continu et dépend de
+beaucoup de choses. Docker fige tout cela dans un paquet unique, que vous
+pouvez lancer sur votre ordinateur, dans la CI, sur votre serveur ou chez un
+fournisseur de cloud.
+
+Ce chapitre part du premier Dockerfile, puis monte d'un cran : plusieurs
+services avec Docker Compose, l'image dans la chaîne de déploiement, la mise à
+l'échelle, l'orchestration avec Kubernetes et le vocabulaire des grands
+fournisseurs de cloud.
+
+## Le concept
+
+```
+Sans Docker :
+  "Node 22 sur ma machine, Node 18 en prod → bug mystérieux"
+
+Avec Docker :
+  "Le même conteneur tourne partout → comportement identique"
+```
+
+Un conteneur n'est pas une machine virtuelle. Une machine virtuelle embarque un
+système d'exploitation complet ; un conteneur partage le noyau du système hôte
+et n'isole que le nécessaire : ses fichiers, ses processus, son réseau. Il
+démarre donc en quelques instants et occupe beaucoup moins de place. Sur macOS
+et Windows, Docker Desktop fait tourner discrètement une petite machine Linux
+pour héberger vos conteneurs ; vous n'avez pas à vous en occuper.
+
+<KeyConcept title="Image ou conteneur">
+  L'**image** est la recette (le Dockerfile compilé). Le **conteneur** est le plat servi (une instance en cours d'exécution). On peut lancer plusieurs conteneurs depuis la même image.
+</KeyConcept>
+
+Deux autres mots reviennent sans cesse :
+
+- **Image de base** : le point de départ de votre image, déclaré par `FROM`.
+  Pour une application Node, on part de l'image officielle `node`, qui contient
+  déjà Node et npm.
+- **Registre** : l'équivalent de npm pour les images. Docker Hub héberge les
+  images officielles ; GitHub propose aussi son registre (`ghcr.io`). Un
+  hébergeur récupère votre image depuis un registre pour la lancer.
+
+## Un Dockerfile multi-stage
+
+Le Dockerfile ci-dessous vise une API Express écrite en TypeScript, dont le
+`npm run build` compile `src/` vers `dist/` et dont le point d'entrée compilé est
+`dist/server.js`. Adaptez ce dernier chemin à votre projet.
+
+```dockerfile
+# --- Étape 1 : construire (TypeScript a besoin des devDependencies) ---
+FROM node:26-alpine AS build
+WORKDIR /app
+
+# Copier les fichiers de dépendances d'abord (cache Docker)
+COPY package*.json ./
+RUN npm ci
+
+# Copier le code source et compiler
+COPY . .
+RUN npm run build
+
+# --- Étape 2 : image finale, sans les outils de build ---
+FROM node:26-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=build /app/dist ./dist
+
+# Ne pas exécuter l'application en root
+USER node
+
+EXPOSE 3000
+CMD ["node", "dist/server.js"]
+```
+
+Deux étapes (*multi-stage build*) : la première installe tout et compile le TypeScript,
+la seconde ne garde que le JavaScript compilé (`dist/`) et les dépendances de production.
+L'image finale est plus légère et ne contient ni `tsc` ni le code source.
+
+Reprenons les choix un par un :
+
+- **`node:26-alpine`** : une version majeure explicite, une LTS (*Long Term
+  Support*), la même que dans la CI. Le tag `latest` changerait de version
+  majeure du jour au lendemain, sans que votre Dockerfile ait bougé. La variante
+  `alpine` est une distribution Linux minimale, donc une image plus petite.
+- **`WORKDIR /app`** : le dossier de travail dans l'image ; toutes les commandes
+  suivantes s'y exécutent.
+- **`ENV NODE_ENV=production`** : de nombreuses bibliothèques, dont Express,
+  adaptent leur comportement à cette variable (messages d'erreur moins bavards,
+  caches activés).
+- **`USER node`** : l'image officielle fournit un utilisateur `node` sans
+  privilèges. Par défaut, un conteneur s'exécute en `root` ; si une faille de
+  votre application est exploitée, l'attaquant hérite de ces droits. Les
+  fichiers copiés avant cette ligne appartiennent à `root` : l'application peut
+  les lire, pas les modifier, ce qui est exactement ce qu'on veut.
+- **`EXPOSE 3000`** : une documentation du port écouté. Elle n'ouvre rien à
+  elle seule ; c'est `docker run -p` qui publie le port.
+- **`CMD ["node", "dist/server.js"]`** : lancer Node directement plutôt que
+  `npm start` supprime un intermédiaire entre Docker et votre processus. Quand
+  Docker arrête le conteneur, le signal d'arrêt arrive directement à Node (à
+  votre code de l'écouter, avec `process.on('SIGTERM', …)`, pour s'arrêter
+  proprement).
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Pourquoi cette séparation en 2 COPY ?"
+  options={[
+    { text: "C'est une convention sans impact", correct: false },
+    { text: "Docker met en cache chaque étape : si le code change mais pas package.json, npm ci n'est pas relancé", correct: true },
+    { text: "Parce que COPY ne peut copier qu'un fichier à la fois", correct: false },
+    { text: "Pour des raisons de sécurité", correct: false }
+  ]}
+  explanation="Docker met en cache chaque couche (layer), c'est-à-dire chaque instruction. Si package.json et package-lock.json n'ont pas changé, l'étape « npm ci » est reprise du cache : un gain de temps important à chaque build. Si vous faites COPY . . d'abord, le moindre changement dans votre code invalide le cache de npm ci."
+/>
+
+## Le fichier .dockerignore
+
+`COPY . .` copie tout le dossier du projet… sauf ce que liste le fichier
+`.dockerignore`, placé à côté du Dockerfile. Il joue pour Docker le rôle du
+`.gitignore` pour Git.
+
+```text
+# .dockerignore
+node_modules
+dist
+.git
+.env
+.env.*
+npm-debug.log*
+```
+
+Chaque ligne a sa raison : `node_modules` et `dist` sont reconstruits dans
+l'image ; `.git` est lourd et inutile à l'exécution ; `.env` contient vos
+secrets locaux, qui n'ont rien à faire dans une image que d'autres pourront
+télécharger.
+
+<CommonError title="Ne pas copier node_modules dans l'image">
+  Ajoutez `node_modules` dans un `.dockerignore`. L'image doit installer ses propres dépendances avec `npm ci` pour garantir la cohérence.
+</CommonError>
+
+Le risque n'est pas qu'esthétique : certains paquets compilent du code natif
+pour le système sur lequel ils sont installés. Un `node_modules` construit sur
+macOS ou Windows peut ne pas fonctionner sur le Linux Alpine de l'image.
+
+## Construire et lancer
+
+```bash
+# Construire l'image et lui donner un nom
+docker build -t mon-app .
+
+# Lancer un conteneur : port 3000 de la machine → port 3000 du conteneur
+docker run -p 3000:3000 mon-app
+
+# Variante en arrière-plan, avec un nom
+docker run -d --name api -p 3000:3000 mon-app
+docker ps            # conteneurs en cours
+docker logs api      # sa sortie console
+docker stop api      # l'arrêter
+```
+
+L'option `-p hôte:conteneur` relie un port de votre machine à un port du
+conteneur. Le second nombre est celui qu'écoute votre application ; le premier,
+celui que vous ouvrez dans le navigateur. Ils n'ont aucune raison d'être égaux.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quelle adresse ouvrir dans le navigateur ?"
+  options={[
+    { text: "http://localhost:3000", correct: false },
+    { text: "http://localhost:8080", correct: true },
+    { text: "http://0.0.0.0:3000", correct: false },
+    { text: "Aucune : il faut d'abord retirer EXPOSE", correct: false }
+  ]}
+  explanation="-p 8080:3000 se lit « hôte:conteneur ». L'application écoute le port 3000 à l'intérieur du conteneur, et Docker le rend accessible sur le port 8080 de votre machine. localhost:3000 ne répond pas, sauf si autre chose tourne déjà sur ce port."
+/>
+
+## Configurer sans reconstruire
+
+Une même image doit pouvoir tourner en local, en préproduction et en
+production. Ce qui change d'un environnement à l'autre (adresse de la base de
+données, secret JWT, port) ne s'écrit donc **pas** dans l'image : on le passe au
+lancement.
+
+```bash
+# Une variable à la fois
+docker run -p 3000:3000 -e PORT=3000 -e NODE_ENV=production mon-app
+
+# Ou un fichier de variables, qui reste sur la machine qui lance le conteneur
+docker run -p 3000:3000 --env-file .env mon-app
+```
+
+Une instruction `ENV` dans le Dockerfile est gravée dans l'image : n'importe qui
+peut la relire avec `docker image inspect`. Elle convient pour `NODE_ENV`,
+jamais pour un mot de passe.
+
+<CommonError title="L'API écoute localhost : rien ne répond">
+  ```ts
+  // ❌ Dans un conteneur, localhost désigne le conteneur lui-même
+  app.listen(3000, 'localhost');
+
+  // ✅ Écouter toutes les interfaces du conteneur
+  app.listen(Number(process.env.PORT ?? 3000), '0.0.0.0');
+  ```
+  Le conteneur démarre, `docker logs` affiche « serveur lancé », mais le
+  navigateur ne reçoit rien : les connexions venues de `-p` arrivent par
+  l'interface réseau du conteneur, pas par son `localhost`. Le même piège
+  existe avec un serveur de développement Vite, qui écoute `localhost` par défaut.
+</CommonError>
+
+<BugHunt
+  client:load
+  title="Un Dockerfile écrit trop vite"
+  language="dockerfile"
+  code={code.bugHunt1}
+  bugs={[
+    { line: 1, description: "Tag latest : la version de Node change sans prévenir d'un build à l'autre. Fixez une version LTS (node:26-alpine).", hint: "Que deviendra cette image dans un an ?" },
+    { line: 3, description: "COPY . . avant l'installation : chaque modification du code invalide le cache de l'installation (et copie node_modules en l'absence de .dockerignore).", hint: "Quels fichiers faut-il copier en premier ?" },
+    { line: 4, description: "npm install peut résoudre d'autres versions que le lockfile : utilisez npm ci.", hint: "Quelle commande respecte strictement package-lock.json ?" },
+    { line: 5, description: "Secret gravé dans l'image, lisible avec docker image inspect : à passer au lancement (-e ou --env-file).", hint: "Qui peut lire une instruction ENV ?" },
+    { line: 8, description: "Serveur de développement en production : il faut lancer le JavaScript compilé (node dist/server.js).", hint: "À quoi sert le npm run build juste au-dessus ?" }
+  ]}
+/>
+
+Remarquez aussi ce qui **manque** : une seule étape, donc `tsc` et le code source
+restent dans l'image finale, et aucune ligne `USER` : l'application tourne en
+`root`.
+
+## Plusieurs services : Docker Compose
+
+Votre API ne tourne pas seule : elle a besoin d'une base de données, parfois
+d'un cache ou d'un serveur frontal. Lancer chaque conteneur avec un long
+`docker run`, dans le bon ordre et sur le bon réseau, devient vite une
+procédure qu'on oublie. **Docker Compose** décrit l'ensemble dans un fichier
+`compose.yaml`, versionné avec le code :
+
+```yaml
+# compose.yaml — l'API et sa base PostgreSQL
+services:
+  api:
+    build: .                        # l'image vient du Dockerfile ci-dessus
+    ports:
+      - "8080:3000"                 # seule l'API est accessible depuis la machine
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: postgres://app:${DB_PASSWORD}@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy  # attendre que la base accepte les connexions
+    restart: unless-stopped
+
+  db:
+    image: postgres:18-alpine       # version majeure fixée, comme pour Node
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: app
+    volumes:
+      - donnees-db:/var/lib/postgresql   # chemin des images 18 et suivantes
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  donnees-db:
+```
+
+```bash
+docker compose up -d --build   # construire l'API, lancer les deux services
+docker compose ps              # état et santé de chaque service
+docker compose logs -f api     # suivre les journaux de l'API
+docker compose down            # arrêter et supprimer les conteneurs (le volume reste)
+```
+
+Quatre idées à retenir :
+
+- **Un réseau privé, des noms de service.** Compose place les services sur un
+  réseau commun où chacun se joint par son **nom** : depuis l'API, la base
+  s'appelle `db`. Le port 5432 n'est publié nulle part : la base n'est pas
+  joignable depuis l'extérieur, seulement depuis l'API. C'est le principe du
+  moindre privilège appliqué au réseau.
+- **Les données vivent dans un volume.** Un conteneur est jetable : tout ce qu'il
+  écrit disparaît avec lui. Le volume nommé `donnees-db` survit à `down` ; seul
+  `docker compose down -v` le supprime, avec toutes les données.
+- **« Démarré » n'est pas « prêt ».** Sans `condition: service_healthy`, Compose
+  lance l'API dès que le conteneur de la base existe, avant que PostgreSQL
+  accepte les connexions, et l'API plante au démarrage. Le `healthcheck` donne à
+  Compose le moyen de savoir.
+- **Les secrets restent hors du fichier.** `${DB_PASSWORD}` est lu dans un
+  fichier `.env` placé à côté de `compose.yaml`, absent du dépôt (et du
+  `.dockerignore`). Le fichier `compose.yaml`, lui, se commite.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="L'API se connecte-t-elle à la base ?"
+  options={[
+    { text: "Oui : les deux services tournent sur la même machine", correct: false },
+    { text: "Non : dans le conteneur api, localhost désigne ce conteneur ; il faut l'hôte db", correct: true },
+    { text: "Oui, à condition d'ajouter ports: \"5432:5432\" au service db", correct: false },
+    { text: "Oui : Compose remplace localhost par le bon service", correct: false }
+  ]}
+  explanation="Chaque conteneur a son propre localhost. Aucun processus n'écoute le port 5432 dans le conteneur api : la connexion est refusée. Publier le port de db ne change rien pour l'API (cela ouvre la base à la machine hôte, ce qui n'est pas souhaitable). La bonne adresse utilise le nom du service : postgres://app:…@db:5432/app."
+/>
+
+## L'image dans la chaîne de déploiement
+
+Avec Docker, ce que la CI construit et teste n'est plus un dossier `dist/` mais
+une **image**. On la publie dans un registre, étiquetée avec l'identifiant du
+commit, et le serveur la récupère :
+
+```yaml
+# Extrait d'un job de la CI (voir le chapitre précédent)
+  image:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write          # publier dans le registre de GitHub
+    steps:
+      - uses: actions/checkout@v7
+      - name: Construire et publier l'image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"   # ,, : en minuscules
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+```
+
+Sur le serveur, déployer revient alors à remplacer l'étiquette de l'image dans
+`compose.yaml` (ou dans une variable) puis à lancer `docker compose pull` et
+`docker compose up -d`. Revenir en arrière, c'est relancer l'étiquette
+précédente : elle est toujours dans le registre.
+
+- **Une étiquette par commit**, jamais seulement `latest` : vous savez
+  exactement quelle version tourne, et la même image passe de la préproduction
+  à la production sans être reconstruite.
+- **Analyser l'image.** Elle contient un système (Alpine), Node et vos paquets :
+  autant de failles possibles. Des outils comme Trivy ou Docker Scout listent
+  les vulnérabilités connues de chaque couche ; on les lance dans la CI, comme
+  `npm audit`.
+- **Reconstruire régulièrement**, même sans changement de code, pour récupérer
+  les correctifs de l'image de base.
+
+## Mise à l'échelle
+
+Votre application ralentit quand le nombre d'utilisateurs augmente. Avant de
+choisir une solution, **mesurez** : la lenteur vient-elle du processeur, de la
+mémoire, de la base de données, d'une requête mal indexée ? Le chapitre
+[Surveiller en production](/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production/)
+montre comment le savoir. Ensuite, trois leviers, du moins coûteux au plus
+coûteux.
+
+**1. Faire moins de travail : le cache.** La requête la plus rapide est celle
+qu'on ne refait pas.
+
+| Niveau | Exemple | Ce qu'il évite |
+|---|---|---|
+| Navigateur | `Cache-Control: public, max-age=31536000, immutable` sur les fichiers dont le nom contient une empreinte (`index-a1b2c3.js`) | Retélécharger un fichier qui n'a pas changé |
+| CDN | Un réseau de serveurs proches des utilisateurs garde une copie des fichiers statiques | Le trajet jusqu'à votre serveur |
+| Serveur frontal | Le serveur web du S4 sert lui-même les fichiers statiques et peut mettre en cache certaines réponses | Solliciter Node pour un fichier ou une page identique |
+| Application | Un cache en mémoire partagé (Redis, Valkey) pour un calcul coûteux ou une requête fréquente | Interroger la base à chaque fois |
+
+Tout cache pose la question de l'**invalidation** : quand la donnée change,
+combien de temps l'ancienne version reste-t-elle servie ? Une donnée
+personnelle ne se met jamais dans un cache partagé.
+
+**2. Une machine plus grosse : la mise à l'échelle verticale.** Plus de
+processeur, plus de mémoire. C'est simple et souvent suffisant, mais il y a un
+plafond, et la machine reste un point unique de défaillance.
+
+**3. Plus de machines : la mise à l'échelle horizontale.** Plusieurs instances
+identiques de l'API, derrière un **répartiteur de charge** (*load balancer*) qui
+distribue les requêtes, rôle que votre serveur web frontal sait déjà jouer. Si
+une instance tombe, les autres répondent. Mais cela exige une application
+**sans état** (*stateless*) :
+
+- aucune session gardée en mémoire du processus : une requête peut arriver sur
+  n'importe quelle instance (sessions en base, dans Redis, ou jeton signé) ;
+- aucun fichier téléversé écrit sur le disque local : stockage partagé ou
+  stockage objet ;
+- aucune tâche planifiée lancée par chaque instance (elle s'exécuterait autant
+  de fois qu'il y a d'instances).
+
+**Affecter les ressources.** Un conteneur sans limite peut consommer toute la
+mémoire de la machine et faire tomber ses voisins, base de données comprise.
+On borne donc ce qu'il peut utiliser, en se fondant sur ce qu'il consomme
+réellement en charge :
+
+```bash
+docker run -d --name api --memory=512m --cpus=1 -p 8080:3000 --env-file .env mon-api
+docker stats      # consommation réelle de chaque conteneur
+```
+
+<KeyConcept title="Sans état d'abord, plusieurs instances ensuite">
+  Ajouter des instances ne sert à rien si chacune garde une partie de l'état :
+  l'utilisateur connecté sur l'instance A est inconnu de l'instance B. Une
+  application sans état peut, elle, passer d'une à dix instances sans changer
+  une ligne de code. C'est une décision d'architecture à prendre tôt.
+</KeyConcept>
+
+## Orchestrer : la notion de Kubernetes
+
+Compose gère des conteneurs sur **une** machine. Quand il en faut plusieurs, on
+confie à un **orchestrateur** le soin de répartir les conteneurs, de les
+redémarrer, d'en ajouter quand la charge monte. Kubernetes (souvent abrégé
+*k8s*) est l'orchestrateur le plus répandu. Vous n'en installerez pas un ce
+semestre, mais vous devez pouvoir lire son vocabulaire :
+
+| Terme | Ce que c'est |
+|---|---|
+| **Cluster** | L'ensemble des machines gérées par Kubernetes |
+| **Nœud** (*node*) | Une de ces machines |
+| **Pod** | La plus petite unité lancée : un ou quelques conteneurs qui partagent le réseau |
+| **Deployment** | « Je veux 3 pods de cette image » : Kubernetes maintient ce nombre, et remplace progressivement les pods lors d'une mise à jour |
+| **Service** | Une adresse stable qui répartit le trafic entre les pods d'un Deployment |
+| **Ingress** | L'entrée HTTP du cluster, qui associe des noms de domaine et des chemins à des Services |
+| **Sondes** (*probes*) | Des requêtes de santé : *liveness* (faut-il redémarrer le pod ?), *readiness* (peut-il recevoir du trafic ?) |
+| **Autoscaling** | L'ajout ou le retrait automatique de pods selon la charge |
+
+On décrit l'état voulu dans des fichiers YAML, et Kubernetes fait converger le
+cluster vers cet état :
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  replicas: 3                      # trois instances : l'API doit être sans état
+  selector:
+    matchLabels: { app: api }
+  template:
+    metadata:
+      labels: { app: api }
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/mon-equipe/mon-api:4f2c1a9   # une étiquette par commit
+          ports:
+            - containerPort: 3000
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }  # ce que le pod réserve
+            limits: { memory: 512Mi }               # ce qu'il ne dépassera pas
+          readinessProbe:
+            httpGet: { path: /api/health, port: 3000 }
+```
+
+Vous retrouvez tout le chapitre : une image étiquetée, des ressources bornées,
+une route de santé. Kubernetes apporte la résilience et la mise à l'échelle sur
+plusieurs machines, au prix d'une complexité réelle : réseau, stockage, mises à
+jour du cluster lui-même. Pour un projet étudiant ou une petite équipe, un
+serveur avec Compose, ou un service de conteneurs managé, suffit presque
+toujours. Le chapitre [Microservices](/05-autonomie-professionnelle/02-back-avance/02-microservices/)
+pose la même question pour le découpage de l'application.
+
+## Les architectures cloud
+
+Un fournisseur de cloud loue des ressources informatiques à la demande, payées
+à l'usage. On classe ses offres selon ce qu'il gère à votre place :
+
+| Modèle | Vous gérez | Le fournisseur gère | Exemple pour votre projet |
+|---|---|---|---|
+| **IaaS** (*Infrastructure as a Service*) | Système, serveur web, application | Matériel, réseau, virtualisation | Une machine virtuelle, comme votre VPS du S4 |
+| **CaaS** (*Containers as a Service*) | L'image et sa configuration | Les machines qui la font tourner | Vous fournissez l'image, le service la lance et l'adapte à la charge |
+| **PaaS** (*Platform as a Service*) | Le code et sa configuration | Construction, exécution, mise à l'échelle | Un `git push` déploie l'API |
+| **FaaS** (*Functions as a Service*, ou *serverless*) | Des fonctions isolées | Tout le reste, y compris l'arrêt quand rien ne tourne | Une fonction qui redimensionne une image téléversée |
+| **SaaS** (*Software as a Service*) | Vos données | Le logiciel entier | Un outil de suivi des erreurs hébergé |
+
+Les trois grands fournisseurs américains proposent des services équivalents
+sous des noms différents. Retenir la correspondance évite de se perdre dans
+leur documentation :
+
+| Besoin | AWS | Google Cloud (GCP) | Microsoft Azure |
+|---|---|---|---|
+| Machine virtuelle | EC2 | Compute Engine | Virtual Machines |
+| Conteneurs sans gérer de serveurs | ECS avec Fargate | Cloud Run | Container Apps |
+| Kubernetes managé | EKS | GKE | AKS |
+| Fonctions | Lambda | Cloud Run functions | Azure Functions |
+| Stockage objet (fichiers, images) | S3 | Cloud Storage | Blob Storage |
+| Base PostgreSQL managée | RDS | Cloud SQL | Azure Database for PostgreSQL |
+| CDN | CloudFront | Cloud CDN | Front Door |
+
+Quelques notions communes :
+
+- **Régions et zones de disponibilité.** Une région est une zone géographique
+  (Paris, Francfort…) ; elle contient plusieurs centres de données
+  indépendants. Répartir les instances sur plusieurs zones protège d'une panne
+  locale. Le choix de la région compte aussi pour le RGPD.
+- **Responsabilité partagée.** Le fournisseur sécurise le matériel et ses
+  services ; la configuration (droits d'accès, stockage laissé public, mots de
+  passe) reste la vôtre. Un compartiment de stockage ouvert à tous par erreur est
+  une faille de configuration (A02), pas une faille du fournisseur.
+- **Le coût suit l'usage**, y compris ce qu'on oublie d'éteindre et le trafic
+  sortant. Fixez une alerte de budget dès la création du compte.
+- **Souveraineté.** Un fournisseur soumis à une loi étrangère, comme le *Cloud
+  Act* américain, peut être contraint de donner accès aux données qu'il héberge,
+  même en Europe. Pour des données sensibles, on regarde les hébergeurs
+  européens (OVHcloud, Scaleway, Clever Cloud, entre autres) et la qualification
+  **SecNumCloud**, délivrée par l'ANSSI aux offres de cloud qui satisfont son
+  référentiel de sécurité. Voir aussi le chapitre
+  [RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/).
+- **Sobriété.** Une instance surdimensionnée qui tourne jour et nuit consomme
+  pour rien ; l'éco-conception vaut aussi pour l'hébergement.
+
+Le bon choix dépend du projet, pas de la notoriété du fournisseur : une
+application de réservation pour un département d'IUT n'a pas les besoins d'un
+site de billetterie le jour d'une mise en vente.
+
+## Cas réel : quand Docker n'est pas utile
+
+Ce livre n'a pas de Dockerfile, et c'est un choix. Il est entièrement statique :
+le workflow de déploiement compile `dist/` puis envoie des fichiers à un serveur
+web qui existe déjà. Aucun processus Node ne tourne en production, il n'y a donc
+rien à conteneuriser. Ajouter Docker ici, ce serait une couche de plus à
+maintenir, sans problème résolu.
+
+Docker devient pertinent dès qu'il y a un **serveur à faire tourner** : votre
+API Express, un service qui dépend d'une bibliothèque système, ou un projet que
+toute l'équipe doit lancer de la même manière. C'est aussi un format que
+beaucoup d'hébergeurs et de services de cloud acceptent directement : vous leur
+fournissez une image, ils la lancent. Le chapitre du S4
+[Déployer une application](/04-specialisation/03-deploiement/02-deploiement/)
+en a posé les bases : une image Docker n'est qu'une autre façon de livrer ce que
+son script envoyait. Une fois l'application en ligne, reste à
+savoir si elle fonctionne : c'est l'objet du chapitre suivant,
+[Surveiller en production](/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production/).
+
+## Exercices
+
+<ExerciseBlock title="Conteneuriser l'API de votre projet" difficulty={2}>
+  Prenez l'API Express de votre projet (celle qui lit `PORT` et `DATABASE_URL`
+  dans ses variables d'environnement).
+
+  1. Écrivez un `Dockerfile` multi-stage et un `.dockerignore`.
+  2. Construisez l'image sous le nom `mon-api`.
+  3. Lancez-la pour qu'elle réponde sur `http://localhost:8080`, en lui passant
+     vos variables par un fichier `.env` qui **n'est pas** dans l'image.
+  4. Vérifiez qu'une route répond, puis que le processus ne tourne pas en `root`.
+
+  <details>
+  <summary>Solution</summary>
+
+  Le Dockerfile et le `.dockerignore` sont ceux du chapitre, avec le bon point
+  d'entrée dans `CMD`. Ensuite :
+
+  ```bash
+  docker build -t mon-api .
+  docker run -d --name api -p 8080:3000 --env-file .env mon-api
+
+  curl http://localhost:8080/api/health     # ou une autre route de votre API
+  docker exec api whoami                    # doit afficher : node
+  docker logs api                           # en cas de problème
+  ```
+
+  Si `curl` ne reçoit rien alors que les journaux annoncent un serveur lancé,
+  vérifiez que l'API écoute `0.0.0.0` et que le second nombre de `-p` est bien
+  le port lu dans `PORT`. Si la base de données tourne sur votre machine, le
+  `localhost` de `DATABASE_URL` désigne le conteneur, pas votre ordinateur : avec
+  Docker Desktop, le nom `host.docker.internal` désigne la machine hôte. L'exercice
+  suivant supprime ce détour en plaçant la base dans un conteneur voisin.
+  </details>
+</ExerciseBlock>
+
+<ExerciseBlock title="L'API et sa base avec Compose" difficulty={3}>
+  1. Écrivez un `compose.yaml` qui lance votre API et une base PostgreSQL, avec
+     un volume pour les données, un `healthcheck` sur la base et un mot de passe
+     lu dans `.env`.
+  2. Lancez l'ensemble, appliquez vos migrations, créez une donnée par l'API.
+  3. Exécutez `docker compose down` puis `docker compose up -d` : la donnée
+     est-elle toujours là ? Et après `docker compose down -v` ?
+  4. Vérifiez que la base n'est **pas** joignable depuis votre machine sur le
+     port 5432.
+  5. Limitez la mémoire de l'API, puis observez sa consommation réelle avec
+     `docker stats` pendant que vous l'utilisez.
+
+  <details>
+  <summary>Solution</summary>
+
+  Le fichier est celui de la section Compose ; pour l'étape 5, ajoutez au
+  service `api` la clé `mem_limit: 512m`. Commandes :
+
+  ```bash
+  echo "DB_PASSWORD=$(openssl rand -hex 16)" > .env   # .env reste hors du dépôt
+  docker compose up -d --build
+  docker compose ps                        # db doit être « healthy »
+  docker compose exec api npx prisma migrate deploy   # ou l'outil de migration de votre projet
+  curl -X POST http://localhost:8080/api/… # créer une donnée
+
+  docker compose down && docker compose up -d   # la donnée est conservée (volume)
+  docker compose down -v                        # volume supprimé : base vide au prochain up
+
+  nc -zv localhost 5432    # refusé : le port de db n'est publié nulle part
+  docker stats             # consommation de chaque conteneur
+  ```
+
+  Si l'API échoue au premier démarrage avec une erreur de connexion, vérifiez
+  `condition: service_healthy` et l'hôte `db` dans `DATABASE_URL`. Si la base
+  refuse le mot de passe après une modification de `.env`, c'est normal :
+  PostgreSQL ne lit `POSTGRES_PASSWORD` qu'à la création du volume. Supprimez le
+  volume (et donc les données de test) pour repartir.
+  </details>
+</ExerciseBlock>
+
+<LLMActivity type="audit" level="professional" title="Auditer un compose.yaml généré par une IA">
+  Demandez à une IA : « Écris un docker-compose pour une API Node.js avec
+  PostgreSQL et Redis, prêt pour la production. » Avant de l'utiliser, vérifiez :
+
+  - les étiquettes d'images : versions fixées ou `latest` ?
+  - les ports : la base et Redis sont-ils publiés sur la machine, donc
+    potentiellement joignables depuis Internet ?
+  - les secrets : mots de passe écrits en clair dans le fichier, ou lus dans un
+    `.env` absent du dépôt ?
+  - les données : un volume nommé pour la base, ou des données perdues au
+    premier `down` ?
+  - l'ordre de démarrage : `depends_on` avec `condition: service_healthy` et un
+    vrai `healthcheck`, ou un simple `depends_on` qui n'attend rien ?
+  - les clés obsolètes : une ligne `version:` en tête de fichier est ignorée par
+    les versions actuelles de Compose, qui affichent un avertissement ;
+    signe d'un exemple ancien, vérifiez le reste avec la documentation.
+
+  Livrable : le fichier corrigé, et pour chaque correction la ligne de
+  documentation qui la justifie.
+</LLMActivity>
+
+<TeacherNote title="Conteneurs, cloud et mise à l'échelle — S5, R5.DWeb-DI.08">
+
+**Objectif S5 :** chaque projet intégrateur se lance avec `docker compose up` (API et base), et les étudiants savent justifier une architecture d'hébergement : quand un serveur avec Compose suffit, quand passer à un service managé, ce que Kubernetes apporterait. Couvre AC34.05 et, dans R5.DWeb-DI.08, les items « conteneurs logiciels (Docker, Kubernetes) », « présentation des architectures cloud (AWS, GCP, Azure…) » et « optimisation des applications Web et de leur hébergement (cache, mise à l'échelle, affectation de ressources) ». Mobilisé dans la SAÉ 5.DWeb-DI.01.
+
+**NE PAS aborder :** l'installation d'un cluster Kubernetes, ni un tutoriel pas à pas chez un fournisseur de cloud (comptes, facturation, cartes bancaires). Kubernetes et le cloud restent du vocabulaire et du jugement d'architecture.
+
+**Prérequis matériel :** vérifier avant la séance que Docker est installable sur les postes (droits administrateur, virtualisation activée). Prévoir des binômes si certains postes ne le permettent pas.
+
+**Séance 1 (TP 2 h) :**
+1. Le serveur unique du S4, « ça marche sur ma machine », image/conteneur, conteneur/VM — 10 min
+2. Lecture ligne à ligne du Dockerfile multi-stage, quiz 1 — 20 min
+3. `.dockerignore`, premier `docker build` / `docker run`, quiz 2, variables — 20 min
+4. BugHunt en binôme, correction collective — 10 min
+5. Exercice « Conteneuriser l'API » — 30 min
+6. Compose : lecture du fichier, réseau et noms de service, quiz 3 — 15 min
+7. Début de l'exercice Compose — 15 min
+
+**Séance 2 (TD 2 h) :**
+1. Fin de l'exercice Compose : persistance, port de la base, `docker stats` — 25 min
+2. L'image dans la CI : registre, étiquette par commit, analyse de l'image — 20 min
+3. Mise à l'échelle : mesurer, cache, vertical/horizontal, application sans état — 25 min
+4. Kubernetes : lecture commentée du manifeste, correspondance avec Compose — 15 min
+5. Cloud : modèles IaaS à SaaS, table d'équivalences, souveraineté ; par groupes, choisir et justifier un hébergement pour trois projets (site vitrine, API de réservation, pic de trafic ponctuel) — 25 min
+6. Activité LLM et bilan — 10 min
+
+**Erreurs fréquentes :**
+- Inverser l'ordre de `-p` (conteneur:hôte au lieu de hôte:conteneur).
+- API qui écoute `localhost` : le conteneur tourne, rien ne répond.
+- `.env` copié dans l'image faute de `.dockerignore`.
+- `localhost` dans `DATABASE_URL` au lieu du nom du service Compose.
+- Port de la base publié « pour tester » et oublié.
+- `docker compose down -v` lancé par réflexe : données de test perdues.
+- `CMD` qui pointe vers un fichier absent de `dist/` (chemin du `tsconfig` différent) : faire lire `docker logs`.
+- Croire que `EXPOSE` suffit à rendre l'application accessible.
+- Vouloir plusieurs instances d'une API qui garde ses sessions en mémoire.
+- Confondre le nom commercial d'un service et sa catégorie : faire classer chaque service de la table dans IaaS, CaaS, PaaS ou FaaS.
+
+</TeacherNote>

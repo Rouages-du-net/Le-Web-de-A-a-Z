@@ -1,0 +1,374 @@
+---
+title: Arriver sur un projet
+description: "Préparer et réussir son stage de développeur : candidature, prise en main d'un code existant, première contribution, journal de bord et confidentialité"
+sidebar:
+  order: 2
+  badge:
+    text: STAGE.DWeb-DI
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/05-vers-le-stage/02-arriver-sur-un-projet';
+
+Le stage de fin de deuxième année dure au moins dix semaines. Le programme national le décrit
+comme l'occasion de **confronter vos compétences aux besoins réels d'une entreprise**. Pour un
+développeur, la différence la plus brutale avec les projets de cours est simple : vous
+n'écrivez plus un projet depuis une page blanche, vous rejoignez un code qui existe depuis des
+années, écrit par des gens que vous ne connaissez pas, et qui tourne en production. Ce chapitre
+vous prépare à chaque étape : trouver le stage, prendre en main ce code, y contribuer, et en
+rendre compte.
+
+## Avant : trouver le stage
+
+### Chercher
+
+Les structures qui accueillent des stagiaires développeurs sont variées : agences web,
+entreprises de services du numérique, jeunes entreprises, services informatiques d'une
+collectivité ou d'une grande entreprise, associations. Elles n'offrent pas la même expérience :
+une agence enchaîne des projets courts pour des clients, une jeune entreprise fait évoluer un
+seul produit, un service interne maintient des outils métier. Demandez-vous ce que vous voulez
+apprendre, puis cherchez en conséquence.
+
+Les offres publiées ne sont qu'une partie des stages. Les candidatures spontanées, les anciens
+étudiants du département, les rencontres professionnelles et les contacts noués en SAÉ comptent
+autant : c'est le début de votre **réseau professionnel** (AC25.03). Commencez tôt, notez dans un
+tableau chaque candidature, sa date et la relance prévue. Et n'oubliez pas qu'aucun stage ne
+commence sans **convention de stage** signée par l'entreprise, le département et vous.
+
+### Le CV et le portfolio : montrer du code
+
+Un recruteur technique veut voir ce que vous savez faire. Votre CV et votre portfolio doivent
+donc pointer vers du **code lisible** et des **projets en ligne** :
+
+- deux ou trois projets soignés valent mieux que quinze dépôts abandonnés : épinglez-les sur
+  votre profil GitHub ;
+- chaque dépôt présenté a un README qui dit ce que fait le projet, comment le lancer et quels
+  choix vous avez faits (voir [Documentation](/05-autonomie-professionnelle/04-projet-integrateur/02-documentation/)) ;
+- un lien vers la version déployée, qui fonctionne le jour où le recruteur clique ;
+- pour un projet d'équipe, dites précisément **ce que vous avez fait** : l'historique Git le
+  montrera de toute façon.
+
+### L'entretien technique
+
+Il peut prendre plusieurs formes : questions sur vos projets, exercice en direct, petit projet à
+rendre, lecture d'un extrait de code à commenter. Dans tous les cas, on évalue autant votre
+**raisonnement** que le résultat :
+
+- préparez-vous à présenter un de vos projets en cinq minutes : le besoin, vos choix techniques,
+  une difficulté et comment vous l'avez résolue ;
+- pendant un exercice, pensez à voix haute ; reformulez l'énoncé et posez des questions avant de
+  coder ;
+- « je ne sais pas, mais voici comment je chercherais » est une bonne réponse ; une réponse
+  inventée en est une mauvaise ;
+- posez vos propres questions : taille de l'équipe, méthode de travail, qui relira votre code,
+  sur quoi vous travaillerez la première semaine.
+
+## La première semaine sur un code existant
+
+<KeyConcept title="Lire avant d'écrire">
+  Les premiers jours, votre objectif n'est pas de produire du code mais de **faire tourner le
+  projet chez vous, tests compris**, et de comprendre comment il est organisé. Un stagiaire qui
+  modifie un fichier dès le premier matin sans savoir lancer les tests prend un risque pour
+  l'équipe ; celui qui a cartographié le projet en trois jours ira ensuite beaucoup plus vite.
+</KeyConcept>
+
+### 1. Lire ce qui est écrit
+
+Le `README`, le `CONTRIBUTING` s'il existe, le dossier `docs/`, le wiki de l'équipe, les
+décisions d'architecture. Notez au passage le vocabulaire métier que vous ne comprenez pas :
+c'est votre première liste de questions.
+
+### 2. Installer et lancer
+
+Suivez la procédure **à la lettre**, et notez chaque écart entre ce qui est écrit et ce qui se
+passe : version de Node attendue (fichier `.nvmrc` ou champ `engines` du `package.json`),
+variables d'environnement à demander (le `.env.example` les liste), service à démarrer (base de
+données, souvent par Docker). Chaque obstacle que vous rencontrez, le prochain arrivant le
+rencontrera aussi : corriger le README est souvent la meilleure **première contribution**.
+
+```bash
+nvm use                 # la version de Node du projet, d'après .nvmrc
+npm ci                  # installe exactement les versions du package-lock.json
+cp .env.example .env    # puis demandez les valeurs à votre tuteur
+npm test                # avant toute modification : tout est-il vert ?
+npm run dev
+```
+
+Lancer les tests **avant** de toucher au code vous donne une référence : si un test échoue
+déjà, ce n'est pas vous qui l'avez cassé, et il faut le signaler.
+
+### 3. Explorer avec Git et la recherche
+
+L'historique raconte le projet. Quelques commandes, toutes en lecture seule :
+
+```bash
+git log --oneline -20                 # les derniers changements, en une ligne chacun
+git log --oneline -- src/paiement.ts  # l'histoire d'un fichier
+git log -S "tauxTva" --oneline        # les commits qui ont ajouté ou retiré ce texte
+git blame src/paiement.ts             # qui a modifié chaque ligne en dernier, et dans quel commit
+git show 3f9c2e1                      # le contenu complet d'un commit
+git grep -n "calculerTotal"           # tous les endroits où ce nom apparaît
+```
+
+`git blame` ne sert pas à trouver un coupable : il mène au **commit**, puis à la pull request et
+au ticket, qui expliquent **pourquoi** une ligne étrange existe. Avant de « nettoyer » un code qui
+vous paraît inutile, faites ce chemin : il traite peut-être un cas que vous ne connaissez pas.
+
+Le playground ci-dessous exploite une autre information de l'historique : les **fichiers les plus
+souvent modifiés**. Ce sont les zones chaudes du projet, celles où vous travaillerez sûrement, et
+souvent les plus fragiles. Lancez la commande indiquée dans un dépôt réel (celui de votre projet
+de SAÉ, par exemple) et collez sa sortie.
+
+<CodePlayground
+  client:load
+  title="Repérer les zones chaudes d'un dépôt"
+  template="static"
+  files={code.playgroundHistorique}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+### 4. Cartographier
+
+Dessinez, sur papier ou dans un fichier personnel, la carte du projet :
+
+- les **points d'entrée** : les scripts du `package.json`, le fichier qui démarre le serveur, le
+  routeur du front ;
+- les **couches** et leurs dossiers : routes, services, accès aux données, composants
+  (voir [Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/)) ;
+- le **trajet d'une requête** : suivez une action simple (« ajouter au panier ») du clic jusqu'à
+  la base, avec « aller à la définition » de votre éditeur ;
+- les **services extérieurs** : paiement, envoi d'emails, stockage, authentification.
+
+Faites relire cette carte par votre tuteur à la fin de la semaine : ses corrections vous
+apprendront plus qu'une journée de lecture.
+
+### 5. Lire la CI sans la modifier
+
+Le fichier de CI (`.github/workflows/*.yml`, `.gitlab-ci.yml`…) dit exactement ce que l'équipe
+exige de chaque contribution : versions, vérifications, ordre des étapes. C'est la définition de
+« terminé » écrite en machine. Lisez-le pour savoir ce que votre pull request devra passer, mais
+ne le modifiez pas sans en parler : il protège tout le monde, et il peut aussi déployer. Pour
+lire un workflow, voir [CI/CD pour débutants](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/).
+
+<PredictionQuiz
+  client:load
+  code={code.quizCi}
+  question="Avant d'ouvrir votre pull request, que faites-vous pour qu'elle passe la CI du premier coup ?"
+  options={[
+    { text: "Rien de plus : la page s'affiche avec npm run dev, donc le code fonctionne", correct: false },
+    { text: "Je passe en Node 22, puis je lance npm ci, npm run lint, npm run test -- --run et npm run build", correct: true },
+    { text: "Je lance seulement les tests : le lint et le build ne bloquent pas une pull request", correct: false },
+    { text: "J'ajoute continue-on-error: true aux étapes qui échouent dans le workflow", correct: false }
+  ]}
+  explanation="La CI exécute quatre vérifications, dans cet ordre, avec la version de Node indiquée dans .nvmrc (22). Chaque étape run qui échoue fait échouer le job, lint et build compris. Le serveur de développement ne vérifie ni le lint, ni les tests, ni le build de production, et une différence de version de Node peut suffire à changer le résultat. Reproduire les étapes en local, avec la même version, évite des allers-retours. Modifier le workflow pour faire passer sa propre pull request revient à désactiver la protection de toute l'équipe."
+/>
+
+### Du code sans tests
+
+Si le projet a peu de tests, vous êtes face à ce que Michael Feathers appelle du **code legacy**.
+Le principe **P24, « Survivre au code legacy »**, présenté dans
+[Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/), s'applique
+directement : identifier le point de changement, écrire un test qui fixe le comportement actuel,
+puis seulement modifier.
+
+## La première contribution
+
+1. **Un petit ticket.** Demandez une tâche courte et bien délimitée : une correction de bogue,
+   un texte, un test manquant. L'objectif est de parcourir tout le circuit de l'équipe une
+   première fois, pas d'impressionner.
+2. **Une branche**, nommée selon les conventions de l'équipe (regardez les branches existantes),
+   et des commits petits, au message clair.
+3. **Une pull request** qui se lit seule : le contexte et le lien vers le ticket, ce qui change,
+   comment le tester, une capture d'écran si l'interface change. Relisez votre propre diff avant
+   de demander une revue (voir [Travail collaboratif](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/)).
+4. **La revue reçue.** Vous recevrez des commentaires, parfois beaucoup. C'est normal et c'est
+   le meilleur moment d'apprentissage du stage (principe P21 ci-dessous).
+   Répondez à chaque commentaire (corrigé, ou expliqué), demandez quand vous ne comprenez pas,
+   et notez les remarques récurrentes pour ne plus les recevoir.
+
+<CraftPrinciple
+  source="google"
+  title="Code review comme apprentissage mutuel"
+  number="P21"
+  principle="Une revue de code ne sert pas seulement à trouver des bugs : elle diffuse la connaissance dans l'équipe."
+>
+  Une remarque reçue en revue n'est pas un reproche : c'est une convention de l'équipe, un piège du code
+  existant ou une meilleure façon de faire, transmis en quelques lignes. Lisez aussi les revues des
+  autres : vous apprendrez le projet plus vite qu'en lisant le code seul. Au S5, la
+  [CI](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/) s'ajoute à la revue humaine.
+</CraftPrinciple>
+
+## Poser de bonnes questions
+
+Vous aurez des questions, et c'est attendu. Deux erreurs opposées : demander à la première
+difficulté, ou rester bloqué deux jours en silence. Convenez avec votre tuteur d'un temps de
+recherche raisonnable avant de demander, puis posez une question **qu'on peut traiter vite** :
+
+- **le contexte** : ce que vous essayez de faire, et pourquoi ;
+- **ce que vous avez essayé** : la documentation lue, les commandes lancées ;
+- **ce que vous observez** : le message d'erreur exact, copié, pas résumé ;
+- **votre hypothèse**, même incertaine ;
+- **une question précise**.
+
+Regroupez les questions non urgentes, utilisez le canal écrit de l'équipe plutôt que
+d'interrompre quelqu'un qui code, et notez la réponse : on ne pose pas deux fois la même question.
+
+## Le journal de bord
+
+Prenez dix minutes en fin de journée pour écrire quelques lignes :
+
+```md
+## Mardi 14 avril
+- Fait : correction du calcul de TVA sur les remises (ticket 212, pull request en revue).
+- Appris : les montants sont stockés en centimes ; `git log -S` pour retrouver un changement.
+- Bloqué : les tests d'intégration exigent une base locale, script de démarrage introuvable.
+- Décision : remise appliquée avant la TVA (confirmé par Camille, voir ticket 212).
+- Question pour demain : pourquoi deux services de paiement coexistent-ils ?
+```
+
+Ce journal vous sert trois fois : pour la mêlée quotidienne du lendemain, pour le **rapport de
+stage** (vous ne vous souviendrez pas de la semaine 2 en semaine 10), et pour votre
+**portfolio**, où chaque entrée est une trace concrète des apprentissages critiques mobilisés.
+Il est personnel : ne le publiez pas, il contient des informations de l'entreprise.
+
+## Confidentialité et IA en entreprise
+
+Le code, les données et les documents de l'entreprise ne vous appartiennent pas. La convention
+de stage ou un accord séparé peut contenir une clause de confidentialité : lisez-la. Concrètement :
+
+- ne copiez pas le code de l'entreprise dans un dépôt personnel ni dans votre portfolio sans
+  **accord écrit** ; décrivez plutôt ce que vous avez fait, avec vos mots ;
+- les secrets (`.env`, clés, accès) restent sur votre poste de travail et dans les outils prévus
+  par l'équipe ;
+- les données de production contiennent souvent des données personnelles, soumises au RGPD
+  (voir [RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/)) : ne les extrayez pas pour
+  « tester plus facilement ».
+
+<CommonError title="Coller le code de l'entreprise dans un assistant IA public">
+  Un extrait de code collé dans un service d'IA grand public quitte l'entreprise : selon l'offre
+  et ses réglages, il peut être conservé et servir à entraîner des modèles. Avec lui partent
+  parfois des noms de clients, des adresses d'API internes ou un secret oublié dans le fichier.
+  Le premier jour, demandez à votre tuteur **la règle de l'entreprise** : quels outils d'IA sont
+  autorisés, avec quel compte, pour quels usages. S'il n'y en a pas, la réponse par défaut est
+  non. Une question générale (« comment fonctionne `git log -S` ? ») ne pose pas ce problème ; le
+  code de l'entreprise, si.
+</CommonError>
+
+Quand l'IA est autorisée, les règles du [contrat IA du livre](/00-prologue/04-apprendre-avec-ia/)
+s'appliquent plus que jamais : vous êtes responsable de chaque ligne que vous proposez en pull
+request, et votre relecteur attend que vous puissiez l'expliquer.
+
+## Le rapport et la soutenance
+
+Le rapport et la soutenance montrent ce que vous avez fait et ce que vous en avez appris, au
+regard des compétences du parcours. Les attendus précis (longueur, plan, calendrier) sont fixés
+par votre département : demandez-les **avant** le départ en stage, pour savoir quelles traces
+garder. En général, on y trouve la présentation de la structure et de son organisation, les
+missions confiées, une ou deux réalisations détaillées avec vos choix techniques, la méthode de
+travail de l'équipe et un bilan personnel. Votre journal de bord en fournit la matière. La
+préparation de l'oral est traitée dans [La soutenance](/05-autonomie-professionnelle/04-projet-integrateur/04-soutenance/).
+
+## Exercice
+
+<ExerciseBlock title="Une question qui se traite en deux minutes" difficulty={1}>
+  Le deuxième jour de son stage, Lucas envoie ce message sur le canal de l'équipe :
+
+  > ça marche pas chez moi les tests, quelqu'un peut m'aider ?
+
+  Il a cloné le dépôt, lancé `npm install` puis `npm test`. Trois tests échouent avec
+  `Error: connect ECONNREFUSED 127.0.0.1:5432`. Le README indique « Node 22 et PostgreSQL en
+  local », sans plus de détail. Lucas utilise Node 20 et n'a pas installé PostgreSQL.
+
+  1. Qu'aurait dû faire Lucas avant d'écrire ?
+  2. Réécrivez son message.
+  3. Quelle contribution peut-il proposer une fois le problème résolu ?
+
+  <details>
+  <summary>Solution</summary>
+
+  1. Lire le message d'erreur : `ECONNREFUSED 127.0.0.1:5432` signifie que rien n'écoute sur le
+     port par défaut de PostgreSQL. Relire le README, chercher dans le dépôt un
+     `docker-compose.yml` ou un script de base de données (`git grep -n 5432`), et passer à la
+     version de Node demandée (`nvm use 22`), en installant avec `npm ci` plutôt que
+     `npm install`.
+  2. Par exemple :
+
+     > Bonjour, j'installe le projet pour la première fois. `npm test` échoue sur 3 tests
+     > d'intégration avec `Error: connect ECONNREFUSED 127.0.0.1:5432`. Je pense qu'il me manque
+     > une base PostgreSQL locale : le README la mentionne mais je n'ai trouvé ni script ni
+     > `docker-compose.yml`. Comment la démarrez-vous habituellement, et faut-il des données de
+     > départ ? (Je suis passé en Node 22 comme indiqué.)
+
+     Le message donne le contexte, l'erreur exacte, ce qui a été cherché, une hypothèse et une
+     question précise : on y répond en une ligne.
+  3. Compléter le README avec la procédure de démarrage de la base (ou ajouter un
+     `docker-compose.yml` si l'équipe est d'accord), en pull request. C'est utile à tous les
+     futurs arrivants, et c'est un excellent premier circuit branche, pull request, revue.
+  </details>
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="workflow"
+  level="professional"
+  title="Cartographier un dépôt inconnu avec une IA, et tout vérifier"
+>
+  <p>
+    Choisissez un projet <strong>open source</strong> de taille moyenne écrit en TypeScript (une
+    bibliothèque que vous utilisez, par exemple). Le code est public : vous pouvez le soumettre à
+    une IA sans enfreindre de confidentialité, ce qui ne serait pas le cas en entreprise sans
+    autorisation.
+  </p>
+  <p>
+    Donnez à l'IA l'arborescence du dépôt (sortie de <code>git ls-files</code>) et le
+    <code>package.json</code>, et demandez-lui : les points d'entrée, le rôle de chaque dossier,
+    la commande pour lancer les tests, et le trajet d'une fonctionnalité que vous choisissez.
+  </p>
+  <p>
+    Vérifiez <strong>chaque affirmation</strong> : ouvrez le fichier cité, lancez la commande
+    proposée, retrouvez la fonction avec <code>git grep</code>. Classez les réponses en
+    « confirmé », « faux » et « invérifiable ». Livrable : votre propre carte du projet, une page,
+    avec la liste des erreurs de l'IA. Vous constaterez qu'elle devine souvent juste sur la
+    structure générale et se trompe volontiers sur les détails (noms de fichiers, options de
+    commande) : ce sont précisément ceux qui coûtent du temps en stage.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Arriver sur un projet — préparation du stage S4">
+
+**Ancrage dans le PN :** STAGE.DWeb-DI (fin de deuxième année, 10 semaines au moins). Le
+chapitre prépare la mise en situation professionnelle et touche plus particulièrement AC25.01
+(intégrer la méthode d'une équipe), AC25.03 (initier la constitution d'un réseau professionnel),
+AC25.04 (collaborer au sein des organisations), AC25.05 (codes des productions écrites et orales
+professionnelles) et AC25.06 (contraintes juridiques : confidentialité, données personnelles).
+
+**Déroulé suggéré (TD 1 h 30) :**
+1. Recherche de stage, CV et portfolio : chaque étudiant fait relire par un voisin le lien GitHub de son CV (README, projet déployé) — 15 min
+2. Entretien technique : simulation en binômes, présentation d'un projet en cinq minutes — 15 min
+3. Prise en main d'un code existant sur un dépôt fourni (installer, tester, `git log`, `git blame`, playground des zones chaudes) — 25 min
+4. Lecture de la CI et quiz — 10 min
+5. Exercice de la question de Lucas, puis réécriture d'une vraie question récente de chaque étudiant — 15 min
+6. Confidentialité, IA en entreprise, journal de bord et rapport — 10 min
+
+**Erreurs fréquentes :**
+- Portfolio qui renvoie vers des dépôts sans README ou des démonstrations hors ligne.
+- Modifier du code avant d'avoir lancé les tests une première fois.
+- Utiliser `npm install` au lieu de `npm ci` et modifier le `package-lock.json` dans sa première pull request.
+- Prendre `git blame` pour un outil d'accusation, et « nettoyer » un code dont on ignore la raison d'être.
+- Questions sans message d'erreur, ou silence prolongé par peur de déranger.
+- Mettre du code de l'entreprise dans le portfolio ou dans un assistant IA public.
+
+**À adapter localement :** calendrier de recherche, attendus du rapport et de la soutenance,
+modalités de suivi par le tuteur universitaire. Les critères d'évaluation du stage n'ont pas leur
+place ici : les renvoyer aux documents du département.
+
+</TeacherNote>

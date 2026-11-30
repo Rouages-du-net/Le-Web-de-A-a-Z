@@ -1,0 +1,487 @@
+---
+title: Configurer un serveur web
+description: "Apache, Nginx, hôtes virtuels, réécriture, redirections, droits, certificats et médias lourds"
+sidebar:
+  order: 9
+  badge:
+    text: R4.DWeb-DI.08
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/03-deploiement/01-serveur-web';
+
+Jusqu'ici, « mettre en ligne » voulait dire déposer des fichiers chez un hébergeur et laisser faire.
+Mais entre le navigateur et vos fichiers, un programme décide de tout : quelle adresse correspond à
+quel fichier, quelles adresses sont redirigées, quels en-têtes accompagnent la réponse, qui a le
+droit de lire quoi. Ce programme, c'est le **serveur web**. Au S3, en
+[installant un service](/03-front-moderne/07-heberger-un-service/01-installer-un-service/), vous avez
+lu le `.htaccess` de ce livre. Ce chapitre vous apprend à écrire le vôtre sur un hébergement
+mutualisé, où ce fichier est votre seul levier, puis à configurer un serveur que vous administrez. Le [chapitre suivant](/04-specialisation/03-deploiement/02-deploiement/)
+s'occupe d'y envoyer votre code.
+
+## Qui répond à la requête ?
+
+Deux logiciels se partagent l'essentiel des serveurs web : **Apache** et **Nginx**. Tous deux savent
+servir des fichiers statiques, chiffrer la connexion (HTTPS), réécrire et rediriger des adresses,
+ajouter des en-têtes. Ils diffèrent surtout par leur configuration :
+
+| | Apache | Nginx |
+|---|---|---|
+| **Configuration** | Fichiers du serveur, **plus** des fichiers `.htaccess` dans les dossiers du site | Fichiers du serveur seulement |
+| **Qui peut la modifier** | L'administrateur, et chaque client grâce à `.htaccess` | L'administrateur seul |
+| **Où on le croise** | Hébergements mutualisés (cPanel), PHP, WordPress | VPS, proxy inverse devant une application Node |
+
+Une API Express ou un serveur Next.js est **aussi** un serveur web : il écoute sur un port et répond
+en HTTP. En production, on ne l'expose pourtant pas directement. On place devant lui un **proxy
+inverse** (*reverse proxy*), le plus souvent Nginx (ou Caddy) : il reçoit les requêtes sur les ports
+80 et 443, gère le certificat, sert les fichiers statiques et transmet le reste à Node, qui n'écoute
+que sur la machine elle-même (`127.0.0.1:3000`).
+
+```
+navigateur ──HTTPS──▶ Nginx (ports 80 et 443)
+                        ├── /assets/…  → fichiers du dossier dist/
+                        └── /api/…     → http://127.0.0.1:3000 (Express)
+```
+
+## L'hôte virtuel : un serveur, plusieurs sites
+
+Un hébergement mutualisé fait tourner des centaines de sites sur une même machine, avec une même
+adresse IP. Comment le serveur sait-il lequel vous demandez ? Par l'en-tête `Host` de la requête
+HTTP (et, en HTTPS, par le nom annoncé dès l'établissement de la connexion chiffrée, l'extension
+SNI). Chaque site est déclaré dans un **hôte virtuel** (*virtual host*) : un nom de domaine, un
+dossier racine, un certificat.
+
+```apache
+# Apache : /etc/apache2/sites-available/exemple.fr.conf
+<VirtualHost *:443>
+  ServerName exemple.fr
+  ServerAlias www.exemple.fr
+  DocumentRoot /var/www/exemple.fr/dist
+
+  SSLEngine on
+  SSLCertificateFile    /etc/letsencrypt/live/exemple.fr/fullchain.pem
+  SSLCertificateKeyFile /etc/letsencrypt/live/exemple.fr/privkey.pem
+
+  <Directory /var/www/exemple.fr/dist>
+    # Autorise les fichiers .htaccess dans ce dossier
+    AllowOverride All
+    Require all granted
+  </Directory>
+</VirtualHost>
+```
+
+Sur un mutualisé, vous ne voyez jamais ce fichier : quand vous ajoutez un domaine ou un
+sous-domaine dans cPanel, l'hébergeur crée l'hôte virtuel et vous indique son dossier racine. C'est
+le cas de ce livre, publié sur un sous-domaine d'une offre cPanel. Ce qui vous reste, c'est le
+`.htaccess`.
+
+## Le .htaccess d'un hébergement mutualisé
+
+Un fichier `.htaccess` placé dans un dossier modifie la configuration d'Apache pour ce dossier et
+ses sous-dossiers. Apache le relit à chaque requête : une modification s'applique immédiatement,
+sans redémarrage. Avec un générateur de site comme Vite ou Astro, placez-le dans `public/` : il est
+recopié tel quel dans `dist/`. Deux précautions : une directive inconnue ou mal écrite provoque une
+erreur 500 sur **tout** le site (gardez une copie de la version qui marchait), et un commentaire
+`#` doit occuper sa propre ligne, jamais la fin d'une directive.
+
+### Réécriture et redirection : deux choses différentes
+
+<KeyConcept title="Redirection ou réécriture ?">
+  Une **redirection** répond au navigateur « allez plutôt à cette adresse » (statut 301 ou 302 et
+  en-tête `Location`) : le navigateur refait une requête, et l'adresse change dans la barre. Une
+  **réécriture** est interne au serveur : il sert un autre fichier que celui demandé, et le
+  navigateur n'en sait rien. Une redirection 301 est **permanente** : navigateurs et moteurs de
+  recherche la mémorisent. Testez avec une 302 (temporaire) tant que vous n'êtes pas sûr de vous.
+</KeyConcept>
+
+Le module `mod_rewrite` d'Apache exprime les deux avec des couples de lignes : une ou plusieurs
+conditions `RewriteCond`, puis une règle `RewriteRule` qui s'applique si elles sont toutes vraies.
+Le drapeau `R=301` en fait une redirection, `L` arrête là le traitement des règles.
+
+```apache
+# public/.htaccess
+ErrorDocument 404 /404.html
+# Pas de liste des fichiers d'un dossier sans index.html
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # 1. http → https
+  RewriteCond %{HTTPS} off
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # 2. www.exemple.fr → exemple.fr (%1 : ce qu'a capturé la parenthèse de la condition)
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+</IfModule>
+```
+
+Ce livre, site statique généré par Astro, s'arrête là : chaque page existe en tant que fichier
+(`/blog/` est servi par `blog/index.html`), et une adresse inconnue reçoit la page `404.html` avec
+le **statut** 404. Une **application monopage** (React Router, par exemple) a besoin d'une règle de
+plus : ses adresses n'existent pas sur le disque, c'est le JavaScript qui les interprète. On sert
+donc `index.html` pour toute adresse qui ne correspond ni à un fichier ni à un dossier :
+
+```apache
+  # 3. Application monopage seulement : repli vers index.html
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+```
+
+Contrepartie : plus aucune adresse ne renvoie le statut 404, même `/nimporte-quoi`. C'est à
+l'application d'afficher une page « introuvable » ; les moteurs de recherche, eux, reçoivent un 200.
+Ne mettez donc pas cette règle sur un site statique qui a ses propres pages.
+
+<PredictionQuiz
+  client:load
+  code={code.quizRedirections}
+  question="Combien de redirections le navigateur suit-il avant d'afficher la page ?"
+  options={[
+    { text: "Une seule : directement vers https://exemple.fr/blog/", correct: false },
+    { text: "Deux : vers HTTPS, puis vers l'adresse sans www", correct: false },
+    { text: "Trois : vers HTTPS, puis sans www, puis avec la barre oblique finale", correct: true },
+    { text: "Aucune fin : les deux règles se renvoient la requête en boucle", correct: false }
+  ]}
+  explanation="Chaque redirection produit une nouvelle requête, qui repasse par toutes les règles. Requête 1 (http, www) : la première règle s'applique, réponse 301 vers https://www.exemple.fr/blog. Requête 2 (https, www) : la première condition est fausse, la seconde vraie, 301 vers https://exemple.fr/blog. Requête 3 : aucune règle ne s'applique, mais /blog est un dossier et DirectorySlash répond 301 vers https://exemple.fr/blog/. Requête 4 : blog/index.html est servi (200). Pas de boucle, car chaque règle a une condition qui devient fausse après son application. Trois allers-retours, c'est autant d'attente : on regroupe les deux premières règles en une seule et on fait pointer les liens vers /blog/ directement."
+/>
+
+Vérifiez votre réponse dans le simulateur ci-dessous. Il imite, en simplifiant, la façon dont
+Apache applique un `.htaccess` : chaque règle est écrite en TypeScript, avec en commentaire son
+équivalent Apache. Modifiez les règles, puis suivez d'autres adresses.
+
+<CodePlayground
+  client:load
+  title="Simulateur de réécriture et de redirections"
+  template="static"
+  files={code.playgroundReecriture}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+Cochez ensuite la case « proxy » et suivez `https://exemple.fr/` : le navigateur abandonne après dix
+redirections.
+
+<CommonError title="Une boucle de redirections derrière un proxy ou un CDN">
+  Quand un proxy reçoit le HTTPS puis contacte votre serveur en HTTP (certains CDN dans leur
+  réglage par défaut, un proxy inverse mal configuré), votre serveur voit **toujours**
+  `%{HTTPS} off`. La règle « forcer HTTPS » redirige donc vers HTTPS… une requête qui arrive encore
+  en HTTP : le navigateur finit sur l'erreur « trop de redirections ». La correction consiste à
+  tester l'en-tête ajouté par le proxy, `RewriteCond %{HTTP:X-Forwarded-Proto} !https`, à condition
+  que **tout** le trafic passe par ce proxy (sinon n'importe qui peut envoyer cet en-tête), ou
+  mieux, à faire chiffrer aussi la liaison entre le proxy et le serveur.
+</CommonError>
+
+### En-têtes de cache et de sécurité
+
+Le `.htaccess` règle aussi les en-têtes envoyés avec chaque fichier. Pour le cache, la règle
+découle de la façon dont vos fichiers sont nommés : Vite et Astro ajoutent une empreinte du contenu
+au nom des fichiers JavaScript et CSS (`app.3f9c2e1.js`). Un nouveau contenu donne un nouveau nom :
+ces fichiers peuvent être gardés en cache un an. Le HTML, lui, garde le même nom d'une version à
+l'autre : le navigateur doit le revalider à chaque visite, sinon il continue d'afficher l'ancienne
+page qui pointe vers les anciens fichiers.
+
+```apache
+<IfModule mod_headers.c>
+  # Fichiers à empreinte (dossier _astro/ pour Astro, assets/ pour Vite)
+  <If "%{REQUEST_URI} =~ m#^/_astro/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  # HTML : toujours revalider auprès du serveur
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+
+  # Sécurité, y compris sur les pages d'erreur (always)
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "DENY"
+  # Seulement une fois HTTPS opérationnel : un jour pour commencer, un an (31536000) ensuite
+  Header always set Strict-Transport-Security "max-age=86400"
+</IfModule>
+```
+
+`no-cache` ne veut pas dire « pas de cache » : le navigateur garde la page, mais demande au serveur
+si elle a changé avant de s'en servir. `Strict-Transport-Security` (HSTS) demande au navigateur de
+ne plus jamais contacter le site en HTTP pendant la durée indiquée : n'ajoutez cet en-tête que
+lorsque le HTTPS fonctionne partout, en commençant par une durée courte. La politique de sécurité
+du contenu (CSP) et CORS sont traités au S5 dans
+[HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/).
+
+Vérifiez toujours le résultat, en ligne de commande ou dans l'onglet Réseau des DevTools :
+
+```bash
+curl -I http://www.exemple.fr/blog       # statut, Location, Cache-Control…
+curl -IL http://www.exemple.fr/blog      # -L : suit les redirections une à une
+```
+
+## Le même travail avec Nginx
+
+Sur un VPS, Nginx n'a pas de `.htaccess` : tout se déclare dans le fichier du site, puis on recharge
+le serveur. Chaque bloc `server` est un hôte virtuel ; chaque bloc `location` traite une partie des
+adresses.
+
+```nginx
+# /etc/nginx/sites-available/exemple.fr
+server {                                   # http → https, en un seul saut
+  listen 80;
+  server_name exemple.fr www.exemple.fr;
+  return 301 https://exemple.fr$request_uri;
+}
+
+server {                                   # www → sans www (le certificat couvre les deux noms)
+  listen 443 ssl;
+  server_name www.exemple.fr;
+  ssl_certificate     /etc/letsencrypt/live/exemple.fr/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/exemple.fr/privkey.pem;
+  return 301 https://exemple.fr$request_uri;
+}
+
+server {
+  listen 443 ssl;
+  server_name exemple.fr;
+  ssl_certificate     /etc/letsencrypt/live/exemple.fr/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/exemple.fr/privkey.pem;
+
+  root /var/www/exemple.fr/dist;
+  index index.html;
+  error_page 404 /404.html;
+
+  location / {
+    try_files $uri $uri/ =404;             # site statique
+    # try_files $uri $uri/ /index.html;    # application monopage
+  }
+
+  location /assets/ {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+  }
+
+  location /api/ {                         # proxy inverse vers Express
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+```
+
+```bash
+sudo nginx -t                  # vérifier la syntaxe AVANT de recharger
+sudo systemctl reload nginx    # appliquer sans couper les connexions en cours
+```
+
+`try_files` essaie les candidats dans l'ordre : le fichier, puis le dossier, puis le dernier
+élément (une erreur 404 ou `index.html`). Côté Express, déclarez que vous êtes derrière un proxy
+(`app.set('trust proxy', 1)`), sinon `req.ip` vaut toujours l'adresse du proxy et les cookies
+`secure` ne sont pas posés (voir
+[Authentification](/04-specialisation/02-back-profondeur/02-authentification/)). Deux pièges de
+Nginx : un `add_header` placé dans un `location` **remplace** ceux déclarés au niveau du `server`
+au lieu de s'y ajouter, et `proxy_pass http://127.0.0.1:3000/;` (avec une barre oblique finale)
+retire le préfixe `/api/` de l'adresse transmise, contrairement à la version sans barre.
+
+## Droits d'accès Unix
+
+Sur un serveur Linux, chaque fichier a un **propriétaire**, un **groupe**, et trois séries de
+droits : pour le propriétaire, pour les membres du groupe, pour tous les autres. Chaque série
+combine lecture (`r`, valeur 4), écriture (`w`, 2) et exécution (`x`, 1). Pour un dossier, `x`
+signifie « le traverser » et `r` « lister son contenu ».
+
+| Notation | Lecture | Pour |
+|---|---|---|
+| `644` (`rw-r--r--`) | Propriétaire : lire et écrire ; les autres : lire | Fichiers du site |
+| `755` (`rwxr-xr-x`) | Propriétaire : tout ; les autres : lister et traverser | Dossiers du site |
+| `640` ou `600` | Lisible par le groupe ou par le propriétaire seul | `.env`, clés privées |
+
+```bash
+sudo chown -R deploy:www-data /var/www/boutique   # propriétaire deploy, groupe www-data
+find /var/www/boutique -type d -exec chmod 755 {} +
+find /var/www/boutique -type f -exec chmod 644 {} +
+chmod 640 /var/www/boutique/.env                   # le serveur (groupe) lit, les autres rien
+ls -l /var/www/boutique                            # vérifier
+```
+
+Sur un mutualisé, tout vous appartient et les réglages par défaut (644 et 755) conviennent ; le
+gestionnaire de fichiers de cPanel les affiche dans sa colonne « Permissions ».
+
+<PredictionQuiz
+  client:load
+  code={code.quizDroits}
+  question="Que peut faire le serveur web dans ce dossier ?"
+  options={[
+    { text: "Tout lire, et enregistrer les fichiers envoyés dans uploads/", correct: false },
+    { text: "Lire .env et index.html, lister uploads/, mais n'écrire nulle part", correct: true },
+    { text: "Lire index.html seulement : .env et uploads/ appartiennent à alice", correct: false },
+    { text: "Rien : aucun fichier n'appartient à www-data", correct: false }
+  ]}
+  explanation="www-data n'est propriétaire de rien ; il reçoit les droits du groupe quand le groupe du fichier est www-data, sinon ceux des « autres ». uploads/ (drwxr-x---, groupe www-data) : r-x, il peut lister et traverser, pas écrire. .env (-rw-r-----, groupe www-data) : r--, il peut lire. index.html (-rw-r--r--, groupe alice) : les autres ont r--, il peut lire. Conséquence : l'envoi de fichiers échoue. La correction est de donner l'écriture au groupe sur ce seul dossier (chmod 770 uploads), pas de tout passer en 777."
+/>
+
+<CommonError title="« Ça ne marchait pas, j'ai mis 777 »">
+  `chmod 777` donne l'écriture à **tous** les comptes de la machine et à tous ses processus. Si une
+  faille permet d'écrire un fichier via votre application, ou si un autre compte est compromis, le
+  code de votre site peut être remplacé. Une erreur « Permission denied » se résout en lisant
+  `ls -l` : qui doit écrire ici (propriétaire ? groupe ?), puis en donnant ce droit à lui seul,
+  sur ce seul dossier.
+</CommonError>
+
+## Certificats TLS
+
+Un certificat prouve au navigateur que le serveur est bien celui du domaine demandé. Il est émis
+par une autorité de certification, pour une liste précise de noms : `exemple.fr` **et**
+`www.exemple.fr` si vous servez les deux. Il a une durée de validité courte, d'où un renouvellement
+automatique indispensable.
+
+- **Mutualisé** : l'outil AutoSSL de cPanel émet et renouvelle des certificats gratuits pour chaque
+  domaine déclaré, une fois que le DNS pointe vers l'hébergement (voir
+  [Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/#activer-https)).
+  Vérifiez que les sous-domaines y figurent.
+- **VPS** : l'outil Certbot obtient un certificat Let's Encrypt, modifie la configuration Nginx et
+  programme le renouvellement (`sudo certbot --nginx -d exemple.fr -d www.exemple.fr`). Caddy fait
+  tout cela par défaut. La clé privée (`privkey.pem`) ne quitte jamais le serveur.
+
+```bash
+# Pour quels noms, et jusqu'à quand ?
+openssl s_client -connect exemple.fr:443 -servername exemple.fr </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -ext subjectAltName -enddate
+```
+
+Un piège découle de l'ordre des opérations : la connexion chiffrée s'établit **avant** que le
+serveur ne lise la moindre règle. Si le certificat ne couvre pas `www.exemple.fr`, la redirection
+de `https://www.exemple.fr` vers `https://exemple.fr` ne s'exécute jamais : le navigateur affiche
+d'abord une alerte de sécurité.
+
+## Servir des médias lourds
+
+Une vidéo de 200 Mo ne se sert pas comme une page de 20 Ko. Trois mécanismes à connaître :
+
+1. **Les requêtes partielles.** Pour démarrer la lecture au milieu d'une vidéo, le navigateur
+   demande un morceau du fichier (`Range: bytes=…`) et attend une réponse `206 Partial Content`.
+   Apache et Nginx le font pour tout fichier statique ; une route Express qui lit la vidéo et
+   l'envoie d'un bloc ne le fait pas (`express.static` et `res.sendFile`, si). Pour qu'un MP4
+   commence avant d'être entièrement téléchargé, ses métadonnées doivent être au début du fichier :
+   `ffmpeg -i entree.mp4 -c copy -movflags +faststart sortie.mp4`.
+2. **Le streaming adaptatif.** Les formats HLS (playlist `.m3u8`) et DASH découpent la vidéo en
+   segments de quelques secondes, encodés à plusieurs débits ; le lecteur choisit le débit selon la
+   connexion. Safari lit HLS nativement, les autres navigateurs via une bibliothèque comme hls.js.
+   Un flux **en direct** (radio, événement) demande un serveur dédié, comme Icecast pour l'audio.
+3. **Le CDN et le stockage objet.** Un mutualisé limite en général l'espace et l'usage des
+   ressources : lisez ses conditions avant d'y déposer des vidéos. Pour un volume important, les
+   médias vont sur un stockage objet ou une plateforme vidéo, distribués par un CDN (*Content
+   Delivery Network*), des serveurs répartis qui gardent une copie près des visiteurs.
+
+Dans tous les cas, contrôlez le type renvoyé (`curl -I` : `Content-Type: video/mp4`) et
+l'accessibilité du lecteur : sous-titres (fichier `.vtt` et balise `<track>`), commandes au clavier.
+
+## Exercice
+
+<ExerciseBlock title="Un seul saut, et derrière un proxy" difficulty={2}>
+  Dans le simulateur :
+
+  1. Remplacez les deux premières règles par **une seule**, pour que
+     `http://www.exemple.fr/blog/` n'entraîne qu'une redirection. Combien en reste-t-il pour
+     `http://www.exemple.fr/blog`, et comment l'éviter ? Écrivez l'équivalent Apache.
+  2. Cochez la case « proxy » et corrigez la règle pour supprimer la boucle, en vous servant du
+     champ `protoTransmis` (l'en-tête `X-Forwarded-Proto`).
+  3. Décommentez la règle de repli, suivez `https://exemple.fr/contact`, puis
+     `https://exemple.fr/_astro/` : expliquez chacun des deux statuts.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  const enHttp = (r: Requete): boolean => (r.protoTransmis ? r.protoTransmis === 'http' : !r.https);
+
+  const regles: Regle[] = [
+    {
+      nom: 'HTTPS et sans www en un seul saut',
+      si: (r) => enHttp(r) || r.hote.startsWith('www.'),
+      alors: (r) => ({ type: 'rediriger', code: 301, vers: 'https://exemple.fr' + r.chemin }),
+    },
+  ];
+  ```
+
+  ```apache
+  RewriteCond %{HTTPS} off [OR]
+  RewriteCond %{HTTP_HOST} ^www\. [NC]
+  RewriteRule ^ https://exemple.fr%{REQUEST_URI} [L,R=301]
+  # Derrière un proxy : remplacer la première condition par
+  # RewriteCond %{HTTP:X-Forwarded-Proto} !https [OR]
+  ```
+
+  1. `[OR]` relie les deux conditions, et le nom de domaine est écrit en dur : un seul saut pour
+     `/blog/`. Pour `/blog`, il en reste deux, car DirectorySlash ajoute la barre oblique finale
+     après coup. On l'évite en faisant pointer tous les liens vers `/blog/` (Astro le fait par
+     défaut).
+  2. Derrière le proxy, `r.https` est toujours faux ; `protoTransmis` dit ce qu'a reçu le proxy.
+     `https://exemple.fr/` est alors servi sans redirection.
+  3. `/contact` n'existe ni comme fichier ni comme dossier : il est réécrit en `/index.html`, statut
+     200 (c'est le JavaScript de l'application qui affichera « introuvable »). `/_astro/` est un
+     dossier : la règle ne s'applique pas, et comme il n'a pas d'`index.html`, `Options -Indexes`
+     répond 403.
+  </details>
+</ExerciseBlock>
+
+## Vérifier une configuration générée
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="collaborative"
+  title="Auditer un .htaccess généré par une IA"
+>
+  <p>
+    Demandez à une IA : « Écris un .htaccess pour une application React (Vite) sur un hébergement
+    cPanel : forcer HTTPS, retirer www, faire fonctionner les routes du routeur, mettre en cache les
+    fichiers statiques et ajouter les en-têtes de sécurité. »
+  </p>
+  <p>
+    Auditez la réponse ligne par ligne, documentation d'Apache ouverte (modules
+    <code>mod_rewrite</code> et <code>mod_headers</code>) :
+    <strong>redirections</strong> : combien de sauts pour <code>http://www.</code> ? 301 ou 302 ?
+    <strong>repli</strong> : épargne-t-il les fichiers et dossiers existants (<code>!-f</code>,
+    <code>!-d</code>) ? <strong>cache</strong> : un an sur les seuls fichiers à empreinte, ou aussi
+    sur <code>index.html</code> ? <strong>sécurité</strong> : HSTS ajouté d'emblée avec une très
+    longue durée et <code>preload</code> ? Directives qui n'existent pas ou ne sont pas permises
+    dans un <code>.htaccess</code> (comme <code>&lt;Directory&gt;</code>) ?
+  </p>
+  <p>
+    Livrable : le fichier corrigé, avec pour chaque modification la preuve (lien vers la
+    documentation, ou sortie de <code>curl -I</code> sur votre hébergement de TP).
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Configurer un serveur web — R4.DWeb-DI.08">
+
+**Visée :** AC24.06 « Configurer une solution d'hébergement adaptée aux besoins », dans la ressource R4.DWeb-DI.08 (items « configurations particulières des serveurs web » et « hébergements spécifiques ») et en appui de la SAÉ 4.DWeb-DI.01. Le déploiement lui-même est au chapitre suivant ; l'automatisation (CI/CD, Docker) au S5.
+
+**Matériel :** un compte cPanel de TP par binôme (ou un sous-domaine chacun), et si possible une machine Linux (VPS de TP, WSL ou conteneur) pour Nginx et les droits.
+
+**Déroulé suggéré (TP 2 h) :**
+1. Qui répond à une requête : Apache, Nginx, Node derrière un proxy inverse, hôte virtuel — 15 min
+2. `.htaccess` sur le mutualisé : réécriture contre redirection, quiz des redirections — 20 min
+3. Simulateur : suivre les adresses proposées, case « proxy », exercice du saut unique — 25 min
+4. En-têtes de cache et de sécurité, déposés sur l'hébergement de TP et vérifiés avec `curl -I` — 15 min
+5. Lecture comparée de la configuration Nginx — 10 min
+6. Droits Unix : quiz, puis `chmod` et `chown` sur une machine Linux — 15 min
+7. Certificats et médias lourds : requête partielle (statut 206) observée dans l'onglet Réseau sur une vidéo — 10 min
+8. Lancement de l'activité IA, à terminer en autonomie — 10 min
+
+**Erreurs fréquentes :**
+- Tester une redirection en 301 : le navigateur la mémorise, et la correction « ne marche pas ». Tester en 302 ou en navigation privée, avec `curl -I`.
+- Repli vers `index.html` sur un site statique : toutes les erreurs deviennent des 200.
+- Cache d'un an sur `index.html` : les visiteurs gardent l'ancienne version.
+- Boucle de redirections derrière un CDN ou un proxy.
+- `chmod 777` pour résoudre un « Permission denied ».
+- Certificat émis pour `exemple.fr` seulement : alerte de sécurité sur `www.`.
+- HSTS activé avant que tous les sous-domaines soient en HTTPS.
+- Modifier la configuration Nginx sans `nginx -t`, puis recharger un serveur qui refuse de démarrer.
+
+</TeacherNote>

@@ -1,0 +1,369 @@
+---
+title: Présenter et défendre son projet
+description: "Structurer une soutenance technique, réussir la démonstration, argumenter ses choix et répondre aux objections"
+sidebar:
+  order: 14
+  badge:
+    text: SAÉ 5.DWeb-DI.01
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import * as code from '@/code/05-autonomie-professionnelle/04-projet-integrateur/04-soutenance';
+
+Vous avez piloté le projet, documenté vos décisions, déployé, surveillé. Reste
+un moment de vingt ou trente minutes où tout cela doit devenir **visible** pour
+des personnes qui n'ont pas suivi votre travail : la soutenance. Le programme
+en fait un apprentissage à part entière, « défendre un projet de manière
+convaincante ». Ce n'est ni un talent inné ni un exercice de style : c'est une
+préparation, qui se travaille comme le reste.
+
+Ce chapitre suit Résa-Salles, le fil rouge du
+[projet intégrateur](/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement/).
+Tout ce qu'il contient vaut aussi pour le rapport et la soutenance de stage du S6.
+
+## Ce que le jury cherche
+
+Un jury ne vient pas voir toutes vos fonctionnalités. Il vient vérifier que vous
+**maîtrisez** ce que vous avez fait : que vous savez pourquoi le projet existe,
+pourquoi il est construit ainsi, ce qu'il vaut, et ce qu'il ne fait pas. Chaque
+minute de la soutenance devrait répondre à l'une de ces questions.
+
+<KeyConcept title="Une soutenance montre des compétences, pas des fonctionnalités">
+  « Nous avons fait un calendrier, un formulaire, un tableau de bord » décrit un
+  produit. « Nous avons empêché les doubles réservations au niveau de la base,
+  et voici le test qui le prouve » démontre une compétence. Pour chaque
+  élément que vous montrez, demandez-vous : quelle décision ou quel savoir-faire
+  cela prouve-t-il ? Les **preuves** (un test, un journal, une mesure, un ADR)
+  pèsent plus que les affirmations.
+</KeyConcept>
+
+## Structurer une soutenance technique
+
+Une soutenance suit un fil : **un problème, une solution, des preuves, un
+regard critique**. Voici un plan pour vingt minutes, à adapter à la durée et aux
+consignes qui vous sont données :
+
+| Partie | Durée | Contenu |
+|---|---|---|
+| Le problème | 2 min | Pour qui, quel besoin, comment on faisait avant. Une phrase qu'on retient |
+| La démonstration | 6 min | Un **scénario** d'utilisateur, du début à la fin, pas une visite des menus |
+| L'architecture et les choix | 5 min | Un schéma, puis deux ou trois décisions importantes, avec leurs compromis |
+| La qualité | 4 min | Tests, sécurité, accessibilité, déploiement continu, surveillance : des preuves, pas une liste |
+| Les limites et la suite | 2 min | Ce qui manque, ce qui est fragile, ce que vous feriez autrement |
+| Conclusion | 1 min | Ce que le projet apporte, ce que vous en retirez |
+
+Quelques règles de construction :
+
+- **Commencez par le problème, pas par la technologie.** « Nous avons utilisé
+  React et Express » n'intéresse personne tant qu'on ne sait pas pour quoi faire.
+- **Une idée par diapositive**, formulée en titre : « Une double réservation est
+  impossible, même en cas de clics simultanés » dit plus que « Base de données ».
+- **Choisissez.** Trois décisions bien argumentées valent mieux que dix
+  survolées. Le reste se garde pour les questions, avec des diapositives
+  d'annexe prêtes à afficher.
+- **Répartissez la parole** si vous êtes plusieurs, par partie et non par
+  phrase, et préparez les transitions : chacun doit pouvoir reprendre la partie
+  d'un autre.
+- **Chronométrez** au moins deux répétitions complètes, à voix haute. Une
+  soutenance qu'on n'a jamais dite dure toujours plus longtemps que prévu.
+
+## Une démonstration qui ne plante pas
+
+La démonstration est le moment le plus convaincant et le plus risqué. Le risque
+se réduit par la préparation, pas par la chance :
+
+- **Un scénario écrit**, avec chaque clic et chaque saisie, répété plusieurs fois.
+  On n'improvise pas un parcours devant un jury.
+- **Des données de démonstration** préparées : des salles, des créneaux, des
+  comptes réalistes, mais **fictifs**. Jamais les données réelles d'utilisateurs,
+  même anonymisées à la hâte (voir le chapitre
+  [RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/)). Un script de
+  peuplement de la base permet de les recréer en une commande.
+- **Une version figée.** Étiquetez dans Git la version présentée et ne déployez
+  plus rien les jours qui précèdent. La « petite correction de dernière minute »
+  est la première cause de démonstration ratée.
+- **Un plan B.** Une vidéo du même scénario, enregistrée sur la version figée,
+  ouverte dans un onglet ; une version qui tourne en local (avec
+  `docker compose up`) si le réseau de la salle fait défaut. Testez le matériel
+  de la salle : vidéoprojecteur, adaptateur, son, résolution.
+- **Un poste propre** : notifications coupées, onglets inutiles fermés, mots de
+  passe enregistrés dans aucun champ visible, police et zoom agrandis pour être
+  lus du fond de la salle.
+
+<PredictionQuiz
+  client:load
+  code={code.quizDemo}
+  question="Quelle réaction est la plus professionnelle ?"
+  options={[
+    { text: "Ouvrir les journaux et déboguer en direct pour montrer vos compétences", correct: false },
+    { text: "Dire en une phrase ce qui se passe, basculer sur la vidéo, et revenir sur l'incident dans les limites", correct: true },
+    { text: "Ne rien dire et passer aux diapositives suivantes", correct: false },
+    { text: "Expliquer que le réseau de la salle est en cause", correct: false }
+  ]}
+  explanation="Le temps de la soutenance est compté : un débogage en direct mange plusieurs minutes et vous déstabilise. Nommer l'incident (« l'API renvoie une erreur, je bascule sur l'enregistrement du même scénario ») montre du sang-froid, la vidéo garde le fil, et en parler dans les limites ou en réponse aux questions transforme l'incident en preuve de lucidité. Se taire ou accuser le réseau sans le savoir fait perdre la confiance du jury."
+/>
+
+<CommonError title="Déployer la veille de la soutenance">
+  Une dernière fonctionnalité, une dépendance mise à jour, un correctif de
+  dernière minute : la chaîne de déploiement est verte, mais personne n'a refait
+  le scénario de démonstration. Le lendemain, une page plante devant le jury.
+  Fixez une date de gel, présentez la version étiquetée, et gardez les
+  nouveautés pour « la suite ».
+</CommonError>
+
+## Argumenter ses choix techniques
+
+Un jury technique demandera presque toujours « pourquoi ? ». Une réponse
+convaincante suit la même structure qu'un
+[journal de décisions](/05-autonomie-professionnelle/04-projet-integrateur/02-documentation/) :
+
+1. **Le contexte et la contrainte** : quel besoin, quelle limite (délai,
+   compétences de l'équipe, budget, hébergement imposé) ?
+2. **Les options envisagées**, y compris celles que vous avez écartées.
+3. **Le critère** qui a tranché.
+4. **Le compromis accepté** : ce que ce choix vous coûte.
+
+La dernière étape est celle qu'on oublie, et celle qui convainc le plus. Tout
+choix technique a un coût ; le nommer montre que vous l'avez fait en
+connaissance de cause, pas par habitude.
+
+<PredictionQuiz
+  client:load
+  code={code.quizArgument}
+  question="Quelle réponse convainc un jury technique ?"
+  options={[
+    { text: "A", correct: false },
+    { text: "B", correct: true },
+    { text: "C", correct: false },
+    { text: "D", correct: false }
+  ]}
+  explanation="B part du besoin (des données liées, un planning par jointures), cite une preuve (la contrainte d'unicité et son ADR), reconnaît que l'alternative était envisageable et dit pourquoi elle n'a pas été retenue, puis nomme le compromis (les migrations). A invoque la popularité, qui ne dit rien de votre projet. C et D peuvent être vraies, mais ne justifient rien seules : avoir vu une technologie en cours ou se l'être fait proposer par une IA est un point de départ, pas un argument. Le jury attend vos critères."
+/>
+
+<CraftPrinciple
+  source="philosophy"
+  title="Les règles sont un point de départ"
+  number="P30"
+  principle="Si une règle augmente la complexité sans bénéfice suffisant dans votre contexte, ne l'appliquez pas."
+>
+  À l'oral, P30 vous protège de deux pièges. Le premier : justifier un choix par
+  « c'est la bonne pratique », sans dire pourquoi elle s'applique à votre projet.
+  Le second : avoir honte de ne pas avoir utilisé Kubernetes, des microservices
+  ou le dernier framework. « Nous avons choisi un seul serveur avec Docker
+  Compose, parce que notre charge tient sur une machine et que l'équipe peut le
+  maintenir ; voici à partir de quand nous changerions d'avis » est une
+  réponse d'ingénieur.
+</CraftPrinciple>
+
+Préparez aussi la question de l'**intelligence artificielle** : quels outils,
+pour quoi, et comment vous avez vérifié ce qu'ils produisaient. Une réponse
+précise et honnête, conforme au contrat posé dans
+[Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/), rassure. Le principe
+fondateur du livre s'applique ici à la lettre : vous devez pouvoir expliquer
+chaque ligne que vous présentez, qu'elle ait été écrite par vous, par un
+camarade ou par une IA.
+
+## Répondre aux questions et aux objections
+
+La séance de questions n'est pas un interrogatoire : c'est la partie de la
+soutenance où le jury vérifie que vous maîtrisez ce que vous avez présenté. On
+s'y prépare autant qu'à l'exposé.
+
+**Avant.** Listez les questions probables : chaque choix de votre architecture,
+chaque limite, chaque chiffre affiché. Pour chacune, préparez une réponse
+**courte** (trois phrases) et, si possible, une preuve à montrer : un extrait de
+code, un test, une diapositive d'annexe.
+
+**Pendant.**
+
+- **Écoutez la question jusqu'au bout**, sans interrompre ni anticiper.
+- **Reformulez** si elle est longue ou ambiguë : « Si je comprends bien, vous
+  demandez ce qui se passe si deux utilisateurs réservent en même temps ? »
+  Vous gagnez quelques secondes et vous évitez de répondre à côté.
+- **Répondez d'abord, détaillez ensuite.** « Oui, c'est empêché par la base. »
+  Puis, si le jury le souhaite, comment.
+- **Prouvez** quand vous le pouvez : ouvrir le test, montrer la ligne du
+  `compose.yaml`.
+- **Admettez ce que vous ne savez pas**, et dites comment vous le
+  vérifieriez : « Je ne l'ai pas mesuré. Je lancerais un test de charge sur la
+  route de réservation et je regarderais le 95e centile. » C'est une réponse
+  professionnelle ; une invention se repère, et fait douter de tout le reste.
+
+**Face à une objection** (« Votre choix n'était-il pas surdimensionné ? »), ne
+défendez pas à tout prix. Reconnaissez ce qui est juste dans la remarque,
+rappelez le critère qui a guidé votre choix, et dites ce qui vous ferait
+changer d'avis. Un jury qui conteste un choix teste souvent votre capacité à
+raisonner, pas le choix lui-même.
+
+## Présenter les limites honnêtement
+
+Tout projet a des limites : des fonctionnalités non réalisées, des bogues
+connus, une dette technique, une partie peu testée. Le jury les trouvera ; mieux
+vaut qu'il les entende de vous. Une limite bien présentée tient en trois
+éléments :
+
+| Élément | Exemple pour Résa-Salles |
+|---|---|
+| **Ce qui manque ou est fragile** | Aucune notification quand une réservation est annulée par l'administration |
+| **L'impact** | Un étudiant peut se présenter devant une salle qui n'est plus à lui |
+| **Ce que vous feriez** | Un envoi de courriel dans une file de tâches asynchrones ; deux jours de travail estimés |
+
+Présentées ainsi, les limites deviennent une preuve de lucidité et de
+pilotage. Ce qui fait mauvaise impression, ce n'est pas la limite : c'est de
+la découvrir pendant les questions.
+
+## Des supports accessibles
+
+Votre support s'adresse à toutes les personnes présentes, y compris celles qui
+voient mal l'écran, entendent mal, ou liront le PDF plus tard. Les principes du
+chapitre [Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/)
+s'appliquent :
+
+- **Contraste suffisant** et **texte lisible depuis le fond de la salle** ;
+  testez en vous plaçant au dernier rang, sur le vidéoprojecteur réel, souvent
+  moins contrasté que votre écran.
+- **Peu de texte** : le support appuie la parole, il ne la remplace pas. Mais
+  tout ce qui est montré doit être **dit** : décrivez oralement un schéma ou une
+  courbe, pour qui ne la voit pas.
+- **L'information ne passe pas que par la couleur** : un graphique rouge/vert
+  porte aussi des libellés.
+- **Du code en grand, et peu** : une dizaine de lignes au plus, les lignes
+  importantes mises en évidence. Le dépôt est là pour le reste.
+- **Un PDF partagé accessible** : titres de diapositives renseignés, ordre de
+  lecture correct, textes alternatifs pour les images utiles.
+- **La vidéo de secours sous-titrée**, ou commentée en direct.
+
+## Adapter son discours au public
+
+La même application ne se présente pas de la même façon à tous les publics.
+
+| Public | Ce qu'il cherche | Ce que vous montrez | Ce que vous évitez |
+|---|---|---|---|
+| **Jury technique** (enseignants, professionnels) | Maîtrise, justification des choix, qualité | Architecture, décisions et compromis, tests, sécurité, déploiement | Le détail de chaque écran |
+| **Commanditaire** (client, service de l'IUT) | Le besoin couvert, le coût, la suite | Le scénario d'usage, ce qui est livré, comment le faire vivre, ce qu'il reste à financer | Le jargon ; les noms de bibliothèques |
+| **Tuteur et jury de stage** | Votre rôle, votre progression, votre intégration | Le contexte de l'entreprise, vos missions, vos contributions concrètes, ce que vous avez appris | Ce qui relève du secret de l'entreprise |
+
+Si une partie de la présentation se fait en anglais, préparez-la comme le
+reste : un vocabulaire technique maîtrisé, des phrases courtes, et une
+répétition chronométrée dans la langue.
+
+## Pour le rapport et la soutenance de stage
+
+Au S6, le stage se conclut aussi par un rapport et une soutenance. La méthode
+est la même, avec trois différences :
+
+- **Le contexte d'abord** : l'entreprise, son activité, l'équipe, les outils.
+  Le jury ne les connaît pas.
+- **Votre contribution, clairement délimitée** : « j'ai développé », « j'ai
+  proposé », « l'équipe a décidé ». Le jury évalue votre travail, pas celui de
+  l'entreprise.
+- **La confidentialité** : demandez à votre tuteur, avant de rédiger, ce qui
+  peut être montré (code, captures, chiffres, noms de clients). Floutez,
+  anonymisez ou remplacez par des données fictives ce qui ne peut pas l'être.
+
+Le rapport suit le même fil que l'oral (un problème, une solution, des preuves,
+un regard critique) et relie vos réalisations aux compétences du référentiel :
+c'est ce qui nourrit votre portfolio.
+
+## Exercice
+
+<ExerciseBlock title="Préparer la défense de votre projet" difficulty={2}>
+  Pour votre projet intégrateur, en groupe :
+
+  1. Écrivez le plan minuté de votre soutenance, avec pour chaque partie la
+     compétence ou la décision qu'elle démontre.
+  2. Écrivez le scénario de démonstration, clic par clic, et la liste de ce
+     qu'il faut préparer pour le plan B.
+  3. Listez les dix questions les plus probables du jury, dont au moins deux
+     objections et une question sur une limite. Rédigez pour chacune une réponse
+     de trois phrases au plus, avec la preuve que vous pourriez montrer.
+  4. Faites une répétition complète, chronométrée et enregistrée. Notez où vous
+     avez dépassé, où vous avez lu vos notes, et quelle question vous a mis en
+     difficulté.
+
+  <details>
+  <summary>Solution</summary>
+
+  Exemples de réponses pour Résa-Salles, construites sur le modèle
+  « réponse, justification, preuve ou compromis » :
+
+  - **« Que se passe-t-il si deux étudiants réservent le même créneau au même
+    moment ? »** — La seconde réservation est refusée par la base, grâce à une
+    contrainte d'unicité sur la salle et le créneau ; l'API la traduit en erreur
+    409 avec un message clair. Un test d'intégration envoie deux requêtes
+    simultanées et vérifie qu'une seule réussit : je peux vous le montrer.
+  - **« Pourquoi ne pas avoir utilisé Kubernetes ? »** — Notre charge, quelques
+    centaines d'utilisateurs, tient sur une machine, et l'équipe devait pouvoir
+    maintenir l'hébergement après nous. Un serveur avec Docker Compose et une
+    chaîne de déploiement continu suffit. L'API est sans état : si la charge
+    l'exigeait, on pourrait lancer plusieurs instances sans réécrire le code.
+  - **« Comment savez-vous que l'application fonctionne en ce moment ? »** —
+    Une sonde externe interroge la route de santé chaque minute et nous prévient
+    sur la messagerie de l'équipe ; les erreurs serveur et client arrivent dans
+    GlitchTip, reliées au commit déployé. Voici le tableau de bord de la
+    dernière semaine.
+  - **« Qu'est-ce que vous referiez autrement ? »** — Nous écririons les tests
+    de bout en bout dès la deuxième semaine : la régression sur le dernier
+    créneau de la journée aurait été détectée par la CI au lieu d'un utilisateur.
+  - **Une question à laquelle vous ne savez pas répondre**, par exemple sur la
+    tenue en charge — « Je ne l'ai pas mesuré. Je lancerais un test de charge
+    sur la route de réservation et je regarderais le 95e centile de latence et
+    le taux d'erreur. »
+
+  Pour l'étape 4, les défauts les plus fréquents à la réécoute sont la
+  démonstration trop longue, les phrases qui commencent par « alors, du coup »,
+  et les réponses qui détaillent avant d'avoir répondu.
+  </details>
+</ExerciseBlock>
+
+<LLMActivity type="prompt" level="expert" title="Un jury d'entraînement exigeant">
+  Fournissez à une IA votre README, vos ADR et le plan de votre soutenance (sans
+  données personnelles ni secrets), puis demandez-lui : « Tu es membre d'un
+  jury technique. Pose-moi les dix questions les plus difficiles sur ce projet,
+  dont des objections sur mes choix d'architecture. Ne donne pas les réponses. »
+
+  - Répondez **seul**, à voix haute et chronométré, avant toute aide.
+  - Demandez ensuite une critique de vos réponses : sont-elles directes,
+    justifiées, appuyées sur une preuve ?
+  - Vérifiez chaque affirmation technique que l'IA avance dans ses questions ou
+    sa critique : elle peut inventer une limite qui n'existe pas, ou se tromper
+    sur une technologie.
+  - Ne lui faites pas écrire votre discours : un texte que vous n'avez pas
+    construit s'effondre à la première question qui en sort.
+
+  Livrable : les dix questions, vos réponses avant et après critique, et les
+  erreurs factuelles de l'IA que vous avez repérées.
+</LLMActivity>
+
+<TeacherNote title="Présenter et défendre son projet — SAÉ 5.DWeb-DI.01">
+
+**Objectif :** chaque groupe arrive à la soutenance du projet intégrateur avec un plan minuté, un scénario de démonstration répété, un plan B, et une liste de questions préparées. Vise AC35.04 « Défendre un projet de manière convaincante » dans la SAÉ 5.DWeb-DI.01 ; mobilise aussi R5.04 (Projet personnel et professionnel) et R5.01 (Anglais) si une partie de la soutenance se fait en anglais. Réutilisable au S6 pour la préparation de la soutenance de stage.
+
+**Séance (TD 2 h) :**
+1. Ce que le jury cherche : compétences et preuves ; comparer deux façons de présenter la même fonctionnalité — 15 min
+2. Structure : chaque groupe construit son plan minuté — 20 min
+3. Démonstration : liste de préparation, données fictives, version figée ; quiz 1 — 15 min
+4. Argumenter : quiz 2, puis réécriture de trois justifications à partir des ADR du groupe — 20 min
+5. Questions et objections : jeu de rôle, un groupe joue le jury d'un autre (5 min de questions par groupe, débriefing collectif) — 35 min
+6. Limites et adaptation au public : réécrire une limite au format « manque, impact, suite » ; reformuler la conclusion pour un commanditaire — 15 min
+
+**Prolongement :** une répétition blanche par groupe, enregistrée, avec retour croisé d'un autre groupe à partir d'une grille construite par les étudiants eux-mêmes.
+
+**Erreurs fréquentes :**
+- Démonstration en visite des menus au lieu d'un scénario d'utilisateur.
+- Déploiement ou mise à jour de dépendance la veille ; aucun plan B.
+- Données réelles (camarades, membres du personnel) dans la démonstration.
+- Justifications par la popularité, par l'habitude ou par l'IA, sans critère ni compromis.
+- Réponses qui commencent par le détail, ou inventées plutôt que « je ne sais pas, je vérifierais ainsi ».
+- Limites cachées, découvertes par le jury pendant les questions.
+- Diapositives chargées de texte, code illisible, schémas non décrits oralement.
+- Dans un groupe, un seul membre qui répond à toutes les questions.
+
+</TeacherNote>

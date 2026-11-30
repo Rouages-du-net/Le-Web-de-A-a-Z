@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const dist = path.resolve('dist');
+const dist = path.resolve(process.env.DIST ?? 'dist');
 const htmlFiles = fs.globSync('**/*.html', { cwd: dist });
 const broken = new Map();
 

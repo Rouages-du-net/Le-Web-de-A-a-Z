@@ -12,7 +12,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
-const dist = path.resolve('dist');
+const dist = path.resolve(process.env.DIST ?? 'dist');
 const filtre = process.argv[2] ?? '';
 const attendues = JSON.parse(fs.readFileSync('scripts/playground-erreurs-attendues.json', 'utf8'));
 const SOURCE = 'web-a-z-playground';

@@ -1,4 +1,4 @@
-// Code des exemples interactifs de la page `04-specialisation/03-deploiement/01-ci-cd.mdx`.
+// Code des exemples interactifs de la page `05-autonomie-professionnelle/03-cybersecurite/04-ci-cd.mdx`.
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 

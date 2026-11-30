@@ -60,16 +60,20 @@ const sidebar = [
     '03-serveur-et-donnees': 'Serveur et données',
     '04-structures-et-complexite': 'Structures de données et complexité',
     '05-patterns-de-conception': 'Patterns de conception',
+    '06-visualiser-des-donnees': 'Visualiser des données',
+    '07-heberger-un-service': 'Héberger un service',
   }),
   part('04-specialisation', '4. Spécialisation', { text: 'S4', variant: 'danger' }, {
     '01-front-profondeur': 'Front en profondeur',
     '02-back-profondeur': 'Back en profondeur',
-    '03-deploiement': 'Déploiement',
+    '03-deploiement': 'Serveurs et déploiement',
+    '04-dispositifs-interactifs': 'Dispositifs interactifs',
+    '05-vers-le-stage': 'Vers le stage',
   }),
   part('05-autonomie-professionnelle', '5. Autonomie professionnelle', { text: 'S5', variant: 'success' }, {
     '01-front-avance': 'Front avancé',
     '02-back-avance': 'Back avancé',
-    '03-cybersecurite': 'Cybersécurité',
+    '03-cybersecurite': 'Hébergement et cybersécurité',
     '04-projet-integrateur': 'Projet intégrateur',
   }),
   { label: 'Annexes', collapsed: true, items: [{ autogenerate: { directory: 'annexes' } }] },
@@ -77,6 +81,12 @@ const sidebar = [
 
 export default defineConfig({
   site: siteUrl,
+  // Pages déplacées : les anciennes adresses (favoris, liens de cours) restent valables.
+  redirects: {
+    '/04-specialisation/03-deploiement/01-ci-cd/': '/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/',
+    '/04-specialisation/03-deploiement/02-docker/': '/05-autonomie-professionnelle/03-cybersecurite/05-docker/',
+    '/04-specialisation/03-deploiement/03-deploiement/': '/04-specialisation/03-deploiement/02-deploiement/',
+  },
   vite: {
     plugins: [tailwindcss()],
   },

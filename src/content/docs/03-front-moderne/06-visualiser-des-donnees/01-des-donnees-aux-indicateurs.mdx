@@ -1,0 +1,422 @@
+---
+title: Des données aux indicateurs
+description: "Charger un jeu de données ouvert en TypeScript, le nettoyer et en tirer les indicateurs qui servent un message"
+sidebar:
+  order: 1
+  badge:
+    text: R3.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/06-visualiser-des-donnees/01-des-donnees-aux-indicateurs';
+
+Un commanditaire vous confie un fichier de données et une question : « Nos médiathèques
+attirent-elles moins qu'avant ? ». Avant le moindre graphique, il faut lire ce fichier, le
+comprendre, le nettoyer, puis calculer **le** chiffre qui répond à la question. Ce chapitre couvre
+cette moitié invisible du travail de visualisation ; le
+[chapitre suivant](/03-front-moderne/06-visualiser-des-donnees/02-graphiques-interactifs/) dessine
+le résultat.
+
+Vous réutiliserez deux acquis : les patrons de parcours du S2 (accumuler, compter, regrouper,
+trier, voir [Parcourir, rechercher, compter](/02-integration-maitrisee/04-algorithmique/01-parcourir-rechercher-compter/))
+et les structures du S3, en particulier la `Map` (voir
+[Structures de données](/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees/)).
+
+## Trouver et lire un jeu de données
+
+Les données ouvertes françaises sont rassemblées sur **data.gouv.fr** ; collectivités et
+ministères publient aussi sur leurs propres portails. Des services comme **Open-Meteo** exposent
+des données météorologiques par une API qui répond en JSON. Avant de télécharger quoi que ce soit,
+lisez la fiche du jeu de données :
+
+- **la licence** : la plupart des jeux publics français sont sous Licence Ouverte (Etalab), qui
+  autorise la réutilisation à condition de citer la source. Vérifiez-le pour chaque jeu, et
+  prévoyez la mention de la source sous vos graphiques ;
+- **le dictionnaire des variables** : ce que mesure chaque colonne, dans quelle **unité**, et ce
+  que signifie une cellule vide ;
+- **la couverture** : période, zone géographique, date de dernière mise à jour ;
+- **le format** : CSV (avec quel séparateur, quel encodage), JSON, GeoJSON pour les données
+  géolocalisées.
+
+Ouvrez ensuite le fichier dans un éditeur de texte, pas seulement dans un tableur : le tableur
+interprète les dates et les nombres à votre place et vous cache les problèmes que votre code, lui,
+rencontrera.
+
+<KeyConcept title="Brut, propre, indicateur">
+  Le travail suit trois étapes qu'on garde séparées dans le code. Les **données brutes** sont ce que le fichier contient : des chaînes de caractères, parfois mal formées. Les **données propres** sont typées (`number`, date au format ISO, `null` quand la valeur manque) et chaque ligne écartée est consignée. L'**indicateur** est un calcul sur les données propres qui répond à une question précise. Mélanger les étapes, par exemple convertir un nombre au milieu d'une somme, rend les erreurs invisibles.
+</KeyConcept>
+
+## Charger du JSON en TypeScript
+
+Une API renvoie du texte JSON ; `response.json()` le transforme en valeur JavaScript, mais
+TypeScript ne peut pas savoir ce qu'elle contient. Typez-la d'abord `unknown`, puis vérifiez sa
+forme avant de l'utiliser (le chapitre
+[API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/) du S2 détaille
+`fetch`). Open-Meteo, par exemple, renvoie ses données journalières **par colonnes** : un tableau
+de dates, un tableau par variable, de même longueur.
+
+```ts
+interface ReponseMeteo {
+  daily: {
+    time: string[];                       // "2024-01-01", …
+    temperature_2m_max: (number | null)[];
+    precipitation_sum: (number | null)[];
+  };
+}
+
+function estReponseMeteo(x: unknown): x is ReponseMeteo {
+  if (typeof x !== 'object' || x === null || !('daily' in x)) return false;
+  const d = (x as { daily: unknown }).daily as Record<string, unknown>;
+  return Array.isArray(d?.time) && Array.isArray(d?.temperature_2m_max) && Array.isArray(d?.precipitation_sum);
+}
+
+interface Jour {
+  date: string;
+  tMax: number | null;
+  pluie: number | null;
+}
+
+const url = 'https://archive-api.open-meteo.com/v1/archive'
+  + '?latitude=45.76&longitude=4.84&start_date=2024-01-01&end_date=2024-12-31'
+  + '&daily=temperature_2m_max,precipitation_sum&timezone=Europe%2FParis';
+
+const reponse = await fetch(url);
+if (!reponse.ok) throw new Error('Open-Meteo : HTTP ' + reponse.status);
+const donnees: unknown = await reponse.json();
+if (!estReponseMeteo(donnees)) throw new Error('Réponse inattendue');
+
+// Des colonnes vers des lignes : une ligne par jour, plus facile à filtrer et regrouper
+const jours: Jour[] = donnees.daily.time.map((date, i) => ({
+  date,
+  tMax: donnees.daily.temperature_2m_max[i] ?? null,
+  pluie: donnees.daily.precipitation_sum[i] ?? null,
+}));
+```
+
+Deux remarques pour la SAÉ. Les API gratuites limitent le nombre de requêtes : pour un site de
+visualisation dont les données changent peu, téléchargez-les **une fois**, enregistrez le fichier
+dans le projet et citez sa date d'extraction. Et une validation à la main comme `estReponseMeteo`
+devient vite longue : sur un vrai projet, une bibliothèque de validation de schémas comme Zod fait
+le même travail en déclarant la forme attendue.
+
+## Parser un CSV simple
+
+Un CSV est un texte : une ligne d'en-têtes, puis une ligne par enregistrement, les cellules
+séparées par un caractère. Les fichiers français utilisent souvent le **point-virgule**, parce
+que la virgule sert de séparateur décimal. Pour un fichier simple, sans guillemets ni retour à la
+ligne dans les cellules, quelques lignes suffisent :
+
+```ts
+type LigneBrute = Record<string, string>;
+
+function parserCsv(texte: string, separateur = ';'): LigneBrute[] {
+  const lignes = texte.replace(/^﻿/, '').trim().split(/\r?\n/);
+  const entetes = lignes[0].split(separateur).map((e) => e.trim());
+  return lignes.slice(1).map((ligne) => {
+    const cellules = ligne.split(separateur);
+    const objet: LigneBrute = {};
+    entetes.forEach((entete, i) => {
+      objet[entete] = (cellules[i] ?? '').trim();
+    });
+    return objet;
+  });
+}
+```
+
+Chaque détail répond à un piège réel : `﻿` est la marque d'ordre des octets (*BOM*) que
+certains logiciels placent au début d'un fichier UTF-8 et qui, sans ce `replace`, colle un
+caractère invisible devant le premier en-tête (`brute.date` vaut alors `undefined`) ;
+`\r?\n` accepte les fins de ligne Windows ; `trim()` retire les espaces parasites autour des
+cellules. Autre piège, l'**encodage** : si les accents s'affichent « Ã© », le fichier est sans
+doute en Windows-1252 et non en UTF-8. Lisez-le alors avec
+`new TextDecoder('windows-1252').decode(await reponse.arrayBuffer())`.
+
+Dès qu'un fichier contient des cellules entre guillemets (`"Lyon; 3e arrondissement"`), un
+`split` ne suffit plus : utilisez une bibliothèque éprouvée comme Papa Parse, plutôt que
+d'empiler des expressions régulières.
+
+## Nettoyer : nombres, dates, valeurs manquantes
+
+Le fichier brut ne contient que des chaînes. Les convertir est l'étape où naissent les erreurs
+silencieuses.
+
+<PredictionQuiz
+  client:load
+  code={code.quizNombres}
+  language="typescript"
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "NaN 1234.5 12.5", correct: false },
+    { text: "0 1 NaN", correct: true },
+    { text: "NaN 1 NaN", correct: false },
+    { text: "0 1234.5 NaN", correct: false }
+  ]}
+  explanation="Number('') vaut 0 : une chaîne vide (ou faite d'espaces) est convertie en zéro, si bien qu'une cellule vide devient une vraie mesure à zéro. parseFloat lit le début de la chaîne et s'arrête au premier caractère qui ne fait pas partie d'un nombre, ici l'espace : il renvoie 1, sans erreur. Number('12,5') vaut NaN, car JavaScript n'accepte que le point comme séparateur décimal. Aucune de ces trois conversions ne prévient : c'est à votre code de traiter ces formats."
+/>
+
+Une fonction dédiée règle les trois cas : retirer les espaces (y compris les espaces insécables
+que les tableurs et `Intl.NumberFormat` placent entre les milliers ; `\s` les reconnaît),
+remplacer la virgule par un point, et renvoyer `null` plutôt que `0` ou `NaN` quand la valeur
+n'est pas lisible.
+
+```ts
+function lireNombreFr(texte: string): number | null {
+  const compact = texte.replace(/\s/g, '').replace(',', '.');
+  if (compact === '') return null;          // Number('') vaudrait 0 !
+  const n = Number(compact);
+  return Number.isFinite(n) ? n : null;     // « n.d. », « - », « NC » → null
+}
+
+lireNombreFr('1 234,5'); // 1234.5
+lireNombreFr('');        // null
+lireNombreFr('n.d.');    // null
+```
+
+Les **dates** posent le même problème. `new Date('03/04/2024')` est lu à l'américaine (4 mars),
+et `new Date('15/03/2024')` donne une date invalide. Le format ISO `AAAA-MM-JJ` est le seul que
+`Date` lit de façon fiable, et il a un autre avantage : gardé en chaîne, il se trie dans l'ordre
+alphabétique comme dans l'ordre chronologique, et `date.slice(0, 7)` donne le mois (`"2024-03"`),
+une clé de regroupement toute trouvée. Convertissez donc vers ISO, et ne créez un objet `Date`
+que si vous avez besoin de calculs de durée.
+
+```ts
+function lireDate(texte: string): string | null {
+  const fr = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texte);   // JJ/MM/AAAA
+  const iso = fr ? fr[3] + '-' + fr[2] + '-' + fr[1] : texte;
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : null;
+}
+```
+
+<CommonError title="Remplacer une valeur manquante par zéro">
+  Une cellule vide, « n.d. » ou « NC » signifie « on ne sait pas », pas « zéro ». Si une médiathèque n'a pas transmis ses chiffres de février, la compter à 0 fait plonger le total du mois et baisser la moyenne : votre graphique montre alors une chute qui n'a jamais eu lieu. Gardez `null`, excluez ces valeurs des moyennes et des médianes, signalez les totaux incomplets, et dites combien de valeurs manquent. Ne remplacez une valeur manquante (par interpolation, par exemple) que par un choix explicite, annoncé sous le graphique.
+</CommonError>
+
+Le nettoyage produit donc deux sorties : les lignes propres, et la **liste des anomalies**
+(ligne, valeur lue, décision prise). Cette liste n'est pas un détail technique : elle fait partie
+de ce que vous présenterez au commanditaire.
+
+## Calculer des indicateurs
+
+Une fois les valeurs typées, les indicateurs classiques tiennent en quelques lignes. On ne passe
+aux calculs que les valeurs présentes :
+
+```ts
+const presentes = (valeurs: (number | null)[]): number[] =>
+  valeurs.filter((v): v is number => v !== null);
+
+const somme = (valeurs: number[]): number => valeurs.reduce((acc, v) => acc + v, 0);
+
+const moyenne = (valeurs: number[]): number | null =>
+  valeurs.length === 0 ? null : somme(valeurs) / valeurs.length;
+
+function mediane(valeurs: number[]): number | null {
+  if (valeurs.length === 0) return null;
+  const tries = [...valeurs].sort((a, b) => a - b); // copie : l'original reste intact
+  const milieu = Math.floor(tries.length / 2);
+  return tries.length % 2 === 1 ? tries[milieu] : (tries[milieu - 1] + tries[milieu]) / 2;
+}
+```
+
+La **moyenne** et la **médiane** ne racontent pas la même chose. La moyenne tient compte de
+chaque valeur, donc aussi des valeurs extrêmes : un mois exceptionnel (une fête du livre) la tire
+vers le haut. La médiane est la valeur du milieu une fois la liste triée : la moitié des valeurs
+sont au-dessous, la moitié au-dessus, et un mois exceptionnel ne la déplace presque pas. Quand les
+deux s'écartent nettement, c'est en soi une information : la distribution est déséquilibrée.
+Notez le comparateur `(a, b) => a - b` : sans lui, `sort` compare des chaînes et place `1230`
+avant `980` (voir [Trier](/02-integration-maitrisee/04-algorithmique/02-trier/)).
+
+### Regrouper par catégorie ou par mois
+
+La plupart des questions se posent par groupe : par médiathèque, par mois, par commune. C'est le
+patron « regrouper » du S2, écrit ici une fois pour toutes avec `reduce` et une `Map`, qui garde
+l'ordre d'insertion et accepte n'importe quel type de clé :
+
+```ts
+function grouperPar<T, K>(elements: T[], cle: (e: T) => K): Map<K, T[]> {
+  return elements.reduce((groupes, e) => {
+    const k = cle(e);
+    const groupe = groupes.get(k);
+    if (groupe) groupe.push(e);
+    else groupes.set(k, [e]);
+    return groupes;
+  }, new Map<K, T[]>());
+}
+
+const parMois = grouperPar(releves, (r) => r.date.slice(0, 7));       // "2024-01" → relevés
+const totaux = [...parMois].map(([mois, liste]) => ({
+  mois,
+  total: somme(presentes(liste.map((r) => r.prets))),
+}));
+```
+
+Les navigateurs récents proposent `Map.groupBy(elements, cle)`, qui fait la même chose ; comme
+pour `Object.groupBy`, vérifiez sa compatibilité et la configuration `lib` de TypeScript avant de
+vous en servir. Le regroupement parcourt les données une seule fois : c'est bien mieux qu'un
+`filter` par mois, qui relirait tout le tableau douze fois.
+
+### Mesurer une évolution
+
+La **variation en pourcentage** compare une valeur d'arrivée à une valeur de départ :
+
+```ts
+function variationPct(avant: number | null, apres: number | null): number | null {
+  if (avant === null || apres === null || avant === 0) return null; // pas de base : pas de %
+  return ((apres - avant) / avant) * 100;
+}
+
+variationPct(4812, 3870); // ≈ -19,6 : baisse d'environ 20 %
+```
+
+Ne confondez pas pourcentage et **points de pourcentage** : une part de lecteurs inscrits qui passe de 20 % à
+25 % gagne 5 points, soit une hausse de 25 %. Et n'oubliez pas qu'une variation dépend
+entièrement des deux dates choisies : comparer un mois de vacances à un mois de rentrée produit
+un chiffre spectaculaire et trompeur. Comparez des périodes comparables (même mois de l'année
+précédente, trimestre complet contre trimestre complet).
+
+## Dans le playground
+
+Le playground réunit toute la chaîne sur un extrait fictif de 18 lignes, embarqué dans le code
+pour ne pas dépendre du réseau. L'extrait contient volontairement une cellule vide, une valeur
+« n.d. », une date au format ISO au milieu des dates françaises et des espaces autour d'un nom.
+Observez le bilan du nettoyage, puis la colonne « Complet ? » du total par mois : février et
+avril paraissent en baisse, mais il leur manque une médiathèque.
+
+<CodePlayground
+  client:load
+  title="Des prêts aux indicateurs"
+  template="static"
+  files={code.playgroundIndicateurs}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+Essayez de remplacer `return null;` par `return 0;` dans `lireNombreFr`, sur la ligne de la
+cellule vide : la moyenne et la médiane des Prés changent, et le total de février cesse d'être
+signalé comme incomplet. Le bug n'affiche aucune erreur.
+
+## Choisir l'indicateur qui sert le message
+
+Calculer est facile ; choisir est le vrai travail. Un même fichier permet de nombreux calculs, et
+le commanditaire n'a besoin que de ceux qui répondent à sa question. Partez de la phrase que le
+graphique devra soutenir, puis cherchez le calcul qui la vérifie, ou qui la contredit.
+
+| Question du commanditaire | Indicateur adapté | Piège à éviter |
+|---|---|---|
+| « Quelle médiathèque est la plus utilisée ? » | total ou moyenne mensuelle par médiathèque | comparer des totaux sur des nombres de mois différents |
+| « La fréquentation baisse-t-elle ? » | variation sur des périodes comparables | choisir les deux dates qui arrangent |
+| « Un mois typique, c'est combien ? » | médiane mensuelle | la moyenne, si un mois exceptionnel la tire |
+| « Les petites structures sont-elles moins actives ? » | prêts rapportés à la population desservie ou aux heures d'ouverture | des valeurs absolues, qui avantagent mécaniquement les grandes structures |
+| « Quelle part des prêts concerne la jeunesse ? » | part en % du total | une part calculée sur un total incomplet |
+
+La dernière ligne de réflexion est éthique autant que technique : un indicateur choisi parce qu'il
+donne le résultat souhaité, une période découpée sur mesure, des valeurs manquantes passées sous
+silence produisent un graphique exact dans le détail et faux dans son message. Notez sous chaque
+visualisation la source, la période, le calcul et les données écartées : c'est ce qui permet au
+lecteur de vous faire confiance.
+
+## Exercice
+
+<ExerciseBlock title="Comparer deux trimestres complets" difficulty={2}>
+  Dans le playground, la variation « janvier → juin » compare deux mois isolés. Remplacez-la par
+  une comparaison plus solide : le total du premier trimestre (janvier à mars) contre celui du
+  deuxième (avril à juin), pour chaque médiathèque. Un trimestre auquel il manque un mois n'a pas
+  de total comparable : affichez alors « non comparable » au lieu d'un pourcentage. Écrivez le
+  résultat dans la console.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  const trimestre = (mois: string): string =>
+    mois.slice(0, 4) + '-T' + Math.ceil(Number(mois.slice(5, 7)) / 3);
+
+  function totalTrimestre(liste: Releve[]): number | null {
+    const valeurs = presentes(liste);
+    return valeurs.length === 3 ? somme(valeurs) : null; // un mois manque : pas de total
+  }
+
+  for (const [nom, liste] of grouperPar(releves, (r) => r.mediatheque)) {
+    const parTrimestre = grouperPar(liste, (r) => trimestre(r.mois));
+    const t1 = totalTrimestre(parTrimestre.get('2024-T1') ?? []);
+    const t2 = totalTrimestre(parTrimestre.get('2024-T2') ?? []);
+    const v = variationPct(t1, t2);
+    console.log(nom, afficher(t1), afficher(t2), v === null ? 'non comparable' : afficher(v, pourcent, ' %'));
+  }
+  // Centre 14 587 13 240 -9,2 %
+  // Jaurès 6 060 — non comparable
+  // Les Prés — 3 595 non comparable
+  ```
+
+  `grouperPar` sert deux fois : par médiathèque, puis par trimestre à l'intérieur de chaque
+  groupe. Le Centre baisse d'environ 9 % d'un trimestre à l'autre, bien moins que les 20 % de la
+  comparaison janvier → juin : juin, dernier mois de la série, était particulièrement bas. Pour
+  Jaurès et Les Prés, le code refuse de conclure, ce qui est la seule réponse honnête avec ces
+  données. Ouvrez la console du playground pour voir le résultat.
+  </details>
+</ExerciseBlock>
+
+## Vérifier du code généré
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="collaborative"
+  title="Mettre à l'épreuve un nettoyage de données généré"
+>
+  <p>
+    Demandez à une IA : « Écris en TypeScript une fonction qui lit un CSV de données publiques
+    françaises et calcule la moyenne et la médiane d'une colonne numérique. » Ne lui donnez pas
+    d'autres précisions : vous testez ce qu'elle suppose par défaut.
+  </p>
+  <p>
+    Faites ensuite passer à son code les cas pièges de ce chapitre, un par un :
+    séparateur point-virgule, nombre « 1 234,5 » avec une espace insécable, cellule vide,
+    valeur « n.d. », marque BOM en début de fichier, date « 03/04/2024 », nombre pair de valeurs
+    pour la médiane. Pour chaque cas, notez le résultat obtenu, le résultat attendu (calculé à la
+    main) et la correction. Vérifiez en particulier si le tableau d'origine est modifié par le tri
+    de la médiane et si les valeurs manquantes deviennent des zéros.
+  </p>
+  <p>
+    Livrable : un tableau « cas, résultat de l'IA, résultat attendu, correction », et une version
+    corrigée de la fonction accompagnée de `console.assert` pour chaque cas.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Des données aux indicateurs — S3, préparation de la SAÉ 3.DWeb-DI.03">
+
+**Déroulé suggéré (2 h, TP) :**
+1. La question du commanditaire et la fiche d'un vrai jeu de données de data.gouv.fr (licence, dictionnaire des variables, couverture), ouvert dans un éditeur de texte — 15 min
+2. Charger du JSON : `unknown`, garde de type, passage des colonnes aux lignes — 15 min
+3. Parser un CSV simple ; BOM, fins de ligne, encodage — 10 min
+4. Quiz sur les conversions, puis `lireNombreFr` et `lireDate` — 15 min
+5. Indicateurs : moyenne et médiane, regroupement avec `Map`, variation et points de pourcentage — 20 min
+6. Playground : lecture du bilan de nettoyage, expérience du `return 0` — 10 min
+7. Exercice des trimestres — 20 min
+8. Tableau « question → indicateur » appliqué au jeu de données choisi par chaque groupe pour la SAÉ — 15 min
+
+L'activité LLM se fait en autonomie.
+
+**Erreurs fréquentes :**
+- `Number('')` et `parseFloat('1 234,5')` utilisés sans contrôle : zéros fantômes et nombres tronqués.
+- Valeurs manquantes comptées à zéro ; totaux de mois incomplets comparés à des mois complets.
+- `split(',')` sur un CSV français, ou parseur maison sur un fichier qui contient des guillemets.
+- `new Date('JJ/MM/AAAA')`, et dates converties en objets `Date` pour être aussitôt regroupées par mois.
+- `sort()` sans comparateur pour la médiane, ou tri qui modifie le tableau d'origine.
+- Variation calculée sur des dates choisies au hasard, ou confusion entre % et points.
+- Indicateur choisi avant la question : on calcule tout ce qui est possible, sans message.
+
+**Programme national :** prépare la SAÉ 3.DWeb-DI.03 (« analyser des données pour en extraire des
+indicateurs ou les informations pertinentes ») ; ressource R3.12, item « compléments
+algorithmiques : traitements de données / tableaux (agrégation, tris, filtres...) ». L'analyse
+statistique elle-même (AC21.03) relève de R3.15 ; ce chapitre en donne la mise en œuvre en
+TypeScript. Le site et l'application interactive (AC24.01, AC24.03) sont traités au chapitre
+suivant.
+
+</TeacherNote>

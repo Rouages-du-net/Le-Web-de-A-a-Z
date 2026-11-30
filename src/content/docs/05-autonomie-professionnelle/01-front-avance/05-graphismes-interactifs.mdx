@@ -1,10 +1,10 @@
 ---
 title: Graphismes interactifs
-description: "Canvas 2D, boucle d'animation, Three.js, WebGPU et WebXR"
+description: "Dispositifs sophistiqués : réalité virtuelle avec WebXR et Three.js, moteurs de jeu, WebGPU, confort et accessibilité en immersion"
 sidebar:
   order: 5
   badge:
-    text: R5.DWeb-DI
+    text: R5.DWeb-DI.07
     variant: note
 ---
 
@@ -17,45 +17,28 @@ import CodePlayground from '@/components/interactive/CodePlayground';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/05-graphismes-interactifs';
 
-Un jeu pour un musée, la visite 3D d'un produit, des milliers de points animés : ces dispositifs
-sortent du cadre habituel de la page. Ce chapitre ne remplace pas un cours de jeu vidéo ou de 3D. Il
-en donne les bases **web**, et le jugement pour choisir la bonne technique et livrer un résultat
-accessible et fluide.
+Une visite de musée en réalité virtuelle, un configurateur de produit, un jeu multijoueur sur une
+borne : au S5, les dispositifs interactifs deviennent **sophistiqués**. Ils mêlent plusieurs
+entrées, s'affichent sur des supports particuliers (casque, projection, installation) et
+s'appuient souvent sur des outils spécialisés. Ce chapitre prolonge le groupe
+[Dispositifs interactifs](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/) du S4
+vers la réalité virtuelle avec WebXR, puis vous aide à choisir un moteur.
 
-## Quand sortir du DOM
+## Ce que vous savez déjà
 
-Jusqu'ici, tout ce que vous affichiez était un élément du DOM (ou du SVG, qui en fait partie). Le
-navigateur s'occupe de la mise en page, du dessin, du focus, des événements et de l'accessibilité.
-Avec un `<canvas>`, vous recevez une surface de pixels et vous faites **tout** vous-même : le
-navigateur ne sait plus qu'il y a un bouton, un personnage ou un texte à l'intérieur.
+Le S4 a posé les bases ; ce chapitre ne les reprend pas. Vérifiez que vous savez :
 
-| Critère | DOM / SVG | Canvas 2D | WebGL / WebGPU |
-|---|---|---|---|
-| **Nombre d'objets** | Modéré : chaque objet est un nœud, avec styles et mise en page | Élevé : on redessine des pixels, sans nœud par objet | Très élevé : le calcul est confié à la carte graphique |
-| **Accessibilité** | Native (arbre d'accessibilité, focus) | Aucune : tout est à reconstruire à côté | Aucune : tout est à reconstruire à côté |
-| **Interactions** | Un écouteur par élément, focus clavier | À calculer : quel objet est sous le pointeur ? | À calculer en 3D (lancer de rayon) |
-| **Coût de développement** | Faible | Moyen | Élevé, une bibliothèque est presque indispensable |
-| **Cas typiques** | Interfaces, graphiques simples, icônes animées | Jeux 2D, dessin, nuages de points | 3D, effets visuels, très grands volumes |
+- arbitrer entre DOM, Canvas 2D et WebGL, et écrire une **boucle** avec le temps écoulé `dt`, une
+  **machine à états** et des collisions
+  ([Un mini-jeu en Canvas](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/)) ;
+- traiter souris, doigts, stylet, manette et capteurs, et les traduire en **actions**
+  ([Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/)) ;
+- monter une scène **Three.js** (scène, caméra, moteur de rendu, maillages, lumières, boucle),
+  la redimensionner, y sélectionner un objet par **lancer de rayon** et en surveiller la
+  performance ([Premiers pas en 3D](/04-specialisation/04-dispositifs-interactifs/03-premiers-pas-en-3d/)).
 
-La règle d'arbitrage : restez dans le DOM tant qu'il tient la charge. Un graphique de vingt barres
-en SVG est accessible et cliquable pour presque rien ; le même en canvas vous oblige à tout
-réécrire. Passez au canvas quand le nombre d'objets ou la fréquence de mise à jour rend le DOM trop
-lent, **mesure à l'appui**, et à WebGL quand il vous faut de la 3D ou une puissance de calcul que le
-Canvas 2D n'a pas.
-
-## Canvas 2D et la boucle d'animation
-
-Un jeu ou une animation sur canvas repose sur une **boucle** : avant chaque image affichée, on met
-à jour l'état, puis on redessine tout. C'est le modèle
-[event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/) du S2,
-avec une différence : le rendu n'attend plus un événement, il a lieu à chaque image. Les événements
-clavier et pointeur ne déplacent rien directement ; ils modifient l'état (« la flèche gauche est
-enfoncée »), et la mise à jour suivante en tient compte.
-
-`requestAnimationFrame(callback)` demande au navigateur d'appeler `callback` avant la prochaine
-image. Le rappel reçoit l'instant courant en millisecondes ; on en déduit le **temps écoulé** depuis
-l'image précédente, souvent noté `dt` (*delta time*). Pourquoi est-ce indispensable ? Parce que la
-fréquence des images dépend de l'écran et de la charge de la machine.
+Un test rapide sur le premier point, indispensable pour la suite : en réalité virtuelle, les casques
+affichent souvent plus d'images par seconde qu'un écran ordinaire.
 
 <PredictionQuiz
   client:load
@@ -71,86 +54,148 @@ fréquence des images dépend de l'écran et de la charge de la machine.
   explanation="Version A : 2 pixels par image. À 60 Hz, 60 × 2 = 120 pixels ; à 120 Hz, 120 × 2 = 240 pixels. Le jeu va deux fois plus vite sur l'écran le plus rapide, et ralentit dès que la machine peine. Version B : à 60 Hz, dt vaut 1/60 s et chaque image ajoute 120 × 1/60 = 2 pixels, soit 120 pixels en 60 images ; à 120 Hz, chaque image ajoute 1 pixel, soit encore 120 pixels. La vitesse s'exprime en pixels par seconde, et non plus en pixels par image."
 />
 
-Deux précautions complètent le temps écoulé. Au premier appel, il n'y a pas d'image précédente :
-on prend `dt` égal à zéro. Après une longue interruption (onglet en arrière-plan, point d'arrêt du débogueur),
-l'écart peut atteindre plusieurs secondes et téléporter les objets : on le **borne**, par exemple à
-un dixième de seconde.
+Si une réponse vous a surpris, relisez le chapitre du S4 correspondant avant de continuer.
 
-Reste la netteté. Un canvas a deux tailles : sa taille d'affichage, fixée en CSS, et la taille de
-son tampon de pixels, fixée par ses attributs `width` et `height`. Sur un écran à haute densité,
-`window.devicePixelRatio` vaut souvent 2 ou plus : un pixel CSS correspond à plusieurs pixels physiques.
+## La réalité virtuelle avec WebXR
 
-<CommonError title="Un canvas flou sur écran haute densité">
-  Si le tampon a la même taille que l'affichage en pixels CSS, le navigateur l'étire sur l'écran et le dessin devient flou. Donnez au tampon la taille d'affichage multipliée par `devicePixelRatio`, puis appelez `ctx.setTransform(ratio, 0, 0, ratio, 0, 0)` pour continuer à dessiner en pixels CSS. Refaites ce calcul au redimensionnement : modifier `width` ou `height` efface le canvas et réinitialise son contexte.
+**WebXR** donne accès à la réalité virtuelle et à la réalité augmentée dans le navigateur : la
+position de la tête, les manettes, l'affichage stéréoscopique. Un casque autonome récent l'utilise
+depuis son navigateur intégré, sans installation : l'utilisateur ouvre une URL et entre dans
+l'expérience. C'est l'atout majeur du web pour un dispositif de salon ou de musée.
+
+### Une session immersive
+
+Avec Three.js, trois étapes suffisent :
+
+```ts
+import * as THREE from 'three';
+import { VRButton } from 'three/addons/webxr/VRButton.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.xr.enabled = true; // 1. le moteur saura dessiner dans un casque
+document.body.append(renderer.domElement);
+
+// 2. un bouton « Enter VR », affiché seulement si un casque est disponible
+document.body.append(VRButton.createButton(renderer));
+
+// 3. la boucle passe par setAnimationLoop, cadencée par le casque en immersion
+renderer.setAnimationLoop((temps: number) => {
+  mettreAJour(temps);
+  renderer.render(scene, camera);
+});
+```
+
+`VRButton` fait ce que vous pourriez écrire vous-même (le playground plus bas le fait) : il teste
+`navigator.xr.isSessionSupported('immersive-vr')`, puis, **au clic**, appelle
+`navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', …] })` et confie la
+session au moteur avec `renderer.xr.setSession(session)`. Comme pour les capteurs, l'ouverture d'une
+session exige un geste de l'utilisateur et un contexte sécurisé (HTTPS, ou `localhost` en
+développement). Dans une iframe, il faut en plus que la page parente l'autorise
+(`allow="xr-spatial-tracking"`).
+
+L'espace de référence `local-floor` place l'origine **au sol**, sous les pieds de l'utilisateur au
+démarrage. Les unités sont des **mètres** : un objet en `y = 1` est à hauteur de table. En
+immersion, c'est le casque qui fixe la position et l'orientation de la caméra, à chaque image.
+
+<CommonError title="Garder requestAnimationFrame ou déplacer la caméra en immersion">
+  Deux réflexes du Canvas 2D ne fonctionnent plus en immersion. `window.requestAnimationFrame` suit la fréquence de l'écran de l'ordinateur, pas celle du casque : utilisez `renderer.setAnimationLoop`, qui bascule sur la boucle de la session XR. Et la caméra est réécrite par le casque à chaque image : la déplacer par code ne sert à rien. Pour déplacer l'utilisateur dans la scène, placez la caméra et les manettes dans un groupe (souvent appelé *rig*) et déplacez ce groupe.
 </CommonError>
 
-Le mini-jeu ci-dessous rassemble ces éléments : un état unique, une mise à jour avec `dt`, un dessin
-complet à chaque image, le clavier **et** le pointeur, une pause. Cliquez dans l'aperçu avant
-d'utiliser les flèches : le clavier n'atteint l'iframe que si elle a le focus.
+### Les manettes
+
+`renderer.xr.getController(i)` renvoie un objet 3D qui suit la **visée** de la manette numéro `i` :
+son axe `-z` pointe là où l'utilisateur vise. Il émet des événements : `connected` (avec la
+description de la manette, dont `handedness` : gauche ou droite), `selectstart`, `selectend` et
+`select` pour la gâchette, `squeezestart` et `squeezeend` pour la poignée. On y retrouve le lancer de
+rayon du S4, orienté par la manette au lieu de la souris :
+
+```ts
+const rotation = new THREE.Matrix4();
+
+for (const indice of [0, 1]) {
+  const manette = renderer.xr.getController(indice);
+  rig.add(manette); // les manettes suivent le rig, comme la caméra
+  manette.addEventListener('select', () => {
+    rotation.identity().extractRotation(manette.matrixWorld);
+    rayon.ray.origin.setFromMatrixPosition(manette.matrixWorld);
+    rayon.ray.direction.set(0, 0, -1).applyMatrix4(rotation); // l'axe -z de la manette
+    const touche = rayon.intersectObjects(objetsCliquables, false)[0];
+    if (touche) choisir(touche.object);
+  });
+}
+```
+
+Écoutez **les deux** manettes : un utilisateur gaucher, ou qui n'a qu'une main disponible, doit
+pouvoir tout faire avec l'une ou l'autre. Pour afficher un modèle 3D de la manette dans la main,
+`getControllerGrip(i)` donne la position de la poignée, et la classe `XRControllerModelFactory` des
+modules complémentaires de Three.js charge le modèle correspondant (par défaut depuis un CDN : à
+vérifier si le dispositif doit fonctionner hors ligne).
+
+Le playground ci-dessous applique ce principe : une **seule** fonction `agir` traite la sélection et
+la téléportation, que le rayon vienne de la souris ou d'une manette. Dans l'aperçu, WebXR est bloqué
+(l'iframe ne l'autorise pas) ; la scène reste utilisable à la souris, ce qui est précisément
+l'alternative non immersive à prévoir. Pour l'essayer en immersion, copiez les fichiers dans un
+projet local.
 
 <CodePlayground
   client:load
-  title="Attrape-fruits en Canvas 2D"
+  title="Une galerie prête pour la réalité virtuelle"
   template="static"
-  files={code.playgroundJeu}
+  files={code.playgroundXr}
   activeFile="/script.ts"
   difficulty={3}
 />
 
-Observez deux choix. Les touches sont mémorisées dans l'état au `keydown` et oubliées au `keyup` :
-déplacer le panier dans l'écouteur dépendrait de la répétition automatique du clavier, saccadée. Et
-la boucle s'arrête vraiment en pause (`cancelAnimationFrame`) au lieu de tourner pour rien.
+### Tester sans casque, puis avec
 
-## La 3D avec Three.js
+- **Émulateur dans les DevTools.** Une extension comme *Immersive Web Emulator* (publiée par Meta,
+  pour Chrome et Edge) ajoute un onglet WebXR aux outils de développement : elle simule un casque et
+  deux manettes, que vous déplacez à la souris et dont vous pressez les boutons. `isSessionSupported`
+  répond alors vrai, et le bouton d'entrée apparaît. Vérifiez que l'extension est toujours maintenue
+  au moment de votre projet ; d'autres émulateurs existent.
+- **Casque réel en développement.** Le navigateur du casque doit joindre votre serveur en HTTPS. Deux
+  solutions : servir le projet en HTTPS sur le réseau local (avec Vite, le module
+  `@vitejs/plugin-basic-ssl` génère un certificat de développement, que le casque vous fera accepter),
+  ou relier le casque en USB et rediriger un port (`adb reverse tcp:5173 tcp:5173` pour un casque
+  Android), pour que `localhost` dans le casque désigne votre machine.
+- **Déboguer dans le casque.** Sur un casque à base Android, la page `chrome://inspect` de Chrome sur
+  l'ordinateur affiche la console et les DevTools de la page ouverte dans le casque, une fois le
+  débogage USB activé.
 
-WebGL donne accès à la carte graphique, mais à très bas niveau : un simple cube éclairé demande
-d'écrire des programmes pour la carte graphique (*shaders*). En pratique, on passe par une bibliothèque.
-**Three.js** est la plus répandue ; Babylon.js et PlayCanvas en sont des alternatives.
+## Choisir un moteur
 
-<KeyConcept title="Les six briques d'une scène Three.js">
-  Une **scène** contient les objets. Une **caméra** la regarde (`PerspectiveCamera` imite l'œil : ce qui est loin paraît petit). Un **moteur de rendu** (`WebGLRenderer`) dessine ce que voit la caméra dans un canvas. Un **maillage** (`Mesh`) associe une **géométrie** (la forme) et un **matériau** (l'aspect). Les **lumières** éclairent les matériaux qui y réagissent, comme `MeshStandardMaterial`. Une **boucle** met à jour et redessine à chaque image.
+Three.js est une bibliothèque de **rendu** : physique, animations de personnages, éditeur de
+niveaux, gestion des ressources restent à votre charge. Pour un jeu complet ou une équipe avec des
+graphistes, un **moteur** apporte ces briques et souvent un éditeur visuel.
+
+| Outil | Approche | Langage | Atouts | Points de vigilance |
+|---|---|---|---|---|
+| **Three.js** | Bibliothèque de rendu | JavaScript, types fournis | Légère, très documentée, s'intègre à une page ou à React | Structure, physique et éditeur à ajouter soi-même |
+| **Babylon.js** | Moteur web complet | Écrit en TypeScript | Physique, inspecteur intégré, assistant WebXR prêt à l'emploi | Plus lourd que Three.js pour une scène simple |
+| **PlayCanvas** | Moteur libre et éditeur en ligne | JavaScript, TypeScript | Édition visuelle collaborative, export web léger | L'éditeur est un service hébergé : lisez ses conditions |
+| **A-Frame** | Balises HTML au-dessus de Three.js | HTML, JavaScript | Un prototype de réalité virtuelle en quelques lignes de balisage | Les projets complexes reviennent vite au JavaScript |
+| **Godot** (export web) | Moteur de jeu libre | GDScript, C# | Éditeur complet, excellent en 2D, licence MIT | Export volumineux ; en-têtes HTTP particuliers selon la version et les options ; C# non exportable pour le web en Godot 4 à ce jour |
+| **Unity** (plateforme Web) | Moteur de jeu propriétaire | C# | Éditeur, écosystème et ressources considérables | Téléchargements lourds, compression à configurer sur le serveur, conditions de licence |
+
+Les capacités évoluent vite, en particulier pour WebXR et WebGPU : vérifiez chaque point dans la
+documentation de la version que vous retenez.
+
+<KeyConcept title="Le plus petit outil qui fait le travail">
+  Choisissez d'après le **dispositif**, pas d'après la renommée de l'outil. Une scène 3D au milieu d'un site (configurateur, visite) : Three.js ou Babylon.js, qui vivent dans la page et laissent l'interface en HTML accessible. Un prototype de réalité virtuelle à montrer demain : A-Frame. Un vrai jeu avec niveaux, physique et animations, produit avec des graphistes : un moteur avec éditeur (Godot, Unity, PlayCanvas). Puis vérifiez les critères qui éliminent : poids du téléchargement sur le réseau du lieu, appareils cibles, compétences de l'équipe, licence, hébergement possible, et accessibilité de l'interface.
 </KeyConcept>
 
-Le playground charge Three.js en module depuis esm.sh, avec une **version figée** dans l'URL
-(`three@0.170.0`). Sans version, le CDN servirait la dernière publiée,
-et votre code pourrait casser du jour au lendemain. Dans un projet, installez le paquet avec npm
-(le fichier de verrouillage fixe la version) et lisez la documentation de **cette** version : l'API
-évolue d'une version à l'autre.
+Ce dernier critère est souvent oublié : un moteur qui dessine **toute** l'interface dans un canvas
+(menus compris) la rend invisible aux technologies d'assistance. Gardez autant que possible les menus
+et les réglages en HTML, autour de la scène.
 
-<CodePlayground
-  client:load
-  title="Un cube Three.js piloté par un curseur"
-  template="static"
-  files={code.playgroundThree}
-  activeFile="/script.ts"
-  difficulty={2}
-/>
-
-On retrouve la boucle du Canvas 2D : `setAnimationLoop` joue le rôle de `requestAnimationFrame`, et
-la rotation s'exprime en radians par seconde grâce à `dt`. Le redimensionnement a deux faces :
-`setSize` ajuste le canvas, et la caméra doit connaître le nouveau rapport largeur/hauteur
-(`aspect` puis `updateProjectionMatrix()`), sinon l'image est déformée. `setPixelRatio` traite la
-netteté ; il est borné à 2, car chaque doublement de densité multiplie par quatre le nombre de
-pixels à calculer.
-
-Dernier point, invisible dans un playground : la **mémoire graphique**. Géométries, matériaux et
-textures occupent de la mémoire sur la carte graphique, que le ramasse-miettes de JavaScript ne
-libère pas seul. Quand vous retirez une scène (changement de route dans une application React, par
-exemple), appelez `dispose()` sur les géométries, matériaux, textures et sur le moteur de rendu.
-
-## WebGPU et WebXR
+## WebGPU
 
 **WebGPU** est une API graphique et de calcul plus récente que WebGL, pensée pour les cartes
 graphiques actuelles. Elle permet aussi le calcul général sur la carte graphique (simulation,
 traitement d'images, apprentissage automatique). Son support varie selon les navigateurs et les
 systèmes : vérifiez-le sur MDN et caniuse au moment de votre projet, et prévoyez une solution de
-repli. Three.js propose un moteur de rendu WebGPU à côté de son moteur WebGL ; sa documentation
-indique l'état de ce support.
-
-**WebXR** donne accès à la réalité virtuelle et à la réalité augmentée dans le navigateur : position
-de la tête, manettes, affichage stéréoscopique. Il exige un contexte sécurisé (HTTPS, ou `localhost`
-en développement) et souvent un casque ; sur ordinateur, des émulateurs existent pour tester. Les deux
-API se détectent avant usage :
+repli. Three.js et Babylon.js proposent un moteur de rendu WebGPU à côté de leur moteur WebGL ; leur
+documentation indique l'état de ce support. WebGPU et WebXR se détectent avant usage :
 
 ```ts
 // Types : paquets @webgpu/types et @types/webxr ; await de premier niveau (module)
@@ -161,10 +206,9 @@ const webgpuDisponible = 'gpu' in navigator && (await navigator.gpu.requestAdapt
 const vrDisponible = 'xr' in navigator && (await navigator.xr.isSessionSupported('immersive-vr'));
 ```
 
-Dans les deux cas, gardez la même exigence qu'ailleurs : une expérience immersive doit rester
-facultative, avec une version classique pour qui n'a ni casque ni navigateur compatible.
+## Confort et accessibilité en immersion
 
-## Accessibilité et performance d'un canvas
+Le rappel d'abord : un canvas, même en 3D, n'offre rien aux technologies d'assistance.
 
 <PredictionQuiz
   client:load
@@ -180,92 +224,100 @@ facultative, avec une version classique pour qui n'a ni casque ni navigateur com
   explanation="fillText ne crée aucun nœud : le navigateur trace des pixels et oublie qu'il s'agissait de texte. L'arbre d'accessibilité ne contient qu'un élément canvas sans nom ni contenu. Pour qu'un lecteur d'écran sache quelque chose, il faut le lui dire en HTML : un nom accessible sur le canvas, et l'information importante (score, état de la partie) dans le DOM à côté."
 />
 
-Pour un lecteur d'écran, un canvas est une **image** : donnez-lui `role="img"` et un `aria-label`
-qui décrit ce qu'il montre. Le contenu de repli placé entre les balises `<canvas>` n'est pas affiché,
-et les lecteurs d'écran ne le restituent pas tous de la même façon : ne comptez pas dessus. Les commandes sont de **vrais** `<button>` et curseurs, hors du canvas :
-focalisables et annoncés sans effort. L'information qui change (score, fin de partie) va dans le
-DOM, et les annonces passent par une région `role="status"` utilisée avec parcimonie : le mini-jeu
-n'annonce que les pauses, pas chaque point. Quand le dispositif ne peut pas être rendu accessible
-(une visite 3D), proposez une **alternative** équivalente : photos décrites, fiche produit.
+L'immersion ajoute ses propres exigences :
 
-Le mouvement a ses propres règles. Respectez `prefers-reduced-motion` : le cube démarre à l'arrêt
-quand l'utilisateur l'a demandé, et une animation décorative peut tout simplement être supprimée.
-Mettez en pause quand l'onglet est caché (événement `visibilitychange`) : la plupart des navigateurs
-ralentissent ou suspendent déjà `requestAnimationFrame` dans un onglet en arrière-plan, mais un jeu
-qui reprend seul au retour surprend le joueur. Les préférences système sont aussi évoquées dans
-[Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/).
+- **Le confort.** Un mouvement de la vue que le corps ne ressent pas provoque chez beaucoup
+  d'utilisateurs un malaise proche du mal des transports (*cybersickness*). Ne déplacez jamais la
+  vue sans action de l'utilisateur ; préférez la **téléportation** et la rotation par crans à un
+  déplacement continu ; si le déplacement continu est nécessaire, réduisez le champ de vision pendant
+  le mouvement et proposez un réglage. Une image qui saccade aggrave le malaise : tenez la fréquence
+  du casque, quitte à simplifier la scène.
+- **Les postures et les corps.** Tout doit être faisable assis, d'une seule main, avec l'une ou
+  l'autre manette, et sans dépendre de la taille de l'utilisateur (des objets à portée, pas
+  uniquement en hauteur).
+- **La lisibilité.** Un texte trop petit ou trop lointain devient illisible dans un casque :
+  grossissez-le, rapprochez-le et soignez son contraste.
+- **Une sortie et une alternative.** L'utilisateur doit pouvoir quitter à tout moment, et la même
+  expérience doit exister **hors immersion** (à la souris, comme le playground), pour qui n'a pas de
+  casque, ne le supporte pas, ou ne voit pas.
 
-Côté performance, mesurez dans l'onglet Performance des DevTools (voir
-[Performance](/04-specialisation/01-front-profondeur/02-performance/)), sur une machine modeste ou
-avec le processeur ralenti. Causes classiques d'images trop longues : des objets créés à chaque
-image (le ramasse-miettes finit par interrompre la boucle), la lecture de la mise en page du DOM
-dans la boucle, un tampon trop grand pour l'appareil.
+Le W3C a publié une note, *XR Accessibility User Requirements*, qui recense les besoins des
+utilisateurs en situation de handicap dans les environnements immersifs : une liste de vérification
+utile avant une démonstration publique. Le reste suit les règles du S4 : `prefers-reduced-motion`
+(la forme choisie ne tourne pas), pause quand l'onglet est caché, mesure dans l'onglet Performance,
+et `dispose()` des ressources quand la scène disparaît.
 
 ## Exercice
 
-<ExerciseBlock title="Vies, fin de partie et difficulté" difficulty={3}>
-  Dans le playground Attrape-fruits, donnez trois vies au joueur : chaque fruit manqué en retire une.
-  À zéro, la partie s'arrête, le canvas affiche « Partie terminée », la région `role="status"`
-  l'annonce et le bouton devient « Recommencer ». Faites aussi accélérer le jeu avec le score : des
-  fruits plus rapides et plus fréquents, avec une limite.
+<ExerciseBlock title="Un repère de téléportation" difficulty={3}>
+  Dans le playground de la galerie, la téléportation est « à l'aveugle » : l'utilisateur ne sait où
+  il arrivera qu'après coup. Ajoutez un **repère** (un anneau à plat sur le sol) qui suit, à chaque
+  image, le point du sol visé par la manette droite (ou la première manette connectée). Il disparaît
+  quand la manette ne vise pas le sol, ou vise une forme. Hors immersion, faites-le suivre le
+  pointeur de la souris. Testez dans l'émulateur.
 
   <details>
   <summary>Solution</summary>
 
   ```ts
-  // Dans l'état
-  vies: 3,
-  termine: false,
+  const repere = new THREE.Mesh(
+    new THREE.RingGeometry(0.15, 0.2, 32),
+    new THREE.MeshBasicMaterial({ color: 0x1e3a8a }), // visible sans lumière
+  );
+  repere.rotation.x = -Math.PI / 2; // à plat
+  repere.visible = false;
+  scene.add(repere);
 
-  // L'affichage du score montre les vies
-  const texteScore = (): string => 'Score : ' + etat.score + ' · Vies : ' + etat.vies;
+  const manettes = [rendu.xr.getController(0), rendu.xr.getController(1)];
 
-  // Dans mettreAJour : apparition d'un fruit
-  etat.fruits.push({
-    x: RAYON + Math.random() * (etat.largeur - 2 * RAYON),
-    y: -RAYON,
-    vitesse: Math.min(120 + etat.score * 5, 320) + Math.random() * 80,
+  // Oriente le rayon depuis une manette (même calcul que pour 'select')
+  function viserDepuis(manette: THREE.Object3D): void {
+    rotation.identity().extractRotation(manette.matrixWorld);
+    rayon.ray.origin.setFromMatrixPosition(manette.matrixWorld);
+    rayon.ray.direction.set(0, 0, -1).applyMatrix4(rotation);
+  }
+
+  // Place le repère d'après le rayon courant
+  function placerRepere(): void {
+    const surForme = rayon.intersectObjects(formes, false)[0];
+    const surSol = rayon.intersectObject(sol, false)[0];
+    if (surSol && (!surForme || surForme.distance > surSol.distance)) {
+      repere.position.set(surSol.point.x, 0.01, surSol.point.z); // juste au-dessus du sol
+      repere.visible = true;
+    } else {
+      repere.visible = false;
+    }
+  }
+
+  // Dans la boucle, avant rendu.render :
+  if (rendu.xr.isPresenting) {
+    const droite = manettes.find((m) => m.userData.main === 'right');
+    const manette = droite ?? manettes.find((m) => m.userData.main);
+    if (manette) {
+      viserDepuis(manette);
+      placerRepere();
+    } else {
+      repere.visible = false;
+    }
+  }
+
+  // Hors immersion : le repère suit la souris
+  rendu.domElement.addEventListener('pointermove', (e) => {
+    if (rendu.xr.isPresenting) return;
+    const zone = rendu.domElement.getBoundingClientRect();
+    pointeur.x = ((e.clientX - zone.left) / zone.width) * 2 - 1;
+    pointeur.y = -((e.clientY - zone.top) / zone.height) * 2 + 1;
+    rayon.setFromCamera(pointeur, camera);
+    placerRepere();
   });
-  etat.avantProchainFruit = Math.max(0.4, 0.9 - etat.score * 0.02);
-
-  // Dans mettreAJour : un fruit manqué coûte une vie
-  else if (fruit.y - RAYON > etat.hauteur) {
-    etat.manques++;
-    etat.vies = Math.max(0, etat.vies - 1);
-  }
-  // … après la boucle sur les fruits
-  etat.fruits = restants;
-  if (etat.vies === 0) terminer();
-
-  // Dans dessiner
-  const message = etat.termine ? 'Partie terminée' : debut ? 'Appuyez sur Jouer' : 'Pause';
-  ctx.fillText(message, etat.largeur / 2, etat.hauteur / 2);
-
-  function terminer(): void {
-    mettreEnPause();
-    etat.termine = true;
-    boutonPause.textContent = 'Recommencer';
-    annonce.textContent = 'Partie terminée. ' + texteScore() + '.';
-    dessiner();
-  }
-
-  function reinitialiser(): void {
-    Object.assign(etat, { fruits: [], score: 0, manques: 0, vies: 3, termine: false, avantProchainFruit: 0 });
-    reprendre();
-  }
-
-  // Remplace l'écouteur du bouton
-  boutonPause.addEventListener('click', () => {
-    if (etat.termine) reinitialiser();
-    else if (etat.enPause) reprendre();
-    else mettreEnPause();
-  });
+  rendu.domElement.addEventListener('pointerleave', () => { repere.visible = false; });
   ```
 
-  `terminer()` est appelée pendant `mettreAJour`, donc au milieu d'une image : comme `boucle()` ne
-  redemande une image que si le jeu n'est pas en pause, la boucle s'arrête proprement. `Math.max`
-  empêche les vies de passer sous zéro si deux fruits tombent dans la même image, et borne l'intervalle
-  entre deux fruits ; `Math.min` plafonne leur vitesse : sans limite, le jeu deviendrait injouable.
+  Le décalage de `0.01` évite que l'anneau et le sol, à la même hauteur, scintillent l'un à travers
+  l'autre. La comparaison des distances gère le cas où une forme se trouve devant le sol : c'est elle
+  que l'utilisateur vise. `userData.main` n'est renseigné qu'au `connected` : avant, aucune manette
+  n'est choisie et le repère reste caché. Le calcul a lieu à chaque image en immersion, car la
+  manette bouge sans émettre d'événement.
   </details>
 </ExerciseBlock>
 
@@ -278,50 +330,58 @@ dans la boucle, un tampon trop grand pour l'appareil.
   title="Auditer une scène Three.js générée par une IA"
 >
   <p>
-    Demandez à une IA : « Écris en TypeScript une scène Three.js avec un cube qui tourne, des
-    contrôles pour le faire pivoter à la souris, et le nettoyage quand le composant React est démonté. »
-    Puis auditez la réponse, documentation officielle de Three.js ouverte à la version utilisée.
+    Demandez à une IA : « Écris en TypeScript une scène Three.js avec un cube qui tourne, un bouton
+    pour entrer en réalité virtuelle, la sélection du cube à la manette, et le nettoyage quand le
+    composant React est démonté. » Puis auditez la réponse, documentation officielle de Three.js
+    ouverte à la version utilisée.
   </p>
   <p>
     <strong>Version importée :</strong> l'import fixe-t-il une version ? Les chemins d'import des
-    modules complémentaires (contrôles de caméra, chargeurs) correspondent-ils à cette version ?
+    modules complémentaires (<code>VRButton</code>, contrôles de caméra, chargeurs) correspondent-ils
+    à cette version ?
     <strong>API inventée ou périmée :</strong> cherchez chaque classe et chaque méthode dans la
     documentation ; une IA mélange volontiers des exemples d'époques différentes, avec des classes
     retirées depuis longtemps comme <code>THREE.Geometry</code>.
+    <strong>WebXR :</strong> la boucle passe-t-elle par <code>setAnimationLoop</code> ? Les deux
+    manettes sont-elles écoutées ? Le code déplace-t-il la caméra au lieu d'un groupe ?
     <strong>Fuite mémoire :</strong> au démontage, la boucle est-elle arrêtée
-    (<code>setAnimationLoop(null)</code>), les écouteurs retirés, et <code>dispose()</code> appelé sur
-    les géométries, matériaux, textures et le moteur de rendu ?
-    <strong>Le reste :</strong> temps écoulé, redimensionnement de la caméra, <code>setPixelRatio</code>
-    borné, nom accessible et mouvement réduit.
+    (<code>setAnimationLoop(null)</code>), la session terminée, les écouteurs retirés, et
+    <code>dispose()</code> appelé sur les géométries, matériaux, textures et le moteur de rendu ?
   </p>
   <p>
-    Livrable : un tableau « ligne, problème, preuve (lien vers la documentation), correction ». Montez
-    et démontez le composant plusieurs fois en surveillant <code>renderer.info.memory</code> (nombre de
-    géométries et de textures encore allouées) et la mémoire dans les DevTools pour confirmer vos
-    soupçons de fuite.
+    Livrable : un tableau « ligne, problème, preuve (lien vers la documentation), correction ».
+    Testez la version corrigée dans l'émulateur WebXR, puis montez et démontez le composant plusieurs
+    fois en surveillant <code>renderer.info.memory</code> (nombre de géométries et de textures encore
+    allouées) pour confirmer vos soupçons de fuite.
   </p>
 </LLMActivity>
 
 <TeacherNote title="Graphismes interactifs — S5 DWeb-DI">
 
+**Prérequis :** le groupe « Dispositifs interactifs » du S4 (mini-jeu Canvas, entrées et capteurs,
+premiers pas en 3D). Le quiz de rappel permet de repérer les étudiants à renvoyer vers ces pages.
+
 **Déroulé suggéré (2 h, TP) :**
-1. Arbitrage DOM / Canvas / WebGL : discussion à partir de trois projets (datavisualisation, jeu de quiz, visite 3D) — 10 min
-2. Boucle d'animation et quiz sur le temps écoulé ; démonstration en forçant une fréquence basse avec le ralentissement CPU des DevTools — 15 min
-3. Playground Attrape-fruits : lecture guidée état → mise à jour → dessin, `devicePixelRatio` — 20 min
-4. Exercice vies et difficulté — 25 min
-5. Three.js : les six briques, playground du cube, changement de couleur ou de géométrie par les étudiants — 20 min
-6. Accessibilité et performance : quiz lecteur d'écran, test au lecteur d'écran du mini-jeu, profil dans l'onglet Performance — 20 min
-7. WebGPU, WebXR et activité LLM (à terminer en autonomie) — 10 min
+1. Rappel des acquis du S4 et quiz sur le temps écoulé — 10 min
+2. Session immersive : `renderer.xr`, `VRButton`, espace `local-floor`, erreur `requestAnimationFrame` et rig — 15 min
+3. Installation de l'émulateur, lecture du playground de la galerie, essai en local dans l'émulateur — 25 min
+4. Manettes et lancer de rayon ; essai sur un casque si l'IUT en dispose (redirection de port, `chrome://inspect`) — 15 min
+5. Choisir un moteur : chaque binôme justifie un choix pour son projet de SAÉ avec le tableau des critères — 15 min
+6. Confort et accessibilité en immersion, quiz lecteur d'écran — 10 min
+7. Exercice du repère de téléportation — 25 min
+8. WebGPU et activité LLM (à terminer en autonomie) — 5 min
 
 **Erreurs fréquentes :**
-- Vitesse exprimée en pixels par image : le jeu change d'allure selon l'écran.
-- Déplacer les objets dans l'écouteur `keydown` au lieu de mémoriser l'état des touches.
-- Canvas flou faute de `devicePixelRatio`, ou image déformée après redimensionnement (caméra non mise à jour).
-- Importer Three.js sans version, ou copier un exemple écrit pour une autre version.
-- Oublier les lumières avec `MeshStandardMaterial` : le cube reste noir.
-- Contrôles dessinés dans le canvas au lieu de vrais boutons ; aucune alternative au dispositif.
-- Boucle qui tourne en pause ou après démontage, objets non libérés par `dispose()`.
+- `requestAnimationFrame` en immersion ; caméra déplacée par code au lieu du rig.
+- Une seule manette écoutée ; rayon tiré selon `+z` au lieu de `-z`.
+- Test en HTTP sur le casque, où `navigator.xr` est absent.
+- Moteur choisi par habitude, sans mesurer le poids du téléchargement ni prévoir d'interface accessible.
+- Déplacement continu imposé, sans téléportation ni réglage de confort ; aucune alternative hors immersion.
 
-Couvre AC34.03 en partie ; le reste relève de R5.DWeb-DI.07 (moteurs de jeu, réalité virtuelle).
+**PN visé :** AC34.03 (Développer des dispositifs interactifs sophistiqués), ressource
+R5.DWeb-DI.07 (technologies innovantes : WebGL, WebXR, réalité virtuelle ; frameworks dédiés ;
+dispositifs immersifs), SAÉ 5.DWeb-DI.01 dans sa variante « Concevoir un dispositif interactif ».
+Le chapitre ouvre ces sujets ; un projet de réalité virtuelle complet demande les heures de TP
+de la ressource.
 
 </TeacherNote>

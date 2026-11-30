@@ -1,0 +1,433 @@
+---
+title: Installer un service web
+description: "Des besoins au type d'hébergement, installer et configurer un service existant sur un mutualisé cPanel, le dimensionner et le rendre rapide"
+sidebar:
+  order: 1
+  badge:
+    text: R3.14
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/07-heberger-un-service/01-installer-un-service';
+
+Une association veut un blog, un club un wiki, une photographe une galerie, un artisan une petite
+boutique. Dans la plupart de ces cas, personne n'a besoin que vous écriviez une ligne de code : des
+logiciels libres éprouvés font déjà le travail. Votre rôle est ailleurs : **choisir où les faire
+tourner, les installer proprement, les dimensionner et les garder en bon état**. C'est un savoir-faire
+à part entière, et une part réelle du métier en agence comme en indépendant.
+
+Ce chapitre suit ce chemin, des besoins jusqu'aux premiers réglages de performance ; le suivant
+traite du [nom de domaine](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/).
+
+## Partir des besoins, pas de l'outil
+
+Avant de parler d'hébergeur, posez les questions au commanditaire :
+
+1. **Quel service ?** Publier des articles, documenter à plusieurs, montrer des photos, lire ses
+   courriels, vendre en ligne : chacun a ses logiciels de référence.
+2. **Quelles données, et quelle valeur ?** Des articles, des comptes d'utilisateurs, des commandes
+   avec des données personnelles ([RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/)) :
+   ce qu'on perdrait en cas de panne fixe l'effort de sauvegarde.
+3. **Combien de visiteurs, et quand ?** Un trafic régulier ou des pics (une émission de radio, une
+   campagne d'inscription) : c'est l'objet du dimensionnement, plus bas.
+4. **Qui administrera ?** Après votre départ, quelqu'un devra faire les mises à jour. Si personne
+   ne sait le faire, il faut une solution où l'hébergeur s'en charge.
+5. **Quel budget, sur quelle durée ?** Le prix de la première année compte moins que le coût total :
+   abonnement, renouvellements, temps de maintenance.
+
+| Service | Logiciels libres courants | Ce qu'il demande |
+|---|---|---|
+| **Blog, site vitrine** | WordPress | PHP et une base MySQL ou MariaDB |
+| **Wiki** | DokuWiki, MediaWiki | PHP ; DokuWiki stocke ses pages dans des fichiers, MediaWiki dans une base |
+| **Galerie** | Piwigo | PHP, une base, beaucoup d'espace disque |
+| **Webmail** | Roundcube | Un serveur de courrier ; souvent fourni tout installé par l'hébergeur |
+| **Boutique** | WooCommerce (extension WordPress), PrestaShop | PHP, une base, HTTPS, un prestataire de paiement |
+
+Vérifiez les prérequis exacts (versions de PHP et de la base) dans la documentation officielle du
+logiciel, au moment de l'installer : ils évoluent à chaque version majeure.
+
+## Cinq façons d'héberger
+
+| Type | Ce que vous louez | Qui maintient le système | Qui maintient le logiciel | Adapté à |
+|---|---|---|---|---|
+| **SaaS** (*Software as a Service*) | Le service prêt à l'emploi (blog, boutique hébergés par l'éditeur) | L'éditeur | L'éditeur | Un client sans compétence technique, un besoin standard |
+| **Mutualisé** | Un compte sur un serveur partagé, avec un panneau (souvent cPanel) | L'hébergeur | Vous | Sites PHP, petits et moyens services, sites statiques |
+| **PaaS** (*Platform as a Service*) | Une plateforme qui exécute votre code | La plateforme | Vous | Applications que vous développez (Node, Python…) |
+| **VPS** (*Virtual Private Server*) | Une machine virtuelle vide | Vous | Vous | Besoins particuliers, contrôle total |
+| **Auto-hébergement** | Rien : votre propre machine, chez vous ou dans l'association | Vous | Vous | Apprendre, données à garder sur place ; disponibilité et sécurité à votre charge |
+
+<KeyConcept title="Plus vous déléguez, moins vous administrez… et moins vous contrôlez">
+  Chaque ligne du tableau déplace la frontière des responsabilités. Le SaaS vous décharge de tout,
+  mais vous enferme dans les fonctions et les conditions de l'éditeur. Le VPS et l'auto-hébergement
+  vous laissent tout choisir, mais chaque mise à jour oubliée devient une faille. Le bon choix est
+  celui dont **quelqu'un assumera réellement la maintenance**, pas le plus puissant.
+</KeyConcept>
+
+Pour un service PHP existant, le **mutualisé** est souvent le meilleur compromis : l'hébergeur tient
+à jour le serveur web, PHP, la base de données et le courrier ; vous gérez le logiciel installé. Le
+PaaS et le VPS, mieux adaptés aux applications que vous développez, sont approfondis au S4 dans
+[Déploiement : VPS vs PaaS](/04-specialisation/03-deploiement/02-deploiement/).
+
+## Installer WordPress sur un mutualisé cPanel
+
+**cPanel** est le panneau d'administration le plus répandu chez les hébergeurs mutualisés. Ses
+rubriques portent des noms proches d'une offre à l'autre (les intitulés exacts dépendent de la
+version et de la langue). L'exemple suit WordPress, mais les étapes valent pour un wiki, une
+galerie ou une boutique : un dossier, une base, un fichier de configuration, un compte
+administrateur, puis l'entretien.
+
+### 1. Le dossier et l'adresse
+
+Chaque domaine ou sous-domaine ajouté dans cPanel (rubrique « Domaines ») est associé à un
+**dossier racine** (*document root*) : les fichiers qu'il contient sont servis à cette adresse. Un
+sous-domaine par service (`blog.`, `wiki.`) isole les installations les unes des autres. Le
+[chapitre suivant](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/) explique comment le
+domaine arrive jusqu'à ce serveur.
+
+### 2. La base de données et son utilisateur
+
+Dans la rubrique « Bases de données MySQL » (ou son assistant) :
+
+1. créez la base : cPanel préfixe son nom par celui du compte (`moncompte_asso`) ;
+2. créez un **utilisateur dédié** à ce service, avec un mot de passe généré, long et unique ;
+3. associez cet utilisateur à cette base seulement, en choisissant ses **privilèges**.
+
+<KeyConcept title="Le principe du moindre privilège">
+  Un utilisateur de base par service, qui n'a accès qu'à sa base, avec les seuls droits nécessaires.
+  Si une extension vulnérable laisse un attaquant exécuter des requêtes, il ne lit pas les autres
+  bases du compte, et ne peut ni créer d'utilisateurs ni donner de droits (`GRANT`).
+</KeyConcept>
+
+Pour son fonctionnement courant, WordPress n'a besoin que de lire et d'écrire des données (`SELECT`,
+`INSERT`, `UPDATE`, `DELETE`). Les mises à jour majeures et certaines extensions modifient en
+revanche la structure des tables (`CREATE`, `ALTER`, `INDEX`, `DROP`). La documentation de
+WordPress sur le durcissement propose donc deux politiques : accorder ces droits de structure en
+permanence, ou les retirer et les rendre temporairement avant une mise à jour. Sur un petit site, la
+première est la plus réaliste ; l'essentiel est de ne **jamais** cocher « tous les privilèges » sur
+toutes les bases. Les notions de tables et de requêtes sont celles de
+[Bases de données](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/).
+
+### 3. Les fichiers
+
+Deux chemins mènent au même résultat :
+
+- **L'installateur d'applications** que proposent beaucoup d'hébergeurs cPanel (Softaculous, par
+  exemple) crée base, utilisateur et fichiers en quelques clics. Pratique, mais vérifiez ensuite ce
+  qu'il a fait : nom de l'administrateur, privilèges, extensions ajoutées d'office.
+- **À la main** : téléchargez l'archive sur le site officiel (wordpress.org), envoyez-la par le
+  gestionnaire de fichiers de cPanel ou par FTPS (jamais en FTP non chiffré), puis extrayez-la dans
+  le dossier racine.
+
+### 4. Le fichier de configuration
+
+WordPress lit ses réglages dans `wp-config.php`, à la racine de l'installation. L'assistant
+d'installation le remplit à partir de vos réponses ; voici ce qu'il doit contenir :
+
+```php
+<?php
+// Base créée dans cPanel : le nom et l'utilisateur sont préfixés par le compte.
+define( 'DB_NAME', 'moncompte_asso' );
+define( 'DB_USER', 'moncompte_wpasso' );
+define( 'DB_PASSWORD', '…mot de passe généré, long et unique…' );
+define( 'DB_HOST', 'localhost' );   // la base est sur la même machine
+define( 'DB_CHARSET', 'utf8mb4' );  // tout Unicode, émojis compris
+
+// Clés et sels : à générer (https://api.wordpress.org/secret-key/1.1/salt/),
+// jamais à copier d'un tutoriel. Les changer déconnecte tout le monde.
+define( 'AUTH_KEY', '…' );
+// … sept autres constantes du même type
+
+$table_prefix = 'wp_';
+
+define( 'WP_DEBUG', false );           // jamais d'erreurs affichées en production
+define( 'DISALLOW_FILE_EDIT', true );  // pas d'éditeur de code dans l'administration
+```
+
+Ce fichier contient un secret : il ne se partage pas, ne se commite pas dans un dépôt public et ne
+se copie pas dans un ticket d'assistance. `DISALLOW_FILE_EDIT` retire l'éditeur de thèmes et
+d'extensions de l'administration : un compte administrateur volé ne suffit plus à modifier le code PHP
+depuis le navigateur.
+
+### 5. Le compte administrateur
+
+L'assistant demande un identifiant et un mot de passe. Évitez `admin` ou le nom du site, que les
+robots essaient en premier ; générez le mot de passe avec un gestionnaire ; donnez une adresse de
+courriel que quelqu'un lit. Créez ensuite des comptes nominatifs avec le **rôle minimal** (Éditeur,
+Auteur) pour les rédacteurs : le compte administrateur ne sert qu'à administrer. Une double
+authentification, par une extension, protège les comptes qui en ont le plus besoin.
+
+### 6. Mises à jour, sauvegardes, extensions
+
+Un service installé puis oublié est le cas le plus courant de site piraté. Trois habitudes :
+
+- **Mises à jour.** Par défaut, WordPress installe seul ses mises à jour mineures (maintenance et
+  sécurité). Les versions majeures, les thèmes et les extensions se mettent à jour depuis le tableau
+  de bord, ou automatiquement extension par extension. Faites-le régulièrement, après une sauvegarde.
+- **Sauvegardes.** Il faut **les fichiers et la base** : l'un sans l'autre ne restaure rien. cPanel
+  propose un outil de sauvegarde (archive des fichiers, export de la base), et phpMyAdmin exporte la
+  base en SQL. Gardez au moins une copie **hors du compte** : si l'hébergement disparaît, les
+  sauvegardes stockées dessus disparaissent avec lui. Et **testez une restauration**, par exemple
+  sur un sous-domaine de test : une sauvegarde jamais restaurée est un espoir, pas une sauvegarde.
+- **Extensions.** Chacune est du code exécuté avec tous les droits du site. Avant d'en installer
+  une : vient-elle du répertoire officiel ou de son éditeur ? Est-elle mise à jour récemment ? Fait-elle
+  une seule chose dont vous avez besoin ? Supprimez (et pas seulement désactivez) celles qui ne
+  servent plus, thèmes compris : un fichier PHP présent sur le serveur peut être appelé directement.
+
+<CommonError title="La sauvegarde rangée dans le dossier public">
+  Exporter la base en `sauvegarde.sql` ou zipper le site dans `public_html/`, « juste le temps de la
+  migration », c'est la publier : quiconque devine l'adresse la télécharge, avec les comptes, les
+  courriels des abonnés et les empreintes de mots de passe. Des robots essaient ces noms en permanence.
+  Rangez les sauvegardes hors du dossier racine (le dossier personnel du compte, au-dessus de
+  `public_html/`), puis hors du serveur.
+</CommonError>
+
+## Dimensionner : un ordre de grandeur, pas une prophétie
+
+Dimensionner, c'est vérifier qu'une offre tiendra la charge **avec une marge**, sans payer pour une
+puissance inutile. On ne cherche pas un chiffre exact, impossible à connaître d'avance, mais un
+ordre de grandeur : quelques gigaoctets ou quelques centaines ? Une requête à la fois ou des
+dizaines ?
+
+Les limites à confronter à vos besoins figurent dans les conditions de l'offre, et cPanel affiche la
+consommation réelle dans sa colonne de statistiques :
+
+- **Espace disque** : fichiers du logiciel, médias, base, courriels, et les sauvegardes gardées sur
+  le compte. Mesurez la taille d'une installation fraîche plutôt que de la deviner.
+- **Nombre de fichiers** (*inodes*) : certains mutualisés le limitent ; un cache mal réglé ou une
+  galerie aux milliers de miniatures peut l'atteindre avant le quota de disque.
+- **Mémoire PHP** (`memory_limit`) : la mémoire qu'**un** script peut utiliser. Une extension
+  gourmande (constructeur de pages, import de produits) la dépasse et provoque une erreur fatale.
+- **Processus simultanés** : le nombre de requêtes PHP traitées en même temps sur le compte. Au-delà,
+  les visiteurs suivants attendent ou reçoivent une erreur.
+- **Trafic ou bande passante** : un volume mensuel transféré, ou une mention « illimité » encadrée
+  par une clause d'usage raisonnable. Lisez-la.
+
+Le calcul tient en quelques lignes. Le transfert mensuel vaut
+`visites × pages par visite × poids d'une page`. Pour les requêtes simultanées, on utilise la
+**loi de Little** : le nombre de requêtes en cours est égal au nombre de requêtes qui arrivent par
+seconde multiplié par la durée de chacune. Si deux pages arrivent par seconde et que chacune demande
+une demi-seconde de calcul, il y a en moyenne une requête en cours.
+
+<PredictionQuiz
+  client:load
+  code={code.quizDimensionnement}
+  language="typescript"
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "36000 120 0.02", correct: false },
+    { text: "36 120 0.02", correct: true },
+    { text: "36 600 0.30", correct: false },
+    { text: "3.6 120 0.02", correct: false }
+  ]}
+  explanation="Transfert : 6 000 × 3 × 2 = 36 000 Mo, divisés par 1 000, soit 36 Go par mois. Pages par jour : 18 000 / 30 = 600 ; 20 % à l'heure de pointe donnent 120 pages. En une heure de 3 600 secondes, 120 pages font environ 0,033 page par seconde ; multipliées par 0,5 seconde de calcul, environ 0,017 requête en cours, affichée 0.02. Même à l'heure de pointe, ce blog n'occupe un processus PHP qu'une petite fraction du temps : sa vraie menace n'est pas la moyenne, mais la rafale (un lien partagé qui amène des centaines de visiteurs en quelques minutes), d'où l'intérêt d'un cache de pages."
+/>
+
+Le calculateur ci-dessous reprend ces formules et y ajoute le stockage des médias. Les quotas de
+l'offre sont **fictifs** : remplacez-les par ceux de l'offre étudiée, et les hypothèses de trafic par
+les statistiques d'un site existant quand vous en avez. Le coefficient des tailles générées vient
+de ce que WordPress crée plusieurs copies réduites de chaque image envoyée ; mesurez-le sur votre
+installation (taille du dossier `wp-content/uploads` divisée par la taille des originaux).
+
+<CodePlayground
+  client:load
+  title="Calculateur d'ordre de grandeur"
+  template="static"
+  files={code.playgroundDimensionnement}
+  activeFile="/script.ts"
+  difficulty={1}
+/>
+
+Essayez trois scénarios : multipliez les visites par 100 (le verdict change à cause des processus,
+pas du disque) ; revenez au trafic initial et passez le poids des images à 5 Mo, ordre de grandeur
+d'une photo non retouchée ; revenez à 0,4 Mo et gardez vingt copies de sauvegarde sur le compte. Vous verrez que les deux réglages les plus efficaces ne coûtent
+rien : redimensionner les images avant de les envoyer, et sortir les sauvegardes du compte.
+
+## Premiers réglages : vitesse et référencement
+
+Un service bien installé doit aussi être **rapide** et **trouvable**. Mesurez d'abord avec
+Lighthouse (onglet des DevTools), en navigation privée, sur la page d'accueil et sur une page
+d'article : vous comparerez après chaque réglage. Les précautions de mesure sont détaillées dans
+[Performance](/04-specialisation/01-front-profondeur/02-performance/).
+
+### Vitesse
+
+- **Cache de pages.** Sans cache, chaque visite fait exécuter PHP et interroger la base pour
+  produire la même page. Une extension de cache (ou le cache intégré à certains serveurs web) garde
+  la page HTML produite et la sert directement : c'est la réponse aux rafales vues plus haut.
+- **Cache du navigateur et compression.** Le serveur indique combien de temps le navigateur peut
+  réutiliser un fichier, et compresse les fichiers texte. Sur un serveur Apache (ou compatible), cela
+  se règle dans un fichier `.htaccess`.
+- **Images.** C'est souvent la plus grosse part du poids d'une page. Redimensionnez à la taille
+  d'affichage, préférez WebP ou AVIF, et laissez le chargement différé (`loading="lazy"`), que
+  WordPress ajoute par défaut aux images de contenu.
+- **Version de PHP.** cPanel permet de choisir la version de PHP du compte. Une version maintenue
+  est plus rapide et reçoit les correctifs de sécurité ; vérifiez la compatibilité des extensions
+  avant de changer.
+
+Ce livre est hébergé sur un mutualisé cPanel (chez o2switch), sur un sous-domaine. C'est un site
+statique : ni PHP ni base, donc ni cache de pages ni mises à jour d'extensions. Son fichier
+`.htaccess` illustre pourtant trois réglages qui valent pour tout service :
+
+```apache
+# Configuration Apache pour o2switch (site statique Astro)
+ErrorDocument 404 /404.html
+Options -Indexes
+DirectorySlash On
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Forcer HTTPS
+  RewriteCond %{HTTPS} off
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  # Fichiers versionnés par Astro : cache long
+  <FilesMatch "^.*\.(js|css|woff2?|png|jpe?g|webp|avif|svg)$">
+    ExpiresDefault "access plus 1 year"
+  </FilesMatch>
+  ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+```
+
+`Options -Indexes` empêche le serveur de lister le contenu d'un dossier sans page d'index. La
+redirection 301 envoie tout visiteur vers HTTPS. `mod_deflate` compresse les fichiers texte, et
+`mod_expires` donne aux fichiers versionnés (leur nom change à chaque modification) un cache d'un an,
+tandis que le HTML est revalidé à chaque visite pour que les nouvelles pages apparaissent tout de
+suite. Les blocs `<IfModule>` évitent une erreur 500 si un module manque.
+
+### Référencement
+
+- **Adresses lisibles** : réglez les permaliens sur le titre de l'article (`/blog/fete-du-quartier/`)
+  plutôt que sur un numéro, **avant** de publier, pour ne pas casser les liens existants.
+- **Titre et description** de chaque page : le titre de l'onglet et le résumé affiché par les moteurs.
+- **Plan du site** : WordPress produit un fichier `wp-sitemap.xml` que vous déclarez dans les outils
+  pour webmestres des moteurs de recherche.
+- **HTTPS partout**, une seule adresse canonique (avec ou sans `www`, pas les deux), et des pages
+  rapides : les moteurs en tiennent compte.
+
+<CommonError title="Le site lancé… et invisible pour les moteurs">
+  Pendant la construction, on coche dans WordPress « Demander aux moteurs de recherche de ne pas
+  indexer ce site » (rubrique Réglages › Lecture). Le jour du lancement, personne ne la décoche : le
+  site reste absent des résultats pendant des semaines. Inscrivez-la dans votre liste de mise en
+  ligne, et vérifiez le fichier `robots.txt` à l'adresse publique.
+</CommonError>
+
+## Exercice
+
+<ExerciseBlock title="Trois commanditaires, trois hébergements" difficulty={2}>
+  Pour chaque demande : le logiciel, le type d'hébergement justifié par les cinq questions, un ordre
+  de grandeur de stockage (avec vos hypothèses) et les trois premiers réglages à faire après
+  l'installation.
+
+  1. Un club de randonnée veut un wiki pour ses itinéraires, modifié par une dizaine de bénévoles.
+     Une soixantaine de pages, quelques cartes en image, pas de budget pour un prestataire.
+  2. Une photographe veut une galerie de ses travaux : environ 3 000 photos aujourd'hui, une
+     centaine de plus chaque mois, et des tirages haute définition réservés à ses clients.
+  3. Un artisan veut vendre une vingtaine de produits en ligne, sans aucune compétence technique,
+     et ne veut « jamais entendre parler de mises à jour ».
+
+  <details>
+  <summary>Solution</summary>
+
+  1. **DokuWiki sur un mutualisé** (ou sur un sous-domaine d'un hébergement existant du club). Pas de
+     base de données à gérer : les pages sont des fichiers, ce qui simplifie sauvegarde et
+     restauration. Stockage : négligeable (60 pages de texte et quelques images, logiciel compris :
+     à mesurer après installation). Réglages : un compte par bénévole avec des droits d'édition, pas
+     d'administration ; mises à jour planifiées par une personne désignée ; sauvegarde du dossier de
+     données hors du compte.
+  2. **Piwigo sur un mutualisé**, à condition de vérifier l'espace disque et le nombre de fichiers.
+     Hypothèse : photos redimensionnées à 2 Mo avant envoi, et un coefficient de 2 pour les tailles
+     générées. Aujourd'hui 3 000 × 2 × 2 = 12 Go ; dans trois ans, 3 600 photos de plus, soit environ
+     26 Go au total. Les tirages haute définition, bien plus lourds, ne doivent pas vivre sur le même
+     compte : un stockage dédié ou un envoi à la demande. Réglages : albums privés pour les clients,
+     images redimensionnées avant envoi, sauvegardes hors du compte (12 Go ne se sauvegardent pas
+     « sur place »).
+  3. **Une solution SaaS de boutique en ligne.** Le critère décisif est la maintenance : un
+     WooCommerce ou un PrestaShop non mis à jour, avec des paiements et des données de clients, est
+     une faute. Stockage : sans objet, il est inclus. Réglages : paiement et mentions légales, nom de
+     domaine du client relié à la boutique, vérification de la possibilité d'exporter produits et
+     commandes si le client change un jour de prestataire.
+
+  D'autres réponses sont recevables si elles sont justifiées par les besoins ; une réponse qui
+  choisit un VPS pour l'artisan, en revanche, ignore la question « qui administrera ? ».
+  </details>
+</ExerciseBlock>
+
+## Vérifier une configuration générée
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="collaborative"
+  title="Auditer un wp-config.php et un .htaccess « optimisés » par une IA"
+>
+  <p>
+    Demandez à une IA : « Donne-moi un wp-config.php et un .htaccess optimisés et sécurisés pour un
+    WordPress sur un hébergement mutualisé cPanel. » Puis auditez sa réponse, la documentation
+    officielle de WordPress et celle d'Apache ouvertes.
+  </p>
+  <p>
+    <strong>Secrets :</strong> les clés et sels sont-ils des valeurs d'exemple à remplacer, ou des
+    chaînes « prêtes à l'emploi » que d'autres auront aussi copiées ?
+    <strong>Mode débogage :</strong> <code>WP_DEBUG</code> ou l'affichage des erreurs sont-ils
+    activés ? <strong>Droits :</strong> la réponse conseille-t-elle de donner tous les privilèges à
+    l'utilisateur de la base, ou des permissions de fichiers trop larges (<code>777</code>) ?
+    <strong>Directives :</strong> chaque constante et chaque directive existe-t-elle vraiment dans la
+    documentation ? Les modules Apache utilisés sont-ils protégés par <code>&lt;IfModule&gt;</code> ?
+  </p>
+  <p>
+    Livrable : un tableau « ligne, problème, preuve (lien vers la documentation), correction », puis
+    un test sur un sous-domaine de test : le site s'affiche-t-il, les en-têtes de cache et de
+    compression apparaissent-ils dans l'onglet Réseau des DevTools, Lighthouse progresse-t-il ?
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Installer un service — R3.14">
+
+**Visés :** AC24.06 (configurer une solution d'hébergement adaptée aux besoins) et AC24.05 (optimiser
+référencement et temps de chargement) ; ressource R3.14, mobilisable dans la SAÉ 3.DWeb-DI.01.
+La fiche de la ressource prévoit 20 h dont 10 h de TP pour l'ensemble du groupe, nom de domaine compris.
+
+**Prérequis matériel :** un compte cPanel de test par binôme (offre pédagogique d'un hébergeur, ou
+serveur de l'IUT), ou à défaut une pile PHP et MySQL locale. Préparer un domaine ou des sous-domaines
+pour la séance suivante.
+
+**Séance 1 — cours et TD (2 h) :**
+1. Les cinq questions sur trois cas apportés par les étudiants (association, stage, projet personnel) — 20 min
+2. Tableau des types d'hébergement, partage des responsabilités — 15 min
+3. Dimensionnement : loi de Little au tableau, quiz, puis calculateur et ses trois scénarios — 30 min
+4. Exercice des trois commanditaires, en binômes — 35 min
+5. Mise en commun : qui a choisi quoi, et pourquoi — 20 min
+
+**Séance 2 — TP (2 h) :**
+1. Création d'un sous-domaine, d'une base et d'un utilisateur aux droits choisis — 20 min
+2. Installation manuelle de WordPress (ou de DokuWiki pour comparer), revue du `wp-config.php` — 25 min
+3. Comptes et rôles, suppression des extensions et thèmes inutiles — 15 min
+4. Audit Lighthouse avant réglages, cache, images, permaliens, audit après — 30 min
+5. Sauvegarde complète puis restauration sur un second sous-domaine — 20 min
+6. Activité IA à commencer, à terminer en autonomie — 10 min
+
+**Erreurs fréquentes :**
+- Un seul utilisateur de base avec tous les privilèges pour toutes les installations du compte.
+- Sauvegarde ou export SQL laissés dans `public_html/`.
+- Sauvegarde des fichiers sans la base, ou l'inverse ; restauration jamais testée.
+- Compte `admin`, mot de passe réutilisé, tous les rédacteurs administrateurs.
+- Extensions désactivées mais laissées sur le serveur.
+- Case « ne pas indexer » oubliée au lancement ; permaliens changés après publication.
+- Dimensionnement réduit au trafic : les sauvegardes et les médias non redimensionnés remplissent le disque.
+- Confondre ordre de grandeur et engagement : présenter le résultat du calculateur comme une garantie au client.
+
+</TeacherNote>

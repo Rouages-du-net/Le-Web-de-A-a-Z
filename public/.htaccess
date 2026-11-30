@@ -16,9 +16,11 @@ DirectorySlash On
 
 <IfModule mod_expires.c>
   ExpiresActive On
-  # Fichiers versionnés par Astro : cache long
-  <FilesMatch "^.*\.(js|css|woff2?|png|jpe?g|webp|avif|svg)$">
-    ExpiresDefault "access plus 1 year"
+  # Ressources statiques : un jour par défaut (favicon.svg, pagefind/*.js, PDF… n'ont pas
+  # d'empreinte dans leur nom) ; un an seulement sous /_astro/, où le nom change à chaque version
+  # (voir public/_astro/.htaccess).
+  <FilesMatch "^.*\.(js|css|woff2?|png|jpe?g|webp|avif|svg|pdf)$">
+    ExpiresDefault "access plus 1 day"
   </FilesMatch>
   ExpiresByType text/html "access plus 0 seconds"
 </IfModule>

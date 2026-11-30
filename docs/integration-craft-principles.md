@@ -450,7 +450,7 @@ Quand vous concevez une API de composant ou une interface REST :
 
 **P21 — Code review comme apprentissage mutuel**
 Source : 📕 Software Engineering at Google, ch. 9
-Chapitre : 4.3.1 CI/CD pour débutants
+Chapitres : 4.5.2 Arriver sur un projet · 5.3.4 Intégration et déploiement continus
 
 > Une revue de code ne sert pas seulement à trouver des bugs : elle
 > diffuse la connaissance dans l'équipe et entretient la qualité du code
@@ -466,7 +466,7 @@ La code review professionnelle :
 
 **P22 — Estimation : honnêteté plutôt que précision**
 Source : 📗 Pragmatic Programmer, tip #21
-Chapitre : 4.3.3 Déploiement : VPS vs PaaS
+Chapitre : 4.3.2 Déployer une application
 
 > « Estimez pour éviter les surprises. »
 
@@ -595,7 +595,7 @@ une issue" — ça, c'est la posture professionnelle.
 
 **P30 — Les règles sont un point de départ**
 Source : 📙 Philosophy of Software Design (conclusion) + 📗 PP
-Chapitres : 5.4.3 Veille technologique · annexe Les livres de l'artisan du web
+Chapitres : 5.4.3 Veille technologique · 5.4.4 Présenter et défendre son projet · annexe Les livres de l'artisan du web
 
 > « Les principes de ce livre sont des heuristiques, pas des lois.
 > Le vrai objectif est de *réduire la complexité*. Si une règle
@@ -639,8 +639,8 @@ maintenant suffisamment de bagage pour exercer votre jugement.
 | 18 | Le pattern Observer | 📓 GoF | 3 | 3.1.3, 3.5.4 |
 | 19 | Programmation délibérée | 📗 PP | 4 | 4.1.1, 4.2.4 |
 | 20 | Moindre surprise | 📗 PP + 📘 CC | 4 | 4.1.4 |
-| 21 | Code review = apprentissage | 📕 SEG | 4 | 4.3.1 |
-| 22 | Estimation honnête | 📗 PP | 4 | 4.3.3 |
+| 21 | Code review = apprentissage | 📕 SEG | 4 | 4.5.2, 5.3.4 |
+| 22 | Estimation honnête | 📗 PP | 4 | 4.3.2 |
 | 23 | La dette technique consciente | 📗 PP + 📕 R | 4 | 3.4.2, 4.1.2 |
 | 24 | Survivre au code legacy | 📔 WELC | 4 | 4.2.1 |
 | 25 | Balles traçantes | 📗 PP | 5 | 5.4.1 |
@@ -648,7 +648,7 @@ maintenant suffisamment de bagage pour exercer votre jugement.
 | 27 | Good Enough Software | 📗 PP | 5 | 5.4.2 |
 | 28 | Investir en soi | 📗 PP | 5 | 5.4.3 |
 | 29 | Responsabilité du code | 📗 PP | 5 | 5.3.1 |
-| 30 | Les règles sont un point de départ | 📙 PSD + 📗 PP | 5 | 5.4.3, Annexe |
+| 30 | Les règles sont un point de départ | 📙 PSD + 📗 PP | 5 | 5.4.3, 5.4.4, Annexe |
 
 ### Répartition par source :
 
