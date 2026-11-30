@@ -343,9 +343,9 @@ envoyait une version construite sur votre machine, puis, pour une
 [API sur un VPS](/04-specialisation/03-deploiement/02-deploiement/#une-api-sur-un-vps),
 relançait le service systemd et vérifiait qu'il répondait. Le job ci-dessous fait la même chose, mais
 depuis un runner, sur une version qui vient de passer toutes les barrières.
-On suppose ici que le script du S4 s'appelle `scripts/deployer.sh`, qu'il reçoit
-l'identifiant de la version à publier, et qu'il sait revenir à la précédente
-avec `--retour`.
+On suppose ici que le script du S4 (`scripts/deploy.sh`) a été complété pour la variante VPS :
+il reçoit l'identifiant de la version à publier (le dossier `releases/<version>`), et l'option
+`--retour` refait pointer le lien `current` vers la version précédente.
 
 ```yaml
 # .github/workflows/ci.yml (suite) — le job test publie dist/ avec
@@ -357,7 +357,7 @@ avec `--retour`.
     environment: production        # règles et secrets propres à la production
     concurrency: production        # un seul déploiement à la fois
     steps:
-      - uses: actions/checkout@v7  # pour disposer de scripts/deployer.sh
+      - uses: actions/checkout@v7  # pour disposer de scripts/deploy.sh
       - uses: actions/download-artifact@v4   # vérifiez la version actuelle
         with:
           name: dist
@@ -373,12 +373,12 @@ avec `--retour`.
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: Envoi et bascule
         id: envoi
-        run: ./scripts/deployer.sh "$GITHUB_SHA"
+        run: ./scripts/deploy.sh "$GITHUB_SHA"
       - name: Vérification en ligne
         run: curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors https://app.example.org/api/health
       - name: Retour à la version précédente
         if: failure() && steps.envoi.outcome == 'success'
-        run: ./scripts/deployer.sh --retour
+        run: ./scripts/deploy.sh --retour
 ```
 
 Ce job applique quatre principes, qui valent quel que soit l'outil :
@@ -634,12 +634,12 @@ montre comment les rendre lisibles.
             printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
         - name: Envoi et bascule
           id: envoi
-          run: ./scripts/deployer.sh "$GITHUB_SHA"
+          run: ./scripts/deploy.sh "$GITHUB_SHA"
         - name: Vérification en ligne
           run: curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors https://app.example.org/api/health
         - name: Retour à la version précédente
           if: failure() && steps.envoi.outcome == 'success'
-          run: ./scripts/deployer.sh --retour
+          run: ./scripts/deploy.sh --retour
   ```
 
   Points de contrôle : le secret `SSH_KEY` est enregistré dans l'environnement
