@@ -71,7 +71,7 @@ Les idées essentielles sont mises en valeur :
 <KeyConcept title="Le modèle event → state → render">
   Tout framework moderne (React, Vue, Svelte) repose sur ce cycle :
   un **événement** modifie un **état**, qui déclenche un **rendu**.
-  Comprendre ce modèle en JavaScript vanilla prépare à tous les frameworks.
+  Comprendre ce modèle sans framework prépare à tous les frameworks.
 </KeyConcept>
 
 ## Les erreurs fréquentes
@@ -81,7 +81,7 @@ Les pièges classiques sont signalés pour vous aider à les éviter :
 <CommonError title="La confusion margin / padding">
   `padding` = espace **intérieur** (le rembourrage d'un coussin).
   `margin` = espace **extérieur** (la marge autour du coussin).
-  80% des étudiants les confondent au début — c'est normal !
+  Il est très courant de les confondre au début : c'est normal !
 </CommonError>
 
 ## Les prérequis
@@ -114,11 +114,11 @@ Chaque activité IA est clairement identifiée par son niveau :
   title="L'IA a-t-elle raison ?"
 >
   <p>
-    Demandez à un LLM : <em>"Est-ce qu'un élément <code>&lt;img&gt;</code>
-    a besoin d'une balise de fermeture en HTML5 ?"</em>
+    Demandez à un LLM : <em>« Est-ce qu'un élément <code>&lt;img&gt;</code>
+    a besoin d'une balise de fermeture en HTML5 ? »</em>
   </p>
   <p>
-    Notez sa réponse, puis vérifiez dans le playground ci-dessus.
+    Notez sa réponse, puis vérifiez sur MDN et dans le playground ci-dessus.
     L'IA avait-elle raison ? Sa réponse était-elle <strong>complète</strong> ?
     (Indice : qu'en est-il de l'attribut <code>alt</code> ?)
   </p>
@@ -131,13 +131,13 @@ professionnelle autant qu'un exercice de compréhension :
 
 <PromptLab
   client:load
-  objective="Créer un bouton HTML accessible qui change de couleur au survol avec une transition douce de 0.3 secondes"
+  objective="Créer un bouton HTML accessible qui change de couleur au survol avec une transition douce de 0,3 seconde"
   criteria={[
     "Mentionne la balise <button> (pas un <div>)",
     "Demande une transition CSS (pas une animation JS)",
-    "Précise la durée (0.3s)",
+    "Précise la durée (0,3 s)",
     "Mentionne l'accessibilité (focus visible, contraste)",
-    "Spécifie le pseudo-sélecteur :hover"
+    "Précise la pseudo-classe :hover"
   ]}
 >
   Rédigez le prompt le plus précis possible pour obtenir ce bouton d'un LLM.
@@ -150,9 +150,9 @@ Quand l'utilisation d'un LLM risque de nuire à votre apprentissage,
 on vous prévient :
 
 <LLMWarning>
-  Si vous demandez à un LLM de créer ce formulaire à votre place, vous obtiendrez
-  probablement un formulaire fonctionnel mais **sans aucune gestion
-  d'accessibilité**. C'est exactement le genre de dette technique
+  Si vous demandez à un LLM de créer un formulaire à votre place, vous risquez
+  d'obtenir un formulaire qui fonctionne mais **dont l'accessibilité
+  est négligée**, sans être capable de le repérer. C'est exactement le genre de dette technique
   que les entreprises paient très cher ensuite.
   Écrivez-le d'abord vous-même !
 </LLMWarning>
@@ -185,13 +185,14 @@ qu'en dit un LLM, puis comparez. Vous découvrirez ce que l'IA rate.
   code={code.codeReview1}
   criteria={[
     { category: 'semantics', issue: "Un <div> est utilisé à la place d'un <form>. Pas de soumission native, pas de validation navigateur.", line: 1, llmCatches: true, severity: 'high' },
-    { category: 'semantics', issue: "Le \"bouton\" est un <div> au lieu d'un <button>. Non focusable au clavier, invisible aux lecteurs d'écran.", line: 6, llmCatches: true, severity: 'high' },
+    { category: 'other', issue: "submitForm() est appelée par le onclick du conteneur (ligne 1) et par celui du « bouton » (ligne 6) : un clic sur le bouton remonte jusqu'au conteneur et envoie le message deux fois, et un simple clic dans un champ l'envoie aussi.", line: 1, llmCatches: false, severity: 'high' },
+    { category: 'semantics', issue: "Le \"bouton\" est un <div> au lieu d'un <button>. Non focusable au clavier, non annoncé comme bouton par les lecteurs d'écran.", line: 6, llmCatches: true, severity: 'high' },
     { category: 'accessibility', issue: "Les labels sont des <div> au lieu de <label for=\"...\">. Aucune association programmatique entre label et champ.", line: 2, llmCatches: true, severity: 'high' },
     { category: 'accessibility', issue: "Le champ email utilise type=\"text\" au lieu de type=\"email\". Pas de validation native, pas de clavier adapté sur mobile.", line: 3, llmCatches: true, severity: 'medium' },
-    { category: 'security', issue: "Aucune validation ou sanitization des entrées côté client. Le contenu est envoyé tel quel au serveur.", line: 13, llmCatches: false, severity: 'high' },
-    { category: 'performance', issue: "Le fetch n'a pas de Content-Type header. Le serveur pourrait mal interpréter le body JSON.", line: 15, llmCatches: false, severity: 'medium' },
-    { category: 'maintainability', issue: "Les styles sont en inline (style=\"width:300px\") au lieu d'être dans une feuille CSS. Impossible à maintenir.", line: 3, llmCatches: true, severity: 'low' },
-    { category: 'accessibility', issue: "L'alert('Envoyé !') après soumission n'est pas accessible. Un lecteur d'écran pourrait ne pas l'annoncer. Un message dans le DOM avec aria-live serait préférable.", line: 19, llmCatches: false, severity: 'medium' }
+    { category: 'security', issue: "Aucune validation des entrées : un email vide ou mal formé part tel quel au serveur. La validation côté client aide l'utilisateur, mais seule la validation côté serveur protège.", line: 13, llmCatches: false, severity: 'high' },
+    { category: 'other', issue: "Le fetch n'envoie pas d'en-tête Content-Type: application/json : le corps part en text/plain, et un serveur qui attend du JSON ne le lira pas.", line: 15, llmCatches: false, severity: 'medium' },
+    { category: 'maintainability', issue: "Les styles sont en inline (style=\"width:300px\") au lieu d'être dans une feuille CSS. Difficile à maintenir.", line: 3, llmCatches: true, severity: 'low' },
+    { category: 'other', issue: "L'alert('Envoyé !') s'affiche sans attendre la réponse du fetch ni gérer les erreurs : l'utilisateur voit un succès même si l'envoi échoue. Un message inséré dans la page (zone aria-live) après la réponse serait préférable.", line: 19, llmCatches: false, severity: 'medium' }
   ]}
   llmReview="Ce code a plusieurs problèmes : 1) Il utilise des <div> au lieu d'éléments sémantiques (<form>, <button>, <label>). 2) Le champ email devrait avoir type='email'. 3) Les styles inline devraient être dans un fichier CSS séparé. 4) Les labels devraient être des éléments <label> avec l'attribut 'for'. Je recommande de restructurer avec un vrai formulaire HTML sémantique."
 />
@@ -211,7 +212,7 @@ chaque chapitre. Cliquez pour les ouvrir :
 3. Montrer les différents types d'encarts (2 min)
 4. Expliquer la politique LLM du cours (5 min)
 
-**Astuce :** Cette page peut servir de "contrat pédagogique" en début
+**Astuce :** Cette page peut servir de « contrat pédagogique » en début
 de semestre. Les étudiants savent exactement ce qu'on attend d'eux
 avec les LLM.
 
@@ -230,11 +231,11 @@ en avez besoin, jamais dans l'abstrait :
   source="pragmatic"
   number={3}
   title="DRY — La connaissance n'existe qu'une fois"
-  principle="Chaque fragment de connaissance doit avoir une représentation unique, non ambiguë, au sein d'un système."
+  principle="Chaque fragment de connaissance doit avoir une représentation unique, non ambiguë et faisant autorité au sein d'un système."
 >
   Si vous copiez-collez du code, c'est le signal qu'il faut créer
   une fonction. Chaque copie est un bug en attente : quand vous
-  corrigerez l'original, vous oublierez une des copies.
+  corrigerez l'original, vous risquez d'oublier une des copies.
 </CraftPrinciple>
 
 <CraftPrinciple
@@ -249,7 +250,7 @@ en avez besoin, jamais dans l'abstrait :
 
 Les principes sont issus de livres comme *The Pragmatic Programmer*,
 *A Philosophy of Software Design*, *Refactoring*, et d'autres —
-détaillés dans l'[annexe "Les livres de l'artisan"](/annexes/livres-artisan/).
+détaillés dans l'[annexe « Les livres de l'artisan »](/annexes/livres-artisan/).
 
 ## Les exercices
 
@@ -267,11 +268,24 @@ Les exercices combinent consigne et solution cachée :
     <summary>💡 Voir la solution</summary>
 
     ```html
-    <button id="btn">Clique-moi</button>
+    <button id="btn">Cliquez-moi</button>
     <button id="reset">Réinitialiser</button>
     ```
 
+    ```css
+    body {
+      --fond: #f8fafc;
+      background: var(--fond);
+    }
+
+    button {
+      transition: background-color 0.3s;
+    }
+    ```
+
     ```javascript
+    const reset = document.getElementById('reset');
+
     reset.addEventListener('click', () => {
       resultat.textContent = '';
     });
