@@ -13,11 +13,11 @@ export const playground1: Record<string, string> = {
 <body>
   <h1>Mes projets</h1>
   <div class="filtres">
-    <button class="filtre active" data-tag="tous">Tous</button>
-    <button class="filtre" data-tag="HTML">HTML</button>
-    <button class="filtre" data-tag="CSS">CSS</button>
-    <button class="filtre" data-tag="JS">JS</button>
-    <button class="filtre" data-tag="API">API</button>
+    <button class="filtre active" data-tag="tous" aria-pressed="true">Tous</button>
+    <button class="filtre" data-tag="HTML" aria-pressed="false">HTML</button>
+    <button class="filtre" data-tag="CSS" aria-pressed="false">CSS</button>
+    <button class="filtre" data-tag="JS" aria-pressed="false">JS</button>
+    <button class="filtre" data-tag="API" aria-pressed="false">API</button>
   </div>
   <div id="projets-liste"></div>
   <script src="script.ts"></script>
@@ -60,7 +60,7 @@ export const playground1: Record<string, string> = {
   border-radius: 8px;
   border: 1px solid #e2e8f0;
 }
-.carte h3 { margin: 0 0 0.5rem; color: #1e40af; }
+.carte h2 { margin: 0 0 0.5rem; font-size: 1.1rem; color: #1e40af; }
 .carte p { margin: 0 0 0.75rem; font-size: 0.9rem; }
 .tags { display: flex; gap: 0.3rem; flex-wrap: wrap; }
 .tag {
@@ -98,7 +98,7 @@ function afficherProjets(liste: Projet[]): void {
     const carte = document.createElement('article');
     carte.classList.add('carte');
     carte.innerHTML = \`
-      <h3>\${projet.titre}</h3>
+      <h2>\${projet.titre}</h2>
       <p>\${projet.description}</p>
       <div class="tags">
         \${projet.tags.map(tag => \`<span class="tag">\${tag}</span>\`).join('')}
@@ -114,6 +114,8 @@ boutons.forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelector('.filtre.active')?.classList.remove('active');
     btn.classList.add('active');
+    // Accessibilité : seul le filtre actif est « enfoncé »
+    boutons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
 
     // dataset renvoie string | undefined : on affirme que la valeur
     // fait partie de nos filtres (les data-tag sont écrits dans le HTML)
@@ -141,8 +143,8 @@ export const playground2: Record<string, string> = {
 <body>
   <h1>Projets</h1>
   <form id="form-ajout">
-    <input type="text" id="titre" placeholder="Titre du projet" required>
-    <input type="text" id="desc" placeholder="Description">
+    <input type="text" id="titre" aria-label="Titre du projet" placeholder="Titre du projet" required>
+    <input type="text" id="desc" aria-label="Description" placeholder="Description">
     <button type="submit">Ajouter</button>
   </form>
   <p id="stats"></p>
@@ -189,7 +191,7 @@ button {
   border-radius: 6px;
   border: 1px solid #e2e8f0;
 }
-.projet h3 { margin: 0; color: #1e40af; }
+.projet h2 { margin: 0; font-size: 1.1rem; color: #1e40af; }
 .projet p { margin: 0.25rem 0 0; font-size: 0.9rem; }`,
     '/script.ts': `// TYPES
 interface Projet {
@@ -217,7 +219,7 @@ function render(): void {
   projets.forEach(p => {
     const div = document.createElement('div');
     div.classList.add('projet');
-    div.innerHTML = \`<h3>\${p.titre}</h3><p>\${p.description}</p>\`;
+    div.innerHTML = \`<h2>\${p.titre}</h2><p>\${p.description}</p>\`;
     liste.append(div);
   });
 

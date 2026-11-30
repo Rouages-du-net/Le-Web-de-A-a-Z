@@ -65,18 +65,18 @@ async function chargerProjets(): Promise<Projet[]> {
 Décomposons :
 1. `fetch('./projets.json')` → « va chercher ce fichier » (retourne une **promesse**)
 2. `await` → « attends que ce soit fini »
-3. `.json()` → « traduis la réponse en objet JavaScript »
+3. `.json()` → « traduis la réponse en objet JavaScript » (encore une promesse, d'où le second `await`)
 4. `async` → obligatoire devant une fonction qui utilise `await`
 5. `Promise<Projet[]>` → une fonction `async` renvoie toujours une
    promesse ; ici, la promesse d'un tableau de projets
 
 <KeyConcept title="Ce que TypeScript vous apporte ici">
-  `reponse.json()` renvoie `any` : TypeScript ne peut pas deviner ce
+  `reponse.json()` renvoie `Promise<any>` : TypeScript ne peut pas deviner ce
   que le serveur enverra. En écrivant `const donnees: DonneesProjets`,
   vous décrivez la forme attendue une seule fois. Ensuite, l'éditeur
   complète `donnees.projets[0].titre` et signale `donnees.projet` (sans s).
   Attention : c'est une **promesse que vous faites**, pas une vérification.
-  Si l'API renvoie autre chose, TypeScript ne le saura pas à l'exécution
+  Si l'API renvoie autre chose, TypeScript ne le saura pas à l'exécution.
   Pour vérifier vraiment, on écrit une fonction de garde : voir
   [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/).
 </KeyConcept>
@@ -94,9 +94,9 @@ Une requête réseau a toujours 3 états possibles :
   files={code.playground1}
 />
 
-<CommonError title="fetch ne throw pas sur les erreurs HTTP !">
+<CommonError title="fetch ne rejette pas sur les erreurs HTTP !">
   `fetch()` ne rejette la promesse QUE sur les erreurs **réseau**
-  (serveur injoignable). Un `404` ou `500` est considéré comme
+  (serveur injoignable, connexion coupée, requête bloquée par CORS). Un `404` ou `500` est considéré comme
   une réponse « réussie » ! Il faut vérifier `reponse.ok`
   **manuellement** avant d'appeler `.json()`.
 </CommonError>
@@ -111,7 +111,7 @@ Une requête réseau a toujours 3 états possibles :
     { text: "reponse.json() échoue (la page 404 est du HTML, pas du JSON) : c'est cette erreur de parsing que le catch attrape", correct: true },
     { text: "La console affiche 0", correct: false }
   ]}
-  explanation="fetch ne rejette pas sur un 404. Le .then(reponse => reponse.json()) tente de parser la page 404 (souvent du HTML) comme du JSON → erreur de parsing → catch. C'est pourquoi il faut toujours vérifier reponse.ok AVANT .json()."
+  explanation="fetch ne rejette pas sur un 404. Le .then(reponse => reponse.json()) tente de parser la page 404 (ici du HTML) comme du JSON → erreur de parsing → catch. Si le serveur avait renvoyé un JSON d'erreur, la console aurait affiché undefined sans passer par le catch : dans les deux cas, il faut vérifier reponse.ok AVANT .json()."
 />
 
 <CraftPrinciple
@@ -121,14 +121,14 @@ Une requête réseau a toujours 3 états possibles :
   principle="Un programme mort fait beaucoup moins de dégâts qu'un programme zombie."
 >
   Un `fetch` sans gestion d'erreur est un programme zombie. Quand
-  le serveur est down (et il le sera), l'utilisateur voit une page
+  le serveur est en panne (et il le sera), l'utilisateur voit une page
   blanche sans explication. Un message d'erreur explicite vaut
   mille fois mieux qu'un silence inquiétant.
 </CraftPrinciple>
 
 ## fetch + interaction — le pattern complet
 
-Le pattern final de la Partie 2 : **fetch des données → état →
+Le pattern complet de ce groupe : **fetch des données → état →
 rendu → interaction utilisateur → filtre → re-rendu**.
 
 <CodePlayground
@@ -158,7 +158,7 @@ async function charger(): Promise<void> {
   conteneur.innerHTML = '<p class="chargement">Chargement...</p>';
 
   try {
-    const reponse = await fetch('https://api.exemple.com/projets');
+    const reponse = await fetch('https://api.example.com/projets');
     if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
     const donnees = await reponse.json();
 
@@ -188,17 +188,17 @@ interface Produit {
   prix: number;
 }
 
-let tousDonnees: Produit[] = [];  // chargées UNE SEULE FOIS
+let donneesBrutes: Produit[] = [];  // chargées UNE SEULE FOIS
 
 async function charger(): Promise<void> {
   const reponse = await fetch('url');
-  tousDonnees = await reponse.json();
-  afficher(tousDonnees);
+  donneesBrutes = await reponse.json();
+  afficher(donneesBrutes);
 }
 
 // Tri — ne recharge PAS l'API
 btnTri.addEventListener('click', () => {
-  const tries = [...tousDonnees].sort((a, b) => a.nom.localeCompare(b.nom));
+  const tries = [...donneesBrutes].sort((a, b) => a.nom.localeCompare(b.nom));
   afficher(tries);
 });
 ```
@@ -243,6 +243,7 @@ async function chargerDetail(nom: string): Promise<void> {
   detailConteneur.innerHTML = '<p class="chargement">Chargement...</p>';
   try {
     const reponse = await fetch(`https://pokeapi.co/api/v2/pokemon/${nom}`);
+    if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
     const pokemon: Pokemon = await reponse.json();
     detailConteneur.innerHTML = `
       <h2>${pokemon.name}</h2>
@@ -265,17 +266,17 @@ let timer: number | undefined;  // dans le navigateur, setTimeout renvoie un nom
 
 input.addEventListener('input', () => {
   clearTimeout(timer);              // annuler le timer précédent
-  timer = setTimeout(async () => {  // relancer dans 300ms
+  timer = setTimeout(async () => {  // relancer dans 300 ms
     const terme = input.value.trim();
     if (terme.length < 2) return;
-    const reponse = await fetch(`https://api.com/search/${terme}`);
+    const reponse = await fetch(`https://api.example.com/search?q=${encodeURIComponent(terme)}`);
     // ...
   }, 300);
 });
 ```
 
 À chaque frappe, on annule le timer et on en relance un. La requête
-ne part que si l'utilisateur arrête de taper pendant 300ms. Vérifiez
+ne part que si l'utilisateur arrête de taper pendant 300 ms. Vérifiez
 dans l'onglet Network : une seule requête au lieu de six. Une fonction `debounce`
 réutilisable, et sa cousine `throttle`, sont écrites dans
 [Mémoïsation et cache](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/) (S3).
@@ -294,8 +295,8 @@ zone est en cours de mise à jour.
 
 ## Déboguer — onglet Network
 
-L'onglet **Network** (Réseau) des DevTools montre toutes les requêtes
-(Firefox : onglet **Réseau**). Il n'enregistre que ce qui se passe
+L'onglet **Network** des DevTools (**Réseau** dans Firefox et dans un
+Chrome en français) montre toutes les requêtes. Il n'enregistre que ce qui se passe
 pendant qu'il est ouvert : ouvrez-le **avant** de recharger.
 
 | Ce que vous regardez | Ce que cela vous dit |
@@ -333,7 +334,7 @@ votre TP :
 Le récapitulatif des outils de diagnostic se trouve dans la
 [Boîte à outils du développeur](/annexes/boite-a-outils/).
 
-## 🤖 Debugger avec l'IA
+## 🤖 Déboguer avec l'IA
 
 <LLMActivity
   client:load
@@ -358,8 +359,10 @@ Le récapitulatif des outils de diagnostic se trouve dans la
 
 **C'est la seule séance sans jeu** (contenu technique dense).
 
-**Prérequis technique :** Extension VS Code « Live Server »
-obligatoire — `fetch` ne fonctionne pas en `file://`.
+**Prérequis technique :** un serveur local, celui du projet Vite
+(`npm run dev`) — `fetch` ne fonctionne pas en `file://`, et le
+navigateur n'exécute pas directement les fichiers `.ts`. Avec Vite,
+`projets.json` se place dans `public/`.
 
 **Progression TP4 :**
 1. JSON local : créer `projets.json` + `fetch('./projets.json')` + 3 états — 30 min
@@ -374,13 +377,13 @@ obligatoire — `fetch` ne fonctionne pas en `file://`.
 
 **Mémo Async :** Distribuer le mémo JavaScript Asynchrone comme
 référence. Il couvre les 3 états, le debounce, l'accessibilité
-aria-live, et le debugging Network.
+aria-live, et le débogage dans l'onglet Network.
 
 **Erreurs fréquentes :**
 - Oublier `.json()` (avoir la Response au lieu des données)
 - Ne pas vérifier `reponse.ok` (un 404 ne déclenche pas le catch !)
 - Utiliser les données en dehors du `try` (asynchrone !)
-- Oublier Live Server → erreur CORS sur `file://`
+- Ouvrir la page en `file://` au lieu de passer par le serveur de Vite → erreur CORS
 - Recharger l'API à chaque tri/filtre au lieu de travailler en mémoire
 - Lire `erreur.message` directement dans le `catch` : en mode strict,
   `erreur` est `unknown`, il faut d'abord tester `erreur instanceof Error`

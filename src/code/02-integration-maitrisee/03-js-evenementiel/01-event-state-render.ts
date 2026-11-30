@@ -13,8 +13,8 @@ export const playground1: Record<string, string> = {
 <body>
   <header>
     <h1>Mon site</h1>
-    <button class="menu-btn" aria-label="Menu">☰</button>
-    <nav class="menu" hidden>
+    <button class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button>
+    <nav id="menu" class="menu" hidden>
       <a href="#accueil">Accueil</a>
       <a href="#projets">Projets</a>
       <a href="#contact">Contact</a>
@@ -76,6 +76,8 @@ const menu = document.querySelector<HTMLElement>('.menu')!;
 bouton.addEventListener('click', () => {
   // L'attribut hidden est l'état
   menu.hidden = !menu.hidden;
+  // Accessibilité : le bouton annonce si le menu est ouvert (une string)
+  bouton.setAttribute('aria-expanded', String(!menu.hidden));
 });`
 };
 

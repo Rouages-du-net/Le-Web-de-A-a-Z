@@ -236,7 +236,7 @@ sont-ils des anagrammes ? Le piège est dans la **normalisation** : majuscules, 
 
 ```ts
 function normaliser(texte: string): string {
-  return texte.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
 function estPalindrome(texte: string): boolean {

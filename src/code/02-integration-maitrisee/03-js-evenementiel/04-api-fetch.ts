@@ -95,7 +95,8 @@ export const playground2: Record<string, string> = {
 </head>
 <body>
   <h1>Annuaire</h1>
-  <input type="search" id="recherche" placeholder="Rechercher un utilisateur...">
+  <label for="recherche">Rechercher un utilisateur</label>
+  <input type="search" id="recherche" placeholder="Nom ou e-mail">
   <div id="liste"></div>
   <script src="script.ts"></script>
 </body>
@@ -107,6 +108,7 @@ export const playground2: Record<string, string> = {
   padding: 1.5rem;
   background: #f8fafc;
 }
+label { display: block; margin-bottom: 0.3rem; }
 input {
   width: 100%;
   padding: 0.75rem;
@@ -199,4 +201,4 @@ export const quiz1 = `fetch('https://api.example.com/produits')
   .then(donnees => console.log(donnees.length))
   .catch(erreur => console.log('Erreur !'));
 
-// Le serveur répond avec un code HTTP 404.`;
+// Le serveur répond avec un code HTTP 404 et une page d'erreur en HTML.`;
