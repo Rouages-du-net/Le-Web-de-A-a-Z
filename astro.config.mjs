@@ -60,11 +60,15 @@ const sidebar = [
     '03-serveur-et-donnees': 'Serveur et données',
     '04-structures-et-complexite': 'Structures de données et complexité',
     '05-patterns-de-conception': 'Patterns de conception',
+    '06-visualiser-des-donnees': 'Visualiser des données',
+    '07-heberger-un-service': 'Héberger un service',
   }),
   part('04-specialisation', '4. Spécialisation', { text: 'S4', variant: 'danger' }, {
     '01-front-profondeur': 'Front en profondeur',
     '02-back-profondeur': 'Back en profondeur',
-    '03-deploiement': 'Déploiement',
+    '03-deploiement': 'Serveurs et déploiement',
+    '04-dispositifs-interactifs': 'Dispositifs interactifs',
+    '05-vers-le-stage': 'Vers le stage',
   }),
   part('05-autonomie-professionnelle', '5. Autonomie professionnelle', { text: 'S5', variant: 'success' }, {
     '01-front-avance': 'Front avancé',

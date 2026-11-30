@@ -12,7 +12,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 
-const dist = path.resolve('dist');
+const dist = path.resolve(process.env.DIST ?? 'dist');
 const filtre = process.argv[2] ?? '';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
