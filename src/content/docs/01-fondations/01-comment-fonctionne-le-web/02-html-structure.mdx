@@ -48,7 +48,7 @@ visible. Regardons chaque ligne de plus près.
   `lang` permet aux lecteurs d'écran de prononcer le texte correctement
   et aux outils de traduction de connaître la langue de départ.
 - `<head>` regroupe les **métadonnées** : des informations *sur* la
-  page, qui ne s'affichent pas dedans.
+  page, qui ne s'affichent pas dans la page elle-même.
 - `<meta charset="UTF-8">` annonce l'**encodage**, la façon dont les
   caractères sont enregistrés. UTF-8 couvre tous les alphabets, accents
   compris. Placez cette ligne en tête du `<head>`.
@@ -94,7 +94,7 @@ n'ont pas de contenu.
 ```
 
 Vous verrez parfois `<br />` ou `<img … />` avec une barre oblique :
-en HTML, elle est tolérée mais ne sert à rien. Et toujours, mettez les
+en HTML, elle est tolérée mais ne sert à rien. Mettez toujours les
 valeurs d'attributs entre guillemets.
 
 Voici les balises dont vous aurez besoin dès aujourd'hui :
@@ -145,7 +145,7 @@ code doit refléter cet arbre : un niveau de plus par enfant.
     { text: "Il n'y a aucun problème", correct: false },
     { text: "Le <p> devrait être un <div>", correct: false }
   ]}
-  explanation="La hiérarchie des titres doit être séquentielle : h1 → h2 → h3. Sauter un niveau (h1 → h3) casse la structure pour les lecteurs d'écran et le SEO. Ce n'est pas une question de taille visuelle — c'est une question de sémantique."
+  explanation="La hiérarchie des titres doit être séquentielle : h1 → h2 → h3. Sauter un niveau (h1 → h3) brouille le plan de la page, dont les lecteurs d'écran se servent pour naviguer. Ce n'est pas une question de taille visuelle — c'est une question de sémantique."
 />
 
 ## Ce que le navigateur fait de vos espaces
@@ -169,8 +169,8 @@ Pour changer de paragraphe, utilisez un nouveau `<p>`, pas des lignes vides.
 />
 
 <CommonError title="Confusion structure / présentation">
-  Choisir une balise pour son apparence visuelle est l'erreur #1
-  des débutants. `<h3>` n'est pas « du texte moyen » — c'est un
+  Choisir une balise pour son apparence visuelle est une erreur
+  classique des débutants. `<h3>` n'est pas « du texte moyen » — c'est un
   titre de niveau 3. Si vous voulez du texte plus gros, utilisez CSS.
   De même, n'enchaînez pas les `<br>` pour créer de l'espace :
   c'est aussi un travail pour le CSS.
@@ -216,8 +216,10 @@ ajoutez un élément à la liste, puis une section `<h2>` de votre choix.
 
 <ExerciseBlock title="Exercice : réparer une page" difficulty={1}>
 
-Cette page contient **six** erreurs. Trouvez-les sans l'exécuter,
-puis vérifiez avec le validateur du W3C.
+Cette page contient **six** erreurs. Trouvez-les sans l'ouvrir dans le
+navigateur, puis comparez avec le validateur du W3C (il ne les signale
+pas toutes : un saut de niveau de titre, par exemple, n'est pas une
+erreur de syntaxe).
 
 ```html
 <html>
@@ -301,7 +303,7 @@ Le sens précis de chaque balise sera approfondi dans
 - (10 min) Exercice « réparer une page », correction avec le validateur W3C.
 
 **Exercice clé :** Faire lire la page SANS CSS (désactiver les
-styles dans les DevTools). « A-t-elle du sens ? Les titres
+styles, par exemple depuis le menu Affichage de Firefox). « A-t-elle du sens ? Les titres
 sont-ils dans le bon ordre ? » Si oui, le HTML est bon.
 
 **Astuce :** Montrer la même page avec et sans CSS. Le HTML
