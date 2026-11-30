@@ -78,6 +78,8 @@ PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx
 - **Notes enseignant** (`<TeacherNote>`) : masquées par défaut. Le bouton « 👨‍🏫 Notes enseignant » de l'en-tête
   les affiche (choix mémorisé dans le navigateur). Un lien avec `?enseignant=1` les active directement,
   `?enseignant=0` les désactive. Ce n'est **pas** une protection : le contenu reste dans le HTML et le dépôt est public.
+- **Contenu d'examen** (sujets, réponses attendues, barèmes d'épreuve) : jamais dans une `<TeacherNote>`, qui est
+  publiée. Il va dans `docs/enseignant/` (dans le dépôt, non publié sur le site) ; la note y renvoie.
 - **Progression** (`/progression/`) : case « J'ai terminé ce chapitre » en bas de chaque chapitre, coches dans la
   barre latérale, réponses aux quiz retenues (bouton « Réessayer »). Tout est stocké en `localStorage`
   (`src/lib/progress.ts`), rien n'est envoyé à un serveur.
@@ -169,6 +171,7 @@ docs/
 
 ### Fait
 
+- [x] Contenu de l'examen TD4 du S2 retiré des pages, déplacé dans `docs/enseignant/td4-examen-s2.md` (non publié)
 - [x] Compilation, vérifications et déploiement automatique sur o2switch (https://web-a-z.rouages.net)
 - [x] Tests automatiques des playgrounds (exécution et mise en page) et audit d'accessibilité en CI
 - [x] Mapping AC aligné sur le PN 2022 ; TypeScript et algorithmique rattachés à R2.13
@@ -182,12 +185,6 @@ docs/
 - [ ] **Protéger la branche `main`** (Settings → Branches ou Rules) : pull request obligatoire et
   vérification `tests` requise. Aujourd'hui, un push direct sur `main` est déployé sans passer par les
   tests des playgrounds ni l'audit d'accessibilité (le déploiement ne lance que types, build, liens).
-- [ ] **Notes enseignant publiques** : le mode enseignant ne fait que masquer les notes à l'écran ; le
-  dépôt étant public, elles sont lisibles par tous. Décider s'il faut retirer ou déplacer le contenu de
-  l'examen sur machine TD4 du S2 : questions de diagnostic avec « réponse attendue » dans
-  `01-css-avance/01-grid.mdx`, `01-css-avance/02-animations.mdx`,
-  `03-js-evenementiel/01-event-state-render.mdx`, barèmes TD4 dans `01-css-avance/04-variables-css.mdx`
-  et `05-outils-workflow/03-accessibilite.mdx`.
 - [ ] **Relecture humaine** des chapitres réécrits fin novembre 2026 (S1 à S5, environ 60 chapitres) :
   une relecture par agents a été faite pour le S1 et le S2, pas pour S3 à S5.
 - [ ] **Vérifier à l'écran les libellés d'interface** cités de mémoire : noms français des volets de
