@@ -281,12 +281,38 @@ ou un faux repository en mémoire ([Patterns du web](/03-front-moderne/05-patter
 
 <LLMActivity
   client:load
-  type="audit"
+  type="prove"
   level="professional"
-  title="Évaluer des tests générés par IA"
+  title="Des tests générés qui attrapent de vrais bugs"
 >
   <p>
-    Demandez à un LLM de générer des tests pour un composant. Évaluez : les tests couvrent-ils les <strong>cas limites</strong> (liste vide, texte très long, erreur réseau) ? Testent-ils le <strong>comportement</strong> ou les <strong>détails d'implémentation</strong> ?
+    Un agent écrit sans peine une suite de tests qui couvre les cas limites. La question est
+    ailleurs : ces tests <strong>échoueraient-ils</strong> si le code était faux ? Vous allez le
+    mesurer.
+  </p>
+  <ol>
+    <li>
+      <strong>Avant toute génération</strong>, écrivez la règle métier de
+      <code>calculerTotal</code> (ou d'une fonction de votre projet) et, pour quatre ou cinq
+      entrées choisies par vous, la valeur attendue calculée à la main, depuis la règle et non
+      depuis le code.
+    </li>
+    <li>
+      Sur une branche, demandez à un agent d'écrire les tests Vitest de cette fonction. Lancez
+      <code>npx vitest run</code> et relisez le <em>diff</em> : chaque valeur attendue doit
+      correspondre à la vôtre. Une valeur différente veut dire que la règle, le code ou le test
+      est faux : tranchez avant de continuer.
+    </li>
+    <li>
+      <strong>Introduisez trois bugs volontaires</strong>, un à la fois : ignorer la quantité,
+      appliquer la remise en euros au lieu de pourcents, accepter une remise de 150 %. Après
+      chacun, relancez les tests générés, puis les vôtres, et comptez qui le détecte.
+    </li>
+  </ol>
+  <p>
+    Un bug qu'aucun test ne détecte révèle un test manquant : ajoutez-le, quel que soit
+    l'auteur des autres. Notez le score (bugs détectés sur trois) dans votre journal de décisions
+    avant de fusionner la branche.
   </p>
 </LLMActivity>
 
@@ -356,7 +382,7 @@ métier, pas à partir du code.
 3. Installation de Vitest dans le projet, tests de `calculerTTC`, exercice prix négatif — 30 min
 4. Configuration jsdom + Testing Library, quiz getBy / queryBy, quiz comportement / implémentation — 20 min
 5. Un test composant sur un formulaire du projet avec `user-event` — 30 min
-6. Activité IA : faire générer des tests, chercher ceux qui protègent un bug — 10 min
+6. Activité IA (prouver) : valeurs attendues écrites d'après la règle, tests générés par un agent, trois bugs volontaires pour les éprouver — 10 min
 
 **Erreurs fréquentes :**
 - `expect(fn())` au lieu de `expect(() => fn())` avec `toThrow`.

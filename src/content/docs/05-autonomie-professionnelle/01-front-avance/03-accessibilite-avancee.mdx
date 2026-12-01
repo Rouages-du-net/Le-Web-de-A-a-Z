@@ -220,13 +220,33 @@ Le titre du test le dit honnêtement : « détectable ». C'est le sujet de l'er
 
 <LLMActivity
   client:load
-  type="audit"
+  type="compare"
   level="expert"
-  title="LLM vs axe-core — qui trouve quoi ?"
+  title="Trois sources sur la même page, une décision de mise en ligne"
 >
   <p>
-    Auditez une page avec axe-core ET un LLM. Comparez : quels problèmes le LLM trouve-t-il que l'outil rate ? (souvent : contexte sémantique, UX). Quels problèmes l'outil trouve-t-il que le LLM rate ? (souvent : contrastes exacts, attributs ARIA invalides).
+    Prenez une page de votre projet et auditez-la avec trois sources : <strong>axe</strong>
+    (le test Playwright ci-dessus ou l'extension), <strong>un agent</strong> à qui vous laissez
+    lancer axe et lire le code, et <strong>votre propre test</strong> au clavier et au lecteur
+    d'écran selon le protocole ci-dessous.
   </p>
+  <ol>
+    <li>
+      Réunissez les constats dans un seul tableau : le problème, le critère WCAG, qui l'a trouvé
+      (une, deux ou trois sources) et avec quelle preuve (règle axe, ligne de code, ce que le
+      lecteur d'écran a annoncé). Un constat sans preuve reste en « à vérifier » jusqu'à ce que
+      vous l'ayez reproduit.
+    </li>
+    <li>
+      Regardez la colonne « qui » : ce que seul le test humain a trouvé, ce que l'agent a ajouté
+      à axe en lisant le contexte, et ce qu'il affirmait sans que vous puissiez le reproduire.
+    </li>
+    <li>
+      <strong>Décidez</strong> : pour chaque constat, bloquant pour la mise en ligne, à corriger
+      dans la prochaine version, ou accepté, avec la raison. Signez la liste : c'est vous qui
+      répondez de la page publiée.
+    </li>
+  </ol>
 </LLMActivity>
 
 <CommonError title="100 % axe-core ≠ 100 % accessible">
