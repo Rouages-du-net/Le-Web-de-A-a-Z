@@ -9,7 +9,7 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 - **112 pages** de contenu (~37 000 lignes MDX)
 - 🎮 **119 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
 - 🧩 **199 quiz prédictifs**
-- 🤖 **50 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+- 🤖 **54 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
@@ -213,7 +213,8 @@ docs/
 
 - [ ] **Positionnement IA** : migrer les activités IA restantes vers les quatre gestes (prédire, prouver,
   spécifier, expliquer) selon `docs/plan-revision-ia.md` (prologue, activités modèles et 12 priorités hautes
-  faits, ainsi que les passages datés et les niveaux ; restent 21 priorités moyennes, PromptLab, barèmes).
+  faits, ainsi que les passages datés, les niveaux et les 21 priorités moyennes ; reste à décliner la
+  pondération dans les barèmes des TD et TP).
 - [ ] Caler dans R2.13 les 6 h restantes (MVC côté serveur, base de données) : avancer 3.3.1 et 3.3.4,
   écrits pour être lus en fin de S2.
 - [ ] AC34.03 : WebXR et moteurs introduits au S5 (5.1.5) ; un TP complet de réalité virtuelle reste à
