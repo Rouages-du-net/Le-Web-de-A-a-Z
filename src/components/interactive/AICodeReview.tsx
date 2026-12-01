@@ -439,7 +439,7 @@ export default function AICodeReview({
             {isReference && (
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: '#4b5563' }}>
                 Pour chaque problème retenu, demandez-vous quelle vérification le prouverait :
-                une exécution, un onglet des DevTools, un test au clavier.
+                une exécution, une requête, un test automatisé ou manuel.
               </p>
             )}
             {!isReference && llmMisses.length > 0 && (
