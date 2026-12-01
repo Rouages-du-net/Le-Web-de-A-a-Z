@@ -636,25 +636,32 @@ savoir si elle fonctionne : c'est l'objet du chapitre suivant,
   </details>
 </ExerciseBlock>
 
-<LLMActivity type="audit" level="professional" title="Auditer un compose.yaml généré par une IA">
-  Demandez à une IA : « Écris un docker-compose pour une API Node.js avec
-  PostgreSQL et Redis, prêt pour la production. » Avant de l'utiliser, vérifiez :
+<LLMActivity type="specify" level="expert" title="Exigences de production d'abord, compose.yaml ensuite">
+  1. **Écrivez les exigences de production** de votre API Node.js avec PostgreSQL
+     et Redis, chacune avec la commande qui la prouvera :
+     - images à version fixée, aucune `latest` (lecture de `docker compose config`) ;
+     - seule l'API publiée sur la machine ; la base et Redis joignables par le
+       réseau de Compose uniquement (`docker compose ps`, puis
+       `nc -zv localhost 5432` refusé) ;
+     - aucun secret dans le fichier : tout vient d'un `.env` absent du dépôt
+       (`git ls-files` ne liste aucun `.env`, et le fichier ne contient que des
+       `${…}`) ;
+     - données conservées après `docker compose down` puis `up` (une ligne
+       insérée avant, retrouvée après) ;
+     - l'API attend une base prête (`condition: service_healthy` et un vrai
+       `healthcheck`), vérifié en relançant tout à froid.
+  2. Donnez ces exigences à une IA ou à un agent, sur une branche, et
+     demandez le `compose.yaml`.
+  3. **Prouvez chaque exigence** en exécutant vos commandes, pas en lisant le
+     fichier. Notez aussi ce que le fichier contient sans que vous l'ayez
+     demandé (une clé `version:`, un service en plus, un port ouvert « pour
+     déboguer ») : gardez-le, ou retirez-le, en écrivant pourquoi.
+  4. **Décidez** si ce fichier part en production tel quel. S'il manque une
+     preuve, dites ce qui vous empêche de l'obtenir et ce que vous acceptez
+     sans elle.
 
-  - les étiquettes d'images : versions fixées ou `latest` ?
-  - les ports : la base et Redis sont-ils publiés sur la machine, donc
-    potentiellement joignables depuis Internet ?
-  - les secrets : mots de passe écrits en clair dans le fichier, ou lus dans un
-    `.env` absent du dépôt ?
-  - les données : un volume nommé pour la base, ou des données perdues au
-    premier `down` ?
-  - l'ordre de démarrage : `depends_on` avec `condition: service_healthy` et un
-    vrai `healthcheck`, ou un simple `depends_on` qui n'attend rien ?
-  - les clés obsolètes : une ligne `version:` en tête de fichier est ignorée par
-    les versions actuelles de Compose, qui affichent un avertissement ;
-    signe d'un exemple ancien, vérifiez le reste avec la documentation.
-
-  Livrable : le fichier corrigé, et pour chaque correction la ligne de
-  documentation qui la justifie.
+  Livrable : les exigences, le fichier retenu et, pour chaque exigence, la
+  commande et sa sortie.
 </LLMActivity>
 
 <TeacherNote title="Conteneurs, cloud et mise à l'échelle — S5, R5.DWeb-DI.08">
@@ -680,7 +687,7 @@ savoir si elle fonctionne : c'est l'objet du chapitre suivant,
 3. Mise à l'échelle : mesurer, cache, vertical/horizontal, application sans état — 25 min
 4. Kubernetes : lecture commentée du manifeste, correspondance avec Compose — 15 min
 5. Cloud : modèles IaaS à SaaS, table d'équivalences, souveraineté ; par groupes, choisir et justifier un hébergement pour trois projets (site vitrine, API de réservation, pic de trafic ponctuel) — 25 min
-6. Activité LLM et bilan — 10 min
+6. Activité IA (spécifier : exigences de production et leurs preuves) et bilan — 10 min
 
 **Erreurs fréquentes :**
 - Inverser l'ordre de `-p` (conteneur:hôte au lieu de hôte:conteneur).

@@ -452,16 +452,37 @@ faux service ne rien recevoir.
 
 <LLMActivity
   client:load
-  type="audit"
+  type="prove"
   level="expert"
-  title="Audit OWASP complet"
+  title="Audit OWASP du projet : une preuve par constat, un risque signé"
 >
-  <p>
-    Auditez votre projet (ou un exemple fourni) avec la grille OWASP : les accès sont-ils vérifiés sur chaque route ? Les données sensibles sont-elles chiffrées ? Les dépendances sont-elles à jour (`npm audit`) ? Les en-têtes de sécurité sont-ils configurés ? Les journaux enregistrent-ils les tentatives d'accès non autorisé, et quelqu'un en est-il alerté ? Le `package-lock.json` est-il commité, et la CI installe-t-elle avec `npm ci` ? Les erreurs échouent-elles « fermées », sans détail interne renvoyé au client ?
-  </p>
-  <p>
-    Faites d'abord votre inventaire, puis demandez le même audit à une IA. Vérifiez chacun de ses constats dans le code, et demandez-vous pourquoi elle a manqué les vôtres.
-  </p>
+  <ol>
+    <li>
+      <strong>Votre inventaire d'abord</strong>, sur votre projet (ou l'exemple fourni), avec la
+      grille OWASP : accès vérifiés sur chaque route ; données sensibles chiffrées ; dépendances à
+      jour (<code>npm audit</code>) ; en-têtes de sécurité ; tentatives d'accès non autorisé
+      journalisées, et quelqu'un alerté ; <code>package-lock.json</code> commité et
+      <code>npm ci</code> en CI ; erreurs qui échouent « fermées », sans détail interne renvoyé au
+      client.
+    </li>
+    <li>
+      Confiez ensuite le même audit à un agent qui lit le dépôt et peut lancer
+      <code>npm audit</code>, sur une branche, sans corriger : vous voulez des constats, pas un
+      <em>diff</em>. Fusionnez ses constats et les vôtres dans un seul tableau, en notant qui a
+      trouvé quoi.
+    </li>
+    <li>
+      <strong>Une preuve par constat</strong>, quel qu'en soit l'auteur : sortie de
+      <code>npm audit</code>, requête <code>curl</code> avec le compte d'un autre utilisateur,
+      en-têtes relevés par <code>curl -I</code>, ligne de journal, test qui échoue. Un constat
+      que personne ne sait prouver se note « non prouvé », avec la raison.
+    </li>
+    <li>
+      <strong>Décidez</strong> : ce que vous corrigez avant la livraison, ce qui attend (avec une
+      échéance), et le risque que vous acceptez entre-temps. Signez cette décision dans votre
+      journal : vous en répondez à la soutenance.
+    </li>
+  </ol>
 </LLMActivity>
 
 <CraftPrinciple

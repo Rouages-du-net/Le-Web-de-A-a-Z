@@ -207,17 +207,33 @@ est-il oublié ? Pourrais-je expliquer chaque ligne à l'oral ?
   </details>
 </ExerciseBlock>
 
-## 🤖 LLM dans votre workflow projet
+## 🤖 Des agents dans votre projet : charte et supervision
+
+Au S5, tous les outils sont permis. La question n'est plus « ai-je le droit ? » mais « qu'est-ce
+que je délègue, et comment je saurai que c'est juste ? ». Une équipe professionnelle y répond par
+écrit, avant de commencer.
 
 <LLMActivity
   client:load
-  type="workflow"
+  type="specify"
   level="expert"
-  title="Quand utiliser (et ne pas utiliser) le LLM"
+  title="Écrire la charte IA de votre projet"
 >
-  <p><strong>Utilisez le LLM pour :</strong> la structure initiale du projet, la génération de tests, la documentation de l'API, la revue de code, la rédaction du README.</p>
-  <p><strong>Ne l'utilisez PAS pour :</strong> les décisions d'architecture (vous devez les comprendre et les défendre à l'oral), du code que vous ne pourriez pas déboguer seul, la sécurité critique (authentification, assainissement des entrées).</p>
-  <p><strong>La règle d'or :</strong> ne commitez jamais du code que vous ne comprenez pas.</p>
+  <p>
+    Rédigez dans votre dépôt un fichier <code>AGENTS.md</code> (ou l'équivalent que votre outil
+    lit) d'une page au plus. Il sert à la fois de consigne aux agents et d'engagement de l'équipe :
+  </p>
+  <ul>
+    <li><strong>Contexte</strong> : la pile, les commandes (installer, tester, construire), les conventions de nommage et de commit ;</li>
+    <li><strong>Contraintes</strong> : accessibilité AA, pas de nouvelle dépendance sans accord, données personnelles traitées selon votre analyse RGPD ;</li>
+    <li><strong>Garde-fous</strong> : travail sur une branche, tests verts avant toute pull request, aucune commande sur la production, secrets hors du dépôt ;</li>
+    <li><strong>Partage des rôles</strong> : ce que vous déléguez (squelettes, tests de non-régression, documentation…) et ce que vous gardez, avec la raison (par exemple : les décisions d'architecture, parce que vous devrez les défendre à l'oral).</li>
+  </ul>
+  <p>
+    Confiez ensuite une vraie tâche du backlog à un agent avec cette charte. Puis vérifiez :
+    la charte a-t-elle été respectée (dépendances, tests, branche) ? Qu'a-t-il fallu préciser ?
+    Notez les ajustements dans votre journal de décisions et mettez la charte à jour.
+  </p>
 </LLMActivity>
 
 Un usage particulièrement utile au S5 : donner votre backlog à une IA et lui
@@ -229,13 +245,16 @@ calendrier, que l'IA ne connaît pas.
 <TeacherNote title="Projet intégrateur — barème type">
 
 **Barème (/30, ramené à /20) :**
-- Code fonctionnel : /4 (LLM autorisé)
-- Qualité (accessibilité, sémantique, perf Lighthouse) : /6
-- Justification orale des choix : /8
-- Modification en direct (« ajoutez X en 10 min ») : /4
-- Tests (au moins 5 tests pertinents) : /3
-- Documentation (README, commentaires) : /3
-- Brief technique / rapport IA : /2
+- Résultat livré, fonctionnement et qualité (accessibilité, sémantique, perf Lighthouse) : /6 (IA autorisée)
+- Justification orale des choix : /9
+- Modification en direct, sans assistant (« ajoutez X en 15 min ») : /6
+- Preuves écrites par l'équipe (au moins 5 tests pertinents, mesures, audits) : /4
+- Documentation (README, charte `AGENTS.md`, décisions) : /2
+- Journal de décisions (prédictions, vérifications, erreurs repérées) : /3
+
+Pondération alignée sur la note enseignant d'[Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/) :
+le code produit pèse peu, parce que l'IA le réussit bien ; ce que l'étudiant sait expliquer,
+modifier et prouver pèse le reste.
 
 **Règles spéciales :**
 - Site non navigable au clavier → max 10/20

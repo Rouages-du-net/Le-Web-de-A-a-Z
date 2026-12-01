@@ -521,26 +521,35 @@ et sauvegardez la base avant chaque migration.
 
 <LLMActivity
   client:load
-  type="audit"
-  level="collaborative"
-  title="Auditer un script de déploiement généré par une IA"
+  type="specify"
+  level="professional"
+  title="Spécifier un script de déploiement avant de le faire écrire"
 >
+  <ol>
+    <li>
+      <strong>Écrivez la spécification</strong> avec les quatre temps du chapitre, sous forme
+      d'exigences vérifiables : arrêt à la première erreur, y compris sur une variable vide ;
+      refus de partir s'il reste des modifications non commitées ; <code>npm ci</code>, tests et
+      build ; aucun mot de passe dans le script ni en argument (connexion par clé) ; envoi
+      d'abord à blanc ; vérification de <code>version.txt</code> en ligne à la fin.
+    </li>
+    <li>
+      Donnez-la à une IA ou à un agent, sur une branche. Si c'est un agent qui l'essaie, écrivez
+      d'abord la liste des commandes qu'il a le droit de lancer seul (<code>npm ci</code>,
+      <code>npm run build</code>, <code>rsync --dry-run</code>) ; l'envoi réel, c'est vous qui le
+      lancez.
+    </li>
+    <li>
+      <strong>Jugez le script contre chaque exigence</strong>, en l'exécutant : lancez-le avec une
+      modification non commitée, puis avec une erreur TypeScript, puis avec
+      la variable de destination vide. Lisez la sortie de <code>--dry-run</code> avant tout envoi
+      réel : avec <code>--delete</code>, une destination fausse efface ce qui s'y trouve.
+    </li>
+  </ol>
   <p>
-    Demandez à une IA : « Écris un script bash qui déploie mon site Vite sur mon hébergement
-    mutualisé par SSH. » Puis auditez la réponse avec les quatre temps du chapitre.
-  </p>
-  <p>
-    <strong>Arrêt sur erreur :</strong> <code>set -euo pipefail</code> est-il présent ? Que se
-    passe-t-il si le build échoue ? <strong>Reproductibilité :</strong> <code>npm ci</code> ou
-    <code>npm install</code> ? Le script vérifie-t-il qu'il n'y a pas de modification non commitée ?
-    <strong>Secrets :</strong> un mot de passe écrit dans le script, ou passé en argument
-    (visible dans l'historique du terminal) ? <strong>Envoi :</strong> <code>--delete</code> avec
-    une destination construite à partir d'une variable qui pourrait être vide ? FTP en clair ?
-    <code>chmod -R 777</code> « pour être sûr » ? <strong>Vérification :</strong> le script se
-    contente-t-il d'afficher « Déployé ! » ?
-  </p>
-  <p>
-    Livrable : le script corrigé, essayé sur votre hébergement de TP, avec une phrase par correction.
+    Livrable : la spécification, le script retenu, essayé sur votre hébergement de TP, et une
+    ligne par exigence avec la commande qui la prouve. Notez aussi ce que le script faisait sans
+    que vous l'ayez demandé, et si vous l'avez gardé.
   </p>
 </LLMActivity>
 

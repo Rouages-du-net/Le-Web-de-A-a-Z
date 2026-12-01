@@ -132,24 +132,33 @@ les présente en détail.
   </p>
 </LLMActivity>
 
-## L'atelier Prompt Engineering
+## L'atelier : spécifier une demande
 
-Apprenez à formuler des demandes précises — c'est une compétence
-professionnelle autant qu'un exercice de compréhension :
+Un LLM vous donnera presque toujours un bouton correct. La vraie question est ailleurs : **à quoi
+reconnaîtrez-vous qu'il fait ce que vous vouliez ?** Écrire la demande sous forme de critères
+vérifiables, c'est une compétence professionnelle autant qu'un exercice de compréhension.
 
 <PromptLab
   client:load
-  objective="Créer un bouton HTML accessible qui change de couleur au survol avec une transition douce de 0,3 seconde"
+  objective="Obtenir un bouton accessible qui change de couleur au survol avec une transition douce de 0,3 seconde"
   criteria={[
-    "Mentionne la balise <button> (pas un <div>)",
-    "Demande une transition CSS (pas une animation JS)",
-    "Précise la durée (0,3 s)",
-    "Mentionne l'accessibilité (focus visible, contraste)",
-    "Précise la pseudo-classe :hover"
+    "Au clavier : le bouton s'atteint avec Tab et s'active avec Entrée comme avec Espace",
+    "Le focus est visible au clavier (contour net, distinct de l'état normal)",
+    "Le contraste texte / fond atteint au moins 4,5:1, au repos comme au survol",
+    "La propriété animée est nommée (background-color), pas « all », et dure 0,3 s",
+    "Le changement de couleur s'applique au survol et au focus clavier",
+    "Si le système demande moins d'animations (prefers-reduced-motion), le changement est immédiat"
   ]}
 >
-  Rédigez le prompt le plus précis possible pour obtenir ce bouton d'un LLM.
-  Cochez ensuite les critères que votre prompt couvre.
+  Rédigez votre demande pour un LLM : le besoin, puis des critères d'acceptation, chacun assez
+  précis pour être vérifié (« accessible » ne se vérifie pas, « s'active avec Espace » si).
+  Cochez ceux que votre demande couvre. Envoyez-la ensuite, collez le bouton obtenu dans le
+  premier playground de cette page et jugez-le critère par critère : touche Tab, Entrée, Espace,
+  survol. Les critères que vous ne savez pas encore tester (contraste mesuré,
+  <code>prefers-reduced-motion</code>), notez-les : les chapitres
+  [DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/) (S1) et
+  [Animations](/02-integration-maitrisee/01-css-avance/02-animations/) (S2) vous donneront les
+  outils.
 </PromptLab>
 
 ## Expliquer sans IA

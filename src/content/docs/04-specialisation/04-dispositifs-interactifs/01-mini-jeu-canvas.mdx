@@ -317,29 +317,40 @@ recommandations par difficulté de mise en œuvre : une bonne liste de vérifica
 
 <LLMActivity
   client:load
-  type="verify"
+  type="specify"
   level="professional"
-  title="Relire un mini-jeu Canvas écrit par une IA"
+  title="Un Snake généré contre vos critères d'acceptation"
 >
   <p>
-    Demandez à une IA : « Écris en TypeScript un jeu de type Snake dans un canvas, avec un score et
-    un son quand le serpent mange. » Relisez ensuite la réponse avec la grille de ce chapitre, sans
-    rien corriger d'abord.
+    « Écris un Snake en TypeScript dans un canvas » donne un jeu qui tourne. Ce qui n'est pas dans
+    la demande (le clavier de vos joueurs, l'onglet qu'on quitte, le lecteur d'écran) ne peut être
+    jugé que si vous l'écrivez.
   </p>
+  <ol>
+    <li>
+      <strong>Transformez la grille de ce chapitre en critères d'acceptation</strong>, chacun
+      testable en jouant : la vitesse est la même à 30 et à 120 images par seconde (ralentissement
+      du processeur dans les DevTools) ; les flèches et ZQSD fonctionnent sur un clavier AZERTY ;
+      changer d'onglet met le jeu en pause et la boucle s'arrête ; aucune touche ne reste
+      enfoncée après un changement de fenêtre ; le son marche dès la première partie ; le score
+      est lisible dans le DOM et seuls les changements de phase sont annoncés ; avec
+      <code>prefers-reduced-motion</code>, les effets décoratifs disparaissent mais le jeu reste
+      jouable ; Échap met en pause.
+    </li>
+    <li>
+      Donnez la demande <strong>avec</strong> vos critères à une IA, ou à un agent sur une branche
+      de votre projet.
+    </li>
+    <li>
+      Testez chaque critère en vrai, dans le navigateur, et notez « tenu » ou « non tenu » avec ce
+      que vous avez fait pour le voir. Pour un critère non tenu, trouvez la ligne responsable
+      avant de demander une correction.
+    </li>
+  </ol>
   <p>
-    <strong>Boucle :</strong> <code>requestAnimationFrame</code> ou <code>setInterval</code> ? Les
-    vitesses dépendent-elles de <code>dt</code>, et <code>dt</code> est-il borné ?
-    <strong>État :</strong> les phases sont-elles des booléens qui peuvent se contredire ? Peut-on
-    mettre en pause, et la boucle s'arrête-t-elle vraiment ?
-    <strong>Entrées :</strong> <code>e.key</code> ou <code>e.code</code> ? Que se passe-t-il en
-    AZERTY ? Les touches restent-elles collées après un changement de fenêtre ?
-    <strong>Son :</strong> l'<code>AudioContext</code> est-il créé au chargement (et donc bloqué) ?
-    <strong>Accessibilité :</strong> score dans le DOM ou seulement dessiné ? Pause à l'onglet
-    caché ? <code>prefers-reduced-motion</code> ?
-  </p>
-  <p>
-    Livrable : la liste des écarts trouvés, chacun avec la ligne concernée et la correction, puis
-    la version corrigée qui tourne dans un playground.
+    Livrable : la liste des critères avec leur résultat, et la version retenue qui tourne dans un
+    playground. Si tout est tenu, gardez la liste : c'est la recette de votre propre jeu pour la
+    SAÉ.
   </p>
 </LLMActivity>
 
@@ -353,7 +364,7 @@ recommandations par difficulté de mise en œuvre : une bonne liste de vérifica
 5. Lecture guidée du playground Récolte, puis modification libre (vitesses, couleurs, sons) — 20 min
 6. Accessibilité : test du jeu au clavier seul, au lecteur d'écran et avec le mouvement réduit activé — 15 min
 7. Exercice du meilleur score — 20 min
-8. Activité LLM (à terminer en autonomie) et bilan — 10 min
+8. Activité IA (spécifier : critères d'acceptation donnés avec la demande, à terminer en autonomie) et bilan — 10 min
 
 **Erreurs fréquentes :**
 - Vitesses en pixels par image ; `dt` non borné qui téléporte les objets au retour sur l'onglet.

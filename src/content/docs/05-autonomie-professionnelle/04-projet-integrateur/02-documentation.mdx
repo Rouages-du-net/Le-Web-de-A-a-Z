@@ -217,19 +217,43 @@ d'ailleurs une case de la définition de terminé.
 
 <LLMActivity
   client:load
-  type="workflow"
+  type="prove"
   level="expert"
-  title="README et JSDoc assistés"
+  title="Un README rédigé par un agent, prouvé sur un clone neuf"
 >
   <p>
-    Le LLM est excellent pour générer un premier jet de README ou de commentaires JSDoc. Mais <strong>relisez toujours</strong> : le LLM invente parfois des fonctionnalités qui n'existent pas, ou documente du code qui a changé depuis. La documentation obsolète est pire que pas de documentation.
+    Un agent qui lit votre dépôt rédige un README exact sur ce qu'il voit : scripts, dossiers,
+    variables du <code>.env.example</code>. Deux choses lui échappent : ce qui n'est pas dans le
+    dépôt (la base à démarrer, la version de Node, le compte de test) et le <em>pourquoi</em> de
+    vos choix.
+  </p>
+  <ol>
+    <li>
+      Sur une branche, faites rédiger ou mettre à jour le README et la JSDoc de deux fonctions
+      clés par un agent. Relisez le <em>diff</em> comme celui d'un coéquipier.
+    </li>
+    <li>
+      <strong>Prouvez chaque commande</strong> : clonez le dépôt dans un dossier neuf, sans votre
+      <code>.env</code> ni votre <code>node_modules</code>, et suivez le README à la lettre.
+      Chaque commande doit fonctionner telle qu'écrite ; chaque écart est corrigé dans la même
+      branche.
+    </li>
+    <li>
+      Ajoutez vous-même ce que l'agent ne pouvait pas savoir : les choix principaux et leur
+      raison, avec un lien vers l'ADR correspondant.
+    </li>
+  </ol>
+  <p>
+    <strong>Décidez</strong> ensuite si le README est prêt pour le test du nouvel arrivant
+    ci-dessous : c'est l'autre équipe qui vous dira si vous aviez raison.
   </p>
 </LLMActivity>
 
-Une IA produit facilement des commentaires du type A ou C du quiz : elle
-décrit ce que le code fait, car c'est ce qu'elle voit. Le « pourquoi » (la
-contrainte de l'hébergeur, l'alternative écartée en réunion) n'est pas dans
-le code : c'est à vous de l'apporter. Pour un ADR, l'IA aide à reformuler et à
+Une IA écrit d'excellents commentaires sur ce qu'elle peut voir : le code,
+les tests, l'historique du dépôt. Le « pourquoi » qui n'est écrit nulle part
+(la contrainte de l'hébergeur, l'alternative écartée en réunion) lui échappe
+forcément : c'est à vous de l'apporter, ou de l'écrire quelque part où elle
+pourra le lire. Pour un ADR, l'IA aide à reformuler et à
 lister des alternatives, mais la décision et ses raisons sont les vôtres.
 
 <CraftPrinciple

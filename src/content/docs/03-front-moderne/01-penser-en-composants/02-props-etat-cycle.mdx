@@ -317,15 +317,22 @@ détour.
   </details>
 </ExerciseBlock>
 
-<LLMActivity client:load type="audit" level="collaborative" title="Chaque effet doit se justifier">
-  Prenez un composant React de votre projet, ou demandez à une IA d'en
-  générer un qui charge et filtre une liste de produits. Demandez-lui
-  ensuite de classer chaque `useEffect` : synchronisation avec un système
-  extérieur, ou calcul et réaction à un événement déguisés ?
+<LLMActivity client:load type="predict" level="collaborative" title="Votre verdict sur chaque effet, puis la preuve">
+  Prenez un composant React de votre projet qui contient plusieurs `useEffect`, ou demandez à une
+  IA d'en générer un qui charge et filtre une liste de produits.
 
-  Vérifiez chaque verdict avec les trois cas de ce chapitre. L'IA
-  a-t-elle repéré les effets qui recopient un état ? Chaque effet conservé
-  a-t-il un nettoyage qui résiste au double montage de StrictMode ?
+  1. **Classez vous-même chaque effet**, avant toute question à l'IA : synchronisation avec un
+     système extérieur (lequel ?), ou calcul et réaction à un événement déguisés ? Appuyez chaque
+     verdict sur l'un des trois cas de ce chapitre.
+  2. Demandez ensuite à l'IA son classement. Comparez : pour chaque désaccord, qui a raison, et
+     avec quel argument ? Un composant généré récent contient souvent peu d'effets inutiles ; si
+     vous êtes d'accord sur tout, l'activité a quand même produit votre propre raisonnement.
+  3. **Prouvez** que chaque effet conservé résiste au double montage de StrictMode : ajoutez un
+     compteur des abonnements actifs, une variable `let actifs = 0` hors du composant (`+1` dans
+     l'effet, `-1` dans le nettoyage, affichée avec `console.log`). Après le montage en développement, il doit valoir 1, pas 2.
+
+  Notez dans votre journal de décisions les effets supprimés, ceux conservés, et la preuve
+  correspondante.
 </LLMActivity>
 
 <TeacherNote title="Props/état/cycle de vie — le chapitre pont">
@@ -347,7 +354,7 @@ concepts avec du pseudo-code, puis montrer le tableau.
 4. État dérivé et erreur de l'effet de synchronisation — 10 min
 5. Cycle de vie : playground du minuteur, console ouverte, quiz 1 et 2 — 20 min
 6. Lecture guidée de « You Might Not Need an Effect » (trois cas) — 10 min
-7. Exercice `LignePanier`, puis activité IA — 35 min
+7. Exercice `LignePanier`, puis activité IA « votre verdict sur chaque effet » — 35 min
 
 **Erreurs fréquentes :**
 - Modifier une prop (`props.remise = 30`) ou muter un objet d'état au lieu

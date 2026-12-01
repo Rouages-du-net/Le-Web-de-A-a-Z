@@ -308,36 +308,44 @@ départ.
   </details>
 </ExerciseBlock>
 
-## Vérifier un graphique généré
+## Prouver qu'un graphique généré est juste
 
 <LLMActivity
   client:load
-  type="verify"
+  type="prove"
   level="collaborative"
-  title="Faire générer un graphique, puis vérifier ses échelles et son accessibilité"
+  title="Une grille de preuves, puis le graphique généré"
 >
   <p>
-    Donnez à une IA les douze valeurs de la station de montagne et demandez : « Écris en
+    <strong>Avant de demander quoi que ce soit</strong>, écrivez votre grille : pour chaque
+    critère, la mesure qui le prouve. Par exemple :
+  </p>
+  <ul>
+    <li>
+      <strong>Échelles.</strong> Le domaine vertical part de zéro et inclut 160 : valeur lue dans
+      le code. Les hauteurs sont proportionnelles : deux barres mesurées dans l'inspecteur, rapport
+      calculé. Les barres montent du bas : capture. Graduations rondes, mois dans l'ordre :
+      capture.
+    </li>
+    <li>
+      <strong>Accessibilité.</strong> Titre et description du SVG : arbre d'accessibilité des
+      DevTools. Barres atteignables au clavier, info-bulle ouverte au focus et fermée par Échap :
+      parcours au clavier seul. Tableau de données présent, aucune information portée par la
+      seule couleur, contrastes suffisants : outil des DevTools. Rendu lisible à 320 pixels :
+      mode responsive.
+    </li>
+  </ul>
+  <p>
+    Donnez ensuite à une IA les douze valeurs de la station de montagne et demandez : « Écris en
     TypeScript un diagramme en barres SVG responsive de ces précipitations mensuelles, avec une
-    info-bulle. » Collez le résultat dans le premier playground, à la place du script.
+    info-bulle. » Collez le résultat dans le premier playground, à la place du script, et
+    appliquez votre grille ligne par ligne.
   </p>
   <p>
-    <strong>Exactitude des échelles.</strong> Le domaine vertical part-il de zéro ? Inclut-il la
-    plus grande valeur (160) sans la couper ? Mesurez deux barres dans l'inspecteur : le rapport de
-    leurs hauteurs est-il celui de leurs valeurs ? L'axe SVG dirigé vers le bas est-il compensé, ou
-    les barres pendent-elles du haut ? Les graduations tombent-elles sur des valeurs rondes, et les
-    mois sont-ils dans le bon ordre ?
-  </p>
-  <p>
-    <strong>Accessibilité.</strong> Le SVG a-t-il un titre et une description ? Les barres sont-elles
-    atteignables au clavier, et l'info-bulle s'ouvre-t-elle au focus, se ferme-t-elle avec Échap ?
-    Existe-t-il un tableau de données ? Une information repose-t-elle sur la seule couleur ?
-    Vérifiez les contrastes avec l'outil des DevTools, et le rendu à 320 pixels de large.
-  </p>
-  <p>
-    Livrable : une grille « critère, constat, preuve (mesure, capture, extrait de code), correction »,
-    puis la version corrigée. Comparez enfin votre grille à celle d'un binôme : avez-vous repéré
-    les mêmes défauts ?
+    Livrable : la grille « critère, mesure, résultat, preuve (valeur, capture, extrait de code) ».
+    Elle compte les critères <strong>prouvés</strong>, pas les défauts trouvés : un graphique
+    généré peut très bien tout réussir, et votre grille le démontre. Corrigez ce qui échoue, puis
+    comparez votre grille à celle d'un binôme : quel critère l'un de vous a-t-il oublié de mesurer ?
   </p>
 </LLMActivity>
 
@@ -357,7 +365,7 @@ Séance 2 (1 h 30)
 2. Exercice du tabindex itinérant — 30 min
 3. Bibliothèques : tableau de choix, playground Observable Plot, piège de l'ordre alphabétique — 15 min
 4. Cartes (présentation rapide) et application au jeu de données de chaque groupe : quelle forme, quelles interactions — 15 min
-5. Lancement de l'activité LLM, à terminer en autonomie — 10 min
+5. Lancement de l'activité « grille de preuves » (grille écrite en séance), à terminer en autonomie — 10 min
 
 **Erreurs fréquentes :**
 - Axe des barres qui ne part pas de zéro, ou échelle recalculée à chaque filtre.

@@ -433,28 +433,38 @@ l'accessibilité du lecteur : sous-titres (fichier `.vtt` et balise `<track>`), 
 
 <LLMActivity
   client:load
-  type="audit"
-  level="collaborative"
-  title="Auditer un .htaccess généré par une IA"
+  type="prove"
+  level="professional"
+  title="Un .htaccess généré, prouvé par curl"
 >
+  <ol>
+    <li>
+      <strong>Avant de demander</strong>, écrivez pour chaque exigence la commande
+      <code>curl -I</code> qui la vérifie et le résultat attendu (statut, en-tête
+      <code>Location</code> ou <code>Cache-Control</code>) : <code>http://www.</code> arrive sur
+      <code>https://</code> sans <code>www</code> en un seul saut ; une route profonde comme
+      <code>/produits/42</code> répond 200 ; un fichier qui existe est servi tel quel ; un
+      fichier à empreinte de <code>/assets/</code> est en cache un an, <code>index.html</code>
+      jamais ; les en-têtes de sécurité sont présents.
+    </li>
+    <li>
+      Demandez ensuite à une IA : « Écris un .htaccess pour une application React (Vite) sur un
+      hébergement cPanel : forcer HTTPS, retirer www, faire fonctionner les routes du routeur,
+      mettre en cache les fichiers statiques et ajouter les en-têtes de sécurité. »
+    </li>
+    <li>
+      Déposez le fichier sur votre hébergement de TP (en 302 le temps des essais, voir plus haut)
+      et exécutez vos commandes. Pour chaque écart, trouvez la ligne responsable et la page de la
+      documentation d'Apache (<code>mod_rewrite</code>, <code>mod_headers</code>) qui l'explique.
+    </li>
+  </ol>
   <p>
-    Demandez à une IA : « Écris un .htaccess pour une application React (Vite) sur un hébergement
-    cPanel : forcer HTTPS, retirer www, faire fonctionner les routes du routeur, mettre en cache les
-    fichiers statiques et ajouter les en-têtes de sécurité. »
+    Si tout passe du premier coup, vous gardez un jeu de commandes qui revérifiera la
+    configuration après chaque déploiement. Pour une directive que vos commandes ne testent pas
+    (HSTS et sa durée, par exemple), décidez si vous la gardez, et écrivez pourquoi.
   </p>
   <p>
-    Auditez la réponse ligne par ligne, documentation d'Apache ouverte (modules
-    <code>mod_rewrite</code> et <code>mod_headers</code>) :
-    <strong>redirections</strong> : combien de sauts pour <code>http://www.</code> ? 301 ou 302 ?
-    <strong>repli</strong> : épargne-t-il les fichiers et dossiers existants (<code>!-f</code>,
-    <code>!-d</code>) ? <strong>cache</strong> : un an sur les seuls fichiers à empreinte, ou aussi
-    sur <code>index.html</code> ? <strong>sécurité</strong> : HSTS ajouté d'emblée avec une très
-    longue durée et <code>preload</code> ? Directives qui n'existent pas ou ne sont pas permises
-    dans un <code>.htaccess</code> (comme <code>&lt;Directory&gt;</code>) ?
-  </p>
-  <p>
-    Livrable : le fichier corrigé, avec pour chaque modification la preuve (lien vers la
-    documentation, ou sortie de <code>curl -I</code> sur votre hébergement de TP).
+    Livrable : le fichier retenu et le tableau commande, résultat attendu, résultat obtenu.
   </p>
 </LLMActivity>
 
@@ -472,7 +482,7 @@ l'accessibilité du lecteur : sous-titres (fichier `.vtt` et balise `<track>`), 
 5. Lecture comparée de la configuration Nginx — 10 min
 6. Droits Unix : quiz, puis `chmod` et `chown` sur une machine Linux — 15 min
 7. Certificats et médias lourds : requête partielle (statut 206) observée dans l'onglet Réseau sur une vidéo — 10 min
-8. Lancement de l'activité IA, à terminer en autonomie — 10 min
+8. Lancement de l'activité IA (prouver par `curl -I`), à terminer en autonomie — 10 min
 
 **Erreurs fréquentes :**
 - Tester une redirection en 301 : le navigateur la mémorise, et la correction « ne marche pas ». Tester en 302 ou en navigation privée, avec `curl -I`.

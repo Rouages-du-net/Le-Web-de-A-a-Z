@@ -411,19 +411,28 @@ retirait jamais la classe d'alerte quand le vent retombait.
 
 </ExerciseBlock>
 
-<LLMActivity type="verify" level="collaborative" title="Un cache écrit par l'IA">
+<LLMActivity type="prove" level="collaborative" title="Trois tests avant le cache de l'IA">
 
-Demandez à un assistant : *« Écris en TypeScript une fonction avecCache qui
-met en cache le résultat d'une fonction asynchrone. »*
+1. **Écrivez trois tests avant de demander quoi que ce soit**, à la fin du script du playground
+   « Decorator » ci-dessus, dans une fonction `async function testerCache()` appelée en
+   dernière ligne, avec une fausse fonction asynchrone qui compte ses appels, et
+   `journal()` pour afficher chaque verdict dans la page :
+   - deux appels **en parallèle** avec le même argument (`Promise.all`) : un seul appel réel ;
+   - un appel qui **échoue** puis un qui réussit : le second ne doit pas renvoyer l'erreur
+     gardée en cache ;
+   - deux **arguments différents** : deux appels réels, deux résultats distincts.
+2. **Vérifiez vos tests** sur l'`avecCache` du playground : ils doivent passer. Retirez ensuite
+   le `.catch` qui oublie l'entrée en échec : le deuxième test doit échouer, et lui seul. Un test
+   qui ne peut pas échouer ne prouve rien.
+3. Demandez alors à un assistant : *« Écris en TypeScript une fonction avecCache qui met en cache
+   le résultat d'une fonction asynchrone. »* Remplacez celle du playground par la sienne et
+   relancez vos trois tests.
+4. **Vérifiez la signature** : l'assemblage `avecCache(avecLog('chargerMeteo', avecRetry(...)))`
+   compile-t-il encore sans `as` ? Sinon, ce n'est plus un Decorator empilable.
 
-1. Vérifiez trois cas avec le playground ci-dessus : deux appels **en
-   parallèle** avec le même argument (un ou deux appels réseau ?) ; un appel
-   qui **échoue** puis réussit (l'erreur reste-t-elle en cache ?) ; deux
-   arguments différents (la clé les distingue-t-elle ?).
-2. Le code renvoie-t-il une fonction de **même signature** que l'originale ?
-   Sinon, ce n'est plus un Decorator empilable.
-3. L'IA a-t-elle créé une classe `CacheManager` ? Discutez : quelle variation
-   cette classe absorbe-t-elle par rapport à une closure et une `Map` ?
+Si tout passe du premier coup, vous avez trois tests qui jugeront la prochaine version, la vôtre
+comme celle d'un outil. Durée de vie, taille maximale et invalidation se spécifient de la même
+façon dans [Mémoïsation et cache](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/).
 
 </LLMActivity>
 

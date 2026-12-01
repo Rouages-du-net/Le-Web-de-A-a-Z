@@ -531,28 +531,43 @@ qui craint d'être blâmée cache les incidents, et ceux-ci se répètent.
   </details>
 </ExerciseBlock>
 
-<LLMActivity client:load type="audit" level="professional" title="Auditer un middleware de journalisation généré par une IA">
+<LLMActivity client:load type="prove" level="expert" title="Prouver qu'un middleware de journalisation ne fuit rien">
   <p>
-    Demandez à une IA : « Écris en TypeScript un middleware Express de
-    journalisation pour la production, qui enregistre les requêtes et les
-    erreurs. » Puis auditez la réponse avec la grille du chapitre.
+    Demandez à une IA ou à un agent : « Écris en TypeScript un middleware Express de
+    journalisation pour la production, qui enregistre les requêtes et les erreurs. »
+    Branchez-le sur l'API de votre projet, sur une branche. Un modèle récent masque souvent
+    <code>Authorization</code> de lui-même ; ce qui est sensible dans <em>vos</em> données, lui
+    ne le sait pas. Ne relisez pas d'abord : prouvez.
   </p>
+  <ol>
+    <li>
+      <strong>Des valeurs témoins.</strong> Envoyez avec <code>curl</code> une requête qui porte
+      une valeur unique et reconnaissable à chaque endroit sensible : en-tête
+      <code>Authorization</code>, cookie de session, mot de passe dans le corps JSON, jeton dans
+      la chaîne de requête, et un champ personnel propre à votre projet (téléphone, adresse).
+      Provoquez aussi une erreur 500 avec le même corps.
+    </li>
+    <li>
+      <strong>Cherchez-les.</strong> <code>docker compose logs --no-log-prefix api | grep</code>
+      sur chaque valeur témoin doit ne rien trouver, y compris dans la ligne de l'erreur. Une
+      valeur trouvée, c'est une fuite prouvée : notez la ligne de code et le critère DICP ou la
+      règle RGPD concernés.
+    </li>
+    <li>
+      <strong>Le format et les niveaux.</strong> Avec <code>jq</code>, retrouvez toutes les lignes
+      d'une même requête par son identifiant, puis les seules 5xx. Changez
+      <code>LOG_LEVEL</code> sans toucher au code : le volume change-t-il ?
+    </li>
+    <li>
+      <strong>Le coût.</strong> Mesurez la durée de cent requêtes identiques avec et sans le
+      middleware (<code>{"curl -o /dev/null -s -w '%{time_total}\\n'"}</code> dans une
+      boucle) et comparez les médianes.
+    </li>
+  </ol>
   <p>
-    <strong>Données :</strong> le corps de la requête, les en-têtes (dont
-    <code>Authorization</code> et <code>Cookie</code>) ou l'URL complète avec sa
-    chaîne de requête sont-ils journalisés ?
-    <strong>Format :</strong> une ligne JSON par événement, ou des phrases
-    impossibles à filtrer ? Un identifiant de requête ?
-    <strong>Niveaux :</strong> les 4xx et les 5xx sont-ils distingués ? Le niveau
-    minimal est-il réglable sans modifier le code ?
-    <strong>Fonctionnement :</strong> la durée est-elle mesurée à la fin de la
-    réponse (<code>finish</code>) ou au moment où le middleware s'exécute ? Les
-    écritures dans un fichier sont-elles synchrones, au risque de ralentir chaque
-    requête ?
-  </p>
-  <p>
-    Livrable : un tableau « ligne, problème, critère DICP ou règle RGPD concerné,
-    correction ».
+    <strong>Décidez</strong> enfin si ce middleware part en production, et à quelle condition.
+    Livrable : le tableau « valeur témoin, trouvée ou non, commande », vos mesures, et la
+    décision signée.
   </p>
 </LLMActivity>
 
@@ -575,7 +590,7 @@ qui craint d'être blâmée cache les incidents, et ceux-ci se répètent.
 2. Suivi des erreurs : démonstration avec GlitchTip ou Sentry, `release`, source maps — 25 min
 3. Tickets : réécrire en binôme trois tickets mal rédigés fournis par l'enseignant — 20 min
 4. Post-mortem sans reproche : à partir d'un incident fictif, un groupe joue l'équipe, un autre rédige ; débat sur « cause humaine » contre « cause système » — 30 min
-5. Activité LLM — 15 min
+5. Activité IA (prouver : valeurs témoins cherchées dans les journaux, coût mesuré) — 15 min
 
 **Erreurs fréquentes :**
 - `console.log` de chaînes libres, impossibles à filtrer ; horodatage en heure locale.

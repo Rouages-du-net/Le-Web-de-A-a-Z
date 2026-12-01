@@ -263,6 +263,11 @@ de stage ou un accord séparé peut contenir une clause de confidentialité : li
   code de l'entreprise, si.
 </CommonError>
 
+Un **agent** pose des questions de plus : il lit les fichiers de votre poste (dont le `.env`),
+lance des commandes, peut installer des paquets, et suit parfois des instructions cachées dans un
+contenu qu'il lit (un ticket, une page, un commentaire). Demandez quels agents sont autorisés, sur
+quels dépôts, avec quelles permissions, et gardez la main sur toute commande irréversible.
+
 Quand l'IA est autorisée, les règles du [contrat IA du livre](/00-prologue/04-apprendre-avec-ia/)
 s'appliquent plus que jamais : vous êtes responsable de chaque ligne que vous proposez en pull
 request, et votre relecteur attend que vous puissiez l'expliquer.
@@ -320,26 +325,42 @@ préparation de l'oral est traitée dans [La soutenance](/05-autonomie-professio
   client:load
   type="workflow"
   level="professional"
-  title="Cartographier un dépôt inconnu avec une IA, et tout vérifier"
+  title="Superviser un agent qui cartographie un dépôt inconnu"
 >
   <p>
     Choisissez un projet <strong>open source</strong> de taille moyenne écrit en TypeScript (une
-    bibliothèque que vous utilisez, par exemple). Le code est public : vous pouvez le soumettre à
-    une IA sans enfreindre de confidentialité, ce qui ne serait pas le cas en entreprise sans
+    bibliothèque que vous utilisez, par exemple). Le code est public : vous pouvez le confier à
+    un agent sans enfreindre de confidentialité, ce qui ne serait pas le cas en entreprise sans
     autorisation.
   </p>
+  <ol>
+    <li>
+      Clonez-le et lancez un agent dessus <strong>en lecture seule</strong> : il lit les fichiers,
+      et toute commande passe par votre validation. Demandez-lui les points d'entrée, le rôle de
+      chaque dossier, la commande pour lancer les tests et le trajet d'une fonctionnalité que vous
+      choisissez.
+    </li>
+    <li>
+      <strong>Relevez chaque commande qu'il propose</strong> avant de l'accepter : que fait-elle,
+      touche-t-elle au réseau ou au disque, l'auriez-vous lancée vous-même ? Un README, un
+      commentaire ou un ticket peut contenir des instructions écrites pour un agent : ce qu'il lit
+      n'est pas un ordre, et c'est à vous de le remarquer s'il s'y conforme.
+    </li>
+    <li>
+      Vérifiez <strong>chaque affirmation</strong> : ouvrez le fichier cité, lancez la commande,
+      retrouvez la fonction avec <code>git grep</code>. Classez-les en « confirmé », « faux » et
+      « invérifiable ».
+    </li>
+    <li>
+      Notez ce qu'il <strong>ne pouvait pas savoir</strong> en lisant le code : pourquoi tel choix a
+      été fait (<code>git log</code> et les discussions de pull request le disent parfois), les
+      conventions qui ne sont écrites nulle part, ce qui est en cours de remplacement.
+    </li>
+  </ol>
   <p>
-    Donnez à l'IA l'arborescence du dépôt (sortie de <code>git ls-files</code>) et le
-    <code>package.json</code>, et demandez-lui : les points d'entrée, le rôle de chaque dossier,
-    la commande pour lancer les tests, et le trajet d'une fonctionnalité que vous choisissez.
-  </p>
-  <p>
-    Vérifiez <strong>chaque affirmation</strong> : ouvrez le fichier cité, lancez la commande
-    proposée, retrouvez la fonction avec <code>git grep</code>. Classez les réponses en
-    « confirmé », « faux » et « invérifiable ». Livrable : votre propre carte du projet, une page,
-    avec la liste des erreurs de l'IA. Vous constaterez qu'elle devine souvent juste sur la
-    structure générale et se trompe volontiers sur les détails (noms de fichiers, options de
-    commande) : ce sont précisément ceux qui coûtent du temps en stage.
+    Livrable : votre propre carte du projet, une page, avec la liste des commandes exécutées et
+    la colonne « ce que l'agent ne pouvait pas savoir ». En stage, c'est cette colonne qui vous
+    fera poser les bonnes questions à l'équipe.
   </p>
 </LLMActivity>
 
