@@ -334,24 +334,37 @@ votre TP :
 Le récapitulatif des outils de diagnostic se trouve dans la
 [Boîte à outils du développeur](/annexes/boite-a-outils/).
 
-## 🤖 Déboguer avec l'IA
+## 🤖 Déboguer avec l'IA : votre hypothèse d'abord
 
 <LLMActivity
   client:load
-  type="debug"
+  type="predict"
   level="guided"
-  title="Debug assisté par IA"
+  title="Une hypothèse écrite, une cause prouvée"
 >
   <p>
-    Votre <code>fetch()</code> ne fonctionne pas. Copiez votre code
-    et le message d'erreur de la console, puis demandez à un LLM :
-    <em>« Mon fetch échoue avec cette erreur. Explique pourquoi
-    et suggère une correction. »</em>
+    Votre <code>fetch()</code> ne fonctionne pas. <strong>Avant de coller l'erreur</strong> dans
+    un LLM, ouvrez l'onglet Réseau, rechargez, et écrivez votre hypothèse en une phrase, avec
+    l'indice qui la soutient. Quatre familles couvrent presque tous les cas :
+  </p>
+  <ul>
+    <li><strong>réseau</strong> : serveur arrêté, nom de domaine faux, une ligne en échec sans code de statut ;</li>
+    <li><strong>CORS</strong> : la requête part, mais la console signale un blocage ;</li>
+    <li><strong>statut HTTP</strong> : une ligne en <code>404</code> ou <code>500</code> ;</li>
+    <li><strong>JSON</strong> : statut <code>200</code>, mais <strong>Response</strong> montre du HTML ou un champ mal nommé.</li>
+  </ul>
+  <p>
+    Collez ensuite votre code et le message de la console, et demandez une explication. Comparez
+    avec votre hypothèse. L'explication sera souvent juste ; la correction proposée, elle, ne
+    connaît ni votre serveur, ni votre fichier <code>projets.json</code>, ni l'adresse que vous
+    avez ouverte (<code>file://</code> ou serveur de Vite).
   </p>
   <p>
-    <strong>Vérifiez toujours :</strong> le LLM peut proposer de
-    masquer l'erreur (catch vide) au lieu de la corriger.
-    Un <code>.catch(() =&gt; {'{}'})</code> est pire que pas de catch.
+    <strong>Prouvez la cause</strong> dans l'onglet Réseau (statut, en-têtes, réponse brute)
+    <strong>avant</strong> d'appliquer quoi que ce soit, puis vérifiez après correction que la ligne
+    a changé comme prévu. Notez dans votre journal de décisions votre hypothèse, celle de l'outil
+    et la preuve. Ce que vous y gagnez : la prochaine fois, l'onglet Réseau vous donnera la
+    réponse avant que vous ayez fini de formuler la question.
   </p>
 </LLMActivity>
 

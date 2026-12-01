@@ -404,29 +404,42 @@ async function charger(url: any) {
 
 <LLMActivity
   client:load
-  type="audit"
+  type="prove"
   level="guided"
-  title="Repérer les any et les as qui mentent"
+  title="Prouver ce que chaque any et chaque as cachent"
 >
   <p>
-    Ce code compile sans erreur. Listez <strong>chaque</strong>
-    <code>any</code>, <code>as</code> et <code>!</code>, et pour chacun
-    écrivez ce que TypeScript ne vérifie plus. Indice : il y a un bug que
-    TypeScript aurait attrapé sans le <code>any</code> de la ligne
-    <code>forEach</code> (comparez avec l'interface <code>Produit</code>).
+    Ce code compile sans erreur. Copiez-le dans votre projet Vite, avec l'interface
+    <code>Produit</code>, et lancez <code>npx tsc --noEmit</code> après chaque étape :
   </p>
+  <ol>
+    <li>
+      <strong>Retirez les contournements un à un</strong> (<code>p: any</code>, puis
+      <code>url: any</code>, <code>res: any</code>, le <code>as Produit[]</code> remplacé par
+      <code>const data: unknown</code>, le <code>as HTMLUListElement</code>, le <code>!</code>).
+      Pour chacun, notez l'erreur que <code>tsc</code> signale alors, ou l'absence d'erreur, et ce
+      qu'elle révèle. L'un d'eux cachait un vrai bug.
+    </li>
+    <li>
+      <strong>Prouvez le bug à l'exécution</strong> : appelez la fonction d'origine (la page doit
+      contenir <code>#liste</code> et <code>#total</code>) sur un fichier JSON de test placé dans
+      <code>public/</code>, <code>{'[{ "id": 1, "nom": "Clavier", "prix": 49 }]'}</code>,
+      et regardez la page. Écrivez ensuite une seconde donnée, où le nom est absent ou mal nommé
+      (<code>"name"</code> au lieu de <code>"nom"</code>), qui passe le <code>as</code> sans
+      bruit.
+    </li>
+    <li>
+      Réécrivez la fonction : <code>url: string</code>, retour <code>Promise&lt;void&gt;</code>,
+      vérification de <code>response.ok</code>, donnée en <code>unknown</code> validée par
+      <code>estProduit</code>, garde sur <code>#liste</code>. Vos deux fichiers de test doivent
+      donner, l'un l'affichage correct, l'autre une erreur explicite.
+    </li>
+  </ol>
   <p>
-    Réécrivez ensuite la fonction : <code>url: string</code>, type de
-    retour <code>Promise&lt;void&gt;</code>, vérification de
-    <code>response.ok</code>, donnée en <code>unknown</code> validée par
-    <code>estProduit</code>, garde sur <code>#liste</code>. Demandez
-    enfin à l'IA de corriger son propre code avec la consigne « sans any
-    ni as » et comparez avec votre version.
-  </p>
-  <p>
-    <strong>Vérifiez toujours :</strong> une IA qui veut « faire
-    compiler » ajoute volontiers des <code>as</code>. Un code qui compile
-    n'est pas un code vérifié.
+    Si vous confiez ensuite la réécriture à un LLM, donnez-lui la consigne « sans
+    <code>any</code> ni <code>as</code> » et passez sa version sur vos deux fichiers de test.
+    Un outil, surtout un agent pressé de « faire compiler », ajoute volontiers des
+    <code>as</code> : un code qui compile n'est pas un code vérifié, vos données de test le sont.
   </p>
 </LLMActivity>
 
@@ -448,8 +461,9 @@ async function charger(url: any) {
 - Mettre des `!` partout pour faire disparaître le rouge.
 
 **Évaluation possible :** l'activité IA ci-dessus en évaluation écrite :
-le code fourni, l'étudiant liste les contournements, explique le bug
-`p.name` et réécrit la fonction. On évalue la justification autant que le
+le code hérité fourni, l'étudiant donne pour chaque contournement l'erreur
+que `tsc` signale une fois retiré, explique le bug `p.name` avec la donnée
+de test qui le montre, et réécrit la fonction. On évalue la justification autant que le
 code.
 
 **Suite :** les chapitres du groupe « JS événementiel » sont écrits en

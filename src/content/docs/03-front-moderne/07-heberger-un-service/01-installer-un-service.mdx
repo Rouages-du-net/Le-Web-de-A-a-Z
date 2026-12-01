@@ -366,32 +366,50 @@ suite. Les blocs `<IfModule>` évitent une erreur 500 si un module manque.
   </details>
 </ExerciseBlock>
 
-## Vérifier une configuration générée
+## Spécifier une configuration avant de la demander
 
 <LLMActivity
   client:load
-  type="audit"
+  type="specify"
   level="collaborative"
-  title="Auditer un wp-config.php et un .htaccess « optimisés » par une IA"
+  title="Un wp-config.php et un .htaccess pour votre hébergement, pas pour un hébergement moyen"
 >
   <p>
-    Demandez à une IA : « Donne-moi un wp-config.php et un .htaccess optimisés et sécurisés pour un
-    WordPress sur un hébergement mutualisé cPanel. » Puis auditez sa réponse, la documentation
-    officielle de WordPress et celle d'Apache ouvertes.
+    Une IA à qui l'on demande « un wp-config.php et un .htaccess optimisés pour un mutualisé
+    cPanel » répond pour un hébergement moyen. Le vôtre a ses contraintes, écrites nulle part.
+    <strong>Avant de demander</strong>, décrivez-le :
+  </p>
+  <ul>
+    <li>
+      <strong>Le serveur</strong> : Apache ou compatible (l'en-tête <code>Server</code> d'une
+      réponse, dans l'onglet Réseau, le dit souvent), et la version de PHP choisie dans cPanel ;
+    </li>
+    <li>
+      <strong>Vos accès</strong> : <code>.htaccess</code> seulement, aucune configuration du
+      serveur ni de redémarrage ; un utilisateur de base dont vous avez choisi les droits ;
+    </li>
+    <li>
+      <strong>Vos exigences</strong> : aucune clé ni aucun sel écrit en dur dans la réponse (ils se
+      génèrent avec le service officiel de WordPress), débogage désactivé en production, chaque
+      module Apache protégé par <code>&lt;IfModule&gt;</code>.
+    </li>
+  </ul>
+  <p>
+    Exigez dans la demande <strong>une source</strong> pour chaque constante et chaque directive
+    (la page de documentation officielle de WordPress ou d'Apache), et ouvrez-la : une option
+    inexistante ou réservée à une autre version se repère là, pas en lisant le fichier.
   </p>
   <p>
-    <strong>Secrets :</strong> les clés et sels sont-ils des valeurs d'exemple à remplacer, ou des
-    chaînes « prêtes à l'emploi » que d'autres auront aussi copiées ?
-    <strong>Mode débogage :</strong> <code>WP_DEBUG</code> ou l'affichage des erreurs sont-ils
-    activés ? <strong>Droits :</strong> la réponse conseille-t-elle de donner tous les privilèges à
-    l'utilisateur de la base, ou des permissions de fichiers trop larges (<code>777</code>) ?
-    <strong>Directives :</strong> chaque constante et chaque directive existe-t-elle vraiment dans la
-    documentation ? Les modules Apache utilisés sont-ils protégés par <code>&lt;IfModule&gt;</code> ?
+    <strong>Prouvez ensuite chaque gain</strong> sur un sous-domaine de test : le site
+    s'affiche-t-il ? Les en-têtes de cache (<code>Expires</code>, <code>Cache-Control</code>) et de
+    compression (<code>Content-Encoding</code>) apparaissent-ils dans l'onglet Réseau, ou avec
+    <code>curl -I https://test.exemple.fr/</code>, qui n'affiche que les en-têtes de la réponse ?
+    Lighthouse progresse-t-il par rapport à votre mesure de départ ?
   </p>
   <p>
-    Livrable : un tableau « ligne, problème, preuve (lien vers la documentation), correction », puis
-    un test sur un sous-domaine de test : le site s'affiche-t-il, les en-têtes de cache et de
-    compression apparaissent-ils dans l'onglet Réseau des DevTools, Lighthouse progresse-t-il ?
+    Livrable : votre description de l'hébergement, puis un tableau « directive, source, gain
+    attendu, preuve (en-tête, mesure) ». Une directive sans source ni gain prouvé n'a rien à faire
+    sur le serveur, même si elle est juste.
   </p>
 </LLMActivity>
 
@@ -418,7 +436,7 @@ pour la séance suivante.
 3. Comptes et rôles, suppression des extensions et thèmes inutiles — 15 min
 4. Audit Lighthouse avant réglages, cache, images, permaliens, audit après — 30 min
 5. Sauvegarde complète puis restauration sur un second sous-domaine — 20 min
-6. Activité IA à commencer, à terminer en autonomie — 10 min
+6. Activité IA « spécifier une configuration » : description de l'hébergement en séance, preuves en autonomie — 10 min
 
 **Erreurs fréquentes :**
 - Un seul utilisateur de base avec tous les privilèges pour toutes les installations du compte.

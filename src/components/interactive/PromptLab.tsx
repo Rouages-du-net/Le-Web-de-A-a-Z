@@ -27,7 +27,7 @@ export default function PromptLab({ objective, criteria, children }: PromptLabPr
   return (
     <div className="prompt-lab">
       <div className="prompt-lab-header">
-        ✍️ Atelier Prompt Engineering
+        📋 Atelier : spécifier une demande
       </div>
 
       <div className="prompt-lab-objective">
@@ -42,7 +42,7 @@ export default function PromptLab({ objective, criteria, children }: PromptLabPr
 
       <textarea
         className="prompt-lab-textarea"
-        placeholder="Rédigez votre prompt ici… Soyez le plus précis possible."
+        placeholder="Rédigez votre demande ici : le besoin, puis des critères que vous pourrez vérifier sur le résultat."
         value={prompt}
         onChange={(e) => setPrompt(e.target.value)}
         style={{
@@ -60,7 +60,7 @@ export default function PromptLab({ objective, criteria, children }: PromptLabPr
 
       <div className="prompt-lab-criteria" style={{ padding: '1rem' }}>
         <p style={{ fontWeight: 600, fontSize: '0.9rem', margin: '0 0 0.75rem' }}>
-          Votre prompt couvre-t-il ces critères ?
+          Votre demande couvre-t-elle ces critères d'acceptation ?
         </p>
         {criteria.map((criterion, i) => (
           <label
@@ -101,7 +101,7 @@ export default function PromptLab({ objective, criteria, children }: PromptLabPr
               fontSize: '0.85rem',
             }}
           >
-            Évaluer mon prompt
+            Évaluer ma demande
           </button>
         </div>
       ) : (
@@ -116,12 +116,13 @@ export default function PromptLab({ objective, criteria, children }: PromptLabPr
             {score >= total * 0.8
               ? `🎉 Excellent ! ${score}/${total} critères couverts.`
               : score >= total * 0.5
-                ? `👍 Pas mal ! ${score}/${total} critères couverts. Pouvez-vous améliorer les autres ?`
-                : `🤔 ${score}/${total} critères couverts. Reprenez votre prompt en pensant aux critères manquants.`}
+                ? `👍 Pas mal ! ${score}/${total} critères couverts. Pouvez-vous préciser les autres ?`
+                : `🤔 ${score}/${total} critères couverts. Reprenez votre demande en pensant aux critères manquants.`}
           </p>
           <p style={{ fontSize: '0.85rem', margin: 0, color: '#6b7280' }}>
-            Un bon prompt = une bonne compréhension du problème. Chaque critère manquant
-            est un aspect du problème que vous n'avez pas encore intégré.
+            Une demande précise montre que le besoin est compris. Chaque critère manquant est
+            un point que vous ne pourrez pas vérifier sur le résultat. Étape suivante : jugez ce que
+            vous obtenez, critère par critère.
           </p>
         </div>
       )}

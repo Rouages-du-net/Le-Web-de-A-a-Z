@@ -251,20 +251,28 @@ SvelteKit, Astro, SolidStart), sous des noms qui changent vite : vérifiez dans
 la documentation officielle de la version utilisée. REST, lui, reste la langue
 commune des API entre services.
 
-<LLMActivity type="verify" level="collaborative" title="Vérifier une Server Action générée">
-  Demandez à un assistant de convertir la route `POST /api/produits` du chapitre
-  précédent en Server Action Next.js. Puis vérifiez le code obtenu avec cette
-  grille, sans vous fier aux commentaires qu'il contient :
+<LLMActivity type="specify" level="collaborative" title="Spécifier une Server Action avant de la demander">
+  Vous allez demander à un assistant de convertir la route `POST /api/produits` du chapitre
+  précédent en Server Action Next.js. **Avant de demander**, écrivez sa spécification :
 
-  1. Les données de `FormData` sont-elles **converties** (texte vers nombre) et
-     **validées** sur le serveur ?
-  2. Qui a le droit d'appeler cette action ? Le code vérifie-t-il quoi que ce soit ?
-  3. Que se passe-t-il en cas d'erreur : l'utilisateur voit-il un message ?
-  4. Quelle requête HTTP part réellement ? Si vous lancez le projet, vérifiez-le
-     dans l'onglet Réseau.
+  1. **Qui peut l'appeler ?** Visiteur, membre connecté, administrateur seulement : c'est une
+     décision de votre projet, que l'assistant ne peut pas deviner.
+  2. **Quelles validations ?** Pour chaque champ de `FormData` : conversion (texte vers nombre),
+     bornes, champ obligatoire ou non.
+  3. **Quels messages d'erreur ?** Ce que voit l'utilisateur pour chaque cas refusé, mot pour mot.
 
-  Notez chaque point manquant et demandez la correction à l'assistant en le
-  justifiant : c'est vous qui validez le résultat.
+  Donnez cette spécification avec la demande, puis jugez le code obtenu critère par critère, sans
+  vous fier à ses commentaires. Deux vérifications ne se font pas en lisant :
+
+  - **La preuve par la requête.** Si vous lancez le projet, repérez dans l'onglet Réseau le
+    `POST` envoyé par le formulaire, copiez-le (clic droit, « Copier en tant que cURL »), retirez
+    l'en-tête `Cookie` et rejouez-le avec des données invalides. La réponse doit correspondre à
+    votre spécification.
+  - **La version.** Vérifiez chaque API utilisée dans la documentation de la version de Next.js
+    de *votre* `package.json` : les Server Actions changent vite d'une version à l'autre.
+
+  Si tout est conforme du premier coup, gardez votre spécification : c'est elle qui jugera la
+  prochaine action, la vôtre comme celle d'un outil.
 </LLMActivity>
 
 <ExerciseBlock title="Exercice : choisir une approche" difficulty={1}>
@@ -312,7 +320,9 @@ pas la seule approche, et savoir quel problème chaque outil résout. Pas de pra
 - 10 min : tRPC et Server Actions, en insistant sur la requête `POST` visible
   dans l'onglet Réseau.
 - 5 min : RSC, renvoi au S5.
-- 20 min : activité LLM et exercice, correction orale.
+- 20 min : activité « spécifier une Server Action » (spécification écrite ; la
+  preuve par la requête se fait en S4 si le projet ne tourne pas encore) et
+  exercice, correction orale.
 
 **En S4-S5 :** pratiquer avec Next.js/Nuxt/SvelteKit. Les Server
 Actions deviennent un outil courant pour les formulaires et les
