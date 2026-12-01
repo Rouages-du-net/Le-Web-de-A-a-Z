@@ -85,9 +85,9 @@ prémisse ne tient plus :
 | Lot | Contenu | Volume |
 |---|---|---|
 | **1. Priorités hautes** ✅ fait le 1er décembre 2026 | Les 12 activités dont la prémisse est fausse : liste « haute » de l'inventaire ci-dessous, dont `AICodeReview` du prologue et la revue OWASP simulée, dont les revues « IA » figées ne représentent plus un modèle actuel | ~1 jour |
-| **2. Passages hors composants** | Environ 35 phrases datées, listées à la fin de l'inventaire : titres « L'IA génère… », TeacherNote, glossaire (entrée « Agent IA »), décomptes | ~½ jour |
+| **2. Passages hors composants** ✅ fait le 1er décembre 2026 | Environ 35 phrases datées, listées à la fin de l'inventaire : titres « L'IA génère… », TeacherNote, glossaire (entrée « Agent IA »), décomptes | ~½ jour |
 | **3. Priorités moyennes** | 21 activités à reformuler partiellement, en général un `verify` ou un `audit` qui devient `prove` ou `specify` | ~1 jour |
-| **4. Niveaux** | 6 activités dont le niveau ne correspond pas au semestre, listées dans le bilan de l'inventaire | ~1 h |
+| **4. Niveaux** ✅ fait le 1er décembre 2026 | 6 activités dont le niveau ne correspond pas au semestre, listées dans le bilan de l'inventaire | ~1 h |
 | **5. Composants** | `AICodeReview` : remplacer la « revue IA » figée par une revue lancée par l'étudiant avec un modèle actuel, ou la présenter comme « une revue humaine type ». `PromptLab` : passer de critères de formulation (« mentionne `<button>` ») à des critères d'acceptation vérifiables | ~½ jour |
 | **6. Évaluation** | Décliner la nouvelle pondération dans les barèmes des TeacherNote et des fiches TD et TP (hors site), y compris l'examen TD4 dans `docs/enseignant/` | à voir avec l'équipe |
 
@@ -96,6 +96,12 @@ prémisse ne tient plus :
 - Les 12 priorités hautes sont réécrites (marquées ✅ dans l'inventaire). `AICodeReview` accepte
   `reviewSource="reference"` : la revue affichée est présentée comme une revue type, fixe, à comparer
   avec celle d'un modèle actuel, et chaque constat appelle une preuve.
+
+- Passages datés hors composants corrigés (accueil, carte, philosophie, bandeaux, glossaire, S2
+  responsive et TypeScript, `rapport.md` du chapitre Git, Server Actions, agents en stage, charte
+  `AGENTS.md` et barème du projet intégrateur, veille, soutenance) ; les passages marqués « garder »
+  dans l'inventaire sont restés tels quels. Les 6 niveaux d'activité sont réalignés sur leur
+  semestre.
 
 ## Décisions prises (1er décembre 2026)
 

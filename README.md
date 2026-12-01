@@ -213,7 +213,7 @@ docs/
 
 - [ ] **Positionnement IA** : migrer les activités IA restantes vers les quatre gestes (prédire, prouver,
   spécifier, expliquer) selon `docs/plan-revision-ia.md` (prologue, activités modèles et 12 priorités hautes
-  faits ; restent ~35 passages datés, 21 priorités moyennes, 6 niveaux à réaligner, PromptLab, barèmes).
+  faits, ainsi que les passages datés et les niveaux ; restent 21 priorités moyennes, PromptLab, barèmes).
 - [ ] Caler dans R2.13 les 6 h restantes (MVC côté serveur, base de données) : avancer 3.3.1 et 3.3.4,
   écrits pour être lus en fin de S2.
 - [ ] AC34.03 : WebXR et moteurs introduits au S5 (5.1.5) ; un TP complet de réalité virtuelle reste à
