@@ -1,180 +1,223 @@
 ---
 title: Apprendre avec l'IA
-description: Comment ce livre intègre les LLM dans votre apprentissage
+description: Ce que les modèles récents savent faire, où ils se trompent encore, et comment apprendre quand le code généré est presque toujours juste
 sidebar:
   order: 4
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 
-## L'IA est un outil, pas un professeur
+## Partir de la réalité
 
-Les modèles de langage (ChatGPT, Claude, Gemini…) font désormais
-partie du paysage professionnel. Les ignorer serait irresponsable.
-Les utiliser sans recul serait dangereux. Ce livre vous apprend à
-éviter ces deux écueils : **utiliser l'IA intelligemment tout en construisant
-des fondations solides**.
+Les modèles de langage (Claude, ChatGPT, Gemini…) écrivent aujourd'hui du code web **correct
+la plupart du temps**. Demandez un formulaire de contact : vous obtiendrez des `<label>` reliés aux
+champs, des messages d'erreur annoncés aux lecteurs d'écran, une validation côté serveur. Demandez
+une route de connexion : le mot de passe sera haché, le cookie marqué `HttpOnly`, les tentatives
+limitées. Un agent de code (Claude Code, Cursor, le mode agent de Copilot) lit votre projet entier,
+modifie les fichiers, lance les tests et corrige ses propres erreurs.
 
-## Chat vs agent — deux modes d'usage très différents
+Ce livre ne vous demandera donc pas de « trouver l'erreur de débutant que l'IA a laissée » : la
+plupart du temps, il n'y en a pas. Il vous pose une question plus difficile et plus utile :
+**comment apprendre, et comment répondre d'un code, quand une machine l'écrit presque toujours
+juste ?**
 
-L'IA de code existe aujourd'hui sous deux formes qu'il faut
-distinguer, car elles n'ont pas les mêmes risques :
+## Le vrai risque : ne rien apprendre quand ça marche
 
-**Le mode chat** — Vous copiez du code dans une conversation
-(ChatGPT, Claude), vous posez une question, vous récupérez une
-réponse. Vous restez le seul à toucher vos fichiers. C'est le mode
-privilégié pour **apprendre** : expliquer un concept, comprendre
-une erreur, comparer des approches.
+Un code qui fonctionne du premier coup ne vous apprend rien si vous ne l'avez ni anticipé, ni
+vérifié, ni expliqué. C'est le piège principal, et il est d'autant plus fort que l'outil est bon :
+vous avancez vite, les exercices passent, et le jour où il faut modifier, déboguer ou défendre ce
+code, il n'y a rien dans votre tête pour le faire.
 
-**Le mode agent** — Des outils comme Claude Code, Cursor ou le mode
-agent de Copilot lisent votre projet entier, **modifient directement
-vos fichiers**, lancent les tests, corrigent leurs propres erreurs
-et itèrent — parfois sur des dizaines de fichiers en une seule
-requête. Ce mode se diffuse en entreprise, et c'est le plus risqué
-pour l'apprentissage : l'agent produit vite un résultat qui marche
-sans que vous ayez rien lu.
-
-<KeyConcept title="Plus l'outil est autonome, plus votre supervision compte">
-  Avec un agent, vous ne validez plus une ligne — vous validez un
-  *diff* qui peut compter des centaines de lignes réparties sur une dizaine de fichiers. Personne ne peut
-  superviser ça sans maîtriser les concepts en jeu. C'est pourquoi
-  ce livre vous fait apprendre en mode chat (S1-S2), puis vous
-  prépare progressivement à la supervision d'agents (S4-S5).
+<KeyConcept title="La règle d'or">
+  **Vous devez comprendre chaque ligne de code que vous utilisez, qu'elle soit écrite par vous ou
+  par une IA.** Si vous ne pouvez pas expliquer ce que fait une ligne, ni dire comment vous
+  sauriez qu'elle est fausse, vous ne la maîtrisez pas encore.
 </KeyConcept>
 
 ### La métaphore du GPS
 
-Un GPS est extraordinairement utile pour naviguer dans une ville
-inconnue. Mais si vous ne savez pas lire une carte, le jour où le
-GPS se trompe (et il se trompera), vous êtes perdu.
+Un GPS fiable à 99 % est extraordinairement utile. Mais celui qui ne sait pas lire une carte ne
+remarque pas le 1 % où il se trompe : la route fermée, le pont trop bas pour sa camionnette, le
+raccourci par un chemin privé. Plus le GPS est fiable, moins on regarde la route, et plus l'erreur
+rare coûte cher.
 
-C'est pareil avec les LLM et le code. Ils vous donneront souvent
-une réponse fonctionnelle. Mais si vous ne comprenez pas le code
-qu'ils produisent, vous ne pourrez pas le corriger quand il cassera,
-l'adapter quand les besoins changeront, ou l'optimiser quand les
-performances seront insuffisantes.
+## Où les modèles se trompent encore
 
-<KeyConcept title="La règle d'or">
-  **Vous devez comprendre chaque ligne de code que vous utilisez,
-  qu'elle soit écrite par vous ou par une IA.**
-  Si vous ne pouvez pas expliquer ce que fait une ligne, vous ne
-  la maîtrisez pas encore.
+Les erreurs qui restent ne ressemblent pas à des erreurs de débutant. Elles sont rares, plausibles
+et énoncées avec assurance :
+
+| Type d'erreur | À quoi elle ressemble | Ce qui la révèle |
+|---|---|---|
+| **Fait précis faux** | Un comportement du navigateur, un code de statut, un nombre affirmé sans hésitation… et faux | L'exécution, la documentation de référence (MDN, spécification) |
+| **Source inventée** | Une citation d'un livre célèbre, une option d'API, un article qui n'existent pas | Remonter à la source primaire |
+| **Réponse à côté du besoin** | Le code fait exactement ce qui a été demandé, mais pas ce qui était voulu | Des critères d'acceptation écrits avant |
+| **Contexte absent** | Les conventions de l'équipe, une contrainte d'hébergement, les vraies données : ce qui n'est écrit nulle part | Votre connaissance du projet |
+| **Nouveauté** | Une version, une API ou un format sortis récemment, ou modifiés | La documentation à jour, une requête réelle |
+| **Trop** | Des abstractions inutiles, un *diff* de trente fichiers pour une demande de trois lignes | La relecture, la règle YAGNI |
+
+<KeyConcept title="Ce livre en est un exemple">
+  Ce livre a été en grande partie rédigé et relu avec des agents récents. Les relectures ont
+  surtout trouvé des erreurs de ce tableau, pas des erreurs de débutant :
+  - une affirmation fausse sur l'exécution de `<script>` inséré par `innerHTML` ;
+  - un compte de composants faux d'une unité ;
+  - des rattachements au programme national inexacts ;
+  - une citation attribuée à un livre réel mais introuvable ;
+  - un modèle de README qui mélangeait deux versions d'un framework.
+
+  Elles ont été trouvées en **exécutant** le code des quiz, en compilant les exemples, en lançant
+  chaque playground dans un navigateur, en passant un audit d'accessibilité, en relisant le texte
+  officiel du programme et en interrogeant les API pour de vrai. Personne ne les a « vues » en
+  lisant.
 </KeyConcept>
 
-## Le paradoxe de la supervision
+## Chat et agent : deux modes, deux risques
 
-Voici le cœur du problème : pour vérifier que le code généré par
-une IA est correct, il faut **déjà savoir coder soi-même**. C'est
-un cercle qui semble paradoxal, mais qui justifie précisément
-l'enseignement du code à l'ère des LLM.
+**En mode chat**, vous posez une question et vous récupérez une réponse ; vous restez le seul à
+toucher vos fichiers. C'est le mode le plus adapté pour **apprendre** : faire expliquer un concept,
+comparer deux approches, comprendre un message d'erreur.
 
-<KeyConcept title="Le paradoxe central">
-  Superviser un LLM qui code, c'est comme superviser un stagiaire :
-  si vous ne savez pas faire son travail, vous ne pouvez pas évaluer
-  le sien. L'IA accélère le développeur compétent. Elle rend le
-  développeur incompétent *dangereusement productif* — capable de
-  produire beaucoup de code qu'il ne comprend pas.
+**En mode agent**, l'outil agit sur votre machine : il lit et modifie vos fichiers, lance des
+commandes, installe des paquets. Aux risques du code s'ajoutent ceux de l'action :
+
+- **Les commandes** qu'il exécute : une migration lancée sur la mauvaise base, un `rm` trop large,
+  un `git push` non voulu. Gardez les validations manuelles pour tout ce qui n'est pas réversible.
+- **Les secrets** : un agent qui lit votre projet lit aussi votre `.env`. Ne lui donnez pas accès
+  à des clés de production.
+- **L'injection de consignes** : une page web, un fichier ou un commentaire de ticket lus par l'agent
+  peuvent contenir des instructions écrites pour le détourner. Le contenu qu'il lit n'est pas un
+  ordre.
+- **Les dépendances** : un paquet installé « pour aller plus vite » entre dans votre chaîne
+  d'approvisionnement (voir [OWASP A03:2025](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/)).
+- **Le volume** : vous ne validez plus une ligne, mais un *diff* de plusieurs centaines de lignes.
+  Personne ne peut le superviser sans maîtriser les concepts en jeu.
+
+<KeyConcept title="Le paradoxe de la supervision">
+  Pour juger le travail d'une IA, il faut savoir faire ce travail soi-même. Plus l'outil est
+  bon, plus ce savoir compte, parce que les erreurs restantes sont celles qui ressemblent à du
+  code juste. L'IA accélère le développeur compétent. Elle rend le développeur qui ne comprend pas
+  *dangereusement productif*.
 </KeyConcept>
 
-Ce paradoxe a une conséquence directe : **les fondamentaux n'ont
-jamais été aussi importants**. Le développeur qui comprend le
-modèle requête/réponse HTTP peut évaluer si une Server Action est
-correcte. Celui qui ne le comprend pas ne peut que croiser les doigts.
+## Quatre gestes à la place de « trouver l'erreur »
 
-## Soyons honnêtes
+Les activités IA du livre s'appuient sur quatre gestes. Chacun vous fait produire quelque chose que
+l'IA ne peut pas produire à votre place : votre propre compréhension, et la preuve que le code est
+juste.
 
-L'IA ne menace pas tous les profils de la même manière. Le profil
-« traducteur de specs en code » — celui qui reçoit un cahier des
-charges détaillé et le transforme en code sans décision
-architecturale — est réellement menacé : c'est précisément le type
-de tâche que les LLM prennent de plus en plus en charge.
+| Geste | Ce que vous faites | Pourquoi |
+|---|---|---|
+| 🎯 **Prédire puis comparer** | Vous écrivez votre réponse ou votre code **avant** de demander, puis vous comparez et expliquez chaque écart | Ce que vous avez anticipé, vous l'apprenez ; ce que vous avez lu, vous l'oubliez |
+| 🧪 **Prouver** | Vous écrivez le test, la mesure ou la vérification qui confirme ou réfute ce que l'IA a produit | « Ça a l'air juste » n'est pas une preuve ; un test qui passe, si |
+| 📋 **Spécifier** | Vous écrivez le besoin, les contraintes et les critères d'acceptation, puis vous jugez le résultat contre eux | La réponse à côté du besoin ne se voit que si le besoin est écrit |
+| 🗣️ **Expliquer sans IA** | Vous ré-expliquez ou modifiez le code sans assistance, à l'oral ou en direct | C'est ce qu'on vous demandera en entretien, en soutenance et en stage |
 
-Le profil qui survit et prospère est celui qui **comprend les
-problèmes**, fait des **choix d'architecture**, évalue les
-**compromis** (performance vs maintenabilité, sécurité vs
-expérience utilisateur), et sait **communiquer** avec les
-non-développeurs. Ce livre vous forme à ce deuxième profil.
+## Cinq niveaux de supervision
 
-## Les 5 niveaux d'usage
+Vous rencontrerez des agents dès le S1 : ils sont gratuits ou presque, et rien ne vous empêche de
+les utiliser. Ce livre ne règle donc pas ce que l'IA a le droit de faire. Il fixe ce que **vous**
+devez savoir vérifier seul à chaque étape.
 
-Ce livre structure l'usage de l'IA en 5 niveaux progressifs,
-alignés sur votre montée en compétences :
+| Niveau | Semestre | Ce que vous savez vérifier seul | Usage conseillé de l'IA |
+|---|---|---|---|
+| 🔴 **1 · Comprendre avant de demander** | S1 | Lire et expliquer chaque ligne d'une page HTML, CSS ou JavaScript simple | Chat, pour expliquer ; pas de génération sur les exercices : c'est votre main qui apprend |
+| 🟡 **2 · Vérifier en exécutant** | S2 | Prédire ce que fait un code, puis le confirmer dans la console, les DevTools et le compilateur TypeScript | Chat, pour déboguer et comparer, après votre propre essai |
+| 🟢 **3 · Prouver par les tests** | S3 | Écrire les tests et les mesures qui distinguent un code juste d'un code plausible | Génération de code, à condition que vos tests passent et que vous sachiez l'expliquer |
+| 🔵 **4 · Spécifier et superviser un agent** | S4 | Écrire des critères d'acceptation et relire un *diff* sur plusieurs fichiers | Agents, sur une branche, avec vos tests comme garde-fou |
+| 🟣 **5 · Décider et répondre du résultat** | S5 | Arbitrer entre des solutions, défendre un choix, assumer ce qui part en production | Tous les outils, et la décision de s'en passer quand c'est plus sûr ou plus formateur |
 
-| Niveau | Partie | Mode | L'IA peut… | L'IA ne doit pas… |
-|---|---|---|---|---|
-| 🔴 Découverte | Partie 1 (S1) | Chat | Expliquer des concepts | Écrire du code pour vous |
-| 🟡 Guidé | Partie 2 (S2) | Chat | Aider au débogage, explorer des alternatives | Générer des solutions complètes |
-| 🟢 Collaboratif | Partie 3 (S3) | Chat + complétion | Générer des squelettes de code, proposer des structures | Remplacer votre réflexion architecturale |
-| 🔵 Professionnel | Partie 4 (S4) | Agent supervisé | Accélérer votre travail, avec un contexte riche | Vous dispenser de comprendre le diff |
-| 🟣 Expert | Partie 5 (S5) | Agent + jugement | Tout — mais vous savez quand ne PAS l'utiliser | — |
-
-La colonne « Mode » est importante : les **agents de code**
-(Claude Code, Cursor…) n'arrivent qu'au niveau Professionnel,
-quand vous avez les fondations pour relire un diff multi-fichiers.
-Utiliser un agent en S1, c'est apprendre à conduire en regardant
-quelqu'un d'autre tenir le volant.
-
-## Le contrat
-
-Dans chaque activité IA, un bandeau indique le niveau d'usage (par son
-intitulé et sa couleur) : vous savez ce qui est encouragé et ce qui ne l'est pas. Respecter ce contrat, c'est
-investir dans votre propre compétence.
+Chaque activité IA porte un bandeau qui rappelle son geste et son niveau.
 
 <LLMActivity
   client:load
-  type="verify"
+  type="predict"
   level="discovery"
-  title="Votre première activité IA"
+  title="Votre première activité : prédire avant de demander"
 >
   <p>
-    Demandez à un LLM : <em>« Quelle est la différence entre une classe
-    et un identifiant en CSS ? »</em>
+    <strong>Sans rien chercher</strong>, écrivez en trois lignes la différence entre une classe et
+    un identifiant en CSS, puis donnez un exemple où ce choix change le résultat affiché.
   </p>
   <p>
-    Puis répondez à ces questions :
+    Posez ensuite la même question à un LLM. Sa réponse sera très probablement juste : là n'est
+    pas la question. Comparez-la à la vôtre :
   </p>
   <ul>
-    <li>La réponse est-elle correcte ?</li>
-    <li>La réponse est-elle complète ? (Indice : parle-t-elle de spécificité ?)</li>
-    <li>Pourriez-vous expliquer la différence à un camarade avec vos propres mots ?</li>
+    <li>Qu'a-t-elle dit que vous n'aviez pas prévu ? (Indice : la spécificité.)</li>
+    <li>Votre exemple montrait-il vraiment une différence visible ? Testez-le dans un fichier HTML.</li>
+    <li>Fermez la conversation et ré-expliquez la différence à voix haute, sans notes.</li>
   </ul>
   <p>
-    Si vous ne pouvez pas répondre « oui » aux trois questions, relisez le
-    chapitre correspondant avant de continuer.
+    Ce que vous retenez de cet exercice, c'est l'écart entre votre première réponse et la bonne.
+    Si vous aviez commencé par demander, il n'y aurait pas eu d'écart, et presque rien à retenir.
   </p>
 </LLMActivity>
 
-## Le carnet de prompts
+## Le journal de décisions
 
-Tout au long de votre parcours, nous vous recommandons de tenir un
-**carnet de prompts** (numérique ou papier) où vous noterez :
+Tenez tout au long du parcours un **journal de décisions** (un fichier Markdown dans votre dépôt
+suffit). Pour chaque usage de l'IA qui compte, notez :
 
-1. **Les prompts qui ont bien fonctionné** — et pourquoi
-2. **Les prompts qui ont échoué** — et ce qui manquait
-3. **Les erreurs récurrentes du LLM** — dans votre domaine
-4. **Vos réflexes de sur-délégation** — les moments où vous avez
-   demandé à l'IA de faire au lieu de comprendre
+1. **Ce que vous aviez prévu** avant de demander.
+2. **Ce que vous avez demandé**, avec le contexte et les contraintes fournis.
+3. **Comment vous avez vérifié** : test, exécution, mesure, source consultée.
+4. **Ce qui était faux ou à côté**, et comment vous l'avez vu.
+5. **Ce que vous sauriez refaire sans IA**, et ce que vous ne sauriez pas encore faire.
 
-Ce carnet deviendra un outil précieux de **métacognition** :
-réfléchir à votre propre façon d'apprendre.
+Ce journal vous sert en soutenance et en stage : il montre ce que vous avez compris et décidé, pas
+seulement ce qui a été produit.
 
-<TeacherNote title="Stratégie d'évaluation avec les LLM">
+<CommonError title="Croire que l'outil vous évalue">
+  Un code généré qui passe tous les tests de l'exercice prouve que l'outil sait faire l'exercice.
+  Il ne dit rien de ce que vous savez faire. Les évaluations de ce livre, et celles de vos
+  enseignants, portent sur ce que vous pouvez prédire, prouver, spécifier et expliquer.
+</CommonError>
 
-**L'interdiction totale est contre-productive.** Les étudiants utiliseront
-probablement les LLM de toute façon. Mieux vaut structurer l'usage.
+## Soyons honnêtes
 
-**Stratégies d'évaluation résistantes aux LLM :**
+Le métier change. Transformer un cahier des charges détaillé en code, sans décision à prendre, est
+de plus en plus confié aux outils. Ce qui reste, et prend de la valeur :
 
-1. **Oral de justification** (30 % du barème) — « Pourquoi ce choix ? »
-2. **Modification en direct** (15 %) — « Ajoutez X en 10 minutes, je regarde »
-3. **Qualité du code** (25 %) — Accessibilité, sémantique, performance
-4. **Code fonctionnel** (20 %) — Le résultat marche (LLM autorisé)
-5. **Brief technique** (10 %) — Qualité du prompt soumis au LLM
+- **cadrer un besoin** flou avec des personnes qui ne sont pas développeuses ;
+- **décider** entre plusieurs solutions et en assumer les compromis (performance, accessibilité,
+  sécurité, coût, maintenance) ;
+- **prouver** qu'un système fait ce qu'il doit, et le surveiller quand il tourne ;
+- **répondre** de ce qui part en production, quel que soit l'auteur des lignes.
 
-**Le principe :** Un étudiant qui a copié-collé sans comprendre échouera
-à l'oral et à la modification en direct. Celui qui a compris (avec ou
-sans LLM) réussira partout.
+Ce livre vous forme à ce profil-là. Les fondamentaux n'y sont pas un détour : ce sont eux qui
+vous permettent de juger le travail d'un outil qui écrit plus vite que vous.
+
+<TeacherNote title="Évaluer quand l'IA écrit du code juste">
+
+**L'interdiction totale est inapplicable** : les étudiants ont accès à des agents dès le S1. Le
+code rendu, même de bonne qualité, ne prouve donc plus grand-chose sur l'étudiant. Les critères
+« code fonctionnel » et « qualité du code » (accessibilité, sémantique, performance) sont
+précisément ce que les modèles récents réussissent le mieux.
+
+**Pondération proposée pour un projet :**
+
+1. **Oral de justification** (30 %) : « Pourquoi ce choix ? Qu'est-ce qui casse si on retire
+   cette ligne ? Comment sauriez-vous que c'est faux ? »
+2. **Modification en direct** (20 %) : « Ajoutez X en 15 minutes, sans assistant ; je regarde. »
+3. **Preuves écrites par l'étudiant** (20 %) : tests, mesures, audits, avec ce qu'ils couvrent et
+   ce qu'ils ne couvrent pas.
+4. **Journal de décisions** (15 %) : prédictions, vérifications, erreurs repérées, limites
+   reconnues.
+5. **Résultat livré** (15 %) : fonctionnement et qualité du code, IA autorisée.
+
+**Concevoir des sujets qui résistent :**
+- donnez du **contexte local** non écrit dans l'énoncé public (données réelles d'un commanditaire,
+  contraintes d'hébergement de l'IUT), à recueillir par l'étudiant ;
+- laissez une part d'**ambiguïté** à lever par des questions : la spécification fait partie du
+  travail ;
+- évaluez la **prédiction** : faire écrire la sortie attendue avant toute exécution, en temps
+  limité, sans machine ;
+- à l'oral, faites **modifier une contrainte** (« et si la liste avait 100 000 éléments ? ») pour
+  voir si l'étudiant raisonne ou récite.
+
+**Les activités IA du livre** sont en cours de migration vers les quatre gestes (prédire, prouver,
+spécifier, expliquer). Le plan et l'inventaire sont dans `docs/plan-revision-ia.md` (dépôt).
 
 </TeacherNote>

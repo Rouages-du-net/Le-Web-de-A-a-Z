@@ -9,7 +9,7 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 - **112 pages** de contenu (~37 000 lignes MDX)
 - 🎮 **119 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
 - 🧩 **199 quiz prédictifs**
-- 🤖 **50 activités LLM** (progression Découverte → Expert)
+- 🤖 **50 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)

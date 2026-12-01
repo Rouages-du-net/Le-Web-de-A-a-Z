@@ -11,7 +11,7 @@ sidebar:
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
-import LLMWarning from '@/components/pedagogy/LLMWarning.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
@@ -362,13 +362,41 @@ connues devient une machine à états (pattern [State](/03-front-moderne/05-patt
   C'est exactement ce que fait React avec son re-render automatique.
 </CraftPrinciple>
 
-<LLMWarning>
-  Si vous demandez à un LLM de créer un menu interactif, il mélangera
-  probablement la logique d'état et la manipulation DOM dans les
-  mêmes fonctions. Le code marchera, mais vous n'aurez rien appris
-  du pattern event→state→render — et vous serez perdu en S3 avec React.
-  Écrivez-le d'abord vous-même !
-</LLMWarning>
+<LLMActivity
+  client:load
+  type="specify"
+  level="guided"
+  title="Imposer le modèle event → state → render"
+>
+  <p>
+    Un LLM récent écrit sans difficulté un menu déroulant qui fonctionne. Selon la façon dont vous
+    le demandez, il le structurera… ou non, selon ce modèle. Votre travail est d'écrire la demande
+    qui l'impose, puis de vérifier qu'elle a été respectée.
+  </p>
+  <ol>
+    <li>
+      <strong>Spécifiez</strong>, avant toute génération, en cinq lignes maximum : la forme exacte
+      de l'état (un objet TypeScript), la liste des événements, la règle « seule la fonction
+      <code>render()</code> touche au DOM » et la règle « l'état n'est jamais lu dans le DOM ».
+    </li>
+    <li>Donnez cette spécification au LLM avec la demande du menu.</li>
+    <li>
+      <strong>Vérifiez en exécutant</strong> : dans la console, modifiez l'état à la main, puis
+      appelez <code>render()</code>. Le menu doit suivre. Cherchez dans le code toute ligne qui
+      modifie le DOM hors de <code>render()</code> (un <code>classList.toggle</code> dans un
+      écouteur, par exemple).
+    </li>
+    <li>
+      Faites la même demande <em>sans</em> votre spécification et comparez les deux structures.
+      Laquelle passerait sans changement à React au S3 ?
+    </li>
+  </ol>
+  <p>
+    Notez dans votre journal de décisions ce que la spécification a changé. C'est votre première
+    expérience d'une règle qui vaudra pour toute la suite : un outil ne respecte que les
+    contraintes que vous savez formuler.
+  </p>
+</LLMActivity>
 
 <TeacherNote title="event → state → render — Le chapitre pivot">
 
