@@ -298,34 +298,111 @@ Point d'éthique non négociable : on audite **son propre code**, ou un système
 pour lequel on a une autorisation écrite. Tester un site tiers sans accord est
 illégal, même « pour voir ».
 
-## Audit : vous contre l'IA
+## Audit : votre revue, celle d'un modèle, et les preuves
 
 Ce petit back-end Express, écrit vite en fin de sprint, contient au moins
-huit problèmes relevant du Top 10. Notez les vôtres, puis comparez avec la revue
-d'une IA typique.
+huit problèmes relevant du Top 10. Faites d'abord votre audit, seul. Le composant
+vous montre ensuite une revue type, rédigée pour l'exercice : comparez-la avec la
+vôtre, puis avec la revue d'un modèle actuel que vous lancez vous-même sur le même
+code.
 
 <AICodeReview
   client:load
   title="Audit OWASP : connexion, factures, avatar"
   language="typescript"
+  reviewSource="reference"
   code={code.codeReview1}
   criteria={[
-    { category: 'security', issue: "A04 — MD5 est un algorithme de hachage rapide et sans sel : inadapté aux mots de passe. Utilisez bcrypt, scrypt ou argon2.", line: 9, llmCatches: true, severity: 'high' },
-    { category: 'security', issue: "A07 — Aucune limitation des tentatives sur /api/connexion : les essais de mots de passe en série ne sont ni freinés ni bloqués.", line: 7, llmCatches: true, severity: 'high' },
-    { category: 'security', issue: "A07 — L'identifiant de session n'est pas régénéré après la connexion (req.session.regenerate) : risque de fixation de session.", line: 13, llmCatches: false, severity: 'medium' },
-    { category: 'security', issue: "A01/A04 — res.json(utilisateur) renvoie l'objet complet, empreinteMotDePasse compris. Ne renvoyez que les champs utiles.", line: 14, llmCatches: false, severity: 'high' },
-    { category: 'security', issue: "A01 — La facture est chargée par son seul id : n'importe quel utilisateur connecté lit les factures des autres.", line: 18, llmCatches: true, severity: 'high' },
-    { category: 'security', issue: "A01 (SSRF) — fetch(req.body.url) : le serveur appelle n'importe quelle adresse fournie par le client, y compris des services internes. Validez l'URL (liste de domaines autorisés, refus des adresses privées) ou faites téléverser le fichier.", line: 23, llmCatches: false, severity: 'high' },
-    { category: 'security', issue: "A10/A02 — Le gestionnaire d'erreurs renvoie le message et la pile d'appels au client : il révèle la structure interne. Journalisez côté serveur, renvoyez un message générique.", line: 29, llmCatches: true, severity: 'medium' },
-    { category: 'security', issue: "A09 — Aucun échec de connexion ni refus n'est journalisé : une attaque en cours resterait invisible.", line: 11, llmCatches: false, severity: 'medium' }
+    { category: 'security', issue: "A04 — MD5 est un algorithme de hachage rapide et sans sel : inadapté aux mots de passe. Utilisez bcrypt, scrypt ou argon2.", line: 9, inReview: true, severity: 'high' },
+    { category: 'security', issue: "A07 — Aucune limitation des tentatives sur /api/connexion : les essais de mots de passe en série ne sont ni freinés ni bloqués.", line: 7, inReview: true, severity: 'high' },
+    { category: 'security', issue: "A07 — L'identifiant de session n'est pas régénéré après la connexion (req.session.regenerate) : risque de fixation de session.", line: 13, inReview: false, severity: 'medium' },
+    { category: 'security', issue: "A01/A04 — res.json(utilisateur) renvoie l'objet complet, empreinteMotDePasse compris. Ne renvoyez que les champs utiles.", line: 14, inReview: false, severity: 'high' },
+    { category: 'security', issue: "A01 — La facture est chargée par son seul id : n'importe quel utilisateur connecté lit les factures des autres.", line: 18, inReview: true, severity: 'high' },
+    { category: 'security', issue: "A01 (SSRF) — fetch(req.body.url) : le serveur appelle n'importe quelle adresse fournie par le client, y compris des services internes. Validez l'URL (liste de domaines autorisés, refus des adresses privées) ou faites téléverser le fichier.", line: 23, inReview: false, severity: 'high' },
+    { category: 'security', issue: "A10/A02 — Le gestionnaire d'erreurs renvoie le message et la pile d'appels au client : il révèle la structure interne. Journalisez côté serveur, renvoyez un message générique.", line: 29, inReview: true, severity: 'medium' },
+    { category: 'security', issue: "A09 — Aucun échec de connexion ni refus n'est journalisé : une attaque en cours resterait invisible.", line: 11, inReview: false, severity: 'medium' }
   ]}
   llmReview="Voici les problèmes de sécurité : 1) MD5 n'est pas sûr pour les mots de passe, utilisez bcrypt. 2) Il faudrait ajouter un rate limiting sur la route de connexion (express-rate-limit). 3) La route /api/factures/:id ne vérifie pas que la facture appartient à l'utilisateur. 4) Le gestionnaire d'erreurs expose la stack trace en production. Je recommande aussi d'ajouter Helmet et de valider les entrées avec une bibliothèque comme zod."
 />
 
-La revue de l'IA est juste mais incomplète : elle repère les motifs connus
-(MD5, `err.stack`), plus rarement ce qui demande de suivre une donnée (le
-`empreinteMotDePasse` renvoyé par `res.json(utilisateur)`) ou de penser au contexte (une URL
-vers le réseau interne). C'est un point de départ, pas un audit.
+La revue type est juste mais incomplète. Celle d'un modèle actuel trouvera
+probablement davantage, SSRF et empreinte renvoyée comprises, et proposera peut-être
+des constats que vous n'aviez pas. Aucune n'est un audit : c'est un point de départ.
+Chaque constat se prouve, et le contexte (ce qui est interne, ce qui est sensible
+chez vous) reste à vous.
+
+Prouver, ici, c'est faire jouer la faille sur une copie locale du serveur, jamais
+sur un site tiers. Pour la SSRF, il suffit d'un faux service « interne » :
+
+```bash
+URL=http://localhost:3000
+
+# Avant : un faux service « interne », joignable seulement depuis la machine du serveur
+#   python3 -m http.server 9000 --bind 127.0.0.1 --directory interne
+
+# Connexion d'Alice ; la réponse ne doit contenir aucune empreinte
+curl -s -c alice.txt -X POST "$URL/api/connexion" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"alice@example.com","motDePasse":"Temoin-7f3k"}' | grep -c empreinte
+
+# A01 : connectée en tant qu'Alice, la facture 2 (celle de Bob) doit répondre 404
+curl -s -o /dev/null -w "%{http_code}\n" -b alice.txt "$URL/api/factures/2"
+
+# SSRF : le serveur ne doit pas aller chercher une adresse interne
+curl -s -b alice.txt -X POST "$URL/api/avatar" \
+  -H 'Content-Type: application/json' -d '{"url":"http://127.0.0.1:9000/secret.txt"}'
+# Preuve de la faille : le faux service journalise « GET /secret.txt »,
+# et l'avatar stocké contient le secret.
+```
+
+Sur le code de l'audit, la première commande affiche `1` (l'empreinte part avec la
+réponse), la deuxième `200`, et le faux service reçoit bien la requête : trois failles
+prouvées. Après correction, les mêmes commandes doivent afficher `0`, `404`, et le
+faux service ne rien recevoir.
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Trois revues, une preuve par constat, une décision"
+>
+  <ol>
+    <li>
+      <strong>Trois revues.</strong> Gardez votre audit, la revue type et celle d'un modèle actuel
+      à qui vous donnez le code tel quel, sans indice. Rassemblez-les dans un tableau : constat,
+      qui l'a vu, preuve, décision.
+    </li>
+    <li>
+      <strong>Rendez le serveur exécutable</strong> en local : des remplaçants en mémoire pour
+      <code>db</code>, <code>exigerConnexion</code> et <code>stockerAvatar</code>, deux
+      utilisateurs, une facture chacun. Si un agent s'en charge, lisez le <em>diff</em> : il ne
+      doit rien corriger, sinon vos preuves ne prouvent plus rien.
+    </li>
+    <li>
+      <strong>Une preuve par constat</strong>, qu'il vienne de vous ou d'un modèle : les requêtes
+      ci-dessus, et à vous d'écrire les autres. Vingt essais de connexion sans aucun 429 ; deux
+      comptes au même mot de passe qui ont la même empreinte (MD5 sans sel) ; un cookie de session
+      identique avant et après la connexion (fixation) ; un JSON malformé qui renvoie la pile
+      d'appels ; des échecs de connexion absents des journaux. Un constat que vous ne savez pas
+      prouver se note « non prouvé », avec la raison.
+    </li>
+    <li>
+      <strong>Triez les recommandations.</strong> La revue type conseille Helmet et zod ; un modèle
+      en proposera d'autres. Utile, mais est-ce une faille de <em>ce</em> code ? Séparez les
+      failles prouvées des bonnes pratiques.
+    </li>
+    <li>
+      <strong>Décidez</strong> ce qui bloque la mise en production et ce qui peut attendre, avec
+      une échéance et le risque accepté entre-temps. Signez la décision dans votre journal : c'est
+      vous qui en répondez, pas l'auteur des revues.
+    </li>
+    <li>
+      Sans assistant, expliquez à l'oral ce qu'un attaquant pourrait atteindre par la SSRF sur
+      l'hébergement de <em>votre</em> projet : services locaux, base de données, interface
+      d'administration, métadonnées du fournisseur de cloud.
+    </li>
+  </ol>
+</LLMActivity>
 
 ## Exercice
 
@@ -406,9 +483,15 @@ L'audit de sécurité (même simplifié) devrait être une partie notée du proj
 3. A03 : ouvrir le `package-lock.json` du projet (combien de paquets ?), lancer `npm audit` et `npm audit signatures` — 15 min
 4. A10 : quiz sur l'abonnement, échouer fermé et gestionnaire global — 10 min
 5. Défense en profondeur et journalisation, quiz sur le journal — 10 min
-6. AICodeReview en binômes, puis comparaison avec la revue de l'IA — 20 min
-7. Exercice — 20 min
+6. AICodeReview en binômes : audit seul, revue type, revue d'un modèle actuel ; preuve de la SSRF en démonstration (faux service interne) — 25 min
+7. Exercice — 15 min
 8. Lancement de l'audit du projet intégrateur (inventaire des routes à rendre) — 15 min
+
+**En autonomie :** les autres preuves et la décision « bloquant ou non » (LLMActivity « Trois
+revues »). Fournir si possible une version exécutable du serveur de l'audit (données en mémoire) :
+sinon, la faire produire par un agent est un bon exercice de supervision, à condition de vérifier
+qu'il n'a rien corrigé. À l'oral, demander la preuve d'un constat et la raison d'une décision,
+plutôt que la liste des constats.
 
 **Erreurs fréquentes :**
 - Confondre authentification et autorisation : « la route est protégée, il faut être connecté ».

@@ -255,3 +255,130 @@ const rechercher = debounce(() => recherches++, 300);
 for (let i = 0; i < 6; i++) setTimeout(rechercher, i * 100);
 
 setTimeout(() => console.log(recherches), 2000);`;
+
+/** Banc d'essai : un test par exigence, à faire passer au cache généré */
+export const playground3: Record<string, string> = {
+  '/index.html': `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Banc d'essai d'un cache</h1>
+  <p class="note">Le cache fourni est volontairement naïf : vos tests doivent d'abord
+  échouer sur lui. Remplacez ensuite <code>creerCache</code> par le code généré.</p>
+  <button type="button" id="lancer">Relancer les tests</button>
+  <ol id="resultats" aria-live="polite"></ol>
+  <p id="bilan"></p>
+  <script src="script.ts"></script>
+</body>
+</html>`,
+  '/styles.css': `${styleBase}
+#resultats { padding-left: 1.25rem; }
+#resultats li { margin: 0.35rem 0; }
+.passe { color: #15803d; }
+.echoue { color: #b91c1c; }
+.a-ecrire { color: #475569; }`,
+  '/script.ts': `// ---- 1. Le contrat, tiré de votre spécification ----
+interface OptionsCache<T> {
+  charger: (url: string) => Promise<T>; // la vraie requête (ici simulée)
+  dureeMs: number;                       // durée de vie d'une entrée (TTL)
+  tailleMax: number;                     // nombre maximal d'entrées
+  maintenant: () => number;              // horloge injectée : les tests n'attendent pas
+}
+
+interface Cache<T> {
+  obtenir(url: string): Promise<T>;
+  invalider(prefixe: string): void;      // supprime les entrées dont l'URL commence par prefixe
+  taille(): number;
+}
+
+// ---- 2. Le code testé : remplacez-le par celui de l'IA ----
+function creerCache<T>(options: OptionsCache<T>): Cache<T> {
+  const donnees = new Map<string, T>();
+  return {
+    async obtenir(url: string): Promise<T> {
+      const dejaLa = donnees.get(url);
+      if (dejaLa !== undefined) return dejaLa;
+      const valeur = await options.charger(url);
+      donnees.set(url, valeur);
+      return valeur;
+    },
+    invalider(_prefixe: string): void {},
+    taille: () => donnees.size,
+  };
+}
+
+// ---- 3. Le banc : une API simulée qui compte ses requêtes ----
+function preparer() {
+  let requetes = 0;
+  let enPanne = false;
+  let horloge = 0;
+  const cache = creerCache<string>({
+    charger: (url) => {
+      requetes++;
+      if (enPanne) return Promise.reject(new Error('réseau coupé'));
+      return new Promise((ok) => setTimeout(() => ok('réponse de ' + url), 10));
+    },
+    dureeMs: 1000,
+    tailleMax: 3,
+    maintenant: () => horloge,
+  });
+  return {
+    cache,
+    requetes: () => requetes,
+    panne: (oui: boolean) => { enPanne = oui; },
+    avancer: (ms: number) => { horloge += ms; },
+  };
+}
+
+// ---- 4. Vos tests : un par exigence. true = passe, false = échoue, null = à écrire ----
+const tests: Array<[string, () => Promise<boolean | null>]> = [
+  ['Déduplication : deux appels simultanés, une seule requête', async () => {
+    const banc = preparer();
+    await Promise.all([banc.cache.obtenir('/api/a'), banc.cache.obtenir('/api/a')]);
+    return banc.requetes() === 1;
+  }],
+  ['TTL : passé dureeMs, la même URL relance une requête', async () => {
+    // Indice : obtenir, banc.avancer(1001), obtenir, puis compter les requêtes.
+    return null;
+  }],
+  ['Taille : jamais plus de tailleMax entrées', async () => {
+    return null;
+  }],
+  ['Erreur : une requête échouée n\\'est pas gardée en cache', async () => {
+    // Indice : banc.panne(true), un appel qui échoue (try/catch), banc.panne(false), puis un nouvel appel.
+    return null;
+  }],
+  ['Invalidation : invalider("/api/panier") force une nouvelle requête', async () => {
+    return null;
+  }],
+];
+
+// ---- 5. Affichage ----
+const liste = document.querySelector<HTMLOListElement>('#resultats')!;
+const bilan = document.querySelector<HTMLParagraphElement>('#bilan')!;
+
+async function lancer(): Promise<void> {
+  liste.replaceChildren();
+  let passes = 0;
+  for (const [nom, test] of tests) {
+    let resultat: boolean | null;
+    try {
+      resultat = await test();
+    } catch {
+      resultat = false; // une exception non attendue fait échouer le test
+    }
+    if (resultat === true) passes++;
+    const li = document.createElement('li');
+    li.className = resultat === null ? 'a-ecrire' : resultat ? 'passe' : 'echoue';
+    li.textContent = (resultat === null ? '✍️ à écrire : ' : resultat ? '✅ passe : ' : '❌ échoue : ') + nom;
+    liste.append(li);
+  }
+  bilan.textContent = passes + ' test(s) sur ' + tests.length + ' passent.';
+}
+
+document.querySelector('#lancer')!.addEventListener('click', lancer);
+lancer();`,
+};
