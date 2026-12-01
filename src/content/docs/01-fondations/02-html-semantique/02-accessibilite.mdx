@@ -396,24 +396,36 @@ qui n'a ni rôle ni focus : c'est tout l'intérêt des contrôles manuels.
 
 </ExerciseBlock>
 
-## L'IA a-t-elle raison ?
+## Écrire un `alt` : vous d'abord, l'IA ensuite
 
 <LLMActivity
   client:load
-  type="verify"
+  type="predict"
   level="discovery"
-  title="Vérifier une affirmation de l'IA"
+  title="Rédiger trois alt, puis comparer"
 >
   <p>
-    Demandez à un LLM : <em>« Un <code>&lt;img&gt;</code> a-t-il
-    besoin d'une balise de fermeture en HTML5 ? »</em>
+    Prenez la dernière page que vous avez écrite en TP et choisissez trois images : une
+    <strong>décorative</strong>, une <strong>informative</strong> et une
+    <strong>image-lien</strong> (un logo cliquable, par exemple). S'il en manque, ajoutez-les.
   </p>
+  <ol>
+    <li><strong>Sans aide</strong>, rédigez l'<code>alt</code> de chacune.</li>
+    <li>
+      Donnez ensuite le code de la page à un LLM et demandez-lui les trois <code>alt</code>.
+      Ses propositions seront sans doute bien formées ; elles peuvent pourtant différer des
+      vôtres.
+    </li>
+    <li>
+      Pour chaque écart, décidez qui a raison et justifiez par écrit. Le LLM ne sait pas ce
+      que l'image apporte dans <em>cette</em> page : il le devine à partir du nom du fichier
+      et du texte autour. Vous, vous le savez.
+    </li>
+    <li>Vérifiez votre choix final au lecteur d'écran ou dans l'arbre d'accessibilité.</li>
+  </ol>
   <p>
-    L'IA aura probablement raison sur la balise fermante
-    (<code>&lt;img&gt;</code> est un élément vide, sans contenu).
-    Mais sa réponse est-elle <strong>complète</strong> ?
-    A-t-elle mentionné l'attribut <code>alt</code> ?
-    L'accessibilité ? C'est là que votre esprit critique compte.
+    Ce que vous y gagnez : le réflexe de se demander, pour chaque image, ce qu'elle apporte
+    à la page, une question à laquelle aucun outil ne répond à votre place.
   </p>
 </LLMActivity>
 
@@ -444,6 +456,9 @@ démonstration de Lighthouse puis de WAVE ou axe DevTools sur la page
 de la soirée jeux, en faisant constater ce qui n'est pas signalé
 (10 min) → lancement de l'audit de la dernière page de TP (10 min, à
 terminer hors séance). Faire installer l'extension avant la séance.
+L'activité IA « Rédiger trois alt » se fait hors séance, sur la même
+page de TP ; ses justifications écrites peuvent alimenter le journal de
+décisions.
 
 **Erreurs fréquentes :**
 - `alt="image"` ou `alt="photo.jpg"` : un `alt` présent mais inutile.

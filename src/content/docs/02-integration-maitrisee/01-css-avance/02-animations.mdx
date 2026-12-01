@@ -11,10 +11,10 @@ sidebar:
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
-import LLMWarning from '@/components/pedagogy/LLMWarning.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/02-integration-maitrisee/01-css-avance/02-animations';
 
 Une interface statique fonctionne. Une interface **animée avec goût**
@@ -149,13 +149,6 @@ mise en page reste la même, les voisins ne bougent pas.
   coûteuses sans le savoir. Ciblez toujours les propriétés spécifiques :
   `transition: transform 0.3s, opacity 0.3s`.
 </CommonError>
-
-<LLMWarning>
-  Les LLM génèrent souvent `transition: all 0.3s ease`
-  au lieu de cibler les propriétés spécifiques. C'est un des cas
-  où le code généré « marche » mais est sous-optimal. Apprenez
-  à repérer ce pattern.
-</LLMWarning>
 
 ## Animations avec @keyframes
 
@@ -365,6 +358,45 @@ serait visible pendant le délai, puis disparaîtrait d'un coup.
 
 </ExerciseBlock>
 
+<LLMActivity
+  client:load
+  type="prove"
+  level="guided"
+  title="Prouver qu'une animation générée est fluide et respectueuse"
+>
+  <p>
+    Demandez à un LLM une animation pour votre projet : l'apparition d'une carte, l'ouverture
+    d'un menu latéral, un bouton qui réagit au survol. Le code sera probablement propre. Votre
+    travail n'est pas de le lire en cherchant une faute, mais de <strong>prouver</strong>, outils
+    à l'appui, qu'il respecte les règles de ce chapitre.
+  </p>
+  <ol>
+    <li>
+      <strong>Seuls <code>transform</code> et <code>opacity</code> sont animés.</strong> Lisez
+      chaque <code>transition</code> et <code>@keyframes</code>, puis confirmez-le dans le
+      panneau Rendering en cochant <em>Paint flashing</em> : pendant l'animation, aucune zone
+      ne doit clignoter en vert.
+    </li>
+    <li>
+      <strong>Aucun recalcul de mise en page.</strong> Dans l'onglet Performance, enregistrez
+      quelques secondes pendant l'animation. Dans la piste <em>Main</em>, une animation de
+      <code>margin-left</code> laisse une série de blocs violets « Layout » ; une animation de
+      <code>transform</code> n'en laisse pas. Faites l'essai avec les deux pour savoir lire la
+      différence.
+    </li>
+    <li>
+      <strong><code>prefers-reduced-motion</code> est respecté.</strong> Émulez
+      <code>reduce</code> et vérifiez dans le panneau Animations qu'il ne reste ni déplacement
+      ni zoom.
+    </li>
+  </ol>
+  <p>
+    Notez dans votre journal de décisions chaque point prouvé et l'outil qui l'a prouvé. Ce que
+    vous y gagnez : savoir lire ces outils, ce que l'IA ne peut pas faire à votre place quand
+    une animation saccade sur le téléphone d'un utilisateur.
+  </p>
+</LLMActivity>
+
 <TeacherNote title="Animations CSS — CM + TD2 + TP1">
 
 **Durée au CM :** ~15 min (slides interactions CSS + question Wooclap performance).
@@ -380,7 +412,10 @@ serait visible pendant le délai, puis disparaîtrait d'un coup.
 5. Exercice « Ajouter au panier », à terminer en TP1 si besoin (10 min).
 
 **En TP1 :** les animations sont réinvesties dans le layout complet ;
-exiger un bloc `prefers-reduced-motion` dans le rendu.
+exiger un bloc `prefers-reduced-motion` dans le rendu. L'activité IA
+« Prouver » (Paint flashing, onglet Performance, émulation) trouve sa place
+en TP1, sur une animation du projet ; elle suppose d'avoir vu la
+démonstration de l'onglet Performance ci-dessous.
 
 **Question Wooclap existante :** « CSS ou JS pour animer un élément
 en réponse à un scroll ? » → CSS pour les transitions simples,

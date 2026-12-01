@@ -215,20 +215,37 @@ Essayez aussi l'option « sort sans comparateur » pour voir où finissent les n
 
 <CodePlayground client:load title="Catalogue trié avec toSorted" template="static" difficulty={2} files={code.playground2} />
 
-<LLMActivity client:load type="verify" level="guided" title="Faire écrire un tri par l'IA, puis le casser">
+<LLMActivity client:load type="prove" level="guided" title="Des tests d'abord, le tri de l'IA ensuite">
   <p>
-    Demandez à un LLM : <em>« Écris en TypeScript une fonction de tri par insertion qui trie des produits
-    par prix croissant. »</em> Puis, <strong>sans exécuter le code</strong> :
+    Un LLM écrit sans difficulté un tri par insertion correct. La question n'est donc pas « est-il
+    faux ? », mais « comment le <strong>sauriez-vous</strong> ? ». Votre réponse, ce sont des tests.
   </p>
   <ol>
-    <li>Tracez-la à la main sur trois prix, dans un tableau comme ceux de ce chapitre.</li>
-    <li>Vérifiez les cas limites : liste vide, un seul produit, deux produits au même prix, liste déjà triée.</li>
-    <li>La fonction modifie-t-elle le tableau reçu ? Est-ce dit dans son nom ou son commentaire ?</li>
-    <li>Cherchez une entrée qui la casse (indice : <code>while (j &gt; 0)</code> au lieu de <code>j &gt;= 0</code> oublie la première case).</li>
+    <li>
+      <strong>Avant toute génération</strong>, écrivez vos tests pour une fonction
+      <code>trierParPrix(produits)</code> qui renvoie une copie triée par prix croissant. Un test
+      par cas : liste vide, un seul produit, deux produits au même prix (l'ordre d'origine est-il
+      conservé ?), liste déjà triée, liste en ordre inverse, et l'original intact après l'appel.
+      <code>console.assert(condition, message)</code> n'affiche rien quand la condition est vraie ;
+      comparez les tableaux avec <code>JSON.stringify</code>, car <code>===</code> compare des
+      références (voir
+      <a href="/02-integration-maitrisee/04-algorithmique/04-resoudre-un-probleme/">Résoudre un problème</a>).
+    </li>
+    <li>
+      Écrivez votre propre version, puis demandez la sienne à un LLM. Exécutez vos tests sur les
+      deux. S'ils passent tous du premier coup, c'est le résultat attendu.
+    </li>
+    <li>
+      <strong>Cassez</strong> ensuite vous-même votre version : remplacez <code>j &gt;= 0</code>
+      par <code>j &gt; 0</code>. Lesquels de vos tests échouent ? Remettez-la, puis remplacez
+      <code>&gt;</code> par <code>&gt;=</code> dans la comparaison des prix : votre test des
+      ex aequo le voit-il ?
+    </li>
   </ol>
   <p>
-    Exécutez enfin la fonction sur vos cas et comparez avec <code>toSorted((a, b) =&gt; a.prix - b.prix)</code>.
-    Notez ce que vous avez trouvé que le LLM n'avait pas signalé.
+    Un test qui ne détecte aucune des deux modifications est un test à réécrire. Ce que vous y
+    gagnez : des tests dont vous savez qu'ils attrapent une vraie erreur, et qui vérifieront la
+    prochaine version, écrite par vous ou par un outil.
   </p>
 </LLMActivity>
 
@@ -291,5 +308,10 @@ la sélection puis l'insertion, sur une file mélangée puis presque triée.
 oublier que `sort` modifie le tableau (et donc l'état) ; `localeCompare` sans la langue.
 
 **Évaluation possible :** donner un tableau et un algorithme, faire écrire l'état après chaque tour.
+
+**Activité IA (hors séance) :** les tests sont écrits avant la génération, puis l'étudiant introduit
+lui-même les erreurs `j > 0` et `>=` pour vérifier que ses tests les détectent. `console.assert` n'est
+présenté qu'au chapitre « Résoudre un problème » : le montrer en deux minutes si ce chapitre n'a pas
+encore été vu.
 
 </TeacherNote>

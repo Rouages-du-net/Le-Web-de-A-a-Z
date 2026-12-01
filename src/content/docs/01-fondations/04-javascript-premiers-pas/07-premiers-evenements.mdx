@@ -319,24 +319,35 @@ une seule ligne change.
 
 <LLMActivity
   client:load
-  type="verify"
+  type="explain"
   level="discovery"
-  title="Un bouton « Afficher l'aide » écrit par une IA"
+  title="Un bouton « Afficher l'aide » que vous savez modifier"
 >
   <p>
-    Demandez à une IA : <em>« Écris en JavaScript un bouton qui affiche ou
-    masque un paragraphe d'aide quand on clique dessus. »</em>
+    Demandez à une IA un bouton qui affiche ou masque un paragraphe d'aide, et vous obtiendrez
+    très probablement un vrai <code>&lt;button&gt;</code>, un attribut
+    <code>aria-expanded</code> mis à jour et un paragraphe masqué par <code>hidden</code> ou
+    <code>classList</code>. Le code sera juste ; ce qui compte ici, c'est que vous sachiez le
+    faire évoluer.
   </p>
-  <p>Avant de copier quoi que ce soit, vérifiez dans sa réponse :</p>
-  <ul>
-    <li>L'élément cliquable est-il un vrai <code>&lt;button&gt;</code>, ou une <code>&lt;div&gt;</code> ?</li>
-    <li>L'attribut <code>aria-expanded</code> est-il présent et mis à jour à chaque clic ?</li>
-    <li>Le code utilise-t-il <code>classList</code> (ou l'attribut <code>hidden</code>), ou modifie-t-il directement <code>style</code> ?</li>
-    <li>Pouvez-vous expliquer chaque ligne, et dire à quel moment chaque fonction s'exécute ?</li>
-  </ul>
+  <ol>
+    <li>
+      <strong>Écrivez le bouton vous-même</strong>, avec ce chapitre pour seule aide, et testez-le
+      au clavier seulement (Tab, puis Entrée).
+    </li>
+    <li>
+      Demandez ensuite la même chose à une IA et comparez les deux versions. Pour chaque
+      différence, dites laquelle vous gardez et pourquoi.
+    </li>
+    <li>
+      Sans IA, devant un camarade, modifiez en direct la version retenue : la touche Échap
+      referme l'aide, puis un deuxième bouton ouvre un second panneau. Expliquez à voix haute à
+      quel moment chaque fonction s'exécute.
+    </li>
+  </ol>
   <p>
-    Testez ensuite le bouton au clavier seulement (Tab, puis Entrée). Si
-    un point manque, corrigez-le vous-même plutôt que de redemander.
+    Ce que vous y gagnez : un code que vous savez changer quand la demande change, ce qui est
+    le quotidien d'un développeur, en TP comme en stage.
   </p>
 </LLMActivity>
 
@@ -371,6 +382,9 @@ met à jour ». La formalisation viendra en 2.3.1.
 6. Formulaire `submit` + `preventDefault` (montrer d'abord le rechargement sans) — 15 min
 7. classList.toggle (dark mode), `aria-pressed` / `aria-expanded` — 10 min
 8. Exercice compteur de caractères — 20 min
+
+L'activité IA « Afficher l'aide » se fait hors séance ; sa dernière étape
+(modification en direct devant un camarade) peut ouvrir le TP suivant.
 
 **Erreurs fréquentes :**
 - Ajouter des `()` : `addEventListener('click', maFonction())` exécute
