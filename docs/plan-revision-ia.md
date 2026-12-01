@@ -91,15 +91,21 @@ prémisse ne tient plus :
 | **5. Composants** | `AICodeReview` : remplacer la « revue IA » figée par une revue lancée par l'étudiant avec un modèle actuel, ou la présenter comme « une revue humaine type ». `PromptLab` : passer de critères de formulation (« mentionne `<button>` ») à des critères d'acceptation vérifiables | ~½ jour |
 | **6. Évaluation** | Décliner la nouvelle pondération dans les barèmes des TeacherNote et des fiches TD et TP (hors site), y compris l'examen TD4 dans `docs/enseignant/` | à voir avec l'équipe |
 
+## Décisions prises (1er décembre 2026)
+
+- **Encadré « Ce livre en est un exemple » (prologue) : gardé.** Transparence avant tout : le livre
+  dit qu'il a été en grande partie rédigé et relu avec des agents, et ce que les relectures ont
+  trouvé.
+- **Pas d'interdiction, y compris au S1 :** on part du principe qu'un apprenant veut apprendre. Le
+  livre conseille et explique pourquoi (écrire soi-même, prédire avant de demander), il n'interdit
+  pas. Les activités sont rédigées en conséquence : jamais « interdit de… », toujours « voici ce que
+  vous y gagnez ». L'évaluation, elle, porte sur ce que l'étudiant sait faire seul (oral,
+  modification en direct, preuves, journal).
+
 ## Décisions à prendre
 
-- **Encadré « Ce livre en est un exemple »** (prologue) : il indique publiquement que le livre a été
-  en grande partie rédigé et relu avec des agents. C'est un argument pédagogique fort, mais c'est
-  aussi une déclaration sur l'autorat : à garder, nuancer ou retirer.
-- **Règle d'usage au S1 :** le prologue conseille de ne pas générer le code des exercices au S1, sans
-  l'interdire. Faut-il une règle plus ferme pour les évaluations en TP ?
-- **Données d'évaluation :** un journal de décisions noté suppose un format commun (modèle de fichier
-  à fournir dans les dépôts de TP).
+- **Journal de décisions noté :** il suppose un format commun (modèle de fichier à fournir dans les
+  dépôts de TP).
 
 ## Annexe — Inventaire des activités et mises en garde IA
 
