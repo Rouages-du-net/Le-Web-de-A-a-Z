@@ -9,7 +9,7 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 - **112 pages** de contenu (~37 000 lignes MDX)
 - 🎮 **119 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
 - 🧩 **199 quiz prédictifs**
-- 🤖 **50 activités LLM** (progression Découverte → Expert)
+- 🤖 **50 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
@@ -155,6 +155,7 @@ src/
 └── assets/
 docs/
 ├── integration-craft-principles.md   # Plan des 30 principes P01-P30
+├── plan-revision-ia.md           # Révision du positionnement IA (inventaire des activités)
 ├── bibliotheque-developpeur.md       # Avis critiques sur les 8 livres sources
 └── RAPPORT-REVUE.md                  # Rapport de la revue qualité complète
 ```
@@ -210,6 +211,9 @@ docs/
 
 ### Contenu à compléter
 
+- [ ] **Positionnement IA** : migrer les activités IA vers les quatre gestes (prédire, prouver, spécifier,
+  expliquer) selon `docs/plan-revision-ia.md` (prologue et 3 activités modèles faits ; 12 priorités hautes
+  restantes, puis ~35 passages datés et 21 priorités moyennes).
 - [ ] Caler dans R2.13 les 6 h restantes (MVC côté serveur, base de données) : avancer 3.3.1 et 3.3.4,
   écrits pour être lus en fin de S2.
 - [ ] AC34.03 : WebXR et moteurs introduits au S5 (5.1.5) ; un TP complet de réalité virtuelle reste à

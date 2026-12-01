@@ -214,16 +214,43 @@ Vous n'implémenterez pas ce protocole à la main : ses détails (paramètre `st
 vérification des jetons) sont exactement ceux sur lesquels on se trompe. Une bibliothèque le fait,
 et vous retombez ensuite sur une session ou un jeton comme ci-dessus.
 
-## 🤖 L'IA génère du code auth vulnérable
+## 🤖 Prouver qu'un code d'authentification est sûr
+
+Demandez à un modèle récent un système de connexion : le mot de passe sera très probablement haché,
+le cookie marqué `HttpOnly`, les tentatives limitées. Relire ce code en cherchant « l'oubli » ne
+vous apprendra pas grand-chose, et ne prouvera rien : un code d'authentification se juge sur ce
+qu'il **fait**, requête par requête. D'où l'ordre inverse : les tests d'abord.
 
 <LLMActivity
   client:load
-  type="audit"
+  type="prove"
   level="professional"
-  title="Auditer du code auth généré par IA"
+  title="Écrire les tests avant de demander le code"
 >
   <p>
-    Demandez à un LLM de créer un système de login JWT. Points à vérifier : le mot de passe est-il haché avec bcrypt ? Le secret est-il en variable d'environnement ? Le token est-il dans un cookie HttpOnly ? Y a-t-il une protection contre la force brute ? La réponse en cas d'échec est-elle volontairement vague (« Identifiants incorrects » et non « Email inconnu ») ?
+    <strong>Avant toute génération</strong>, écrivez avec Vitest et
+    <a href="https://github.com/ladjs/supertest">supertest</a> les tests que la route
+    <code>POST /api/connexion</code> devra passer. Au minimum :
+  </p>
+  <ul>
+    <li>bons identifiants : statut 200 et un cookie <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite</code> ;</li>
+    <li>email inconnu et mauvais mot de passe : <strong>même</strong> statut et <strong>même</strong> message ;</li>
+    <li>six tentatives ratées de suite : la sixième est refusée (statut 429) ;</li>
+    <li>le corps de la réponse ne contient jamais le mot de passe ni son empreinte ;</li>
+    <li>une route protégée appelée sans cookie répond 401, et avec le cookie d'un autre utilisateur ne renvoie pas ses données.</li>
+  </ul>
+  <p>
+    Donnez ensuite vos tests à un agent et demandez-lui d'écrire la route <strong>sans modifier
+    les tests</strong>. Puis :
+  </p>
+  <ol>
+    <li>Lancez les tests vous-même. Lisez le <em>diff</em> : a-t-il touché aux tests, ajouté une dépendance, créé des fichiers que vous n'aviez pas demandés ?</li>
+    <li>Cherchez ce que vos tests ne couvrent pas (durée de validité de la session, déconnexion, mesure du temps de réponse selon que l'email existe ou non) et écrivez un test de plus.</li>
+    <li>Sans assistant, expliquez à l'oral pourquoi le message d'erreur doit être identique dans les deux cas d'échec.</li>
+  </ol>
+  <p>
+    Si tous vos tests passent du premier coup, l'activité n'a pas échoué : vos tests sont la preuve
+    que vous saurez vérifier la prochaine version, écrite par un humain ou par un outil.
   </p>
 </LLMActivity>
 
@@ -279,7 +306,7 @@ et vous retombez ensuite sur une session ou un jeton comme ci-dessus.
 3. Session contre JWT : dessiner les deux flux au tableau, décoder un JWT sur jwt.io pour montrer qu'il est lisible — 20 min
 4. Avant / après de la route de connexion (quiz 1) — 20 min
 5. Middlewares d'authentification et d'autorisation (quiz 2) — 15 min
-6. Exercice d'inscription, puis audit de code généré (LLMActivity) — 35 min
+6. Exercice d'inscription, puis tests de la connexion écrits avant le code généré (LLMActivity, à terminer en autonomie) — 35 min
 
 **Erreurs fréquentes :**
 - Confondre hachage et chiffrement, ou « hacher » avec SHA-256 sans sel.

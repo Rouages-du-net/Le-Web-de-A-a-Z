@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
 
-type ActivityType = 'verify' | 'debug' | 'prompt' | 'audit' | 'compare' | 'workflow';
+// predict, prove, specify, explain : les quatre gestes de supervision (voir le prologue,
+// « Apprendre avec l'IA »). Les autres types restent pour les activités qui s'y prêtent encore.
+type ActivityType =
+  | 'predict' | 'prove' | 'specify' | 'explain'
+  | 'verify' | 'debug' | 'prompt' | 'audit' | 'compare' | 'workflow';
 type ActivityLevel = 'discovery' | 'guided' | 'collaborative' | 'professional' | 'expert';
 
 interface LLMActivityProps {
@@ -11,6 +15,10 @@ interface LLMActivityProps {
 }
 
 const typeIcons: Record<ActivityType, string> = {
+  predict: '🎯',
+  prove: '🧪',
+  specify: '📋',
+  explain: '🗣️',
   verify: '🔍',
   debug: '🐛',
   prompt: '✍️',
@@ -20,20 +28,25 @@ const typeIcons: Record<ActivityType, string> = {
 };
 
 const typeLabels: Record<ActivityType, string> = {
+  predict: 'Prédire puis comparer',
+  prove: 'Prouver',
+  specify: 'Spécifier',
+  explain: 'Expliquer sans IA',
   verify: 'Vérification',
   debug: 'Debug assisté',
-  prompt: 'Prompt Engineering',
+  prompt: 'Formuler une demande',
   audit: 'Audit de code IA',
   compare: 'Comparaison',
   workflow: 'Workflow complet',
 };
 
 const levelLabels: Record<ActivityLevel, string> = {
-  discovery: '🔴 Usage découverte',
-  guided: '🟡 Usage guidé',
-  collaborative: '🟢 Usage collaboratif',
-  professional: '🔵 Usage professionnel',
-  expert: '🟣 Usage expert',
+  // Progression de supervision : ce que vous devez savoir vérifier seul à chaque semestre.
+  discovery: '🔴 Niveau 1 · Comprendre avant de demander',
+  guided: '🟡 Niveau 2 · Vérifier en exécutant',
+  collaborative: '🟢 Niveau 3 · Prouver par les tests',
+  professional: '🔵 Niveau 4 · Spécifier et superviser un agent',
+  expert: '🟣 Niveau 5 · Décider et répondre du résultat',
 };
 
 export default function LLMActivity({ type, level, title, children }: LLMActivityProps) {
