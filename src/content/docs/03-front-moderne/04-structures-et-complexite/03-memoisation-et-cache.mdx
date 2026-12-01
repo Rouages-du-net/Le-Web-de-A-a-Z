@@ -361,19 +361,61 @@ Les deux sont détaillés au S4, dans
   </details>
 </ExerciseBlock>
 
-<LLMActivity type="audit" level="collaborative" title="Auditer un cache écrit par l'IA">
-  Demandez à une IA : « Écris en TypeScript une fonction qui met en cache
-  les réponses de `fetch` ». Puis passez sa réponse au crible de ce
-  chapitre :
+## 🤖 Spécifier un cache, puis le faire écrire
 
-  - Les entrées expirent-elles ? Le cache peut-il grossir sans limite ?
-  - Deux appels simultanés lancent-ils deux requêtes (stocke-t-elle la promesse) ?
-  - Une erreur réseau reste-t-elle en cache ?
-  - Y a-t-il un moyen d'invalider une entrée après une écriture ?
+Demandez « une fonction qui met en cache les réponses de `fetch` » à un modèle récent : vous
+obtiendrez très probablement un code propre, et souvent l'expiration, la promesse partagée et le
+retrait des erreurs, surtout si vous les citez. La question n'est donc pas « qu'a-t-il oublié ? »,
+mais « qu'aviez-vous **décidé** ? ». Combien de temps une réponse reste-t-elle valable ? Combien
+d'entrées au plus ? Que se passe-t-il après un ajout au panier ? Ces choix dépendent de votre
+application : personne ne peut les faire à votre place, et un code qui marche ne dit pas s'il les
+respecte. Seuls des tests le disent.
 
-  Corrigez un des défauts trouvés, puis vérifiez la correction dans le
-  playground du cache (compteur de requêtes réseau).
+<LLMActivity
+  client:load
+  type="specify"
+  level="collaborative"
+  title="Cinq exigences, cinq tests, puis le code généré"
+>
+  <ol>
+    <li>
+      <strong>Spécifiez</strong>, avant toute génération, les exigences du cache de votre boutique,
+      chiffrées : durée de vie (TTL), taille maximale et entrée sacrifiée quand elle est atteinte,
+      déduplication des appels simultanés, erreurs non gardées, invalidation par préfixe après une
+      écriture. Ajoutez le contrat du banc d'essai ci-dessous (<code>creerCache</code>, horloge
+      injectée) : sans horloge injectée, tester une expiration d'une minute oblige à attendre une
+      minute.
+    </li>
+    <li>
+      <strong>Écrivez un test par exigence</strong> dans le banc d'essai (le premier est fourni).
+      Lancez-les sur le cache naïf : ils doivent échouer. Si l'un passe déjà, demandez-vous si c'est
+      pour la bonne raison : un test qui ne peut pas échouer ne prouve rien.
+    </li>
+    <li>
+      Donnez votre spécification à un LLM, collez son <code>creerCache</code> à la place du cache
+      naïf, relancez. Notez dans votre journal de décisions ce qu'il a fait que vous n'aviez pas
+      demandé, et ce que vous aviez demandé sans l'écrire.
+    </li>
+    <li>
+      <strong>Vérifiez vos tests</strong> : cassez une ligne du code généré à la fois (retirer le
+      <code>catch</code>, stocker la réponse au lieu de la promesse, supprimer l'éviction). Chaque
+      fois, le bon test doit passer au rouge, et lui seul.
+    </li>
+  </ol>
+  <p>
+    Si le code généré passe les cinq tests du premier coup, l'activité a réussi : vous avez une
+    spécification écrite et cinq tests qui jugeront la prochaine version, la vôtre comme celle d'un
+    outil.
+  </p>
 </LLMActivity>
+
+<CodePlayground
+  client:load
+  title="Banc d'essai d'un cache (API simulée)"
+  template="static"
+  difficulty={2}
+  files={code.playground3}
+/>
 
 <TeacherNote title="Mémoïsation et cache — TP (2h)">
 
@@ -388,6 +430,11 @@ cache du navigateur. « Comment le navigateur sait-il qu'il peut ? »
 4. LRU et quiz 2 — 15 min
 5. Debounce / throttle, quiz 3 — 15 min
 6. Invalidation et exercice — 25 min
+
+**En autonomie (environ 45 min) :** spécification du cache et banc d'essai (LLMActivity). Au TP
+suivant, faire lire deux spécifications à voix haute : les écarts de TTL ou de taille maximale
+viennent du contexte imaginé par chacun, et c'est le sujet. Vérifier que chaque test a bien été vu
+en rouge (cache naïf ou ligne cassée) avant d'être vu en vert.
 
 **Erreurs fréquentes :**
 - Mémoïser une fonction qui dépend de l'heure ou d'un état extérieur.

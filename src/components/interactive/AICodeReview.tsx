@@ -7,8 +7,10 @@ interface ReviewCriterion {
   issue: string;
   /** Line number(s) concerned, if applicable */
   line?: number;
-  /** Whether a typical LLM catches this */
-  llmCatches: boolean;
+  /** Mode « llm » : un LLM typique repère-t-il ce problème ? (ignoré en mode « reference ») */
+  llmCatches?: boolean;
+  /** Mode « reference » : la revue type mentionne-t-elle ce problème ? */
+  inReview?: boolean;
   /** Severity: low, medium, high */
   severity: 'low' | 'medium' | 'high';
 }
@@ -22,8 +24,16 @@ interface AICodeReviewProps {
   language?: string;
   /** The review criteria (issues to find) */
   criteria: ReviewCriterion[];
-  /** What a typical LLM would say about this code */
+  /** La revue affichée à l'étape 2 (revue d'un LLM en mode « llm », revue type en mode « reference ») */
   llmReview: string;
+  /**
+   * « llm » (par défaut) : l'étape 2 présente la revue comme celle d'un LLM typique et le débrief
+   * sépare ce que l'IA trouve de ce qu'elle rate (drapeau `llmCatches`).
+   * « reference » : l'étape 2 présente une revue type, fixe, à comparer avec celle qu'obtient
+   * l'étudiant d'un modèle actuel ; le débrief liste tous les problèmes, en signalant ceux
+   * que la revue type ne mentionne pas (drapeau `inReview`).
+   */
+  reviewSource?: 'llm' | 'reference';
 }
 
 const categoryIcons: Record<string, string> = {
@@ -47,7 +57,9 @@ export default function AICodeReview({
   language = 'html',
   criteria,
   llmReview,
+  reviewSource = 'llm',
 }: AICodeReviewProps) {
+  const isReference = reviewSource === 'reference';
   const [studentNotes, setStudentNotes] = useState('');
   const [phase, setPhase] = useState<'audit' | 'compare' | 'debrief'>('audit');
   const [checkedCriteria, setCheckedCriteria] = useState<boolean[]>(
@@ -107,7 +119,7 @@ export default function AICodeReview({
                 color: phase === p ? '#ffffff' : '#ddd6fe',
               }}
             >
-              {i + 1}. {p === 'audit' ? 'Votre audit' : p === 'compare' ? 'L\'IA dit...' : 'Comparaison'}
+              {i + 1}. {p === 'audit' ? 'Votre audit' : p === 'compare' ? (isReference ? 'Revue type' : 'L\'IA dit...') : 'Comparaison'}
             </span>
           ))}
         </div>
@@ -171,7 +183,7 @@ export default function AICodeReview({
                 fontSize: '0.85rem',
               }}
             >
-              Voir ce que l'IA dit →
+              {isReference ? 'Voir la revue type →' : 'Voir ce que l\'IA dit →'}
             </button>
           </div>
         </div>
@@ -181,8 +193,17 @@ export default function AICodeReview({
       {phase === 'compare' && (
         <div style={{ padding: '1rem' }}>
           <p style={{ fontWeight: 600, margin: '0 0 0.75rem', fontSize: '0.95rem' }}>
-            Étape 2 — Voici ce qu'un LLM typique dirait
+            {isReference
+              ? 'Étape 2 — Une revue type, à comparer avec la vôtre'
+              : 'Étape 2 — Voici ce qu\'un LLM typique dirait'}
           </p>
+          {isReference && (
+            <p style={{ fontSize: '0.85rem', color: 'var(--sl-color-gray-3)', margin: '0 0 0.75rem' }}>
+              Cette revue est fixe, écrite pour l'exercice : elle ne représente pas un modèle
+              actuel. Soumettez le même code à un LLM et notez ce qu'il trouve, puis comparez
+              les trois : votre audit, cette revue et celle du modèle.
+            </p>
+          )}
           <div
             style={{
               padding: '0.75rem 1rem',
@@ -195,7 +216,7 @@ export default function AICodeReview({
               whiteSpace: 'pre-wrap',
             }}
           >
-            🤖 {llmReview}
+            {isReference ? '📝' : '🤖'} {llmReview}
           </div>
 
           <p style={{ fontWeight: 600, margin: '0 0 0.5rem', fontSize: '0.9rem' }}>
@@ -252,14 +273,61 @@ export default function AICodeReview({
       {phase === 'debrief' && (
         <div style={{ padding: '1rem' }}>
           <p style={{ fontWeight: 600, margin: '0 0 0.5rem', fontSize: '0.95rem' }}>
-            Étape 3 — Débrief : ce que l'IA trouve… et ce qu'elle rate
+            {isReference
+              ? 'Étape 3 — Débrief : la liste complète des problèmes'
+              : 'Étape 3 — Débrief : ce que l\'IA trouve… et ce qu\'elle rate'}
           </p>
           <p style={{ fontSize: '0.85rem', color: 'var(--sl-color-gray-3)', margin: '0 0 1rem' }}>
             Cochez les problèmes que vous aviez identifiés dans votre audit.
           </p>
 
+          {/* Mode « reference » : une seule liste */}
+          {isReference && (
+            <div style={{ marginBottom: '1rem' }}>
+              <h4 style={{ fontSize: '0.85rem', margin: '0 0 0.5rem' }}>
+                Problèmes de ce code ({criteria.length})
+              </h4>
+              {criteria.map((c, i) => (
+                <label
+                  key={i}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '0.5rem',
+                    padding: '0.4rem 0.5rem',
+                    borderRadius: '4px',
+                    fontSize: '0.85rem',
+                    cursor: 'pointer',
+                    background: checkedCriteria[i] ? 'rgba(34,197,94,0.08)' : 'transparent',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checkedCriteria[i]}
+                    onChange={() => toggleCriterion(i)}
+                    style={{ marginTop: '0.2rem' }}
+                  />
+                  <span>
+                    <span style={{ color: severityColors[c.severity], fontWeight: 600 }}>
+                      {categoryIcons[c.category] || '📋'}{' '}
+                    </span>
+                    {c.issue}
+                    {c.line && (
+                      <span style={{ color: '#9ca3af', fontSize: '0.8rem' }}>
+                        {' '}(ligne {c.line})
+                      </span>
+                    )}
+                    {c.inReview === false && (
+                      <em style={{ fontSize: '0.8rem' }}> — absent de la revue type</em>
+                    )}
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+
           {/* Issues the LLM catches */}
-          {llmFinds.length > 0 && (
+          {!isReference && llmFinds.length > 0 && (
             <div style={{ marginBottom: '1rem' }}>
               <h4 style={{ fontSize: '0.85rem', color: '#22c55e', margin: '0 0 0.5rem' }}>
                 ✅ Ce que l'IA trouve généralement ({llmFinds.length})
@@ -303,7 +371,7 @@ export default function AICodeReview({
           )}
 
           {/* Issues the LLM misses */}
-          {llmMisses.length > 0 && (
+          {!isReference && llmMisses.length > 0 && (
             <div style={{ marginBottom: '1rem' }}>
               <h4 style={{ fontSize: '0.85rem', color: '#dc2626', margin: '0 0 0.5rem' }}>
                 ❌ Ce que l'IA rate souvent ({llmMisses.length})
@@ -368,7 +436,13 @@ export default function AICodeReview({
                   ? `👍 Bien joué ! ${studentFound}/${criteria.length} problèmes identifiés.`
                   : `🤔 ${studentFound}/${criteria.length} — mais vous savez maintenant quoi chercher !`}
             </strong>
-            {llmMisses.length > 0 && (
+            {isReference && (
+              <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: '#4b5563' }}>
+                Pour chaque problème retenu, demandez-vous quelle vérification le prouverait :
+                une exécution, une requête, un test automatisé ou manuel.
+              </p>
+            )}
+            {!isReference && llmMisses.length > 0 && (
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: '#4b5563' }}>
                 L'IA ne trouve que {llmFinds.length}/{criteria.length} problèmes.
                 {' '}Les {llmMisses.length} qu'elle rate sont exactement la raison pour laquelle

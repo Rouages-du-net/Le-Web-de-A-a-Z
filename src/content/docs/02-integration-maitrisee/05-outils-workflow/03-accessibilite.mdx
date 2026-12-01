@@ -299,25 +299,41 @@ DevTools.
 
 </ExerciseBlock>
 
-## L'IA rate l'accessibilité
+## Prouver l'accessibilité d'un code généré
+
+Demandez un formulaire de contact à un LLM récent : vous obtiendrez le plus
+souvent des `<label>` associés, des messages d'erreur annoncés et des
+contrastes corrects. « Le plus souvent » ne suffit pas pour livrer : vous
+devez pouvoir **prouver** que *ce* formulaire est accessible, avec la
+méthode d'audit de ce chapitre.
 
 <LLMActivity
   client:load
-  type="audit"
+  type="prove"
   level="guided"
-  title="Le LLM oublie l'accessibilité"
+  title="Prouver qu'un formulaire généré est accessible"
 >
   <p>
-    Demandez à un LLM de créer un formulaire de contact. Puis auditez :
+    Faites générer un formulaire de contact (nom, email, message) avec validation et messages
+    d'erreur. Puis, pour chaque preuve, notez ce que vous avez fait et ce que vous avez constaté :
   </p>
-  <ul>
-    <li>Les <code>&lt;label&gt;</code> sont-ils associés aux inputs ?</li>
-    <li>Les messages d'erreur utilisent-ils <code>aria-live</code> ?</li>
-    <li>Le formulaire est-il navigable au clavier ?</li>
-    <li>Les contrastes respectent-ils WCAG AA (4,5:1) ?</li>
-  </ul>
+  <ol>
+    <li><strong>axe DevTools</strong> et <strong>Lighthouse</strong> : aucun problème signalé, ou la liste de ce qu'il faut corriger.</li>
+    <li>
+      <strong>Le clavier seul</strong> : remplir, envoyer avec une erreur, corriger et renvoyer,
+      sans toucher la souris. Le focus reste-t-il visible ? Où va-t-il après l'erreur ?
+    </li>
+    <li>
+      <strong>Le lecteur d'écran</strong> (NVDA ou VoiceOver) : chaque champ annonce-t-il son
+      libellé ? Le message d'erreur est-il lu au moment où il apparaît ?
+    </li>
+    <li><strong>Le contraste</strong> des textes et des messages d'erreur, avec le sélecteur de couleur des DevTools.</li>
+  </ol>
   <p>
-    Comptez les critères ratés. Vous serez surpris.
+    Si tout passe, l'activité a réussi : vous avez une preuve, pas une impression. Notez enfin
+    ce que <strong>seuls</strong> les tests manuels (clavier, lecteur d'écran) ont établi et
+    qu'aucun outil automatique ne pouvait dire. Ce que vous y gagnez : une méthode qui vaut pour
+    n'importe quel formulaire, généré, écrit par un collègue ou par vous.
   </p>
 </LLMActivity>
 

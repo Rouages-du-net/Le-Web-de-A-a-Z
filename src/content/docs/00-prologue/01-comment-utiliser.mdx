@@ -8,7 +8,6 @@ sidebar:
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
-import LLMWarning from '@/components/pedagogy/LLMWarning.astro';
 import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
 import Difficulty from '@/components/pedagogy/Difficulty.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
@@ -104,23 +103,32 @@ Chaque exercice et playground indique son niveau :
 
 ## Les activités IA
 
-Ce livre intègre l'usage des LLM de manière progressive et encadrée.
-Chaque activité IA est clairement identifiée par son niveau :
+Ce livre intègre l'usage des LLM de manière progressive. Chaque activité IA
+indique son geste (prédire, prouver, spécifier, expliquer) et son niveau de
+supervision ; le chapitre [Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/)
+les présente en détail.
 
 <LLMActivity
   client:load
-  type="verify"
+  type="predict"
   level="discovery"
-  title="L'IA a-t-elle raison ?"
+  title="Votre réponse d'abord, celle de l'IA ensuite"
 >
   <p>
-    Demandez à un LLM : <em>« Est-ce qu'un élément <code>&lt;img&gt;</code>
-    a besoin d'une balise de fermeture en HTML5 ? »</em>
+    <strong>Avant de demander quoi que ce soit</strong>, écrivez votre réponse à deux
+    questions : faut-il fermer un élément <code>&lt;img&gt;</code> en HTML5 ? Quels attributs
+    sont indispensables, et pourquoi ?
   </p>
   <p>
-    Notez sa réponse, puis vérifiez sur MDN et dans le playground ci-dessus.
-    L'IA avait-elle raison ? Sa réponse était-elle <strong>complète</strong> ?
-    (Indice : qu'en est-il de l'attribut <code>alt</code> ?)
+    Posez ensuite les mêmes questions à un LLM. Sa réponse sera très probablement juste et
+    complète. Comparez-la à la vôtre, puis, pour chaque écart, <strong>prouvez</strong> qui a
+    raison : ajoutez une image dans le playground ci-dessus (avec et sans <code>alt</code>,
+    avec une adresse d'image fausse) et regardez ce qui s'affiche, ou lisez la page
+    <code>&lt;img&gt;</code> de MDN.
+  </p>
+  <p>
+    Ce que vous y gagnez : les écarts entre votre première réponse et la bonne sont
+    exactement ce que vous retiendrez de cette activité.
   </p>
 </LLMActivity>
 
@@ -144,18 +152,39 @@ professionnelle autant qu'un exercice de compréhension :
   Cochez ensuite les critères que votre prompt couvre.
 </PromptLab>
 
-## Les avertissements IA
+## Expliquer sans IA
 
-Quand l'utilisation d'un LLM risque de nuire à votre apprentissage,
-on vous prévient :
+Certaines activités vous demandent d'expliquer ou de modifier un code sans assistant. C'est ce
+qu'on vous demandera en soutenance, en entretien et en stage :
 
-<LLMWarning>
-  Si vous demandez à un LLM de créer un formulaire à votre place, vous risquez
-  d'obtenir un formulaire qui fonctionne mais **dont l'accessibilité
-  est négligée**, sans être capable de le repérer. C'est exactement le genre de dette technique
-  que les entreprises paient très cher ensuite.
-  Écrivez-le d'abord vous-même !
-</LLMWarning>
+<LLMActivity
+  client:load
+  type="explain"
+  level="discovery"
+  title="Un formulaire que vous savez défendre"
+>
+  <p>
+    Un LLM vous donnera probablement un formulaire de contact correct, accessible même. Mais si
+    vous ne l'avez pas écrit, vous ne saurez ni dire pourquoi il l'est, ni le modifier.
+  </p>
+  <p>
+    Quand vous arriverez au chapitre
+    <a href="/01-fondations/02-html-semantique/03-formulaires/">Formulaires</a> :
+  </p>
+  <ol>
+    <li>Écrivez vous-même un formulaire de contact (email, message, bouton d'envoi).</li>
+    <li>Demandez le même formulaire à un LLM et notez ce qu'il a fait autrement.</li>
+    <li>
+      Fermez la conversation. À voix haute, devant un camarade, expliquez le rôle de chaque
+      balise et de chaque attribut de la version que vous gardez, puis ajoutez un champ
+      « Objet » sans aide.
+    </li>
+  </ol>
+  <p>
+    Ce que vous y gagnez : un formulaire que vous pouvez défendre ligne par ligne, et l'assurance
+    de savoir le refaire quand l'outil n'est pas là.
+  </p>
+</LLMActivity>
 
 ## La chasse aux bugs
 
@@ -174,28 +203,46 @@ les lignes suspectes :
   ]}
 />
 
-## L'audit de code — vous contre l'IA
+## L'audit de code
 
-L'exercice le plus formateur : auditez du code *avant* de voir ce
-qu'en dit un LLM, puis comparez. Vous découvrirez ce que l'IA rate.
+Un exercice très formateur : auditez du code *avant* de lire une revue,
+puis comparez. La revue affichée à l'étape 2 est une **revue type**, fixe,
+écrite pour l'exercice : elle ne dit pas ce que répondrait un modèle actuel.
+Pour le savoir, soumettez le même code à un LLM et comparez les trois
+listes (la vôtre, la revue type, celle du modèle).
 
 <AICodeReview
   client:load
   title="Audit : formulaire de contact"
+  reviewSource="reference"
   code={code.codeReview1}
   criteria={[
-    { category: 'semantics', issue: "Un <div> est utilisé à la place d'un <form>. Pas de soumission native, pas de validation navigateur.", line: 1, llmCatches: true, severity: 'high' },
-    { category: 'other', issue: "submitForm() est appelée par le onclick du conteneur (ligne 1) et par celui du « bouton » (ligne 6) : un clic sur le bouton remonte jusqu'au conteneur et envoie le message deux fois, et un simple clic dans un champ l'envoie aussi.", line: 1, llmCatches: false, severity: 'high' },
-    { category: 'semantics', issue: "Le \"bouton\" est un <div> au lieu d'un <button>. Non focusable au clavier, non annoncé comme bouton par les lecteurs d'écran.", line: 6, llmCatches: true, severity: 'high' },
-    { category: 'accessibility', issue: "Les labels sont des <div> au lieu de <label for=\"...\">. Aucune association programmatique entre label et champ.", line: 2, llmCatches: true, severity: 'high' },
-    { category: 'accessibility', issue: "Le champ email utilise type=\"text\" au lieu de type=\"email\". Pas de validation native, pas de clavier adapté sur mobile.", line: 3, llmCatches: true, severity: 'medium' },
-    { category: 'security', issue: "Aucune validation des entrées : un email vide ou mal formé part tel quel au serveur. La validation côté client aide l'utilisateur, mais seule la validation côté serveur protège.", line: 13, llmCatches: false, severity: 'high' },
-    { category: 'other', issue: "Le fetch n'envoie pas d'en-tête Content-Type: application/json : le corps part en text/plain, et un serveur qui attend du JSON ne le lira pas.", line: 15, llmCatches: false, severity: 'medium' },
-    { category: 'maintainability', issue: "Les styles sont en inline (style=\"width:300px\") au lieu d'être dans une feuille CSS. Difficile à maintenir.", line: 3, llmCatches: true, severity: 'low' },
-    { category: 'other', issue: "L'alert('Envoyé !') s'affiche sans attendre la réponse du fetch ni gérer les erreurs : l'utilisateur voit un succès même si l'envoi échoue. Un message inséré dans la page (zone aria-live) après la réponse serait préférable.", line: 19, llmCatches: false, severity: 'medium' }
+    { category: 'semantics', issue: "Un <div> est utilisé à la place d'un <form>. Pas de soumission native, pas de validation navigateur.", line: 1, inReview: true, severity: 'high' },
+    { category: 'other', issue: "submitForm() est appelée par le onclick du conteneur (ligne 1) et par celui du « bouton » (ligne 6) : un clic sur le bouton remonte jusqu'au conteneur et envoie le message deux fois, et un simple clic dans un champ l'envoie aussi.", line: 1, inReview: false, severity: 'high' },
+    { category: 'semantics', issue: "Le \"bouton\" est un <div> au lieu d'un <button>. Non focusable au clavier, non annoncé comme bouton par les lecteurs d'écran.", line: 6, inReview: true, severity: 'high' },
+    { category: 'accessibility', issue: "Les labels sont des <div> au lieu de <label for=\"...\">. Aucune association programmatique entre label et champ.", line: 2, inReview: true, severity: 'high' },
+    { category: 'accessibility', issue: "Le champ email utilise type=\"text\" au lieu de type=\"email\". Pas de validation native, pas de clavier adapté sur mobile.", line: 3, inReview: true, severity: 'medium' },
+    { category: 'security', issue: "Aucune validation des entrées : un email vide ou mal formé part tel quel au serveur. La validation côté client aide l'utilisateur, mais seule la validation côté serveur protège.", line: 13, inReview: false, severity: 'high' },
+    { category: 'other', issue: "Le fetch n'envoie pas d'en-tête Content-Type: application/json : le corps part en text/plain, et un serveur qui attend du JSON ne le lira pas.", line: 15, inReview: false, severity: 'medium' },
+    { category: 'maintainability', issue: "Les styles sont en inline (style=\"width:300px\") au lieu d'être dans une feuille CSS. Difficile à maintenir.", line: 3, inReview: true, severity: 'low' },
+    { category: 'other', issue: "L'alert('Envoyé !') s'affiche sans attendre la réponse du fetch ni gérer les erreurs : l'utilisateur voit un succès même si l'envoi échoue. Un message inséré dans la page (zone aria-live) après la réponse serait préférable.", line: 19, inReview: false, severity: 'medium' }
   ]}
   llmReview="Ce code a plusieurs problèmes : 1) Il utilise des <div> au lieu d'éléments sémantiques (<form>, <button>, <label>). 2) Le champ email devrait avoir type='email'. 3) Les styles inline devraient être dans un fichier CSS séparé. 4) Les labels devraient être des éléments <label> avec l'attribut 'for'. Je recommande de restructurer avec un vrai formulaire HTML sémantique."
 />
+
+Un constat d'audit compte quand on peut le **prouver**. Prouvez-en deux,
+dans les outils de développement du navigateur :
+
+1. Collez le code dans un fichier HTML et ouvrez-le avec Live Server
+   (ou tout serveur local), puis ouvrez l'onglet **Réseau** des DevTools.
+2. Cliquez **une seule fois** sur « Envoyer » et fermez les alertes (il y
+   en a deux, premier indice) : deux requêtes `POST` vers `/api/contact`
+   apparaissent. Elles échouent (il n'y a pas de serveur
+   derrière), mais c'est leur **nombre** qui compte : le double envoi est
+   prouvé.
+3. Cliquez sur l'une des requêtes et lisez ses en-têtes : le
+   `Content-Type` envoyé est `text/plain;charset=UTF-8`, pas
+   `application/json`.
 
 ## Les encarts enseignant
 

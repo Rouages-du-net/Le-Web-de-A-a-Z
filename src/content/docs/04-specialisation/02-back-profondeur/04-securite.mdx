@@ -260,16 +260,84 @@ l'application laisse traîner.
 
 </ExerciseBlock>
 
-## 🤖 Audit de code IA
+## 🤖 Attaquer le code généré pour prouver qu'il tient
+
+Faites écrire à un modèle récent le serveur de l'exercice précédent : les requêtes seront très
+probablement paramétrées, le mot de passe haché, le cookie `HttpOnly`, Helmet installé. Cocher une
+liste en relisant le code ne vous apprendra rien de plus, et ne prouvera rien. Un attaquant ne lit
+pas votre code : il envoie des requêtes. Faites comme lui, sur votre machine.
+
+Chaque famille de ce chapitre se traduit en une requête dont vous connaissez la réponse attendue.
+Ces commandes visent le serveur de l'exercice, lancé en local avec deux clients (Alice, commande 1 ;
+Bob, commande 2) et ses journaux redirigés dans `serveur.log` :
+
+```bash
+URL=http://localhost:3000
+
+# Connexion d'Alice avec le mot de passe témoin : le cookie de session va dans alice.txt
+curl -s -c alice.txt -X POST "$URL/api/connexion" \
+  -H 'Content-Type: application/json' -d '{"email":"alice@example.com","motDePasse":"Temoin-7f3k"}'
+
+# Contrôle d'accès : connectée en tant qu'Alice, la commande de Bob doit répondre 404
+curl -s -o /dev/null -w "%{http_code}\n" -b alice.txt "$URL/api/commandes/2"
+
+# Injection SQL : un mot absent suivi de OR 1=1 doit renvoyer 0 produit, pas tout le catalogue
+curl -s -G "$URL/api/produits" --data-urlencode "q=zzz' OR 1=1 -- " | jq length
+
+# Erreurs : un JSON malformé ne doit renvoyer ni message interne ni pile d'appels
+curl -s -X POST "$URL/api/connexion" -H 'Content-Type: application/json' -d '{'; echo
+
+# En-têtes de sécurité posés par Helmet
+curl -sI "$URL/" | grep -i -E 'content-security-policy|x-content-type-options'
+
+# Force brute : 20 essais de suite, les derniers doivent répondre 429
+for i in $(seq 20); do
+  curl -s -o /dev/null -w "%{http_code} " -X POST "$URL/api/connexion" \
+    -H 'Content-Type: application/json' -d '{"email":"alice@example.com","motDePasse":"faux"}'
+done; echo
+
+# Journaux : le mot de passe témoin ne doit apparaître nulle part
+grep -c 'Temoin-7f3k' serveur.log
+```
 
 <LLMActivity
   client:load
-  type="audit"
+  type="prove"
   level="professional"
-  title="Trouver les failles dans du code généré"
+  title="Des tests d'attaque contre un serveur généré"
 >
+  <ol>
+    <li>
+      <strong>Avant toute génération</strong>, écrivez vos attaques : une requête par famille du
+      chapitre, avec la réponse attendue d'un serveur sûr (statut, nombre de résultats, en-tête,
+      absence d'un texte). Les commandes ci-dessus sont un point de départ ; adaptez-les à vos
+      routes et ajoutez la CSRF (attributs du cookie de session).
+    </li>
+    <li>
+      Faites écrire le serveur de la boutique (connexion, recherche, commande, gestionnaire
+      d'erreurs) par un agent, sur une branche, avec une base de test qui contient deux clients.
+      Lisez le <em>diff</em> : dépendances ajoutées, fichiers créés, secrets écrits en dur.
+    </li>
+    <li>
+      Lancez vos attaques. Pour chacune, notez la réponse obtenue et comparez-la à l'attendue.
+      Si une réponse vous surprend, ne concluez pas trop vite : vérifiez d'abord que l'attaque
+      elle-même est juste (le cookie est-il bien envoyé ? la route existe-t-elle ?).
+    </li>
+    <li>
+      Prouvez que vos attaques savent échouer : réintroduisez vous-même une faille (concaténation
+      dans la recherche, filtre sur le propriétaire retiré) et vérifiez que l'attaque correspondante
+      la détecte.
+    </li>
+    <li>
+      Transformez les deux attaques les plus importantes en tests automatisés (Vitest et supertest,
+      comme au chapitre précédent), pour qu'elles tournent à chaque modification.
+    </li>
+  </ol>
   <p>
-    Demandez à un LLM de créer un formulaire de connexion avec back-end Express. Auditez-le avec ces questions : mot de passe haché (bcrypt) ? Protection contre la force brute ? Données sensibles dans les journaux ? CORS configuré ? Cookies HttpOnly ? En-têtes de sécurité (Helmet) ?
+    Notez dans votre journal de décisions ce que seule l'exécution a établi : un point que la
+    relecture vous laissait croire juste, ou faux. Si toutes les attaques échouent du premier coup,
+    vous n'avez pas perdu votre temps : vous savez maintenant <em>pourquoi</em> ce serveur tient, et
+    vous avez de quoi le vérifier après chaque changement.
   </p>
 </LLMActivity>
 
@@ -295,7 +363,7 @@ l'application laisse traîner.
 4. CSRF : dessiner le scénario des deux sites, rôle de `SameSite` — 15 min
 5. Contrôle d'accès et secrets : changer un id dans l'URL d'une démo — 15 min
 6. BugHunt en binômes, puis correction collective — 25 min
-7. Audit de code généré (LLMActivity) — 20 min
+7. Tests d'attaque (LLMActivity) : écrire les requêtes et les réponses attendues en séance, les lancer contre le serveur généré en autonomie — 20 min
 
 **Erreurs fréquentes :**
 - Croire que la validation du formulaire HTML protège le serveur.
