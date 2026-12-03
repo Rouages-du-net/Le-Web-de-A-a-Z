@@ -3,7 +3,7 @@
 //
 // Format v2 (clé 'web-a-z:progress:v2') :
 // - les quiz sont identifiés par « chemin#id » (prop `id` explicite) ou « chemin#rang »
-//   (rang du quiz dans la page, 0, 1, 2…, injecté au build par src/lib/remark-quiz-index.mjs),
+//   (rang du quiz dans la page, 0, 1, 2…, injecté au build par src/lib/quiz-index.mjs),
 //   et non plus par une empreinte du texte de la question : reformuler une question ne perd
 //   plus la réponse. Insérer un quiz avant un autre décale les rangs : donner un `id` pour figer.
 // - les réponses v1 (« chemin#empreinte ») sont rangées dans `legacyQuizzes` à la première

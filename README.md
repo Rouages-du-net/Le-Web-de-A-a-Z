@@ -84,7 +84,7 @@ PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx
 - **Progression** (`/progression/`) : case « J'ai terminé ce chapitre » en bas de chaque chapitre, coches dans la
   barre latérale, réponses aux quiz retenues (bouton « Réessayer »). Tout est stocké en `localStorage`
   (`src/lib/progress.ts`), rien n'est envoyé à un serveur. Une réponse est identifiée par la page et le rang du
-  quiz dans la page (numéroté au build par `src/lib/remark-quiz-index.mjs`), pas par le texte de la question :
+  quiz dans la page (numéroté au build par `src/lib/quiz-index.mjs`), pas par le texte de la question :
   on peut reformuler une question sans effacer les réponses. Insérer un quiz avant un autre décale les rangs ;
   pour figer un quiz, donnez-lui un `id` explicite (unique dans la page, non numérique, ex.
   `<PredictionQuiz id="union-statut" …>`), prioritaire sur le rang. Les réponses de l'ancien format (empreinte

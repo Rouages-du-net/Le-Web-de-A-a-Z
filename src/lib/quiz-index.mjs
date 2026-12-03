@@ -1,0 +1,72 @@
+// Numérotation des <PredictionQuiz> d'une page MDX (au build).
+//
+// Chaque quiz reçoit la prop `quizIndex` = son rang dans le fichier (0, 1, 2…), dans l'ordre
+// du document. Le composant s'en sert pour identifier la réponse enregistrée (chemin de page
+// + rang), indépendamment du texte de la question. Une prop `id` explicite reste prioritaire.
+// Compromis : insérer un quiz avant un autre décale les rangs suivants ; pour figer un quiz,
+// lui donner un `id`.
+//
+// Pourquoi une transformation du source plutôt qu'un plugin remark : Astro 7 compile le MDX
+// avec Sätteri, qui n'exécute pas les plugins remark (il faudrait installer et configurer
+// @astrojs/markdown-remark). Le même découpage sert à compter les quiz d'une page
+// (ProgressDashboard.astro) : rang et total sont donc toujours cohérents.
+//
+// Règle : une balise `<PredictionQuiz` compte si elle ouvre une ligne (espaces permis),
+// hors bloc de code délimité (``` ou ~~~). C'est ainsi que les quiz sont écrits dans le livre ;
+// une mention dans un bloc de code ou du code en ligne n'est pas comptée.
+
+const TAG = /^([ \t]*)<PredictionQuiz(?=[\s/>]|$)/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+
+/** Positions (index dans `source`) juste après chaque `<PredictionQuiz` retenu. */
+function scan(source) {
+  const positions = [];
+  let fence = null;
+  let offset = 0;
+  for (const line of source.split('\n')) {
+    const f = FENCE.exec(line);
+    if (fence) {
+      if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !line.slice(f[0].length).trim()) {
+        fence = null;
+      }
+    } else if (f) {
+      fence = f[1];
+    } else {
+      const m = TAG.exec(line);
+      if (m) positions.push(offset + m[0].length);
+    }
+    offset += line.length + 1;
+  }
+  return positions;
+}
+
+/** Nombre de quiz dans un source MDX. */
+export function countQuizzes(source = '') {
+  return scan(source).length;
+}
+
+/** Injecte `quizIndex={n}` dans chaque `<PredictionQuiz` du source MDX. */
+export function injectQuizIndex(source) {
+  const positions = scan(source);
+  if (!positions.length) return source;
+  let out = '';
+  let last = 0;
+  positions.forEach((pos, i) => {
+    out += `${source.slice(last, pos)} quizIndex={${i}}`;
+    last = pos;
+  });
+  return out + source.slice(last);
+}
+
+/** Plugin Vite (avant la compilation MDX) qui applique injectQuizIndex aux fichiers .mdx. */
+export function quizIndexPlugin() {
+  return {
+    name: 'web-a-z:quiz-index',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/\.mdx($|\?)/.test(id) || !code.includes('<PredictionQuiz')) return null;
+      const next = injectQuizIndex(code);
+      return next === code ? null : { code: next, map: null };
+    },
+  };
+}

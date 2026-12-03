@@ -18,7 +18,7 @@ interface PredictionQuizProps {
    * Prioritaire sur le rang : fige l'identité du quiz même si on en insère d'autres avant.
    */
   id?: string;
-  /** Rang du quiz dans la page (0, 1, 2…), injecté au build par src/lib/remark-quiz-index.mjs. */
+  /** Rang du quiz dans la page (0, 1, 2…), injecté au build par src/lib/quiz-index.mjs. */
   quizIndex?: number;
 }
 

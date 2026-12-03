@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
-import remarkQuizIndex from './src/lib/remark-quiz-index.mjs';
+import { quizIndexPlugin } from './src/lib/quiz-index.mjs';
 
 // Mesure d'audience Umami (auto-hébergé, sans cookie).
 // Activée seulement si les deux variables sont définies au moment du build.
@@ -89,12 +89,9 @@ export default defineConfig({
     '/04-specialisation/03-deploiement/02-docker/': '/05-autonomie-professionnelle/03-cybersecurite/05-docker/',
     '/04-specialisation/03-deploiement/03-deploiement/': '/04-specialisation/03-deploiement/02-deploiement/',
   },
-  // Numérote les <PredictionQuiz> de chaque page (identifiant stable des réponses enregistrées).
-  markdown: {
-    remarkPlugins: [remarkQuizIndex],
-  },
   vite: {
-    plugins: [tailwindcss()],
+    // quizIndexPlugin : numérote les <PredictionQuiz> de chaque page (identifiant des réponses enregistrées)
+    plugins: [quizIndexPlugin(), tailwindcss()],
   },
   integrations: [
     starlight({
