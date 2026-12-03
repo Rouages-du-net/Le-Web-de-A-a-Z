@@ -122,7 +122,7 @@ function cibleValide(p: Vec2): boolean {
 // L'utilisateur se tient 0,6 m à droite et 0,4 m en avant du centre de son espace de jeu.
 // Dans un casque, cette valeur est camera.position, réécrite à chaque image.
 const teteLocale: Vec2 = { x: 0.6, z: -0.4 };
-let rig: Rig = { x: -0.6, z: 2.2, lacet: 0 };
+let rig: Rig = { x: 0.4, z: 2.0, lacet: 0 };
 let ancienneTete: Vec2 | null = null;
 let survol: Vec2 | null = null;
 
