@@ -174,51 +174,16 @@ silencieusement inerte.
 ## Le même contexte en Vue et en Svelte
 
 Vue appelle ce mécanisme `provide` / `inject`. Une **clé typée**
-(`InjectionKey`) relie le fournisseur aux consommateurs et transporte le
-type de la valeur :
+(`InjectionKey`, dans l'onglet `theme.ts`) relie le fournisseur aux
+consommateurs et transporte le type de la valeur :
 
-```ts
-// theme.ts
-import type { InjectionKey, Ref } from 'vue';
-
-export interface Theme {
-  dark: Ref<boolean>;
-  toggle: () => void;
-}
-export const themeKey: InjectionKey<Theme> = Symbol('theme');
-```
-
-```vue
-<!-- App.vue : fournit le thème à tous ses descendants -->
-<script setup lang="ts">
-import { provide, ref } from 'vue';
-import { themeKey } from './theme';
-import Header from './Header.vue';
-
-const dark = ref(false);
-provide(themeKey, { dark, toggle: () => { dark.value = !dark.value; } });
-</script>
-
-<template>
-  <Header />
-</template>
-```
-
-```vue
-<!-- Header.vue, à n'importe quelle profondeur -->
-<script setup lang="ts">
-import { inject } from 'vue';
-import { themeKey } from './theme';
-
-const theme = inject(themeKey);
-if (!theme) throw new Error('Header doit être placé sous App');
-const { dark, toggle } = theme;
-</script>
-
-<template>
-  <button @click="toggle">{{ dark ? 'Clair' : 'Sombre' }}</button>
-</template>
-```
+<CodePlayground
+  client:load
+  title="provide / inject en Vue — thème clair/sombre"
+  template="vue"
+  difficulty={2}
+  files={code.playgroundVue}
+/>
 
 On fournit la **ref** `dark` elle-même, et non sa valeur : c'est ce qui
 permet aux consommateurs de voir les changements.
@@ -227,31 +192,13 @@ Svelte utilise `setContext` et `getContext`. Le contexte n'est pas réactif
 en lui-même ; on y place donc un objet créé avec `$state`, dont les
 propriétés le sont :
 
-```svelte
-<!-- App.svelte -->
-<script lang="ts">
-  import { setContext } from 'svelte';
-  import Header from './Header.svelte';
-
-  const theme = $state({ dark: false });
-  setContext('theme', theme);
-</script>
-
-<Header />
-```
-
-```svelte
-<!-- Header.svelte -->
-<script lang="ts">
-  import { getContext } from 'svelte';
-
-  const theme = getContext<{ dark: boolean }>('theme');
-</script>
-
-<button onclick={() => (theme.dark = !theme.dark)}>
-  {theme.dark ? 'Clair' : 'Sombre'}
-</button>
-```
+<CodePlayground
+  client:load
+  title="setContext / getContext en Svelte — thème clair/sombre"
+  template="svelte"
+  difficulty={2}
+  files={code.playgroundSvelte}
+/>
 
 Dans les trois frameworks, la contrainte est la même : on fournit et on lit
 le contexte **pendant l'initialisation** du composant (dans le corps de la
@@ -262,7 +209,7 @@ Svelte), jamais plus tard dans un gestionnaire d'événement.
 
 Le contexte **transporte** une valeur ; il ne l'optimise pas. Quand la
 valeur fournie change, React re-rend **tous** les composants qui lisent ce
-contexte. Dans le playground, l'objet `{ dark, toggle }` est d'ailleurs
+contexte. Dans le playground React, l'objet `{ dark, toggle }` est d'ailleurs
 recréé à chaque rendu de `ThemeProvider`, ce qui suffit à déclencher ces
 re-rendus.
 

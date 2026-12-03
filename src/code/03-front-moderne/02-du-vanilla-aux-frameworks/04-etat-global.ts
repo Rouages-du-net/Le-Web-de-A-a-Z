@@ -183,3 +183,103 @@ export default function App() {
   );
 }`,
 };
+
+/** provide / inject en Vue — le même thème */
+export const playgroundVue: Record<string, string> = {
+  '/App.vue': `<!-- App.vue : fournit le thème à tous ses descendants -->
+<script setup lang="ts">
+import { provide, ref } from 'vue';
+import { themeKey } from './theme';
+import Header from './Header.vue';
+
+const dark = ref(false);
+provide(themeKey, { dark, toggle: () => { dark.value = !dark.value; } });
+</script>
+
+<template>
+  <div class="page" :class="{ sombre: dark }">
+    <Header />
+    <main>
+      <p>Header lit le thème avec inject() : aucune prop ne le lui transmet.</p>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.page { background: white; color: #1f2937; border-radius: 8px; overflow: hidden; }
+.page.sombre { background: #0f172a; color: #e2e8f0; }
+main { padding: 1rem; }
+</style>`,
+  '/Header.vue': `<!-- Header.vue, à n'importe quelle profondeur -->
+<script setup lang="ts">
+import { inject } from 'vue';
+import { themeKey } from './theme';
+
+const theme = inject(themeKey);
+if (!theme) throw new Error('Header doit être placé sous App');
+const { dark, toggle } = theme;
+</script>
+
+<template>
+  <header>
+    <strong>MonApp</strong>
+    <button type="button" @click="toggle">{{ dark ? 'Clair' : 'Sombre' }}</button>
+  </header>
+</template>
+
+<style scoped>
+header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: #1e293b; color: white; }
+button { background: none; color: white; border: 1px solid #94a3b8; border-radius: 4px; padding: 0.3rem 0.8rem; cursor: pointer; }
+</style>`,
+  '/theme.ts': `// theme.ts
+import type { InjectionKey, Ref } from 'vue';
+
+export interface Theme {
+  dark: Ref<boolean>;
+  toggle: () => void;
+}
+export const themeKey: InjectionKey<Theme> = Symbol('theme');`,
+};
+
+/** setContext / getContext en Svelte — le même thème */
+export const playgroundSvelte: Record<string, string> = {
+  '/App.svelte': `<!-- App.svelte -->
+<script lang="ts">
+  import { setContext } from 'svelte';
+  import Header from './Header.svelte';
+
+  const theme = $state({ dark: false });
+  setContext('theme', theme);
+</script>
+
+<div class="page" class:sombre={theme.dark}>
+  <Header />
+  <main>
+    <p>Header lit le thème avec getContext() : aucune prop ne le lui transmet.</p>
+  </main>
+</div>
+
+<style>
+  .page { background: white; color: #1f2937; border-radius: 8px; overflow: hidden; }
+  .page.sombre { background: #0f172a; color: #e2e8f0; }
+  main { padding: 1rem; }
+</style>`,
+  '/Header.svelte': `<!-- Header.svelte -->
+<script lang="ts">
+  import { getContext } from 'svelte';
+
+  const theme = getContext<{ dark: boolean }>('theme');
+</script>
+
+<header>
+  <strong>MonApp</strong>
+  <button type="button" onclick={() => (theme.dark = !theme.dark)}>
+    {theme.dark ? 'Clair' : 'Sombre'}
+  </button>
+</header>
+
+<style>
+  header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: #1e293b; color: white; }
+  button { background: none; color: white; border: 1px solid #94a3b8; border-radius: 4px; padding: 0.3rem 0.8rem; cursor: pointer; }
+</style>`,
+};

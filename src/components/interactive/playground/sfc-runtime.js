@@ -204,6 +204,13 @@ async function runPlayground({ framework, files, root }) {
   try {
     if (!(entry in files)) throw new Error(`Le playground doit contenir ${entry.slice(1)}.`);
     if ('/styles.css' in files) addStyle(files['/styles.css'], 'styles.css');
+    if (framework === 'vue') {
+      // La build de développement de Vue (avertissements utiles) annonce qu'elle l'est :
+      // message sans intérêt dans la console du playground.
+      const info = console.info;
+      console.info = (...args) => /development build of Vue/.test(String(args[0])) || info(...args);
+      await import('vue').finally(() => (console.info = info));
+    }
     const { default: App } = await import(await load(entry));
     if (framework === 'vue') {
       const { createApp } = await import('vue');

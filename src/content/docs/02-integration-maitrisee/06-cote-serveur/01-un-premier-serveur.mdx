@@ -1,0 +1,810 @@
+---
+title: Un premier serveur
+description: "Le client et le serveur, des routes Express en TypeScript, la validation côté serveur, le modèle MVC et le débogage"
+sidebar:
+  order: 1
+  badge:
+    text: R2.13
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur';
+
+Dans le chapitre [API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/), vous
+avez lu `projets.json`, puis des API publiques. Quelqu'un, de l'autre côté, avait écrit le
+programme qui fabriquait ces réponses. Ce chapitre vous fait écrire ce programme : un **serveur**
+en TypeScript, qui répond en JSON à votre `fetch`, vérifie ce qu'on lui envoie, et range son code
+pour que les données puissent changer de place sans tout réécrire.
+
+## Le client et le serveur
+
+Le navigateur est un **client** : il envoie une **requête** HTTP et attend une **réponse**. Le
+**serveur** est un programme qui écoute sur un port de la machine, reçoit ces requêtes et décide
+quoi répondre.
+
+```
+Navigateur (client)                         Serveur (votre programme)
+      │                                             │
+      │  GET /api/projets                           │
+      │ ──────────────────────────────────────────→ │  lit les données
+      │           200 OK + [ { "id": 1, … } ]       │
+      │ ←────────────────────────────────────────── │
+      │                                             │
+      │  POST /api/projets/2/commentaires           │
+      │  { "auteur": "Léa", "texte": "Bravo !" }    │
+      │ ──────────────────────────────────────────→ │  vérifie, puis enregistre
+      │           201 Created + le commentaire      │
+      │ ←────────────────────────────────────────── │
+```
+
+Pourquoi ne pas tout faire dans le navigateur, comme jusqu'ici ? Parce que le navigateur ne peut
+pas **partager** une donnée entre visiteurs (un commentaire laissé par Léa doit être vu par Sam),
+ne peut pas **garder un secret** (tout le code envoyé est lisible dans les DevTools) et ne peut
+pas **faire respecter une règle** (l'utilisateur contrôle sa machine). Le serveur, lui, est le
+seul à voir passer toutes les requêtes : c'est là que les données vivent et que les règles
+s'appliquent.
+
+## Choisir un outil : Express ou Hono
+
+Node.js sait écouter un port tout seul (module `node:http`), mais il faudrait alors découper
+l'adresse, lire le corps et écrire les en-têtes à la main. Un *framework* serveur s'en charge.
+Deux candidats sérieux pour un premier serveur en TypeScript :
+
+| | Express 5 | Hono |
+|---|---|---|
+| **Principe** | Une fonction `(req, res)` par route | Une fonction `(c) => Response` par route, avec les objets `Request` et `Response` de `fetch` |
+| **Où il tourne** | Node.js | Node.js, mais aussi Deno, Bun et les plateformes « *edge* » |
+| **Documentation, exemples** | Très abondants, depuis des années | Plus récents, moins nombreux |
+| **Dans ce livre** | Repris au S3 ([API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/)) et au S4 | Non utilisé |
+
+Ce livre choisit **Express 5** : c'est le plus documenté, donc le plus facile à déboguer quand on
+débute, et vous le retrouverez aux semestres suivants. Hono est un très bon choix pour un projet
+qui doit tourner ailleurs que sur Node ; ce que vous apprenez ici (routes, statuts, validation,
+séparation des rôles) s'y transpose directement.
+
+## Installer et lancer
+
+Le serveur est un projet à part, à côté de votre projet Vite. Dans un terminal :
+
+```bash
+mkdir carnet-api && cd carnet-api
+npm init -y
+npm pkg set type=module                 # import/export, comme dans Vite
+npm install express
+npm install --save-dev typescript tsx @types/express @types/node
+```
+
+- `express` : le framework, utilisé quand le serveur tourne ;
+- `typescript` : le compilateur, qui **vérifie** les types ;
+- `tsx` : lance directement un fichier `.ts` en retirant les types, **sans les vérifier**
+  (comme Vite côté navigateur) ;
+- `@types/…` : les types d'Express et de Node, pour que l'éditeur et `tsc` les connaissent.
+
+Ajoutez deux scripts dans `package.json`, et un `tsconfig.json` :
+
+```json
+"scripts": {
+  "dev": "tsx watch src/server.ts",
+  "check": "tsc"
+}
+```
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}
+```
+
+`npm run dev` lance le serveur et le **relance à chaque enregistrement** (`watch`) ;
+`npm run check` vérifie les types de tout le projet. Comme `tsx` ne vérifie rien, lancez
+`npm run check` avant chaque commit. Les imports entre vos fichiers se terminent par `.ts`
+(`'./models/projets.ts'`) : `tsx` les exécute tels quels, et `allowImportingTsExtensions` les
+autorise pour `tsc`. Pensez au `.gitignore` (`node_modules/`).
+
+## Une première route
+
+```ts
+// src/server.ts
+import express from 'express';
+
+const app = express();
+
+const projets = [
+  { id: 1, titre: 'Portfolio', annee: 2025 },
+  { id: 2, titre: 'Blog tech', annee: 2026 },
+];
+
+app.get('/api/projets', (req, res) => {
+  res.json(projets); // convertit en JSON, ajoute Content-Type: application/json
+});
+
+app.get('/api/projets/:id', (req, res) => {
+  const projet = projets.find((p) => p.id === Number(req.params.id));
+  if (!projet) {
+    res.status(404).json({ erreur: 'Projet introuvable' });
+    return;
+  }
+  res.json(projet);
+});
+
+app.listen(3000, () => console.log('Serveur sur http://localhost:3000'));
+```
+
+Lancez `npm run dev`, puis ouvrez `http://localhost:3000/api/projets` dans le navigateur : le
+JSON s'affiche. Essayez `/api/projets/2`, puis `/api/projets/9`, en gardant l'onglet **Réseau**
+ouvert : le statut passe de `200` à `404`.
+
+<KeyConcept title="Une route = une méthode + un chemin + une fonction">
+  `app.get('/api/projets/:id', fonction)` se lit : « quand une requête **GET** arrive sur un
+  chemin de la forme `/api/projets/quelque-chose`, appelle cette fonction ». Le segment `:id` est
+  un **paramètre** : pour `/api/projets/2`, `req.params.id` vaut `'2'`, une **chaîne**, car tout
+  ce qui arrive dans une URL est du texte. D'où le `Number(...)` avant de comparer à un `id`
+  numérique. La fonction reçoit la requête (`req`) et construit la réponse (`res`) : un statut,
+  puis un corps.
+</KeyConcept>
+
+Express essaie les routes **dans l'ordre où vous les avez déclarées** et s'arrête à la première
+qui correspond. Conséquence :
+
+<PredictionQuiz
+  client:load
+  code={code.quizOrdre}
+  question="Que reçoit le client ?"
+  options={[
+    { text: "200 et la liste du projet de 2026 : la route /recents est plus précise", correct: false },
+    { text: "404 et { erreur: 'Projet introuvable' }", correct: true },
+    { text: "Une erreur 500 : Number('recents') fait planter le serveur", correct: false },
+    { text: "Les deux routes répondent, le client reçoit deux réponses", correct: false }
+  ]}
+  explanation="Express teste les routes dans l'ordre de déclaration. /api/projets/:id est déclarée en premier et accepte n'importe quel segment, donc aussi « recents » : req.params.id vaut 'recents', Number('recents') vaut NaN, aucun projet n'a NaN pour id, et la route répond 404. NaN ne lève aucune exception, d'où l'absence de 500. Une route ne répond qu'une fois : la seconde n'est jamais atteinte. Remède : déclarer les chemins fixes (/recents) avant les chemins à paramètre (/:id)."
+/>
+
+## Consommer l'API depuis votre page
+
+Votre projet Vite tourne sur `http://localhost:5173`, le serveur sur `http://localhost:3000`.
+Ce sont deux **origines** différentes (le port compte) : un `fetch` de l'une vers l'autre est
+bloqué par le navigateur tant que le serveur n'autorise pas cette origine (le mécanisme CORS, vu
+au S5 dans [HTTPS, CORS et CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/)).
+En développement, le plus simple est de demander au serveur de Vite de **relayer** les requêtes
+`/api` vers le vôtre :
+
+```ts
+// vite.config.ts, dans le projet du front
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  server: {
+    proxy: { '/api': 'http://localhost:3000' }, // /api/… est transmis au serveur Node
+  },
+});
+```
+
+La page appelle alors `/api/projets` sur sa propre origine, et c'est le code du chapitre fetch,
+sans changement :
+
+```ts
+// src/main.ts, dans le projet du front
+interface Projet {
+  id: number;
+  titre: string;
+  annee: number;
+}
+
+function estProjet(x: unknown): x is Projet {
+  return (
+    typeof x === 'object' && x !== null &&
+    'id' in x && typeof x.id === 'number' &&
+    'titre' in x && typeof x.titre === 'string' &&
+    'annee' in x && typeof x.annee === 'number'
+  );
+}
+
+async function chargerProjets(): Promise<Projet[]> {
+  const reponse = await fetch('/api/projets');
+  if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+  const donnees: unknown = await reponse.json();
+  if (!Array.isArray(donnees) || !donnees.every(estProjet)) {
+    throw new Error('Réponse du serveur inattendue');
+  }
+  return donnees;
+}
+```
+
+Deux terminaux restent ouverts : `npm run dev` dans le projet du front, `npm run dev` dans
+`carnet-api`. La fonction de garde `estProjet` vient de
+[TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/) :
+même votre propre serveur reste, pour la page, une source extérieure.
+
+## Recevoir des données : POST et validation
+
+Les visiteurs peuvent commenter un projet. La page envoie un `POST` avec un corps JSON :
+
+```ts
+// Côté client
+const reponse = await fetch('/api/projets/2/commentaires', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' }, // « ce corps est du JSON »
+  body: JSON.stringify({ auteur: 'Léa', texte: 'Très clair !' }),
+});
+```
+
+Côté serveur, Express ne lit pas le corps de lui-même. Le **middleware** `express.json()` (une
+fonction qui s'exécute avant vos routes) le lit, le convertit et le range dans `req.body`, à
+condition que l'en-tête `Content-Type` annonce du JSON :
+
+```ts
+app.use(express.json()); // avant les routes ; sans lui, req.body vaut undefined
+```
+
+### Pourquoi la validation du formulaire ne suffit pas
+
+Votre formulaire peut porter `required` et `maxlength`, et votre TypeScript côté client peut tout
+vérifier avant l'envoi. Cela sert le **confort de l'utilisateur** (un message immédiat), mais ne
+protège pas le serveur : n'importe qui peut lui envoyer une requête **sans passer par votre
+page**. Ouvrez la console des DevTools sur votre site et tapez :
+
+```ts
+await fetch('/api/projets/2/commentaires', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ auteur: '', texte: 42, admin: true }),
+});
+```
+
+Aucun formulaire n'a été rempli, aucune règle du client n'a joué. Seule une vérification
+**sur le serveur** fait respecter les règles : c'est la **validation côté serveur**.
+
+### Valider à la main
+
+`req.body` est typé `any` par Express : TypeScript vous laisse écrire `req.body.auteur.trim()`
+sans broncher, et le serveur plante si `auteur` manque. Traitez-le comme `unknown`, et prouvez sa
+forme avec une fonction qui renvoie soit la valeur propre, soit la liste des erreurs. Le type de
+retour est une **union discriminée** (vue dans
+[Objets et unions](/02-integration-maitrisee/02-typescript/02-objets-et-unions/)) :
+
+```ts
+// src/validation.ts : vérifier ce qui arrive du client
+export type Resultat<T> =
+  | { ok: true; valeur: T }
+  | { ok: false; erreurs: string[] };
+
+export interface NouveauCommentaire {
+  auteur: string;
+  texte: string;
+}
+
+export function validerCommentaire(corps: unknown): Resultat<NouveauCommentaire> {
+  if (typeof corps !== 'object' || corps === null) {
+    return { ok: false, erreurs: ['corps JSON attendu'] };
+  }
+  const erreurs: string[] = [];
+  const auteur = 'auteur' in corps && typeof corps.auteur === 'string' ? corps.auteur.trim() : '';
+  const texte = 'texte' in corps && typeof corps.texte === 'string' ? corps.texte.trim() : '';
+  if (auteur === '') erreurs.push('auteur : obligatoire');
+  if (auteur.length > 40) erreurs.push('auteur : 40 caractères au plus');
+  if (texte.length < 3) erreurs.push('texte : 3 caractères au moins');
+  if (texte.length > 500) erreurs.push('texte : 500 caractères au plus');
+  if (erreurs.length > 0) return { ok: false, erreurs };
+  return { ok: true, valeur: { auteur, texte } }; // seuls les champs attendus, nettoyés
+}
+```
+
+La route vérifie d'abord que le projet existe, puis le corps, et ne touche aux données qu'une
+fois tout validé :
+
+```ts
+app.post('/api/projets/:id/commentaires', (req, res) => {
+  const projet = trouverProjet(Number(req.params.id));
+  if (!projet) {
+    res.status(404).json({ erreur: 'Projet introuvable' });
+    return;
+  }
+  const resultat = validerCommentaire(req.body);
+  if (!resultat.ok) {
+    res.status(400).json({ erreurs: resultat.erreurs }); // le client sait quoi corriger
+    return;
+  }
+  const { auteur, texte } = resultat.valeur;
+  res.status(201).json(ajouterCommentaire(projet.id, auteur, texte));
+});
+```
+
+Remarquez que la valeur enregistrée est `resultat.valeur`, pas `req.body` : le champ `admin`
+envoyé dans la console n'atteint jamais les données.
+
+Le **code de statut** dit au client ce qui s'est passé, avant même qu'il lise le corps. Cinq
+suffisent pour commencer :
+
+| Code | Sens | Dans le carnet de projets |
+|---|---|---|
+| `200` OK | Réussite, avec un corps | Lire la liste ou un projet |
+| `201` Created | Ressource créée | Commentaire enregistré |
+| `400` Bad Request | Requête invalide | Auteur vide, texte trop court, JSON illisible |
+| `404` Not Found | Ressource introuvable | `/api/projets/9` |
+| `500` Internal Server Error | Le serveur a planté | Une exception non prévue dans une route |
+
+Les `4xx` disent « c'est la requête qui ne va pas », les `5xx` « c'est le serveur ». Un `500`
+est donc toujours un bug à corriger chez vous. Le tableau complet est au S3, dans
+[API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/).
+
+<PredictionQuiz
+  client:load
+  code={code.quizContentType}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "201 et le commentaire créé", correct: false },
+    { text: "400 et { erreurs: ['corps JSON attendu'] }", correct: true },
+    { text: "500 : express.json() ne sait pas lire ce corps", correct: false },
+    { text: "Rien : fetch refuse d'envoyer un corps sans Content-Type", correct: false }
+  ]}
+  explanation="Sans en-tête explicite, fetch envoie une chaîne avec Content-Type: text/plain;charset=UTF-8. express.json() ne lit que les corps annoncés comme JSON : il laisse passer la requête sans rien remplir, et req.body vaut undefined. validerCommentaire(undefined) renvoie l'erreur « corps JSON attendu », et la route répond 400. Le corps était pourtant du JSON valide : c'est l'en-tête qui manquait. Vérifiez-le dans l'onglet Réseau, rubrique En-têtes de la requête."
+/>
+
+<CommonError title="Croire que le type de req.body est une vérification">
+  Écrire `const c = req.body as NouveauCommentaire` ou `const c: NouveauCommentaire = req.body`
+  compile sans erreur, et ne vérifie **rien** : à l'exécution, `c.texte` peut être `42`,
+  `undefined` ou une chaîne de dix mégaoctets. Une annotation est une promesse que vous faites au
+  compilateur, pas un contrôle des données. Tout ce qui vient du réseau entre en `unknown` et ne
+  devient typé qu'après une validation.
+</CommonError>
+
+### Avec une bibliothèque : Zod
+
+Écrire les gardes à la main vous montre ce que fait une validation. Dans un projet réel, une
+bibliothèque comme **Zod** décrit les règles une seule fois et en tire à la fois la vérification
+et le type :
+
+```ts
+// npm install zod
+import { z } from 'zod';
+
+const SchemaCommentaire = z.object({
+  auteur: z.string().trim().min(1, 'auteur : obligatoire').max(40, 'auteur : 40 caractères au plus'),
+  texte: z.string().trim().min(3, 'texte : 3 caractères au moins').max(500, 'texte : 500 caractères au plus'),
+});
+type NouveauCommentaire = z.infer<typeof SchemaCommentaire>; // { auteur: string; texte: string }
+
+const resultat = SchemaCommentaire.safeParse(req.body);
+if (!resultat.success) {
+  res.status(400).json({ erreurs: resultat.error.issues.map((i) => i.message) });
+  return;
+}
+// resultat.data : NouveauCommentaire, sans les champs inconnus
+```
+
+`safeParse` renvoie, comme votre `Resultat`, soit `{ success: true, data }`, soit
+`{ success: false, error }`. Les deux approches se valent pour ce chapitre ; ce qui compte est que
+**chaque** route qui reçoit des données les valide.
+
+## Ranger le code : MVC, le modèle d'abord
+
+Votre `server.ts` grossit : routes, données, validation, et bientôt du HTML. Le patron
+**MVC** (Modèle-Vue-Contrôleur) range ce code en trois rôles :
+
+- le **modèle** sait où sont les données et comment y accéder (lire, ajouter) ;
+- la **vue** met les données en forme pour le client : du JSON, ou une page HTML ;
+- le **contrôleur** reçoit la requête, demande au modèle, choisit le statut et la vue.
+
+Le **routeur** associe chaque adresse à une fonction du contrôleur. Avec Express, cela donne :
+
+```
+carnet-api/
+├── src/
+│   ├── server.ts               # ROUTEUR : adresse → fonction du contrôleur
+│   ├── controllers/projets.ts  # CONTRÔLEUR
+│   ├── models/projets.ts       # MODÈLE
+│   ├── views/pages.ts          # VUE (pages HTML)
+│   └── validation.ts
+├── package.json
+└── tsconfig.json
+```
+
+### Le modèle : la seule porte vers les données
+
+```ts
+// src/models/projets.ts : MODÈLE, le seul fichier qui sait où sont les données
+export interface Commentaire {
+  id: number;
+  projetId: number;
+  auteur: string;
+  texte: string;
+}
+
+export interface Projet {
+  id: number;
+  titre: string;
+  annee: number;
+}
+
+// Pour l'instant, les données vivent en mémoire (perdues à chaque redémarrage)
+const projets: Projet[] = [
+  { id: 1, titre: 'Portfolio', annee: 2025 },
+  { id: 2, titre: 'Blog tech', annee: 2026 },
+];
+const commentaires: Commentaire[] = [];
+let prochainId = 1;
+
+export function listerProjets(): Projet[] {
+  return projets;
+}
+
+export function trouverProjet(id: number): Projet | undefined {
+  return projets.find((p) => p.id === id);
+}
+
+export function listerCommentaires(projetId: number): Commentaire[] {
+  return commentaires.filter((c) => c.projetId === projetId);
+}
+
+export function ajouterCommentaire(projetId: number, auteur: string, texte: string): Commentaire {
+  const commentaire: Commentaire = { id: prochainId++, projetId, auteur, texte };
+  commentaires.push(commentaire);
+  return commentaire;
+}
+```
+
+Les tableaux `projets` et `commentaires` ne sont **pas exportés** : le reste du programme ne
+peut passer que par les quatre fonctions. C'est ce qui rendra le chapitre suivant facile.
+
+<KeyConcept title="Le contrôleur demande, le modèle sait">
+  Le contrôleur ne sait pas **où** sont les données : il appelle `trouverProjet(2)` et reçoit un
+  `Projet` ou `undefined`. Au [chapitre suivant](/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker/),
+  les tableaux deviennent une base de données : seul le corps des fonctions du modèle change, leurs
+  signatures restent les mêmes, et pas une ligne du contrôleur ne bouge. Un modèle qui expose des
+  fonctions plutôt que ses données, c'est une **interface étroite** (le principe P07).
+</KeyConcept>
+
+### Le contrôleur et le routeur
+
+```ts
+// src/controllers/projets.ts : CONTRÔLEUR, relie la requête, le modèle et la vue
+import type { Request, Response } from 'express';
+import * as modele from '../models/projets.ts';
+import { validerCommentaire } from '../validation.ts';
+import { pageProjets } from '../views/pages.ts';
+
+export function liste(req: Request, res: Response): void {
+  res.json(modele.listerProjets());
+}
+
+export function detail(req: Request, res: Response): void {
+  const projet = modele.trouverProjet(Number(req.params.id));
+  if (!projet) {
+    res.status(404).json({ erreur: 'Projet introuvable' });
+    return;
+  }
+  res.json({ ...projet, commentaires: modele.listerCommentaires(projet.id) });
+}
+
+export function commenter(req: Request, res: Response): void {
+  const projet = modele.trouverProjet(Number(req.params.id));
+  if (!projet) {
+    res.status(404).json({ erreur: 'Projet introuvable' });
+    return;
+  }
+  const resultat = validerCommentaire(req.body);
+  if (!resultat.ok) {
+    res.status(400).json({ erreurs: resultat.erreurs });
+    return;
+  }
+  const { auteur, texte } = resultat.valeur;
+  res.status(201).json(modele.ajouterCommentaire(projet.id, auteur, texte));
+}
+
+export function pageListe(req: Request, res: Response): void {
+  res.send(pageProjets(modele.listerProjets()));
+}
+```
+
+```ts
+// src/server.ts : démarre le serveur et associe chaque route à une fonction du contrôleur
+import express from 'express';
+import * as projets from './controllers/projets.ts';
+
+const app = express();
+
+// Journal : une ligne par requête, dans le terminal du serveur (en premier, pour tout voir)
+app.use((req, res, next) => {
+  console.log(new Date().toLocaleTimeString('fr-FR'), req.method, req.url);
+  next();
+});
+app.use(express.json());
+
+app.get('/api/projets', projets.liste);
+app.get('/api/projets/:id', projets.detail);
+app.post('/api/projets/:id/commentaires', projets.commenter);
+app.get('/projets', projets.pageListe); // les mêmes données, en page HTML
+
+app.listen(3000, () => console.log('Serveur sur http://localhost:3000'));
+```
+
+### La vue : du JSON ou une page HTML
+
+Pour les routes `/api/…`, la vue est simplement le JSON produit par `res.json`. Mais un serveur
+peut aussi **générer la page HTML elle-même** à partir des données, comme le fait un CMS : le
+navigateur reçoit une page complète, lisible même sans JavaScript, et indexable par les moteurs de
+recherche.
+
+```ts
+// src/views/pages.ts : VUE, du HTML fabriqué à partir des données
+import type { Projet } from '../models/projets.ts';
+
+// Neutralise les caractères spéciaux du HTML : un titre « <script> » s'affiche comme du texte
+function echapper(texte: string): string {
+  return texte
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+export function pageProjets(projets: Projet[]): string {
+  const items = projets
+    .map((p) => `<li><a href="/projets/${p.id}">${echapper(p.titre)}</a> (${p.annee})</li>`)
+    .join('\n');
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><title>Projets</title></head>
+<body>
+  <h1>Projets</h1>
+  <ul>
+${items}
+  </ul>
+</body>
+</html>`;
+}
+```
+
+C'est le même `map` que pour remplir une liste avec le DOM, exécuté sur le serveur. Toute donnée
+venue d'un utilisateur (un titre, un commentaire) passe par `echapper` : sans cela, un commentaire
+contenant `<script>` s'exécuterait chez chaque visiteur. Au S3, un **moteur de templates** (EJS)
+fera ce travail avec des fichiers HTML à trous et un échappement automatique
+([Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/)).
+
+### Le même trajet, sans réseau
+
+Ce playground rassemble modèle, validation, contrôleur et routeur dans un seul fichier, et
+remplace le réseau par un appel de fonction. Le formulaire joue le rôle de `fetch` ; le journal
+du « serveur » s'affiche dans la console. Essayez les exemples, puis modifiez le code : ajoutez
+une route `GET /api/projets/:id/commentaires`, ou une règle (« le texte ne contient pas
+d'adresse web »).
+
+<CodePlayground
+  client:load
+  title="Routeur, validation et modèle simulés"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+La fonction `correspond` est le cœur d'un routeur : elle découpe le motif et le chemin sur `/`
+et compare les segments un à un, en capturant ceux qui commencent par `:`. Express fait la même
+chose, avec plus de cas (segments facultatifs, jokers).
+
+## Déboguer côté serveur
+
+Un bug côté serveur ne se voit pas là où vous avez l'habitude de regarder. Trois outils, dans
+l'ordre où les utiliser :
+
+1. **L'onglet Réseau** du navigateur, pour savoir **ce qui a circulé** : méthode, adresse,
+   statut, en-têtes de la requête (le `Content-Type` du quiz), corps envoyé (rubrique *Payload* ou
+   Requête), corps reçu. Si le statut est `4xx`, relisez la requête ; s'il est `5xx`, passez au
+   terminal.
+2. **Le terminal du serveur**, pour savoir **ce qui s'est passé dedans** : vos `console.log`, le
+   journal des requêtes, et la pile d'appels de chaque exception. Express 5 transmet à son
+   gestionnaire d'erreurs les exceptions des routes, y compris celles des fonctions `async` : il
+   répond `500` et affiche la pile dans le terminal, avec le fichier et la ligne.
+3. **Le débogueur**, pour **arrêter le serveur sur une ligne** et inspecter les variables :
+   lancez `npx tsx --inspect src/server.ts`, ouvrez `chrome://inspect` dans Chrome (ou un
+   « JavaScript Debug Terminal » dans VS Code, qui s'attache tout seul), placez un point d'arrêt
+   dans `commenter`, puis envoyez une requête.
+
+<CommonError title="Chercher les logs du serveur dans la console du navigateur">
+  Un `console.log(req.body)` écrit dans une route s'affiche dans le **terminal** où tourne
+  `npm run dev`, pas dans la console des DevTools : ce code s'exécute dans Node, sur le serveur.
+  Inversement, la console du navigateur ne montre que le code de la page. Gardez les deux
+  fenêtres visibles côte à côte pendant le TP.
+</CommonError>
+
+Le journal des requêtes de `server.ts` est placé **avant** `express.json()` : si le corps est un
+JSON illisible, `express.json()` répond `400` sans appeler la suite, et un journal placé après ne
+verrait jamais passer la requête. Pour rejouer une requête sans retaper le formulaire : dans
+l'onglet Réseau, clic droit sur la ligne, puis **Copier en tant que fetch** (*Copy as fetch*),
+et collez-la dans la console en modifiant le corps.
+
+| Symptôme | Où regarder | Cause fréquente |
+|---|---|---|
+| `req.body` vaut `undefined` | En-têtes de la requête | `Content-Type` absent, ou `express.json()` manquant |
+| `404` sur une route qui existe | Méthode et chemin dans Réseau, ordre des routes | `GET` au lieu de `POST`, faute de frappe, route masquée par `/:id` |
+| `500` | Terminal du serveur | Exception dans la route : lisez la première ligne de la pile |
+| Requête bloquée, message CORS dans la console | `vite.config.ts` | `fetch('http://localhost:3000/…')` au lieu de `fetch('/api/…')` avec le relais |
+| Le code modifié ne change rien | Terminal | Serveur lancé sans `watch`, ou arrêté sur une erreur |
+| `EADDRINUSE` au démarrage | Terminal | Un autre serveur occupe déjà le port 3000 |
+
+<CraftPrinciple
+  source="pragmatic"
+  title="Crash early, fail fast"
+  number="P08"
+  principle="Un programme mort fait beaucoup moins de dégâts qu'un programme zombie."
+>
+  La validation est la version serveur de ce principe : une requête invalide est refusée **à
+  l'entrée**, avec un `400` et la liste des erreurs, au lieu d'écrire dans les données une valeur
+  fausse qui fera planter une autre page, trois jours plus tard.
+</CraftPrinciple>
+
+## Exercice
+
+<ExerciseBlock title="Ajouter des projets par l'API" difficulty={2}>
+
+  Ajoutez la route `POST /api/projets`, qui crée un projet à partir d'un corps
+  `{ "titre": "…", "annee": 2026 }`, en respectant le découpage MVC du chapitre :
+
+  1. dans `validation.ts`, une fonction `validerProjet(corps: unknown): Resultat<NouveauProjet>` :
+     `titre` est une chaîne de 1 à 80 caractères (après `trim`), `annee` un **entier** entre 2000
+     et 2100 ;
+  2. dans le modèle, une fonction `ajouterProjet(titre: string, annee: number): Projet` ;
+  3. dans le contrôleur, une fonction `creer` qui répond `201` avec le projet, ou `400` avec les
+     erreurs ; puis la route dans `server.ts` ;
+  4. avant de tester, écrivez la réponse attendue (statut et corps) pour ces quatre corps, puis
+     vérifiez-les depuis la console du navigateur :
+     `{ "titre": "Jeu", "annee": 2026 }`, `{ "titre": "  ", "annee": 2026 }`,
+     `{ "titre": "Jeu", "annee": "2026" }`, `{ "titre": "Jeu", "annee": 2026.5 }`.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // src/validation.ts
+  export interface NouveauProjet {
+    titre: string;
+    annee: number;
+  }
+
+  export function validerProjet(corps: unknown): Resultat<NouveauProjet> {
+    if (typeof corps !== 'object' || corps === null) {
+      return { ok: false, erreurs: ['corps JSON attendu'] };
+    }
+    const erreurs: string[] = [];
+    const titre = 'titre' in corps && typeof corps.titre === 'string' ? corps.titre.trim() : '';
+    const annee = 'annee' in corps ? corps.annee : undefined;
+    if (titre === '' || titre.length > 80) erreurs.push('titre : de 1 à 80 caractères');
+    if (typeof annee !== 'number' || !Number.isInteger(annee) || annee < 2000 || annee > 2100) {
+      erreurs.push('annee : entier entre 2000 et 2100');
+    }
+    if (erreurs.length > 0 || typeof annee !== 'number') return { ok: false, erreurs };
+    return { ok: true, valeur: { titre, annee } };
+  }
+  ```
+
+  ```ts
+  // src/models/projets.ts
+  export function ajouterProjet(titre: string, annee: number): Projet {
+    const projet: Projet = { id: Math.max(0, ...projets.map((p) => p.id)) + 1, titre, annee };
+    projets.push(projet);
+    return projet;
+  }
+
+  // src/controllers/projets.ts
+  export function creer(req: Request, res: Response): void {
+    const resultat = validerProjet(req.body);
+    if (!resultat.ok) {
+      res.status(400).json({ erreurs: resultat.erreurs });
+      return;
+    }
+    res.status(201).json(modele.ajouterProjet(resultat.valeur.titre, resultat.valeur.annee));
+  }
+
+  // src/server.ts
+  app.post('/api/projets', projets.creer);
+  ```
+
+  Réponses attendues : `201` et le projet créé ; `400` avec l'erreur sur le titre (`trim` le
+  vide) ; `400` sur l'année (`"2026"` est une chaîne, et la convertir en silence masquerait un
+  bug du client) ; `400` sur l'année (`2026.5` est un nombre, mais pas un entier). Le second
+  `typeof annee !== 'number'` de `validerProjet` ne change rien à l'exécution : il permet à
+  TypeScript de savoir que `annee` est un `number` dans la dernière ligne.
+
+  </details>
+
+</ExerciseBlock>
+
+## Faire écrire la validation, la prouver vous-même
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="guided"
+  title="Huit requêtes avant une ligne de code généré"
+>
+  <ol>
+    <li>
+      <strong>Sans IA</strong>, écrivez un tableau de huit requêtes pour
+      <code>POST /api/projets/:id/commentaires</code>, avec pour chacune le statut et le corps
+      que vous attendez : un commentaire valide ; un auteur vide ; un auteur de 41 caractères ; un
+      texte qui est un nombre ; un champ en trop (<code>admin: true</code>) ; un corps vide ; un
+      JSON illisible ; un projet qui n'existe pas.
+    </li>
+    <li>
+      Demandez ensuite à un LLM d'écrire la validation (à la main ou avec Zod) à partir des
+      règles du chapitre. Le code sera très probablement correct : ce n'est pas la question.
+    </li>
+    <li>
+      <strong>Exécutez vos huit requêtes</strong> contre votre serveur (console du navigateur
+      ou playground), et ajoutez une colonne « obtenu ». Pour chaque écart, décidez qui a raison :
+      votre tableau, les règles, ou le code. Un écart fréquent : l'ordre des vérifications
+      (projet inexistant <em>et</em> corps invalide : <code>404</code> ou <code>400</code> ?).
+    </li>
+  </ol>
+  <p>
+    Notez dans votre journal de décisions les écarts et ce qui les a tranchés. Vos huit requêtes
+    sont la preuve que la validation fait ce que vous vouliez ; gardez-les, elles deviendront des
+    tests automatisés au S3.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Un premier serveur — R2.13">
+
+**Place dans R2.13 :** les groupes 2.2 (TypeScript) et 2.4 (algorithmique) prennent 14 h de
+R2.13 ; ce groupe 2.6 prend les 6 h restantes, 3 h par chapitre. Ce chapitre traite les items
+« échanges de données client / serveur et validation des données côté serveur », « introduction au
+modèle MVC (focus sur les modèles) » et « outils et méthodes de débogage ». L'accès à une base de
+données est au chapitre suivant. **AC visés :** AC14.03 (la vue `pageProjets` génère une page à
+partir de données structurées ; les routes JSON alimentent les pages du chapitre fetch) et
+AC14.05 en partie (types du modèle ; la modélisation proprement dite est au chapitre suivant).
+Prépare directement la SAÉ 2.03 (« Concevoir un site web avec une source de données »).
+
+**Prérequis machine :** une version LTS récente de Node.js, et les droits d'installer des paquets
+npm. Préparer un dépôt de départ avec `package.json`, `tsconfig.json` et un `server.ts` vide fait
+gagner un quart d'heure en TP. Choix d'Express 5 : continuité avec le S3 et le S4 (Express y est
+utilisé), documentation abondante. Hono est mentionné, pas pratiqué.
+
+**Déroulé suggéré (TD 1 h + TP 2 h) :**
+
+TD (1 h), sans installation :
+1. Client et serveur, les trois raisons d'un serveur — 10 min
+2. Playground du routeur simulé : lire le code, suivre une requête du formulaire à la réponse, ajouter une route — 20 min
+3. Quiz de l'ordre des routes et quiz du `Content-Type`, prédiction individuelle puis vote — 10 min
+4. Validation : pourquoi le formulaire ne suffit pas, `Resultat<T>`, codes de statut — 20 min
+
+TP (2 h) :
+1. Installation, première route `GET`, test dans le navigateur et l'onglet Réseau — 20 min
+2. Relais Vite et `fetch` depuis la page (reprise du TP4 de R2.12) — 15 min
+3. `POST`, `express.json()`, validation, codes `201`/`400`/`404` — 25 min
+4. Découpage MVC : modèle, contrôleur, routeur, vue HTML générée — 25 min
+5. Débogage : journal, pile d'un `500` provoqué, point d'arrêt avec `--inspect` — 15 min
+6. Exercice `POST /api/projets` — 20 min
+
+L'activité IA (huit requêtes) se fait en autonomie après le TP ; le tableau de huit requêtes
+peut être demandé en début de TP suivant.
+
+**Erreurs fréquentes :**
+- `req.body` à `undefined` : `express.json()` absent, ou `fetch` sans `Content-Type`.
+- `req.params.id` comparé tel quel à un nombre (TypeScript le signale si le tableau est typé ; sinon, aucun projet n'est jamais trouvé).
+- Route `/:id` déclarée avant une route fixe du même niveau.
+- `res.status(404).json(…)` sans `return` : la suite de la route s'exécute et Express signale `ERR_HTTP_HEADERS_SENT` (« Cannot set headers after they are sent »).
+- Chercher les `console.log` du serveur dans la console du navigateur.
+- `fetch('http://localhost:3000/…')` depuis la page Vite : blocage CORS ; utiliser le relais.
+- Oublier que `tsx` ne vérifie pas les types : faire lancer `npm run check`.
+- `EADDRINUSE` : un ancien serveur tourne encore dans un autre terminal.
+- Construire du HTML avec des données utilisateur sans les échapper.
+
+</TeacherNote>

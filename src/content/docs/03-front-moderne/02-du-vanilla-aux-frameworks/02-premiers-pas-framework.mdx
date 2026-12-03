@@ -147,6 +147,35 @@ Modifiez ce playground :
   explanation="Dans ce rendu, compteur vaut 0 : c'est une constante capturée par la fonction ajouterDeux. Les deux appels demandent donc tous les deux setCompteur(0 + 1). React regroupe les mises à jour d'un même gestionnaire d'événement, puis rappelle Compteur une seule fois : le bouton affiche 1. Pour enchaîner deux incréments, passez une fonction de mise à jour : setCompteur((c) => c + 1), deux fois, donne 2, car chaque fonction reçoit la valeur produite par la précédente."
 />
 
+## Essayez en Vue et en Svelte
+
+Le même compteur, dans les deux autres frameworks. Ces playgrounds
+compilent votre composant dans le navigateur avec le compilateur officiel
+de chaque framework : le premier aperçu met une ou deux secondes à
+apparaître, le temps de le télécharger.
+
+<CodePlayground
+  client:load
+  title="Premier composant Vue — compteur"
+  template="vue"
+  difficulty={2}
+  files={code.playground3}
+/>
+
+<CodePlayground
+  client:load
+  title="Premier composant Svelte — compteur"
+  template="svelte"
+  difficulty={2}
+  files={code.playground4}
+/>
+
+Refaites-y les modifications demandées pour React : un message quand
+`compteur` dépasse 10 (`v-if` en Vue, `{#if}` en Svelte), une couleur qui
+dépend de la valeur (`:style` ou `:class` en Vue, `style:color` ou
+`class:` en Svelte). Comparez : où faut-il écrire `.value` ? Où la
+modification d'une variable suffit-elle ?
+
 ## Un cran plus loin : état et valeurs dérivées
 
 Un compteur ne montre qu'une seule valeur. Dès qu'une application en a
@@ -172,56 +201,30 @@ le rendu, cette désynchronisation devient impossible.
 
 Vue et Svelte ont un outil dédié aux valeurs dérivées : `computed` en Vue,
 la rune `$derived` en Svelte. Ils mémorisent le résultat et ne le
-recalculent que si les données lues ont changé. Voici le cœur de la même
-liste dans les deux frameworks :
+recalculent que si les données lues ont changé. Voici la même liste dans
+les deux frameworks :
 
-```vue
-<script setup lang="ts">
-import { computed, ref } from 'vue';
+<CodePlayground
+  client:load
+  title="Liste de tâches en Vue — ref et computed"
+  template="vue"
+  difficulty={2}
+  files={code.playground5}
+/>
 
-interface Tache { id: number; titre: string; faite: boolean }
-
-const taches = ref<Tache[]>([
-  { id: 1, titre: 'Écrire le composant Carte', faite: false },
-  { id: 2, titre: 'Tester au clavier', faite: false },
-]);
-const restantes = computed(() => taches.value.filter((t) => !t.faite).length);
-</script>
-
-<template>
-  <h1>Mes tâches : {{ restantes }} à faire</h1>
-  <ul>
-    <li v-for="t in taches" :key="t.id">
-      <label><input type="checkbox" v-model="t.faite" /> {{ t.titre }}</label>
-    </li>
-  </ul>
-</template>
-```
-
-```svelte
-<script lang="ts">
-  interface Tache { id: number; titre: string; faite: boolean }
-
-  let taches = $state<Tache[]>([
-    { id: 1, titre: 'Écrire le composant Carte', faite: false },
-    { id: 2, titre: 'Tester au clavier', faite: false },
-  ]);
-  const restantes = $derived(taches.filter((t) => !t.faite).length);
-</script>
-
-<h1>Mes tâches : {restantes} à faire</h1>
-<ul>
-  {#each taches as t (t.id)}
-    <li><label><input type="checkbox" bind:checked={t.faite} /> {t.titre}</label></li>
-  {/each}
-</ul>
-```
+<CodePlayground
+  client:load
+  title="Liste de tâches en Svelte — $state et $derived"
+  template="svelte"
+  difficulty={2}
+  files={code.playground6}
+/>
 
 Une différence saute aux yeux : en Vue (`v-model`) comme en Svelte
 (`bind:checked`), la case modifie **directement** `t.faite`. Ces deux
 frameworks observent les modifications des objets réactifs. React, lui,
 ne détecte un changement que si vous lui donnez un **nouvel** objet : d'où
-le `map` et la copie `{ ...t, faite: !t.faite }` du playground. Les
+le `map` et la copie `{ ...t, faite: !t.faite }` du playground React. Les
 attributs `:key` et `(t.id)` jouent le rôle de `key` en React : ils
 permettent de reconnaître chaque élément d'une liste d'un rendu à l'autre.
 
@@ -250,10 +253,10 @@ permettent de reconnaître chaque élément d'une liste d'un rendu à l'autre.
 Ce livre utilise React en TSX comme référence, parce qu'il faut en choisir
 un et que React est très répandu. Les concepts, eux, sont
 transférables : état, valeur dérivée, événement, liste avec clé. Pour
-essayer Vue ou Svelte sans rien installer, recopiez les exemples de cette
-page dans le [Vue SFC Playground](https://play.vuejs.org/) ou le
-[playground Svelte](https://svelte.dev/playground), les bacs à sable
-officiels de chaque framework.
+aller plus loin avec Vue ou Svelte sans rien installer, les bacs à sable
+officiels de chaque framework, le [Vue SFC Playground](https://play.vuejs.org/)
+et le [playground Svelte](https://svelte.dev/playground), affichent aussi
+le code compilé et partagent un exemple par un simple lien.
 
 <CraftPrinciple
   source="philosophy"
@@ -270,7 +273,9 @@ officiels de chaque framework.
 
 ## Exercice
 
-Complétez le playground de la liste de tâches :
+Complétez le playground React de la liste de tâches (les versions Vue et
+Svelte se prêtent au même exercice, avec `v-model` ou `bind:value` pour
+le champ) :
 
 1. Ajoutez un formulaire avec un champ « Nouvelle tâche » (avec son
    `<label>`) et un bouton « Ajouter ». Le champ est **contrôlé** : sa
@@ -332,9 +337,10 @@ disparu ? » → `addEventListener` et `render()`.
 
 **Choix de l'IUT :** Ce chapitre montre les 3 frameworks côte à
 côte. À partir d'ici, l'enseignant se concentre sur un seul.
-Les playgrounds du livre exécutent React (en TSX) directement — pour Vue
-et Svelte, utiliser des liens vers les playgrounds officiels
-(Vue SFC Playground, playground Svelte).
+Les playgrounds du livre exécutent React (en TSX), Vue (`App.vue`) et
+Svelte 5 (`App.svelte`) directement ; une équipe Vue ou Svelte peut donc
+y faire tous les exercices de la page. Les playgrounds officiels (Vue SFC
+Playground, playground Svelte) restent utiles pour montrer le code compilé.
 
 **Timing :** 2 h.
 1. Compteur vanilla puis React, « qu'est-ce qui a disparu ? » — 15 min
