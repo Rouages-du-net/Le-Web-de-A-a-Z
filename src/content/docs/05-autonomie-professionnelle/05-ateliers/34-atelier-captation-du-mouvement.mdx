@@ -1,0 +1,642 @@
+---
+title: "Atelier : la captation du mouvement par la caméra"
+description: "Cinq heures pour piloter une page avec les mains ou le corps, filmés par une webcam : consentement et vie privée d'abord, détection dans le navigateur avec MediaPipe, gestes robustes (miroir, lissage, hystérésis), alternatives accessibles"
+sidebar:
+  order: 34
+  badge:
+    text: R5.DWeb-DI.07
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/34-atelier-captation-du-mouvement';
+
+Dans un muséum, une borne présente les planches d'un herbier ancien. Pour des raisons d'hygiène et
+de conservation, on ne les touche pas : le visiteur **pince l'air** devant l'écran pour saisir une
+planche et la déplacer. Plus loin, une installation fait pousser des fleurs projetées quand un
+visiteur lève les bras. Ces dispositifs reposent sur la **captation du mouvement** par une simple
+webcam : un modèle d'apprentissage automatique repère, dans chaque image, les articulations de la
+main ou du corps.
+
+Ce n'est plus un problème de laboratoire : des bibliothèques font ce travail **dans le navigateur**,
+sans envoyer une seule image à un serveur. Le vrai sujet de cet atelier est donc double : construire
+des gestes fiables à partir de points qui tremblent, et respecter les personnes filmées.
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | Une page pilotée par les gestes de la main (saisir, déplacer, sélectionner), avec consentement, arrêt de la caméra et alternative sans caméra |
+| **Durée** | 5 h : séance 1 (3 h), séance 2 (2 h) |
+| **Matériel** | Une webcam (celle d'un ordinateur portable suffit), un éclairage correct, un fond peu encombré |
+| **Sans matériel** | Le playground simule une main : il produit les mêmes 21 points qu'un détecteur, traités par le même code. Sans webcam, Chrome peut fournir une caméra factice (option `--use-fake-device-for-media-stream` au lancement) pour tester le consentement, le démarrage et l'arrêt |
+| **Livrable** | Le dépôt, une courte vidéo de démonstration (de vous, avec votre accord), la notice d'information affichée aux visiteurs |
+
+## Ce que vous savez déjà
+
+- Les capteurs du navigateur, les autorisations, le contexte sécurisé :
+  [Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/).
+- Les données personnelles, les bases légales et l'information des personnes :
+  [RGPD et données personnelles](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/).
+- Les calculs lourds hors du fil principal :
+  [Web Workers et cartes](/05-autonomie-professionnelle/01-front-avance/07-web-workers-et-cartes/).
+
+## Choisir une bibliothèque
+
+| Bibliothèque | Ce qu'elle détecte | Points forts | Vigilance |
+|---|---|---|---|
+| **MediaPipe Tasks Vision** (Google, licence Apache 2.0) | Mains (21 points chacune), corps (33 points), visage, et d'autres tâches | Rapide (WebAssembly et WebGL), types TypeScript fournis, modèles prêts | Modèle et moteur à héberger vous-même pour ne rien demander à un tiers |
+| **TensorFlow.js**, modèles de détection de pose | Corps (plusieurs modèles au choix) | Écosystème TensorFlow, plusieurs compromis vitesse et précision | Plus de configuration ; vérifiez la maintenance des modèles |
+| **ml5.js** | Mains, corps, visage, au-dessus des précédents | Pensée pour la création et l'enseignement, très simple | Moins de contrôle ; versions à suivre de près |
+
+L'atelier retient **MediaPipe Tasks Vision** (version 1.2.3, figée) : elle couvre les mains et le
+corps avec la même API, tourne localement, et fournit ses types. Comme toujours, choisissez d'après
+le dispositif : quels points vous faut-il, sur quelle machine, avec quelle licence, et qui
+maintiendra le modèle dans deux ans ?
+
+<KeyConcept title="Pas d'image sans accord, pas d'image qui sorte">
+  Une caméra filme des personnes : c'est la donnée la plus sensible que votre page puisse toucher. Quatre règles, non négociables : la caméra ne démarre qu'après une action volontaire, **précédée d'une explication** (ce qui est filmé, ce qui est calculé, ce qui n'est ni enregistré ni envoyé) ; un **voyant** et un bouton **Arrêter** restent visibles tant qu'elle tourne ; tout le calcul se fait **sur l'appareil**, modèle compris ; et l'expérience reste possible **sans caméra**. Le traitement local réduit fortement les risques, mais dès qu'une image, un point ou même une statistique quitte l'appareil, vous traitez des données personnelles, avec toutes les obligations du RGPD.
+</KeyConcept>
+
+## Séance 1 (3 h) : de la caméra aux gestes
+
+### Étape 1 : le consentement, puis la caméra
+
+Avant tout code, écrivez le texte que lira l'utilisateur, à côté du bouton :
+
+```html
+<section aria-labelledby="titre-camera">
+  <h2 id="titre-camera">Manipuler l'herbier avec la main</h2>
+  <p>
+    Si vous l'activez, la caméra filme votre main. L'image est analysée sur cet appareil pour repérer
+    la position de vos doigts ; elle n'est ni enregistrée ni envoyée. Vous pouvez arrêter la caméra
+    à tout moment, et tout faire aussi à la souris ou au clavier.
+  </p>
+  <button type="button" id="activer">Activer la caméra</button>
+  <button type="button" id="arreter" hidden>Arrêter la caméra</button>
+  <p id="voyant" hidden>● Caméra active</p>
+  <p id="etat" role="status"></p>
+</section>
+<video id="camera" playsinline muted hidden></video>
+<canvas id="scene" width="480" height="320"></canvas>
+```
+
+`getUserMedia` demande l'autorisation au navigateur ; la page ne la demande qu'au clic, et ne
+réclame que la vidéo. Arrêter la caméra, c'est arrêter **chaque piste** du flux : c'est ce qui
+éteint le voyant matériel.
+
+```ts
+// src/camera.ts — ouvrir et surtout fermer la caméra
+export async function demarrerCamera(video: HTMLVideoElement): Promise<void> {
+  // Rejetée si l'utilisateur refuse, s'il n'y a pas de caméra, ou hors contexte sécurisé
+  const flux = await navigator.mediaDevices.getUserMedia({
+    video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+    audio: false, // ne demandez jamais plus que nécessaire
+  });
+  video.srcObject = flux;
+  await video.play();
+}
+
+export function arreterCamera(video: HTMLVideoElement): void {
+  const flux = video.srcObject instanceof MediaStream ? video.srcObject : null;
+  for (const piste of flux?.getTracks() ?? []) piste.stop(); // éteint le voyant de la caméra
+  video.srcObject = null;
+}
+```
+
+<CommonError title="Cacher la vidéo sans arrêter la caméra">
+  Masquer l'élément `video`, retirer le canvas ou quitter la vue d'une application monopage ne coupe pas la caméra : le flux continue, le voyant matériel reste allumé, et l'utilisateur croit, à juste titre, être encore filmé. Seul `piste.stop()` sur chaque piste du `MediaStream` libère la caméra. Faites-le au bouton Arrêter, quand l'onglet est caché, quand le composant est démonté, et vérifiez-le en regardant le voyant de l'ordinateur.
+</CommonError>
+
+### Étape 2 : héberger le modèle
+
+La bibliothèque a besoin de deux choses : son **moteur** WebAssembly et un **modèle** entraîné (un
+fichier `.task`). Les exemples de la documentation les chargent depuis un CDN et un stockage de
+Google : chaque visiteur enverrait alors son adresse IP à ces services, et la borne ne
+fonctionnerait pas hors connexion. Servez-les vous-même :
+
+```bash
+npm install --save-exact @mediapipe/tasks-vision@1.2.3
+mkdir -p public/mediapipe
+cp -r node_modules/@mediapipe/tasks-vision/wasm public/mediapipe/
+curl -L -o public/mediapipe/hand_landmarker.task \
+  https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+```
+
+Pour la version 1.2.3, le moteur pèse plus de dix mégaoctets et le modèle de la main près de huit :
+chargez-les une fois, après le consentement, et laissez le cache du navigateur faire le reste. Dans
+l'onglet Réseau des outils de développement, vérifiez qu'**aucune requête** ne part vers un autre
+domaine que le vôtre.
+
+### Étape 3 : détecter
+
+```ts
+// src/detection.ts — la détection des mains avec MediaPipe, entièrement dans le navigateur
+import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import type { Point } from './gestes.ts';
+
+export async function creerDetecteur(): Promise<HandLandmarker> {
+  // Fichiers servis par votre propre site (voir « Héberger le modèle ») : aucune requête vers un tiers
+  const fichiers = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
+  return HandLandmarker.createFromOptions(fichiers, {
+    baseOptions: { modelAssetPath: '/mediapipe/hand_landmarker.task', delegate: 'GPU' },
+    runningMode: 'VIDEO',
+    numHands: 1,
+  });
+}
+
+/** Analyse chaque nouvelle image de la vidéo ; renvoie la fonction qui arrête le suivi. */
+export function suivre(video: HTMLVideoElement, detecteur: HandLandmarker, surMain: (main: Point[] | null) => void): () => void {
+  let dernierTemps = -1;
+  let demande = 0;
+  const image = (): void => {
+    if (video.readyState >= 2 && video.currentTime !== dernierTemps) {
+      dernierTemps = video.currentTime; // la caméra a produit une nouvelle image
+      const resultat = detecteur.detectForVideo(video, performance.now());
+      surMain(resultat.landmarks[0] ?? null);
+    }
+    demande = requestAnimationFrame(image);
+  };
+  demande = requestAnimationFrame(image);
+  return () => cancelAnimationFrame(demande);
+}
+```
+
+En mode `VIDEO`, le détecteur suit la main d'une image à l'autre, ce qui est plus rapide et plus
+stable qu'une détection indépendante sur chaque image ; il exige des horodatages croissants
+(`performance.now()`). On n'analyse que les **nouvelles** images de la caméra : la boucle
+d'affichage tourne souvent plus vite que la caméra.
+
+Le résultat contient, pour chaque main, **21 points** en coordonnées normalisées : `x` et `y` vont
+de 0 à 1 sur la largeur et la hauteur de l'image (`y` vers le bas), et `z` donne une profondeur
+relative. Le point 0 est le poignet, 4 le bout du pouce, 8 le bout de l'index, 9 la base du majeur.
+Le résultat indique aussi s'il s'agit d'une main gauche ou droite : vérifiez dans la documentation
+la convention utilisée, qui dépend du retournement de l'image.
+
+### Étape 4 : des points aux gestes
+
+Les points **tremblent** d'une image à l'autre, et leur échelle dépend de la distance à la caméra.
+Quatre fonctions pures rendent les gestes fiables :
+
+```ts
+// src/gestes.ts — des points de la main aux gestes, sans caméra ni bibliothèque : testable
+export type Point = { x: number; y: number };
+
+// Numéros des points du modèle de main à 21 points (0 = poignet, 4 = bout du pouce, 8 = bout de l'index…)
+export const POIGNET = 0;
+export const POUCE_BOUT = 4;
+export const INDEX_BOUT = 8;
+export const MAJEUR_BASE = 9;
+
+const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Écart pouce-index rapporté à la taille de la main : ne dépend pas de la distance à la caméra. */
+export function ouverturePince(main: readonly Point[]): number {
+  return distance(main[POUCE_BOUT], main[INDEX_BOUT]) / distance(main[POIGNET], main[MAJEUR_BASE]);
+}
+
+/** Hystérésis : on pince sous `fermer`, on ne relâche qu'au-dessus d'`ouvrir`. Entre les deux, l'état ne change pas. */
+export function pince(ouverture: number, pinceAvant: boolean, fermer = 0.3, ouvrir = 0.45): boolean {
+  return pinceAvant ? ouverture < ouvrir : ouverture < fermer;
+}
+
+/** Lissage exponentiel : `alpha` proche de 1 suit vite mais tremble, proche de 0 est stable mais en retard. */
+export function lisser(avant: Point | null, mesure: Point, alpha = 0.4): Point {
+  if (!avant) return mesure;
+  return { x: avant.x + alpha * (mesure.x - avant.x), y: avant.y + alpha * (mesure.y - avant.y) };
+}
+
+/** Coordonnées normalisées (0 à 1) de l'image vers l'écran, en miroir comme un reflet. */
+export function versEcran(p: Point, largeur: number, hauteur: number, miroir = true): Point {
+  return { x: (miroir ? 1 - p.x : p.x) * largeur, y: p.y * hauteur };
+}
+
+/** Le point de saisie : le milieu entre le bout du pouce et le bout de l'index. */
+export function pointDeSaisie(main: readonly Point[]): Point {
+  const a = main[POUCE_BOUT];
+  const b = main[INDEX_BOUT];
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+```
+
+- **Normaliser** : l'écart pouce-index est divisé par la taille de la main (poignet à base du
+  majeur). Le même pincement donne la même valeur, que la main soit à 40 cm ou à 2 m.
+- **Retourner** : l'image d'une webcam frontale est affichée en **miroir**, comme un reflet ; sinon,
+  la main qui va à droite fait aller le curseur à gauche.
+- **Lisser** : une moyenne glissante exponentielle stabilise le curseur, au prix d'un léger retard.
+  Pour aller plus loin, le *filtre 1 €* (*One Euro Filter*) adapte le lissage à la vitesse.
+- **Hystérésis** : deux seuils au lieu d'un. Prédisez la différence :
+
+<PredictionQuiz
+  client:load
+  code={code.quizHysteresis}
+  language="typescript"
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "1 1", correct: false },
+    { text: "3 1", correct: true },
+    { text: "3 3", correct: false },
+    { text: "2 1", correct: false }
+  ]}
+  explanation="A : 0,29 passe sous 0,3 (saisie 1), 0,31 relâche, 0,29 ressaisit (saisie 2), 0,31 relâche, 0,29 ressaisit (saisie 3), 0,5 relâche : trois saisies pour un seul geste. B : 0,29 saisit (saisie 1) ; une fois la pince fermée, il faut dépasser 0,45 pour relâcher, ce que ni 0,31 ni 0,29 ne font ; seul 0,5 relâche. Une saisie. Entre les deux seuils, l'état ne change pas : le tremblement de la détection ne produit plus de faux événements."
+/>
+
+Les seuils 0,3 et 0,45 sont des points de départ : réglez-les par essais, avec plusieurs personnes
+et plusieurs mains.
+
+### La simulation
+
+Le playground remplace la caméra par une **main de synthèse** qui produit les 21 points d'une vraie
+détection, avec un bruit réglable. Tout le reste est le code réel : miroir, point de saisie,
+lissage, pincement. Pincez sur une planche (bouton de la souris, barre d'espace, ou curseur de
+fermeture) pour la saisir et la déplacer. Puis réglez la fermeture vers 0,7, là où l'ouverture
+frôle le seuil, et décochez « Hystérésis » : le compteur de saisies s'emballe. Décochez « Lissage »
+pour voir le curseur trembler.
+
+<CodePlayground
+  client:load
+  title="L'herbier sans contact (main simulée)"
+  template="static"
+  files={code.playgroundHerbier}
+  activeFile="/script.ts"
+  difficulty={3}
+/>
+
+L'assemblage avec la caméra tient dans `main.ts` : consentement, démarrage, suivi, et arrêt dans
+tous les cas.
+
+```ts
+// src/main.ts — le consentement d'abord, la caméra ensuite, et toujours une sortie
+import { arreterCamera, demarrerCamera } from './camera.ts';
+import { creerDetecteur, suivre } from './detection.ts';
+import { lisser, ouverturePince, pince, pointDeSaisie, versEcran } from './gestes.ts';
+import type { Point } from './gestes.ts';
+import type { HandLandmarker } from '@mediapipe/tasks-vision';
+
+const video = document.querySelector<HTMLVideoElement>('#camera')!;
+const boutonActiver = document.querySelector<HTMLButtonElement>('#activer')!;
+const boutonArreter = document.querySelector<HTMLButtonElement>('#arreter')!;
+const voyant = document.querySelector<HTMLParagraphElement>('#voyant')!; // « Caméra active »
+const zoneEtat = document.querySelector<HTMLParagraphElement>('#etat')!; // role="status"
+const scene = document.querySelector<HTMLCanvasElement>('#scene')!;
+
+let detecteur: HandLandmarker | null = null;
+let arreterSuivi: (() => void) | null = null;
+let curseur: Point | null = null;
+let pinceActive = false;
+
+async function activer(): Promise<void> {
+  boutonActiver.disabled = true;
+  zoneEtat.textContent = 'Démarrage de la caméra…';
+  try {
+    await demarrerCamera(video);
+    detecteur ??= await creerDetecteur(); // le modèle n'est chargé qu'une fois
+    arreterSuivi = suivre(video, detecteur, surMain);
+    voyant.hidden = false;
+    boutonArreter.hidden = false;
+    zoneEtat.textContent = 'Caméra active. Montrez une main, pincez pour saisir.';
+  } catch (erreur) {
+    arreter();
+    zoneEtat.textContent = erreur instanceof DOMException && erreur.name === 'NotAllowedError'
+      ? 'Caméra refusée : vous pouvez utiliser la souris ou le clavier.'
+      : 'Caméra indisponible : vous pouvez utiliser la souris ou le clavier.';
+  }
+}
+
+function arreter(): void {
+  arreterSuivi?.();
+  arreterSuivi = null;
+  arreterCamera(video);
+  voyant.hidden = true;
+  boutonArreter.hidden = true;
+  boutonActiver.disabled = false;
+  curseur = null;
+  pinceActive = false;
+}
+
+function surMain(main: Point[] | null): void {
+  if (!main) {
+    curseur = null;
+    pinceActive = false; // main perdue : on lâche ce qu'on tenait
+    return;
+  }
+  curseur = lisser(curseur, versEcran(pointDeSaisie(main), scene.width, scene.height));
+  const avant = pinceActive;
+  pinceActive = pince(ouverturePince(main), pinceActive);
+  if (pinceActive !== avant) zoneEtat.textContent = pinceActive ? 'Saisie.' : 'Relâché.';
+  // … déplacer l'objet saisi avec le curseur, comme à la souris (voir le playground)
+}
+
+boutonActiver.addEventListener('click', () => void activer());
+boutonArreter.addEventListener('click', () => {
+  arreter();
+  zoneEtat.textContent = 'Caméra arrêtée.';
+});
+// Onglet caché : on coupe la caméra ; l'utilisateur la réactivera s'il le souhaite
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && arreterSuivi) {
+    arreter();
+    zoneEtat.textContent = 'Caméra arrêtée pendant votre absence. Réactivez-la si vous le souhaitez.';
+  }
+});
+```
+
+## Séance 2 (2 h) : le corps, la performance, l'accessibilité
+
+### Étape 5 : le corps entier
+
+La détection de pose suit 33 points du corps (nez, épaules, coudes, poignets, hanches, genoux…). Le
+code est le même, avec un autre modèle (`pose_landmarker_lite.task`, à télécharger depuis le même
+stockage de modèles, dossier `pose_landmarker`) :
+
+```ts
+// src/pose.ts — le corps entier : 33 points, même principe que les mains
+import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
+import type { Point } from './gestes.ts';
+
+// Quelques numéros du modèle de pose (0 = nez ; côtés gauche et droit de la personne)
+const EPAULE_GAUCHE = 11;
+const EPAULE_DROITE = 12;
+const POIGNET_GAUCHE = 15;
+const POIGNET_DROIT = 16;
+
+export async function creerDetecteurPose(): Promise<PoseLandmarker> {
+  const fichiers = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
+  const options = (delegate: 'GPU' | 'CPU') => ({
+    baseOptions: { modelAssetPath: '/mediapipe/pose_landmarker_lite.task', delegate },
+    runningMode: 'VIDEO' as const,
+    numPoses: 1,
+  });
+  try {
+    return await PoseLandmarker.createFromOptions(fichiers, options('GPU'));
+  } catch {
+    return PoseLandmarker.createFromOptions(fichiers, options('CPU')); // pas de GPU utilisable : plus lent, mais ça marche
+  }
+}
+
+/** Un bras levé : le poignet au-dessus de l'épaule (y croît vers le bas de l'image). */
+export function brasLeve(corps: readonly Point[]): { gauche: boolean; droit: boolean } {
+  return {
+    gauche: corps[POIGNET_GAUCHE].y < corps[EPAULE_GAUCHE].y,
+    droit: corps[POIGNET_DROIT].y < corps[EPAULE_DROITE].y,
+  };
+}
+```
+
+Le repli sur le processeur (`CPU`) quand le délégué graphique (`GPU`) échoue vaut aussi pour les
+mains : une borne n'a pas toujours la carte graphique de votre poste de développement.
+
+### Étape 6 : mesurer la performance
+
+Affichez le nombre de détections par seconde et le temps de chaque appel à `detectForVideo` (avec
+`performance.now()` avant et après), **sur la machine cible**. Leviers, dans l'ordre : une résolution
+de caméra modeste (640 × 480 suffit souvent), le modèle le plus léger qui convient (`lite` pour la
+pose), une seule main ou une seule personne, puis le passage de la détection dans un Web Worker si
+l'interface saccade. Ne descendez pas sous une fréquence où le geste paraît en retard : testez avec
+des utilisateurs, pas seulement avec le compteur.
+
+## Exercice
+
+<ExerciseBlock title="Sélectionner sans pincer" difficulty={3}>
+  Pincer exige une motricité fine que tout le monde n'a pas. Ajoutez un second geste : rester
+  immobile 1,5 seconde sur une planche **ouvre sa fiche** (un texte sous la scène, annoncé). Un
+  anneau qui se remplit autour du curseur montre le décompte. Une seule ouverture par survol : il
+  faut quitter la planche pour recommencer. Écrivez la logique dans une fonction pure, testée.
+
+  <details>
+  <summary>Solution</summary>
+
+  La logique, pure et testable :
+
+  ```ts
+  // src/maintien.ts — sélectionner en restant immobile sur une cible, sans pincer
+  export type EtatMaintien = { cible: string | null; depuisMs: number; declenche: boolean };
+
+  export const MAINTIEN_INITIAL: EtatMaintien = { cible: null, depuisMs: 0, declenche: false };
+
+  /**
+   * Appelée à chaque image avec la cible survolée (ou null). Renvoie le nouvel état,
+   * la progression (0 à 1, pour l'afficher) et la cible sélectionnée à cette image, s'il y en a une.
+   */
+  export function maintien(etat: EtatMaintien, survolee: string | null, maintenantMs: number, dureeMs = 1500): { etat: EtatMaintien; progression: number; selection: string | null } {
+    if (survolee !== etat.cible) {
+      // nouvelle cible, ou plus de cible : le décompte repart de zéro
+      return { etat: { cible: survolee, depuisMs: maintenantMs, declenche: false }, progression: 0, selection: null };
+    }
+    if (survolee === null || etat.declenche) return { etat, progression: etat.declenche ? 1 : 0, selection: null };
+    const progression = Math.min(1, (maintenantMs - etat.depuisMs) / dureeMs);
+    if (progression < 1) return { etat, progression, selection: null };
+    // une seule sélection par survol : il faut quitter la cible pour recommencer
+    return { etat: { ...etat, declenche: true }, progression: 1, selection: survolee };
+  }
+  ```
+
+  ```ts
+  import { describe, it, expect } from 'vitest';
+  import { maintien, MAINTIEN_INITIAL } from './maintien';
+
+  describe('maintien', () => {
+    it('sélectionne une fois après la durée, puis plus jusqu’à ce qu’on quitte la cible', () => {
+      let r = maintien(MAINTIEN_INITIAL, 'Fougère', 0);
+      r = maintien(r.etat, 'Fougère', 750);
+      expect(r.progression).toBeCloseTo(0.5);
+      expect(r.selection).toBeNull();
+      r = maintien(r.etat, 'Fougère', 1500);
+      expect(r.selection).toBe('Fougère');
+      r = maintien(r.etat, 'Fougère', 3000);
+      expect(r.selection).toBeNull();
+      r = maintien(r.etat, null, 3100);
+      r = maintien(r.etat, 'Fougère', 3200);
+      r = maintien(r.etat, 'Fougère', 4700);
+      expect(r.selection).toBe('Fougère');
+    });
+    it('repart de zéro quand on change de cible', () => {
+      let r = maintien(MAINTIEN_INITIAL, 'Fougère', 0);
+      r = maintien(r.etat, 'Fougère', 1400);
+      r = maintien(r.etat, 'Chêne', 1450);
+      expect(r.progression).toBe(0);
+      r = maintien(r.etat, 'Chêne', 2900);
+      expect(r.selection).toBeNull();
+      r = maintien(r.etat, 'Chêne', 2950);
+      expect(r.selection).toBe('Chêne');
+    });
+  });
+  ```
+
+  Dans le playground, ajoutez `<p id="fiche"></p>` après la zone d'état, collez `maintien` et
+  `MAINTIEN_INITIAL` (sans `export`) avant les entrées de la simulation, puis à leur suite :
+
+  ```ts
+  // ---------- Solution : sélection par maintien ----------
+  // (ici, maintien et MAINTIEN_INITIAL, collés sans export)
+
+  const FICHES: Record<string, string> = {
+    Fougère: 'Fougère : plante sans fleurs ni graines, qui se reproduit par spores.',
+    Lavande: 'Lavande : arbuste méditerranéen aux fleurs parfumées.',
+    Chêne: 'Chêne : arbre dont le fruit est le gland.',
+  };
+  const zoneFiche = document.querySelector<HTMLParagraphElement>('#fiche')!;
+  let etatMaintien = MAINTIEN_INITIAL;
+  let progression = 0;
+
+  /** À appeler dans mettreAJour, après le calcul du curseur et de la saisie. */
+  function selectionParMaintien(): void {
+    const survolee = saisie || pinceActive || !curseur
+      ? null
+      : planches.find((p) => Math.abs(curseur!.x - p.x) < L / 2 && Math.abs(curseur!.y - p.y) < H / 2)?.nom ?? null;
+    const r = maintien(etatMaintien, survolee, performance.now());
+    etatMaintien = r.etat;
+    progression = r.progression;
+    if (r.selection) {
+      zoneFiche.textContent = FICHES[r.selection];
+      annoncer(r.selection + ' : fiche ouverte.');
+    }
+  }
+
+  /** À appeler à la fin de dessiner : un anneau qui se remplit autour du curseur. */
+  function dessinerProgression(): void {
+    if (!curseur || progression <= 0 || progression >= 1) return;
+    ctx.beginPath();
+    ctx.arc(curseur.x, curseur.y, 16, -Math.PI / 2, -Math.PI / 2 + progression * Math.PI * 2);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+  ```
+
+  Enfin, dans `mettreAJour`, appelez `selectionParMaintien()` juste avant `dessiner(main)`, et
+  `dessinerProgression()` juste après. La cible survolée est ignorée pendant une saisie : on ne
+  veut pas ouvrir une fiche en déplaçant une planche. La durée de 1,5 s est un réglage : proposez-le
+  dans l'interface, car le temps de maintien confortable varie beaucoup d'une personne à l'autre.
+  </details>
+</ExerciseBlock>
+
+## Livrable et critère « terminé »
+
+Le livrable est le dépôt, une vidéo courte de démonstration (de vous-même, avec votre accord écrit
+si quelqu'un d'autre apparaît) et la **notice d'information** des visiteurs. L'atelier est
+**terminé** quand :
+
+- la caméra ne démarre qu'après le bouton et l'explication ; le voyant et le bouton Arrêter sont
+  visibles tant qu'elle tourne ; elle s'arrête au bouton et quand l'onglet est caché (voyant
+  matériel éteint) ;
+- l'onglet Réseau ne montre aucune requête vers un tiers, modèle compris ;
+- saisir, déplacer et poser une planche fonctionnent à la main, à la souris et au clavier, et la
+  sélection par maintien fonctionne ;
+- `npm test` passe : normalisation, hystérésis, lissage, miroir, maintien ;
+- la notice tient en quelques lignes : ce qui est filmé, ce qui est calculé, ce qui n'est ni
+  enregistré ni envoyé, comment s'en passer.
+
+## Pièges
+
+- **Seuils en pixels** : un pincement mesuré en pixels change avec la distance à la caméra.
+  Normalisez par la taille de la main.
+- **Un seul seuil** : chaque tremblement autour du seuil crée un faux événement (le quiz).
+- **Oublier le miroir**, ou l'appliquer deux fois (à l'affichage de la vidéo **et** aux points).
+- **Main perdue** pendant une saisie : décidez ce qui se passe (ici, on lâche) au lieu de laisser
+  l'objet collé à un curseur disparu.
+- **Tester seul, sous la lampe du bureau** : l'éclairage, le fond, les manches longues, les
+  bijoux, la couleur de peau et la taille des mains peuvent changer la qualité de la détection.
+  Testez avec des personnes variées, dans la lumière du lieu.
+- **Charger le modèle avant le consentement** : c'est plusieurs mégaoctets pour des visiteurs qui
+  ne l'utiliseront peut-être pas, et une requête de plus à expliquer.
+
+## Vie privée et consentement, en installation
+
+Sur le web, le navigateur demande l'autorisation et l'utilisateur peut refuser. Dans une
+**installation** (borne, mur interactif), la caméra filme des passants qui n'ont rien demandé :
+
+- affichez une **notice** visible avant la zone filmée, et un moyen simple d'utiliser le dispositif
+  sans être filmé ;
+- n'enregistrez rien, n'envoyez rien, ne cherchez jamais à **identifier** quelqu'un : un usage
+  d'identification ferait des points du visage ou du corps des données biométriques, au régime
+  beaucoup plus strict ;
+- dans un lieu ouvert au public, lisez la position de la CNIL sur les caméras dites « augmentées »
+  et faites valider le dispositif par le responsable du lieu (et son délégué à la protection des
+  données) ;
+- pensez aux enfants, nombreux dans un muséum : rien ne doit dépendre de leur consentement.
+
+Dans une page intégrée à un autre site, l'iframe doit être autorisée par la page parente
+(`allow="camera"`) : c'est pourquoi le playground simule la caméra.
+
+## Accessibilité
+
+Le critère 2.5.4 des WCAG (*Activation par le mouvement*) est explicite : une fonction déclenchée
+par un mouvement de l'utilisateur doit **aussi** pouvoir l'être par un composant d'interface, et le
+déclenchement par le mouvement doit pouvoir être désactivé. Concrètement :
+
+- toutes les actions existent à la souris, au doigt et au clavier (le playground le fait) ;
+- aucun geste n'exige de lever les bras, de se tenir debout ou d'utiliser les deux mains ; une
+  personne assise, d'une seule main, peu précise, doit pouvoir tout faire (sélection par maintien) ;
+- les seuils et durées sont réglables ;
+- chaque changement d'état (saisi, posé, fiche ouverte) est visible **et** annoncé dans une zone
+  `role="status"`.
+
+## Prouver qu'un geste généré est fiable
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Prouver qu'un détecteur de geste généré ne se déclenche ni trop ni trop peu"
+>
+  <p>
+    Demandez à un assistant de code une fonction pure qui reconnaît le geste « au revoir » (la
+    main ouverte qui s'agite de gauche à droite) à partir d'une suite de points de la main. Ne
+    jugez pas sa réponse à la lecture : <strong>prouvez</strong> son comportement.
+  </p>
+  <p>
+    Constituez un jeu d'essai de <strong>suites de points</strong>, jamais d'images : enregistrez
+    localement, avec votre caméra et votre accord, quelques secondes de vrais gestes « au revoir »,
+    et autant de gestes qui ne doivent pas déclencher (se gratter la tête, pincer, bouger la main
+    fermée). Écrivez des tests Vitest qui rejouent chaque suite, et mesurez : combien de vrais
+    gestes reconnus, combien de faux déclenchements. Ajoutez du bruit et changez l'échelle des
+    points pour vérifier la robustesse. Effacez les enregistrements à la fin de l'atelier.
+  </p>
+  <p>
+    Livrable : le jeu d'essai décrit (sans les données), le tableau des résultats avant et après
+    vos corrections, et les défauts trouvés dans le code généré (seuils en pixels, absence
+    d'hystérésis, miroir…). Vous déployez ce geste devant du public : vous répondez de ses erreurs.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Atelier captation du mouvement — R5.DWeb-DI.07">
+
+**Place dans la ressource :** quatrième atelier de la séance DI10 du plan du semestre (5 h sur les
+26 h à construire). Prérequis : 4.4.2, 5.3.3 (RGPD).
+
+**Déroulé suggéré :**
+- **Séance 1 (3 h)** : choix de la bibliothèque — 15 min ; texte de consentement, caméra,
+  CommonError (vérification du voyant) — 35 min ; hébergement du modèle, onglet Réseau — 20 min ;
+  détection et affichage des points — 40 min ; gestes, quiz, playground (hystérésis et lissage) —
+  50 min ; assemblage dans `main.ts` et point sur les critères — 20 min.
+- **Séance 2 (2 h)** : pose et repli CPU — 30 min ; mesure de performance sur les postes — 20 min ;
+  exercice de sélection par maintien — 45 min ; revue croisée des notices et du consentement
+  entre binômes — 15 min ; vérification des critères — 10 min.
+  L'activité IA se fait en autonomie.
+
+**Matériel :** webcams des portables ou webcams USB ; prévoir une solution pour les étudiants qui
+ne souhaitent pas être filmés (simulation, caméra factice), sans avoir à se justifier. Le modèle
+et le moteur peuvent être déposés à l'avance sur le réseau local de la salle pour éviter des
+téléchargements simultanés.
+
+**Erreurs fréquentes :**
+- Caméra lancée au chargement ; vidéo masquée sans `stop()` des pistes.
+- Modèle chargé depuis un CDN sans le savoir.
+- Seuils en pixels ; seuil unique ; miroir oublié ou appliqué deux fois.
+- Aucune alternative sans caméra ; gestes qui exigent de se lever ou d'utiliser les deux mains.
+- Notice absente ou vague (« vos données sont protégées »).
+
+**PN visé :** AC34.03 (dispositifs interactifs sophistiqués) ; ressource R5.DWeb-DI.07, items
+« exploitation de matériels ou dispositifs d'interaction spécifiques (… captation des
+mouvements…) » et « découverte d'une ou plusieurs technologies innovantes » (détection par
+apprentissage automatique dans le navigateur). Mobilisable dans la SAÉ 5.DWeb-DI.01, variante
+« Concevoir un dispositif interactif ».
+
+</TeacherNote>
