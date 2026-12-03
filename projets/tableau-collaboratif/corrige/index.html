@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tableau des bénévoles</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <h1>Tableau des bénévoles</h1>
+      <p id="statut" role="status">Hors ligne</p>
+    </header>
+
+    <form id="accueil">
+      <label for="nom">Votre prénom</label>
+      <input id="nom" name="nom" required maxlength="30" autocomplete="given-name" />
+      <button type="submit">Rejoindre le tableau</button>
+    </form>
+
+    <main id="application" hidden>
+      <button type="button" id="reessayer" hidden>Réessayer maintenant</button>
+      <form id="ajout">
+        <label for="titre">Nouvelle tâche</label>
+        <input id="titre" name="titre" required maxlength="120" />
+        <label for="colonne">dans</label>
+        <select id="colonne" name="colonne">
+          <option value="a-faire">À faire</option>
+          <option value="en-cours">En cours</option>
+          <option value="fait">Fait</option>
+        </select>
+        <button type="submit">Ajouter</button>
+        <span class="attente"></span>
+      </form>
+      <div id="tableau" class="colonnes"></div>
+      <h2>Connectés</h2>
+      <ul id="presents"></ul>
+      <p id="annonces" role="status" class="annonces"></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

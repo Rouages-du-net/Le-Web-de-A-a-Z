@@ -1,0 +1,1269 @@
+---
+title: "Atelier : une application collaborative en temps réel"
+description: "Huit heures pour écrire le client d'une application multi-utilisateur sur WebSocket : protocole typé, état partagé, mises à jour optimistes, accusés de réception, présence, reconnexion et rattrapage, conflits, focus préservé"
+sidebar:
+  order: 12
+  badge:
+    text: R5.DWeb-DI.05
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import ProjetTelechargeable from '@/components/layout/ProjetTelechargeable.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/12-atelier-application-collaborative';
+
+Le week-end du festival, une quarantaine de bénévoles se répartissent des tâches : accueillir les
+artistes, tenir la buvette, monter le chapiteau, imprimer les badges. Jusqu'ici, un tableau blanc
+dans le local de l'association, et beaucoup d'appels téléphoniques. L'association veut un tableau
+**partagé** : ouvert sur les téléphones, mis à jour chez tout le monde à la seconde, utilisable
+dans un champ où le réseau va et vient, et sans que deux personnes s'écrasent mutuellement leurs
+changements.
+
+Le chapitre [WebSockets et temps réel](/05-autonomie-professionnelle/02-back-avance/01-websockets/)
+vous a appris à ouvrir un canal bidirectionnel, à écrire un serveur `ws` et à vous reconnecter avec
+un backoff. Cet atelier traite ce qui reste quand le canal fonctionne : **l'état partagé vu du
+navigateur**. Que montrer pendant que le serveur n'a pas encore répondu ? Que faire d'un refus ?
+Qu'a-t-on manqué pendant une coupure ? Qui d'autre est en train de modifier cette carte ? Et
+comment mettre à jour l'écran sans arracher le focus à quelqu'un qui tape ?
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | Le client complet d'un tableau de tâches partagé par WebSocket, testé à plusieurs |
+| **Durée** | 8 h : quatre séances de 2 h |
+| **Matériel** | Un ordinateur avec Node ; pour la séance 4, toute la salle sur le même réseau local |
+| **Fourni** | Le serveur complet (`ws`, validation, journal, battement de cœur, sauvegarde) et le protocole |
+| **Livrable** | Le dépôt du client, ses tests, et le compte rendu du test à plusieurs |
+
+| Séance | Thème | Critère « terminé » |
+|---|---|---|
+| 1 | Le protocole et un premier client | Deux onglets affichent le même tableau et la même liste de connectés |
+| 2 | État partagé et mises à jour optimistes | Avec 800 ms de latence, une carte ajoutée s'affiche aussitôt, marquée « en attente », puis confirmée ; les tests de l'état passent |
+| 3 | Présence, reconnexion et rattrapage | Serveur arrêté, une carte ajoutée hors ligne apparaît chez les autres au redémarrage, sans doublon |
+| 4 | Conflits, focus, test à plusieurs | Un conflit est annoncé, jamais silencieux ; le focus et la saisie survivent aux mises à jour ; dix personnes testent en même temps |
+
+## Ce que vous savez déjà
+
+<Prerequisite items={[
+  "Typer des messages par une union discriminée (2.2.2 Objets et unions)",
+  "Le pattern Observer : s'abonner, notifier, se désabonner (3.5.4 Patterns de comportement)",
+  "L'API WebSocket du navigateur, un serveur ws, la reconnexion avec backoff et aléa (5.2.1)",
+  "L'idempotence d'une opération rejouée (5.2.3 Tâches asynchrones)",
+  "Les régions live et la gestion du focus (5.1.3 Accessibilité avancée)"
+]} />
+
+Téléchargez le projet de départ. Le serveur est fourni : l'atelier porte sur le **client**. Le
+corrigé contient l'état final de la séance 4.
+
+<ProjetTelechargeable projet="tableau-collaboratif" />
+
+## Séance 1 (2 h) : le protocole et un premier client
+
+**Objectif.** Comprendre le contrat entre client et serveur, l'observer sur le réseau, et afficher
+le tableau partagé en lecture seule.
+
+### Étape 1 : lancer et observer
+
+```bash
+npm ci
+npm run serveur      # terminal 1 : ws://localhost:3001/ws
+npm run dev          # terminal 2 : http://localhost:5173
+```
+
+Vite sert la page et **relaie** les connexions WebSocket de `/ws` vers le port 3001 (option `proxy`
+de `vite.config.ts`) : la page se connecte à sa propre origine, comme en production derrière un
+proxy inverse. Le serveur charge `exemple.json` au premier démarrage, puis sauvegarde le tableau
+dans `tableau.json` à chaque changement.
+
+### Étape 2 : lire le protocole avant le code
+
+Tout le projet repose sur ce fichier, importé par le client **et** par le serveur. Lisez-le en
+entier avant d'écrire une ligne.
+
+```ts
+// src/protocole.ts : le contrat des messages, partagé par le navigateur et le serveur
+export type Colonne = 'a-faire' | 'en-cours' | 'fait';
+
+export interface Carte {
+  id: string;
+  titre: string;
+  colonne: Colonne;
+  version: number; // augmente de 1 à chaque modification acceptée par le serveur
+}
+
+export interface Personne {
+  id: string;
+  nom: string;
+  edite: string | null; // identifiant de la carte en cours de modification
+}
+
+/** Ce qui change le tableau : c'est ce que le client propose et ce que le serveur confirme. */
+export type Proposition =
+  | { type: 'creer'; requete: string; carte: { id: string; titre: string; colonne: Colonne } }
+  | { type: 'modifier'; requete: string; id: string; version: number; changements: { titre?: string; colonne?: Colonne } }
+  | { type: 'supprimer'; requete: string; id: string; version: number };
+
+/** Client → serveur */
+export type MessageClient =
+  | { type: 'bonjour'; nom: string; depuis: number | null } // depuis : dernière révision connue
+  | { type: 'edition'; id: string | null }
+  | Proposition;
+
+/** Un changement accepté, numéroté par le serveur */
+export interface Evenement {
+  revision: number;
+  requete: string; // la requête du client qui l'a provoqué : sert d'accusé de réception
+  auteur: string;
+  operation:
+    | { type: 'creee'; carte: Carte }
+    | { type: 'modifiee'; carte: Carte }
+    | { type: 'supprimee'; id: string };
+}
+
+/** Serveur → client */
+export type MessageServeur =
+  | { type: 'bienvenue'; vous: string }
+  | { type: 'instantane'; revision: number; cartes: Carte[] }
+  | { type: 'rattrapage'; evenements: Evenement[] }
+  | { type: 'evenement'; evenement: Evenement }
+  | { type: 'refus'; requete: string; raison: 'conflit' | 'introuvable' | 'invalide'; carte: Carte | null }
+  | { type: 'presence'; personnes: Personne[] };
+
+export const COLONNES: Record<Colonne, string> = {
+  'a-faire': 'À faire',
+  'en-cours': 'En cours',
+  fait: 'Fait',
+};
+```
+
+Quatre idées le structurent :
+
+- **le serveur numérote** chaque changement accepté (`revision`) : c'est l'ordre officiel, le même
+  pour tous ;
+- **le client propose**, le serveur dispose : une `Proposition` porte un identifiant de `requete`,
+  et l'événement qui en résulte porte le même, ce qui sert d'**accusé de réception** ;
+- **chaque carte a une version**, que le serveur augmente à chaque modification ; une proposition
+  qui part d'une version dépassée est refusée (`refus` avec `raison: 'conflit'`) ;
+- **au retour d'une coupure**, le client dit où il en était (`depuis`) ; le serveur répond par ce
+  qui lui manque (`rattrapage`) ou, s'il ne l'a plus, par tout le tableau (`instantane`).
+
+<KeyConcept title="Le serveur détient la vérité, le client affiche une prédiction">
+  Dans une application collaborative, aucun navigateur ne possède l'état : chacun en garde une **copie confirmée** (ce que le serveur a accepté, dans l'ordre des révisions) et une liste de **propositions en attente** (ce que l'utilisateur vient de faire, sans réponse encore). L'écran montre la copie confirmée **plus** les propositions rejouées par-dessus : une prédiction de ce que le serveur va accepter. Quand le serveur répond, la prédiction est confirmée ou corrigée. Tout l'atelier découle de cette séparation.
+</KeyConcept>
+
+### Étape 3 : un premier client, en lecture seule
+
+Écrivez `src/main.ts`. Les `case` du `switch` ne traitent pas tous les messages : `refus`,
+`rattrapage` et `bienvenue` viendront aux séances suivantes.
+
+```ts
+// src/main.ts (séance 1) : se connecter, se présenter, afficher le tableau en lecture seule
+import './styles.css';
+import { COLONNES, type Carte, type Colonne, type MessageClient, type MessageServeur } from './protocole.ts';
+
+const accueil = document.querySelector<HTMLFormElement>('#accueil')!;
+const application = document.querySelector<HTMLElement>('#application')!;
+const statut = document.querySelector<HTMLElement>('#statut')!;
+const tableau = document.querySelector<HTMLElement>('#tableau')!;
+const presents = document.querySelector<HTMLUListElement>('#presents')!;
+
+accueil.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const nom = new FormData(accueil).get('nom')!.toString().trim();
+  if (!nom) return;
+  accueil.hidden = true;
+  application.hidden = false;
+  demarrer(nom);
+});
+
+function demarrer(nom: string): void {
+  const cartes = new Map<string, Carte>();
+  const protocole = location.protocol === 'https:' ? 'wss' : 'ws';
+  const socket = new WebSocket(`${protocole}://${location.host}/ws`);
+  const envoyer = (message: MessageClient) => socket.send(JSON.stringify(message));
+
+  socket.addEventListener('open', () => {
+    statut.textContent = 'En ligne';
+    envoyer({ type: 'bonjour', nom, depuis: null }); // jamais avant open : send lèverait une exception
+  });
+
+  socket.addEventListener('message', (e: MessageEvent<string>) => {
+    const message = JSON.parse(e.data) as MessageServeur;
+    console.log('reçu :', message);
+    switch (message.type) {
+      case 'instantane':
+        cartes.clear();
+        for (const carte of message.cartes) cartes.set(carte.id, carte);
+        break;
+      case 'evenement': {
+        const op = message.evenement.operation;
+        if (op.type === 'supprimee') cartes.delete(op.id);
+        else cartes.set(op.carte.id, op.carte);
+        break;
+      }
+      case 'presence':
+        presents.replaceChildren(
+          ...message.personnes.map((p) => {
+            const li = document.createElement('li');
+            li.textContent = p.nom;
+            return li;
+          }),
+        );
+        break;
+    }
+    afficher();
+  });
+
+  socket.addEventListener('close', () => {
+    statut.textContent = 'Hors ligne';
+  });
+
+  function afficher(): void {
+    tableau.replaceChildren(
+      ...(Object.keys(COLONNES) as Colonne[]).map((colonne) => {
+        const section = document.createElement('section');
+        section.className = 'colonne';
+        const titre = document.createElement('h2');
+        titre.textContent = COLONNES[colonne];
+        const liste = document.createElement('ul');
+        for (const carte of cartes.values()) {
+          if (carte.colonne !== colonne) continue;
+          const li = document.createElement('li');
+          li.className = 'carte';
+          li.textContent = carte.titre; // textContent : un titre venu du réseau n'injecte aucun HTML
+          liste.append(li);
+        }
+        section.append(titre, liste);
+        return section;
+      }),
+    );
+  }
+}
+```
+
+Ouvrez l'onglet Réseau des DevTools, filtre « WS », puis la connexion `/ws` et son onglet
+Messages : vous y lisez le `bonjour`, puis `bienvenue`, `instantane` et `presence`. Ouvrez un
+second onglet sous un autre prénom : la présence change dans le premier.
+
+### Étape 4 : écrire sans attendre, et sentir le problème
+
+Ajoutez au formulaire `#ajout` un écouteur qui envoie directement
+`{ type: 'creer', requete, carte }` (identifiants donnés par `nouvelId()` de `src/identifiant.ts`),
+sans rien afficher : la carte n'apparaît qu'au retour de l'événement. Relancez le serveur avec
+`npm run serveur:lent` (800 ms avant chaque message) et ajoutez une carte. L'interface paraît
+cassée : rien ne se passe pendant presque une seconde. C'est le problème de la séance 2.
+
+**Terminé quand** : deux onglets affichent le même tableau ; ajouter une carte dans l'un la montre
+dans l'autre ; vous savez expliquer chaque message vu dans l'onglet Réseau.
+
+## Séance 2 (2 h) : l'état partagé et les mises à jour optimistes
+
+**Objectif.** Afficher tout de suite ce que l'utilisateur fait, le confirmer ou l'annuler selon la
+réponse du serveur, et le prouver par des tests.
+
+### Étape 5 : l'état confirmé et les propositions en attente
+
+```ts
+// src/etat.ts : l'état partagé vu du navigateur = état confirmé + propositions en attente
+import type { Carte, Evenement, MessageServeur, Personne, Proposition } from './protocole.ts';
+
+export interface CarteAffichee extends Carte {
+  enAttente: boolean; // modifiée localement, pas encore confirmée par le serveur
+}
+
+export class Tableau {
+  #confirme = new Map<string, Carte>(); // ce que le serveur a accepté
+  #revision: number | null = null; // null : jamais synchronisé
+  #enAttente: Proposition[] = []; // envoyé (ou à envoyer), sans réponse
+  #ecouteurs = new Set<() => void>();
+  #recus = 0; // changements des autres reçus pendant un rattrapage
+  #enRattrapage = false;
+  moi: string | null = null;
+  personnes: Personne[] = [];
+  /** Appelée pour chaque nouvelle à annoncer (refus, changement fait par quelqu'un d'autre). */
+  annoncer: (texte: string) => void = () => {};
+
+  get revision(): number | null {
+    return this.#revision;
+  }
+
+  get enAttente(): readonly Proposition[] {
+    return this.#enAttente;
+  }
+
+  abonner(ecouteur: () => void): () => void {
+    this.#ecouteurs.add(ecouteur);
+    return () => this.#ecouteurs.delete(ecouteur);
+  }
+
+  /** Ce que l'utilisateur doit voir : l'état confirmé, puis chaque proposition rejouée par-dessus. */
+  cartes(): CarteAffichee[] {
+    const vues = new Map<string, CarteAffichee>();
+    for (const carte of this.#confirme.values()) vues.set(carte.id, { ...carte, enAttente: false });
+    for (const p of this.#enAttente) {
+      if (p.type === 'creer') {
+        vues.set(p.carte.id, { ...p.carte, version: 1, enAttente: true });
+      } else if (p.type === 'supprimer') {
+        vues.delete(p.id);
+      } else {
+        const carte = vues.get(p.id);
+        // version + 1 : la version que le serveur donnera à la carte s'il accepte
+        if (carte) vues.set(p.id, { ...carte, ...p.changements, version: carte.version + 1, enAttente: true });
+      }
+    }
+    return [...vues.values()];
+  }
+
+  carte(id: string): CarteAffichee | undefined {
+    return this.cartes().find((c) => c.id === id);
+  }
+
+  /** L'utilisateur agit : on affiche tout de suite (mise à jour optimiste). */
+  proposer(p: Proposition): void {
+    this.#enAttente.push(p);
+    this.#notifier();
+  }
+
+  /** Un message du serveur arrive. */
+  recevoir(message: MessageServeur): void {
+    switch (message.type) {
+      case 'bienvenue':
+        this.moi = message.vous;
+        break;
+      case 'instantane':
+        this.#confirme = new Map(message.cartes.map((c) => [c.id, c]));
+        this.#revision = message.revision;
+        break;
+      case 'rattrapage':
+        // Une seule annonce pour tout ce qui a changé pendant la coupure, pas une par événement
+        this.#enRattrapage = true;
+        this.#recus = 0;
+        for (const evenement of message.evenements) this.#appliquer(evenement);
+        this.#enRattrapage = false;
+        if (this.#recus > 0) this.annoncer(`${this.#recus} changement(s) reçu(s) pendant la coupure.`);
+        break;
+      case 'evenement':
+        this.#appliquer(message.evenement);
+        break;
+      case 'refus':
+        this.#retirer(message.requete);
+        if (message.carte) this.#confirme.set(message.carte.id, message.carte);
+        this.annoncer(
+          message.raison === 'conflit'
+            ? `Modification annulée : « ${message.carte?.titre} » a été modifiée par quelqu'un d'autre entre-temps.`
+            : message.raison === 'introuvable'
+              ? 'Modification annulée : la carte a été supprimée entre-temps.'
+              : 'Modification refusée par le serveur.',
+        );
+        break;
+      case 'presence':
+        this.personnes = message.personnes;
+        break;
+    }
+    this.#notifier();
+  }
+
+  #appliquer(e: Evenement): void {
+    if (this.#revision !== null && e.revision <= this.#revision) return; // déjà vu
+    this.#revision = e.revision;
+    const op = e.operation;
+    if (op.type === 'supprimee') this.#confirme.delete(op.id);
+    else this.#confirme.set(op.carte.id, op.carte);
+    // Accusé de réception : notre proposition est confirmée, elle n'est plus en attente
+    const etaitANous = this.#retirer(e.requete);
+    if (etaitANous) return;
+    if (this.#enRattrapage) this.#recus++;
+    else this.annoncer(decrire(e));
+  }
+
+  #retirer(requete: string): boolean {
+    const avant = this.#enAttente.length;
+    this.#enAttente = this.#enAttente.filter((p) => p.requete !== requete);
+    return this.#enAttente.length < avant;
+  }
+
+  #notifier(): void {
+    for (const ecouteur of this.#ecouteurs) ecouteur();
+  }
+}
+
+const NOMS_COLONNES = { 'a-faire': 'À faire', 'en-cours': 'En cours', fait: 'Fait' } as const;
+
+function decrire({ auteur, operation: op }: Evenement): string {
+  if (op.type === 'creee') return `${auteur} a ajouté « ${op.carte.titre} ».`;
+  if (op.type === 'supprimee') return `${auteur} a supprimé une carte.`;
+  return `${auteur} a modifié « ${op.carte.titre} » (${NOMS_COLONNES[op.carte.colonne]}).`;
+}
+```
+
+Lisez `cartes()` attentivement : la vue n'est jamais stockée, elle est **recalculée** à partir des
+deux sources. Une proposition retirée (confirmée ou refusée) disparaît donc toute seule de
+l'affichage, sans code d'annulation particulier. Et une modification en attente donne à la carte
+la version que le serveur lui donnera s'il accepte (`version + 1`).
+
+<PredictionQuiz
+  client:load
+  code={code.quizVersion}
+  language="typescript"
+  question="Où finit la carte « Buvette », chez Alice et sur le serveur ?"
+  options={[
+    { text: "En « Fait » : les deux modifications sont acceptées dans l'ordre", correct: false },
+    { text: "En « En cours » ; la seconde modification est refusée pour conflit, alors que personne d'autre n'a touché la carte", correct: true },
+    { text: "En « À faire » : les deux modifications sont refusées", correct: false },
+    { text: "En « Fait » chez Alice, en « En cours » sur le serveur, sans que personne ne le sache", correct: false }
+  ]}
+  explanation="Les deux propositions partent avec la version 1, lue dans l'état confirmé. Le serveur accepte la première (la carte passe en « En cours », version 2), puis compare la seconde à la version actuelle : 1 ≠ 2, refus pour conflit. Alice voit sa carte revenir en « En cours » et un message de conflit, alors qu'elle était seule : un faux conflit. Le client de l'atelier lit la version dans la carte affichée, où la proposition en attente a déjà ajouté 1 : la seconde part avec la version 2 et elle est acceptée."
+/>
+
+### Étape 6 : brancher le tableau
+
+Dans `src/main.ts`, le `Tableau` remplace la `Map`, et une fonction `proposer` affiche puis envoie.
+Remplacez le début de `demarrer` et l'écouteur `message` :
+
+```ts
+// En tête de src/main.ts
+import { COLONNES, type Colonne, type MessageClient, type MessageServeur, type Proposition } from './protocole.ts';
+import { Tableau } from './etat.ts';
+import { nouvelId } from './identifiant.ts';
+
+const ajout = document.querySelector<HTMLFormElement>('#ajout')!;
+const annonces = document.querySelector<HTMLElement>('#annonces')!;
+// (l'ancienne constante tableau devient conteneur : le nom tableau désigne maintenant l'état)
+const conteneur = document.querySelector<HTMLElement>('#tableau')!;
+
+// Dans demarrer(nom) : le début, jusqu'à l'écouteur close (inchangé)
+  const tableau = new Tableau();
+  const protocole = location.protocol === 'https:' ? 'wss' : 'ws';
+  const socket = new WebSocket(`${protocole}://${location.host}/ws`);
+  const envoyer = (message: MessageClient) => socket.send(JSON.stringify(message));
+  const proposer = (p: Proposition) => {
+    tableau.proposer(p); // affichée tout de suite, en attente
+    if (socket.readyState === WebSocket.OPEN) envoyer(p); // séance 3 : renvoyer après une coupure
+  };
+  tableau.annoncer = (texte) => {
+    annonces.textContent = texte;
+  };
+  tableau.abonner(afficher);
+
+  socket.addEventListener('open', () => {
+    statut.textContent = 'En ligne';
+    envoyer({ type: 'bonjour', nom, depuis: null });
+  });
+  socket.addEventListener('message', (e: MessageEvent<string>) => {
+    tableau.recevoir(JSON.parse(e.data) as MessageServeur);
+  });
+
+  ajout.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const donnees = new FormData(ajout);
+    const titre = donnees.get('titre')!.toString().trim();
+    if (!titre) return;
+    proposer({ type: 'creer', requete: nouvelId(), carte: { id: nouvelId(), titre, colonne: donnees.get('colonne') as Colonne } });
+    ajout.reset();
+  });
+
+  // Un clic sur une carte la fait avancer d'une colonne (provisoire : séance 4, de vrais boutons)
+  conteneur.addEventListener('click', (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-id]')?.dataset.id;
+    const carte = id ? tableau.carte(id) : undefined;
+    const ordre = Object.keys(COLONNES) as Colonne[];
+    const suivante = carte && ordre[ordre.indexOf(carte.colonne) + 1];
+    if (carte && suivante) {
+      proposer({ type: 'modifier', requete: nouvelId(), id: carte.id, version: carte.version, changements: { colonne: suivante } });
+    }
+  });
+```
+
+`afficher` lit désormais `tableau.cartes()` et ajoute la classe `en-attente` aux cartes concernées
+(bordure pointillée dans `styles.css`). Pour faire avancer une carte, un clic sur elle suffit
+provisoirement ; la séance 4 la dotera de vrais boutons, utilisables au clavier.
+
+### Étape 7 : prouver par des tests
+
+L'état ne dépend ni du réseau ni du DOM : il se teste avec le lanceur de tests de Node. Créez
+`tests/etat.test.ts`, puis `npm test`.
+
+```ts
+// tests/etat.test.ts : l'état vu du navigateur (aucun réseau, aucun DOM)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Tableau } from '../src/etat.ts';
+import type { Carte } from '../src/protocole.ts';
+
+const carte: Carte = { id: 'c1', titre: 'Billetterie', colonne: 'a-faire', version: 1 };
+
+function tableauSynchronise(): Tableau {
+  const t = new Tableau();
+  t.recevoir({ type: 'instantane', revision: 1, cartes: [carte] });
+  return t;
+}
+
+test('une proposition s\'affiche tout de suite, marquée en attente', () => {
+  const t = tableauSynchronise();
+  t.proposer({ type: 'modifier', requete: 'r1', id: 'c1', version: 1, changements: { colonne: 'en-cours' } });
+  assert.deepEqual(t.carte('c1'), { ...carte, colonne: 'en-cours', version: 2, enAttente: true });
+});
+
+test('l\'événement portant notre requête vaut accusé de réception', () => {
+  const t = tableauSynchronise();
+  t.proposer({ type: 'modifier', requete: 'r1', id: 'c1', version: 1, changements: { colonne: 'en-cours' } });
+  t.recevoir({
+    type: 'evenement',
+    evenement: { revision: 2, requete: 'r1', auteur: 'Alice', operation: { type: 'modifiee', carte: { ...carte, colonne: 'en-cours', version: 2 } } },
+  });
+  assert.equal(t.enAttente.length, 0);
+  assert.equal(t.carte('c1')?.enAttente, false);
+});
+
+test('un refus annule la proposition et annonce le conflit', () => {
+  const t = tableauSynchronise();
+  const annonces: string[] = [];
+  t.annoncer = (texte) => annonces.push(texte);
+  t.proposer({ type: 'modifier', requete: 'r1', id: 'c1', version: 1, changements: { titre: 'Bar' } });
+  const actuelle: Carte = { ...carte, colonne: 'fait', version: 2 };
+  t.recevoir({ type: 'refus', requete: 'r1', raison: 'conflit', carte: actuelle });
+  assert.deepEqual(t.carte('c1'), { ...actuelle, enAttente: false });
+  assert.match(annonces[0], /modifiée par quelqu'un d'autre/);
+});
+
+test('deux modifications successives : la seconde part de la version prédite', () => {
+  const t = tableauSynchronise();
+  t.proposer({ type: 'modifier', requete: 'r1', id: 'c1', version: 1, changements: { colonne: 'en-cours' } });
+  const version = t.carte('c1')!.version; // ce que l'interface lira pour le clic suivant
+  assert.equal(version, 2);
+});
+
+test('un événement déjà reçu (rattrapage puis diffusion) n\'est pas appliqué deux fois', () => {
+  const t = tableauSynchronise();
+  const annonces: string[] = [];
+  t.annoncer = (texte) => annonces.push(texte);
+  const evenement = { revision: 2, requete: 'rx', auteur: 'Bob', operation: { type: 'supprimee', id: 'c1' } } as const;
+  t.recevoir({ type: 'rattrapage', evenements: [evenement] });
+  t.recevoir({ type: 'evenement', evenement });
+  assert.equal(t.cartes().length, 0);
+  assert.deepEqual(annonces, ['1 changement(s) reçu(s) pendant la coupure.']);
+});
+```
+
+### Le banc d'essai
+
+Le playground réunit le **vrai** code du projet (`protocole.ts`, `salle.ts` du serveur, `etat.ts`,
+`connexion.ts` de la séance 3) et un réseau simulé, avec deux bénévoles côte à côte. Choisissez une
+latence de 1,5 s, puis :
+
+1. ajoutez une carte chez Alice : bordure pointillée et « en attente » chez elle, rien chez Bob,
+   puis confirmation des deux côtés ;
+2. tapez un texte chez Bob, cliquez « Avancer » chez Alice puis « Renommer » chez Bob, très vite :
+   Bob reçoit un refus pour conflit ;
+3. coupez le réseau de Bob, faites-le avancer la carte, faites renommer Alice, rétablissez :
+   observez dans la console le `rattrapage`, puis le renvoi de la proposition de Bob et son refus.
+
+<CodePlayground
+  client:load
+  title="Banc d'essai : deux bénévoles, un serveur simulé"
+  template="static"
+  difficulty={3}
+  files={code.playgroundBanc}
+  activeFile="/script.ts"
+/>
+
+**Terminé quand** : avec `npm run serveur:lent`, la carte ajoutée apparaît immédiatement, en
+pointillés, puis devient pleine ; un refus provoqué depuis un second onglet est annoncé ; `npm test`
+passe.
+
+## Séance 3 (2 h) : présence, reconnexion et rattrapage
+
+**Objectif.** Une connexion qui tombe et revient sans rien perdre ni rien appliquer deux fois, et
+une présence fiable.
+
+### Étape 8 : la classe `Connexion`
+
+```ts
+// src/connexion.ts : ouvrir, synchroniser, renvoyer ce qui attend, se reconnecter
+import type { MessageClient, MessageServeur, Proposition } from './protocole.ts';
+import type { Tableau } from './etat.ts';
+
+export type EtatConnexion = 'connexion' | 'synchronisation' | 'en-ligne' | 'hors-ligne';
+
+export interface OptionsConnexion {
+  delaiBase?: number;
+  delaiMax?: number;
+  creerSocket?: (url: string) => WebSocket; // remplaçable dans les tests et le playground
+}
+
+export class Connexion {
+  #url: string;
+  #nom: string;
+  #tableau: Tableau;
+  #socket: WebSocket | null = null;
+  #synchronise = false; // vrai après l'instantané ou le rattrapage
+  #tentative = 0;
+  #minuteur: ReturnType<typeof setTimeout> | undefined;
+  #arrete = false;
+  #edition: string | null = null;
+  #delaiBase: number;
+  #delaiMax: number;
+  #creerSocket: (url: string) => WebSocket;
+  etat: EtatConnexion = 'hors-ligne';
+  surEtat: (etat: EtatConnexion) => void = () => {};
+
+  constructor(url: string, nom: string, tableau: Tableau, options: OptionsConnexion = {}) {
+    this.#url = url;
+    this.#nom = nom;
+    this.#tableau = tableau;
+    this.#delaiBase = options.delaiBase ?? 500;
+    this.#delaiMax = options.delaiMax ?? 10_000;
+    this.#creerSocket = options.creerSocket ?? ((u) => new WebSocket(u));
+  }
+
+  demarrer(): void {
+    this.#arrete = false;
+    this.#changerEtat('connexion');
+    const socket = this.#creerSocket(this.#url);
+    this.#socket = socket;
+
+    socket.onopen = () => {
+      this.#changerEtat('synchronisation');
+      this.#envoyer({ type: 'bonjour', nom: this.#nom, depuis: this.#tableau.revision });
+    };
+
+    socket.onmessage = (e: MessageEvent<string>) => {
+      const message = JSON.parse(e.data) as MessageServeur; // serveur de confiance : pas de validation ici
+      this.#tableau.recevoir(message);
+      if (message.type === 'instantane' || message.type === 'rattrapage') {
+        // Maintenant seulement, on renvoie ce qui attend : le rattrapage a pu en confirmer une partie
+        this.#synchronise = true;
+        this.#tentative = 0;
+        for (const p of this.#tableau.enAttente) this.#envoyer(p);
+        if (this.#edition) this.#envoyer({ type: 'edition', id: this.#edition });
+        this.#changerEtat('en-ligne');
+      }
+    };
+
+    socket.onclose = () => {
+      this.#synchronise = false;
+      this.#socket = null;
+      this.#tableau.recevoir({ type: 'presence', personnes: [] });
+      if (this.#arrete) {
+        this.#changerEtat('hors-ligne');
+        return;
+      }
+      // Backoff exponentiel plafonné, avec aléa (« full jitter »)
+      const plafond = Math.min(this.#delaiMax, this.#delaiBase * 2 ** this.#tentative);
+      this.#tentative++;
+      this.#changerEtat('hors-ligne');
+      this.#minuteur = setTimeout(() => this.demarrer(), Math.random() * plafond);
+    };
+  }
+
+  arreter(): void {
+    this.#arrete = true;
+    clearTimeout(this.#minuteur);
+    this.#socket?.close(1000);
+  }
+
+  /** Reconnexion immédiate (bouton « Réessayer », événement online). */
+  reessayer(): void {
+    if (this.#socket || this.#arrete) return;
+    clearTimeout(this.#minuteur);
+    this.#tentative = 0;
+    this.demarrer();
+  }
+
+  proposer(p: Proposition): void {
+    this.#tableau.proposer(p); // affichée tout de suite
+    if (this.#synchronise) this.#envoyer(p); // sinon, partira après la synchronisation
+  }
+
+  signalerEdition(id: string | null): void {
+    this.#edition = id;
+    if (this.#synchronise) this.#envoyer({ type: 'edition', id });
+  }
+
+  #envoyer(message: MessageClient): void {
+    if (this.#socket?.readyState === WebSocket.OPEN) this.#socket.send(JSON.stringify(message));
+  }
+
+  #changerEtat(etat: EtatConnexion): void {
+    this.etat = etat;
+    this.surEtat(etat);
+  }
+}
+```
+
+L'ordre des opérations au retour d'une coupure est le cœur de la séance :
+
+1. `onopen` : le client envoie `bonjour` avec `depuis`, la dernière révision qu'il connaît ;
+2. le serveur répond `rattrapage` (les événements manqués) ou `instantane` (tout le tableau) ;
+3. **seulement alors**, le client renvoie ses propositions en attente.
+
+Renvoyer avant l'étape 2 provoquerait deux problèmes : une proposition déjà appliquée par le
+serveur juste avant la coupure (mais dont l'accusé s'est perdu) partirait une seconde fois, et une
+proposition partirait d'une version que le rattrapage va changer. Le premier cas est de toute façon
+couvert par le serveur, qui ignore une `requete` déjà présente dans son journal : c'est
+l'**idempotence**, qui rend le renvoi sûr.
+
+```ts
+// serveur/salle.ts (extrait) : une requête déjà appliquée n'est pas rejouée
+if (this.#journal.some((e) => e.requete === message.requete)) return [];
+```
+
+### Étape 9 : la présence
+
+Le serveur diffuse la liste des connectés à chaque arrivée, départ et changement d'édition. Le
+client vide sa liste dès que la connexion tombe : afficher des connectés qu'on ne voit plus serait
+mentir. Il renvoie aussi, après la synchronisation, la carte qu'il était en train de modifier.
+
+Une connexion peut mourir sans fermeture (téléphone qui passe dans un tunnel) : le serveur s'en
+aperçoit grâce à son **battement de cœur** (un `ping` toutes les 10 secondes, la connexion qui n'a
+pas répondu est coupée), et retire la personne de la présence. Le navigateur, lui, ne voit pas les
+`ping` du protocole : un client qui veut détecter plus vite une connexion à moitié morte envoie ses
+propres messages applicatifs et surveille les réponses.
+
+### Étape 10 : brancher l'ensemble
+
+Le `main.ts` final utilise `Connexion`, la vue de la séance 4 et une région `role="status"` pour
+les annonces.
+
+```ts
+// src/main.ts : brancher le tableau, la connexion et la vue
+import './styles.css';
+import { Tableau } from './etat.ts';
+import { Connexion, type EtatConnexion } from './connexion.ts';
+import { monterVue } from './vue.ts';
+import { nouvelId } from './identifiant.ts';
+import type { Colonne } from './protocole.ts';
+
+const accueil = document.querySelector<HTMLFormElement>('#accueil')!;
+const application = document.querySelector<HTMLElement>('#application')!;
+const statut = document.querySelector<HTMLElement>('#statut')!;
+const annonces = document.querySelector<HTMLElement>('#annonces')!;
+const presents = document.querySelector<HTMLUListElement>('#presents')!;
+const ajout = document.querySelector<HTMLFormElement>('#ajout')!;
+const reessayer = document.querySelector<HTMLButtonElement>('#reessayer')!;
+
+const TEXTES: Record<EtatConnexion, string> = {
+  connexion: 'Connexion…',
+  synchronisation: 'Synchronisation…',
+  'en-ligne': 'En ligne',
+  'hors-ligne': 'Hors ligne : vos changements partiront au retour de la connexion',
+};
+
+accueil.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const nom = new FormData(accueil).get('nom')!.toString().trim();
+  if (!nom) return;
+  accueil.hidden = true;
+  application.hidden = false;
+  demarrer(nom);
+});
+
+function demarrer(nom: string): void {
+  const tableau = new Tableau();
+  const protocole = location.protocol === 'https:' ? 'wss' : 'ws';
+  const connexion = new Connexion(`${protocole}://${location.host}/ws`, nom, tableau);
+
+  // Annonces : une région role="status" lue par les lecteurs d'écran, sans voler le focus
+  tableau.annoncer = (texte) => {
+    annonces.textContent = texte;
+  };
+
+  connexion.surEtat = (etat) => {
+    statut.textContent = TEXTES[etat];
+    statut.dataset.etat = etat;
+    reessayer.hidden = etat !== 'hors-ligne';
+  };
+  reessayer.addEventListener('click', () => connexion.reessayer());
+  window.addEventListener('online', () => connexion.reessayer());
+
+  tableau.abonner(() => {
+    presents.replaceChildren(
+      ...tableau.personnes.map((p) => {
+        const li = document.createElement('li');
+        li.textContent = p.id === tableau.moi ? `${p.nom} (vous)` : p.nom;
+        return li;
+      }),
+    );
+    const attente = tableau.enAttente.length;
+    ajout.querySelector('.attente')!.textContent = attente ? `${attente} changement(s) en attente d'envoi` : '';
+  });
+
+  ajout.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const donnees = new FormData(ajout);
+    const titre = donnees.get('titre')!.toString().trim();
+    if (!titre) return;
+    connexion.proposer({
+      type: 'creer',
+      requete: nouvelId(),
+      carte: { id: nouvelId(), titre, colonne: donnees.get('colonne') as Colonne },
+    });
+    ajout.reset();
+    ajout.querySelector('input')!.focus();
+  });
+
+  monterVue(document.querySelector('#tableau')!, tableau, connexion);
+  connexion.demarrer();
+}
+```
+
+`window.addEventListener('online', …)` reconnecte dès que le système signale le retour du réseau,
+sans attendre la fin du délai de backoff ; le bouton « Réessayer maintenant » fait de même à la
+demande.
+
+### Étape 11 : le test d'intégration
+
+Le corrigé contient `tests/integration.test.ts` : un vrai serveur sur un port libre, deux
+`Connexion` (Node fournit `WebSocket` comme le navigateur), une création, un conflit, puis une
+coupure de toutes les connexions et une modification faite pendant la coupure. Lisez-le, lancez-le
+vingt fois de suite : un test de réseau qui échoue une fois sur dix est un test faux (pendant
+l'écriture de cet atelier, l'attente de l'état « hors ligne » échouait ainsi, parce que la
+reconnexion était parfois plus rapide que la vérification).
+
+```bash
+for i in $(seq 1 20); do npx tsx --test tests/integration.test.ts | grep -E '^# (pass|fail)'; done
+```
+
+**Terminé quand** : serveur arrêté (`Ctrl+C`), une carte ajoutée apparaît en pointillés avec
+« 1 changement(s) en attente d'envoi » ; serveur relancé, elle apparaît chez tous, une seule fois ;
+la liste des connectés est juste après la reconnexion ; le test d'intégration passe vingt fois
+sur vingt.
+
+## Séance 4 (2 h) : conflits, focus, test à plusieurs
+
+**Objectif.** Une interface qui ne ment pas, ne vole pas le focus, et tient face à une salle entière.
+
+### Étape 12 : choisir une politique de conflit
+
+| Politique | Principe | Pour | Contre |
+|---|---|---|---|
+| Le dernier gagne | Le serveur applique tout, dans l'ordre d'arrivée | Aucun refus | Des changements disparaissent sans que personne le sache |
+| Verrou optimiste (cet atelier) | Une proposition porte la version de départ ; périmée, elle est refusée | Rien n'est écrasé en silence | L'utilisateur doit refaire son geste |
+| Fusion par champ | Deux modifications de champs différents passent toutes les deux | Moins de refus | Plus de code ; deux champs liés peuvent devenir incohérents |
+| Structures fusionnables (CRDT) | Chaque opération est conçue pour converger, dans n'importe quel ordre | Édition de texte à plusieurs, hors ligne longue durée | Bibliothèque spécialisée (Yjs, Automerge), données plus lourdes |
+
+Pour un tableau de tâches, le verrou optimiste suffit, à une subtilité près : pour **renommer**,
+la version envoyée est celle du **début** de la saisie. Si quelqu'un modifie la carte pendant que
+vous tapez, votre titre est refusé et vous le savez, au lieu d'écraser son changement en silence.
+Pour un **déplacement**, geste instantané, la version affichée au moment du clic convient.
+
+### Étape 13 : mettre à jour sans voler le focus
+
+<PredictionQuiz
+  client:load
+  code={code.quizFocus}
+  language="typescript"
+  question="Où se trouve le focus clavier de Bob après l'événement ?"
+  options={[
+    { text: "Toujours sur « Renommer » de la carte « Badges »", correct: false },
+    { text: "Sur le premier bouton de la liste", correct: false },
+    { text: "Sur le corps de la page : le bouton qui l'avait a été retiré du document", correct: true },
+    { text: "Sur la carte déplacée par Alice", correct: false }
+  ]}
+  explanation="replaceChildren retire tous les anciens <li>, y compris celui qui contient le bouton focalisé, et en insère de nouveaux, identiques en apparence mais différents pour le navigateur. Un élément retiré du document perd le focus, qui revient au corps de la page (document.activeElement vaut document.body). Pour Bob, au clavier ou au lecteur d'écran, chaque action d'un autre bénévole le renvoie en haut de la page. Il faut réutiliser les éléments existants, ou retrouver l'élément équivalent et lui rendre le focus."
+/>
+
+La vue de l'atelier garde **un élément par carte** d'un rendu à l'autre, met à jour son contenu sur
+place, et ne déplace un élément que s'il n'est pas déjà à sa place. Quand un déplacement fait
+quand même perdre le focus (une carte qui change de colonne), elle le rend au même bouton de la
+même carte, ou au champ de saisie avec la position du curseur. Le formulaire de renommage n'est
+créé qu'une fois : un événement reçu pendant la saisie ne l'efface pas.
+
+```ts
+// src/vue.ts (extrait) : déplacer le moins d'éléments possible
+let precedent: Element | null = null;
+for (const carte of cartes.filter((c) => c.colonne === colonne)) {
+  const element = elements.get(carte.id) ?? creerElement(carte.id);
+  mettreAJour(element, carte);
+  const attendu: Element | null = precedent ? precedent.nextElementSibling : liste.firstElementChild;
+  if (attendu !== element) liste.insertBefore(element, attendu);
+  precedent = element;
+}
+```
+
+Les boutons « ← » et « → » remplacent le glisser-déposer : chacun a un nom accessible complet
+(« Déplacer « Badges » vers En cours »). Un glisser-déposer peut s'ajouter **en plus**, jamais à la
+place. Les nouvelles des autres passent par la région `role="status"` : annoncées sans voler le
+focus, et regroupées après un rattrapage (« 3 changement(s) reçu(s) pendant la coupure ») plutôt
+qu'une par événement.
+
+<details>
+<summary>Le fichier <code>src/vue.ts</code> complet</summary>
+
+```ts
+// src/vue.ts : afficher le tableau sans voler le focus ni la saisie en cours
+import { COLONNES, type Colonne } from './protocole.ts';
+import type { CarteAffichee, Tableau } from './etat.ts';
+import type { Connexion } from './connexion.ts';
+import { nouvelId } from './identifiant.ts';
+
+const ORDRE = Object.keys(COLONNES) as Colonne[];
+
+export function monterVue(racine: HTMLElement, tableau: Tableau, connexion: Connexion): () => void {
+  const listes = new Map<Colonne, HTMLUListElement>();
+  const elements = new Map<string, HTMLLIElement>(); // un élément par carte, réutilisé d'un rendu à l'autre
+  let enEdition: { id: string; version: number } | null = null;
+
+  racine.replaceChildren(
+    ...ORDRE.map((colonne) => {
+      const section = document.createElement('section');
+      section.className = 'colonne';
+      const titre = document.createElement('h2');
+      titre.id = `titre-${colonne}`;
+      titre.textContent = COLONNES[colonne];
+      const liste = document.createElement('ul');
+      liste.setAttribute('aria-labelledby', titre.id);
+      listes.set(colonne, liste);
+      section.append(titre, liste);
+      return section;
+    }),
+  );
+
+  // Un seul écouteur pour tous les boutons (délégation d'événements)
+  racine.addEventListener('click', (e) => {
+    const bouton = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
+    const id = bouton?.closest<HTMLElement>('[data-id]')?.dataset.id;
+    const carte = id ? tableau.carte(id) : undefined;
+    if (!bouton || !carte) return;
+    const rang = ORDRE.indexOf(carte.colonne);
+    switch (bouton.dataset.action) {
+      case 'gauche':
+      case 'droite': {
+        const colonne = ORDRE[rang + (bouton.dataset.action === 'gauche' ? -1 : 1)];
+        connexion.proposer({ type: 'modifier', requete: nouvelId(), id: carte.id, version: carte.version, changements: { colonne } });
+        break;
+      }
+      case 'renommer':
+        enEdition = { id: carte.id, version: carte.version }; // la version au début de la saisie
+        connexion.signalerEdition(carte.id);
+        rendre();
+        elements.get(carte.id)?.querySelector('input')?.focus();
+        break;
+      case 'supprimer':
+        connexion.proposer({ type: 'supprimer', requete: nouvelId(), id: carte.id, version: carte.version });
+        break;
+      case 'annuler':
+        terminerEdition(carte.id);
+        break;
+    }
+  });
+
+  racine.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const formulaire = e.target as HTMLFormElement;
+    const id = formulaire.closest<HTMLElement>('[data-id]')?.dataset.id;
+    const titre = new FormData(formulaire).get('titre')?.toString().trim() ?? '';
+    if (!id || !enEdition || titre === '') return;
+    const carte = tableau.carte(id);
+    if (carte && titre !== carte.titre) {
+      // La version du DÉBUT de la saisie : si quelqu'un a modifié la carte entre-temps, le serveur refusera
+      connexion.proposer({ type: 'modifier', requete: nouvelId(), id, version: enEdition.version, changements: { titre } });
+    }
+    terminerEdition(id);
+  });
+
+  racine.addEventListener('keydown', (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-id]')?.dataset.id;
+    if (e.key === 'Escape' && enEdition && id === enEdition.id) terminerEdition(id);
+  });
+
+  function terminerEdition(id: string): void {
+    enEdition = null;
+    connexion.signalerEdition(null);
+    const element = elements.get(id);
+    element?.querySelector('form')?.remove();
+    rendre();
+    elements.get(id)?.querySelector<HTMLButtonElement>('[data-action="renommer"]')?.focus();
+  }
+
+  function rendre(): void {
+    // 1. Retenir l'élément qui a le focus : sa carte, et le bouton ou le champ concerné
+    const actif = document.activeElement as HTMLElement | null;
+    const carteActive = actif?.closest<HTMLElement>('[data-id]');
+    const focus = carteActive
+      ? {
+          id: carteActive.dataset.id!,
+          selecteur: actif instanceof HTMLInputElement ? 'input' : `[data-action="${actif!.dataset.action}"]`,
+          selection: actif instanceof HTMLInputElement ? [actif.selectionStart, actif.selectionEnd] : null,
+        }
+      : null;
+
+    const cartes = tableau.cartes();
+    const presentes = new Set(cartes.map((c) => c.id));
+    if (enEdition && !presentes.has(enEdition.id)) enEdition = null; // carte supprimée par un autre
+
+    // 2. Mettre à jour chaque colonne en déplaçant le moins d'éléments possible
+    for (const colonne of ORDRE) {
+      const liste = listes.get(colonne)!;
+      let precedent: Element | null = null;
+      for (const carte of cartes.filter((c) => c.colonne === colonne)) {
+        const element = elements.get(carte.id) ?? creerElement(carte.id);
+        mettreAJour(element, carte);
+        const attendu: Element | null = precedent ? precedent.nextElementSibling : liste.firstElementChild;
+        if (attendu !== element) liste.insertBefore(element, attendu);
+        precedent = element;
+      }
+      // Ce qui reste après le dernier élément attendu n'a plus sa place dans cette colonne
+      while ((precedent ? precedent.nextElementSibling : liste.firstElementChild) !== null) {
+        (precedent ? precedent.nextElementSibling : liste.firstElementChild)!.remove();
+      }
+    }
+    for (const id of elements.keys()) if (!presentes.has(id)) elements.delete(id);
+
+    // 3. Rendre le focus s'il a été perdu dans un déplacement
+    if (focus && (document.activeElement === document.body || document.activeElement === null)) {
+      const element = elements.get(focus.id);
+      const cible =
+        element?.querySelector<HTMLElement>(`${focus.selecteur}:not([hidden])`) ??
+        element?.querySelector<HTMLElement>('button:not([hidden])');
+      cible?.focus();
+      if (cible instanceof HTMLInputElement && focus.selection) {
+        cible.setSelectionRange(focus.selection[0], focus.selection[1]); // le curseur reste où il était
+      }
+    }
+  }
+
+  function creerElement(id: string): HTMLLIElement {
+    const element = document.createElement('li');
+    element.className = 'carte';
+    element.dataset.id = id;
+    element.innerHTML = `
+      <p class="titre"></p>
+      <p class="meta"></p>
+      <div class="outils">
+        <button type="button" data-action="gauche"><span aria-hidden="true">←</span></button>
+        <button type="button" data-action="renommer">Renommer</button>
+        <button type="button" data-action="supprimer">Supprimer</button>
+        <button type="button" data-action="droite"><span aria-hidden="true">→</span></button>
+      </div>`;
+    elements.set(id, element);
+    return element;
+  }
+
+  function mettreAJour(element: HTMLLIElement, carte: CarteAffichee): void {
+    element.querySelector('.titre')!.textContent = carte.titre; // textContent : jamais de HTML venu du réseau
+    element.classList.toggle('en-attente', carte.enAttente);
+
+    const editeurs = tableau.personnes.filter((p) => p.edite === carte.id && p.id !== tableau.moi).map((p) => p.nom);
+    const meta: string[] = [];
+    if (carte.enAttente) meta.push('envoi en cours…');
+    if (editeurs.length) meta.push(`${editeurs.join(', ')} modifie cette carte`);
+    element.querySelector('.meta')!.textContent = meta.join(' · ');
+
+    const rang = ORDRE.indexOf(carte.colonne);
+    const gauche = element.querySelector<HTMLButtonElement>('[data-action="gauche"]')!;
+    const droite = element.querySelector<HTMLButtonElement>('[data-action="droite"]')!;
+    gauche.hidden = rang === 0;
+    droite.hidden = rang === ORDRE.length - 1;
+    if (rang > 0) gauche.setAttribute('aria-label', `Déplacer « ${carte.titre} » vers ${COLONNES[ORDRE[rang - 1]]}`);
+    if (rang < ORDRE.length - 1) droite.setAttribute('aria-label', `Déplacer « ${carte.titre} » vers ${COLONNES[ORDRE[rang + 1]]}`);
+    element.querySelector('[data-action="renommer"]')!.setAttribute('aria-label', `Renommer « ${carte.titre} »`);
+    element.querySelector('[data-action="supprimer"]')!.setAttribute('aria-label', `Supprimer « ${carte.titre} »`);
+
+    // Le formulaire de saisie n'est créé qu'une fois : un rendu ne doit pas effacer ce qu'on tape
+    const edite = enEdition?.id === carte.id;
+    let formulaire = element.querySelector('form');
+    if (edite && !formulaire) {
+      formulaire = document.createElement('form');
+      formulaire.innerHTML = `
+        <label>Nouveau titre <input name="titre" required maxlength="120"></label>
+        <button type="submit">Enregistrer</button>
+        <button type="button" data-action="annuler">Annuler</button>`;
+      formulaire.querySelector('input')!.value = carte.titre;
+      element.querySelector('.outils')!.before(formulaire);
+    } else if (!edite && formulaire) {
+      formulaire.remove();
+    }
+    element.querySelector<HTMLElement>('.outils')!.hidden = edite;
+  }
+
+  return tableau.abonner(rendre);
+}
+```
+
+</details>
+
+### Étape 14 : le test à plusieurs
+
+`vite.config.ts` contient `host: true` : `npm run dev` affiche une adresse « Network » que les
+autres postes de la salle peuvent ouvrir. Un étudiant lance le serveur, tout le groupe s'y connecte.
+Deux pièges apparaissent alors.
+
+- **`crypto.randomUUID` n'existe que dans un contexte sécurisé** (HTTPS ou `localhost`). Depuis
+  `http://192.168.…`, il est absent, et chaque ajout de carte lève une exception. D'où
+  `src/identifiant.ts` :
+
+```ts
+// src/identifiant.ts : crypto.randomUUID n'existe que dans un contexte sécurisé (HTTPS ou localhost).
+// Depuis une autre machine de la salle, en http://192.168…, il faut une solution de repli.
+export function nouvelId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (o) => o.toString(16).padStart(2, '0')).join('');
+}
+```
+
+- **L'origine.** Le serveur accepte toutes les origines tant que la variable `ORIGINES` n'est pas
+  définie. En production, définissez-la (`ORIGINES=https://benevoles.exemple.fr`) : la politique
+  CORS ne s'applique pas aux WebSockets, et c'est la vérification de l'en-tête `Origin` qui
+  empêche une autre page d'ouvrir une connexion avec le cookie d'un utilisateur.
+
+Déroulez ensuite un scénario écrit à l'avance : dix personnes ajoutent chacune trois cartes en
+même temps ; deux personnes renomment la même carte ; une personne coupe son Wi-Fi, fait trois
+changements, le réactive ; le serveur est redémarré au milieu. Notez pour chaque étape ce qui
+était attendu et ce qui a été observé.
+
+**Terminé quand** : le compte rendu du test à plusieurs ne contient aucune perte silencieuse ; un
+conflit est toujours annoncé ; au clavier, le focus ne quitte jamais la carte sur laquelle on
+travaille ; le lecteur d'écran annonce les changements des autres sans interrompre la saisie.
+
+## Exercice
+
+<ExerciseBlock title="Supprimer, et le dire" difficulty={2}>
+  Le banc d'essai ne permet pas de supprimer une carte. Ajoutez un bouton « Supprimer » à chaque
+  carte, qui envoie une proposition `supprimer`. Puis reproduisez ce scénario : Bob coupe son
+  réseau et renomme la carte ; Alice la supprime ; Bob rétablit son réseau. Que voit Bob, et
+  pourquoi dans cet ordre ?
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // Dans l'écouteur de clic de la liste, avant le calcul des changements :
+  if (bouton.dataset.action === 'supprimer') {
+    connexion.proposer({ type: 'supprimer', requete: nouvelId(), id: carte.id, version: carte.version });
+    return;
+  }
+
+  // Dans la création de chaque <li>, après le bouton « Renommer » :
+  const supprimer = document.createElement('button');
+  supprimer.type = 'button';
+  supprimer.dataset.action = 'supprimer';
+  supprimer.textContent = 'Supprimer';
+  li.append(titre, details, avancer, ' ', renommer, ' ', supprimer);
+  ```
+
+  Chez Alice, la carte disparaît tout de suite (proposition en attente), puis pour de bon à la
+  confirmation. Bob, au retour, reçoit d'abord le **rattrapage**, qui contient la suppression : sa
+  carte disparaît de l'état confirmé, et sa proposition de renommage, rejouée par-dessus, ne trouve
+  plus de carte à modifier. Puis sa proposition est renvoyée et le serveur la refuse
+  (`introuvable`) : Bob lit « Modification annulée : la carte a été supprimée entre-temps. » Rien
+  n'a été perdu en silence.
+  </details>
+</ExerciseBlock>
+
+## Livrable et critère « terminé »
+
+- Le dépôt du client (`src/etat.ts`, `src/connexion.ts`, `src/vue.ts`, `src/main.ts`) et ses tests,
+  qui passent (`npm run check`, `npm test`).
+- Un README d'une page : le protocole en dix lignes, la politique de conflit choisie et pourquoi,
+  ce que voit l'utilisateur hors ligne.
+- Le compte rendu du test à plusieurs (scénario, attendu, observé, corrections faites).
+
+L'atelier est **terminé** quand les quatre critères du tableau des séances sont vérifiés devant
+l'enseignant, en cinq minutes, avec deux navigateurs et le serveur arrêté puis relancé.
+
+## Pièges
+
+- **Envoyer avant `open`.** `send` lève une exception tant que la connexion n'est pas ouverte ; la
+  classe `Connexion` n'envoie qu'après la synchronisation.
+- **Renvoyer avant le rattrapage.** Doublons et versions périmées ; le serveur protège des
+  doublons, pas des versions.
+- **Supprimer la proposition à l'envoi.** Une proposition reste en attente jusqu'à l'événement qui
+  porte sa `requete`, ou jusqu'au refus ; sinon, une coupure la perd.
+- **Afficher la copie confirmée seule.** L'utilisateur ne voit plus son propre geste pendant la
+  latence, et clique deux fois.
+- **`innerHTML` avec un titre venu du réseau.** Une carte nommée `<img src=x onerror=…>` exécuterait
+  du code chez tous les connectés : `textContent` partout.
+- **Redessiner toute la liste.** Le focus et la saisie disparaissent à chaque événement reçu.
+- **Une annonce par événement.** Au retour d'une coupure de dix minutes, le lecteur d'écran
+  lirait cinquante phrases : regroupez.
+- **Croire le test du premier coup.** Un test de réseau se lance plusieurs fois de suite.
+
+## Prouver avant d'adopter
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Une fusion par champ proposée par l'IA : prouver qu'elle ne perd rien"
+>
+  <p>
+    Les bénévoles se plaignent : quand l'un déplace une carte pendant qu'un autre la renomme, le
+    renommage est refusé, alors que les deux changements ne se gênent pas. Demandez à un assistant
+    de remplacer le verrou optimiste par une <strong>fusion par champ</strong> : une modification
+    n'est refusée que si un champ qu'elle change a été changé par quelqu'un d'autre depuis sa
+    version de départ.
+  </p>
+  <p>
+    Avant d'adopter quoi que ce soit, écrivez <strong>vous-même</strong> les tests qui prouvent la
+    propriété voulue : deux modifications concurrentes de champs différents sont toutes deux
+    appliquées, dans les deux ordres d'arrivée ; deux modifications du même champ donnent un refus ;
+    l'état final est identique chez tous les clients ; le test d'intégration passe toujours vingt
+    fois sur vingt. Vérifiez que vos tests <strong>échouent</strong> sur le code actuel (sinon, ils
+    ne prouvent rien), puis passez-les sur la proposition.
+  </p>
+  <p>
+    Livrable : les tests, leur résultat avant et après, la liste de ce que la proposition change
+    dans le serveur (le journal doit-il retenir quels champs chaque événement a modifiés ?) et votre
+    décision. Vous êtes responsable de ce code devant l'association : ce sont ses bénévoles qui
+    perdraient leurs changements.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Atelier application collaborative — R5.DWeb-DI.05 (8 h)">
+
+**Visée :** item de R5.DWeb-DI.05 « Applications collaboratives multi-utilisateurs basées sur un
+protocole de communication bi-directionnel (API Websocket) » ; AC34.03 (Développer des dispositifs
+interactifs sophistiqués), AC34.01 en filigrane (état côté client, architecture d'une application).
+Prolonge la séance WebSockets (5.2.1) et prépare la SAÉ 5.DWeb-DI.01. Le serveur est fourni pour
+que les 8 h portent sur le front ; les étudiants de la ressource R5.DWeb-DI.06 peuvent le lire en
+autonomie.
+
+**Séance 1 (2 h, TP) :**
+1. Situation, installation, deux terminaux, relais de Vite — 15 min
+2. Lecture collective du protocole ; concept clé « vérité et prédiction » — 25 min
+3. Écriture du client de lecture seule — 40 min
+4. Observation des trames dans l'onglet Réseau, à deux onglets — 15 min
+5. Envoi direct d'une création avec `serveur:lent` : le problème de la latence — 20 min
+6. Bilan — 5 min
+
+**Séance 2 (2 h, TP) :**
+1. L'état en deux parties, lecture de `cartes()`, quiz des versions — 25 min
+2. Écriture de `etat.ts` — 35 min
+3. Branchement dans `main.ts` et essai avec `serveur:lent` — 20 min
+4. Tests de l'état — 25 min
+5. Banc d'essai : scénarios 1 et 2 — 15 min
+
+**Séance 3 (2 h, TP) :**
+1. L'ordre « bonjour, rattrapage, renvoi », idempotence côté serveur — 20 min
+2. Écriture de `connexion.ts` — 40 min
+3. Présence et battement de cœur ; `main.ts` final — 20 min
+4. Serveur arrêté et relancé, banc d'essai scénario 3 — 20 min
+5. Test d'intégration lancé vingt fois — 20 min
+
+**Séance 4 (2 h, TP) :**
+1. Politiques de conflit, choix argumenté — 15 min
+2. Quiz du focus, vue par éléments réutilisés, test au clavier et au lecteur d'écran — 35 min
+3. Test à plusieurs sur le réseau de la salle (piège de `randomUUID`, origine) — 40 min
+4. Compte rendu, exercice « Supprimer, et le dire », lancement de l'activité « prouver » — 30 min
+
+**Erreurs fréquentes :**
+- Envoi avant `open` ou avant la synchronisation ; propositions retirées dès l'envoi.
+- Version lue dans l'état confirmé : faux conflits sur deux clics rapides.
+- Liste entièrement redessinée : focus perdu, saisie effacée.
+- `innerHTML` pour les titres ; `crypto.randomUUID` sur une adresse du réseau local en HTTP.
+- Présence non vidée à la coupure ; annonces en rafale après un rattrapage.
+
+**Prévoir :** un réseau de salle qui laisse les postes se joindre sur le port 5173 (à vérifier
+avec le service informatique avant la séance 4) ; à défaut, un poste enseignant qui sert le projet
+et que tous rejoignent.
+
+</TeacherNote>
