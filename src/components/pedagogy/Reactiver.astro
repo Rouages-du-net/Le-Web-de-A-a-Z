@@ -1,0 +1,151 @@
+---
+// Encadré « Réactiver » : 2 ou 3 questions de rappel, en tête d'un groupe de chapitres, sur des
+// notions de cycles précédents dont le groupe a besoin (le livre est en spirale, voir
+// annexes/spirales.mdx). Les questions vivent dans src/code/reactiver.ts, une entrée par groupe.
+// Ce n'est pas un PredictionQuiz : rien n'est enregistré, et la numérotation des quiz de la page
+// (src/lib/quiz-index.mjs) n'est pas décalée.
+import { reactiver, cycleDe } from '@/code/reactiver';
+
+interface Props {
+  /** Numéro du groupe dans le livre, ex. "2.3" (clé de src/code/reactiver.ts). */
+  groupe: string;
+  title?: string;
+}
+
+const { groupe, title = 'Réactiver avant de commencer' } = Astro.props;
+const rappels = reactiver[groupe];
+if (!rappels || rappels.length === 0) {
+  throw new Error(`<Reactiver groupe="${groupe}"> : aucune question dans src/code/reactiver.ts`);
+}
+
+const id = `reactiver-${groupe.replace(/[^0-9a-z]+/gi, '-')}`;
+
+// Mise en forme minimale des chaînes du module : `code` et **gras**, le reste échappé.
+const echapper = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const enLigne = (s: string) =>
+  echapper(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+---
+
+<section class="reactiver" aria-labelledby={id} data-pagefind-ignore>
+  <p class="reactiver-header" id={id}>{title}</p>
+  <p class="reactiver-intro">
+    Ce groupe s'appuie sur des notions vues plus tôt. Répondez de tête, puis dépliez la réponse ;
+    si elle vous surprend, relisez le chapitre indiqué.
+  </p>
+  <ol class="reactiver-liste">
+    {
+      rappels.map((r, i) => (
+        <li>
+          <p class="reactiver-question" set:html={enLigne(r.question)} />
+          <p class="reactiver-source">
+            <span class="reactiver-cycle">{cycleDe(r.chapitre)}</span>
+            Vu dans <a href={r.lien}>{r.chapitre}</a>
+          </p>
+          <details>
+            <summary>
+              Réponse<span class="reactiver-sr"> à la question {i + 1}</span>
+            </summary>
+            <p class="reactiver-reponse" set:html={enLigne(r.reponse)} />
+          </details>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  .reactiver {
+    --reactiver-bg: #f5f3ff;
+    --reactiver-border: #7c3aed;
+    --reactiver-text: #5b21b6;
+    --reactiver-badge-bg: #ede9fe;
+    margin: 1.5rem 0;
+    padding: 1rem 1rem 1rem 1.25rem;
+    border-left: 4px solid var(--reactiver-border);
+    border-radius: 0 8px 8px 0;
+    background: var(--reactiver-bg);
+  }
+  :global([data-theme='dark']) .reactiver {
+    --reactiver-bg: #1c1830;
+    --reactiver-border: #a78bfa;
+    --reactiver-text: #c4b5fd;
+    --reactiver-badge-bg: #2e2650;
+  }
+  .reactiver-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.25rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--reactiver-text);
+  }
+  .reactiver-header::before {
+    content: '🔁';
+  }
+  .reactiver-intro {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+  }
+  .reactiver-liste {
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+  .reactiver-liste > li + li {
+    margin-top: 0.9rem;
+  }
+  .reactiver-liste p {
+    margin: 0;
+  }
+  .reactiver-question {
+    font-weight: 500;
+  }
+  .reactiver .reactiver-source {
+    margin-top: 0.2rem;
+    font-size: 0.85rem;
+  }
+  .reactiver-cycle {
+    display: inline-block;
+    margin-right: 0.4rem;
+    padding: 0 0.4rem;
+    border-radius: 4px;
+    background: var(--reactiver-badge-bg);
+    color: var(--reactiver-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .reactiver details {
+    margin-top: 0.3rem;
+  }
+  .reactiver summary {
+    cursor: pointer;
+    width: fit-content;
+    color: var(--reactiver-text);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .reactiver summary:focus-visible {
+    outline: 2px solid var(--reactiver-border);
+    outline-offset: 2px;
+  }
+  .reactiver .reactiver-reponse {
+    margin-top: 0.4rem;
+    padding-left: 0.75rem;
+    border-left: 2px solid var(--reactiver-border);
+    font-size: 0.9rem;
+  }
+  .reactiver-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>
