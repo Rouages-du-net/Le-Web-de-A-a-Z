@@ -20,7 +20,7 @@ Légende d'importance : **[B]** bloquant pour l'autonomie ou pour l'usage tel qu
 | CodePlayground | 130 ; 25 chapitres sans playground (surtout back-end, déploiement et S5, voir § 3) |
 | TeacherNote | 100 TeacherNote réparties dans les 98 chapitres (au moins 1 par chapitre) ; presque toutes donnent une durée et un déroulé minuté |
 | Plans de séances par ressource | **1 seul** (S2 : R2.12 + R2.13 dans `02-integration-maitrisee/index.mdx`). Aucun pour S1, S3, S4, S5 |
-| Évaluations / barèmes intégrés | 1 barème complet (projet intégrateur S5, 5.4.1). L'examen TD4 S2 est renvoyé à `docs/enseignant/td4-examen-s2.md` (hors site). « Évaluation possible » en une ligne dans plusieurs TeacherNote du S3 |
+| Évaluations / barèmes intégrés | 1 barème complet (projet intégrateur S5, 5.4.1). L'examen TD4 S2 est renvoyé à `docs/enseignant/r2-12-examen.md` (hors site). « Évaluation possible » en une ligne dans plusieurs TeacherNote du S3 |
 | Sujets de SAÉ | 1 sujet complet : TP réalité virtuelle de 20 h (5.1.6, R5.07 / SAÉ 5). 1 fil de projet (Résa-Salles, 5.4). **Aucun sujet** pour SAÉ 1.05, 2.03, 3.DWeb-DI.01, 3.DWeb-DI.03, 4.DWeb-DI.01, 4.DWeb-DI.02 |
 | Partie S6 (R6.DWeb-DI.02) | **Absente** |
 | Ressource PN sans aucun chapitre dédié | R1.13 Hébergement, R2.15 Hébergement, R2.11 Gestion de contenus (une section seulement, au S3) |
@@ -296,7 +296,7 @@ WebGL, WebXR, moteurs (5.1.5) ✅ · TP VR de 20 h (5.1.6) ✅ · projection et 
 | # | Constat | Proposition | Imp. |
 |---|---|---|---|
 | E1 | **Plan de séances seulement au S2.** Rien pour R1.11, R1.12, R1.13 (S1), R3.12 (35 h), R3.13, R3.14, R4.06 à R4.08, R5.05 à R5.08 (190 h au S5). Les TeacherNote de chapitre sont bonnes (durée et déroulé minuté presque partout), mais rien n'assemble les chapitres en volume horaire PN. Exemple : R5.DWeb-DI.06 compte 50 h au PN pour 2 chapitres badgés (environ 5 h de contenu) | Ajouter dans chaque `index.mdx` de partie le même tableau qu'au S2 : ressource, heures PN (CM, TD, TP), séances, chapitres, évaluation ; signaler honnêtement les heures non couvertes | B |
-| E2 | **Évaluations absentes** sauf au S5 (barème du projet intégrateur en 5.4.1). L'examen TD4 du S2 est dans `docs/enseignant/td4-examen-s2.md`, hors site. Au S3, seulement des lignes « Évaluation possible » | Pour chaque ressource : une évaluation sur machine avec sujet, barème et corrigé (dans une TeacherNote ou une page enseignant) ; publier ou intégrer le TD4 | B |
+| E2 | **Évaluations absentes** sauf au S5 (barème du projet intégrateur en 5.4.1). L'examen TD4 du S2 est dans `docs/enseignant/r2-12-examen.md`, hors site. Au S3, seulement des lignes « Évaluation possible » | Pour chaque ressource : une évaluation sur machine avec sujet, barème et corrigé (dans une TeacherNote ou une page enseignant) ; publier ou intégrer le TD4 | B |
 | E3 | **SAÉ sans sujet** : 1.05, 2.03, 3.01, 3.03, 4.01, 4.02 | Pour chacune, une page « Piste de sujet » : contexte, cahier des charges, jeu de données fourni, livrables, jalons, grille critériée alignée sur les AC (sur le modèle de 5.1.6 et 5.4.1) | B |
 | E4 | Aucune partie S6 | Page S6 : R6.DWeb-DI.02 (tests E2E, CI/CD et micro-services approfondis, AR) et accompagnement du stage | I |
 | E5 | Les TeacherNote renvoient à des séances (TD1-TD4, TP1-TP5, CM « slides ~35-45 ») dont le contenu n'est pas dans le livre (§ 5) | Soit intégrer ces séances au livre, soit reformuler en séances autonomes | I |
@@ -309,10 +309,10 @@ WebGL, WebXR, moteurs (5.1.5) ✅ · TP VR de 20 h (5.1.6) ✅ · projection et 
 
 1. `02-integration-maitrisee/index.mdx`, l. 143 : « CM Slidev (~85 slides), fiches TD1-TD4, fiches TP1-TP5 avec fichiers de départ, mémos JavaScript (Logique+Structures, Asynchrone, Legacy vs Moderne), barème TD4 examen, grille de notation. »
 2. `02-integration-maitrisee/index.mdx`, l. 91-99 : séances TD1 (« Analyse de landing pages, Excalidraw »), TD4 (« Examen sur machine »), TP1 (« CSSBattle »), TP5 (« Intégration complète, réparer + construire »), sans contenu dans le livre.
-3. `02-integration-maitrisee/01-css-avance/01-grid.mdx`, l. 32, 248-264 : « Amorce du TD2 », « introduit au CM (slides ~35-45) », « TP1 », « TP5 », « 5 règles d'or du CSS responsable (TD2) », « Examen TD4 … `docs/enseignant/td4-examen-s2.md` (non publié sur le site) ».
-4. `02-integration-maitrisee/01-css-avance/02-animations.mdx`, l. 400-436 : « CM + TD2 + TP1 », « slides interactions CSS + question Wooclap », « Erreurs fréquentes TD2 », « Examen TD4 » (`docs/enseignant/td4-examen-s2.md`).
+3. `02-integration-maitrisee/01-css-avance/01-grid.mdx`, l. 32, 248-264 : « Amorce du TD2 », « introduit au CM (slides ~35-45) », « TP1 », « TP5 », « 5 règles d'or du CSS responsable (TD2) », « Examen TD4 … `docs/enseignant/r2-12-examen.md` (non publié sur le site) ».
+4. `02-integration-maitrisee/01-css-avance/02-animations.mdx`, l. 400-436 : « CM + TD2 + TP1 », « slides interactions CSS + question Wooclap », « Erreurs fréquentes TD2 », « Examen TD4 » (`docs/enseignant/r2-12-examen.md`).
 5. `02-integration-maitrisee/01-css-avance/03-responsive.mdx`, l. 240, 308-321 : « 5 règles d'or du CSS responsable (TD2) », « slides mobile-first », « TD2 (Partie D) », « TP1 … avec maquette » (maquette non fournie).
-6. `02-integration-maitrisee/01-css-avance/04-variables-css.mdx`, l. 357-361 : « grille d'évaluation du TD4 (voir `docs/enseignant/td4-examen-s2.md`) », « TP1 ».
+6. `02-integration-maitrisee/01-css-avance/04-variables-css.mdx`, l. 357-361 : « grille d'évaluation du TD4 (voir `docs/enseignant/r2-12-examen.md`) », « TP1 ».
 7. `02-integration-maitrisee/03-js-evenementiel/01-event-state-render.mdx`, l. 53-55 et 403-428 : « Projeter deux pages côte à côte (cf. TD3 Phase 1) : Page A — CSS seul… » (pages non fournies), « phases 1 à 5 du TD3 », « Examen TD4 ».
 8. `02-integration-maitrisee/03-js-evenementiel/02-dom-avance.mdx`, l. 348-363 : « TP2 (2h) », « Règles du jeu TP2 ».
 9. `02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets.mdx`, l. 262-279 : « TP3 (2h) », progression incluant « localStorage (persistance) — 20 min ».
@@ -320,7 +320,7 @@ WebGL, WebXR, moteurs (5.1.5) ✅ · TP VR de 20 h (5.1.6) ✅ · projection et 
 11. `02-integration-maitrisee/05-outils-workflow/01-git.mdx`, l. 91-98 et 325-341 : arborescence `TD1/`, `TD2/`, `TP2/`, « dépôt `NOM-Prenom_R212_2026` », « TP5 ou SAÉ ».
 12. `annexes/cheatsheet-git.mdx`, l. 169-177 : même arborescence `TD1/`, `TD2/`, `TP2/`.
 13. `02-integration-maitrisee/05-outils-workflow/02-collaboratif.mdx`, l. 303-305 : « En TD4 … TP4-TP5 ».
-14. `02-integration-maitrisee/05-outils-workflow/03-accessibilite.mdx`, l. 186, 366-389 : « évaluation TD4 », « TP2 », « TP3-TP4 », « TP5 : audit complet de page cassée » (page cassée non fournie), barème TD4 dans `docs/enseignant/td4-examen-s2.md`.
+14. `02-integration-maitrisee/05-outils-workflow/03-accessibilite.mdx`, l. 186, 366-389 : « évaluation TD4 », « TP2 », « TP3-TP4 », « TP5 : audit complet de page cassée » (page cassée non fournie), barème TD4 dans `docs/enseignant/r2-12-examen.md`.
 15. `02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur.mdx`, l. 776 et 790 : « Préparer un dépôt de départ avec `package.json`, `tsconfig.json` et un `server.ts` vide » (non fourni), « reprise du TP4 de R2.12 ».
 16. `annexes/legacy-vs-moderne.mdx`, l. 140 : « Reprendre ce mémo » (renvoi interne, mais il s'appuie sur le « mémo Legacy vs Moderne » du S2).
 17. Renvois au dépôt non publié : `docs/integration-craft-principles.md` (index des parties 1, 2, 3, 4 et 5), `docs/plan-revision-ia.md` (`00-prologue/04-apprendre-avec-ia.mdx`, l. 222).

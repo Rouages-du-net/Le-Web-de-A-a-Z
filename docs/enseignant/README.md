@@ -1,0 +1,99 @@
+# Évaluations du livre : espace enseignant
+
+Ce dossier contient les épreuves du livre, une par ressource principale du parcours DWeb-DI :
+sujets complets, matériel de départ, réponses attendues, barèmes et variantes. Il sert aux
+enseignants qui utilisent le livre, à l'IUT où il est écrit comme ailleurs.
+
+## Règle de confidentialité
+
+- **Le contenu d'examen ne va jamais sur le site**, ni dans une `<TeacherNote>` : les notes
+  enseignant sont dans le HTML de chaque page (le bouton « Notes enseignant » ou `?enseignant=1`
+  les affiche). Une note peut **renvoyer** à un fichier de ce dossier, sans en reprendre le
+  contenu (README du dépôt, section « Mode enseignant »).
+- **Ce dossier n'est pas publié sur le site** (Astro ne publie que `src/`), **mais le dépôt est
+  public**. Un étudiant qui cherche peut lire ces fichiers sur GitHub. Conséquences pratiques :
+  - utilisez systématiquement une **variante** (chaque fichier en propose plusieurs) et changez les
+    valeurs numériques ; les épreuves sont conçues pour que connaître le sujet ne suffise pas
+    (prédiction sur papier, modification en direct, oral) ;
+  - pour un sujet tout à fait confidentiel, copiez le fichier dans un espace privé de votre
+    établissement et modifiez-le là ; ne proposez pas vos versions locales en pull request.
+- Ne mettez dans ce dossier **aucune donnée d'étudiant** (notes, copies, noms).
+
+## Index des évaluations
+
+| Sem. | Ressource | Fichier | Format | Durée de composition | IA pendant l'épreuve |
+|---|---|---|---|---|---|
+| S1 | R1.11 Intégration | [r1-11-examen.md](r1-11-examen.md) | Papier (prédiction CSS) + intégration sur machine + oral au poste | 1 h 40 + 10 min d'oral | Non |
+| S1 | R1.12 Développement web | [r1-12-examen.md](r1-12-examen.md) | Papier (trace, prédiction JS) + programmation DOM sur machine + oral | 1 h 50 + 10 min | Non |
+| S1 | R1.13 Hébergement | [r1-13-examen.md](r1-13-examen.md) | Papier (droits, URL, DNS, journaux) + réparation d'un serveur Apache ou Caddy + oral | 1 h 30 + 10 min | Non |
+| S2 | R2.12 Intégration | [r2-12-examen.md](r2-12-examen.md) | Examen sur machine TD4 (fragments : questions, barème accessibilité, plafond) | 1 h 30 | Non précisé |
+| S2 | R2.13 Développement web | [r2-13-examen.md](r2-13-examen.md) | Papier (TypeScript, tri, récursion, SQL) + API Express/SQLite à compléter + oral | 2 h 20 + 10 min | Non |
+| S2 | R2.15 Hébergement | [r2-15-examen.md](r2-15-examen.md) | Papier (sous-réseaux, cache, clés, statistiques) + labo hôtes virtuels, droits, journaux + oral | 1 h 55 + 10 min | Non |
+| S3 | R3.12 Développement front et intégration | [r3-12-examen.md](r3-12-examen.md) | Papier (état, complexité, échelles) + tableau de bord React accessible + oral | 2 h 25 + 15 min | Non |
+| S3 | R3.DWeb-DI.13 Développement back | [r3-dweb-di-13-examen.md](r3-dweb-di-13-examen.md) | Papier (classes, middlewares, SQL, patterns) + audit des droits d'une API, pagination, statistiques + oral | 2 h 25 + 15 min | Non |
+| S3 | R3.14 Déploiement de services | [r3-14-examen.md](r3-14-examen.md) | Étude de cas (hébergement, dimensionnement, WordPress) + zone DNS et diagnostic + oral de conseil | 1 h 45 + 15 min | Non |
+| S4 | R4.DWeb-DI.06 Développement front | [r4-dweb-di-06-examen.md](r4-dweb-di-06-examen.md) | Papier (store, Web Vitals, tests, AABB, 3D) + « tests d'abord » sur un code défectueux + oral | 2 h 15 + 15 min | Non |
+| S4 | R4.DWeb-DI.07 Développement back | [r4-dweb-di-07-examen.md](r4-dweb-di-07-examen.md) | Papier (couches, hachage, JWT, N+1) + audit, preuve d'exploitation, correction, découpage en couches + oral | 2 h 20 + 15 min | Non |
+| S4 | R4.DWeb-DI.08 Déploiement de services | [r4-dweb-di-08-examen.md](r4-dweb-di-08-examen.md) | Papier (Nginx, Bash, droits) + labo Nginx, déploiement par versions et retour arrière + oral | 2 h 15 + 15 min | Non |
+| S5 | R5.DWeb-DI.05 Développement front avancé | [r5-dweb-di-05-examen.md](r5-dweb-di-05-examen.md) | **Projet court en binôme** (PWA, onglets ARIA, WebSocket) puis épreuve individuelle : prédiction, modification en direct, oral | 2 × 4 h de projet ; 1 h individuelle | Oui pour le projet, non pour l'épreuve individuelle |
+| S5 | R5.DWeb-DI.06 Développement back avancé | [r5-dweb-di-06-examen.md](r5-dweb-di-06-examen.md) | Papier (architecture, disponibilité, idempotence) + refonte en tâches asynchrones idempotentes + oral avec contrainte qui change | 2 h 20 + 15 min | Non |
+| S5 | R5.DWeb-DI.07 Dispositifs interactifs | Dans le livre : 5.1.6 « TP : une expérience en réalité virtuelle » (sujet, critères d'acceptation, grille) | Projet de 20 h en équipe | 20 h | Selon la grille du TP |
+| S5 | R5.DWeb-DI.08 Hébergement et cybersécurité | [r5-dweb-di-08-examen.md](r5-dweb-di-08-examen.md) | Papier (CORS, CSP, OWASP, Dockerfile, RGPD) + audit de mise en production (en-têtes, journal, purge, image, CI) + oral | 2 h 25 + 15 min | Non (option locale : oui, avec un oral doublé) |
+
+Le projet intégrateur du S5 a son barème dans le livre (5.4.1, note enseignant « Projet
+intégrateur — barème type »).
+
+## Principes communs
+
+Toutes les épreuves suivent la note enseignant du prologue
+([Apprendre avec l'IA](../../src/content/docs/00-prologue/04-apprendre-avec-ia.mdx), « Évaluer
+quand l'IA écrit du code juste ») :
+
+- **Elles évaluent ce que l'étudiant sait faire seul** : prédire avant d'exécuter, expliquer,
+  modifier en direct, prouver. Le code livré pèse peu, parce que c'est ce que les modèles réussissent
+  le mieux.
+- **Trois temps** dans presque toutes : une partie **sur papier** (prédiction, trace, lecture), une
+  partie **sur machine** avec un matériel de départ complet, un **oral au poste** avec une
+  modification en direct. Au S5, le poids de l'oral augmente et une **contrainte qui change** teste
+  le raisonnement.
+- **IA non autorisée pendant l'épreuve**, pour une raison donnée dans chaque fichier ; le livre, MDN
+  et les documentations officielles restent autorisés. L'exception est le projet court de R5.05,
+  noté selon la pondération du prologue (résultat 15 %, oral 30 %, modification en direct 20 %,
+  preuves 20 %, journal 15 %).
+- **Des preuves exigées** : une correction sans preuve exécutée (test, requête, sortie de commande)
+  ne rapporte que la moitié des points.
+- **Des règles de plafonnement** communes : un code que l'étudiant ne sait pas expliquer plafonne la
+  note à 10/20 ; une page non utilisable au clavier plafonne la partie concernée.
+- **Chaque corrigé a été exécuté** : code compilé (`tsc` strict), tests passés (Vitest, jsdom,
+  Chromium), serveurs (Apache 2.4, Nginx 1.24, Caddy 2) et images Docker éprouvés dans un labo, zones
+  DNS validées par `named-checkzone`. Les fichiers disent ce qui a été vérifié et avec quelles
+  versions. Plusieurs défauts trouvés en préparant les corrigés sont gardés comme questions d'oral.
+
+## Conseils d'usage
+
+1. **Rejouez le corrigé avant chaque session**, sur les postes de l'épreuve : versions de Node, des
+   paquets et des serveurs changent. Les `package.json` des sujets donnent des plages de versions ;
+   installez les dépendances **avant** l'épreuve et copiez `node_modules` sur les postes, pour ne
+   pas dépendre du réseau.
+2. **Choisissez une variante** et recalculez ses réponses (chaque fichier dit comment : DevTools,
+   calculateur du livre, `named-checkzone`, navigateur). Ne distribuez jamais une variante que vous
+   n'avez pas exécutée.
+3. **Organisez l'oral** : 10 à 15 minutes par étudiant, au poste, pendant ou après l'épreuve. Prévoyez
+   un second surveillant ou une épreuve en deux salles. Changez les questions d'un étudiant à
+   l'autre (chaque fichier en propose plus qu'il n'en faut).
+4. **Coupez ou filtrez le réseau** si possible (le site du livre et MDN seulement). Si c'est
+   impossible, la partie papier et l'oral portent l'évaluation : appliquez strictement la règle
+   « code non expliqué ».
+5. **Adaptez le framework** : R3.12 et R4.06 sont corrigés en React (TSX), la branche la plus
+   développée du livre ; les énoncés décrivent des comportements, un IUT Vue ou Svelte garde
+   l'énoncé et adapte le corrigé.
+6. **Labo serveur** : R1.13, R2.15 et R4.08 demandent `sudo` sur une machine Linux ou WSL ; chaque
+   fichier donne une adaptation (Caddy sous macOS ou Windows, Apache au lieu de Nginx).
+
+## Contribuer
+
+Une erreur dans un corrigé, un barème qui ne fonctionne pas en vrai, une variante qui manque :
+ouvrez une issue ou une pull request (voir `CONTRIBUTING.md`), **sans** y joindre de copie
+d'étudiant. Gardez le format commun : tableau d'en-tête, conditions et raison de l'interdiction
+de l'IA, sujet complet avec son matériel, réponses attendues avec le chapitre, barème critérié,
+règles de plafonnement, variantes.

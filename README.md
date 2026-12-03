@@ -36,6 +36,8 @@ npm run build      # build de production dans dist/
 npm run preview    # prévisualiser le build
 npm run check      # types et diagnostics Astro
 npm run pdf          # aide-mémoire en PDF dans dist/telechargements/ (après le build)
+npm run zip          # projets de départ et corrigés en .zip dans dist/telechargements/projets/ (après le build)
+npm run check:projets  # installe et teste chaque projet de projets/, vérifie qu'il suit les pages
 npm run check:links  # liens internes du build (après npm run build)
 npm run check:playgrounds  # exécute les playgrounds dans Chromium (après le build)
 npm run check:a11y   # audit axe WCAG 2.2 A/AA, thèmes clair et sombre (après le build)
@@ -44,12 +46,51 @@ npx @lhci/cli@0.16.1 autorun  # budgets Lighthouse (après le build ; CHROME_PAT
 
 Le workflow `.github/workflows/tests.yml` lance ces vérifications sur chaque pull request.
 
+## Projets de départ et corrigés
+
+Les projets qu'une page fait construire sur plusieurs séances vivent dans `projets/`, avec un état
+de départ et, sauf exception, un corrigé. Ils sont téléchargeables depuis les pages en `.zip`
+(`/telechargements/projets/<nom>-depart.zip` et `<nom>-corrige.zip`) et testés en CI.
+
+| Projet | Pages | Départ | Corrigé |
+|---|---|---|---|
+| `asso-mmi` | 2.1.1 CSS Grid à 2.1.4 Variables CSS | HTML fourni, `style.css` vide | CSS complet (étape 2, thème sombre), `rapport.md` |
+| `carnet-projets-api` | 2.6.1 Un premier serveur, 2.6.2 Modéliser et stocker | section « Installer et lancer » | Express 5 + better-sqlite3, MVC, exercice `POST /api/projets`, tests |
+| `visite-xr` | 5.1.6 TP réalité virtuelle | séance 1 : Vite, TypeScript, Three.js, HTTPS local | aucun (projet d'équipe) |
+
+```
+projets/<nom>/
+├── projet.json   # titre, dossier, pages, commandes (installation, tests, lancement), extraits
+├── depart/       # ce que l'étudiant télécharge pour commencer
+├── corrige/      # l'état final décrit par les pages (facultatif)
+└── verifier.mjs  # facultatif : vérification dans Chromium (projets sans npm)
+```
+
+- **Fidélité au livre** : chaque entrée `extraits` de `projet.json` relie un fichier à un bloc de code
+  d'une page (`langage` + texte `contient`). `check:projets` échoue si le fichier ne correspond plus au
+  bloc (`mode: "egal"`), ou si les lignes du bloc n'y apparaissent plus dans l'ordre (`mode: "lignes"`,
+  pour un fichier qui ajoute la suite d'un exercice ; `ignorer` liste les lignes volontairement
+  modifiées, avec une `raison`). **Modifier un bloc de code d'une page implique de modifier le projet.**
+- **Tests** : `npm run check:projets [-- nom]` copie chaque état comme il sera archivé (sans
+  `node_modules`, `dist`, base SQLite locale), lance `npm ci` puis les commandes `tests` de
+  `projet.json`, et le script `navigateur` s'il existe (`PW_CHROMIUM` pour un Chromium déjà installé).
+  Le corrigé du carnet lance le serveur sur le port 3000 : arrêtez un éventuel `npm run dev`.
+- **Dépendances** : versions exactes (`npm install --save-exact`), publiées depuis au moins deux
+  semaines, et `package-lock.json` commité (registre public npmjs.org).
+- **Archives** : `scripts/zip-projets.mjs` écrit le format ZIP avec le zlib de Node (aucune
+  dépendance, aucun outil système) ; le contenu est placé dans un dossier `<dossier>/` (départ) ou
+  `<dossier>-corrige/`, avec une date fixe : une archive ne change que si ses fichiers changent, et
+  l'envoi FTP ne la renvoie pas à chaque déploiement.
+- **Dans une page** : `<ProjetTelechargeable projet="carnet-projets-api" />`
+  (`src/components/layout/ProjetTelechargeable.astro`, `corrige={false}` pour le départ seul) affiche les
+  liens et les commandes de `projet.json`. `check:links` vérifie les liens après `npm run zip`.
+
 ## Déploiement (cPanel o2switch)
 
 Le site est 100 % statique : `npm run build` produit `dist/` (`.htaccess` inclus), servi à la racine du
 sous-domaine `web-a-z.rouages.net`. Le workflow `.github/workflows/deploy.yml` (« Déployer sur cPanel »)
 le publie **automatiquement par FTPS à chaque push sur `main`** (ou à la main depuis l'onglet Actions) :
-vérification des types → compilation → vérification des liens → envoi. Si une étape échoue, rien n'est envoyé
+vérification des types → compilation → PDF et projets en .zip → vérification des liens → envoi. Si une étape échoue, rien n'est envoyé
 et le site en ligne reste dans son état précédent. Seuls les fichiers modifiés sont renvoyés
 (état conservé sur le serveur dans `.ftp-deploy-sync-state.json`).
 
@@ -225,7 +266,7 @@ docs/
 
 ### Fait
 
-- [x] Contenu de l'examen sur machine du S2 retiré des pages, déplacé dans `docs/enseignant/td4-examen-s2.md` (non publié)
+- [x] Contenu de l'examen sur machine du S2 retiré des pages, déplacé dans `docs/enseignant/r2-12-examen.md` (non publié)
 - [x] Compilation, vérifications et déploiement automatique sur o2switch (https://web-a-z.rouages.net)
 - [x] Tests automatiques des playgrounds (exécution et mise en page) et audit d'accessibilité en CI
 - [x] R2.13 complet au S2 : groupe 2.6 « Côté serveur : modèles et données » (serveur Express, validation, MVC,
