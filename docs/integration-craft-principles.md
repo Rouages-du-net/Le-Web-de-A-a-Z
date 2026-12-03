@@ -224,7 +224,7 @@ complexe qui cache de la simplicité.
 
 **P08 — Crash early, fail fast**
 Source : 📗 Pragmatic Programmer, tip #38
-Chapitres : 2.2.4 TypeScript dans le navigateur · 2.3.4 API et fetch
+Chapitres : 2.2.4 TypeScript dans le navigateur · 2.3.4 API et fetch · 2.6.1 Un premier serveur
 
 > « Un programme mort fait beaucoup moins de dégâts qu'un programme zombie. »
 
@@ -626,7 +626,7 @@ maintenant suffisamment de bagage pour exercer votre jugement.
 | 5 | Curiosité active — expérimentez | 📗 PP | 1 | 1.1.1, 1.4.5 |
 | 6 | La vitre cassée | 📗 PP | 1 | 1.2.1 |
 | 7 | Modules profonds, interfaces étroites | 📙 PSD | 2 | Prologue, 2.3.1, 3.4.1, 3.5.3 |
-| 8 | Crash early, fail fast | 📗 PP | 2 | 2.2.4, 2.3.4 |
+| 8 | Crash early, fail fast | 📗 PP | 2 | 2.2.4, 2.3.4, 2.6.1 |
 | 9 | Contrôle de version = réversibilité | 📗 PP | 2 | 2.5.1 |
 | 10 | Orthogonalité — briques indépendantes | 📗 PP | 2 | 2.1.1, 3.5.2 |
 | 11 | La règle du Boy Scout | 📗 PP + 📘 CC | 2 | 2.5.3 |
