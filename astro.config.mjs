@@ -48,6 +48,7 @@ const sidebar = [
     '03-css-les-bases': 'CSS : les bases',
     '04-javascript-premiers-pas': 'JavaScript : premiers pas',
     '05-heberger-son-site': 'Héberger son site',
+    '09-projets-du-semestre': 'Projets du semestre (SAÉ)',
   }, false),
   part('02-integration-maitrisee', "2. L'intégration maîtrisée", { text: 'S2', variant: 'tip' }, {
     '01-css-avance': 'CSS avancé (Grid, animations, responsive, positionnement)',
@@ -57,6 +58,7 @@ const sidebar = [
     '05-outils-workflow': 'Outils et workflow',
     '06-cote-serveur': 'Côté serveur : modèles et données',
     '07-heberger-et-reseaux': 'Hébergement et réseaux',
+    '09-projets-du-semestre': 'Projets du semestre (SAÉ)',
   }),
   part('03-front-moderne', '3. Vers le front moderne', { text: 'S3', variant: 'caution' }, {
     '01-penser-en-composants': 'Penser en composants',
@@ -66,6 +68,7 @@ const sidebar = [
     '05-patterns-de-conception': 'Patterns de conception',
     '06-visualiser-des-donnees': 'Visualiser des données',
     '07-heberger-un-service': 'Héberger un service',
+    '09-projets-du-semestre': 'Projets du semestre (SAÉ)',
   }),
   part('04-specialisation', '4. Spécialisation', { text: 'S4', variant: 'danger' }, {
     '01-front-profondeur': 'Front en profondeur',
@@ -73,6 +76,7 @@ const sidebar = [
     '03-deploiement': 'Serveurs et déploiement',
     '04-dispositifs-interactifs': 'Dispositifs interactifs',
     '05-vers-le-stage': 'Vers le stage',
+    '09-projets-du-semestre': 'Projets du semestre (SAÉ)',
   }),
   part('05-autonomie-professionnelle', '5. Autonomie professionnelle', { text: 'S5', variant: 'success' }, {
     '01-front-avance': 'Front avancé',
