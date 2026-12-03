@@ -1,0 +1,419 @@
+---
+title: Le terminal et le système
+description: "Matériel, système d'exploitation, processus, fichiers, chemins, comptes et permissions : comprendre la machine qui héberge un site, et la piloter en ligne de commande"
+sidebar:
+  order: 1
+  badge:
+    text: R1.13
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/01-fondations/05-heberger-son-site/01-terminal-et-systeme';
+
+Un site web, une fois en ligne, vit sur un **serveur** : un ordinateur, souvent sans écran ni
+souris, que l'on administre à distance en tapant des commandes. Pour l'administrer, il faut
+comprendre ce qu'est une machine, ce que fait son système d'exploitation, et savoir lui parler
+en ligne de commande. Ce chapitre vous l'apprend sur **votre** ordinateur, qui fonctionne
+exactement de la même façon.
+
+Vous avez déjà ouvert un terminal pour [installer votre poste](/00-prologue/05-installer-son-poste/)
+et pour [Git](/01-fondations/01-comment-fonctionne-le-web/04-git-premiers-pas/). Ici, vous
+apprenez enfin ce que vous y tapez.
+
+## Ce qu'il y a dans la machine
+
+Ordinateur portable, téléphone, tablette, serveur dans un centre de données : sous des formes
+très différentes, on retrouve les mêmes organes.
+
+| Organe | Rôle | Ce qu'il change pour le web |
+|---|---|---|
+| **Processeur** (CPU), avec plusieurs **cœurs** | Exécute les instructions des programmes | Vitesse d'exécution du JavaScript, nombre de requêtes qu'un serveur traite en parallèle |
+| **Mémoire vive** (RAM) | Garde les programmes en cours et leurs données ; s'efface à l'extinction | Nombre d'onglets, de processus Node, de visiteurs simultanés |
+| **Stockage** (SSD, disque dur, mémoire flash) | Conserve les fichiers durablement | Place pour le site, ses images, ses journaux |
+| **Carte graphique** (GPU) | Calcule l'affichage | Animations, 3D, vidéo |
+| **Interfaces réseau** (Wi-Fi, Ethernet, mobile) | Relient la machine aux autres | Tout ce qui passe par Internet |
+
+Les processeurs ne parlent pas tous le même langage machine. La plupart des PC utilisent
+l'architecture **x86-64** ; les téléphones, les tablettes et les Mac récents utilisent
+l'architecture **ARM**. C'est pourquoi un programme se télécharge souvent « pour Windows x64 » ou
+« pour macOS Apple Silicon ». Le JavaScript, lui, ne dépend pas du processeur : c'est le
+navigateur ou Node qui le traduit pour la machine.
+
+Faites-le : identifiez votre machine.
+
+- **Windows** : Gestionnaire des tâches (`Ctrl` + `Maj` + `Échap`), onglet *Performances*.
+- **macOS** : menu Pomme > *À propos de ce Mac*, puis l'application *Moniteur d'activité*.
+- **Linux** : `lscpu` (processeur), `free -h` (mémoire), `df -h` (stockage).
+- **Téléphone** : *Réglages* > *À propos* (le chemin exact varie selon le modèle).
+- **Partout, avec Node** :
+
+```bash
+node -p "process.platform + ' ' + process.arch + ', ' + os.cpus().length + ' cœurs'"
+```
+
+## Le système d'exploitation
+
+Le **système d'exploitation** (Windows, macOS, Linux, Android, iOS) se place entre le matériel et
+les programmes. Son cœur, le **noyau**, partage le processeur et la mémoire entre les programmes,
+range les fichiers sur le disque, contrôle qui a le droit de faire quoi. Les serveurs web
+tournent très majoritairement sous Linux : c'est pourquoi ce chapitre montre chaque commande dans
+sa version Unix (Linux et macOS) **et** dans sa version PowerShell (Windows).
+
+<KeyConcept title="Trois choses que gère le système">
+  - Des **processus** : chaque programme en cours d'exécution, avec son numéro (PID), sa mémoire,
+    son propriétaire.
+  - Des **fichiers** : rangés dans une arborescence de dossiers, désignés par des **chemins**.
+  - Des **comptes** : chaque processus et chaque fichier appartient à un compte, et le système
+    vérifie les **permissions** avant chaque accès.
+
+  Un serveur web n'est rien d'autre qu'un processus, lancé par un compte, qui lit des fichiers
+  et les envoie sur le réseau. Les trois notions servent à chaque problème d'hébergement.
+</KeyConcept>
+
+## Ouvrir un terminal et lire une commande
+
+Le terminal affiche une **invite** (*prompt*) qui attend votre commande. Elle rappelle souvent le
+compte, la machine et le dossier courant :
+
+```
+lea@portable:~/sites$            ← Linux (bash) ; ~ désigne votre dossier personnel
+PS C:\Users\lea\sites>           ← Windows (PowerShell)
+```
+
+Une commande se compose d'un **nom**, d'**options** (qui modifient son comportement, avec `-` ou
+`--`) et d'**arguments** (ce sur quoi elle agit) :
+
+```bash
+ls -l images
+#  │  │   └── argument : le dossier à lister
+#  │  └────── option : format long (droits, taille, date)
+#  └───────── commande : lister
+```
+
+Trois réflexes font gagner un temps considérable :
+
+- `Tab` **complète** un nom de fichier ou de commande (appuyez deux fois pour voir les choix) ;
+- les flèches `↑` et `↓` rappellent les **commandes précédentes** ;
+- `Ctrl` + `C` **interrompt** la commande en cours (un serveur, une commande qui ne rend pas la
+  main).
+
+### Sous Windows : PowerShell ou WSL ?
+
+**PowerShell** est l'interpréteur de Windows. Pour vous faciliter la vie, il accepte les noms
+Unix les plus courants (`ls`, `cd`, `pwd`, `cat`, `cp`, `mv`, `rm`, `mkdir`) comme alias de ses
+propres commandes ; mais les **options** diffèrent (`ls -l` n'y existe pas, par exemple).
+
+**WSL** (*Windows Subsystem for Linux*) installe un vrai Linux (Ubuntu par défaut) à côté de
+Windows. C'est le moyen le plus simple de s'entraîner sur le système des serveurs. Dans un
+PowerShell lancé en administrateur :
+
+```powershell
+wsl --install
+```
+
+Après redémarrage, l'application « Ubuntu » ouvre un terminal Linux. Vos fichiers Windows y sont
+visibles sous `/mnt/c/`, et VS Code sait ouvrir un dossier de WSL (extension *WSL* de Microsoft).
+La [documentation de Microsoft sur WSL](https://learn.microsoft.com/fr-fr/windows/wsl/install)
+détaille les prérequis.
+
+## Le système de fichiers
+
+Les fichiers sont rangés dans une **arborescence** : des dossiers qui contiennent des fichiers et
+d'autres dossiers. Un **chemin** désigne un élément de cette arborescence.
+
+| | Unix (Linux, macOS, serveurs) | Windows |
+|---|---|---|
+| **Racine** | `/` (une seule arborescence) | Une par lecteur : `C:\`, `D:\` |
+| **Séparateur** | `/` | `\` (PowerShell accepte aussi `/`) |
+| **Dossier personnel** | `/home/lea` (Linux), `/Users/lea` (macOS), abrégé `~` | `C:\Users\lea`, abrégé `~` dans PowerShell |
+| **Majuscules** | `Photo.jpg` et `photo.jpg` sont **deux fichiers différents** (Linux) | Considérés comme le même fichier |
+
+Un chemin **absolu** part de la racine : `/home/lea/sites/festival/index.html`. Un chemin
+**relatif** part du dossier courant : `festival/index.html`. Deux noms spéciaux servent dans les
+chemins relatifs : `.` (le dossier courant) et `..` (le dossier parent). Ce sont exactement les
+règles des chemins dans vos pages HTML : `href="../index.html"` remonte d'un dossier.
+
+<PredictionQuiz
+  client:load
+  id="chemins-pwd"
+  code={code.quizChemins}
+  question="Qu'affiche pwd ?"
+  options={[
+    { text: "/home/lea/sites/festival", correct: false },
+    { text: "/home/lea/sites/portfolio", correct: true },
+    { text: "/home/lea/sites/portfolio/images", correct: false },
+    { text: "/home/lea/portfolio", correct: false }
+  ]}
+  explanation="Depuis /home/lea/sites/festival, le chemin ../portfolio/images remonte d'abord d'un dossier (..) vers /home/lea/sites, puis descend dans portfolio, puis dans images : /home/lea/sites/portfolio/images. Le second cd .. remonte d'un dossier : /home/lea/sites/portfolio. pwd (print working directory) affiche ce dossier courant."
+/>
+
+<CommonError title="« Ça marche sur mon ordinateur, pas sur le serveur »">
+  Votre page contient `<img src="images/Affiche.jpg">`, mais le fichier s'appelle `affiche.jpg`.
+  Sous Windows et macOS (réglages par défaut), l'image s'affiche : ces systèmes ignorent la
+  différence de majuscules. Sur le serveur Linux, `Affiche.jpg` et `affiche.jpg` sont deux noms
+  différents : erreur 404. Prenez une règle simple pour tous vos noms de fichiers : **minuscules,
+  sans espace ni accent**, mots séparés par des tirets (`affiche-2026.jpg`).
+</CommonError>
+
+## Les commandes de base
+
+| Action | Unix (bash, zsh) | PowerShell |
+|---|---|---|
+| Où suis-je ? | `pwd` | `pwd` (`Get-Location`) |
+| Lister | `ls`, `ls -la` (détails et fichiers cachés) | `ls` (`Get-ChildItem`), `ls -Force` |
+| Changer de dossier | `cd sites`, `cd ..`, `cd ~`, `cd /` | `cd sites`, `cd ..`, `cd ~` |
+| Créer un dossier | `mkdir images`, `mkdir -p a/b/c` | `mkdir images` (crée aussi les dossiers intermédiaires) |
+| Créer un fichier vide | `touch index.html` | `New-Item index.html` |
+| Afficher un fichier | `cat notes.txt`, `less long.log` | `cat notes.txt` (`Get-Content`) |
+| Copier | `cp a.html b.html`, `cp -r dossier copie` | `cp a.html b.html`, `cp -r dossier copie` |
+| Déplacer ou renommer | `mv ancien.html nouveau.html` | `mv ancien.html nouveau.html` |
+| Supprimer | `rm fichier`, `rm -r dossier` | `rm fichier`, `rm -r dossier` |
+| Chercher dans des fichiers | `grep -r "festival" .` | `Select-String -Path *.html -Pattern festival` |
+| Aide | `man ls`, `ls --help` | `Get-Help ls` |
+
+Un nom qui contient une espace doit être **entouré de guillemets** : `cd "Mes documents"`. Sans
+guillemets, le terminal voit deux arguments, `Mes` et `documents`.
+
+<CommonError title="La suppression en ligne de commande est définitive">
+  `rm` ne passe pas par la corbeille : ce qui est supprimé est perdu. `rm -r` supprime un dossier
+  **et tout son contenu**, sans confirmation. Avant toute suppression, faites un `pwd` et un `ls`
+  pour vérifier où vous êtes et ce qui sera touché, et n'exécutez jamais une commande de
+  suppression copiée d'ailleurs sans pouvoir expliquer chacun de ses caractères.
+</CommonError>
+
+Entraînez-vous sans risque dans ce terminal simulé. Il imite un système Unix : les dossiers
+n'existent qu'en mémoire, rien ne touche à votre disque. Essayez de vous rendre dans
+`~/sites/portfolio/images` par un chemin absolu, puis par un chemin relatif depuis
+`~/sites/festival`.
+
+<CodePlayground
+  client:load
+  title="Terminal d'entraînement"
+  template="static"
+  difficulty={1}
+  files={code.playgroundTerminal}
+/>
+
+Le code du simulateur est lisible dans l'onglet `script.js` : la fonction `resoudre` applique
+exactement les règles des chemins (`/`, `~`, `.`, `..`). Ajoutez-lui une commande `rmdir`, ou
+faites refuser à `mkdir` un nom contenant une majuscule.
+
+## Les processus
+
+Chaque programme lancé devient un **processus**, identifié par un numéro (PID). Un serveur web,
+un `npx serve`, votre navigateur (souvent plusieurs processus à lui seul) : tout est processus.
+
+| Action | Unix | PowerShell |
+|---|---|---|
+| Lister les processus | `ps aux`, ou `top` (en continu, `q` pour quitter) | `Get-Process` |
+| Chercher un processus | `ps aux \| grep node` | `Get-Process node` |
+| Arrêter un processus | `kill 4242` (PID) | `Stop-Process -Id 4242` |
+| Le même, en graphique | Moniteur d'activité (macOS), moniteur système (Linux) | Gestionnaire des tâches |
+
+Faites-le : lancez `npx serve` dans un terminal, puis, dans un second terminal, retrouvez le
+processus `node` correspondant et arrêtez-le par son PID. Le premier terminal rend la main.
+
+Le caractère `|` (*pipe*) envoie la sortie d'une commande à l'entrée de la suivante : `ps aux`
+produit la liste, `grep node` n'en garde que les lignes contenant « node ».
+
+## Comptes et permissions
+
+Chaque utilisateur a un **compte**. Certains comptes ne sont pas des personnes : sur un serveur
+Linux, le serveur web tourne souvent sous un compte dédié (`www-data` sous Debian et Ubuntu),
+avec le moins de droits possible. Le compte **administrateur** (`root` sous Unix) a tous les
+droits ; on n'y travaille jamais en permanence. On emprunte ses droits pour une seule commande :
+
+- **Unix** : `sudo` devant la commande (`sudo apt install …`), qui demande **votre** mot de passe ;
+- **Windows** : le Contrôle de compte d'utilisateur, ou un terminal « exécuté en tant
+  qu'administrateur ».
+
+```bash
+whoami        # quel compte suis-je ?
+id            # mon compte et mes groupes (Unix)
+```
+
+### Lire les droits d'un fichier (Unix)
+
+Sous Unix, chaque fichier a un **propriétaire**, un **groupe**, et trois séries de droits :
+pour le propriétaire, pour les membres du groupe, pour tous les autres.
+
+```
+-rw-r--r-- 1 lea etudiants 2048 nov.  4 10:12 index.html
+│└┬┘└┬┘└┬┘   └┬┘ └───┬───┘
+│ │  │  │     │      └─ groupe
+│ │  │  │     └──────── propriétaire
+│ │  │  └─ autres :       r-- lire
+│ │  └──── groupe :       r-- lire
+│ └─────── propriétaire : rw- lire, écrire
+└───────── type : - fichier, d dossier
+```
+
+`r` permet de lire, `w` d'écrire, `x` d'exécuter. Pour un **dossier**, `r` permet d'en lister le
+contenu et `x` de le **traverser** (d'y entrer, et d'atteindre ce qu'il contient).
+
+<PredictionQuiz
+  client:load
+  id="droits-ls-l"
+  code={code.quizDroits}
+  question="Que peut faire Tom ?"
+  options={[
+    { text: "Lire index.html, entrer dans notes et le lister ; rien sur sauvegarde.sh", correct: true },
+    { text: "Lire et modifier index.html, puisqu'il est dans le groupe etudiants", correct: false },
+    { text: "Exécuter sauvegarde.sh, qui porte le droit x", correct: false },
+    { text: "Rien : seule lea a des droits sur ses fichiers", correct: false }
+  ]}
+  explanation="Tom n'est pas le propriétaire : il reçoit les droits du groupe (deuxième série). index.html : r-- pour le groupe, lecture seule. sauvegarde.sh : --- pour le groupe ; le x ne vaut que pour lea, propriétaire. notes est un dossier (d) : r-x pour le groupe, Tom peut le lister (r) et y entrer (x), mais pas y créer de fichier (pas de w). Ce qu'il peut faire des fichiers à l'intérieur dépend de leurs propres droits."
+/>
+
+La commande `chmod` modifie ces droits (`chmod +x script.sh` rend un script exécutable). Vous la
+retrouverez au S4 dans [Configurer un serveur web](/04-specialisation/03-deploiement/01-serveur-web/#droits-daccès-unix),
+avec la notation en chiffres (`644`, `755`). Sous Windows, les droits se règlent par des listes
+de contrôle d'accès, dans les propriétés du fichier (onglet *Sécurité*) ; elles ne servent pas
+sur les serveurs web Linux.
+
+<ExerciseBlock title="Ranger le site du festival en ligne de commande" difficulty={1}>
+
+Sans explorateur de fichiers, en ligne de commande uniquement :
+
+1. Dans votre dossier personnel, créez l'arborescence suivante :
+   ```
+   sites/
+   └── festival/
+       ├── index.html
+       ├── programme.html
+       ├── css/
+       │   └── styles.css
+       └── images/
+   ```
+2. Renommez `programme.html` en `programmation.html`.
+3. Copiez le dossier `festival` en `festival-sauvegarde`.
+4. Affichez le contenu détaillé de `festival` (avec les droits sous Unix).
+5. Supprimez `festival-sauvegarde`, après avoir vérifié où vous êtes.
+
+Écrivez les commandes pour votre système, puis exécutez-les.
+
+<details>
+<summary>Solution</summary>
+
+**Unix (Linux, macOS, WSL)** :
+
+```bash
+cd ~
+mkdir -p sites/festival/css sites/festival/images
+cd sites/festival
+touch index.html programme.html css/styles.css
+mv programme.html programmation.html
+cd ..
+cp -r festival festival-sauvegarde
+ls -la festival
+pwd                        # /home/<vous>/sites : on est au bon endroit
+rm -r festival-sauvegarde
+ls                         # il ne reste que festival
+```
+
+**PowerShell** :
+
+```powershell
+cd ~
+mkdir sites/festival/css, sites/festival/images
+cd sites/festival
+New-Item index.html, programme.html, css/styles.css
+mv programme.html programmation.html
+cd ..
+cp -r festival festival-sauvegarde
+ls festival
+pwd
+rm -r festival-sauvegarde
+ls
+```
+
+Points d'attention : `mkdir -p` (Unix) crée les dossiers intermédiaires, PowerShell le fait par
+défaut ; `touch` et `New-Item` acceptent plusieurs noms ; dans `cp -r`, l'option `-r`
+(récursif) est indispensable pour copier un dossier. Vérifier avec `pwd` et `ls` avant `rm -r`
+n'est pas une formalité.
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="explain"
+  level="discovery"
+  title="Ne lancer que ce que l'on sait expliquer"
+>
+  <p>
+    Voici une commande trouvée dans un tutoriel :
+    <code>find ~/sites -name "*.html" -mtime -1</code>.
+  </p>
+  <ol>
+    <li>
+      <strong>Sans aide</strong>, découpez-la : quel est le nom de la commande, quelles sont les
+      options, quels sont les arguments ? Écrivez ce que vous pensez qu'elle fait.
+    </li>
+    <li>
+      Demandez ensuite à un assistant de l'expliquer option par option, puis vérifiez au moins une
+      option dans le manuel (<code>man find</code>, ou la documentation en ligne).
+    </li>
+    <li>
+      Essayez-la sur votre dossier <code>sites</code> (elle ne modifie rien), puis modifiez un
+      fichier et relancez-la : le résultat change-t-il comme prévu ?
+    </li>
+    <li>
+      Fermez la conversation et expliquez la commande à voix haute, comme à un camarade, en
+      précisant ce qu'elle ferait si l'on ajoutait <code>-delete</code> à la fin.
+    </li>
+  </ol>
+  <p>
+    Règle à garder pour tout le parcours : une commande qui supprime, déplace ou s'exécute avec
+    <code>sudo</code> ne se lance que si vous savez l'expliquer seul.
+  </p>
+</LLMActivity>
+
+## Et ensuite ?
+
+Vous savez ce qu'est un processus, un chemin, un compte et un droit. Le
+[chapitre suivant](/01-fondations/05-heberger-son-site/02-internet-et-protocoles/) relie votre
+machine aux autres : comment un paquet traverse Internet, et comment un navigateur trouve le bon
+programme sur le bon serveur.
+
+<TeacherNote title="Le terminal et le système — R1.13">
+
+**Visée :** AC14.01 (environnement de travail maîtrisé) ; R1.13 : « présentation de
+l'architecture de différents matériels », « découverte des systèmes d'exploitation (processus,
+système de fichiers, comptes et permissions, lignes de commande) ». Ce chapitre sert aussi tout
+le reste du parcours : Git, npm, SSH, puis l'administration de serveurs au S4.
+
+**Volume proposé pour R1.13 (15 h, dont 10 h de TP) :** installer son poste (1 h 30), ce chapitre
+(3 h 30), Internet et ses protocoles (4 h), serveur local et déploiement (6 h).
+
+**Déroulé suggéré (CM 1 h, puis TP 2 h 30) :**
+- CM : organes de la machine et architectures (15 min) ; rôle du système, processus, fichiers,
+  comptes (20 min) ; anatomie d'une commande, chemins absolus et relatifs, quiz « pwd » (25 min).
+- TP :
+  1. Identifier sa machine (outils graphiques et `node -p`) ; installer WSL pour les volontaires
+     sous Windows — 20 min
+  2. Terminal d'entraînement (playground), puis les mêmes déplacements dans un vrai terminal — 25 min
+  3. Exercice « Ranger le site du festival » — 30 min
+  4. Processus : `npx serve`, le retrouver, l'arrêter par son PID — 20 min
+  5. Droits : `ls -l`, quiz « Tom », `whoami`, `id` — 20 min
+  6. Activité IA (`find`), mise en commun — 35 min
+
+**Erreurs fréquentes :**
+- Confondre le dossier courant du terminal et le dossier ouvert dans VS Code.
+- Noms avec espaces non entourés de guillemets.
+- Majuscules dans les noms de fichiers : tout marche sous Windows, tout casse sur le serveur.
+- `cp` d'un dossier sans `-r`.
+- Options Unix tapées dans PowerShell (`ls -la`) : message d'erreur sur un paramètre inconnu.
+- Travailler sous WSL dans `/mnt/c/…` puis s'étonner de droits affichés bizarrement : les
+  fichiers Windows n'ont pas de droits Unix réels.
+- `sudo` ajouté par réflexe « quand ça ne marche pas ».
+
+</TeacherNote>

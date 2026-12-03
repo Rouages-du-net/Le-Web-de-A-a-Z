@@ -1,0 +1,921 @@
+---
+title: Un back office
+description: "Administrer des données sans développeur : liste, création, modification, suppression avec confirmation, téléversement d'images, sauvegarde et restauration"
+sidebar:
+  order: 13
+  badge:
+    text: R3.DWeb-DI.13
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/06-back-office';
+
+Un **back office** est l'interface d'administration d'un site : des formulaires et des listes qui
+permettent à des personnes sans compétence technique de gérer les données que le site public
+affiche. Celui d'un CMS est déjà écrit
+([Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/#le-cms--le-site-déjà-construit)) ;
+quand l'application est la vôtre, c'est à vous de le construire.
+
+Ce chapitre termine le back office du festival commencé avec
+[Sessions, cookies et droits d'accès](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/) :
+l'équipe y gère les concerts (artiste, scène, date et heure, affiche). Il réunit ce que le
+semestre a mis en place : Express 5 et le découpage MVC, SQLite avec des requêtes préparées, des
+classes pour le modèle et le contrôleur, des vues EJS, la session et les rôles. Il ajoute deux
+sujets nouveaux : le **téléversement** de fichiers et le **traitement par lot** (sauvegarde et
+restauration).
+
+## Les parcours d'un back office
+
+Un back office se conçoit à partir des **parcours** de ses utilisateurs : consulter la liste,
+ajouter, corriger, supprimer. Chacun devient une ou deux routes. Un formulaire HTML ne sait
+envoyer que `GET` et `POST` : la modification et la suppression passent donc par `POST` sur une
+adresse explicite, là où une API JSON utiliserait `PUT` et `DELETE`
+([API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/)).
+
+| Parcours | Route | CRUD | Rôle |
+|---|---|---|---|
+| Voir la liste | `GET /admin/concerts` | Read | éditeur, admin |
+| Afficher le formulaire d'ajout | `GET /admin/concerts/nouveau` | | éditeur, admin |
+| Enregistrer le nouveau concert | `POST /admin/concerts` | Create | éditeur, admin |
+| Afficher le formulaire de modification | `GET /admin/concerts/:id/modifier` | Read | éditeur, admin |
+| Enregistrer la modification | `POST /admin/concerts/:id` | Update | éditeur, admin |
+| Demander confirmation | `GET /admin/concerts/:id/supprimer` | Read | admin |
+| Supprimer | `POST /admin/concerts/:id/supprimer` | Delete | admin |
+
+Après chaque `POST` réussi, le serveur ne renvoie pas de page : il **redirige** (statut `303 See
+Other`) vers la liste, que le navigateur demande alors en `GET`. C'est le motif
+**Post/Redirect/Get** : si l'utilisateur actualise la page ou revient en arrière, il recharge la
+liste au lieu de renvoyer le formulaire (et de créer le concert une seconde fois). Pour lui
+confirmer que l'action a réussi, on range un message dans la session juste avant la redirection,
+et la liste l'affiche une seule fois.
+
+Le projet reprend l'organisation du S2 et du chapitre
+[Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/) :
+
+```
+festival/
+├── .env                          # SESSION_SECRET (jamais dans Git)
+├── festival.db                   # la base SQLite, créée au premier lancement
+├── stockage/affiches/            # les images téléversées : HORS de tout dossier public
+├── src/
+│   ├── server.ts                 # assemble l'application
+│   ├── db.ts
+│   ├── session.ts                # chapitre précédent
+│   ├── televersement.ts
+│   ├── creer-compte.ts           # chapitre précédent
+│   ├── models/concerts.ts
+│   ├── models/utilisateurs.ts    # chapitre précédent
+│   ├── controllers/connexion.ts  # chapitre précédent
+│   ├── controllers/concerts-admin.ts
+│   └── controllers/lot.ts
+└── views/
+    ├── partiels/haut.ejs, partiels/bas.ejs
+    ├── programme.ejs, connexion.ejs, interdit.ejs, introuvable.ejs
+    └── admin/liste.ejs, admin/formulaire.ejs, admin/supprimer.ejs, admin/restaurer.ejs
+```
+
+```bash
+npm install express express-session better-sqlite3 bcryptjs ejs multer
+npm install --save-dev typescript tsx @types/express @types/express-session @types/better-sqlite3 @types/multer @types/node
+```
+
+Le `package.json` et le `tsconfig.json` sont ceux d'[Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/#installer-et-lancer),
+avec le script `"dev": "tsx watch --env-file=.env src/server.ts"`. Express est en version 5 :
+`npm install express` installe la version courante ; vérifiez avec `npm ls express`.
+
+## Le modèle : une classe par table
+
+```ts
+// src/db.ts : ouvre la base et crée les tables au premier lancement
+import Database from 'better-sqlite3';
+
+export const db = new Database('festival.db');
+db.pragma('foreign_keys = ON');
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS utilisateurs (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    email     TEXT NOT NULL UNIQUE,
+    empreinte TEXT NOT NULL,
+    role      TEXT NOT NULL CHECK (role IN ('editeur', 'admin'))
+  );
+  CREATE TABLE IF NOT EXISTS concerts (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    artiste  TEXT NOT NULL,
+    scene    TEXT NOT NULL,
+    debut    TEXT NOT NULL,      -- date et heure, ex. '2027-07-10T21:30'
+    affiche  TEXT                -- nom du fichier image, ou NULL
+  );
+`);
+```
+
+Le modèle est une classe qui reçoit la base dans son constructeur, comme au chapitre
+[Objets et classes](/03-front-moderne/01-penser-en-composants/04-objets-et-classes/#aperçu--le-mvc-du-carnet-en-classes).
+Il est le seul à écrire du SQL, toujours avec des requêtes préparées. La validation du formulaire
+vit à côté : c'est une règle sur les données.
+
+```ts
+// src/models/concerts.ts : MODÈLE, la seule porte vers la table concerts
+import type { Database } from 'better-sqlite3';
+
+export interface Concert {
+  id: number;
+  artiste: string;
+  scene: string;
+  debut: string;           // '2027-07-10T21:30'
+  affiche: string | null;  // nom du fichier dans stockage/affiches
+}
+
+export type DonneesConcert = Omit<Concert, 'id' | 'affiche'>;
+
+export class ConcertModele {
+  constructor(private readonly db: Database) {}
+
+  lister(): Concert[] {
+    return this.db.prepare('SELECT * FROM concerts ORDER BY debut').all() as Concert[];
+  }
+
+  trouver(id: number): Concert | undefined {
+    return this.db.prepare('SELECT * FROM concerts WHERE id = ?').get(id) as Concert | undefined;
+  }
+
+  creer(d: DonneesConcert, affiche: string | null): number {
+    const r = this.db
+      .prepare('INSERT INTO concerts (artiste, scene, debut, affiche) VALUES (?, ?, ?, ?)')
+      .run(d.artiste, d.scene, d.debut, affiche);
+    return Number(r.lastInsertRowid);
+  }
+
+  modifier(id: number, d: DonneesConcert, affiche: string | null): void {
+    this.db
+      .prepare('UPDATE concerts SET artiste = ?, scene = ?, debut = ?, affiche = ? WHERE id = ?')
+      .run(d.artiste, d.scene, d.debut, affiche, id);
+  }
+
+  supprimer(id: number): void {
+    this.db.prepare('DELETE FROM concerts WHERE id = ?').run(id);
+  }
+
+  // Restauration par lot : tout remplacer, ou rien (transaction)
+  remplacerTout(concerts: Concert[]): void {
+    const vider = this.db.prepare('DELETE FROM concerts');
+    const inserer = this.db.prepare(
+      'INSERT INTO concerts (id, artiste, scene, debut, affiche) VALUES (?, ?, ?, ?, ?)',
+    );
+    const toutRemplacer = this.db.transaction((lignes: Concert[]) => {
+      vider.run();
+      for (const c of lignes) inserer.run(c.id, c.artiste, c.scene, c.debut, c.affiche);
+    });
+    toutRemplacer(concerts); // une erreur au milieu annule tout
+  }
+}
+
+export const SCENES = ['Grande scène', 'Chapiteau', 'Kiosque'] as const;
+
+// Valide les champs du formulaire ; renvoie les erreurs et les données nettoyées
+export function validerConcert(corps: unknown): { erreurs: string[]; donnees: DonneesConcert } {
+  const c = (corps ?? {}) as Record<string, unknown>;
+  const artiste = typeof c.artiste === 'string' ? c.artiste.trim() : '';
+  const scene = typeof c.scene === 'string' ? c.scene : '';
+  const debut = typeof c.debut === 'string' ? c.debut : '';
+  const erreurs: string[] = [];
+  if (artiste === '' || artiste.length > 100) erreurs.push('Artiste : de 1 à 100 caractères');
+  if (!(SCENES as readonly string[]).includes(scene)) erreurs.push('Scène inconnue');
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(debut)) erreurs.push('Date et heure de début invalides');
+  return { erreurs, donnees: { artiste, scene, debut } };
+}
+```
+
+`validerConcert` renvoie les erreurs **et** les valeurs nettoyées : si le formulaire est refusé, on
+le réaffiche avec ce que l'utilisateur avait saisi, pour qu'il n'ait pas tout à retaper.
+
+## Le contrôleur : une action par parcours
+
+Le contrôleur reçoit son modèle et expose une action par route. Ce sont des propriétés fléchées :
+Express les appellera sans objet devant, et `this` doit rester le contrôleur. Les méthodes
+`private` regroupent ce que plusieurs actions partagent.
+
+```ts
+// src/controllers/concerts-admin.ts : CONTRÔLEUR du back office
+import type { Request, Response } from 'express';
+import { ConcertModele, SCENES, validerConcert, type Concert } from '../models/concerts.ts';
+import { detecterImage, enregistrerAffiche, supprimerAffiche } from '../televersement.ts';
+
+export class ConcertsAdminControleur {
+  constructor(private readonly modele: ConcertModele) {}
+
+  // Fonctions fléchées : `this` reste le contrôleur quand Express les appelle
+  liste = (req: Request, res: Response): void => {
+    const message = req.session.message;
+    delete req.session.message; // affiché une seule fois
+    res.render('admin/liste', { concerts: this.modele.lister(), message });
+  };
+
+  nouveau = (req: Request, res: Response): void => {
+    res.render('admin/formulaire', { concert: null, valeurs: {}, erreurs: [], scenes: SCENES });
+  };
+
+  creer = async (req: Request, res: Response): Promise<void> => {
+    const { erreurs, donnees } = validerConcert(req.body);
+    const affiche = this.verifierFichier(req, res, erreurs);
+    if (erreurs.length > 0) {
+      res.status(400).render('admin/formulaire', { concert: null, valeurs: donnees, erreurs, scenes: SCENES });
+      return;
+    }
+    const nom = affiche ? await enregistrerAffiche(affiche.octets, affiche.type) : null;
+    this.modele.creer(donnees, nom);
+    req.session.message = `Concert de ${donnees.artiste} ajouté`;
+    res.redirect(303, '/admin/concerts'); // Post/Redirect/Get
+  };
+
+  edition = (req: Request, res: Response): void => {
+    const concert = this.trouver(req, res);
+    if (!concert) return;
+    res.render('admin/formulaire', { concert, valeurs: concert, erreurs: [], scenes: SCENES });
+  };
+
+  modifier = async (req: Request, res: Response): Promise<void> => {
+    const concert = this.trouver(req, res);
+    if (!concert) return;
+    const { erreurs, donnees } = validerConcert(req.body);
+    const affiche = this.verifierFichier(req, res, erreurs);
+    if (erreurs.length > 0) {
+      res.status(400).render('admin/formulaire', { concert, valeurs: donnees, erreurs, scenes: SCENES });
+      return;
+    }
+    let nom = concert.affiche;
+    if (affiche) {
+      nom = await enregistrerAffiche(affiche.octets, affiche.type);
+      await supprimerAffiche(concert.affiche); // l'ancienne image ne sert plus
+    }
+    this.modele.modifier(concert.id, donnees, nom);
+    req.session.message = `Concert de ${donnees.artiste} modifié`;
+    res.redirect(303, '/admin/concerts');
+  };
+
+  confirmation = (req: Request, res: Response): void => {
+    const concert = this.trouver(req, res);
+    if (!concert) return;
+    res.render('admin/supprimer', { concert });
+  };
+
+  supprimer = async (req: Request, res: Response): Promise<void> => {
+    const concert = this.trouver(req, res);
+    if (!concert) return;
+    this.modele.supprimer(concert.id);
+    await supprimerAffiche(concert.affiche);
+    req.session.message = `Concert de ${concert.artiste} supprimé`;
+    res.redirect(303, '/admin/concerts');
+  };
+
+  // --- Méthodes internes, partagées par les actions ---
+
+  private trouver(req: Request, res: Response): Concert | undefined {
+    const concert = this.modele.trouver(Number(req.params.id));
+    if (!concert) res.status(404).render('introuvable');
+    return concert;
+  }
+
+  private verifierFichier(req: Request, res: Response, erreurs: string[]) {
+    if (res.locals.erreurFichier) erreurs.push(res.locals.erreurFichier);
+    if (!req.file || req.file.size === 0) return null; // pas de nouvelle image : c'est permis
+    const type = detecterImage(req.file.buffer);
+    if (!type) {
+      erreurs.push('Image refusée : JPEG, PNG ou WebP uniquement');
+      return null;
+    }
+    return { octets: req.file.buffer, type };
+  }
+}
+```
+
+Avec Express 5, une action `async` qui lève une erreur la transmet d'elle-même au gestionnaire
+d'erreurs : pas besoin d'entourer chaque `await` d'un `try`/`catch`.
+
+## Les vues : liste, formulaire, confirmation
+
+Le haut de page, inclus par toutes les vues, affiche l'utilisateur connecté et le bouton de
+déconnexion (un formulaire `POST`, voir le chapitre précédent) :
+
+```html
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= titre %> · Festival</title>
+  <style>.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }</style>
+</head>
+<body>
+<% if (locals.utilisateur) { %>
+  <header>
+    Connecté : <%= utilisateur.email %> (<%= utilisateur.role %>)
+    <form method="post" action="/deconnexion"><button type="submit">Se déconnecter</button></form>
+  </header>
+<% } %>
+<main>
+```
+
+`partiels/bas.ejs` ferme simplement `</main></body></html>`. La liste est un vrai tableau, avec
+une légende et des en-têtes de colonnes. Les liens « Supprimer », « Sauvegarde » et
+« Restaurer » ne s'affichent qu'aux administrateurs, par confort : la protection, elle, est dans
+les routes.
+
+```html
+<%- include('../partiels/haut', { titre: 'Concerts' }) %>
+<h1>Concerts</h1>
+<% if (message) { %><p role="status"><%= message %></p><% } %>
+<p>
+  <a href="/admin/concerts/nouveau">Ajouter un concert</a>
+  <% if (utilisateur.role === 'admin') { %>
+    · <a href="/admin/sauvegarde">Télécharger une sauvegarde</a>
+    · <a href="/admin/restauration">Restaurer</a>
+  <% } %>
+</p>
+<table>
+  <caption>Programmation (<%= concerts.length %> concerts)</caption>
+  <thead>
+    <tr><th scope="col">Artiste</th><th scope="col">Scène</th><th scope="col">Début</th><th scope="col">Actions</th></tr>
+  </thead>
+  <tbody>
+    <% concerts.forEach((c) => { %>
+      <tr>
+        <td><%= c.artiste %></td>
+        <td><%= c.scene %></td>
+        <td><%= c.debut.replace('T', ' à ') %></td>
+        <td>
+          <a href="/admin/concerts/<%= c.id %>/modifier">Modifier<span class="visually-hidden"> <%= c.artiste %></span></a>
+          <% if (utilisateur.role === 'admin') { %>
+            <a href="/admin/concerts/<%= c.id %>/supprimer">Supprimer<span class="visually-hidden"> <%= c.artiste %></span></a>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>
+<%- include('../partiels/bas') %>
+```
+
+Les liens « Modifier » sont tous identiques à l'écran ; le texte masqué visuellement (classe
+`visually-hidden`) leur donne un nom distinct pour un lecteur d'écran, qui annonce « Modifier Les
+Ondes » au lieu de dix « Modifier ».
+
+Le même formulaire sert à l'ajout et à la modification. Il réaffiche les erreurs dans une zone
+`role="alert"`, que les lecteurs d'écran annoncent dès son apparition, et les valeurs déjà saisies :
+
+```html
+<%- include('../partiels/haut', { titre: concert ? 'Modifier' : 'Ajouter' }) %>
+<h1><%= concert ? `Modifier « ${concert.artiste} »` : 'Ajouter un concert' %></h1>
+
+<% if (erreurs.length > 0) { %>
+  <div role="alert">
+    <p>Le concert n’a pas été enregistré :</p>
+    <ul><% erreurs.forEach((e) => { %><li><%= e %></li><% }) %></ul>
+  </div>
+<% } %>
+
+<form method="post" action="<%= concert ? `/admin/concerts/${concert.id}` : '/admin/concerts' %>"
+      enctype="multipart/form-data">
+  <label>Artiste
+    <input name="artiste" value="<%= valeurs.artiste ?? '' %>" required maxlength="100">
+  </label>
+  <label>Scène
+    <select name="scene" required>
+      <% scenes.forEach((s) => { %>
+        <option <%= s === valeurs.scene ? 'selected' : '' %>><%= s %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label>Début
+    <input type="datetime-local" name="debut" value="<%= valeurs.debut ?? '' %>" required>
+  </label>
+  <label>Affiche (JPEG, PNG ou WebP, 2 Mo au maximum)
+    <input type="file" name="affiche" accept="image/jpeg,image/png,image/webp">
+  </label>
+  <% if (concert && concert.affiche) { %>
+    <p>Affiche actuelle : <img src="/affiches/<%= concert.affiche %>" alt="" width="120"></p>
+  <% } %>
+  <button type="submit">Enregistrer</button>
+  <a href="/admin/concerts">Annuler</a>
+</form>
+<%- include('../partiels/bas') %>
+```
+
+`<%= … %>` échappe le HTML : un artiste nommé `<script>alert(1)</script>` s'affiche comme du
+texte. N'utilisez `<%- … %>` (sans échappement) que pour inclure un autre gabarit. Les attributs
+`required`, `maxlength` et `accept` aident l'utilisateur, mais ne protègent rien : le serveur
+revérifie tout.
+
+Les vues restantes sont courtes. `introuvable.ejs` et `interdit.ejs` affichent un titre (« Concert
+introuvable », « Accès refusé ») et un lien de retour à la liste ; `programme.ejs` est la page
+publique :
+
+```html
+<%- include('partiels/haut', { titre: 'Programmation' }) %>
+<h1>Programmation</h1>
+<ul>
+  <% concerts.forEach((c) => { %>
+    <li>
+      <% if (c.affiche) { %><img src="/affiches/<%= c.affiche %>" alt="" width="120"><% } %>
+      <%= c.artiste %> : <%= c.scene %>, <%= c.debut.replace('T', ' à ') %>
+    </li>
+  <% }) %>
+</ul>
+<%- include('partiels/bas') %>
+```
+
+## Supprimer avec confirmation
+
+Une suppression est définitive : on la fait **confirmer**, et on ne la déclenche jamais avec un
+lien. Une requête `GET` doit pouvoir être répétée sans effet ; des outils la déclenchent sans
+vous (préchargement des liens par le navigateur, extensions, robots d'indexation qui suivraient un
+lien laissé visible). Le lien « Supprimer » mène donc à une page de confirmation, et seul le
+bouton de cette page envoie le `POST` :
+
+```html
+<%- include('../partiels/haut', { titre: 'Supprimer' }) %>
+<h1>Supprimer le concert de <%= concert.artiste %> ?</h1>
+<p><%= concert.scene %>, <%= concert.debut.replace('T', ' à ') %>. Cette action est définitive.</p>
+<form method="post" action="/admin/concerts/<%= concert.id %>/supprimer">
+  <button type="submit">Oui, supprimer</button>
+  <a href="/admin/concerts">Non, revenir à la liste</a>
+</form>
+<%- include('../partiels/bas') %>
+```
+
+Cette page fonctionne sans JavaScript. Une boîte de dialogue `confirm()` ou un élément `<dialog>`
+peut l'enrichir, mais jamais la remplacer côté serveur : la règle « admin uniquement » reste
+vérifiée par `exigerRole('admin')` sur les deux routes. Pour des données précieuses, une autre
+stratégie existe : la **suppression douce**, une colonne `supprime_le` remplie au lieu d'un
+`DELETE`, qui permet d'annuler.
+
+## Téléverser une image
+
+Pour envoyer un fichier, un formulaire doit déclarer `method="post"` et
+`enctype="multipart/form-data"`. Le corps de la requête est alors découpé en **parties**,
+séparées par une frontière (*boundary*) choisie par le navigateur, chacune avec ses propres
+en-têtes :
+
+```http
+POST /admin/concerts HTTP/1.1
+Content-Type: multipart/form-data; boundary=----limite7d3a
+
+------limite7d3a
+Content-Disposition: form-data; name="artiste"
+
+Les Ondes
+------limite7d3a
+Content-Disposition: form-data; name="affiche"; filename="ondes.png"
+Content-Type: image/png
+
+(les octets de l'image)
+------limite7d3a--
+```
+
+`express.urlencoded()` ne lit pas ce format. Le middleware **multer** le découpe : il range les
+champs texte dans `req.body` et le fichier dans `req.file`. Le nom du fichier (`filename`) et son
+type (`Content-Type: image/png`) sont écrits **par le client** : ce sont des déclarations, pas
+des faits.
+
+<PredictionQuiz
+  client:load
+  code={code.quizMime}
+  language="typescript"
+  question="Qu'affiche la dernière ligne, avec detecterImage définie plus bas dans ce chapitre ?"
+  options={[
+    { text: "false false false", correct: false },
+    { text: "true true true", correct: false },
+    { text: "true true false", correct: true },
+    { text: "false true false", correct: false }
+  ]}
+  explanation="req.file.mimetype recopie le Content-Type de la partie, choisi par l'expéditeur : curl a envoyé image/jpeg, donc a vaut true (sans l'option ;type=, curl et les navigateurs le déduisent de l'extension .jpg, avec le même résultat). originalname est le nom donné par l'expéditeur : b vaut true. Seule la lecture des premiers octets regarde le contenu réel : un fichier SVG commence par le caractère <, pas par la signature FF D8 FF d'un JPEG, donc c vaut false. Ni l'extension ni le type annoncé ne prouvent quoi que ce soit."
+/>
+
+Le téléversement se fait en quatre étapes, réunies dans un module :
+
+1. **Recevoir** avec des limites : taille maximale, un seul fichier, peu de champs. Le fichier
+   reste en mémoire (`req.file.buffer`) : rien n'est écrit sur le disque avant vérification.
+2. **Vérifier** le type réel en lisant la **signature** du fichier, ses premiers octets : `FF D8 FF`
+   pour un JPEG, `89 50 4E 47 0D 0A 1A 0A` (`‰PNG…`) pour un PNG, `RIFF` puis `WEBP` pour un WebP.
+   Tout le reste est refusé, y compris le SVG : c'est du XML qui peut contenir du JavaScript.
+3. **Ranger** sous un nom choisi par le serveur (`crypto.randomUUID()` et l'extension du type
+   détecté), dans un dossier **hors** de tout dossier servi tel quel.
+4. **Afficher** par une route dédiée, qui n'accepte que des noms au format attendu.
+
+```ts
+// src/televersement.ts : recevoir, vérifier et ranger une image
+import { randomUUID } from 'node:crypto';
+import { writeFile, unlink } from 'node:fs/promises';
+import path from 'node:path';
+import multer from 'multer';
+import type { NextFunction, Request, Response } from 'express';
+
+export const DOSSIER_AFFICHES = path.resolve('stockage/affiches'); // hors de public/
+const TAILLE_MAX = 2 * 1024 * 1024; // 2 Mo
+
+// 1. Recevoir : le fichier reste en mémoire (req.file.buffer), rien n'est écrit sur le disque
+const recevoir = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: TAILLE_MAX, files: 1, fields: 10 },
+}).single('affiche'); // nom du champ <input type="file" name="affiche">
+
+// Middleware : une erreur d'envoi devient un message pour le formulaire, pas une page 500
+export function recevoirAffiche(req: Request, res: Response, next: NextFunction): void {
+  recevoir(req, res, (erreur: unknown) => {
+    if (erreur instanceof multer.MulterError) {
+      res.locals.erreurFichier = erreur.code === 'LIMIT_FILE_SIZE'
+        ? 'Image trop lourde : 2 Mo au maximum'
+        : 'Envoi refusé';
+      return next();
+    }
+    next(erreur);
+  });
+}
+
+// 2. Vérifier : le type réel se lit dans les premiers octets (la « signature »)
+type TypeImage = { mime: string; extension: string };
+
+export function detecterImage(octets: Uint8Array): TypeImage | null {
+  const commencePar = (signature: number[], decalage = 0): boolean =>
+    signature.every((octet, i) => octets[decalage + i] === octet);
+
+  if (commencePar([0xff, 0xd8, 0xff])) return { mime: 'image/jpeg', extension: 'jpg' };
+  if (commencePar([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { mime: 'image/png', extension: 'png' };
+  if (commencePar([0x52, 0x49, 0x46, 0x46]) && commencePar([0x57, 0x45, 0x42, 0x50], 8)) {
+    return { mime: 'image/webp', extension: 'webp' }; // « RIFF » … « WEBP »
+  }
+  return null; // SVG, HTML, PDF, exécutable… : refusé
+}
+
+// 3. Ranger : un nom choisi par le serveur, jamais celui du client
+export async function enregistrerAffiche(octets: Uint8Array, type: TypeImage): Promise<string> {
+  const nom = `${randomUUID()}.${type.extension}`;
+  await writeFile(path.join(DOSSIER_AFFICHES, nom), octets);
+  return nom;
+}
+
+export async function supprimerAffiche(nom: string | null): Promise<void> {
+  if (nom) await unlink(path.join(DOSSIER_AFFICHES, nom)).catch(() => {}); // déjà absent : tant pis
+}
+
+// 4. Afficher : une route qui ne sert que des noms au format attendu
+export const FORMAT_NOM = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
+
+export function servirAffiche(req: Request, res: Response): void {
+  const nom = String(req.params.nom);
+  if (!FORMAT_NOM.test(nom)) {
+    res.status(404).end();
+    return;
+  }
+  res.sendFile(nom, {
+    root: DOSSIER_AFFICHES,
+    headers: { 'X-Content-Type-Options': 'nosniff' }, // le navigateur ne devine pas le type
+  }, (erreur) => {
+    if (erreur && !res.headersSent) res.status(404).end(); // fichier absent
+  });
+}
+```
+
+Ne jamais réutiliser le nom envoyé par le client évite trois problèmes : un nom comme
+`../../src/server.ts` qui viserait un autre dossier, deux fichiers `affiche.jpg` qui
+s'écraseraient, et une extension trompeuse (`photo.html`) qui changerait la façon dont le fichier
+est servi. L'en-tête `X-Content-Type-Options: nosniff` interdit au navigateur de « deviner » un
+autre type que celui annoncé par le serveur.
+
+<KeyConcept title="Un fichier téléversé est une entrée comme une autre">
+  Comme `req.body`, un fichier vient du client et peut contenir n'importe quoi, sous n'importe quel
+  nom. Le serveur limite sa taille, vérifie son **contenu** (pas son extension ni le type annoncé),
+  lui donne un nom qu'il a choisi, le range hors des dossiers publics et le sert lui-même. Chaque
+  étape oubliée ouvre une porte : disque saturé, page piégée hébergée sur votre domaine, fichier
+  écrasé ou écrit au mauvais endroit.
+</KeyConcept>
+
+Le playground applique la vérification de signature dans le navigateur. Essayez les trois
+fichiers fabriqués, puis une image et un autre document de votre ordinateur (renommez par exemple
+un PDF en `.png` avant de le choisir).
+
+<CodePlayground
+  client:load
+  title="Ce que le fichier annonce, ce qu'il contient"
+  template="static"
+  difficulty={1}
+  files={code.playgroundSignature}
+  activeFile="/script.ts"
+/>
+
+<CommonError title="Servir les fichiers téléversés depuis le dossier public">
+  Ranger les fichiers dans `public/uploads/` sous leur nom d'origine, avec
+  `app.use(express.static('public'))`, semble pratique : ils sont aussitôt en ligne. Mais tout ce
+  qu'on y dépose est servi tel quel. Un fichier `page.html` téléversé devient une page de votre
+  site, capable de lire les données de vos visiteurs sur votre domaine ; sur un hébergement qui
+  exécute le PHP, un `shell.php` devient un programme que l'attaquant lance quand il veut. Stockez
+  hors de la racine publique, sous un nom choisi par le serveur, et servez par une route qui
+  contrôle le nom et le type.
+</CommonError>
+
+Deux prolongements pour un vrai site. Réencoder chaque image avec une bibliothèque de traitement
+d'images (sharp, par exemple) produit un fichier propre, aux dimensions voulues, et supprime au
+passage les métadonnées, comme la position GPS enregistrée par un téléphone. Et pour des fichiers
+volumineux (vidéos), on écrit le fichier sur le disque au fil de la réception (`multer.diskStorage`,
+dans un dossier temporaire) plutôt que de le garder en mémoire.
+
+## Sauvegarder et restaurer par lot
+
+Avant un changement important (la grille du festival refaite pour la deuxième journée, par
+exemple), l'administrateur veut une **sauvegarde** de toute la programmation, et la possibilité de
+la **restaurer** d'un coup si quelque chose tourne mal. C'est un traitement **par lot** : une seule
+action porte sur toutes les lignes.
+
+```ts
+// src/controllers/lot.ts : sauvegarde et restauration de toute la programmation
+import type { Request, Response } from 'express';
+import { ConcertModele, validerConcert, type Concert } from '../models/concerts.ts';
+import { FORMAT_NOM } from '../televersement.ts';
+
+export class LotControleur {
+  constructor(private readonly modele: ConcertModele) {}
+
+  exporter = (req: Request, res: Response): void => {
+    const date = new Date().toISOString().slice(0, 10);
+    res.attachment(`programmation-${date}.json`); // le navigateur propose d'enregistrer le fichier
+    res.json({ version: 1, concerts: this.modele.lister() });
+  };
+
+  restaurer = (req: Request, res: Response): void => {
+    const lus = lireSauvegarde(req.file?.buffer);
+    if (typeof lus === 'string') {
+      res.status(400).render('admin/restaurer', { erreur: lus });
+      return;
+    }
+    this.modele.remplacerTout(lus);
+    req.session.message = `${lus.length} concerts restaurés`;
+    res.redirect(303, '/admin/concerts');
+  };
+}
+
+// Valide TOUT le fichier avant d'écrire la moindre ligne ; renvoie les concerts ou un message
+export function lireSauvegarde(octets: Buffer | undefined): Concert[] | string {
+  if (!octets) return 'Aucun fichier reçu';
+  let contenu: unknown;
+  try {
+    contenu = JSON.parse(octets.toString('utf8'));
+  } catch {
+    return 'Ce fichier n’est pas du JSON valide';
+  }
+  const lignes = (contenu as { concerts?: unknown })?.concerts;
+  if (!Array.isArray(lignes)) return 'Format inattendu : pas de liste « concerts »';
+
+  const concerts: Concert[] = [];
+  for (const [i, ligne] of lignes.entries()) {
+    const { erreurs, donnees } = validerConcert(ligne);
+    const { id, affiche } = (ligne ?? {}) as Record<string, unknown>;
+    if (!Number.isInteger(id)) erreurs.push('id entier attendu');
+    if (affiche !== null && (typeof affiche !== 'string' || !FORMAT_NOM.test(affiche))) {
+      erreurs.push('affiche : nom de fichier invalide'); // sinon « ../../ » viserait un autre dossier
+    }
+    if (erreurs.length > 0) return `Concert n° ${i + 1} : ${erreurs.join(', ')}`;
+    concerts.push({ id: id as number, ...donnees, affiche: affiche as string | null });
+  }
+  return concerts;
+}
+```
+
+Trois règles rendent la restauration sûre :
+
+- **Tout valider avant d'écrire.** Le fichier entier est lu et vérifié avec la même
+  `validerConcert` que le formulaire. À la première ligne invalide, rien n'est modifié et
+  l'administrateur sait laquelle corriger.
+- **Tout ou rien.** `remplacerTout` (dans le modèle) vide la table et insère les lignes dans une
+  **transaction** : si une insertion échoue au milieu, la base revient à son état d'avant, au lieu
+  de rester à moitié vidée.
+- **Ne rien croire du fichier.** Une sauvegarde est un fichier téléversé : le nom d'affiche
+  `../../festival.db` serait accepté par la base, puis supprimé par `supprimerAffiche` le jour où
+  l'on effacerait ce concert. D'où la vérification avec `FORMAT_NOM`.
+
+La sauvegarde JSON ne contient que les **données** : les images restent dans `stockage/affiches/`,
+qu'il faut sauvegarder aussi. Et sur beaucoup de plateformes d'hébergement, le disque de
+l'application est effacé à chaque déploiement : les fichiers téléversés y vont alors dans un
+stockage externe ([Déployer une application](/04-specialisation/03-deploiement/02-deploiement/)).
+
+La page de restauration est un formulaire de téléversement d'un fichier `.json` :
+
+```html
+<%- include('../partiels/haut', { titre: 'Restaurer' }) %>
+<h1>Restaurer une sauvegarde</h1>
+<p>Toute la programmation actuelle sera remplacée par celle du fichier.</p>
+<% if (erreur) { %><p role="alert"><%= erreur %></p><% } %>
+<form method="post" action="/admin/restauration" enctype="multipart/form-data">
+  <label>Fichier de sauvegarde (.json)
+    <input type="file" name="sauvegarde" accept="application/json,.json" required>
+  </label>
+  <button type="submit">Restaurer</button>
+</form>
+<%- include('../partiels/bas') %>
+```
+
+## Assembler l'application
+
+`server.ts` fabrique les objets, branche les middlewares dans l'ordre (formulaires, session),
+puis les routes : la partie publique, puis le routeur du back office, entièrement derrière
+`exigerConnexion`.
+
+```ts
+// src/server.ts : assemble l'application
+import express, { Router, type NextFunction, type Request, type Response } from 'express';
+import multer from 'multer';
+import { db } from './db.ts';
+import { ConcertModele } from './models/concerts.ts';
+import { sessions, exigerConnexion, exigerRole } from './session.ts';
+import { recevoirAffiche, servirAffiche } from './televersement.ts';
+import * as connexion from './controllers/connexion.ts';
+import { ConcertsAdminControleur } from './controllers/concerts-admin.ts';
+import { LotControleur } from './controllers/lot.ts';
+
+const app = express();
+app.set('view engine', 'ejs');
+app.use(express.urlencoded()); // formulaires classiques (sans fichier)
+app.use(sessions);
+
+const concerts = new ConcertModele(db);
+const admin = new ConcertsAdminControleur(concerts);
+const lot = new LotControleur(concerts);
+const recevoirSauvegarde = multer({ limits: { fileSize: 1024 * 1024, files: 1 } }).single('sauvegarde');
+
+// --- Partie publique ---
+app.get('/', (req, res) => res.render('programme', { concerts: concerts.lister() }));
+app.get('/affiches/:nom', servirAffiche);
+app.get('/connexion', connexion.formulaire);
+app.post('/connexion', connexion.connecter);
+app.post('/deconnexion', connexion.deconnecter);
+
+// --- Back office : tout ce qui est monté sur ce routeur exige une connexion ---
+const routeurAdmin = Router();
+routeurAdmin.use(exigerConnexion);
+routeurAdmin.get('/concerts', admin.liste);
+routeurAdmin.get('/concerts/nouveau', admin.nouveau);
+routeurAdmin.post('/concerts', recevoirAffiche, admin.creer);
+routeurAdmin.get('/concerts/:id/modifier', admin.edition);
+routeurAdmin.post('/concerts/:id', recevoirAffiche, admin.modifier);
+// Supprimer, sauvegarder, restaurer : réservé aux administrateurs
+routeurAdmin.get('/concerts/:id/supprimer', exigerRole('admin'), admin.confirmation);
+routeurAdmin.post('/concerts/:id/supprimer', exigerRole('admin'), admin.supprimer);
+routeurAdmin.get('/sauvegarde', exigerRole('admin'), lot.exporter);
+routeurAdmin.get('/restauration', exigerRole('admin'), (req, res) => res.render('admin/restaurer', { erreur: null }));
+routeurAdmin.post('/restauration', exigerRole('admin'), recevoirSauvegarde, lot.restaurer);
+app.use('/admin', routeurAdmin);
+
+// Dernier middleware : les erreurs non prévues
+app.use((erreur: unknown, req: Request, res: Response, next: NextFunction) => {
+  console.error(erreur);
+  const status = erreur instanceof multer.MulterError ? 400 : 500;
+  res.status(status).send(status === 400 ? 'Envoi refusé' : 'Erreur interne');
+});
+
+app.listen(3000, () => console.log('Festival sur http://localhost:3000'));
+```
+
+Pour lancer le projet : créez le fichier `.env`, le dossier `stockage/affiches/`, un compte
+administrateur (`npx tsx --env-file=.env src/creer-compte.ts vous@festival.test admin`), puis
+`npm run dev` et ouvrez `http://localhost:3000/connexion`. Le script `verifier-droits.ts` du
+chapitre précédent vérifie les droits ; lancez aussi `npm run check` pour les types.
+
+## Exercice
+
+<ExerciseBlock title="Retirer une affiche, éviter les doublons" difficulty={2}>
+
+  1. Dans le formulaire de modification, quand le concert a une affiche, ajoutez une case à cocher
+     « Retirer l'affiche actuelle ». Si elle est cochée et qu'aucune nouvelle image n'est envoyée,
+     l'affiche est supprimée (fichier compris).
+  2. Deux concerts ne peuvent pas commencer à la même heure sur la même scène. Ajoutez au modèle
+     une méthode qui détecte ce conflit, et refusez l'ajout comme la modification avec un message
+     clair. Attention : modifier un concert sans changer son horaire ne doit pas être refusé.
+
+  <details>
+  <summary>Solution</summary>
+
+  1. Dans `formulaire.ejs`, sous l'affiche actuelle :
+
+  ```html
+  <label><input type="checkbox" name="retirerAffiche" value="oui"> Retirer l’affiche actuelle</label>
+  ```
+
+  Une case non cochée n'est pas envoyée du tout ; cochée, elle envoie `retirerAffiche=oui`, que
+  multer range dans `req.body`. Dans l'action `modifier` :
+
+  ```ts
+  let nom = concert.affiche;
+  if (affiche) {
+    nom = await enregistrerAffiche(affiche.octets, affiche.type);
+    await supprimerAffiche(concert.affiche);
+  } else if (req.body?.retirerAffiche === 'oui') {
+    await supprimerAffiche(concert.affiche);
+    nom = null;
+  }
+  ```
+
+  2. Dans `ConcertModele` :
+
+  ```ts
+  // Un autre concert commence-t-il à la même heure sur la même scène ?
+  existeConflit(scene: string, debut: string, saufId?: number): boolean {
+    const ligne = this.db
+      .prepare('SELECT 1 FROM concerts WHERE scene = ? AND debut = ? AND id != ?')
+      .get(scene, debut, saufId ?? -1);
+    return ligne !== undefined;
+  }
+  ```
+
+  Dans `creer`, juste après `validerConcert` :
+
+  ```ts
+  if (this.modele.existeConflit(donnees.scene, donnees.debut)) {
+    erreurs.push(`Un concert commence déjà à cette heure sur la scène ${donnees.scene}`);
+  }
+  ```
+
+  Dans `modifier`, le même test avec `concert.id` en troisième argument : le concert ne doit pas
+  entrer en conflit avec lui-même. `saufId ?? -1` donne un identifiant qui n'existe jamais quand on
+  crée. La règle vit dans le modèle, car elle porte sur les données ; le contrôleur se contente de
+  la consulter. Pour qu'elle tienne même si deux personnes enregistrent au même instant, on
+  ajouterait à la table une contrainte `UNIQUE (scene, debut)`.
+
+  </details>
+
+</ExerciseBlock>
+
+## Attaquer le téléversement généré
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="collaborative"
+  title="Des fichiers piégés avant la route générée"
+>
+  <p>
+    <strong>Avant toute génération</strong>, préparez vos fichiers d'essai et écrivez, sur le modèle
+    de <code>verifier-droits.ts</code>, un script qui les envoie avec <code>fetch</code> et un
+    <code>FormData</code>, et vérifie la réponse :
+  </p>
+  <ul>
+    <li>un vrai PNG de quelques kilo-octets : accepté, et servi ensuite avec le type <code>image/png</code> ;</li>
+    <li>un fichier SVG renommé en <code>.jpg</code> : refusé ;</li>
+    <li>une image de plus de 2 Mo : refusée avec un message, sans erreur 500 ;</li>
+    <li>un fichier nommé <code>../../essai.png</code> : accepté ou refusé, mais jamais écrit hors de <code>stockage/affiches/</code> ;</li>
+    <li>une requête d'éditeur sans être connecté : redirigée vers <code>/connexion</code>.</li>
+  </ul>
+  <p>
+    Demandez ensuite à un assistant une route Express 5 en TypeScript qui reçoit l'image d'un
+    concert, en décrivant le besoin mais sans lui donner ce chapitre. Branchez-la à la place de la
+    vôtre et lancez votre script.
+  </p>
+  <ol>
+    <li>Pour chaque essai qui échoue, notez la ligne fautive et la protection manquante.</li>
+    <li>Regardez où la route range les fichiers, sous quel nom, et comment elle les sert : comparez avec les quatre étapes du chapitre.</li>
+    <li>Sans assistant, expliquez à voix haute pourquoi <code>req.file.mimetype</code> ne prouve rien.</li>
+  </ol>
+</LLMActivity>
+
+<TeacherNote title="Back office : CRUD, téléversement et traitement par lot">
+
+**Place dans le parcours :** dernier chapitre du groupe « Serveur et données », il réinvestit
+2.6 (Express, MVC), 3.1.4 (classes), 3.3.1 (EJS), 3.3.2 (CRUD et codes HTTP), 3.3.4 (SQL) et
+3.3.5 (sessions et rôles). Le projet complet tient en une dizaine de fichiers, tous donnés dans la
+page : les étudiants peuvent le reconstituer, ou partir de la version du chapitre précédent et
+ajouter les parties une à une. Il sert de base au back office de la SAÉ 3.DWeb-DI.01.
+
+**Déroulé suggéré (3 h) :**
+1. Parcours et routes au tableau, motif Post/Redirect/Get — 15 min
+2. Modèle et contrôleur en classes, vues de la liste et du formulaire ; faire tester l'échappement avec un artiste `<script>` — 30 min
+3. Suppression avec confirmation ; pourquoi jamais en `GET` — 10 min
+4. Téléversement : corps multipart (le montrer dans l'onglet Réseau), quiz, signatures dans le playground, les quatre étapes — 35 min
+5. Sauvegarde et restauration : transaction, validation complète, faire échouer une restauration avec un fichier modifié à la main — 20 min
+6. TP : assembler le projet et le faire fonctionner — 45 min
+7. Exercice (affiche et conflit d'horaire) — 25 min
+
+L'activité IA se fait en autonomie, après le TP.
+
+**Erreurs fréquentes :**
+- Formulaire sans `enctype="multipart/form-data"` : `req.file` est `undefined` et le fichier n'est jamais reçu.
+- `multer().single('image')` alors que le champ s'appelle `affiche` : erreur « Unexpected field ».
+- Confiance dans `mimetype` ou dans l'extension ; nom d'origine conservé ; fichiers déposés dans `public/`.
+- Pas de limite de taille.
+- Suppression par un lien `GET`, ou confirmation uniquement en JavaScript.
+- Rendre une page directement après un `POST` (pas de redirection) : double création à l'actualisation.
+- Restauration qui écrit ligne par ligne sans transaction, et s'arrête à moitié.
+- Oublier de supprimer le fichier de l'affiche quand le concert est supprimé ou remplacé.
+
+**PN visé :** R3.DWeb-DI.13 : « Modélisation des traitements : agir sur des données de manière
+efficace (standards CRUD/REST) », « Modélisation des parcours : la notion de contrôleur et de
+route », « MVC : mise en œuvre avec la programmation objet », « Gestion des téléversements :
+récupération et stockage des fichiers », et pour le parcours DWeb-DI « le traitement par lot
+(sauvegarde et restauration) » ; AC24.02 (Mettre en place ou développer un back office) et AC24.04
+(Modéliser les traitements d'une application Web).
+
+</TeacherNote>

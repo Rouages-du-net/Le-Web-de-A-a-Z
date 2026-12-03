@@ -1,0 +1,348 @@
+---
+title: "Réseaux : adresses et accès"
+description: "Adresse IP, masque et calcul de sous-réseau, passerelle, DHCP, NAT, proxy, cache web, et les technologies d'accès au réseau"
+sidebar:
+  order: 1
+  badge:
+    text: R2.15
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/07-heberger-et-reseaux/01-reseaux-et-acces';
+
+Au S1, dans [Internet et ses protocoles](/01-fondations/05-heberger-son-site/02-internet-et-protocoles/),
+vous avez vu qu'une adresse IP désigne une machine et qu'un paquet voyage de routeur en routeur.
+Restait une question : comment votre ordinateur sait-il s'il peut parler **directement** à une
+autre machine, ou s'il doit passer par la box ? Et pourquoi l'adresse qu'il affiche
+(`192.168.1.23`) n'est-elle pas celle que voient les sites que vous visitez ? Ce chapitre répond
+avec le masque, la passerelle, DHCP et NAT, puis présente deux intermédiaires que tout
+développeur web rencontre, le proxy et le cache, et les technologies qui relient les visiteurs à
+Internet.
+
+## Une adresse, deux parties
+
+Une adresse IPv4 est un nombre de 32 bits, écrit en quatre octets décimaux. Elle se découpe en
+deux parties :
+
+- la partie **réseau**, commune à toutes les machines d'un même réseau local ;
+- la partie **hôte**, propre à chaque machine de ce réseau.
+
+Le **masque** dit où passe la frontière. On l'écrit de deux façons : `255.255.255.0`, ou, en
+notation **CIDR**, par le nombre de bits à 1 qui le composent : `/24`.
+
+```
+Adresse   192.168.1.23    11000000.10101000.00000001.00010111
+Masque    255.255.255.0   11111111.11111111.11111111.00000000   (/24 : 24 bits à 1)
+          ─────────────   ─────────── réseau ────────── ─hôte──
+Réseau    192.168.1.0     11000000.10101000.00000001.00000000   (adresse ET masque)
+Diffusion 192.168.1.255   11000000.10101000.00000001.11111111   (bits hôte tous à 1)
+```
+
+<KeyConcept title="Calculer un sous-réseau">
+  - **Adresse du réseau** = adresse **ET** masque, bit à bit (les bits hôte passent à 0).
+  - **Adresse de diffusion** (*broadcast*) = les bits hôte tous à 1. Un message envoyé à cette
+    adresse atteint toutes les machines du réseau.
+  - **Nombre d'adresses de machines** = 2<sup>(32 − préfixe)</sup> − 2 : on retire l'adresse du
+    réseau et celle de diffusion. Pour un `/24` : 2<sup>8</sup> − 2 = 254.
+  - Deux machines sont **dans le même réseau** si elles ont la même adresse de réseau.
+</KeyConcept>
+
+Un préfixe qui ne tombe pas sur une frontière d'octet demande un peu plus d'attention. Pour
+`10.12.40.77/20`, les 20 premiers bits sont la partie réseau : les deux premiers octets, plus
+les 4 premiers bits du troisième. Le masque vaut `255.255.240.0` (240 = `11110000`). Le troisième
+octet, 40 = `00101000`, devient `00100000` = 32 : le réseau est `10.12.32.0`, la diffusion
+`10.12.47.255`, et le réseau compte 2<sup>12</sup> − 2 = 4094 adresses de machines.
+
+Le calculateur ci-dessous fait ces opérations bit à bit, en TypeScript. Vérifiez à la main un
+cas en `/24`, puis un cas en `/26` : le résultat binaire montre exactement où passe la frontière.
+
+<CodePlayground
+  client:load
+  title="Calculateur de sous-réseau IPv4"
+  template="static"
+  difficulty={2}
+  showConsole
+  files={code.playgroundSousReseau}
+/>
+
+Dans le code, `>>> 0` force JavaScript à traiter le résultat comme un entier **non signé** :
+sans lui, les opérateurs bit à bit renvoient des nombres signés, et `255.255.255.0` deviendrait
+un nombre négatif. Les trois `console.assert` vérifient le calcul sur des cas connus.
+
+## Passerelle : sortir du réseau local
+
+Pour envoyer un paquet, votre machine compare l'adresse de réseau de la destination à la sienne :
+
+- **même réseau** : elle l'envoie directement, sur le Wi-Fi ou le câble ;
+- **autre réseau** : elle l'envoie à sa **passerelle par défaut** (*default gateway*), le routeur
+  du réseau local (votre box, chez vous), qui le transmet plus loin.
+
+<PredictionQuiz
+  client:load
+  id="meme-reseau-25"
+  code={code.quizMemeReseau}
+  question="Comment le document part-il vers l'imprimante ?"
+  options={[
+    { text: "Directement : les deux adresses commencent par 192.168.1", correct: false },
+    { text: "Par la passerelle : avec un /25, les deux adresses sont dans deux réseaux différents", correct: true },
+    { text: "Il ne part pas : 192.168.1.130 n'est pas une adresse valide en /25", correct: false },
+    { text: "Par le DNS, qui connaît l'adresse de l'imprimante", correct: false }
+  ]}
+  explanation="Un /25 laisse 7 bits pour les machines : chaque réseau contient 128 adresses. 192.168.1.20 est dans le réseau 192.168.1.0 (de .0 à .127), 192.168.1.130 dans le réseau 192.168.1.128 (de .128 à .255). Les adresses de réseau diffèrent : l'ordinateur envoie le document à sa passerelle, qui doit savoir router vers l'autre réseau. Les trois premiers octets identiques ne prouvent rien quand le masque ne s'arrête pas sur une frontière d'octet. Vérifiez avec le calculateur."
+/>
+
+Faites-le : affichez votre configuration.
+
+```bash
+ipconfig /all            # Windows : adresse, masque, passerelle, serveur DHCP, DNS, bail
+ip address; ip route     # Linux : « default via » désigne la passerelle
+ifconfig; netstat -rn    # macOS : la ligne « default » désigne la passerelle
+```
+
+### Adresses privées et publiques
+
+Trois plages sont réservées aux réseaux **privés** (RFC 1918) : elles ne circulent jamais sur
+Internet, et chaque foyer, chaque entreprise peut les réutiliser.
+
+| Plage | Notation CIDR | Usage courant |
+|---|---|---|
+| `10.0.0.0` à `10.255.255.255` | `10.0.0.0/8` | Entreprises, établissements, certaines box |
+| `172.16.0.0` à `172.31.255.255` | `172.16.0.0/12` | Entreprises, réseaux virtuels (Docker, WSL) |
+| `192.168.0.0` à `192.168.255.255` | `192.168.0.0/16` | La plupart des box domestiques |
+
+## DHCP : recevoir sa configuration
+
+Vous n'avez jamais saisi d'adresse IP, de masque ni de passerelle : votre machine les a demandés.
+Le protocole **DHCP** (*Dynamic Host Configuration Protocol*) les distribue. À la connexion, la
+machine diffuse une demande sur le réseau local ; un serveur DHCP (votre box, ou un serveur de
+l'établissement) lui propose une adresse libre, qu'elle accepte. Elle reçoit en même temps le
+masque, la passerelle et les serveurs DNS à utiliser.
+
+L'adresse est prêtée pour une durée limitée, le **bail**, renouvelé tant que la machine reste
+connectée. Conséquence pour un serveur : son adresse peut changer. Une imprimante, un serveur
+local ou un NAS reçoivent donc une adresse **fixe**, ou une **réservation** DHCP (toujours la même
+adresse pour la même carte réseau), réglée dans l'interface de la box.
+
+## NAT : une adresse publique pour tout le foyer
+
+Votre box n'a, côté Internet, qu'**une** adresse IPv4 publique. Toutes les machines de la maison
+la partagent grâce à la **traduction d'adresses** (NAT, *Network Address Translation*) : quand un
+paquet sort, la box remplace l'adresse privée source par son adresse publique et note la
+correspondance dans une table ; quand la réponse revient, elle fait l'opération inverse.
+
+```
+Ordinateur 192.168.1.23:52140  ──▶  Box  198.51.100.7:40001  ──▶  Serveur 203.0.113.10:443
+                                ◀──  (table : 40001 ↔ 192.168.1.23:52140)  ◀──
+```
+
+Deux conséquences pour le web :
+
+1. Un site voit l'adresse **publique** de la box, jamais votre adresse privée. Dans ses journaux,
+   tous les membres d'un foyer, ou tous les étudiants d'un établissement, ont souvent la même
+   adresse : compter les « visiteurs » par adresse IP les sous-estime.
+2. Une connexion **entrante** ne sait pas à quelle machine aller : un serveur installé chez vous
+   n'est pas joignable depuis Internet sans **redirection de port** configurée dans la box. Et
+   certains opérateurs placent eux-mêmes plusieurs clients derrière une seule adresse publique
+   (on parle de CGNAT) : la redirection devient alors impossible.
+
+**IPv6** supprime ce partage : chaque machine reçoit une adresse publique. Ce n'est pas pour
+autant une porte ouverte : la box filtre par défaut les connexions entrantes.
+
+<CommonError title="Croire qu'une adresse privée identifie une personne, ou la protège">
+  Une adresse `192.168.x.x` relevée dans un message d'erreur ne dit rien de qui l'a envoyé : des
+  millions de réseaux utilisent la même. À l'inverse, le NAT n'est pas un dispositif de sécurité :
+  il masque le plan d'adressage interne, mais c'est le **pare-feu** de la box qui bloque les
+  connexions entrantes. Un serveur que vous exposez par une redirection de port est aussi
+  vulnérable que s'il avait une adresse publique.
+</CommonError>
+
+## Proxy et cache : les intermédiaires
+
+### Le proxy
+
+Un **proxy** (ou « serveur mandataire ») relaie les requêtes d'un réseau vers l'extérieur : le
+navigateur s'adresse au proxy, qui contacte le site à sa place. Les établissements s'en servent
+pour filtrer, journaliser et mettre en cache. C'est le proxy que vous avez déclaré à npm et à Git
+dans [Installer son poste](/00-prologue/05-installer-son-poste/#travailler-derrière-un-proxy).
+
+À ne pas confondre avec le **proxy inverse** (*reverse proxy*), placé côté serveur : il reçoit les
+requêtes des visiteurs et les transmet à l'application (Node, PHP). Vous le configurerez au S4,
+dans [Configurer un serveur web](/04-specialisation/03-deploiement/01-serveur-web/).
+
+### Le cache web
+
+Une ressource déjà téléchargée peut être **réutilisée** sans la redemander : c'est le **cache**.
+Il en existe à plusieurs étages : le navigateur, un proxy d'établissement, un CDN. Le serveur
+dit ce qui peut être gardé, et combien de temps, avec l'en-tête `Cache-Control` :
+
+| En-tête de réponse | Effet |
+|---|---|
+| `Cache-Control: max-age=3600` | La ressource peut être réutilisée pendant 3600 s **sans requête** |
+| `Cache-Control: no-cache` | Elle peut être gardée, mais doit être **revalidée** à chaque usage |
+| `Cache-Control: no-store` | Elle ne doit pas être gardée du tout (données sensibles) |
+| `ETag: "a1b2"` | Une empreinte : le navigateur la renvoie (`If-None-Match`) ; si rien n'a changé, le serveur répond `304 Not Modified`, sans contenu |
+
+<PredictionQuiz
+  client:load
+  id="cache-max-age"
+  code={code.quizCache}
+  question="À 10 h 30, combien de requêtes réseau le navigateur fait-il pour cette image ?"
+  options={[
+    { text: "Une, qui retélécharge l'image", correct: false },
+    { text: "Une, qui reçoit 304 Not Modified", correct: false },
+    { text: "Aucune : l'image est prise dans le cache", correct: true },
+    { text: "Deux : une pour vérifier, une pour télécharger", correct: false }
+  ]}
+  explanation="max-age=3600 autorise la réutilisation pendant une heure sans rien demander au serveur. À 10 h 30, l'image a 30 minutes : le navigateur la prend dans son cache, et l'onglet Réseau affiche (memory cache) ou (disk cache) dans la colonne Taille. Une revalidation avec 304 n'aurait lieu qu'après l'expiration, ou avec no-cache. Conséquence pour vous : après avoir remplacé l'image sur le serveur, ce visiteur continue de voir l'ancienne jusqu'à 11 h 00. C'est pourquoi les outils de construction changent le nom des fichiers à chaque version (affiche.3f9c2e.webp)."
+/>
+
+Faites-le : dans l'onglet Réseau, rechargez une page deux fois et observez la colonne Taille
+(Chrome) ou Transfert (Firefox). Cochez ensuite **Disable cache** (*Désactiver le cache*) : tout
+est retéléchargé. Gardez cette case cochée quand vous développez, DevTools ouverts, pour toujours
+voir votre dernière version.
+
+## Les technologies d'accès
+
+Le réseau qui relie un visiteur à Internet détermine ce qu'il vivra sur votre site. Chaque
+technologie se caractérise par son **débit descendant** (recevoir), son **débit montant**
+(envoyer), sa **latence** (le délai d'un aller-retour) et sa **stabilité**.
+
+| Technologie | Support | Ce qui la caractérise |
+|---|---|---|
+| **ADSL, VDSL2** | Paire de cuivre du téléphone | Débit qui baisse avec la distance au central ; montant bien plus faible que le descendant |
+| **Fibre optique** (FTTH, jusqu'au domicile) | Lumière dans une fibre de verre | Débits élevés, souvent symétriques, latence faible et stable |
+| **Câble** | Câble coaxial des réseaux de télévision | Débits élevés, bande partagée entre voisins |
+| **Réseaux mobiles 4G, 5G** | Ondes radio, antennes relais | Débit et latence très variables selon le lieu, l'heure, le déplacement |
+| **Satellite** | Ondes radio vers des satellites | Couvre les zones isolées ; latence élevée en orbite géostationnaire, plus faible avec les constellations en orbite basse |
+| **Wi-Fi** | Ondes radio, dans le logement ou le lieu | Ce n'est pas un accès à Internet mais le **dernier mètre** : murs, distance et nombre d'appareils dégradent le débit |
+
+Les évolutions en cours vont vers la fibre (en France, l'opérateur historique a engagé la
+fermeture progressive du réseau cuivre, selon un calendrier publié par l'Arcep), vers de
+nouvelles générations de Wi-Fi et de réseaux mobiles, et vers les constellations de satellites.
+Les débits annoncés sont des **maximums théoriques** : pour des chiffres réels, consultez les
+observatoires publics de la qualité de service (l'Arcep en publie pour la France).
+
+<KeyConcept title="Développer pour le réseau réel de vos visiteurs">
+  Votre poste est sur la fibre ou le réseau de l'établissement ; vos visiteurs sont parfois dans
+  un train, en 4G, dans une zone mal couverte. Testez avec la **limitation de bande passante**
+  des DevTools (onglet Réseau, menu des profils de limitation) : chaque requête coûte au moins une
+  latence, et une page qui en enchaîne cinquante devient lente même avec un bon débit.
+</KeyConcept>
+
+<ExerciseBlock title="Le réseau du bureau du festival" difficulty={2}>
+
+Sur le poste de la billetterie, `ipconfig /all` affiche (extrait) :
+
+```
+Adresse IPv4. . . . . . . . . . . . . : 10.12.40.77
+Masque de sous-réseau . . . . . . . . : 255.255.240.0
+Passerelle par défaut . . . . . . . . : 10.12.32.1
+Serveur DHCP. . . . . . . . . . . . . : 10.12.32.1
+Serveurs DNS. . . . . . . . . . . . . : 10.12.32.1
+```
+
+1. Écrivez cette configuration en notation CIDR.
+2. Calculez l'adresse du réseau, l'adresse de diffusion et le nombre d'adresses de machines.
+3. L'imprimante est en `10.12.47.200`, le serveur des caisses en `10.12.48.5`. Le poste
+   peut-il joindre chacun directement ?
+4. Quel appareil a attribué l'adresse du poste ? Que se passera-t-il pour le serveur des caisses
+   s'il reçoit lui aussi son adresse par DHCP ?
+5. Le poste consulte le site public du festival. Quelle adresse IP le serveur du site verra-t-il
+   dans son journal d'accès ?
+
+<details>
+<summary>Solution</summary>
+
+1. `255.255.240.0` = 8 + 8 + 4 bits à 1 (240 = `11110000`) : **`10.12.40.77/20`**.
+2. Troisième octet : 40 = `00101000`, ET `11110000` = `00100000` = 32. Réseau **`10.12.32.0`**.
+   Diffusion : bits hôte à 1, troisième octet `00101111` = 47 : **`10.12.47.255`**. Adresses de
+   machines : 2<sup>12</sup> − 2 = **4094**.
+3. `10.12.47.200` : réseau `10.12.32.0`, **même réseau**, échange direct. `10.12.48.5` : 48 =
+   `00110000`, ET `11110000` = `00110000` = 48, réseau `10.12.48.0` : **autre réseau**, le poste
+   passe par la passerelle `10.12.32.1`.
+4. Le serveur DHCP `10.12.32.1`, ici le routeur, qui est aussi passerelle et serveur DNS. Un
+   serveur en DHCP peut changer d'adresse à l'expiration de son bail : les caisses ne le
+   trouveraient plus. Il lui faut une adresse fixe ou une réservation DHCP.
+5. Pas `10.12.40.77`, qui est une adresse privée (plage `10.0.0.0/8`) : l'**adresse publique**
+   du routeur, après NAT. Tous les postes du bureau apparaissent sous cette même adresse.
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="guided"
+  title="Faire écrire un calcul, le prouver soi-même"
+>
+  <ol>
+    <li>
+      <strong>Avant de demander</strong>, écrivez cinq cas de test pour une fonction
+      <code>memeReseau(a: string, b: string, prefixe: number): boolean</code>, avec le résultat
+      attendu calculé à la main. Incluez au moins un préfixe qui ne tombe pas sur une frontière
+      d'octet (<code>/20</code>, <code>/25</code>), un <code>/32</code> et un <code>/0</code>.
+    </li>
+    <li>
+      Demandez la fonction à un assistant, en TypeScript, sans lui donner vos cas.
+    </li>
+    <li>
+      Collez-la dans le calculateur (onglet <code>script.ts</code>) et transformez vos cas en
+      <code>console.assert</code>. Exécutez : une assertion fausse apparaît en rouge dans la
+      console.
+    </li>
+    <li>
+      Si tout passe, cherchez le cas qui pourrait encore la mettre en défaut (une adresse comme
+      <code>256.1.1.1</code>, un décalage de 32 bits : en JavaScript, <code>x &lt;&lt; 32</code>
+      vaut <code>x</code>, pas <code>0</code>). Si un cas échoue, est-ce la fonction ou votre
+      calcul à la main qui est faux ? Tranchez en binaire.
+    </li>
+  </ol>
+  <p>
+    Livrable : vos cas, la fonction retenue, et une phrase par cas qui dit ce qu'il vérifie.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Réseaux : adresses et accès — R2.15">
+
+**Visée :** AC14.04 ; R2.15 : « réseaux : adressage IP, masque, passerelle, DHCP, NAT, proxy, cache
+Web » et « présentation des principales technologies d'accès au réseau, de leurs caractéristiques
+et des évolutions à venir ». Prérequis : le chapitre du S1 sur Internet (IP, routage, ports).
+
+**Volume proposé pour R2.15 (15 h, dont 10 h de TP) :** ce chapitre (5 h), exploiter un
+hébergement (5 h), sécurité et chiffrement (5 h).
+
+**Déroulé suggéré (CM 1 h 30, TD 1 h 30, TP 2 h) :**
+- CM : adresse et masque en binaire, calcul de sous-réseau au tableau (35 min) ; passerelle,
+  plages privées, DHCP, NAT (30 min) ; technologies d'accès et évolutions (25 min).
+- TD :
+  1. Calculs à la main : `/24`, `/26`, `/20`, `/25`, quiz « même réseau » — 40 min
+  2. Exercice « Le réseau du bureau du festival » — 30 min
+  3. Proxy et cache : tableau des en-têtes, quiz `max-age` — 20 min
+- TP :
+  1. `ipconfig /all`, `ip route` ou `netstat -rn` : relever sa configuration et la recalculer — 25 min
+  2. Calculateur : vérifier les calculs du TD, lire le code bit à bit — 25 min
+  3. Cache dans les DevTools : `memory cache`, `disk cache`, `304`, *Disable cache* ; limitation
+     de bande passante sur un site réel — 30 min
+  4. Activité IA « prouver » sur `memeReseau` — 40 min
+
+**À adapter :** si le réseau de l'établissement est visible (salle de TP), faire calculer son
+plan d'adressage réel ; vérifier avec le service informatique ce qui peut être montré.
+Les chiffres de débit changent vite : s'appuyer sur les publications de l'Arcep de l'année.
+
+**Erreurs fréquentes :**
+- Raisonner en octets entiers avec un masque qui ne tombe pas sur un octet.
+- Oublier de retirer les adresses de réseau et de diffusion du nombre de machines.
+- Confondre passerelle et serveur DNS (souvent la même box, deux rôles différents).
+- Croire que le NAT protège, ou qu'une adresse privée identifie quelqu'un.
+- Confondre proxy et proxy inverse.
+- Tester un site avec le cache actif et conclure qu'une modification « ne marche pas ».
+
+</TeacherNote>

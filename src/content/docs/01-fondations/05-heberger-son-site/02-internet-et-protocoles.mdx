@@ -1,0 +1,361 @@
+---
+title: Internet et ses protocoles
+description: "Histoire, acteurs et normalisation d'Internet ; adresses IP, routage, ports, DNS et HTTP, observés avec ping, traceroute et les DevTools"
+sidebar:
+  order: 2
+  badge:
+    text: R1.13
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/01-fondations/05-heberger-son-site/02-internet-et-protocoles';
+
+Dans [Le navigateur et les requêtes](/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes/),
+vous avez suivi une page depuis l'adresse tapée jusqu'aux pixels. Ce chapitre ouvre la boîte
+noire du milieu : comment votre machine trouve un serveur à l'autre bout du monde, comment les
+données y vont, et comment, une fois arrivées, elles atteignent le **bon programme**. Tout ce qui
+suit s'observe depuis votre poste, avec trois commandes et les DevTools.
+
+## Une courte histoire
+
+Internet n'a pas été inventé d'un bloc. Quelques jalons :
+
+- **1969** : ARPANET, réseau financé par l'agence de recherche du ministère américain de la
+  Défense, relie ses premiers ordinateurs universitaires. Les données y circulent découpées en
+  **paquets**, et non par une ligne réservée comme au téléphone.
+- **Début des années 1970** : en France, le réseau expérimental **Cyclades**, dirigé par Louis
+  Pouzin, fait circuler des paquets indépendants (les datagrammes) et laisse aux machines
+  d'extrémité le soin de vérifier la transmission. Cette idée inspire la suite.
+- **1974** : Vint Cerf et Bob Kahn publient la description d'un protocole pour faire communiquer
+  des réseaux différents : il deviendra **TCP/IP**. Le 1er janvier 1983, ARPANET l'adopte.
+  « Internet » désigne ce réseau de réseaux.
+- **1989-1991** : au CERN, Tim Berners-Lee propose puis réalise le **web** : des pages en
+  **HTML**, désignées par des **URL**, échangées avec **HTTP**. En 1993, le CERN place ce
+  logiciel dans le domaine public.
+- **Années 1990 et 2000** : ouverture au grand public par les fournisseurs d'accès, puis haut
+  débit, puis Internet mobile avec les téléphones intelligents.
+
+Le web est donc **un service** parmi d'autres qui utilisent Internet, comme le courrier
+électronique ou la visioconférence.
+
+## Qui fait Internet ?
+
+Personne ne possède Internet. Des milliers d'organisations y jouent un rôle :
+
+| Acteur | Rôle | Exemples |
+|---|---|---|
+| **Fournisseurs d'accès** (FAI) | Relient les particuliers et les entreprises | Les opérateurs de votre box ou de votre forfait mobile |
+| **Opérateurs de réseau et de transit** | Transportent le trafic entre régions et continents (câbles terrestres et sous-marins) | Opérateurs internationaux |
+| **Points d'échange** (IXP) | Lieux où les réseaux s'interconnectent directement | France-IX, en France |
+| **Hébergeurs, clouds, CDN** | Font tourner les serveurs et rapprochent les contenus des visiteurs | Hébergeurs mutualisés, fournisseurs de cloud |
+| **Gestion des noms et des numéros** | Distribuent les adresses IP et coordonnent les noms de domaine | ICANN et IANA (monde), RIPE NCC (adresses IP en Europe), AFNIC (registre du `.fr`) |
+| **Organismes de normalisation** | Écrivent les règles communes | IETF, W3C, WHATWG, Ecma |
+
+### Les normes : pourquoi votre page marche partout
+
+Votre page s'affiche dans Firefox, Chrome et Safari, sur un téléphone comme sur un ordinateur,
+parce que tous suivent les **mêmes textes publics** :
+
+- l'**IETF** (*Internet Engineering Task Force*) publie les **RFC**, qui définissent les
+  protocoles d'Internet : IP, TCP, DNS, HTTP, TLS. Tout le monde peut y participer ;
+- le **WHATWG** maintient les « normes vivantes » du navigateur : **HTML**, le **DOM**, `fetch`,
+  l'URL. Depuis un accord de 2019, le W3C ne publie plus de version concurrente de HTML et du DOM ;
+- le **W3C** (*World Wide Web Consortium*), fondé par Tim Berners-Lee, publie notamment **CSS**
+  et les règles d'accessibilité **WCAG** ;
+- l'**Ecma** (comité TC39) normalise **ECMAScript**, le langage derrière JavaScript.
+
+MDN, la documentation que vous utilisez, renvoie dans chaque page à la section de la norme
+concernée (rubrique « Spécifications »).
+
+## Les adresses IP
+
+Sur Internet, chaque interface réseau joignable possède une **adresse IP**. Il en existe deux
+versions, qui coexistent :
+
+- **IPv4** : 32 bits, écrits en quatre nombres de 0 à 255 : `203.0.113.10`. Environ
+  4,3 milliards d'adresses possibles : trop peu, et le stock libre de l'IANA est épuisé depuis 2011.
+- **IPv6** : 128 bits, écrits en hexadécimal : `2001:db8:4f2a::10`. Assez pour ne plus manquer.
+
+Deux adresses désignent toujours **votre propre machine** : `127.0.0.1` en IPv4 et `::1` en
+IPv6. Le nom **localhost** s'y traduit. C'est pourquoi `http://localhost:3000` atteint un
+serveur qui tourne sur votre ordinateur, sans passer par le réseau.
+
+Faites-le : affichez l'adresse de votre machine sur le réseau local.
+
+```bash
+ipconfig          # Windows (ligne « Adresse IPv4 »)
+ip address        # Linux (ligne « inet » de l'interface Wi-Fi ou Ethernet)
+ifconfig          # macOS
+```
+
+Vous obtenez probablement une adresse comme `192.168.1.23` ou `10.0.0.12` : une adresse
+**privée**, valable seulement chez vous. Comment elle se traduit en adresse publique, et comment
+se découpe un réseau, est l'objet du chapitre
+[Réseaux : adresses et accès](/02-integration-maitrisee/07-heberger-et-reseaux/01-reseaux-et-acces/)
+du S2.
+
+## Le routage : de proche en proche
+
+Votre ordinateur ne connaît pas le chemin vers le serveur. Il envoie ses paquets à sa
+**passerelle** (votre box), qui les confie à un **routeur** de votre fournisseur d'accès, qui les
+confie à un autre, et ainsi de suite. Chaque routeur ne décide que du **prochain saut**, d'après
+sa table de routage. Deux paquets d'un même échange peuvent emprunter des chemins différents ;
+le protocole **TCP** remet tout dans l'ordre à l'arrivée et redemande ce qui s'est perdu.
+
+<KeyConcept title="Chaque couche a son travail">
+  - **IP** amène un paquet d'une **machine** à une autre, de routeur en routeur, sans garantie.
+  - **TCP** (ou **UDP** quand la vitesse compte plus que la fiabilité, et **QUIC** pour HTTP/3)
+    livre les données au bon **programme** de cette machine, désigné par un **port**, et en
+    garantit l'ordre et l'intégrité (TCP).
+  - **HTTP**, **DNS**, **SSH**… définissent ce que les programmes se disent.
+
+  Un problème d'hébergement se diagnostique couche par couche : la machine répond-elle ? Le
+  programme écoute-t-il sur le bon port ? Répond-il correctement ?
+</KeyConcept>
+
+### Observer : ping et traceroute
+
+```bash
+ping -c 4 developer.mozilla.org     # Linux, macOS (-c 4 : quatre essais)
+ping developer.mozilla.org          # Windows (quatre essais par défaut)
+
+traceroute developer.mozilla.org    # macOS, Linux (sinon : tracepath, souvent déjà installé)
+tracert developer.mozilla.org       # Windows
+```
+
+`ping` envoie un petit message (protocole ICMP) et mesure le temps de l'**aller-retour**.
+`traceroute` liste les routeurs traversés : il envoie des paquets dont la « durée de vie » (un
+nombre de sauts) vaut 1, puis 2, puis 3… Chaque routeur qui la voit tomber à zéro renvoie un
+message d'erreur, et se dévoile ainsi.
+
+<CommonError title="« Le ping ne répond pas, donc le site est en panne »">
+  Beaucoup de réseaux et de serveurs **filtrent** les messages ICMP. Un `ping` sans réponse, ou
+  des étoiles `* * *` dans un `traceroute`, ne prouvent pas une panne : le site peut répondre
+  parfaitement en HTTPS. C'est particulièrement fréquent sur un réseau d'établissement. Testez
+  toujours la couche qui vous intéresse : pour un site, ouvrez-le (ou `curl -I` son adresse).
+</CommonError>
+
+## Client, serveur et ports
+
+Un **serveur** est un programme qui **écoute** : il attend des connexions sur un **port**, un
+numéro de 0 à 65535. Un **client** (le navigateur, `ssh`, `git`) ouvre une connexion vers une
+adresse IP **et** un port. L'adresse désigne la machine, le port désigne le programme : une même
+machine peut faire tourner un serveur web, un serveur SSH et une base de données, chacun sur son
+port.
+
+| Port | Service | Protocole de transport |
+|---|---|---|
+| 22 | SSH et SFTP (administration, transfert de fichiers) | TCP |
+| 53 | DNS | UDP et TCP |
+| 80 | HTTP | TCP |
+| 443 | HTTPS | TCP (et UDP pour HTTP/3) |
+| 3000, 5173, 8080… | Serveurs de développement (`npx serve`, Vite…) : conventions, pas des normes | TCP |
+
+Les numéros des services standard sont enregistrés par l'IANA. Le navigateur sous-entend le port
+par défaut du protocole : vous ne l'écrivez que lorsqu'il est différent, comme dans
+`http://localhost:5173`.
+
+<PredictionQuiz
+  client:load
+  id="port-par-defaut"
+  code={code.quizPorts}
+  question="Sur quel port du serveur le navigateur se connecte-t-il ?"
+  options={[
+    { text: "80, le port du web", correct: false },
+    { text: "443, le port par défaut de HTTPS", correct: true },
+    { text: "Un port choisi au hasard par le navigateur", correct: false },
+    { text: "Aucun : HTTPS n'utilise pas de port", correct: false }
+  ]}
+  explanation="Le schéma https:// implique le port 443 quand l'adresse n'en précise aucun (80 est celui de http://). Le navigateur, lui, utilise de son côté un port choisi par le système pour recevoir la réponse, mais c'est bien le port 443 du serveur qu'il contacte. Dans les DevTools, la colonne Remote Address (Adresse distante) affiche l'adresse IP du serveur suivie de :443."
+/>
+
+Faites-le : lancez `npx serve` dans un dossier, puis listez les ports en écoute sur votre machine.
+
+```bash
+ss -tln                                      # Linux
+lsof -iTCP -sTCP:LISTEN -n -P                # macOS
+Get-NetTCPConnection -State Listen           # Windows (PowerShell)
+```
+
+Repérez la ligne du port 3000. Lancez un second `npx serve` dans un autre terminal : faute de
+pouvoir écouter sur un port déjà pris, il en choisit un autre et vous l'annonce.
+
+## Le DNS : de l'annuaire au cache
+
+Le DNS traduit un nom en adresse IP. Aucun serveur ne connaît tout l'annuaire : il est
+**délégué**. Les serveurs **racine** savent qui gère chaque domaine de premier niveau (`.fr`,
+`.com`) ; le serveur du `.fr` sait qui gère chaque domaine en `.fr` ; le serveur **faisant
+autorité** pour un domaine en connaît les enregistrements. Votre machine ne fait pas ce parcours
+elle-même : elle interroge un **résolveur** (celui de votre box ou de votre fournisseur d'accès),
+qui le fait pour elle et **garde les réponses en cache** pendant leur durée de vie, le **TTL**.
+
+```bash
+nslookup developer.mozilla.org     # Windows, macOS, Linux
+```
+
+Le simulateur ci-dessous reproduit ce parcours avec des domaines fictifs. Résolvez
+`festival-lumiere.example`, puis résolvez-le à nouveau : d'où vient la deuxième réponse ? Résolvez
+ensuite `asso-lune.example` : quelle étape n'a plus lieu ? Avancez enfin l'horloge jusqu'à ce que
+l'entrée d'`asso-lune.example` (TTL de 300 s) disparaisse du cache.
+
+<CodePlayground
+  client:load
+  title="Simulateur de résolution DNS"
+  template="static"
+  difficulty={1}
+  files={code.playgroundDns}
+/>
+
+<PredictionQuiz
+  client:load
+  id="dns-cache-ttl"
+  code={code.quizCache}
+  question="À 10 h 20, quelle adresse votre navigateur utilise-t-il ?"
+  options={[
+    { text: "198.51.100.40 : la zone a été modifiée", correct: false },
+    { text: "203.0.113.25, l'ancienne adresse, jusqu'à l'expiration du cache vers 11 h 00", correct: true },
+    { text: "Aucune : le domaine est introuvable pendant le déménagement", correct: false },
+    { text: "Les deux, au hasard", correct: false }
+  ]}
+  explanation="Votre résolveur a mis la réponse en cache à 10 h 00 pour la durée de son TTL (3600 s, une heure). Tant qu'elle n'a pas expiré, il la renvoie sans interroger le serveur faisant autorité : vous obtenez l'ancienne adresse jusque vers 11 h 00. C'est ce qu'on appelle à tort la « propagation » : rien ne se propage, ce sont les caches qui expirent. D'où le conseil de baisser le TTL avant un déménagement, vu au S3 dans Nom de domaine et DNS. Un autre résolveur, qui n'avait rien en cache, aurait déjà la nouvelle adresse."
+/>
+
+La configuration d'une zone DNS (enregistrements A, AAAA, CNAME, MX) est traitée au S3, dans
+[Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/).
+
+## HTTP observé dans les DevTools
+
+Toutes ces couches se lisent dans l'onglet **Network** (**Réseau**) des DevTools. Ouvrez un site
+que vous connaissez, `F12`, onglet Réseau, rechargez, puis cliquez sur la première requête.
+
+| Ce que vous cherchez | Chrome, Edge | Firefox |
+|---|---|---|
+| Adresse IP et port du serveur | *Headers* > *General* > **Remote Address** | *En-têtes* > **Adresse** |
+| Version de HTTP | Clic droit sur les en-têtes de colonnes > **Protocol** (`http/1.1`, `h2`, `h3`) | Clic droit sur les en-têtes de colonnes > **Protocole** |
+| Temps de résolution DNS, de connexion, de TLS | Onglet **Timing** : *DNS Lookup*, *Initial connection*, *SSL* | Onglet **Délais** : *Résolution DNS*, *Connexion*, *Établissement TLS* |
+| Méthode, code d'état, en-têtes | Onglet *Headers* | Onglet *En-têtes* |
+
+Rechargez la page : pour les requêtes suivantes vers le même serveur, les temps de DNS et de
+connexion tombent souvent à zéro. Le nom est en cache et la connexion déjà ouverte est
+réutilisée.
+
+<ExerciseBlock title="Lire un traceroute" difficulty={2}>
+
+Depuis chez elle, Inès lance :
+
+```
+$ traceroute festival-lumiere.example
+traceroute to festival-lumiere.example (203.0.113.10), 30 hops max
+ 1  192.168.1.1      1.2 ms    1.0 ms    1.1 ms
+ 2  10.20.0.1        8.4 ms    8.1 ms    8.9 ms
+ 3  198.51.100.17    9.0 ms    9.3 ms    8.8 ms
+ 4  * * *
+ 5  198.51.100.94   11.5 ms   11.2 ms   11.9 ms
+ 6  203.0.113.1     92.3 ms   91.8 ms   92.0 ms
+ 7  203.0.113.10    92.6 ms   92.4 ms   92.9 ms
+```
+
+1. Quelle est l'adresse IP du serveur ? Combien de routeurs les paquets traversent-ils avant de
+   l'atteindre ?
+2. Quel appareil est très probablement le saut 1 ? Pourquoi son adresse commence-t-elle par
+   `192.168.` ?
+3. Le saut 4 est-il en panne ?
+4. Entre quels sauts le temps augmente-t-il brusquement ? Proposez une explication.
+5. Inès ouvre le site dans son navigateur, en `https`. Que doit afficher la colonne Remote
+   Address de la première requête ? Quel ordre de grandeur attendez-vous pour un `ping` du
+   serveur ?
+
+<details>
+<summary>Solution</summary>
+
+1. Le serveur est `203.0.113.10` (première ligne et saut 7). Les sauts 1 à 6 sont des routeurs :
+   **six**, y compris celui du saut 4 qui n'a pas répondu.
+2. Le saut 1 est la **box** d'Inès, sa passerelle. `192.168.x.x` fait partie des plages
+   d'adresses **privées**, utilisables dans un réseau local mais pas sur Internet.
+3. Non : il ne répond pas aux paquets de `traceroute` (filtrage), mais il transmet le trafic,
+   puisque les sauts 5, 6 et 7 répondent.
+4. Entre les sauts 5 (environ 11 ms) et 6 (environ 92 ms) : environ 80 ms de plus d'un coup.
+   C'est la trace d'un **long trajet physique**, par exemple un câble sous-marin vers un autre
+   continent : le serveur est probablement loin. La vitesse de la lumière dans la fibre impose
+   ce délai, aucun réglage du serveur ne le supprimera ; un CDN, qui place des copies du site
+   près des visiteurs, le peut.
+5. `203.0.113.10:443`. Un `ping` mesure aussi un aller-retour : environ **92 ms**, comme le
+   dernier saut (s'il n'est pas filtré).
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="predict"
+  level="discovery"
+  title="Prédire le trajet d'une requête, puis le mesurer"
+>
+  <ol>
+    <li>
+      <strong>Sans aide</strong>, écrivez dans l'ordre tout ce qui se passe entre la touche
+      Entrée et l'arrivée du HTML pour <code>https://developer.mozilla.org</code> : résolution,
+      connexion, chiffrement, requête, réponse. Pour chaque étape, indiquez la couche (IP, TCP,
+      HTTP…) et le port en jeu.
+    </li>
+    <li>
+      Posez la même question à un assistant. Comparez : quelles étapes avait-il en plus ou en
+      moins ? Lesquelles aviez-vous mal ordonnées ?
+    </li>
+    <li>
+      <strong>Mesurez</strong> : retrouvez chaque étape dans l'onglet Timing (ou Délais) des
+      DevTools, et l'adresse dans Remote Address. Comparez avec <code>nslookup</code>. Si
+      l'assistant a cité un chiffre (durée, nombre d'allers-retours), vérifiez-le sur votre
+      mesure plutôt que de le recopier.
+    </li>
+  </ol>
+  <p>
+    Gardez votre première version, la version corrigée et une capture des délais mesurés : l'écart
+    entre les trois est ce que vous avez appris.
+  </p>
+</LLMActivity>
+
+## Et ensuite ?
+
+Vous savez comment une requête trouve une machine, puis un programme. Le
+[chapitre suivant](/01-fondations/05-heberger-son-site/03-serveur-local-et-deploiement/) vous fait
+installer **votre** serveur web, lire ses journaux, puis déposer un site sur un serveur distant.
+
+<TeacherNote title="Internet et ses protocoles — R1.13">
+
+**Visée :** AC14.01 ; R1.13 : « présentation d'Internet (historique, acteurs, normalisation) et
+de son fonctionnement (adressage, routage) », « modèle client/serveur, notion de ports (DNS,
+HTTP), expérimentation et visualisation des échanges via les outils de développement ». Le
+masque, la passerelle, DHCP et NAT relèvent de R2.15 (chapitre du S2) : ne pas les détailler ici.
+
+**Déroulé suggéré (CM 1 h 30, puis TP 2 h 30) :**
+- CM : histoire et acteurs (25 min) ; normes : IETF, WHATWG, W3C, Ecma, avec une RFC et une
+  page MDN ouvertes en direct (15 min) ; IP, routage, couches (25 min) ; ports, DNS (25 min).
+- TP :
+  1. `ipconfig` ou `ip address`, puis `ping` et `traceroute` vers deux sites lointains — 25 min
+  2. Ports en écoute : `npx serve`, `ss`, `lsof` ou `Get-NetTCPConnection`, deux serveurs — 20 min
+  3. Simulateur DNS, quiz du cache, `nslookup` — 25 min
+  4. DevTools : Remote Address, Protocol, Timing, sur trois sites différents — 25 min
+  5. Exercice « Lire un traceroute » — 25 min
+  6. Activité IA et mise en commun — 30 min
+
+**À anticiper :** le réseau de l'établissement filtre souvent ICMP et `traceroute` ; préparez une
+sortie de `traceroute` relevée ailleurs, ou faites l'essai en partage de connexion d'un
+téléphone. Sous WSL, le premier saut est le réseau virtuel de WSL, avant la box.
+
+**Erreurs fréquentes :**
+- Confondre Internet et le web ; confondre adresse IP et nom de domaine.
+- Croire que le port fait partie de l'adresse IP, ou que `localhost` sort sur le réseau.
+- Conclure à une panne sur un `ping` filtré.
+- « Propagation DNS » imaginée comme une diffusion active, au lieu de caches qui expirent.
+- Chercher l'adresse IP du serveur dans l'onglet Éléments au lieu de l'onglet Réseau.
+
+</TeacherNote>
