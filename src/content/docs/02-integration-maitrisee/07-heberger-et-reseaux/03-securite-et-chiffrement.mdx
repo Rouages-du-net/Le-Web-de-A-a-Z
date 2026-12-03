@@ -1,0 +1,385 @@
+---
+title: "Sécurité : chiffrement et clés"
+description: "Chiffrement symétrique et asymétrique, signatures, certificats et HTTPS, clés SSH et SFTP : les bases de la sécurité d'un hébergement, essayées dans le navigateur et dans le labo local"
+sidebar:
+  order: 3
+  badge:
+    text: R2.15
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/07-heberger-et-reseaux/03-securite-et-chiffrement';
+
+Entre votre poste et le serveur, les données traversent votre Wi-Fi, celui d'un café, les
+routeurs de plusieurs opérateurs. N'importe lequel de ces intermédiaires pourrait lire ou
+modifier ce qui passe, ou se faire passer pour le serveur. Le chiffrement répond à ces trois
+menaces. Ce chapitre en donne les principes, que vous essaierez dans le navigateur, puis les
+applique aux deux outils de l'hébergeur : **HTTPS** pour les visiteurs, **SSH** pour vous.
+
+<KeyConcept title="Trois garanties">
+  - **Confidentialité** : seul le destinataire peut lire.
+  - **Intégrité** : toute modification en chemin est détectée.
+  - **Authentification** : on sait à qui on parle (le vrai serveur, la vraie personne).
+
+  HTTPS et SSH apportent les trois. Le FTP simple, l'authentification HTTP sans HTTPS ou un
+  mot de passe envoyé par courriel n'en apportent aucune.
+</KeyConcept>
+
+## Le chiffrement symétrique : une clé partagée
+
+Un algorithme de chiffrement transforme un message lisible en message illisible à l'aide d'une
+**clé** ; la même clé permet de revenir en arrière. Le plus ancien exemple connu est attribué à
+Jules César : décaler chaque lettre d'un nombre fixe de rangs dans l'alphabet. Avec un décalage
+de 3, `A` devient `D`, `B` devient `E`. La clé, c'est le décalage.
+
+Le chiffre de César est trivial à casser : il n'existe que 26 décalages, qu'on essaie tous en une
+fraction de seconde (une attaque **par force brute**). Les algorithmes modernes, comme **AES**,
+suivent le même principe (une seule clé, partagée), mais avec des clés si longues qu'essayer
+toutes les possibilités est hors de portée.
+
+Leur limite est ailleurs : **comment partager la clé** ? Si vous l'envoyez sur le réseau, celui
+qui écoute la récupère avec le reste.
+
+## Le chiffrement asymétrique : une paire de clés
+
+La cryptographie **asymétrique** (ou « à clé publique ») résout ce problème avec deux clés liées
+mathématiquement :
+
+- une **clé publique**, que l'on peut donner à tout le monde ;
+- une **clé privée**, qui ne quitte jamais son propriétaire.
+
+Elle sert à deux opérations, en sens inverse :
+
+| Opération | Avec quelle clé | Vérifiée ou défaite avec | Garantie |
+|---|---|---|---|
+| **Chiffrer** pour Léa | La clé **publique** de Léa | La clé **privée** de Léa (déchiffre) | Seule Léa peut lire |
+| **Signer** un message | La clé **privée** de l'association | La clé **publique** de l'association (vérifie) | Le message vient de l'association et n'a pas été modifié |
+
+Les algorithmes asymétriques (RSA, ou ceux fondés sur les courbes elliptiques comme Ed25519) sont
+bien plus lents que les symétriques. En pratique, on combine les deux : l'asymétrique sert à
+**authentifier** le serveur et à **convenir d'une clé** symétrique, et cette clé chiffre ensuite
+toute la conversation. C'est ce que font TLS (sous HTTPS) et SSH, à chaque connexion.
+
+Le playground ci-dessous chiffre avec César, puis utilise **Web Crypto**, l'API de chiffrement
+intégrée aux navigateurs, pour générer de vraies paires de clés (RSA-OAEP pour chiffrer, ECDSA
+pour signer). Rien ne quitte la page. Essayez :
+
+- chiffrez un message avec César, puis cassez-le avec « Essayer les 26 clés » ;
+- chiffrez deux fois le même message pour Léa : les résultats diffèrent-ils ? (L'algorithme
+  ajoute un aléa à chaque chiffrement, pour qu'on ne puisse pas reconnaître deux messages
+  identiques.)
+- signez le message de l'association, modifiez **un seul caractère** du message reçu, vérifiez.
+
+<CodePlayground
+  client:load
+  title="Du chiffre de César à la clé publique"
+  template="static"
+  difficulty={2}
+  showConsole
+  files={code.playgroundChiffrement}
+/>
+
+### Une empreinte n'est pas un chiffrement
+
+Vous croiserez aussi des **fonctions de hachage** (SHA-256, par exemple). Elles calculent une
+**empreinte** de taille fixe à partir de n'importe quel contenu : la moindre modification du
+contenu change complètement l'empreinte, et on ne peut pas retrouver le contenu à partir d'elle.
+Il n'y a pas de clé et pas de retour en arrière. Les empreintes servent à reconnaître une clé
+publique ou un certificat (« `SHA256:PO4B4RZ…` ») et à vérifier un fichier téléchargé.
+
+## Certificats et HTTPS
+
+Quand votre navigateur se connecte à `https://festival-lumiere.example`, le serveur lui présente
+sa clé publique. Mais comment savoir qu'elle appartient vraiment à ce domaine, et pas à un
+intermédiaire qui se fait passer pour lui ?
+
+Un **certificat** est une clé publique accompagnée d'un nom de domaine et d'une durée de validité,
+le tout **signé** par une **autorité de certification** (AC). Le navigateur vérifie cette
+signature avec la clé publique de l'autorité, elle-même signée par une autorité racine. Les clés
+des autorités racines sont livrées avec le système et le navigateur : c'est la **chaîne de
+confiance**.
+
+```
+Autorité racine  (dans le magasin de certificats du système)
+   └─ signe ─▶ Autorité intermédiaire
+                  └─ signe ─▶ Certificat de festival-lumiere.example (clé publique du serveur)
+```
+
+Faites-le : sur un site en HTTPS, cliquez sur l'icône à gauche de l'adresse, puis ouvrez les
+informations du certificat. Relevez le nom (ou les noms) couverts, l'autorité émettrice et la date
+d'expiration. Chrome et Edge présentent aussi ces informations dans un panneau des DevTools
+consacré à la sécurité (son nom varie selon la version). En ligne de commande :
+
+```bash
+curl -sv https://developer.mozilla.org -o /dev/null 2>&1 | grep -E "subject|issuer|expire"
+```
+
+### HTTPS dans le labo
+
+**Caddy** active HTTPS tout seul. Pour un nom local, il crée sa propre petite autorité de
+certification et tente de l'ajouter au magasin de confiance de votre système (il peut vous
+demander le mot de passe administrateur, ou vous inviter à lancer `caddy trust`). Retirez
+simplement `http://` du nom du site :
+
+```text
+festival.localhost:8443 {
+	root * sites/festival
+	file_server
+}
+```
+
+Ouvrez `https://festival.localhost:8443` : le cadenas apparaît, et le certificat est émis par
+« Caddy Local Authority ». Caddy écoute alors aussi sur le port 80 pour rediriger vers HTTPS : si
+Apache l'occupe déjà, il refuse de démarrer (`address already in use`).
+
+**Apache** fournit un hôte virtuel HTTPS d'exemple, avec un certificat **auto-signé** (signé par
+lui-même, sans autorité) :
+
+```bash
+sudo a2enmod ssl
+sudo a2ensite default-ssl
+sudo systemctl reload apache2
+```
+
+Ouvrez `https://localhost` : le navigateur affiche un **avertissement de sécurité**. La connexion
+est chiffrée, mais rien ne prouve l'identité du serveur : aucune autorité connue n'a signé le
+certificat. C'est exactement ce que verrait un visiteur face à un intermédiaire malveillant.
+
+<CommonError title="Prendre l'habitude de cliquer sur « Continuer quand même »">
+  Dans le labo, vous savez que le certificat auto-signé est le vôtre. Sur Internet, cet
+  avertissement est le **seul** signe visible d'une interception. Ne l'ignorez jamais sur un site
+  réel, et ne demandez jamais à un utilisateur de le faire « parce que le certificat n'est pas
+  encore installé ». Un hébergement réel obtient un certificat gratuit et renouvelé
+  automatiquement : c'est l'affaire de quelques minutes.
+</CommonError>
+
+Sur un hébergement réel, le certificat est émis par une autorité reconnue (souvent Let's Encrypt,
+gratuite), soit par le panneau de l'hébergeur, soit par l'outil Certbot sur un serveur que vous
+administrez. Ces mises en œuvre sont détaillées au S3 dans
+[Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/#activer-https)
+et au S4 dans [Certificats TLS](/04-specialisation/03-deploiement/01-serveur-web/#certificats-tls) ;
+la redirection vers HTTPS et HSTS au S5 dans
+[HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/).
+
+## Les clés SSH
+
+Au S1, vous vous êtes connecté en SSH avec un mot de passe. Un mot de passe se devine, se
+réutilise, se fait voler par hameçonnage. Une **paire de clés SSH** le remplace : la clé publique
+est déposée sur le serveur, la clé privée reste sur votre poste, et à chaque connexion le serveur
+vous demande de **signer** un défi. La clé privée ne circule jamais.
+
+### Générer sa paire de clés
+
+La commande est la même sous Windows (PowerShell), macOS et Linux :
+
+```bash
+ssh-keygen -t ed25519 -C "lea@portable"
+```
+
+- `-t ed25519` : l'algorithme, fondé sur les courbes elliptiques, recommandé aujourd'hui ;
+- `-C` : un commentaire, pour reconnaître la clé (le poste, par exemple) ;
+- à la question du fichier, gardez l'emplacement proposé (Entrée) ;
+- à la question de la **phrase de passe** (*passphrase*), choisissez-en une : elle chiffre la clé
+  privée sur votre disque. Si votre ordinateur est volé, la clé reste inutilisable.
+
+Deux fichiers apparaissent dans le dossier `.ssh` de votre dossier personnel :
+
+| Fichier | Contenu | Où il va |
+|---|---|---|
+| `id_ed25519` | La clé **privée** | Nulle part. Elle reste sur ce poste, lisible par vous seul (droits `600`) |
+| `id_ed25519.pub` | La clé **publique** : une ligne `ssh-ed25519 AAAAC3… lea@portable` | Sur chaque serveur (et service, comme GitHub) où vous voulez vous connecter |
+
+<PredictionQuiz
+  client:load
+  id="quelle-cle-deposer"
+  code={code.quizCles}
+  question="Quel fichier Léa doit-elle importer dans le panneau de l'hébergeur ?"
+  options={[
+    { text: "id_ed25519, sinon le serveur ne pourra pas la reconnaître", correct: false },
+    { text: "id_ed25519.pub, la clé publique", correct: true },
+    { text: "Les deux, pour que le serveur puisse vérifier la paire", correct: false },
+    { text: "Aucun : il faut générer la clé sur le serveur", correct: false }
+  ]}
+  explanation="Le serveur n'a besoin que de la clé publique : il s'en sert pour vérifier que la personne qui se connecte détient la clé privée correspondante (elle signe un défi, le serveur vérifie la signature). La clé privée ne doit jamais quitter le poste : quiconque la possède (et sa phrase de passe) peut se connecter à la place de Léa. Le .pub se reconnaît à son contenu : une seule ligne qui commence par ssh-ed25519. Générer la clé sur le serveur obligerait à en rapatrier la clé privée, ce qu'on veut justement éviter."
+/>
+
+### Déposer la clé publique
+
+Le serveur lit les clés autorisées dans le fichier `~/.ssh/authorized_keys` du compte. Dans votre
+labo (la machine qui fait office de serveur, comme au S1) :
+
+```bash
+# Linux, macOS, WSL : l'outil fait tout (dossier, fichier, droits)
+ssh-copy-id lea@localhost
+```
+
+```powershell
+# Windows (PowerShell), où ssh-copy-id n'existe pas
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh lea@localhost "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+```
+
+Chez un hébergeur mutualisé, on colle ou importe le contenu du `.pub` dans le panneau
+d'administration (rubrique d'accès SSH). Sur GitHub : *Settings* > *SSH and GPG keys*.
+
+Connectez-vous : `ssh lea@localhost` ne demande plus le mot de passe du compte, seulement la phrase
+de passe de la clé (ou rien, si un **agent SSH** la garde en mémoire pour la session : `ssh-add`
+la lui confie). `sftp lea@localhost` utilise la même clé, tout comme FileZilla une fois la clé
+déclarée dans ses paramètres SFTP.
+
+<CommonError title="Envoyer sa clé privée « pour que ça marche »">
+  On ne copie jamais `id_ed25519` (sans `.pub`) : ni dans un panneau d'hébergeur, ni dans un
+  dépôt Git, ni dans une conversation, ni sur un autre poste. Un collègue a besoin d'accéder au
+  serveur ? Il génère **sa** paire et vous donne **sa** clé publique. Une clé privée exposée se
+  traite comme un mot de passe divulgué : on retire immédiatement la clé publique correspondante
+  de tous les `authorized_keys` et on en génère une nouvelle.
+</CommonError>
+
+### L'empreinte du serveur
+
+L'authentification marche dans les deux sens. À la première connexion, le serveur vous présente
+**sa** clé publique, sous forme d'empreinte, et le client vous demande de la confirmer avant de
+l'enregistrer dans `~/.ssh/known_hosts`. À chaque connexion suivante, il vérifie que c'est la même.
+
+Dans le labo, vous pouvez faire la vérification complète : comparez l'empreinte affichée à la
+première connexion avec celle que donne le serveur lui-même :
+
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub     # à lancer sur la machine serveur
+```
+
+Chez un hébergeur, l'empreinte attendue figure dans sa documentation ou dans le panneau
+d'administration.
+
+<PredictionQuiz
+  client:load
+  id="empreinte-changee"
+  code={code.quizEmpreinte}
+  question="Que faites-vous ?"
+  options={[
+    { text: "Supprimer la ligne du serveur dans known_hosts et se reconnecter", correct: false },
+    { text: "Ne pas se connecter, et vérifier auprès de l'hébergeur si la clé du serveur a changé", correct: true },
+    { text: "Se connecter avec le mot de passe plutôt qu'avec la clé", correct: false },
+    { text: "Ignorer : c'est un message habituel sur les réseaux publics", correct: false }
+  ]}
+  explanation="Le client a refusé la connexion : la clé présentée n'est pas celle enregistrée. Deux explications possibles : l'hébergeur a réinstallé ou changé de serveur (il l'annonce en général), ou quelqu'un sur le réseau se fait passer pour le serveur, ce qui est plausible sur un Wi-Fi public. Supprimer la ligne de known_hosts accepterait la nouvelle clé sans vérification, et un mot de passe tapé à ce moment partirait chez l'imposteur. On vérifie d'abord la nouvelle empreinte auprès de l'hébergeur (annonce, documentation, panneau), et seulement ensuite on met known_hosts à jour (ssh-keygen -R ssh.hebergeur.example)."
+/>
+
+La suite (désactiver la connexion par mot de passe sur un serveur que vous administrez, clés de
+déploiement dédiées à une CI) est traitée au S4 dans
+[Déployer une application](/04-specialisation/03-deploiement/02-deploiement/) et au S5 dans
+[CI/CD pour débutants](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/).
+
+<ExerciseBlock title="Message chiffré et choix de clés" difficulty={2}>
+
+1. Ce message a été chiffré avec le chiffre de César :
+   `Yluklg-cvbz h sh wvyal uvyk h cpuna olbylz`. Retrouvez le message et la clé avec le
+   playground. Combien d'essais au maximum a-t-il fallu ? Pourquoi un algorithme comme AES
+   résiste-t-il à la même attaque ?
+2. Pour chaque situation, dites quelle clé est utilisée (publique ou privée, et de qui) :
+   a. Votre navigateur vérifie le certificat de `festival-lumiere.example`.
+   b. Le serveur SSH de l'hébergeur vérifie que c'est bien vous qui vous connectez.
+   c. Vous voulez qu'une seule personne, Léa, puisse lire un fichier que vous lui envoyez.
+3. Dans le labo : générez une paire de clés, déposez la clé publique, connectez-vous en `ssh`
+   puis en `sftp` sans mot de passe de compte, et vérifiez l'empreinte du serveur. Notez les
+   commandes utilisées.
+
+<details>
+<summary>Solution</summary>
+
+1. Clé **7** : « Rendez-vous a la porte nord a vingt heures ». Au plus **26** essais (25
+   utiles). AES utilise des clés de 128 bits ou plus : 2<sup>128</sup> possibilités, un nombre
+   si grand qu'aucun calculateur existant ne peut les essayer toutes en un temps utile. La sécurité ne vient pas du secret de l'algorithme
+   (AES est public), mais de la taille de l'espace des clés.
+2. a. La clé **publique de l'autorité de certification** (livrée avec le système) vérifie la
+   signature du certificat ; le certificat contient la clé publique du serveur.
+   b. Votre clé **privée** signe le défi envoyé par le serveur ; le serveur vérifie avec votre clé
+   **publique**, présente dans `authorized_keys`.
+   c. Vous chiffrez avec la clé **publique de Léa** ; seule sa clé **privée** déchiffre.
+3. Par exemple, sous Linux ou WSL :
+
+```bash
+ssh-keygen -t ed25519 -C "lea@portable"
+ssh-copy-id lea@localhost
+ssh lea@localhost                                   # phrase de passe de la clé seulement
+exit
+sftp lea@localhost                                  # même clé
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub    # même empreinte qu'à la première connexion
+```
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="predict"
+  level="guided"
+  title="Prédire avant d'exécuter : signatures et chiffrement"
+>
+  <ol>
+    <li>
+      <strong>Avant toute exécution</strong>, écrivez votre prédiction pour chaque cas, avec une
+      phrase de justification :
+      <ul>
+        <li>on vérifie une signature après avoir ajouté une espace à la fin du message ;</li>
+        <li>on chiffre deux fois le même message avec la même clé publique RSA-OAEP ;</li>
+        <li>on recharge la page, puis on tente de déchiffrer un message chiffré avant le
+          rechargement.</li>
+      </ul>
+    </li>
+    <li>
+      Posez les mêmes questions à un assistant, puis comparez ses réponses aux vôtres.
+    </li>
+    <li>
+      <strong>Exécutez</strong> chaque cas dans le playground (modifiez le code au besoin, la
+      console affiche les erreurs). Pour chaque écart entre une prédiction et le résultat, la
+      vôtre ou celle de l'assistant, écrivez ce qui l'explique.
+    </li>
+  </ol>
+</LLMActivity>
+
+<TeacherNote title="Sécurité : chiffrement et clés — R2.15">
+
+**Visée :** AC14.04 ; R2.15 : « introduction à la sécurité : notions de chiffrement, certificats
+et mise en œuvre HTTPS, clés SSH, SFTP ». Niveau d'introduction : pas de mathématiques de RSA ni
+des courbes elliptiques ; la mise en œuvre de production (Certbot, HSTS, désactivation des mots
+de passe SSH) est au S4 et au S5.
+
+**Déroulé suggéré (CM 1 h, TD 1 h, TP 2 h, TP 1 h) :**
+- CM : les trois garanties ; symétrique (César, puis AES) ; asymétrique, chiffrer et signer ;
+  hybride ; certificats et chaîne de confiance (60 min).
+- TD :
+  1. César à la main, puis force brute dans le playground — 20 min
+  2. Tableau « quelle clé pour quelle opération », exercice question 2 — 25 min
+  3. Quiz « empreinte changée » et discussion sur les réseaux publics — 15 min
+- TP 1 :
+  1. Playground Web Crypto, activité IA « prédire » — 40 min
+  2. Certificats de trois sites réels (navigateur et `curl -v`) — 20 min
+  3. HTTPS dans le labo : Caddy (autorité locale) puis Apache (`default-ssl`, avertissement) — 60 min
+- TP 2 :
+  1. `ssh-keygen`, phrase de passe, dépôt de la clé, connexion `ssh` et `sftp` par clé — 40 min
+  2. Vérification de l'empreinte du serveur, `known_hosts` — 20 min
+
+**À prévoir :** les postes de l'établissement effacent parfois le dossier personnel à la
+déconnexion : faire générer les clés sur l'ordinateur personnel, ou prévenir. Si un hébergement
+de TP existe, la même procédure s'y applique (dépôt du `.pub` dans le panneau ou par
+`ssh-copy-id`).
+
+**Erreurs fréquentes :**
+- Confondre chiffrer et signer (« la clé privée chiffre »).
+- Confondre hachage et chiffrement (« on déchiffre le SHA-256 »).
+- Copier la clé privée sur le serveur, ou dans un dépôt.
+- Droits trop larges sur `~/.ssh` ou `authorized_keys` : le serveur ignore la clé et redemande le
+  mot de passe (consulter `ssh -v` et le journal du serveur SSH).
+- `ssh-keygen -R` lancé par réflexe devant l'avertissement d'empreinte.
+- Croire qu'un certificat auto-signé « chiffre moins bien » : il chiffre autant, mais n'authentifie
+  rien.
+
+</TeacherNote>
