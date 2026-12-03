@@ -14,7 +14,7 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **8 annexes** : glossaire (153 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
+- 📎 **9 annexes** : glossaire (153 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur, spirales du livre
 
 ## Stack technique
 
@@ -131,6 +131,25 @@ PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx
   pour figer un quiz, donnez-lui un `id` explicite (unique dans la page, non numérique, ex.
   `<PredictionQuiz id="union-statut" …>`), prioritaire sur le rang. Les réponses de l'ancien format (empreinte
   de la question, clé `web-a-z:progress:v1`) sont migrées automatiquement vers la clé `v2` à l'ouverture de la page.
+- **Révision espacée** (section « À revoir » de `/progression/`) : le livre est en spirale (annexe
+  « Les spirales du livre », `annexes/spirales.mdx`), et la page propose chaque semaine 5 à 10 quiz déjà
+  tentés : ratés d'abord (les plus anciens en tête), puis réussis arrivés à échéance, complétés au besoin
+  par des réussis non revus depuis 7 jours ; au moins deux viennent d'un semestre antérieur au plus récent
+  des quiz tentés, et deux au plus par page. Boîtes de Leitner simplifiées : boîte 0 = à revoir tout de
+  suite, puis 7, 14, 30, 60 et 120 jours (`REVIEW_INTERVALS_DAYS`). Juste à échéance : boîte suivante ;
+  juste avant l'échéance (« Réessayer » immédiat) : boîte inchangée ; faux : boîte 0. La sélection est
+  figée pour la semaine ISO (champ `review`) et refaite le lundi suivant, ou à la demande quand tout est fait.
+  - **Rejouer** : chaque quiz rendu porte une ancre stable dérivée de son identifiant (`#quiz-<rang>` ou
+    `#quiz-<id>`) ; le lien « À revoir » ouvre la page sur cette ancre, et le quiz s'affiche sans l'ancienne
+    réponse. « Réessayer » n'efface plus la réponse : la suivante est enregistrée comme une nouvelle tentative.
+  - **Catalogue** : `ProgressDashboard.astro` construit au build la liste identifiant → page, ancre, titre de
+    la page, texte de la question et semestre (`extractQuizzes` de `src/lib/quiz-index.mjs`, même découpage
+    que la numérotation ; seule une prop `question="…"` littérale est lue).
+  - **Stockage** : toujours la clé `v2`, avec des champs facultatifs ajoutés. Chaque réponse garde `correct`,
+    `choice` et `at` (désormais : dernière tentative), plus `history` (20 dernières tentatives
+    `{ at, correct, choice }`) et `box`. Une réponse enregistrée avant cet ajout est complétée à la lecture
+    (`history` = cette réponse, `box` = 1 si juste, 0 sinon) puis réécrite ; une version plus ancienne du
+    site relit sans erreur les champs qu'elle connaît.
 
 Ces fonctions passent par des surcharges de composants Starlight dans `src/components/overrides/`.
 

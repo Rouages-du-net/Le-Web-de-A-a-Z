@@ -1,9 +1,10 @@
 ---
-// Construit la liste des chapitres à partir du contenu (au build),
+// Construit la liste des chapitres et le catalogue des quiz à partir du contenu (au build),
 // puis délègue l'affichage de la progression au composant React.
 import { getCollection } from 'astro:content';
-import ProgressView, { type PartInfo } from './ProgressView';
-import { countQuizzes } from '@/lib/quiz-index.mjs';
+import ProgressView, { type PartInfo, type QuizInfo } from './ProgressView';
+import { countQuizzes, extractQuizzes } from '@/lib/quiz-index.mjs';
+import { quizAnchor, quizId } from '@/lib/progress';
 
 const PARTS: Record<string, string> = {
   '01-fondations': '1. Les fondations (S1)',
@@ -11,21 +12,86 @@ const PARTS: Record<string, string> = {
   '03-front-moderne': '3. Vers le front moderne (S3)',
   '04-specialisation': '4. Spécialisation (S4)',
   '05-autonomie-professionnelle': '5. Autonomie professionnelle (S5)',
+  '06-vers-le-metier': '6. Vers le métier (S6)',
 };
 
-const docs = await getCollection('docs');
+const docs = (await getCollection('docs')).sort((a, b) => a.id.localeCompare(b.id));
 const parts: PartInfo[] = Object.entries(PARTS).map(([dir, label]) => ({
   label,
   pages: docs
     .filter((d) => d.id.startsWith(`${dir}/`))
-    .sort((a, b) => a.id.localeCompare(b.id))
     .map((d) => ({
       path: `/${d.id}/`,
       title: d.data.title,
       // même règle que la numérotation des quiz au build (src/lib/quiz-index.mjs)
       quizzes: countQuizzes(d.body),
     })),
-}));
+})).filter((p) => p.pages.length > 0); // partie en cours d'écriture : affichée dès qu'elle a des chapitres
+
+// Catalogue des quiz pour la section « À revoir » : identifiant (le même que celui sous lequel
+// PredictionQuiz enregistre la réponse), page, ancre, titre de la page, texte de la question.
+// Prologue = semestre 0 ; « 0N-… » = semestre N.
+const quizzes: QuizInfo[] = docs.flatMap((d) => {
+  const m = /^0(\d)-/.exec(d.id);
+  if (!m) return [];
+  const path = `/${d.id}/`;
+  return extractQuizzes(d.body).map((q) => ({
+    id: quizId(path, { id: q.id, index: q.index })!,
+    path,
+    anchor: quizAnchor({ id: q.id, index: q.index })!,
+    title: d.data.title,
+    question: q.question,
+    semester: Number(m[1]),
+  }));
+});
 ---
 
-<ProgressView client:only="react" parts={parts} />
+<ProgressView client:only="react" parts={parts} quizzes={quizzes} />
+
+<style is:global>
+  /* Section « À revoir » (styles ici pour garder la page autonome ; voir aussi custom.css) */
+  .progress-view h2 {
+    margin: 1.5rem 0 0.75rem;
+    font-size: var(--sl-text-h3);
+    color: var(--sl-color-white);
+  }
+  .progress-review {
+    padding: 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .progress-review h2 {
+    margin-top: 0;
+  }
+  .progress-review p {
+    color: var(--sl-color-gray-2);
+  }
+  .progress-review-list {
+    margin: 0.75rem 0 0;
+    padding-inline-start: 1.5rem;
+  }
+  .progress-review-list li {
+    padding: 0.35rem 0;
+  }
+  .progress-review-list a {
+    color: var(--sl-color-text-accent);
+  }
+  .progress-review-list li[data-done] a {
+    color: var(--sl-color-gray-2);
+  }
+  .progress-review-meta {
+    display: block;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  .progress-review-renew {
+    margin-top: 0.75rem;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--sl-color-accent);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--sl-color-text);
+    cursor: pointer;
+  }
+</style>

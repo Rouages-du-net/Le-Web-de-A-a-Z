@@ -45,6 +45,30 @@ export function countQuizzes(source = '') {
   return scan(source).length;
 }
 
+const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&nbsp;': '\u00a0' };
+const decode = (s) => s.replace(/&(?:amp|lt|gt|quot|apos|nbsp);/g, (e) => ENTITIES[e]);
+
+/**
+ * Métadonnées de chaque quiz d'un source MDX, dans l'ordre (même découpage que la numérotation) :
+ * `{ index, id, question }`. `id` est la prop explicite si elle est écrite `id="…"`, `question`
+ * le texte de la prop `question="…"` (chaîne vide si elle n'est pas une chaîne littérale).
+ * Seules les props qui ouvrent une ligne de la balise (ou suivent `<PredictionQuiz`) sont lues,
+ * jusqu'à la ligne qui ferme la balise : le texte des options n'est pas confondu avec une prop.
+ */
+export function extractQuizzes(source = '') {
+  return scan(source).map((pos, index) => {
+    const rest = source.slice(pos);
+    const end = rest.search(/\n[ \t]*\/?>[ \t]*(\n|$)/);
+    const tag = end === -1 ? rest.slice(0, 4000) : rest.slice(0, end);
+    const prop = (name) => {
+      const m = new RegExp(`(?:^|\\n)[ \\t]*${name}="([^"]*)"|^[ \\t]+${name}="([^"]*)"`).exec(tag);
+      return m ? decode(m[1] ?? m[2]) : '';
+    };
+    const id = prop('id');
+    return { index, id: id || undefined, question: prop('question') };
+  });
+}
+
 /** Injecte `quizIndex={n}` dans chaque `<PredictionQuiz` du source MDX. */
 export function injectQuizIndex(source) {
   const positions = scan(source);

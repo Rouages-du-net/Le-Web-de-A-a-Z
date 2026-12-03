@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { forgetQuiz, legacyQuizId, migrateQuiz, quizId, recordQuiz } from '@/lib/progress';
+import { legacyQuizId, migrateQuiz, quizAnchor, quizId, recordQuiz } from '@/lib/progress';
 
 interface Option {
   text: string;
@@ -44,7 +44,11 @@ export default function PredictionQuiz({
   const [selected, setSelected] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [id, setId] = useState<string | null>(null);
+  // arrivé par l'ancre du quiz (lien « À revoir » de Ma progression) : on rejoue sans montrer l'ancienne réponse
+  const [reviewing, setReviewing] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  // ancre stable, dérivée de l'identifiant (« quiz-<id> » ou « quiz-<rang> »), rendue dès le HTML statique
+  const anchor = quizAnchor({ id: explicitId, index: quizIndex });
 
   // Retrouver une réponse déjà donnée lors d'une visite précédente
   useEffect(() => {
@@ -63,11 +67,13 @@ export default function PredictionQuiz({
       fromIds: rankId ? [rankId] : [],
       legacyId: quiz !== legacy && !hasEarlierTwin(rootRef.current) ? legacy : undefined,
     });
-    if (previous && previous.choice < options.length) {
+    const replay = !!anchor && decodeURIComponent(window.location.hash) === `#${anchor}`;
+    setReviewing(replay);
+    if (previous && previous.choice < options.length && !replay) {
       setSelected(previous.choice);
       setRevealed(true);
     }
-  }, [question, options.length, explicitId, quizIndex]);
+  }, [question, options.length, explicitId, quizIndex, anchor]);
 
   const handleSelect = (index: number) => {
     if (revealed) return;
@@ -76,14 +82,19 @@ export default function PredictionQuiz({
     if (id) recordQuiz(id, { correct: options[index].correct, choice: index });
   };
 
+  // L'historique est conservé : la prochaine réponse est enregistrée comme une nouvelle tentative.
   const retry = () => {
-    if (id) forgetQuiz(id);
     setSelected(null);
     setRevealed(false);
   };
 
   return (
-    <div className="prediction-quiz" ref={rootRef}>
+    <div className="prediction-quiz" ref={rootRef} id={anchor} style={{ scrollMarginTop: '5rem' }}>
+      {reviewing && !revealed && (
+        <p className="prediction-quiz-review" style={{ margin: '0 0 0.5rem', fontSize: '0.9em' }}>
+          🔁 Révision : répondez sans regarder votre réponse précédente.
+        </p>
+      )}
       <pre className="prediction-quiz-code" tabIndex={0}>
         <code>{code.trim()}</code>
       </pre>
@@ -137,6 +148,11 @@ export default function PredictionQuiz({
           <button type="button" className="prediction-quiz-retry" onClick={retry}>
             ↺ Réessayer
           </button>
+          {reviewing && (
+            <a href="/progression/#a-revoir" style={{ marginLeft: '1rem' }}>
+              Retour à « À revoir »
+            </a>
+          )}
         </div>
       )}
     </div>
