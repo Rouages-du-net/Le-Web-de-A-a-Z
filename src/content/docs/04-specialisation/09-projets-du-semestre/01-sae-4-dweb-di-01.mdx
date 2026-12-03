@@ -1,0 +1,418 @@
+---
+title: "Le retrait de paniers des producteurs"
+description: "Piste de sujet pour la SAÉ 4.DWeb-DI.01 « Développer pour le Web » : une application de commande et de retrait pour une coopérative de producteurs, avec back office, interface bilingue, carte des points de retrait, sécurité, déploiement et documentation en anglais"
+sidebar:
+  order: 1
+  badge:
+    text: SAÉ 4.DWeb-DI.01
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/09-projets-du-semestre/01-sae-4-dweb-di-01';
+
+Cette page est une **piste de sujet complète** pour la SAÉ 4.DWeb-DI.01 « Développer pour le Web ».
+Le commanditaire, ses données, les entretiens, les jalons et la grille d'évaluation sont ici. La
+coopérative, ses producteurs et ses produits sont **fictifs**.
+
+Durée indicative : huit semaines, à raison d'une séance encadrée de trois heures par semaine et de
+travail personnel, puis une soutenance. Équipes de trois ou quatre. Comme le demande le programme,
+**une partie significative du travail se fait en anglais** : la correspondance avec la cogérante,
+la documentation technique et une revue de sprint.
+
+## Le commanditaire
+
+**Les Paniers du Lac** est une coopérative de six producteurs installés autour d'un lac de
+montagne très touristique en été. Chaque fin de semaine, les clients récupèrent leurs produits à
+l'un des trois points de retrait. Aujourd'hui, les commandes arrivent par SMS, par courriel et sur
+un répondeur ; une productrice passe ses jeudis soir à les recopier. La coopérative est cogérée par
+une Française et une Irlandaise installée dans la région ; c'est cette dernière qui suit le projet.
+
+> Hello,
+>
+> We would like a web app where customers can order from all six producers at once, pick a
+> collection point and a time slot, and pay on site when they collect. Producers must be able to
+> update their stock from their phone, often from the field, and see what to prepare for each slot.
+>
+> In summer, about half of our customers are tourists, many of whom don't speak French. In winter,
+> most customers are locals, some of them elderly. Both groups matter to us.
+>
+> We had a bad experience with a previous developer who left no documentation. This time, we need
+> the technical documentation in English so that anyone can take over the project. We also need to
+> be sure that we comply with the law on personal data and on food information.
+>
+> Looking forward to your proposal,
+>
+> Siobhan Keane, co-manager, Les Paniers du Lac
+
+## La problématique
+
+> Comment développer une application ou un service web en proposant une expérience utilisateur de
+> qualité ?
+
+C'est la question du programme national pour cette SAÉ. Ici, la qualité d'expérience se joue deux
+fois : pour les **clients** (commander vite, comprendre ce qu'on achète, dans sa langue, sur un
+téléphone) et pour les **administrateurs** du service, c'est-à-dire les producteurs (mettre à jour
+un stock depuis un champ, préparer les commandes sans erreur).
+
+## Cahier des charges
+
+### Fonctionnel
+
+**Clients :**
+- Catalogue de la semaine par producteur et par catégorie, avec prix, unité, allergènes et
+  disponibilité ; recherche et filtres (dont « sans tel allergène »).
+- Panier multi-producteurs, choix d'un point de retrait sur une **carte** et d'un créneau d'une
+  demi-heure ; un créneau complet n'est plus proposé.
+- Commande sans paiement en ligne (paiement sur place), confirmation par courriel et page de
+  suivi ; annulation possible jusqu'à la veille du retrait.
+- Interface en **français et en anglais**, la langue étant choisie par l'utilisateur et
+  mémorisée.
+
+**Producteurs (back office) :**
+- Gérer leurs produits (création, modification, photo, allergènes, mois de disponibilité) et leur
+  stock de la semaine, depuis un téléphone.
+- Voir, par créneau et par point de retrait, la liste de ce qu'ils doivent préparer ; marquer une
+  commande comme retirée.
+
+**Coordination :**
+- Gérer les producteurs, les points de retrait et les créneaux ; ouvrir et fermer les commandes de
+  la semaine ; exporter les ventes par producteur.
+
+### Technique
+
+- Un **côté serveur** et un **côté client** distincts ou un framework complet ; c'est l'occasion
+  d'expérimenter un framework (Next.js, Nuxt, SvelteKit, AdonisJS, Laravel…). Le choix est
+  justifié dans un **ADR** (*Architecture Decision Record*, une note de décision d'architecture) en
+  anglais.
+- Base relationnelle, migrations versionnées, prix stockés en **centimes entiers**.
+- Authentification des producteurs et de la coordination ; rôles et droits vérifiés côté serveur.
+- Tests automatisés : règles de stock et de créneau, droits, et au moins un parcours de bout en bout.
+- **Déploiement** sur un serveur configuré par vos soins, en HTTPS, par un script reproductible,
+  comme au groupe [Serveurs et déploiement](/04-specialisation/03-deploiement/02-deploiement/).
+
+### Sécurité et performance
+
+- Protection contre les attaques étudiées au chapitre
+  [Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/) : injection, XSS,
+  CSRF, contrôle d'accès, en-têtes de sécurité.
+- Mots de passe hachés, sessions sécurisées, limitation des tentatives de connexion.
+- Pages du catalogue rendues côté serveur ou générées, référençables, avec titres et descriptions
+  dans les deux langues ; budget de performance fixé par l'équipe et mesuré.
+- Photos des produits redimensionnées et servies dans un format moderne.
+
+### Accessibilité
+
+- Niveau AA des WCAG visé côté client **et** côté producteurs.
+- La carte a une alternative : la liste des points de retrait, avec adresse, horaires et
+  accessibilité (l'un d'eux n'est pas de plain-pied).
+- Le choix du créneau est utilisable au clavier et au lecteur d'écran.
+- Allergènes indiqués en texte, pas seulement par des pictogrammes.
+
+### Éco-conception
+
+- Fond de carte chargé à la demande, ou carte statique si elle suffit : décision écrite.
+- Pas de bibliothèque ajoutée sans mesure de son poids et de son utilité.
+- Les créneaux et le catalogue sont mis en cache tant qu'ils ne changent pas.
+
+### Juridique
+
+- Mentions légales, conditions générales de vente (retrait, annulation, paiement sur place),
+  politique de confidentialité et gestion des cookies conformes au RGPD.
+- Information sur les allergènes pour chaque produit : c'est une obligation du règlement européen
+  dit « INCO » (n° 1169/2011) sur l'information des consommateurs sur les denrées alimentaires ;
+  lisez ce qu'il exige pour la vente à distance.
+- Licences des bibliothèques et du fond de carte respectées et citées.
+
+## Ressources fournies
+
+### Les données de la coopérative
+
+Fichier : [paniers-du-lac.json](/sae/sae-4-dweb-di-01/paniers-du-lac.json) — 6 producteurs,
+28 produits (noms et unités en français et en anglais, prix en centimes, allergènes, stock
+hebdomadaire indicatif, mois de disponibilité), 3 points de retrait avec coordonnées, créneaux et
+capacité par demi-heure. Les clés du fichier sont en anglais, comme le reste de la documentation.
+
+```json
+{
+  "id": "che-01",
+  "producer": "chevrerie-du-col",
+  "name_fr": "Crottin frais",
+  "name_en": "Fresh goat cheese",
+  "category": "dairy-eggs",
+  "unit_fr": "pièce (60 g)",
+  "unit_en": "piece (60 g)",
+  "price_cents": 220,
+  "allergens": ["milk"],
+  "weekly_stock": 80,
+  "available_months": [3, 4, 5, 6, 7, 8, 9, 10, 11]
+}
+```
+
+Les noms, le code postal et les adresses sont fictifs ; les coordonnées placent les points sur un
+fond de carte réel pour les besoins de l'exercice, sans désigner aucun commerce existant.
+
+### Les entretiens de la coopérative
+
+> **Martine, maraîchère.** « Mon stock, je le connais le jeudi soir en sortant du champ. Je n'ai que
+> mon téléphone, et le réseau passe mal. Si je dois remplir dix cases par produit, je ne le ferai
+> pas. »
+
+> **Thomas, pêcheur.** « Moi, je ne sais pas ce que j'aurai avant d'avoir relevé les filets, le
+> vendredi matin. Le stock de la semaine, c'est une estimation. »
+
+> **Agathe, chevrière.** « L'été, des clients me demandent ce qu'est une faisselle, ou si le fromage
+> est au lait cru. Il faudrait que ce soit écrit, dans leur langue. »
+
+> **Odette, cliente de 78 ans, habite Port-Ours.** « Je commande par téléphone à Martine depuis des
+> années. Mon petit-fils m'a montré les sites de courses, mais les boutons sont trop petits et je ne
+> sais jamais si la commande est partie. »
+
+> **Ben, touriste britannique, campeur.** « We found out about the market on Saturday morning, when
+> the stalls were already empty. A way to book on Friday from the campsite would be great. »
+
+### L'enquête de terrain
+
+Ces entretiens ne suffisent pas : le programme demande d'identifier les parcours **à partir
+d'enquêtes de terrain**. Menez vous-mêmes au moins cinq entretiens courts (un marché, une AMAP, une
+épicerie de producteurs près de chez vous, ou des personnes de votre entourage qui achètent en
+circuit court), avec cette grille :
+
+1. Comment achetez-vous des produits locaux aujourd'hui ? Racontez la dernière fois.
+2. Qu'est-ce qui a été simple ? Qu'est-ce qui a été pénible ?
+3. Comment savez-vous ce qui est disponible ? Quand le savez-vous ?
+4. Avez-vous déjà renoncé à acheter ? Pourquoi ?
+5. Si vous pouviez changer une seule chose, laquelle ?
+
+Notez les réponses telles quelles, avec l'accord des personnes et sans donnée qui les identifie.
+
+<KeyConcept title="Le stock et le créneau sont des ressources partagées">
+  Deux clients peuvent commander le dernier pot de miel ou la dernière place d'un créneau à la même
+  seconde. Vérifier « il en reste » puis écrire « j'en prends un » en deux temps laisse une fenêtre
+  où les deux vérifications réussissent. La règle doit être garantie **par la base** : une mise à
+  jour conditionnelle (`UPDATE … SET stock = stock - 1 WHERE id = ? AND stock >= 1`, dont on lit le
+  nombre de lignes modifiées), une contrainte, ou une transaction adaptée. Un test qui lance deux
+  commandes simultanées le prouve.
+</KeyConcept>
+
+## Les montants
+
+<PredictionQuiz
+  client:load
+  code={code.quizMontant}
+  question="Qu'affiche ce calcul de panier ?"
+  options={[
+    { text: "Montant correct", correct: false },
+    { text: "Écart : 6.6000000000000005", correct: true },
+    { text: "Écart : 6.6", correct: false },
+    { text: "Écart : 6.59", correct: false }
+  ]}
+  explanation="Les nombres JavaScript sont des flottants binaires : 2,2 n'a pas de représentation exacte, et 2.2 * 3 vaut 6.6000000000000005. La comparaison stricte avec 6.6 échoue et le message affiche la valeur brute. Avec des prix en centimes entiers (220 * 3 = 660), le calcul est exact ; on ne divise par 100 qu'à l'affichage, avec Intl.NumberFormat pour la devise et la langue. C'est pourquoi le fichier fourni donne price_cents."
+/>
+
+<CommonError title="Traduire en concaténant des morceaux de phrase">
+  `"Vous avez " + n + " produits dans votre panier"` ne se traduit pas : l'ordre des mots, le
+  pluriel et parfois le genre changent d'une langue à l'autre (« 1 produit », « 0 produit » en
+  français, « 0 products » en anglais). Utilisez des messages complets avec paramètres, et les
+  règles de pluriel de la plateforme (`Intl.PluralRules`) ou de la bibliothèque d'internationalisation
+  de votre framework. Formatez prix et dates avec `Intl`, selon la langue choisie.
+</CommonError>
+
+## Livrables
+
+1. **Le dossier d'expérience** : carte de l'écosystème (producteurs, clients locaux et touristes,
+   camping, mairie, office de tourisme…), synthèse de l'enquête de terrain, parcours clients et
+   producteurs, carte d'expérience et cartes d'empathie, proposition de valeur.
+2. **Les maquettes interactives** des parcours de commande et de mise à jour du stock.
+3. **L'application** en ligne en HTTPS, et son dépôt : code, tests, migrations, script de
+   déploiement.
+4. **La documentation technique en anglais** : README (installation, configuration, déploiement,
+   exploitation), ADR des décisions principales, description de l'API si elle existe.
+5. **Les pages juridiques** : mentions légales, conditions générales de vente, politique de
+   confidentialité.
+6. **Le rapport de test utilisateurs** sur le système fonctionnel, avec au moins un producteur ou
+   une personne qui en tient le rôle et une personne de plus de 65 ans, et la recommandation
+   ergonomique qui en découle.
+7. **Le suivi de projet** : backlog, revues de sprint (dont une en anglais), courriels d'avancement
+   à la cogérante (en anglais), journal de décisions.
+
+## Jalons
+
+| Semaine | Objectif | Ce qui prouve que c'est terminé |
+|---|---|---|
+| **1** | Comprendre : écosystème, entretiens, enquête de terrain | Carte de l'écosystème ; cinq entretiens retranscrits ; questions envoyées en anglais à la cogérante |
+| **2** | Concevoir : parcours, valeur, maquettes, architecture | Cartes d'expérience ; maquettes testées sur trois personnes ; ADR du choix de pile ; backlog priorisé |
+| **3** | Sprint 1 : balle traçante déployée | Catalogue lu depuis la base, servi en HTTPS par le script de déploiement ; tests et CI verts |
+| **4** | Sprint 2 : commander | Panier, créneau, stock garantis par la base ; test de commandes simultanées ; courriel de confirmation |
+| **5** | Sprint 3 : back office | Producteurs : produits, stock depuis un téléphone, liste de préparation ; coordination : créneaux, export |
+| **6** | Sprint 4 : bilingue, carte, sécurité, performance | Interface en deux langues ; carte et liste ; revue de sécurité consignée ; budget de performance mesuré |
+| **7** | Test utilisateurs et corrections ; juridique | Rapport de test et recommandation ; corrections livrées ; pages juridiques en ligne |
+| **8** | Documentation en anglais, revue de sprint en anglais, préparation de la soutenance | README et ADR relus par une autre équipe ; démonstration répétée |
+| **Rendu** | Soutenance, modification en direct | — |
+
+## Chapitres du livre mobilisés
+
+- **Front** : [State management avancé](/04-specialisation/01-front-profondeur/01-state-management/),
+  [Performance front-end](/04-specialisation/01-front-profondeur/02-performance/),
+  [Tests front-end](/04-specialisation/01-front-profondeur/03-tests/),
+  [Design systems](/04-specialisation/01-front-profondeur/04-design-systems/),
+  [Premiers pas framework](/03-front-moderne/02-du-vanilla-aux-frameworks/02-premiers-pas-framework/).
+- **Back** : [Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/),
+  [Authentification et sessions](/04-specialisation/02-back-profondeur/02-authentification/),
+  [ORM et bases relationnelles](/04-specialisation/02-back-profondeur/03-orm-bdd/),
+  [Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/),
+  [Un back office](/03-front-moderne/03-serveur-et-donnees/06-back-office/).
+- **Déploiement** : [Configurer un serveur web](/04-specialisation/03-deploiement/01-serveur-web/),
+  [Déployer une application](/04-specialisation/03-deploiement/02-deploiement/).
+- **Carte** : section Leaflet de [Graphiques interactifs](/03-front-moderne/06-visualiser-des-donnees/02-graphiques-interactifs/).
+- **Projet et organisation** : [Travailler en agile](/04-specialisation/05-vers-le-stage/01-travailler-en-agile/),
+  [Arriver sur un projet](/04-specialisation/05-vers-le-stage/02-arriver-sur-un-projet/),
+  [Documentation et maintenabilité](/05-autonomie-professionnelle/04-projet-integrateur/02-documentation/) (à lire en avance pour le README et les ADR),
+  [RGPD et données personnelles](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/).
+
+## Écrire une décision d'architecture
+
+<ExerciseBlock title="Votre premier ADR, en anglais" difficulty={2}>
+  Avant de créer le projet, écrivez l'ADR du choix de votre pile :
+
+  1. **Context** : ce que le projet impose (deux interfaces, rendu serveur pour le référencement,
+     équipe de trois ou quatre, hébergement que vous configurez, huit semaines).
+  2. **Options** : au moins deux piles réalistes, avec pour chacune ce qu'elle apporte et ce qu'elle
+     coûte (apprentissage, hébergement, internationalisation, tests).
+  3. **Decision** et **Consequences** : ce que vous choisissez, ce que vous acceptez de perdre, et
+     ce qui vous ferait revenir sur cette décision.
+  4. Faites relire votre ADR par une autre équipe : comprend-elle pourquoi, sans vous avoir
+     entendus ?
+
+  <details>
+  <summary>Exemple de format (sur un autre sujet : une application de covoiturage d'entreprise)</summary>
+
+  ```md
+  # ADR-003: Store trip times in UTC, display in local time
+
+  ## Status
+  Accepted, 2026-02-11
+
+  ## Context
+  Employees work on two sites in different time zones. Trips are created on one site and
+  viewed on the other. Daylight saving changes broke two trips in the prototype.
+
+  ## Options
+  1. Store local time with the site name — simple, but comparisons across sites are wrong.
+  2. Store UTC, convert on display with Intl.DateTimeFormat — one extra step, always comparable.
+
+  ## Decision
+  Option 2.
+
+  ## Consequences
+  Every query that filters by day must convert the day boundaries to UTC first.
+  ```
+  </details>
+</ExerciseBlock>
+
+## L'IA dans ce projet
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="professional"
+  title="Superviser un agent sur une tranche verticale"
+>
+  <p>
+    Au niveau 4, vous spécifiez et vous supervisez un agent sur plusieurs fichiers. Votre
+    spécification et vos tests sont le garde-fou.
+  </p>
+  <ol>
+    <li>
+      Rédigez l'<code>AGENTS.md</code> du dépôt (en anglais, comme le reste de la documentation) :
+      pile, commandes, couches, conventions de nommage et de commit, règles non négociables (prix en
+      centimes, droits vérifiés côté serveur, aucune nouvelle dépendance sans ADR, aucune commande
+      sur le serveur de production, secrets hors du dépôt).
+    </li>
+    <li>
+      Choisissez une tranche du backlog (par exemple « un producteur met à jour son stock depuis son
+      téléphone »). Écrivez ses critères d'acceptation et les tests qui les vérifient, puis confiez
+      la tranche à un agent, sur une branche.
+    </li>
+    <li>
+      Relisez le <em>diff</em> en pull request : la charte est-elle respectée ? Les tests ont-ils été
+      modifiés ? La tranche est-elle utilisable au lecteur d'écran et sur un téléphone avec un
+      réseau lent ? Comment le savez-vous ?
+    </li>
+    <li>
+      Consignez dans le journal ce que vous avez accepté, refusé, corrigé, et ce que vous mettez à
+      jour dans la charte.
+    </li>
+  </ol>
+</LLMActivity>
+
+## Grille d'évaluation
+
+La note suit la pondération proposée dans le prologue
+[Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/). Chaque critère est noté sur quatre
+niveaux : **0** absent, **1** partiel, **2** attendu, **3** au-delà ; la note d'un volet est la
+moyenne de ses critères rapportée à son poids. L'oral et la modification en direct sont
+individuels ; les autres volets sont communs, modulés par les contributions visibles.
+
+| Volet (poids) | Critères observables | AC |
+|---|---|---|
+| **Oral de justification (30 %)** | Relie une décision d'interface à l'enquête de terrain et au test utilisateurs · justifie un ADR et dit ce qui le remettrait en cause · explique comment le stock et les créneaux restent justes sous concurrence · explique une protection de sécurité et ce qu'elle ne couvre pas · présente une partie du projet **en anglais** · traite une contrainte modifiée en raisonnant | AC21.04, AC22.01, AC24.04, AC25.05 |
+| **Modification en direct (20 %)** | Sans assistant, en temps limité, sur le code de l'équipe : la modification (règle métier, champ, traduction, droit) est faite au bon endroit · elle est testée · elle est déployée ou déployable par le script · l'étudiant commente ce qu'il fait | AC24.02, AC24.06 |
+| **Preuves écrites (20 %)** | Tests (règles, droits, concurrence, parcours de bout en bout) · revue de sécurité · budget de performance et mesures · audit d'accessibilité client et producteur · rapport de test utilisateurs · chaque preuve dit ce qu'elle ne couvre pas | AC22.02, AC24.01, AC24.05 |
+| **Journal et suivi (15 %)** | Backlog et revues de sprint · courriels d'avancement en anglais · décisions et ADR · traitement des retours de la cogérante · usages de l'IA et corrections · contributions individuelles | AC25.01, AC25.04, AC25.05 |
+| **Résultat livré (15 %)** | Application en ligne en HTTPS · parcours client bilingue avec carte · back office producteurs utilisable sur téléphone · documentation en anglais · pages juridiques et information sur les allergènes · carte de l'écosystème · IA autorisée | AC21.05, AC24.01, AC24.02, AC25.02, AC25.06 |
+
+**PN visé** : SAÉ 4.DWeb-DI.01 ; AC21.04, AC21.05, AC22.01, AC22.02, AC24.01, AC24.02, AC24.04,
+AC24.05, AC24.06, AC25.01, AC25.02, AC25.04, AC25.05, AC25.06 ; ressources mobilisées
+R4.DWeb-DI.01 Anglais, R4.02 Économie, gestion et droit du numérique, R4.03 Design d'expérience,
+R4.04 Expression, communication, R4.DWeb-DI.06 Développement front, R4.DWeb-DI.07 Développement
+back, R4.DWeb-DI.08 Déploiement de services.
+
+<TeacherNote title="Mener la SAÉ 4.DWeb-DI.01 avec ce sujet">
+
+**Positionnement :** au S4, en parallèle des groupes 4.1 à 4.3 ; le groupe 4.3 (déploiement) doit
+être vu avant le sprint 1. Le déroulé suppose huit séances encadrées de 3 h et un rendu de 3 h ; les
+heures d'anglais (R4.DWeb-DI.01) et d'expression (R4.04) peuvent porter sur les courriels, l'ADR et
+la revue de sprint en anglais.
+
+**Déroulé suggéré (séances de 3 h) :**
+- **Séance 1** : lecture du sujet et des entretiens — 30 min ; carte de l'écosystème — 45 min ;
+  préparation de l'enquête de terrain — 45 min ; courriel de questions en anglais — 30 min ;
+  organisation de l'équipe et du dépôt — 30 min.
+- **Séance 2** : synthèse de l'enquête et parcours — 1 h ; proposition de valeur et backlog — 45 min ;
+  maquettes et test rapide — 45 min ; ADR (exercice) — 30 min.
+- **Séance 3** : `AGENTS.md`, CI — 45 min ; balle traçante et déploiement — 1 h 45 ; revue de sprint
+  — 30 min.
+- **Séance 4** : KeyConcept et quiz, test de concurrence — 45 min ; panier et créneau — 1 h 45 ;
+  revue — 30 min.
+- **Séance 5** : activité IA sur une tranche du back office — 1 h 30 ; relecture des *diffs* entre
+  équipes — 1 h ; revue — 30 min.
+- **Séance 6** : internationalisation — 1 h ; carte et liste — 45 min ; revue de sécurité croisée —
+  45 min ; revue — 30 min.
+- **Séance 7** : test utilisateurs — 1 h 15 ; recommandation et corrections — 1 h 15 ; pages
+  juridiques — 30 min.
+- **Séance 8** : documentation en anglais relue par une autre équipe — 1 h ; revue de sprint en
+  anglais — 1 h ; répétition de la soutenance — 1 h.
+- **Rendu (3 h)** : créneaux par équipe (démonstration, oral en partie en anglais, modification en
+  direct individuelle), à dimensionner selon le nombre d'équipes.
+
+**Le commanditaire :** jouez la cogérante, de préférence en anglais, en revue de sprint et par
+courriel. Les questions laissées ouvertes (stock « estimé » du pêcheur, commandes par téléphone des
+clients âgés, point de retrait saisonnier) doivent recevoir une réponse tracée. Préparez plusieurs
+variantes de modification en direct, non publiées.
+
+**Erreurs fréquentes :**
+- Enquête de terrain remplacée par des personas imaginés.
+- Prix en flottants ; totaux arrondis différemment entre le panier et le courriel.
+- Stock vérifié puis décrémenté en deux requêtes ; créneau surbooké en démonstration.
+- Back office pensé pour l'ordinateur, inutilisable sur téléphone en extérieur.
+- Traduction partielle : messages d'erreur et courriels restés en français.
+- Carte sans alternative textuelle ; accessibilité du point de retrait non mentionnée.
+- README écrit la veille, en anglais approximatif, sans procédure de déploiement testée.
+
+</TeacherNote>

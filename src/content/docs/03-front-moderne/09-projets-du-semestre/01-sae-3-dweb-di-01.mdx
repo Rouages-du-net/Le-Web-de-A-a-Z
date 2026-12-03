@@ -1,0 +1,449 @@
+---
+title: "La plateforme de dépôt d'un festival"
+description: "Piste de sujet pour la SAÉ 3.DWeb-DI.01 « Développer des parcours utilisateur au sein d'un système d'information » : dépôt, sélection et publication des films d'un festival de courts métrages, de l'enquête de terrain à l'application MVC hébergée"
+sidebar:
+  order: 1
+  badge:
+    text: SAÉ 3.DWeb-DI.01
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/09-projets-du-semestre/01-sae-3-dweb-di-01';
+
+Cette page est une **piste de sujet complète** pour la SAÉ 3.DWeb-DI.01 « Développer des parcours
+utilisateur au sein d'un système d'information ». Le commanditaire, son règlement, les entretiens
+menés auprès des usagers, les données de l'édition précédente, les jalons et la grille d'évaluation
+sont ici. Le festival, ses membres et ses films sont **fictifs**.
+
+Durée indicative : huit semaines, à raison d'une séance encadrée de trois heures par semaine et de
+travail personnel, puis un rendu. Équipes de trois ou quatre, qui tiennent à la fois les rôles de
+designer d'expérience et de développeur.
+
+## Le commanditaire
+
+**Les Toiles du Marais** est un festival de courts métrages organisé chaque juin par une
+association, dans une petite ville. Il reçoit chaque année quelques centaines de films du monde
+entier, qu'un comité de sélection bénévole visionne avant d'en retenir une quarantaine. Aujourd'hui,
+les réalisateurs remplissent un formulaire en ligne générique, les liens de visionnage arrivent par
+courriel, et la coordinatrice recopie tout dans un tableur qu'elle partage avec le comité.
+
+> Bonjour,
+>
+> Chaque printemps, je passe des semaines à recopier des formulaires, à relancer les réalisateurs
+> qui ont oublié l'autorisation de diffusion et à vérifier que chaque film a bien été vu deux fois.
+> Le comité note dans le tableur, parfois dans la mauvaise colonne. L'an dernier, un membre a noté
+> le film de sa nièce sans le dire.
+>
+> Nous voudrions une plateforme où les réalisateurs déposent et suivent leur dossier, où le comité
+> visionne et note, et où je pilote la sélection jusqu'à la publication du programme. Une partie du
+> comité n'est pas à l'aise avec l'informatique, et beaucoup de réalisateurs déposent depuis
+> l'étranger, souvent depuis leur téléphone.
+>
+> Sandrine Vidal, coordinatrice des Toiles du Marais
+
+## La problématique
+
+> Comment mettre en place un site web offrant une expérience utilisateur de qualité ?
+
+C'est la question du programme national pour cette SAÉ. Elle ajoute, pour le parcours
+« Développement web et dispositifs interactifs », que vous développez **vous-mêmes** le système
+d'information et les traitements liés aux parcours, côté serveur, selon le modèle MVC, avec des
+données complexes et des rôles aux droits différents, en mettant l'accent sur la **qualité du
+code**.
+
+## Cahier des charges
+
+### Les trois parcours
+
+| Rôle | Parcours principal | Ce qui compte pour lui |
+|---|---|---|
+| **Réalisation** | Créer un compte, déposer un film en plusieurs étapes, enregistrer un brouillon, compléter, suivre le statut du dossier | Ne pas perdre ce qui est saisi ; savoir ce qui manque ; déposer depuis un téléphone, éventuellement en anglais |
+| **Comité de sélection** | Voir les films qui lui sont attribués, visionner, noter sur trois critères, commenter, déclarer un conflit d'intérêts | Retrouver où il en est ; noter vite et sans se tromper de film |
+| **Coordination** | Vérifier la conformité des dossiers, attribuer les films au comité, suivre l'avancement, arbitrer, publier la sélection, exporter | Voir d'un coup d'œil ce qui bloque ; ne plus recopier |
+
+Une **page publique** présente la sélection une fois publiée : un film par page, avec son synopsis,
+sa catégorie et sa séance. Elle doit être bien référencée et rapide.
+
+### Fonctionnel
+
+- Le dossier suit le règlement fourni plus bas : chaque article doit se retrouver dans une règle du
+  système ou dans une décision écrite expliquant pourquoi il ne l'est pas.
+- Un film passe par des **statuts** (brouillon, déposé, en évaluation, sélectionné, refusé, hors
+  règlement) ; chaque passage d'un statut à l'autre est une action d'un rôle précis.
+- Les membres du comité ne voient ni les notes des autres avant d'avoir noté, ni les films pour
+  lesquels ils ont déclaré un conflit d'intérêts.
+- La coordination dispose d'un **back office** : liste filtrable des dossiers, attribution, suivi,
+  modification d'un dossier, export de la sélection au format CSV.
+- Les réalisateurs reçoivent la décision par courriel ; l'envoi réel est facultatif (un journal des
+  courriels envoyés suffit), mais le contenu est rédigé.
+
+### Technique
+
+- **Serveur MVC** avec un langage côté serveur : Node, Express et TypeScript avec un moteur de
+  gabarits, comme au chapitre [Un back office](/03-front-moderne/03-serveur-et-donnees/06-back-office/),
+  ou un framework MVC (AdonisJS, Laravel…) si l'équipe le maîtrise.
+- **Base relationnelle** avec contraintes (clés étrangères, unicité, valeurs autorisées) ; les
+  données de l'édition 2025 fournies servent de jeu d'essai.
+- **Sessions et rôles** : authentification, mots de passe hachés, droits vérifiés **côté serveur**
+  pour chaque action.
+- **Qualité du code** : couches séparées (routes, contrôleurs, services, modèles), nommage
+  cohérent, tests automatisés des règles de droits et de statut, revue de code par
+  [pull request](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/).
+- **Hébergement sécurisé** : HTTPS, secrets hors du dépôt, base non exposée, sauvegarde.
+
+### Accessibilité et responsive
+
+- Niveau AA des WCAG visé ; le tunnel de dépôt est utilisable au clavier et au lecteur d'écran,
+  avec une étape courante annoncée et des erreurs reliées aux champs.
+- Toutes les pages sont utilisables sur un téléphone de 360 px de large ; le tunnel de dépôt est
+  conçu d'abord pour le mobile.
+- L'interface de dépôt existe en français et en anglais.
+
+### Référencement et performance
+
+- Pages publiques rendues côté serveur, avec titre, description et URL lisibles par film.
+- Affiches des films redimensionnées côté serveur, chargement différé sous la ligne de flottaison.
+- Mesure Lighthouse sur la page de sélection, avant et après optimisation, consignée.
+
+### Éco-conception
+
+- Les films ne sont jamais hébergés par la plateforme : seul le lien de visionnage est stocké.
+- Une seule image par film, dans une taille adaptée à son affichage.
+- Les exports et les relances sont produits à la demande, pas en tâche planifiée inutile.
+
+### Juridique
+
+- Mentions légales, politique de confidentialité (finalités, durée de conservation, droits des
+  personnes) et information des membres du comité sur le traitement de leurs notes.
+- L'autorisation de diffusion est une déclaration de l'ayant droit : le système conserve qui l'a
+  donnée et quand.
+- Les images publiées sur la page publique sont celles que les réalisateurs ont autorisées.
+
+## Ressources fournies
+
+### Le règlement du festival (extrait)
+
+> **Article 1. Catégories.** Fiction, animation, documentaire, expérimental. Les films réalisés dans
+> le cadre d'une formation concourent en outre au prix « Regard jeune ».
+>
+> **Article 2. Éligibilité.** Durée de trente minutes au plus, générique compris. Film achevé après
+> le 1ᵉʳ janvier de l'année précédant le festival. Trois films au plus par réalisateur ou
+> réalisatrice.
+>
+> **Article 3. Inscription.** Gratuite. Le dossier comprend : titre, réalisation, pays, année, durée,
+> catégorie, synopsis de 600 caractères au plus, lien de visionnage privé et son mot de passe,
+> une image extraite du film, les coordonnées d'un contact et une autorisation de diffusion donnée
+> par l'ayant droit.
+>
+> **Article 4. Modification.** Le dossier peut être complété et modifié jusqu'à la clôture des
+> inscriptions, le 31 mars à minuit (heure de Paris).
+>
+> **Article 5. Sélection.** Chaque film est vu et noté par au moins deux membres du comité, sur
+> trois critères (scénario, réalisation, originalité) de 1 à 5. Un membre qui connaît
+> personnellement l'équipe d'un film le déclare et ne le note pas.
+>
+> **Article 6. Résultats.** Les décisions sont communiquées par courriel le 15 mai. Les notes et
+> commentaires du comité restent internes.
+>
+> **Article 7. Données personnelles.** Les coordonnées des contacts sont conservées jusqu'à la fin de
+> l'édition suivante, puis supprimées.
+
+### Les entretiens
+
+L'équipe du festival a mené six entretiens au printemps dernier. Voici les passages qu'elle a
+retenus, tels quels.
+
+> **Lucie, 22 ans, étudiante en école de cinéma, a déposé deux films.** « J'ai rempli le formulaire
+> dans le train, sur mon téléphone. Au moment de coller le lien Vimeo, j'ai changé d'application et
+> tout s'est effacé. J'ai recommencé le soir sur l'ordinateur. Ensuite, aucune nouvelle pendant
+> deux mois : je ne savais même pas si le dossier était bien arrivé. »
+
+> **Mark, 41 ans, réalisateur irlandais, dépose dans une trentaine de festivals par an.** « I use a
+> spreadsheet to track every festival. What I need is a clear status and a clear deadline. Your
+> form was only in French; I used a translator, and I am still not sure I ticked the right box for
+> the screening rights. »
+
+> **Pierre, 68 ans, membre du comité, ancien projectionniste.** « Je regarde les films sur la
+> télévision du salon, et je note après sur la tablette. Le tableur, je m'y perds : une fois, j'ai
+> noté une ligne en dessous. Ce qu'il me faudrait, c'est ma liste à moi, avec ce qui reste à voir. »
+
+> **Juliette, 39 ans, membre du comité, enseignante.** « Je visionne tard le soir, par petits
+> morceaux. J'aimerais pouvoir écrire mon commentaire pendant le film et mettre la note à la fin.
+> Et ne pas voir les notes des autres avant, sinon je suis influencée. »
+
+> **Sandrine, coordinatrice.** « Ce qui me prend le plus de temps : les dossiers incomplets, les
+> autorisations manquantes, et vérifier que personne n'a été oublié dans les attributions. En avril,
+> je veux savoir tous les matins combien de films n'ont qu'une seule note. »
+
+> **Bérénice, exploitante du cinéma partenaire.** « Une fois la sélection faite, j'ai besoin des
+> durées exactes et des formats pour construire les séances. On me les envoie dans un courriel
+> différent pour chaque film. »
+
+### Les données de l'édition 2025
+
+Fichier : [edition-2025.json](/sae/sae-3-dweb-di-01/edition-2025.json) — 20 films avec leur
+statut final et leurs évaluations, et les 5 personnes du comité et de la coordination. Les adresses
+en `example.org` et `video.example` ne correspondent à aucun service. Un film y a cette forme :
+
+```json
+{
+  "id": 1,
+  "titre": "Les Heures creuses",
+  "realisation": "Clara Benoît",
+  "pays": "France",
+  "annee": 2025,
+  "duree_min": 14,
+  "categorie": "fiction",
+  "ecole": "École supérieure de l'image de Brévannes",
+  "synopsis": "Une veilleuse de nuit dans un hôtel vide reçoit chaque soir le même appel d'une chambre inoccupée.",
+  "lien_visionnage": "https://video.example/toiles-du-marais/2025/les-heures-creuses",
+  "contact_email": "clara.1@example.org",
+  "date_depot": "2025-03-03",
+  "autorisation_diffusion": true,
+  "statut": "selectionne",
+  "evaluations": [
+    { "membre": "M1", "scenario": 1, "realisation": 5, "originalite": 2, "commentaire": "Très belle tension, la fin arrive un peu vite." },
+    { "membre": "M2", "scenario": 2, "realisation": 4, "originalite": 3, "commentaire": "" }
+  ]
+}
+```
+
+Ce fichier reflète l'ancien fonctionnement : il ne contient ni compte utilisateur, ni mot de passe
+de visionnage, ni historique des statuts, ni déclaration de conflit d'intérêts. Votre modèle les
+ajoute ; le script d'import décide de ce qu'il fait des champs absents.
+
+### Le changement de la semaine 5
+
+En début de semaine 5, la coordinatrice vous enverra une demande d'évolution. Elle n'est pas encore
+connue : votre backlog, votre architecture et votre planning doivent pouvoir l'absorber. C'est ce
+que le programme appelle « intégrer des changements dans le cahier des charges, dans une démarche
+d'amélioration continue ».
+
+<KeyConcept title="Un parcours est une suite d'états">
+  Derrière chaque parcours se cache une **machine à états** : un dossier passe de brouillon à
+  déposé, puis en évaluation, puis sélectionné ou refusé. Écrivez-la avant de coder : quels états,
+  quelles transitions, quel rôle déclenche chacune, à quelle condition (date, pièces du dossier,
+  nombre de notes). Elle sert trois fois : pour concevoir les écrans (que voit-on dans chaque
+  état ?), pour écrire le code (une fonction par transition, qui refuse les transitions
+  interdites), et pour tester (une transition autorisée, une refusée).
+</KeyConcept>
+
+## Lire le règlement dans le code
+
+Voici une première fonction de droits, proposée lors d'un sprint précédent.
+
+<PredictionQuiz
+  client:load
+  code={code.quizDroits}
+  question="Quels dossiers Léa peut-elle modifier d'après cette fonction ?"
+  options={[
+    { text: "[ 1 ]", correct: true },
+    { text: "[ 1, 2 ]", correct: false },
+    { text: "[ 1, 2, 3 ]", correct: false },
+    { text: "[]", correct: false }
+  ]}
+  explanation="Léa a le rôle realisation : elle ne peut modifier que ses propres films (deposant === 12, ce qui exclut le film 3) au statut brouillon (ce qui exclut le film 2, déposé). Seul le film 1 passe. La fonction s'exécute sans erreur, mais relisez l'article 4 du règlement : un dossier reste modifiable jusqu'à la clôture des inscriptions, qu'il soit en brouillon ou déposé. Le code est juste vis-à-vis de lui-même et faux vis-à-vis du besoin : c'est la date de clôture, pas le statut seul, qui devrait décider."
+/>
+
+<CommonError title="Cacher le bouton n'est pas interdire l'action">
+  Ne pas afficher le bouton « Modifier » à un membre du comité ne l'empêche pas d'envoyer la
+  requête `POST /films/7` à la main, depuis les DevTools ou un client HTTP. Chaque action vérifie
+  le rôle, la propriété et l'état **côté serveur**, dans une fonction testée ; la vue se contente de
+  refléter ce que cette fonction autorise. Testez les droits sans navigateur, comme au chapitre
+  [Sessions, cookies et droits d'accès](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/).
+</CommonError>
+
+## Livrables
+
+1. **Le dossier d'analyse** : carte des acteurs de l'écosystème du festival (réalisateurs, écoles,
+   comité, cinéma partenaire, financeurs, public) avec ce que chacun attend ; parcours des trois
+   rôles tirés des entretiens ; carte d'expérience avec points de contact, de friction et de
+   satisfaction ; carte d'empathie pour au moins deux profils ; proposition de valeur.
+2. **La maquette interactive** du tunnel de dépôt et de l'espace comité, et le **rapport de test
+   utilisateurs** sur cette maquette (au moins cinq personnes extérieures à l'équipe), conclu par une
+   **recommandation ergonomique** priorisée.
+3. **Le dossier de conception** : modèle des données, machine à états du dossier, matrice des droits
+   (rôle × action × condition), schéma de l'enchaînement des pages et des traitements.
+4. **L'application** en ligne en HTTPS et son dépôt : code commenté là où le pourquoi n'est pas
+   évident, tests, README, `AGENTS.md`.
+5. **Le second test utilisateurs**, sur le système fonctionnel, et la recommandation mise à jour.
+6. **Les documents de suivi** : backlog, comptes rendus de revue de sprint, traitement de la demande
+   d'évolution, journal de décisions.
+7. **Les pages juridiques** : mentions légales, politique de confidentialité.
+8. **Un échange avec un professionnel** (exploitant de salle, organisateur d'événement, développeur
+   d'une plateforme culturelle…) sur l'un des parcours : une page de compte rendu, et le contact
+   ajouté à votre réseau professionnel s'il l'accepte.
+
+## Jalons
+
+| Semaine | Objectif | Ce qui prouve que c'est terminé |
+|---|---|---|
+| **1** | Analyse : règlement, entretiens, écosystème | Carte des acteurs ; parcours des trois rôles ; questions à la coordination |
+| **2** | Expérience et valeur | Carte d'expérience, cartes d'empathie, proposition de valeur, backlog priorisé |
+| **3** | Maquette interactive et premier test utilisateurs | Rapport de test et recommandation ergonomique ; machine à états et matrice des droits |
+| **4** | Sprint 1 : balle traçante déployée | Un brouillon saisi sur la version en ligne (HTTPS) arrive en base et s'affiche ; CI ou script de tests vert |
+| **5** | Sprint 2 : comptes et tunnel de dépôt ; demande d'évolution reçue | Dépôt complet en français et en anglais ; analyse d'impact de la demande ; backlog révisé |
+| **6** | Sprint 3 : comité et back office | Attribution, notation, conflits d'intérêts ; tests des droits et des transitions |
+| **7** | Sprint 4 : page publique, évolution, juridique | Page de sélection mesurée (Lighthouse avant et après) ; évolution livrée ; pages juridiques |
+| **8** | Test sur système fonctionnel, recette, préparation de la soutenance | Second rapport de test ; recommandation mise à jour ; démonstration répétée |
+| **Rendu** | Soutenance, modification en direct | — |
+
+## Chapitres du livre mobilisés
+
+- **Composants et front** : [Décomposer une interface](/03-front-moderne/01-penser-en-composants/01-decomposer/),
+  [Routage côté client](/03-front-moderne/02-du-vanilla-aux-frameworks/03-routage/) (pour comparer avec le
+  rendu serveur), [Responsive design](/02-integration-maitrisee/01-css-avance/03-responsive/),
+  [Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/).
+- **Serveur et données** : [Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/),
+  [API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/),
+  [Bases de données et SQL](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/),
+  [Sessions, cookies et droits d'accès](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/),
+  [Un back office](/03-front-moderne/03-serveur-et-donnees/06-back-office/).
+- **Modéliser les traitements** : [Structures de données](/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees/),
+  [Patterns de comportement](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/) (State),
+  [Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/) (middleware, repository).
+- **Héberger** : [Installer un service web](/03-front-moderne/07-heberger-un-service/01-installer-un-service/),
+  [Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/).
+- **Méthode** : [Travailler en agile](/04-specialisation/05-vers-le-stage/01-travailler-en-agile/) (à lire en avance),
+  [Travail collaboratif](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/),
+  [RGPD et données personnelles](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/) (pour la politique de confidentialité).
+
+## Du verbatim au parcours
+
+<ExerciseBlock title="Cartographier un parcours à partir des entretiens" difficulty={2}>
+  Pour le rôle « Réalisation » :
+
+  1. Relevez dans les entretiens chaque **étape** du parcours actuel, de la découverte du festival
+     à l'annonce des résultats.
+  2. Pour chaque étape, notez le **point de contact** (formulaire, courriel, site…), ce que la
+     personne fait, pense et ressent, en citant la phrase de l'entretien qui le montre.
+  3. Marquez les **frictions** et les moments de **satisfaction**, puis choisissez les deux frictions
+     que votre plateforme doit supprimer en priorité. Justifiez par l'entretien, pas par votre
+     intuition.
+  4. Faites de même pour le rôle « Comité », puis comparez : quel écran sert les deux parcours, et
+     avec quelles attentes contradictoires ?
+
+  <details>
+  <summary>Exemple de format (sur un autre sujet : l'inscription à une course à pied)</summary>
+
+  ```md
+  | Étape | Point de contact | Fait | Pense / ressent | Source |
+  |---|---|---|---|---|
+  | S'inscrire | Formulaire en ligne | Remplit, paie | « Pourquoi me redemander mon certificat ? » (agacé) | Entretien 2 |
+  | Attendre | Aucun | Vérifie ses courriels | « Mon inscription est-elle validée ? » (inquiet) | Entretiens 1 et 4 |
+  | Retirer son dossard | Stand le matin | Fait la queue 40 min | « J'aurais pu le recevoir par la poste » (frustré) | Entretien 3 |
+
+  Frictions prioritaires : l'absence de confirmation (citée 2 fois), la file d'attente du matin.
+  ```
+  </details>
+</ExerciseBlock>
+
+## L'IA dans ce projet
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="collaborative"
+  title="Une matrice des droits qui devient des tests"
+>
+  <p>
+    Au niveau 3, vous prouvez par les tests. Votre matrice des droits (rôle × action × condition)
+    et votre machine à états sont la spécification ; les tests en sont la preuve.
+  </p>
+  <ol>
+    <li>
+      Rédigez l'<code>AGENTS.md</code> de l'équipe : la pile, les commandes, l'organisation en
+      couches, et les règles non négociables (droits vérifiés côté serveur, requêtes paramétrées,
+      aucune dépendance ajoutée sans accord de l'équipe, travail sur une branche).
+    </li>
+    <li>
+      <strong>Écrivez vous-mêmes</strong> les tests des droits et des transitions, un cas autorisé
+      et un cas refusé par ligne de la matrice, avant que le code existe.
+    </li>
+    <li>
+      Confiez ensuite à un agent l'implémentation du service de droits avec cette charte, sur une
+      branche. Avant de lancer les tests, notez ceux que vous pensez voir échouer.
+    </li>
+    <li>
+      Relisez le <em>diff</em> en pull request comme pour un collègue : la charte a-t-elle été
+      respectée ? un test a-t-il été modifié pour passer ? une règle du règlement a-t-elle été
+      interprétée sans vous ? Consignez les écarts dans le journal.
+    </li>
+  </ol>
+</LLMActivity>
+
+## Grille d'évaluation
+
+La note suit la pondération proposée dans le prologue
+[Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/). Chaque critère est noté sur quatre
+niveaux : **0** absent, **1** partiel, **2** attendu, **3** au-delà ; la note d'un volet est la
+moyenne de ses critères rapportée à son poids. L'oral et la modification en direct sont
+individuels ; les autres volets sont communs, modulés par les contributions visibles.
+
+| Volet (poids) | Critères observables | AC |
+|---|---|---|
+| **Oral de justification (30 %)** | Relie une décision d'interface à un entretien et à un résultat de test · explique la machine à états et une transition désignée · explique où et comment un droit est vérifié · justifie l'architecture MVC et un choix d'hébergement · explique l'impact de la demande d'évolution et comment l'équipe l'a absorbée · traite une contrainte modifiée en raisonnant | AC21.04, AC21.05, AC22.01, AC24.04, AC25.01 |
+| **Modification en direct (20 %)** | Sans assistant, en temps limité, sur le code de l'équipe : la modification (nouvelle règle, nouveau statut, nouveau champ) respecte les couches · un test la couvre · les tests existants passent · l'étudiant commente ce qu'il fait | AC24.02, AC24.04 |
+| **Preuves écrites (20 %)** | Rapports des deux tests utilisateurs et recommandations ergonomiques · tests des droits et des transitions · mesures Lighthouse avant et après · audit d'accessibilité · vérification HTTPS et secrets · chaque preuve dit ce qu'elle ne couvre pas | AC22.02, AC24.01, AC24.05, AC24.06 |
+| **Journal et suivi (15 %)** | Backlog et revues de sprint · analyse d'impact de l'évolution · décisions sur le règlement (articles traduits en règles ou écartés) · usages de l'IA et corrections · compte rendu de l'échange professionnel | AC25.01, AC25.03 |
+| **Résultat livré (15 %)** | Trois parcours fonctionnels en ligne · back office · page publique référencée · interface de dépôt bilingue et responsive · carte de l'écosystème · pages juridiques · IA autorisée | AC24.01, AC24.02, AC25.02, AC25.06 |
+
+**PN visé** : SAÉ 3.DWeb-DI.01 ; AC21.04, AC21.05, AC22.01, AC22.02, AC24.01, AC24.02, AC24.04,
+AC24.05, AC24.06, AC25.01, AC25.02, AC25.03, AC25.06 ; ressources mobilisées R3.03 Design
+d'expérience, R3.04 Culture numérique, R3.12 Développement front et intégration, R3.DWeb-DI.13
+Développement back, R3.14 Déploiement de services, R3.16 Gestion de projet, R3.17 Économie, gestion
+et droit du numérique, R3.18 Projet personnel et professionnel.
+
+<TeacherNote title="Mener la SAÉ 3.DWeb-DI.01 avec ce sujet">
+
+**Positionnement :** au S3, en parallèle des groupes 3.1 à 3.3. Le chapitre 3.3.6 (back office) doit
+être vu avant le sprint 3 ; le chapitre « Travailler en agile » (4.5.1) peut être lu en avance pour
+les rituels. Le déroulé suppose huit séances encadrées de 3 h et un rendu de 3 h ; il se combine avec
+les heures de R3.03 et R3.16, souvent mobilisées sur les semaines 1 à 3.
+
+**Déroulé suggéré (séances de 3 h) :**
+- **Séance 1** : lecture du sujet, du règlement et des entretiens — 45 min ; carte des acteurs —
+  45 min ; parcours actuels (exercice) — 1 h 15 ; questions à la coordination — 15 min.
+- **Séance 2** : carte d'expérience et cartes d'empathie — 1 h 15 ; proposition de valeur — 45 min ;
+  backlog en récits utilisateur et priorisation — 1 h.
+- **Séance 3** : maquette interactive — 1 h 30 ; test avec une autre équipe comme utilisateurs —
+  45 min ; machine à états, matrice des droits et quiz — 45 min.
+- **Séance 4** : modèle de données et import du JSON — 1 h ; balle traçante déployée en HTTPS —
+  1 h 30 ; revue de sprint — 30 min.
+- **Séance 5** : remise de la demande d'évolution et analyse d'impact — 45 min ; comptes et tunnel
+  de dépôt — 1 h 45 ; revue — 30 min.
+- **Séance 6** : `AGENTS.md` et tests des droits (activité IA) — 1 h ; comité et back office —
+  1 h 30 ; revue — 30 min.
+- **Séance 7** : page publique et mesures — 1 h ; évolution — 1 h ; pages juridiques — 30 min ; revue
+  — 30 min.
+- **Séance 8** : test utilisateurs sur le système fonctionnel — 1 h 15 ; recommandation mise à jour —
+  45 min ; recette et répétition — 1 h.
+- **Rendu (3 h)** : créneaux par équipe (démonstration des trois parcours, puis oral et modification
+  en direct individuels), à dimensionner selon le nombre d'équipes.
+
+**La demande d'évolution :** préparez-la vous-même, sans la publier, et remettez-la en début de
+séance 5. Elle doit toucher le modèle de données, au moins un parcours et une contrainte juridique
+(par exemple un nouveau rôle, un vote, une nouvelle catégorie avec ses propres règles). Évaluez
+l'analyse d'impact et la révision du backlog autant que la livraison.
+
+**Le commanditaire :** jouez la coordinatrice en revue de sprint ; ses réponses aux questions sur le
+règlement (« un dossier déposé est-il encore modifiable ? ») doivent apparaître dans le journal.
+Pour l'échange professionnel, acceptez un contact obtenu par le réseau de l'établissement ; la
+trace attendue est le compte rendu, pas la célébrité de l'interlocuteur.
+
+**Erreurs fréquentes :**
+- Parcours inventés au lieu d'être tirés des entretiens ; personas sans source.
+- Test utilisateurs mené par l'équipe sur elle-même, ou réduit à « ils ont trouvé ça bien ».
+- Droits vérifiés dans les vues seulement ; tests qui ne couvrent que les cas autorisés.
+- Statut modifié par un simple champ de formulaire, sans transition contrôlée.
+- Tunnel qui perd la saisie au changement d'application (le brouillon n'est enregistré qu'à la fin).
+- Demande d'évolution codée en urgence sans révision du backlog ni du modèle.
+- Page publique rendue en JavaScript côté client, invisible pour les moteurs de recherche.
+
+</TeacherNote>

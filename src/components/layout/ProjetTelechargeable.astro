@@ -1,0 +1,71 @@
+---
+// Liens de téléchargement d'un projet de départ et de son corrigé (projets/<nom>/, archivés
+// en .zip par `npm run zip` dans /telechargements/projets/), avec les commandes de projet.json.
+// Usage : <ProjetTelechargeable projet="carnet-projets-api" />
+//         <ProjetTelechargeable projet="carnet-projets-api" corrige={false} />  (départ seul)
+interface EtatProjet {
+  installation: string | null;
+  tests?: string[];
+  lancement: string;
+}
+interface ConfigProjet {
+  titre: string;
+  dossier?: string;
+  depart: EtatProjet;
+  corrige?: EtatProjet;
+}
+
+interface Props {
+  projet: string;
+  /** Afficher le lien du corrigé (par défaut : oui, s'il existe). */
+  corrige?: boolean;
+}
+
+const configs = import.meta.glob<ConfigProjet>('/projets/*/projet.json', { eager: true, import: 'default' });
+const { projet, corrige = true } = Astro.props;
+const config = configs[`/projets/${projet}/projet.json`];
+if (!config) throw new Error(`ProjetTelechargeable : projets/${projet}/projet.json introuvable`);
+
+const dossier = config.dossier ?? projet;
+const etats = [
+  { cle: 'depart', libelle: 'Projet de départ', dossier, etat: config.depart },
+  ...(corrige && config.corrige
+    ? [{ cle: 'corrige', libelle: 'Corrigé', dossier: `${dossier}-corrige`, etat: config.corrige }]
+    : []),
+];
+---
+
+<div class="projet-telechargeable">
+  <p class="projet-telechargeable-titre">📦 {config.titre}</p>
+  <ul>
+    {etats.map(({ cle, libelle, dossier, etat }) => (
+      <li>
+        <a href={`/telechargements/projets/${projet}-${cle}.zip`} download>{libelle} (.zip)</a>
+        {' '}— dossier <code>{dossier}/</code> :{' '}
+        {etat.installation
+          ? <><code>{etat.installation}</code> puis <code>{etat.lancement}</code>
+              {etat.tests?.length ? <> (vérifier : {etat.tests.map((c, i) => <>{i > 0 && ', '}<code>{c}</code></>)})</> : null}</>
+          : etat.lancement}
+      </li>
+    ))}
+  </ul>
+</div>
+
+<style>
+  .projet-telechargeable {
+    margin-block: 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-left: 4px solid var(--sl-color-accent);
+    border-radius: 0.5rem;
+    background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+  }
+  .projet-telechargeable-titre {
+    margin: 0;
+    font-weight: 600;
+  }
+  .projet-telechargeable ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+  }
+</style>

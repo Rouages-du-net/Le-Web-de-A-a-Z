@@ -1,0 +1,419 @@
+---
+title: "Les coups de cœur de la médiathèque"
+description: "Piste de sujet pour la SAÉ 1.05 « Produire un site Web » : générer trente-six pages valides et accessibles à partir du jeu de données d'une médiathèque, puis les mettre en ligne"
+sidebar:
+  order: 1
+  badge:
+    text: SAÉ 1.05
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/01-fondations/09-projets-du-semestre/01-sae-1-05';
+
+Cette page est une **piste de sujet complète** pour la SAÉ 1.05 « Produire un site Web ». Tout ce
+dont vous avez besoin est ici : le commanditaire, son besoin, le cahier des charges, le jeu de
+données, les textes, les jalons et la grille d'évaluation. Un enseignant peut la distribuer telle
+quelle ; un étudiant peut la mener seul. Le commanditaire et ses données sont **fictifs**.
+
+Durée indicative : six semaines, à raison d'une séance encadrée de trois heures par semaine et de
+travail personnel, puis un rendu oral. Vous travaillez seul ou en binôme, selon la consigne de
+votre équipe pédagogique.
+
+## Le commanditaire
+
+La **médiathèque intercommunale du Val de Lisière** regroupe trois bibliothèques de village. Chaque
+mois, ses quatre bibliothécaires choisissent des « coups de cœur » : romans, bandes dessinées,
+films, jeux de société, albums pour enfants. Aujourd'hui, ces choix sont imprimés sur une affiche à
+l'accueil. Voici le message que la responsable vous a envoyé :
+
+> Bonjour,
+>
+> Nous aimerions publier nos coups de cœur sur un petit site, une page par document, pour pouvoir
+> les partager sur les réseaux et les afficher sur la tablette de l'accueil. Notre logiciel de prêt
+> sait exporter un fichier de données ; je vous joins l'export de septembre. Il y aura un nouvel
+> export chaque mois, et nous ne voulons pas refaire le site à la main à chaque fois.
+>
+> Plusieurs de nos lecteurs sont malvoyants et utilisent un lecteur d'écran ou un fort zoom : le
+> site doit leur être utilisable. Notre budget d'hébergement est nul.
+>
+> Odile Marchand, responsable de la médiathèque
+
+## La problématique
+
+Le programme national formule ainsi la question de la SAÉ :
+
+> Comment produire efficacement un grand nombre de pages Web, valides et accessibles en
+> automatisant autant que possible le travail d'intégration ?
+
+Le mot important est **automatisant** : si l'export d'octobre contient trente documents au lieu de
+vingt-quatre, votre site doit se reconstruire **en une commande**, sans retoucher une seule page à
+la main.
+
+<KeyConcept title="Un gabarit, des données, des pages">
+  Un site de ce type se construit en trois couches. Les **gabarits** décrivent ce qui est commun à
+  toutes les pages d'un même modèle (en-tête, navigation, structure d'une fiche). Les **données**
+  décrivent ce qui change d'une page à l'autre (titre, résumé, avis). Le **générateur** combine les
+  deux et écrit les fichiers. Avant de coder, sachez répondre pour chaque élément de la page : « est-il
+  dans le gabarit ou dans les données ? »
+</KeyConcept>
+
+## Cahier des charges
+
+### Ce que le site contient
+
+| Page | Nombre | Contenu attendu |
+|---|---|---|
+| **Accueil** | 1 | Présentation de la médiathèque (texte fourni), les nouveautés (`nouveaute: true`), l'accès aux rubriques et aux bibliothécaires |
+| **Rubrique** | 1 par rubrique | Nom, description, liste des documents de la rubrique avec type, public visé et disponibilité ; un lien vers chaque fiche |
+| **Fiche document** | 1 par document | Titre, créateur, type, année, détails, cote, public, résumé, avis signé (lien vers la page du bibliothécaire), disponibilité, mots-clés |
+| **Bibliothécaire** | 1 par personne | Prénom, poste, présentation, liste de ses coups de cœur |
+| **Infos pratiques** | 1 | Horaires, adresses, accès (texte fourni plus bas) |
+| **Mentions légales** | 1 | Éditeur, hébergeur, crédits (informations fournies plus bas) |
+
+Avec l'export de septembre, cela fait **36 pages**. Une **interaction simple** est demandée sur
+les pages de rubrique : un filtre « disponibles seulement » ou « par public » écrit en JavaScript.
+Sans JavaScript, la page doit rester complète (tous les documents affichés).
+
+Les données sont imparfaites, comme le sont toujours les vraies données : certaines fiches n'ont pas
+encore d'avis, un document semble mal rangé, des titres contiennent des apostrophes, des
+esperluettes et des accents. C'est à vous de décider comment le site les présente, et de poser au
+commanditaire les questions que vous ne pouvez pas trancher seul.
+
+### Contraintes techniques
+
+- **HTML, CSS et JavaScript**, sans framework ni bibliothèque.
+- **Les pages sont générées** à partir du fichier de données. Deux voies sont acceptées :
+  - **voie A (recommandée)** : un script Node, `generer.mjs`, lit le JSON et écrit des fichiers HTML
+    statiques dans un dossier `site/`. Les pages existent réellement, fonctionnent sans JavaScript et
+    sont référençables ;
+  - **voie B** : des pages modèles (`fiche.html`, `rubrique.html`) qui lisent le JSON avec JavaScript
+    et construisent le contenu dans le navigateur, l'identifiant étant passé dans l'adresse
+    (`fiche.html?id=lisiere`). Si vous choisissez cette voie, justifiez-la dans votre journal : que
+    devient la page quand JavaScript échoue ? Que voit un moteur de recherche ?
+- **Une seule source de vérité** : aucune information du JSON n'est recopiée à la main dans un
+  fichier HTML.
+- **Git dès la première séance**, avec des commits réguliers et des messages explicites.
+- **Un serveur local** pour développer (les pages ne s'ouvrent pas en `file://`).
+
+Pour la voie A, Node lit et écrit des fichiers avec le module `fs`. Voici les trois seules briques
+dont vous avez besoin ; le reste (boucles, fonctions, gabarits avec les *template literals*), vous
+l'avez vu dans la partie 1.
+
+```js
+// generer.mjs — à lancer avec : node generer.mjs
+import fs from "node:fs";
+
+// 1. Lire et convertir le fichier de données
+const donnees = JSON.parse(fs.readFileSync("coups-de-coeur.json", "utf8"));
+
+// 2. Créer un dossier (et ses parents) s'il n'existe pas
+fs.mkdirSync("site/documents", { recursive: true });
+
+// 3. Écrire un fichier texte
+fs.writeFileSync("site/essai.html", `<p>${donnees.documents.length} documents</p>`);
+```
+
+### Accessibilité
+
+- Chaque page a une langue déclarée, un `<title>` **unique** et un seul `<h1>` ; les niveaux de titre
+  se suivent sans saut.
+- Navigation au clavier complète, focus visible, lien d'évitement vers le contenu.
+- Contrastes de 4,5:1 au moins pour le texte (la palette fournie les respecte).
+- Lisible à 200 % de zoom sans défilement horizontal, et sur un écran de 320 px de large.
+- Le filtre de la page de rubrique est utilisable au clavier et annonce le nombre de résultats.
+- L'information n'est jamais portée par la couleur seule (disponibilité : un texte, pas une pastille).
+
+### Éco-conception
+
+- Pas d'image matricielle obligatoire : le site doit être complet sans images. Si vous créez des
+  visuels (vignettes de rubrique, pictogrammes), préférez le SVG et justifiez chaque fichier ajouté.
+- Pas de police téléchargée, ou une seule, au format WOFF2.
+- Chaque page pèse moins de 100 Ko transférés : c'est l'exigence du commanditaire, pour la tablette
+  de l'accueil reliée à une connexion lente. Mesurez-le dans l'onglet Réseau des DevTools.
+
+### Hébergement
+
+Le site est publié sur **GitHub Pages** ou sur l'**hébergement mutualisé** fourni par votre
+établissement, par SFTP. L'adresse publique figure dans le README.
+
+## Ressources fournies
+
+### Le jeu de données
+
+Fichier : [coups-de-coeur.json](/sae/sae-1-05/coups-de-coeur.json) (export du 1ᵉʳ septembre,
+24 documents, 5 rubriques, 4 bibliothécaires). Enregistrez-le dans votre dépôt. Un document y a
+cette forme :
+
+```json
+{
+  "id": "la-cartographe-des-marees",
+  "titre": "La Cartographe des marées",
+  "createur": "Inès Morvan",
+  "type": "livre",
+  "rubrique": "romans",
+  "public": "adulte",
+  "annee": 2024,
+  "cote": "R MOR",
+  "details": "312 pages",
+  "resume": "Sur une île où les cartes changent à chaque grande marée, une jeune géomètre tente de dessiner la seule qui ne mentira pas.",
+  "avis": "Un roman lent et lumineux, à lire en plusieurs soirs. La fin m'a fait relire le premier chapitre.",
+  "bibliothecaire": "camille",
+  "motsCles": ["mer", "île", "premier roman"],
+  "disponible": true,
+  "nouveaute": true
+}
+```
+
+| Champ | Type | Remarque |
+|---|---|---|
+| `id` | texte | Unique ; sert de nom de fichier ou d'identifiant dans l'adresse |
+| `type` | texte | `livre`, `bd`, `film` ou `jeu` |
+| `rubrique` | texte | Correspond à un `id` du tableau `rubriques` |
+| `public` | texte | `jeunesse`, `ado`, `adulte` ou `tout public` |
+| `avis` | texte | Peut être vide : l'avis n'est pas encore rédigé |
+| `bibliothecaire` | texte | Correspond à un `id` du tableau `bibliothecaires` |
+| `disponible` | booléen | État au moment de l'export, pas en temps réel |
+
+### Les textes des pages fixes
+
+**Présentation (accueil)** : « La médiathèque intercommunale du Val de Lisière, ce sont trois
+bibliothèques, à Lisière, Bois-Chaumont et Champvert, et une seule carte pour emprunter partout.
+Chaque mois, nos bibliothécaires partagent leurs coups de cœur : des livres, des films, des jeux et
+des albums que nous avons aimés et que nous avons envie de vous prêter. »
+
+**Infos pratiques** :
+
+| Site | Adresse | Horaires |
+|---|---|---|
+| Lisière (site principal) | 4 rue des Tanneurs, 99999 Lisière | mardi 14 h-19 h, mercredi 10 h-18 h, vendredi 14 h-18 h, samedi 10 h-17 h |
+| Bois-Chaumont | Mairie, place de l'Église, 99999 Bois-Chaumont | mercredi 14 h-18 h, samedi 10 h-12 h |
+| Champvert | Salle des fêtes, 99999 Champvert | samedi 14 h-17 h |
+
+Accès : le site de Lisière est de plain-pied, avec une boucle magnétique à l'accueil. Les sites de
+Bois-Chaumont et de Champvert sont à l'étage, sans ascenseur ; sur demande, les documents réservés
+sont descendus au rez-de-chaussée. Contact : 01 00 00 00 00 (numéro fictif),
+mediatheque@example.org.
+
+**Mentions légales** : éditeur, Communauté de communes du Val de Lisière, 1 place de la Mairie,
+99999 Lisière ; directrice de la publication, Odile Marchand. L'hébergeur et ses coordonnées sont à
+compléter par vous, selon la solution retenue. Toutes les adresses et tous les noms de cette page
+sont fictifs (le code postal 99999 n'existe pas).
+
+### La charte graphique
+
+| Rôle | Couleur | Contraste sur le fond |
+|---|---|---|
+| Fond (papier) | `#fbf8f3` | — |
+| Texte (encre) | `#1f2a37` | 13,7:1 |
+| Accent (liens, titres) | `#a63d22` | 6,0:1 |
+| Disponible | `#2f6b4f` | 5,9:1 |
+
+Typographie libre, à condition qu'elle reste lisible à 16 px. Le commanditaire n'a pas de logo :
+le nom de la médiathèque, composé en texte, en tient lieu.
+
+## Comprendre les données avant de coder
+
+Avant d'écrire un gabarit, comptez ce que vous allez produire. C'est la première vérification de
+votre générateur : si le nombre de fichiers écrits ne correspond pas, quelque chose manque.
+
+<PredictionQuiz
+  client:load
+  code={code.quizPages}
+  question="Ce script, appliqué à un extrait de quatre documents, compte les pages à générer. Qu'affiche-t-il ?"
+  options={[
+    { text: "5", correct: false },
+    { text: "7", correct: false },
+    { text: "8", correct: true },
+    { text: "9", correct: false }
+  ]}
+  explanation="Les quatre documents appartiennent à trois rubriques distinctes : jeunesse, bd et jeux. La deuxième occurrence de jeunesse n'est pas ajoutée, car includes la trouve déjà dans le tableau. Le calcul donne 4 + 3 + 1 = 8. Répondre 9, c'est compter une rubrique par document ; répondre 5, c'est oublier les pages de rubrique."
+/>
+
+<CommonError title="Des liens qui marchent en local et cassent une fois en ligne">
+  Sur votre serveur local, le site est à la racine (`http://localhost:8080/`). Sur GitHub Pages, un
+  site de projet est servi dans un sous-dossier (`https://votre-compte.github.io/nom-du-depot/`).
+  Un lien écrit `href="/documents/lisiere.html"` part de la racine du domaine et mène à une
+  erreur 404. Utilisez des chemins **relatifs** (`documents/lisiere.html` depuis l'accueil,
+  `../rubriques/jeux.html` depuis une fiche), et vérifiez la version en ligne page par page dès la
+  semaine 2, pas la veille du rendu.
+</CommonError>
+
+## Livrables
+
+1. **Le dépôt Git** : données, gabarits, générateur, CSS, JavaScript, et un `README.md` qui explique
+   comment régénérer le site (une commande) et donne l'adresse publique.
+2. **Le site en ligne**, à jour avec la dernière version du dépôt.
+3. **Les preuves** : rapport du validateur W3C pour un échantillon de pages de chaque modèle,
+   audit d'accessibilité (outil automatique et vérification manuelle au clavier et au zoom), mesure
+   du poids des pages ; chaque preuve dit ce qu'elle couvre et ce qu'elle ne couvre pas.
+4. **Le journal de décisions** (`JOURNAL.md`) : choix de la voie A ou B, traitement des avis vides
+   et du document mal rangé, questions posées au commanditaire, usages de l'IA (voir le
+   [prologue](/00-prologue/04-apprendre-avec-ia/)).
+5. **La démonstration** : ajout en direct d'un document au JSON, régénération et mise en ligne.
+
+## Jalons
+
+| Semaine | Objectif | Ce qui prouve que c'est terminé |
+|---|---|---|
+| **1** | Poste prêt, dépôt créé, données comprises, inventaire des gabarits | Dépôt public avec le JSON, le README et l'inventaire ; serveur local qui affiche une page |
+| **2** | Une fiche et une rubrique intégrées **à la main**, en HTML et CSS, validées | Deux pages valides au W3C, utilisables au clavier, publiées en ligne |
+| **3** | Générateur : toutes les fiches produites à partir du JSON | Le nombre de fichiers écrits correspond au nombre de documents ; aucune donnée recopiée à la main |
+| **4** | Toutes les pages générées, navigation complète, pages fixes | 36 pages en ligne, aucun lien cassé |
+| **5** | Filtre en JavaScript, accessibilité, poids des pages | Audit et mesures consignés ; filtre utilisable au clavier |
+| **6** | Recette, documentation, préparation de l'oral | README complet, journal à jour, régénération testée avec un document ajouté |
+| **Rendu** | Oral, modification en direct, démonstration | — |
+
+## Chapitres du livre mobilisés
+
+- **Poste de travail** : [Installer son poste](/00-prologue/05-installer-son-poste/),
+  [Premier contact avec les DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/),
+  [Git, premiers pas](/01-fondations/01-comment-fonctionne-le-web/04-git-premiers-pas/).
+- **Intégration** : [Balises et sens](/01-fondations/02-html-semantique/01-balises-et-sens/),
+  [Accessibilité dès le départ](/01-fondations/02-html-semantique/02-accessibilite/),
+  [Sélecteurs et cascade](/01-fondations/03-css-les-bases/01-selecteurs-cascade/),
+  [Flexbox](/01-fondations/03-css-les-bases/03-flexbox/),
+  [Premiers layouts](/01-fondations/03-css-les-bases/04-premiers-layouts/).
+- **Générer** : [Boucles](/01-fondations/04-javascript-premiers-pas/03-boucles/),
+  [Fonctions](/01-fondations/04-javascript-premiers-pas/04-fonctions/),
+  [Algorithmes pas à pas](/01-fondations/04-javascript-premiers-pas/05-algorithmes-pas-a-pas/),
+  [Le DOM](/01-fondations/04-javascript-premiers-pas/06-le-dom/),
+  [Premiers événements](/01-fondations/04-javascript-premiers-pas/07-premiers-evenements/).
+- **Mettre en ligne** : [Le terminal et le système](/01-fondations/05-heberger-son-site/01-terminal-et-systeme/),
+  [Serveur local et déploiement](/01-fondations/05-heberger-son-site/03-serveur-local-et-deploiement/).
+
+## Première séance : l'inventaire des gabarits
+
+<ExerciseBlock title="Inventorier avant d'intégrer" difficulty={1}>
+  Avant d'écrire la moindre ligne de HTML :
+
+  1. Ouvrez le JSON et listez les modèles de page à produire (accueil, rubrique, fiche…).
+  2. Pour chaque modèle, faites un croquis à main levée de la page et classez chacun de ses éléments
+     en trois colonnes : **commun à toutes les pages**, **commun au modèle**, **issu des données**
+     (en notant le champ du JSON).
+  3. Listez les cas particuliers repérés dans les données et, pour chacun, la décision que vous
+     proposez ou la question à poser au commanditaire.
+  4. Calculez le nombre de fichiers que le générateur doit écrire.
+
+  <details>
+  <summary>Exemple de format (sur un autre sujet : le programme d'un festival)</summary>
+
+  ```md
+  ## Modèle « concert » (1 page par concert)
+
+  | Élément | Commun à tout le site | Commun au modèle | Données |
+  |---|---|---|---|
+  | En-tête et navigation | ✔ | | |
+  | Fil d'Ariane « Programme › Jour » | | ✔ (structure) | `jour` |
+  | Nom de l'artiste (h1) | | | `artiste` |
+  | Horaire et scène | | ✔ (libellés) | `debut`, `scene` |
+  | Bouton « Ajouter à mon programme » | | ✔ | |
+
+  ## Cas particuliers
+  - 2 concerts sans photo → afficher le nom de la scène à la place (décision)
+  - 1 concert à 00 h 30 : rattaché au jour précédent ou suivant ? → question à l'organisateur
+  ```
+  </details>
+</ExerciseBlock>
+
+## L'IA dans ce projet
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="discovery"
+  title="Écrire les critères d'une fiche, puis les faire relire"
+>
+  <p>
+    Au niveau 1, l'IA sert surtout à vous faire expliquer ce que vous ne comprenez pas. Ici, elle
+    va relire votre spécification, pas écrire votre code.
+  </p>
+  <ol>
+    <li>
+      <strong>Sans aide</strong>, écrivez dans votre journal huit à dix critères vérifiables pour le
+      modèle « fiche document » (par exemple : « le <code>&lt;title&gt;</code> contient le titre du
+      document et le nom de la médiathèque »).
+    </li>
+    <li>
+      Donnez ces critères et le cahier des charges de cette page à un assistant en mode chat.
+      Demandez-lui quels critères <em>manquent</em> et lesquels ne sont pas vérifiables. Ne lui
+      demandez pas le code.
+    </li>
+    <li>
+      Pour chaque critère qu'il propose, décidez : retenu, écarté (pourquoi ?) ou question au
+      commanditaire. Notez aussi ce que vous aviez oublié et que vous saurez désormais anticiper.
+    </li>
+  </ol>
+  <p>
+    Ces critères deviennent votre liste de recette en semaine 6 : chaque fiche générée doit les
+    satisfaire.
+  </p>
+</LLMActivity>
+
+## Grille d'évaluation
+
+La note suit la pondération proposée dans le prologue
+[Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/) : ce que vous savez expliquer, modifier
+et prouver pèse plus lourd que le résultat livré. Chaque critère est noté sur quatre niveaux :
+**0** absent, **1** partiel, **2** attendu, **3** au-delà ; la note d'un volet est la moyenne de ses
+critères rapportée à son poids.
+
+| Volet (poids) | Critères observables | AC |
+|---|---|---|
+| **Oral de justification (30 %)** | Explique le rôle de chaque partie du générateur et ce qui se passe si l'on retire une ligne désignée · justifie la séparation gabarit / données · explique un choix de balisage et d'accessibilité sur une page tirée au sort · dit comment il saurait qu'une page générée est fausse | AC14.02, AC14.03 |
+| **Modification en direct (20 %)** | Sans assistant, en temps limité : la modification demandée (ajout d'un champ, d'un document ou d'un élément de gabarit) est faite dans le gabarit ou les données et non dans une page produite · le site est régénéré et republié · l'étudiant commente ce qu'il fait | AC14.01, AC14.03, AC14.04 |
+| **Preuves écrites (20 %)** | Rapports du validateur W3C par modèle de page · audit d'accessibilité automatique **et** manuel (clavier, zoom, lecteur d'écran sur une page) · poids des pages mesuré · chaque preuve précise ce qu'elle ne couvre pas | AC14.02 |
+| **Journal de décisions (15 %)** | Décisions sur les cas particuliers des données · questions posées au commanditaire · prédictions et vérifications · usages de l'IA avec ce qui a été vérifié et comment | AC14.01 |
+| **Résultat livré (15 %)** | 36 pages en ligne, valides, navigables · filtre fonctionnel et accessible · régénération en une commande documentée dans le README · historique Git régulier · IA autorisée | AC14.01 à AC14.04 |
+
+**PN visé** : SAÉ 1.05 « Produire un site Web » ; compétence « Développer pour le web et les
+médias numériques », niveau 1 : AC14.01, AC14.02, AC14.03, AC14.04 ; ressources mobilisées R1.11
+Intégration, R1.12 Développement Web, R1.13 Hébergement.
+
+<TeacherNote title="Mener la SAÉ 1.05 avec ce sujet">
+
+**Positionnement :** en fin de S1, une fois les groupes 1.1 à 1.4 vus et le groupe 1.5 (hébergement)
+au moins commencé. Le volume horaire de la SAÉ est fixé localement ; le déroulé ci-dessous suppose
+six séances encadrées de 3 h et un rendu de 2 h, à adapter.
+
+**Déroulé suggéré (séances de 3 h) :**
+- **Séance 1** : lecture du sujet et du JSON à voix haute — 30 min ; quiz et inventaire des gabarits
+  (exercice) — 1 h ; poste, dépôt, serveur local — 1 h ; critères de la fiche (activité IA, étape 1) — 30 min.
+- **Séance 2** : intégration manuelle d'une fiche — 1 h 30 ; d'une rubrique — 1 h ; première mise en
+  ligne et vérification des chemins — 30 min.
+- **Séance 3** : briques `fs`, premier générateur qui écrit une page — 45 min ; boucle sur les documents —
+  1 h 15 ; contrôle du nombre de fichiers, revue croisée entre binômes — 1 h.
+- **Séance 4** : rubriques, bibliothécaires, accueil — 2 h ; pages fixes et navigation — 1 h.
+- **Séance 5** : filtre en JavaScript — 1 h 30 ; audit d'accessibilité manuel et automatique — 1 h ;
+  mesure du poids des pages — 30 min.
+- **Séance 6** : recette avec la liste de critères — 1 h ; test de régénération avec un document ajouté par
+  l'enseignant — 30 min ; README et journal — 1 h ; répétition de l'oral en binômes — 30 min.
+- **Rendu (2 h)** : créneaux individuels d'environ 12 min (démonstration 3 min, oral 5 min,
+  modification en direct 4 min), à dimensionner selon l'effectif.
+
+Un point de 10 min en début de séance (jalon précédent vérifié avec son critère « terminé ») est
+pris sur la première étape.
+
+**Le commanditaire :** jouez-le. Les questions sur le document mal rangé ou les avis vides doivent
+vous être posées ; répondez différemment d'un groupe à l'autre si vous le souhaitez, c'est la trace
+de la question dans le journal qui compte. Pour la modification en direct, préparez plusieurs
+variantes de même difficulté portant sur le gabarit ou les données, et ne les publiez pas.
+
+**Voie B :** acceptable, mais elle déplace la difficulté (lecture de l'adresse, chargement
+asynchrone du JSON) vers des notions vues au S2. Elle convient à un étudiant déjà à l'aise ; exigez
+la justification demandée dans le cahier des charges.
+
+**Erreurs fréquentes :**
+- Fiches copiées-collées à la main « pour aller plus vite », générateur écrit à la fin.
+- Liens absolus cassés sur GitHub Pages (voir l'erreur fréquente de la page).
+- `<title>` identique sur toutes les pages ; `<h1>` qui reste « Médiathèque » partout.
+- Filtre qui masque les éléments sans annoncer le nombre de résultats, ou qui n'existe qu'à la souris.
+- Avis vide affiché comme un bloc vide avec la signature du bibliothécaire.
+- Validation W3C faite sur la page modèle, jamais sur les pages produites.
+
+</TeacherNote>

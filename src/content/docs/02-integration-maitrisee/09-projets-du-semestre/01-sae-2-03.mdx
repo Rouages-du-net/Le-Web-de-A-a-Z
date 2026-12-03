@@ -1,0 +1,361 @@
+---
+title: "Le catalogue de l'outilthèque"
+description: "Piste de sujet pour la SAÉ 2.03 « Concevoir un site web avec une source de données » : le catalogue en ligne d'une bibliothèque d'outils associative, avec réservations, avis, espace bénévoles et mise en ligne avec base de données"
+sidebar:
+  order: 1
+  badge:
+    text: SAÉ 2.03
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/09-projets-du-semestre/01-sae-2-03';
+
+Cette page est une **piste de sujet complète** pour la SAÉ 2.03 « Concevoir un site web avec une
+source de données ». Le commanditaire, son besoin, les exports de données, les règles de
+fonctionnement, les jalons et la grille d'évaluation sont tous ici : un enseignant peut la
+distribuer telle quelle, un étudiant peut la mener seul. L'association et ses données sont
+**fictives**.
+
+Durée indicative : sept semaines, à raison d'une séance encadrée de trois heures par semaine et de
+travail personnel, puis un rendu oral. Équipes de deux ou trois.
+
+## Le commanditaire
+
+**La Clé de Douze** est une association de quartier qui prête des outils à ses adhérents : une
+perceuse sert en moyenne quelques minutes dans sa vie, autant la partager. Une trentaine d'outils,
+une centaine d'adhérents, six bénévoles. Tout tient aujourd'hui dans un tableur partagé et un
+cahier à spirale. Le président vous écrit :
+
+> Bonjour,
+>
+> Le tableur ne suffit plus : deux adhérents se sont présentés le même samedi pour la même scie
+> circulaire, et personne ne sait quels outils sont libres sans appeler un bénévole. Nous voudrions
+> un site où chacun peut consulter le catalogue, voir si un outil est libre, le réserver et laisser
+> un avis après l'emprunt. Les bénévoles doivent voir les réservations de la semaine et noter les
+> retours.
+>
+> À partir de septembre, les retraits et les retours se feront uniquement aux permanences : le
+> mercredi de 18 h à 20 h et le samedi de 10 h à 12 h. Jusqu'ici, on s'arrangeait au cas par cas,
+> vous le verrez dans l'historique.
+>
+> Je vous joins les exports du tableur. Attention, ce sont des données personnelles de nos
+> adhérents : elles ne doivent jamais apparaître en public.
+>
+> Rachid Benali, président de La Clé de Douze
+
+## La problématique
+
+> Comment consulter de manière fluide des contenus stockés dans une base de données et permettre
+> aux utilisateurs d'interagir avec ces contenus ?
+
+C'est la question que le programme national pose pour cette SAÉ. Ici, « consulter » veut dire
+parcourir un catalogue par catégorie et par mot-clé ; « interagir » veut dire réserver un outil et
+laisser un avis, en respectant des règles que le serveur doit faire appliquer.
+
+## Cahier des charges
+
+### Fonctionnalités
+
+**Côté public (sans connexion) :**
+- **Catalogue** : les outils par catégorie, avec un champ de recherche par mot-clé ; pour chaque
+  outil, son nom, son état, sa caution et sa disponibilité aux quatre prochaines permanences.
+- **Fiche outil** : description, consignes, caution, poids, avis des adhérents (note moyenne et
+  textes), calendrier des permanences où l'outil est libre.
+- **Réservation** : un formulaire (numéro d'adhérent, permanence de retrait, permanence de retour).
+  Le serveur refuse la demande, avec un message qui dit pourquoi et comment corriger, si :
+  - l'adhésion n'est plus valide à la date de retour ;
+  - l'outil demande l'atelier sécurité et l'adhérent ne l'a pas suivi ;
+  - l'outil est déjà réservé sur une partie de la période ;
+  - le prêt dure plus de sept jours ;
+  - les dates ne tombent pas sur une permanence ;
+  - l'outil n'est pas empruntable.
+- **Avis** : après un emprunt terminé, l'adhérent laisse une note de 1 à 5 et un texte facultatif.
+
+**Côté bénévoles (espace protégé) :**
+- la liste des retraits et des retours de la prochaine permanence ;
+- l'enregistrement d'un retour (date réelle, commentaire) ;
+- l'ajout et la modification d'un outil.
+
+### Contraintes techniques
+
+- **Base de données relationnelle** que vous modélisez vous-mêmes (modèle conceptuel, puis
+  logique, puis tables), alimentée par un **script d'import** des fichiers CSV fournis : on doit
+  pouvoir recréer la base vide puis la remplir en une commande.
+- **Serveur** : Node avec Express et TypeScript, et SQLite par `better-sqlite3`, comme dans le
+  groupe 2.6. Une autre pile (PHP et MariaDB, par exemple) est acceptée si votre hébergement
+  l'impose ; justifiez-la dans le journal.
+- **Requêtes préparées** pour toute requête qui contient une donnée venue de l'utilisateur.
+- **Validation côté serveur** de chaque formulaire ; la validation côté client est un confort, pas
+  une protection.
+- **Quelques scripts côté client** en TypeScript : la recherche filtre le catalogue sans recharger
+  la page, le calendrier de disponibilité est chargé avec `fetch` depuis une route JSON.
+- **CSS fluide** sans framework : grille du catalogue, positionnement précis du calendrier, au moins
+  une animation ou transition qui sert la compréhension (confirmation de réservation, ouverture d'un
+  détail) et qui respecte `prefers-reduced-motion`.
+- **Données personnelles** : aucune adresse électronique ni aucun numéro de téléphone dans une page
+  publique ou une réponse JSON publique.
+
+### Accessibilité
+
+- Niveau AA des WCAG visé sur toutes les pages : structure de titres, repères, formulaires
+  étiquetés, messages d'erreur reliés à leur champ et annoncés, focus visible.
+- Le calendrier de disponibilité est lisible par un lecteur d'écran (un tableau de données ou une
+  liste, pas une grille de pastilles colorées).
+- La recherche annonce le nombre de résultats ; elle fonctionne aussi par envoi du formulaire si
+  JavaScript n'est pas disponible.
+
+### Éco-conception
+
+- Images des outils facultatives ; si vous en ajoutez, une seule taille adaptée à l'affichage, au
+  format WebP ou AVIF, avec un poids mesuré.
+- Pas de bibliothèque de calendrier : quatre permanences tiennent dans un tableau HTML.
+- La route JSON de disponibilité ne renvoie que ce que la page affiche.
+
+### Hébergement
+
+- Site complet en ligne, avec sa base, sur l'hébergement fourni par votre établissement ou dans le
+  labo local décrit au groupe [Héberger et réseaux](/02-integration-maitrisee/07-heberger-et-reseaux/02-exploiter-un-hebergement/).
+- **Droits d'accès** : le fichier de base et les fichiers de configuration ne sont pas servis par
+  le serveur web ; l'espace bénévoles est protégé ; chaque répertoire a les droits minimaux
+  nécessaires.
+- **Plan de sauvegarde et de migration** : comment la base est sauvegardée, où, à quelle fréquence,
+  et comment on la restaure ou la déplace sur un autre serveur. La restauration doit avoir été
+  **testée**.
+
+## Ressources fournies
+
+Quatre exports du tableur de l'association, au format CSV avec le point-virgule pour séparateur et
+la virgule pour les décimales, comme les produit un tableur français. Enregistrez-les dans votre
+dépôt, dans un dossier `donnees/`.
+
+| Fichier | Contenu | Lignes |
+|---|---|---|
+| [outils.csv](/sae/sae-2-03/outils.csv) | Catalogue : référence, nom, catégorie, mots-clés séparés par une barre verticale, état, caution, poids, électrique, description, consignes | 31 |
+| [adherents.csv](/sae/sae-2-03/adherents.csv) | Adhérents : numéro, nom, prénom, adresse électronique (fictive), téléphone, fin de validité de l'adhésion, atelier sécurité suivi | 12 |
+| [reservations-historique.csv](/sae/sae-2-03/reservations-historique.csv) | Emprunts de mars à mai : outil, adhérent, retrait, retour prévu, retour réel, commentaire | 18 |
+| [avis.csv](/sae/sae-2-03/avis.csv) | Avis laissés après emprunt : outil, adhérent, date, note, texte | 7 |
+
+Les premières lignes d'`outils.csv` :
+
+```text
+ref;nom;categorie;mots_cles;etat;caution_eur;poids_kg;electrique;description;consignes
+OUT-001;Perceuse-visseuse sans fil 18 V;Perçage et vissage;perceuse | visseuse | batterie;bon;40,00;1,6;oui;Livrée avec deux batteries, un chargeur et un coffret de forets bois et métal.;Recharger les batteries avant le retour.
+OUT-002;Perforateur SDS;Perçage et vissage;béton | perforateur | burin;bon;60,00;3,2;oui;Pour percer le béton et la pierre. Fonction burinage.;Lunettes et protections auditives obligatoires (prêtées avec l'outil).
+```
+
+Ces exports viennent d'un tableur tenu à la main par plusieurs personnes. Vous y trouverez des
+cellules vides, une ligne dont le commentaire demande si elle doit être supprimée, un outil qui ne
+s'emprunte pas, un adhérent dont l'adhésion a expiré, des consignes rédigées en texte libre là où
+votre modèle aura peut-être besoin d'une information structurée. Chaque décision que vous prenez à
+l'import se note dans le journal.
+
+<KeyConcept title="Le serveur fait appliquer les règles, l'interface les explique">
+  Les six motifs de refus listés plus haut sont des **règles métier**. Elles vivent côté serveur,
+  dans une fonction que vous pouvez tester sans navigateur : un formulaire modifié dans les DevTools
+  ou une requête envoyée à la main ne doivent pas pouvoir les contourner. L'interface, elle, aide à
+  ne pas les enfreindre : elle ne propose que les permanences, grise les créneaux pris et affiche
+  un message clair quand le serveur refuse.
+</KeyConcept>
+
+## Une règle à préciser avant de coder
+
+Voici une première version de la vérification de chevauchement. Les dates sont des chaînes au
+format ISO (`AAAA-MM-JJ`), ce qui permet de les comparer comme des textes.
+
+<PredictionQuiz
+  client:load
+  code={code.quizChevauchement}
+  question="Combien de réservations existantes cette fonction considère-t-elle en conflit avec la demande ?"
+  options={[
+    { text: "0", correct: false },
+    { text: "1", correct: true },
+    { text: "2", correct: false },
+    { text: "Une erreur : on ne compare pas des dates avec <=", correct: false }
+  ]}
+  explanation="Les chaînes AAAA-MM-JJ se comparent dans l'ordre chronologique, car l'année, puis le mois, puis le jour sont écrits de gauche à droite sur une largeur fixe. La première réservation (6 au 10 juin) est en conflit : 2026-06-06 <= 2026-06-13 et 2026-06-10 <= 2026-06-10, les bornes étant incluses. La seconde (17 au 20 juin) ne l'est pas, car 2026-06-17 > 2026-06-13. Résultat : 1. Reste une question que le code ne tranche pas : un outil rendu le mercredi 10 peut-il repartir le même soir ? La réponse appartient à l'association, pas au développeur."
+/>
+
+<CommonError title="Comparer des dates écrites à la française">
+  La comparaison de chaînes ne marche que parce que les dates sont au format ISO. Écrites
+  `10/06/2026` et `13/05/2026`, elles se comparent caractère par caractère : `"10/06/2026" < "13/05/2026"`
+  est vrai, alors que le 10 juin vient après le 13 mai. Convertissez au format ISO **à l'import et à
+  la réception du formulaire**, stockez au format ISO, et ne formatez à la française qu'à
+  l'affichage.
+</CommonError>
+
+## Livrables
+
+1. **Le dépôt Git** de l'équipe : script de création et d'import de la base, serveur, vues, CSS,
+   scripts client, tests des règles métier, README (installation, import, lancement, déploiement).
+2. **Le dossier de conception** (un fichier Markdown dans le dépôt) : modèles conceptuel et
+   logique des données, liste commentée des requêtes SQL, schéma de l'enchaînement des pages et des
+   requêtes (quelle page appelle quelle route, qui lit ou écrit quelle table).
+3. **Le site en ligne** avec sa base, et la description des droits d'accès appliqués.
+4. **Le plan de sauvegarde et de migration**, avec la trace d'une restauration réussie.
+5. **Les preuves** : tests des règles de réservation (au moins un cas accepté et un cas refusé par
+   règle), audit d'accessibilité, vérification qu'aucune donnée personnelle n'est exposée.
+6. **Le journal de décisions** de l'équipe, avec les contributions de chacun.
+
+## Jalons
+
+| Semaine | Objectif | Ce qui prouve que c'est terminé |
+|---|---|---|
+| **1** | Comprendre les exports, modéliser les données, questions au commanditaire | Modèles conceptuel et logique relus par une autre équipe ; liste des questions envoyée |
+| **2** | Base créée et remplie par le script d'import ; catalogue en lecture | `npm run import` recrée la base ; le catalogue affiche les 31 outils depuis la base |
+| **3** | Fiches, catégories, recherche ; mise en page fluide | Recherche fonctionnelle avec et sans JavaScript ; schéma des traitements à jour |
+| **4** | Réservation : formulaire, règles métier, messages | Une fonction de validation testée, un cas accepté et un cas refusé par règle |
+| **5** | Avis, espace bénévoles protégé, animations | Retour enregistré par un bénévole ; avis affichés ; animations désactivées sous `prefers-reduced-motion` |
+| **6** | Mise en ligne avec la base ; droits ; sauvegarde | URL publique ; base non téléchargeable ; restauration testée sur une copie |
+| **7** | Recette, accessibilité, documentation, préparation de l'oral | Audit consigné ; README et dossier de conception complets |
+| **Rendu** | Oral, modification en direct, démonstration | — |
+
+## Chapitres du livre mobilisés
+
+- **Intégration (R2.12)** : [CSS Grid](/02-integration-maitrisee/01-css-avance/01-grid/),
+  [Animations et transitions](/02-integration-maitrisee/01-css-avance/02-animations/),
+  [Responsive design](/02-integration-maitrisee/01-css-avance/03-responsive/),
+  [Variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/),
+  [Positionner et superposer](/02-integration-maitrisee/01-css-avance/05-positionner/),
+  [Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/),
+  [Formulaires](/01-fondations/02-html-semantique/03-formulaires/),
+  [Tableaux de données](/01-fondations/02-html-semantique/04-tableaux/).
+- **Développement (R2.13)** : [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/),
+  [Tableaux et objets](/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets/),
+  [API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/),
+  [Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/).
+- **Système d'information (R2.14)** : [Modéliser et stocker](/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker/).
+- **Hébergement (R2.15)** : [Réseaux : adresses et accès](/02-integration-maitrisee/07-heberger-et-reseaux/01-reseaux-et-acces/),
+  [Exploiter un hébergement](/02-integration-maitrisee/07-heberger-et-reseaux/02-exploiter-un-hebergement/).
+- **Travail en équipe** : [Git au quotidien](/02-integration-maitrisee/05-outils-workflow/01-git/),
+  [Travail collaboratif](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/).
+
+## Écrire les règles en exemples
+
+<ExerciseBlock title="Une table de cas pour la réservation" difficulty={2}>
+  Avant d'écrire la fonction de validation, écrivez sa table de cas :
+
+  1. Pour chacune des six règles, au moins un cas accepté et un cas refusé, avec des données tirées
+     des exports (numéro d'adhérent, référence d'outil, dates réelles du calendrier).
+  2. Pour chaque refus, le message exact affiché à l'adhérent.
+  3. Les cas limites que la règle ne tranche pas, sous forme de questions au commanditaire.
+  4. Gardez cette table : elle devient vos tests en semaine 4.
+
+  <details>
+  <summary>Exemple de format (sur un autre sujet : la location de vélos d'une mairie)</summary>
+
+  ```md
+  | # | Demande | Attendu | Message |
+  |---|---|---|---|
+  | 1 | Abonné V-014, vélo cargo, du samedi 3 au lundi 5 | accepté | — |
+  | 2 | Abonné V-022 (abonnement échu le 1er), vélo cargo, samedi 3 | refusé | « Votre abonnement a pris fin le 1er. Renouvelez-le à l'accueil de la mairie. » |
+  | 3 | Abonné V-014, vélo cargo, 15 jours | refusé | « La location dure 7 jours au plus. » |
+
+  Questions :
+  - Un vélo rendu le lundi matin peut-il être loué le lundi après-midi ?
+  ```
+  </details>
+</ExerciseBlock>
+
+## L'IA dans ce projet
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="guided"
+  title="Spécifier la validation, puis la confier"
+>
+  <p>
+    Au niveau 2, vous vérifiez en exécutant. La table de cas de l'exercice précédent est votre
+    spécification : elle dit ce qui doit être accepté, refusé, et avec quel message.
+  </p>
+  <ol>
+    <li>
+      Écrivez en tête de votre dépôt un court fichier <code>AGENTS.md</code> : la pile (Express,
+      TypeScript, <code>better-sqlite3</code>), les commandes (installer, importer, lancer, tester),
+      et trois règles que tout code proposé doit respecter (requêtes préparées, dates stockées au
+      format ISO, aucune donnée personnelle dans une réponse publique).
+    </li>
+    <li>
+      Donnez cette charte et votre table de cas à un assistant, et demandez-lui la fonction de
+      validation <strong>et</strong> ses tests.
+    </li>
+    <li>
+      Avant de lancer les tests, <strong>prédisez</strong> lesquels passeront. Lancez-les.
+      Comparez les tests produits à votre table : un cas manque-t-il ? un message diffère-t-il ?
+      un cas limite a-t-il été tranché sans vous demander votre avis ?
+    </li>
+    <li>
+      Notez dans le journal ce qui a été corrigé, par qui, et comment vous l'avez vu.
+    </li>
+  </ol>
+</LLMActivity>
+
+## Grille d'évaluation
+
+La note suit la pondération proposée dans le prologue
+[Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/). Chaque critère est noté sur quatre
+niveaux : **0** absent, **1** partiel, **2** attendu, **3** au-delà ; la note d'un volet est la
+moyenne de ses critères rapportée à son poids. L'oral et la modification en direct sont
+individuels ; les autres volets sont communs à l'équipe, modulés par les contributions visibles
+dans le dépôt et le journal.
+
+| Volet (poids) | Critères observables | AC |
+|---|---|---|
+| **Oral de justification (30 %)** | Explique le modèle de données et une cardinalité désignée · retrace le chemin d'une réservation, du formulaire à la table, et dit où chaque règle est vérifiée · explique ce qui empêche une injection SQL · justifie un choix d'intégration (grille, animation, positionnement) · répond à une contrainte modifiée en raisonnant | AC14.03, AC14.05 |
+| **Modification en direct (20 %)** | Sans assistant, en temps limité : la modification (nouvelle règle, nouveau champ, nouvelle colonne) est faite au bon endroit du modèle, du serveur ou de la vue · les tests existants passent encore · l'étudiant commente ce qu'il fait | AC14.01, AC14.03 |
+| **Preuves écrites (20 %)** | Tests des règles de réservation, un cas accepté et un refusé par règle · audit d'accessibilité automatique et manuel · vérification qu'aucune donnée personnelle n'est exposée · restauration de sauvegarde tracée · chaque preuve dit ce qu'elle ne couvre pas | AC14.02, AC14.04 |
+| **Journal de décisions (15 %)** | Décisions d'import (lignes douteuses, champs libres) · questions au commanditaire et réponses · prédictions et vérifications · usages de l'IA et corrections · contributions individuelles identifiables | AC14.01, AC14.05 |
+| **Résultat livré (15 %)** | Site en ligne avec sa base · catalogue, fiche, réservation, avis et espace bénévoles fonctionnels · droits d'accès appliqués · intégration fluide et animée · dossier de conception et plan de sauvegarde complets · IA autorisée | AC14.02 à AC14.05 |
+
+**PN visé** : SAÉ 2.03 « Concevoir un site web avec une source de données » ; compétence
+« Développer pour le web et les médias numériques », niveau 1 : AC14.01 à AC14.05 ; ressources
+mobilisées R2.12 Intégration, R2.13 Développement Web, R2.14 Système d'information, R2.15
+Hébergement.
+
+<TeacherNote title="Mener la SAÉ 2.03 avec ce sujet">
+
+**Positionnement :** au S2, après les groupes 2.1 à 2.3 et en parallèle de 2.6 et 2.7 ; la semaine
+de modélisation peut démarrer dès que 2.6.2 est vu. Le déroulé ci-dessous suppose sept séances
+encadrées de 3 h et un rendu de 2 h, à adapter au volume horaire local.
+
+**Déroulé suggéré (séances de 3 h) :**
+- **Séance 1** : lecture du sujet et des exports — 30 min ; modèle conceptuel en équipe — 1 h 15 ;
+  revue croisée des modèles entre deux équipes — 45 min ; questions au commanditaire — 30 min.
+- **Séance 2** : modèle logique et tables — 45 min ; script d'import (CSV, décimales, dates) —
+  1 h 30 ; route et vue du catalogue — 45 min.
+- **Séance 3** : fiches et catégories — 1 h ; recherche avec et sans JavaScript — 1 h ; grille et
+  positionnement du calendrier — 1 h.
+- **Séance 4** : quiz et table de cas (exercice) — 45 min ; fonction de validation et tests
+  (activité IA) — 1 h 30 ; messages d'erreur accessibles — 45 min.
+- **Séance 5** : avis — 1 h ; espace bénévoles et protection — 1 h 15 ; animations — 45 min.
+- **Séance 6** : déploiement avec la base — 1 h 30 ; droits d'accès vérifiés — 45 min ; sauvegarde
+  et restauration testée — 45 min.
+- **Séance 7** : recette croisée entre équipes — 1 h ; audit d'accessibilité — 1 h ; documentation et
+  répétition de l'oral — 1 h.
+- **Rendu (2 h)** : créneaux par équipe (démonstration 5 min, puis oral et modification en direct
+  individuels), à dimensionner selon l'effectif.
+
+**Le commanditaire :** jouez-le, en particulier sur les cas que les exports laissent ouverts (ligne
+« à supprimer ? », retour et retrait le même jour, consignes à structurer). Les réponses peuvent
+différer d'une équipe à l'autre ; c'est la trace dans le journal qui est évaluée. Préparez pour la
+modification en direct plusieurs variantes de même difficulté, non publiées.
+
+**Pile :** si l'hébergement de l'établissement n'exécute pas Node, la variante PHP et MariaDB est
+légitime ; les critères de la grille ne changent pas.
+
+**Erreurs fréquentes :**
+- Base remplie à la main dans un client graphique, sans script d'import rejouable.
+- Décimales à la virgule importées comme texte, cautions triées dans l'ordre alphabétique.
+- Règles métier vérifiées seulement en JavaScript côté client.
+- Fichier SQLite placé dans le dossier servi, donc téléchargeable par son adresse.
+- Route JSON publique qui renvoie l'objet adhérent complet, adresse électronique comprise.
+- Sauvegarde décrite mais jamais restaurée.
+- Animation décorative qui retarde l'affichage du message de confirmation.
+
+</TeacherNote>
