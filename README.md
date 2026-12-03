@@ -38,6 +38,7 @@ npm run pdf          # aide-mémoire en PDF dans dist/telechargements/ (après l
 npm run check:links  # liens internes du build (après npm run build)
 npm run check:playgrounds  # exécute les playgrounds dans Chromium (après le build)
 npm run check:a11y   # audit axe WCAG 2.2 A/AA, thèmes clair et sombre (après le build)
+npx @lhci/cli@0.16.1 autorun  # budgets Lighthouse (après le build ; CHROME_PATH si Chrome est ailleurs)
 ```
 
 Le workflow `.github/workflows/tests.yml` lance ces vérifications sur chaque pull request.
@@ -82,7 +83,12 @@ PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx
   publiée. Il va dans `docs/enseignant/` (dans le dépôt, non publié sur le site) ; la note y renvoie.
 - **Progression** (`/progression/`) : case « J'ai terminé ce chapitre » en bas de chaque chapitre, coches dans la
   barre latérale, réponses aux quiz retenues (bouton « Réessayer »). Tout est stocké en `localStorage`
-  (`src/lib/progress.ts`), rien n'est envoyé à un serveur.
+  (`src/lib/progress.ts`), rien n'est envoyé à un serveur. Une réponse est identifiée par la page et le rang du
+  quiz dans la page (numéroté au build par `src/lib/remark-quiz-index.mjs`), pas par le texte de la question :
+  on peut reformuler une question sans effacer les réponses. Insérer un quiz avant un autre décale les rangs ;
+  pour figer un quiz, donnez-lui un `id` explicite (unique dans la page, non numérique, ex.
+  `<PredictionQuiz id="union-statut" …>`), prioritaire sur le rang. Les réponses de l'ancien format (empreinte
+  de la question, clé `web-a-z:progress:v1`) sont migrées automatiquement vers la clé `v2` à l'ouverture de la page.
 
 Ces fonctions passent par des surcharges de composants Starlight dans `src/components/overrides/`.
 
@@ -177,6 +183,8 @@ docs/
 - [x] Contenu de l'examen TD4 du S2 retiré des pages, déplacé dans `docs/enseignant/td4-examen-s2.md` (non publié)
 - [x] Compilation, vérifications et déploiement automatique sur o2switch (https://web-a-z.rouages.net)
 - [x] Tests automatiques des playgrounds (exécution et mise en page) et audit d'accessibilité en CI
+- [x] Lighthouse CI sur 5 pages représentatives (`lighthouserc.json`) : performance ≥ 0,8, accessibilité ≥ 0,95,
+  bonnes pratiques et SEO ≥ 0,9 (mesuré le 03/12/2026 : 0,95 à 1 partout)
 - [x] Mapping AC aligné sur le PN 2022 ; TypeScript et algorithmique rattachés à R2.13
 - [x] Codes et intitulés des SAÉ, ressources et AC vérifiés sur le texte officiel (annexe 19, PN 2022)
 - [x] Relecture par agents de tout le livre (S1 à S5, prologue, annexes)
@@ -224,10 +232,6 @@ docs/
 
 ### Technique
 
-- [ ] Progression des quiz : la réponse enregistrée est identifiée par le texte de la question ; une
-  question reformulée perd les réponses déjà enregistrées. Passer à un identifiant stable (page + rang)
-  demanderait une migration des données locales.
-- [ ] Lighthouse CI (performance) en plus de l'audit axe, si le budget de temps de la CI le permet.
 
 ## Contexte
 

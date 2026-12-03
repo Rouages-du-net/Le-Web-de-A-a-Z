@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
+import remarkQuizIndex from './src/lib/remark-quiz-index.mjs';
 
 // Mesure d'audience Umami (auto-hébergé, sans cookie).
 // Activée seulement si les deux variables sont définies au moment du build.
@@ -53,6 +54,7 @@ const sidebar = [
     '03-js-evenementiel': 'JavaScript événementiel (en TypeScript)',
     '04-algorithmique': 'Algorithmique',
     '05-outils-workflow': 'Outils et workflow',
+    '06-cote-serveur': 'Côté serveur : modèles et données',
   }),
   part('03-front-moderne', '3. Vers le front moderne', { text: 'S3', variant: 'caution' }, {
     '01-penser-en-composants': 'Penser en composants',
@@ -86,6 +88,10 @@ export default defineConfig({
     '/04-specialisation/03-deploiement/01-ci-cd/': '/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/',
     '/04-specialisation/03-deploiement/02-docker/': '/05-autonomie-professionnelle/03-cybersecurite/05-docker/',
     '/04-specialisation/03-deploiement/03-deploiement/': '/04-specialisation/03-deploiement/02-deploiement/',
+  },
+  // Numérote les <PredictionQuiz> de chaque page (identifiant stable des réponses enregistrées).
+  markdown: {
+    remarkPlugins: [remarkQuizIndex],
   },
   vite: {
     plugins: [tailwindcss()],

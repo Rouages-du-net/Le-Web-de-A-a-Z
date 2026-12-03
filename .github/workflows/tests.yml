@@ -36,3 +36,16 @@ jobs:
         run: npm run check:playgrounds
       - name: Accessibilité (axe, WCAG 2.2 A/AA, thèmes clair et sombre)
         run: npm run check:a11y
+      # Budgets de performance, accessibilité, bonnes pratiques et SEO sur des pages
+      # représentatives (lighthouserc.json). Rapports HTML joints à l'exécution.
+      - name: Lighthouse (budgets)
+        run: |
+          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          npx --yes @lhci/cli@0.16.1 autorun
+      - name: Rapports Lighthouse
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse
+          path: lighthouse-rapports/
+          if-no-files-found: ignore
