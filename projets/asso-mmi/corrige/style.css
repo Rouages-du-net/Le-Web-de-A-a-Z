@@ -1,0 +1,95 @@
+/* Asso MMI — page d'accueil, étape 2 complète (CSS Grid, chapitres 2.1.1 à 2.1.4).
+   Solution de la page « CSS Grid », complétée par le thème sombre du chapitre
+   « Variables CSS » et une couleur de lien (sans elle, les liens du thème sombre
+   gardent le bleu par défaut du navigateur, illisible sur fond foncé). */
+
+:root {
+  color-scheme: light;
+  --color-bg: #ffffff;
+  --color-text: #1f2937;
+  --color-primary: #4f46e5;
+  --color-link: #4338ca;
+  --space-md: 1rem;
+  --radius: 0.5rem;
+}
+
+/* Thème sombre : un second jeu de valeurs pour les mêmes variables.
+   Le choix explicite (data-theme sur <html>) l'emporte sur le réglage du système.
+   --color-primary ne change pas : le texte blanc du bouton reste lisible (contraste 6,3:1). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    color-scheme: dark;
+    --color-bg: #0f172a;
+    --color-text: #e2e8f0;
+    --color-link: #a5b4fc;
+  }
+}
+
+:root[data-theme="sombre"] {
+  color-scheme: dark;
+  --color-bg: #0f172a;
+  --color-text: #e2e8f0;
+  --color-link: #a5b4fc;
+}
+
+body {
+  margin: 0;
+  display: grid;
+  grid-template-areas: "entete" "contenu" "encart" "pied";
+  gap: var(--space-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: system-ui, sans-serif;
+}
+
+a { color: var(--color-link); }
+
+.entete {
+  grid-area: entete;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md);
+}
+.menu { display: flex; gap: var(--space-md); list-style: none; margin: 0; padding: 0; }
+.contenu { grid-area: contenu; padding-inline: var(--space-md); }
+.encart  { grid-area: encart; padding: var(--space-md); }
+.pied    { grid-area: pied; padding: var(--space-md); }
+
+h1 { font-size: clamp(1.75rem, 1rem + 3vw, 3rem); }
+
+.cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-md);
+  list-style: none;
+  padding: 0;
+}
+.carte { padding: var(--space-md); border: 1px solid currentColor; border-radius: var(--radius); }
+
+.bouton-principal {
+  display: inline-block;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius);
+  background: var(--color-primary);
+  color: #ffffff;
+  transition: transform 200ms ease-out;
+}
+.bouton-principal:hover,
+.bouton-principal:focus-visible { transform: translateY(-2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bouton-principal { transition: none; }
+}
+
+@media (min-width: 60rem) {
+  body {
+    grid-template-columns: 1fr 18rem;
+    grid-template-areas:
+      "entete  entete"
+      "contenu encart"
+      "pied    pied";
+  }
+}

@@ -31,6 +31,8 @@ sidebar:
 
 ## B
 
+**Back office** — Interface d'administration réservée, où une équipe sans compétence technique crée, modifie et supprime les données affichées par le site public. → Partie 3 (ch. 3.3.6)
+
 **Bureau d'enregistrement (registrar)** — Intermédiaire accrédité auprès d'un registre (l'AFNIC pour .fr) qui enregistre un nom de domaine au nom de son titulaire, pour une durée renouvelable. → Partie 3 (ch. 3.7.2)
 
 **Bcrypt** — Algorithme de hachage de mots de passe, volontairement lent (pour résister aux attaques par force brute). Avec Argon2, un choix sûr pour stocker les mots de passe, contrairement aux hachages rapides comme SHA-256. → Partie 4 (ch. 4.2.2)
@@ -55,11 +57,17 @@ sidebar:
 
 **Cas limite** — Entrée extrême ou particulière (liste vide, un seul élément, valeur au seuil, égalité) qui sert à tester un algorithme. C'est là que se cachent la plupart des bugs. → Parties 1 (ch. 1.4.5) et 2 (ch. 2.4.4)
 
+**Certificat** — Clé publique d'un serveur, liée à un nom de domaine et signée par une autorité de certification. → Partie 2 (ch. 2.7.3)
+
 **CI/CD (Continuous Integration / Continuous Deployment)** — Automatisation des tests et du déploiement. À chaque push, un service automatisé vérifie que tout fonctionne. GitHub Actions en est un exemple répandu. → Partie 5 (ch. 5.3.4)
+
+**Classe, instance** — Une classe décrit un genre d'objet (propriétés, méthodes, constructeur) ; `new` en fabrique une instance, qui a son propre état. → Partie 3 (ch. 3.1.4)
 
 **Clause de garde** — Test en début de fonction qui renvoie tout de suite dans un cas invalide (`if (!email) return 'Email requis';`). Évite les `if` imbriqués en cascade. → Partie 1 (ch. 1.4.2)
 
 **Clé primaire, clé étrangère** — La clé primaire identifie chaque ligne d'une table (`id`) ; une clé étrangère contient la clé primaire d'une autre table (`projet_id`) et matérialise une relation. La base refuse une clé étrangère qui ne pointe vers rien. → Parties 2 (ch. 2.6.2) et 3 (ch. 3.3.4)
+
+**Clé publique, clé privée** — Paire de clés liées : la publique chiffre ou vérifie, la privée déchiffre ou signe, et ne quitte jamais son propriétaire. → Partie 2 (ch. 2.7.3)
 
 **Comparaison stricte (`===`)** — Compare la valeur **et** le type, sans conversion : `'5' === 5` vaut `false`. À préférer systématiquement à `==`. → Partie 1 (ch. 1.4.2)
 
@@ -70,6 +78,8 @@ sidebar:
 **Composant** — Morceau d'interface autonome et réutilisable. A ses propres données (état), sa propre vue (rendu), et une frontière claire (props). Concept central des frameworks modernes. → Partie 3 (ch. 3.1.1)
 
 **Condition** — Expression qui vaut `true` ou `false` et décide quel bloc s'exécute (`if`, `else if`, `else`, ternaire). → Partie 1 (ch. 1.4.2)
+
+**Cookie** — Petite valeur confiée au navigateur par l'en-tête `Set-Cookie` et renvoyée automatiquement à chaque requête vers le même site. Donnée cliente : modifiable par l'utilisateur. → Partie 3 (ch. 3.3.5)
 
 **CORS (Cross-Origin Resource Sharing)** — Mécanisme par lequel un serveur indique au navigateur quelles origines (autres sites) peuvent lire ses réponses. Autoriser toutes les origines (`*`) est risqué sur une API privée ou authentifiée. → Partie 5 (ch. 5.3.2)
 
@@ -87,6 +97,8 @@ sidebar:
 
 **Data URI** — Adresse qui contient directement les données d'un fichier (`data:image/svg+xml,<svg …>`) au lieu de pointer vers lui. Pratique pour une petite image ; à éviter pour les fichiers lourds. → Partie 1 (ch. 1.2.5)
 
+**DHCP** — Protocole qui prête à chaque machine son adresse, son masque, sa passerelle et ses DNS, pour la durée d'un bail. → Partie 2 (ch. 2.7.1)
+
 **DICP** — Disponibilité, intégrité, confidentialité, preuve : les quatre critères de sécurité utilisés par l'ANSSI pour exprimer les besoins d'un système. → Partie 5 (ch. 5.3.6)
 
 **Design pattern** — Solution éprouvée et nommée à un problème de conception récurrent (Observer, Strategy, Factory…). Son premier intérêt est le nom : un vocabulaire partagé dans l'équipe. → Partie 3 (ch. 3.5)
@@ -100,6 +112,8 @@ sidebar:
 **DRY (Don't Repeat Yourself)** — Principe craft P03. Chaque connaissance doit avoir une représentation unique. Si vous copiez-collez du code, créez une fonction. → Partie 1 (ch. 1.4.4)
 
 ## E
+
+**Encapsulation** — Cacher l'état interne d'un objet (champs `#`, `private`) et n'offrir que des méthodes qui respectent ses règles (invariants). → Partie 3 (ch. 3.1.4)
 
 **Event → State → Render** — Le modèle mental central du livre. Un événement modifie un état, qui déclenche un rendu. C'est le cœur de React, Vue et Svelte — appris d'abord sans framework (« vanilla »). → Partie 2 (ch. 2.3.1)
 
@@ -127,9 +141,13 @@ sidebar:
 
 **GoF (Gang of Four)** — Les quatre auteurs de *Design Patterns* (1994), et par extension leur catalogue de 23 patterns (création, structure, comportement). → Partie 3 (ch. 3.5.1)
 
+**Héritage** — Relation « est un » : une sous-classe (`extends`) reçoit les propriétés et méthodes de sa classe parente, appelle son constructeur avec `super()` et peut redéfinir ses méthodes. → Partie 3 (ch. 3.1.4)
+
 **Hook personnalisé** — Fonction React `use…` qui regroupe des hooks (`useState`, `useEffect`…) pour réutiliser de la logique entre composants (`useFetch`, `useLocalStorage`). → Partie 3 (ch. 3.5.5)
 
 **Hébergement mutualisé** — Compte sur un serveur partagé, administré par l'hébergeur (souvent avec cPanel) ; vous gérez le logiciel installé. → Partie 3 (ch. 3.7.1)
+
+**Hôte virtuel** — Déclaration d'un site (nom, racine, journaux) sur un serveur qui en sert plusieurs, choisi d'après l'en-tête `Host`. → Parties 2 (ch. 2.7.2) et 4 (ch. 4.3.1)
 
 **HTML (HyperText Markup Language)** — Le langage de structure du web. Décrit ce que le contenu *est* (titre, paragraphe, lien), pas à quoi il *ressemble* (c'est le rôle du CSS). → Partie 1 (ch. 1.1.2, 1.2)
 
@@ -171,6 +189,8 @@ sidebar:
 
 **Machine à états** — Modèle où un système n'est que dans un seul état à la fois, parmi une liste finie (`'idle' | 'chargement' | 'succes' | 'erreur'`), avec des transitions explicites. Pattern State, très naturel avec une union discriminée. → Partie 3 (ch. 3.5.4)
 
+**Masque de sous-réseau** — Nombre qui sépare la partie réseau et la partie machine d'une adresse IP (`255.255.255.0`, ou `/24` en notation CIDR). → Partie 2 (ch. 2.7.1)
+
 **Mémoïsation** — Mise en mémoire du résultat d'une fonction pure pour ne pas le recalculer quand on la rappelle avec les mêmes arguments. → Partie 3 (ch. 3.4.3)
 
 **Middleware** — Fonction placée sur le trajet d'une requête, entre la requête et la réponse côté serveur : elle peut la traiter, l'arrêter, ou passer la main au suivant via `next()` (forme web du pattern Chain of responsibility). Utilisé pour l'authentification, la journalisation, CORS, la gestion d'erreurs. → Parties 2 (ch. 2.6.1), 3 (ch. 3.5.5) et 4 (ch. 4.2.1)
@@ -184,6 +204,8 @@ sidebar:
 **Narrowing (affinement)** — Réduction d'un type par un test : après `if (typeof x === 'string')`, TypeScript sait que `x` est une chaîne. Fonctionne avec `typeof`, `in`, `instanceof` et les comparaisons d'égalité. → Partie 2 (ch. 2.2.2)
 
 **`never` (switch exhaustif)** — Type qui n'a aucune valeur possible. Un `default` qui affecte la valeur testée à une variable de type `never` rend tout cas oublié d'une union bloquant à la compilation. → Partie 2 (ch. 2.2.2)
+
+**NAT** — Traduction d'adresses : la box remplace les adresses privées par son adresse publique. → Partie 2 (ch. 2.7.1)
 
 **Node.js** — Environnement d'exécution JavaScript côté serveur. Permet d'utiliser JavaScript (et TypeScript) pour le back-end (API, accès BDD). Express et Hono sont des frameworks web populaires pour Node. → Partie 3 (ch. 3.3.1)
 
@@ -201,7 +223,11 @@ sidebar:
 
 **Pile d'appels** — Structure où le moteur JavaScript range les appels de fonction en cours ; chaque appel s'empile et se dépile à son `return`. Une récursivité sans fin la fait déborder (*Maximum call stack size exceeded*). → Partie 2 (ch. 2.4.3)
 
+**Port** — Numéro (0 à 65535) qui désigne le programme destinataire sur une machine (443 pour HTTPS, 22 pour SSH). → Partie 1 (ch. 1.5.2)
+
 **Post-mortem sans reproche** — Analyse écrite après un incident : chronologie, causes, actions correctives, sans chercher de coupable. → Partie 5 (ch. 5.3.6)
+
+**Post/Redirect/Get** — Après un formulaire POST réussi, rediriger (303) vers une page GET, pour qu'une actualisation ne renvoie pas le formulaire. → Partie 3 (ch. 3.3.6)
 
 **Problème N+1** — Une requête pour obtenir une liste, puis une requête par élément de la liste : 1 + N allers-retours au lieu d'un ou deux. → Parties 3 (ch. 3.4.2) et 4 (ch. 4.2.3)
 
@@ -245,6 +271,10 @@ sidebar:
 
 **Sémantique (HTML)** — Utiliser les balises HTML pour leur sens (`<nav>`, `<article>`, `<button>`), pas pour leur apparence. Un site sémantique est plus accessible, mieux référencé, et plus maintenable. → Partie 1 (ch. 1.2.1)
 
+**Session** — Données gardées par le serveur pour un utilisateur ; le navigateur n'en détient qu'un identifiant aléatoire, dans un cookie. → Parties 3 (ch. 3.3.5) et 4 (ch. 4.2.2)
+
+**SFTP** — Transfert de fichiers par SSH, chiffré ; à préférer au FTP, qui circule en clair. → Parties 1 (ch. 1.5.3) et 2 (ch. 2.7.3)
+
 **Sonde de disponibilité** — Service externe qui interroge régulièrement une adresse (souvent `/api/health`) et alerte si elle ne répond plus correctement. → Partie 5 (ch. 5.3.6)
 
 **SPA (Single Page Application)** — Application web qui ne recharge jamais la page. Le JavaScript remplace le contenu en modifiant le DOM. Navigation rapide mais SEO limité sans SSR. → Partie 3 (ch. 3.2.3)
@@ -266,6 +296,8 @@ sidebar:
 **Table d'association** — Table dont chaque ligne relie deux entités d'une relation n-n (`projets_tags (projet_id, tag_id)`), avec le couple pour clé primaire. → Partie 2 (ch. 2.6.2)
 
 **Tableau de données** — Élément `<table>` réservé aux informations à deux dimensions, jamais à la mise en page. Ses en-têtes (`<th>` avec `scope`) et son titre (`<caption>`) permettent au lecteur d'écran d'annoncer à quoi correspond chaque valeur. → Partie 1 (ch. 1.2.4)
+
+**Téléversement (upload)** — Envoi d'un fichier au serveur dans un formulaire `multipart/form-data` ; le serveur en limite la taille, vérifie le contenu réel (signature), le renomme et le stocke hors des dossiers publics. → Partie 3 (ch. 3.3.6)
 
 **Template literal** — Syntaxe JavaScript avec accents graves (backticks) `` `texte ${variable}` `` qui permet d'insérer des expressions dans du texte. Base des composants vanilla JS avant les frameworks. → Parties 1 (ch. 1.4.1) et 3 (ch. 3.2.1)
 

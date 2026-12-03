@@ -1,0 +1,408 @@
+---
+title: "La lanterne de Port-Brume"
+description: "Piste de sujet pour la SAÉ 4.DWeb-DI.02 « Concevoir un dispositif interactif » : un jeu ou une expérience interactive pour une borne tactile d'office de tourisme et pour le web, à partir d'une légende locale, avec scénario, iconographie, son et test utilisateurs"
+sidebar:
+  order: 2
+  badge:
+    text: SAÉ 4.DWeb-DI.02
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/09-projets-du-semestre/02-sae-4-dweb-di-02';
+
+Cette page est une **piste de sujet complète** pour la SAÉ 4.DWeb-DI.02 « Concevoir un dispositif
+interactif ». Le commanditaire, la légende, les lieux, les contraintes de la borne, les jalons et la
+grille d'évaluation sont ici. La ville, sa légende et son office de tourisme sont **fictifs**.
+
+Durée indicative : six semaines, à raison d'une séance encadrée de trois heures par semaine et de
+travail personnel, puis une présentation publique. Équipes de deux ou trois.
+
+## Le commanditaire
+
+**Port-Brume** est un petit port de pêche connu pour ses brouillards d'automne. Chaque mois de
+novembre, la **Fête des Lanternes** rassemble habitants et visiteurs le long d'un sentier qui relie
+six lieux de la légende locale. L'office de tourisme veut faire connaître ce sentier au-delà de la
+fête. La responsable vous écrit :
+
+> Bonjour,
+>
+> Nous avons une borne tactile dans le hall de l'office, qui n'affiche aujourd'hui que des horaires
+> de marée. Nous voudrions qu'elle raconte la légende de la lanternière, de façon ludique, à des
+> enfants comme à des adultes, et qu'elle donne envie de parcourir le sentier. La même expérience
+> devrait être accessible sur téléphone, depuis le site de l'office et depuis les panneaux du
+> sentier (par un QR code).
+>
+> Beaucoup de nos visiteurs sont britanniques : notre ville est jumelée avec un port de Cornouailles,
+> dont l'office de tourisme pourrait reprendre le projet. Il faudra le leur présenter en anglais.
+>
+> Nous n'avons pas d'illustrateur : tout ce que vous utilisez doit être créé par vous ou libre de
+> droits, avec les crédits.
+>
+> Nathalie Le Goff, responsable de l'office de tourisme
+
+## La problématique
+
+> Comment développer une application interactive plaçant les utilisateurs au centre du dispositif ?
+
+C'est la question du programme national pour cette SAÉ. « Au centre » veut dire ici : un enfant de
+six ans et une personne de soixante-quinze ans comprennent seuls quoi faire, en quelques secondes,
+debout devant une borne ou un téléphone à la main, sans lire de mode d'emploi.
+
+## Cahier des charges
+
+### L'expérience
+
+- Elle **raconte la légende** (texte fourni) et fait découvrir les **six lieux** du sentier.
+- Elle est **interactive** : l'utilisateur agit sur le déroulement (guider, éclairer, assembler,
+  choisir…), il ne fait pas que tourner des pages.
+- Elle se termine par une **invitation à parcourir le sentier** : carte simplifiée, lieu le plus
+  proche, prochaine Fête des Lanternes.
+- Une partie dure **deux à quatre minutes**.
+- Elle existe en **français et en anglais**, choisis dès l'écran d'accueil.
+
+La forme est libre ; trois pistes, à titre d'exemple :
+
+| Piste | Technique | Ce qu'elle demande |
+|---|---|---|
+| Jeu en 2D | Canvas 2D, comme au chapitre [Un mini-jeu en Canvas](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/) | Boucle de jeu, collisions, difficulté progressive |
+| Scène en 3D | Three.js, comme au chapitre [Premiers pas en 3D](/04-specialisation/04-dispositifs-interactifs/03-premiers-pas-en-3d/) | Caméra, lumière, performance sur la borne |
+| Récit interactif augmenté par les capteurs | DOM, SVG, animations, et sur téléphone l'orientation de l'appareil, comme au chapitre [Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/) | Alternative quand le capteur est absent ou refusé |
+
+### Les contraintes de la borne
+
+- Écran tactile **portrait de 1080 × 1920 pixels**, posé au sol ; le bas de l'écran est à environ
+  80 cm du sol, le haut à environ 1,90 m.
+- Navigateur en **mode kiosque** : ni barre d'adresse, ni clavier, ni souris. Un seul doigt à la
+  fois est garanti ; le multitouch n'est pas fiable.
+- Haut-parleurs à faible volume : l'accueil est un lieu calme, où l'on parle au guichet.
+- **Retour automatique à l'écran d'accueil** après 45 secondes sans interaction, langue comprise.
+- Connexion au réseau instable : une fois chargée, l'expérience fonctionne **sans réseau**.
+- Utilisable par une personne en fauteuil roulant : toutes les commandes sont dans la moitié basse
+  de l'écran.
+
+### Sur téléphone et sur le web
+
+- De 360 px de large en portrait à l'écran d'ordinateur ; commandes tactiles **et** clavier.
+- Aucune collecte de données personnelles, aucun traceur.
+- Une version accessible du récit : la légende et les six lieux en texte structuré, lisibles par un
+  lecteur d'écran, accessibles depuis l'accueil de l'expérience.
+- Les animations respectent `prefers-reduced-motion` ; aucun flash de plus de trois éclairs par
+  seconde.
+
+### Création
+
+- **Scénario** et **story-board** de l'expérience.
+- **Iconographie** cohérente avec la charte fournie : personnages, décors, pictogrammes, typographie ;
+  créée par l'équipe ou sous licence compatible, avec un fichier `CREDITS.md`.
+- **Design sonore** : ambiance et effets, au service de la compréhension ; l'expérience reste
+  compréhensible sans le son (sous-titres ou équivalent visuel).
+
+### Éco-conception
+
+- Poids total chargé mesuré et justifié ; images et sons compressés, dans les formats adaptés.
+- Pas de moteur de jeu complet si quelques centaines de lignes suffisent.
+- Sur la borne, l'animation s'arrête sur l'écran d'accueil après un temps d'attente : pas de boucle
+  plein écran qui tourne toute la nuit.
+
+## Ressources fournies
+
+### La légende de la lanternière
+
+> Il y a longtemps, à Port-Brume, les brouillards de novembre étaient si épais que les bateaux ne
+> retrouvaient plus l'entrée du port. Le phare existait déjà, mais sa lumière se perdait dans le
+> gris à moins de cent brasses.
+>
+> Une nuit, la flottille entière était en mer quand la brume tomba. Maëlle, la fille du gardien,
+> prit la lanterne de la cuisine et descendit sur la grève. Elle marcha le long de la côte, de la
+> chapelle aux rochers des Trois-Sœurs, et à chaque pas elle levait sa lanterne en chantant le
+> refrain que les marins connaissaient tous. Les femmes du village la virent passer et
+> l'imitèrent : bientôt, une guirlande de lanternes dessinait le chemin de la passe.
+>
+> Le vieux Corentin, à la barre du dernier bateau, ne voyait plus rien. Il entendit le refrain,
+> chercha les lumières, et suivit la ligne jusqu'au quai. Ce soir-là, tous les bateaux rentrèrent.
+>
+> Depuis, chaque troisième samedi de novembre, les habitants de Port-Brume refont le chemin de
+> Maëlle, lanterne à la main, de la chapelle au phare. On dit que les soirs de brume, un refrain
+> monte encore de la grève.
+
+Ce texte est fictif et libre d'utilisation pour ce projet. Vous pouvez l'adapter, le découper, le
+mettre en dialogues : gardez ses personnages et ses lieux.
+
+### Le refrain
+
+> *Brume sur la passe, lumière sur la main,*
+> *suis la lanterne, tu trouveras le chemin.*
+
+### Les six lieux du sentier
+
+```json
+[
+  {
+    "id": "chapelle",
+    "ordre": 1,
+    "nom_fr": "La chapelle des Marins",
+    "nom_en": "The Sailors' Chapel",
+    "texte_fr": "Point de départ de la Fête des Lanternes. Les ex-voto de bateaux suspendus à la voûte remercient pour les retours.",
+    "texte_en": "Starting point of the Lantern Festival. Model boats hanging from the vault give thanks for safe returns."
+  },
+  {
+    "id": "greve",
+    "ordre": 2,
+    "nom_fr": "La grève de Maëlle",
+    "nom_en": "Maëlle's Shore",
+    "texte_fr": "La plage de galets où Maëlle descendit avec sa lanterne. À marée basse, on y voit les anciennes pêcheries de pierre.",
+    "texte_en": "The pebble beach where Maëlle walked down with her lantern. At low tide, the old stone fish traps appear."
+  },
+  {
+    "id": "lavoir",
+    "ordre": 3,
+    "nom_fr": "Le lavoir des Brumes",
+    "nom_en": "The Misty Wash-House",
+    "texte_fr": "C'est ici que les femmes du village virent passer Maëlle et allumèrent leurs lanternes à leur tour.",
+    "texte_en": "Here the village women saw Maëlle pass by and lit their own lanterns."
+  },
+  {
+    "id": "trois-soeurs",
+    "ordre": 4,
+    "nom_fr": "Les rochers des Trois-Sœurs",
+    "nom_en": "The Three Sisters Rocks",
+    "texte_fr": "Trois rochers qui gardent l'entrée de la passe. Par temps clair, on y aperçoit des phoques.",
+    "texte_en": "Three rocks guarding the channel entrance. On clear days, seals can be seen there."
+  },
+  {
+    "id": "quai",
+    "ordre": 5,
+    "nom_fr": "Le quai Corentin",
+    "nom_en": "Corentin Quay",
+    "texte_fr": "Le quai où le dernier bateau accosta cette nuit-là. La criée s'y tient encore chaque matin de semaine.",
+    "texte_en": "The quay where the last boat came in that night. The fish auction is still held there every weekday morning."
+  },
+  {
+    "id": "phare",
+    "ordre": 6,
+    "nom_fr": "Le phare de la Pointe",
+    "nom_en": "The Point Lighthouse",
+    "texte_fr": "Arrivée de la Fête des Lanternes. Le phare se visite l'été ; sa lanterne est éteinte depuis son automatisation.",
+    "texte_en": "End point of the Lantern Festival. The lighthouse is open to visitors in summer; its lamp was replaced when it was automated."
+  }
+]
+```
+
+### La charte de l'office
+
+| Rôle | Couleur | Contraste avec le fond « nuit » |
+|---|---|---|
+| Fond « nuit » | `#0f1b2d` | — |
+| Texte « brume » | `#e8eef2` | 14,8:1 |
+| Lumière « lanterne » | `#f2b134` | 9,2:1 |
+| Mer | `#7fb7c9` | 7,8:1 |
+
+Typographie libre, lisible à distance de lecture d'une borne. Le logo de l'office est un simple
+texte : « Port-Brume, office de tourisme ».
+
+<KeyConcept title="Concevoir l'expérience avant le code">
+  Dans un dispositif interactif, les décisions qui coûtent cher ne sont pas techniques : ce que
+  l'utilisateur comprend dans les cinq premières secondes, ce qu'il fait de ses mains, ce qui se
+  passe s'il ne fait rien. Un **prototype papier** ou une maquette cliquable testés sur trois
+  personnes en semaine 2 évitent de programmer un jeu que personne ne comprend. Le code vient
+  ensuite, et la boucle d'interaction (lire les entrées, mettre à jour l'état, dessiner) se teste
+  à son tour sur la vraie borne ou son équivalent.
+</KeyConcept>
+
+## Une animation qui dépend de l'écran
+
+<PredictionQuiz
+  client:load
+  code={code.quizBoucle}
+  question="Ce programme simule une seconde d'animation sur un écran à 144 Hz. Qu'affiche-t-il ?"
+  options={[
+    { text: "120 120", correct: false },
+    { text: "288 120", correct: true },
+    { text: "120 288", correct: false },
+    { text: "288 288", correct: false }
+  ]}
+  explanation="La boucle tourne 144 fois. xParImage avance de 2 pixels par image, soit 2 × 144 = 288 pixels en une seconde : réglé à 60 Hz pour 120 pixels par seconde, le mouvement est 2,4 fois trop rapide sur cet écran. xParTemps avance de vitesse × dt, soit 120 × (1/144) à chaque image, donc 120 pixels au total, quelle que soit la fréquence de l'écran. Sur la borne et sur les téléphones, dont les fréquences diffèrent, seul le second calcul donne la même expérience."
+/>
+
+<CommonError title="Concevoir à la souris, découvrir le tactile sur la borne">
+  Le survol n'existe pas sur un écran tactile : une information révélée au `:hover` n'apparaîtra
+  jamais. Un doigt couvre la cible qu'il touche et une zone autour : les cibles doivent être grandes
+  et espacées (24 × 24 pixels CSS au minimum selon les WCAG 2.2, bien davantage pour une borne
+  utilisée debout). Un double appui peut zoomer la page, un glissement peut la faire défiler.
+  Utilisez les événements de pointeur (`pointerdown`, `pointerup`), réglez `touch-action`, et testez
+  sur un écran tactile **dès la semaine 3**, en portrait.
+</CommonError>
+
+## Livrables
+
+1. **La note d'intention** (une page) : public, message, expérience visée, piste choisie et pourquoi.
+2. **Le scénario et le story-board**, en français et en anglais pour les textes à l'écran.
+3. **La planche iconographique** : personnages, décors, pictogrammes, typographie, palette, et
+   `CREDITS.md` (auteur, source, licence de chaque ressource).
+4. **Le design sonore** : liste des sons, rôle de chacun, sources et licences, et l'équivalent
+   visuel de chaque information sonore.
+5. **Le dispositif** : en ligne pour le téléphone et le web, et en version borne (même code,
+   paramètres différents), fonctionnant sans réseau une fois chargé.
+6. **Les rapports de test** : test du prototype papier (semaine 2) et test du dispositif avec au
+   moins cinq personnes, dont un enfant et une personne de plus de 65 ans si possible.
+7. **Le pitch en anglais** (cinq minutes) destiné à l'office de tourisme jumelé, et sa fiche de
+   présentation d'une page.
+8. **Le dépôt** : code, README, `AGENTS.md`, journal de décisions.
+
+## Jalons
+
+| Semaine | Objectif | Ce qui prouve que c'est terminé |
+|---|---|---|
+| **1** | Intention, public, piste choisie | Note d'intention ; trois idées d'interaction comparées ; piste retenue |
+| **2** | Scénario, story-board, prototype papier testé | Story-board complet ; test sur trois personnes et ce qu'il a changé |
+| **3** | Prototype jouable, sur écran tactile | Boucle d'interaction indépendante de la fréquence d'affichage ; testé au doigt en portrait |
+| **4** | Iconographie et son intégrés ; version bilingue | Planche et `CREDITS.md` ; sons et leur équivalent visuel ; bascule de langue |
+| **5** | Borne : retour à l'accueil, hors ligne ; accessibilité ; performance | Retour après 45 s testé ; fonctionnement sans réseau ; version texte ; mesure de la fluidité |
+| **6** | Test utilisateurs, corrections, pitch | Rapport de test ; corrections livrées ; pitch en anglais répété |
+| **Rendu** | Présentation publique, oral, modification en direct | — |
+
+## Chapitres du livre mobilisés
+
+- **Dispositifs interactifs** : [Un mini-jeu en Canvas](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/),
+  [Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/),
+  [Premiers pas en 3D](/04-specialisation/04-dispositifs-interactifs/03-premiers-pas-en-3d/).
+- **État et structure** : [State management avancé](/04-specialisation/01-front-profondeur/01-state-management/),
+  [Patterns de comportement](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/) (State, Command),
+  [Objets et classes](/03-front-moderne/01-penser-en-composants/04-objets-et-classes/).
+- **Médias, animation et accessibilité** : [Images, audio et vidéo](/01-fondations/02-html-semantique/05-medias/),
+  [Animations et transitions](/02-integration-maitrisee/01-css-avance/02-animations/),
+  [Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/).
+- **Performance et tests** : [Performance front-end](/04-specialisation/01-front-profondeur/02-performance/),
+  [Tests front-end](/04-specialisation/01-front-profondeur/03-tests/).
+- **Pour aller plus loin au S5** : [Graphismes interactifs](/05-autonomie-professionnelle/01-front-avance/05-graphismes-interactifs/),
+  [PWA et fonctionnalités natives](/05-autonomie-professionnelle/01-front-avance/02-pwa/) (fonctionnement hors ligne).
+
+## Du récit à l'interaction
+
+<ExerciseBlock title="Trois verbes pour une légende" difficulty={2}>
+  Avant de choisir une piste technique :
+
+  1. Relevez dans la légende les **actions** des personnages (descendre, lever la lanterne,
+     chanter, imiter, suivre…).
+  2. Pour trois d'entre elles, imaginez ce que l'**utilisateur** ferait de ses mains sur la borne
+     pour la vivre (un geste, un appui, un tracé), et ce que l'écran lui renverrait.
+  3. Pour chacune, notez : ce qu'un enfant de six ans comprendrait sans texte, ce qui poserait
+     problème à une personne en fauteuil, et ce qui ne marcherait pas sur un téléphone.
+  4. Gardez l'interaction qui sert le mieux la légende **et** le sentier ; justifiez en cinq lignes.
+
+  <details>
+  <summary>Exemple de format (sur un autre sujet : une borne sur les abeilles dans un jardin botanique)</summary>
+
+  ```md
+  | Action du récit | Geste de l'utilisateur | Retour à l'écran |
+  |---|---|---|
+  | Butiner | Glisser l'abeille de fleur en fleur | Le pollen se colore, un son doux à chaque fleur |
+  | Danser pour indiquer une direction | Tracer un « 8 » du doigt | La ruche s'oriente vers le champ |
+
+  « Danser » : incompris sans texte par les enfants testés (2 sur 3) → écarté.
+  « Butiner » : compris immédiatement, utilisable assis, fonctionne au doigt et à la souris → retenu.
+  ```
+  </details>
+</ExerciseBlock>
+
+## L'IA dans ce projet
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="professional"
+  title="Une charte pour le code, une limite pour la création"
+>
+  <p>
+    Au niveau 4, vous spécifiez et vous supervisez. Dans un projet créatif, la charte dit aussi ce
+    que vous gardez pour vous.
+  </p>
+  <ol>
+    <li>
+      Rédigez l'<code>AGENTS.md</code> du dépôt : pile, commandes, structure (boucle, état, rendu,
+      entrées), et les invariants que tout code proposé respecte : mouvement calculé avec le temps
+      écoulé, entrées par événements de pointeur et clavier, retour à l'accueil après 45 s, aucune
+      ressource chargée depuis le réseau, aucune dépendance ajoutée sans accord.
+    </li>
+    <li>
+      Écrivez dans la même charte la part de création que vous ne déléguez pas (le scénario,
+      l'iconographie, le son, par exemple), et pourquoi : droits sur les contenus produits, cohérence
+      de la direction artistique, ce que vous devrez défendre à l'oral.
+    </li>
+    <li>
+      Confiez une fonctionnalité à un agent (le retour automatique à l'accueil, la bascule de langue
+      ou la détection de fin de partie), avec ses critères d'acceptation. Vérifiez-la sur l'écran
+      tactile, en mode kiosque et hors ligne, pas seulement sur votre ordinateur.
+    </li>
+    <li>
+      Notez dans le journal ce que la charte a évité, ce qu'elle n'avait pas prévu, et ce que vous y
+      ajoutez.
+    </li>
+  </ol>
+</LLMActivity>
+
+## Grille d'évaluation
+
+La note suit la pondération proposée dans le prologue
+[Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/). Chaque critère est noté sur quatre
+niveaux : **0** absent, **1** partiel, **2** attendu, **3** au-delà ; la note d'un volet est la
+moyenne de ses critères rapportée à son poids. L'oral et la modification en direct sont
+individuels ; les autres volets sont communs, modulés par les contributions visibles.
+
+| Volet (poids) | Critères observables | AC |
+|---|---|---|
+| **Oral de justification (30 %)** | Relie un choix d'interaction à un résultat de test · explique la boucle d'interaction et la gestion du temps · justifie l'iconographie et le design sonore au regard du public · explique comment le dispositif reste utilisable sans le son, sans le capteur, au lecteur d'écran · présente le pitch en anglais et répond à une question en anglais | AC23.02, AC23.04, AC24.03 |
+| **Modification en direct (20 %)** | Sans assistant, en temps limité, sur le code de l'équipe : la modification (nouvelle règle de jeu, nouveau lieu, réglage de difficulté, nouvelle entrée) respecte les invariants de la charte · elle fonctionne au doigt et au clavier · l'étudiant commente ce qu'il fait | AC24.03 |
+| **Preuves écrites (20 %)** | Rapports des deux tests utilisateurs · mesure de fluidité et de poids · vérification du retour à l'accueil et du hors ligne · audit d'accessibilité de la version texte et des commandes · chaque preuve dit ce qu'elle ne couvre pas | AC24.03 |
+| **Journal de décisions (15 %)** | Pistes écartées et pourquoi · décisions de scénario et de direction artistique · licences vérifiées · usages de l'IA et corrections | AC23.02, AC23.04 |
+| **Résultat livré (15 %)** | Dispositif complet sur borne et téléphone, bilingue · scénario et story-board · planche iconographique et `CREDITS.md` · animations et design sonore au service du récit · invitation au sentier · IA autorisée | AC23.02, AC23.04, AC23.06, AC24.03 |
+
+**PN visé** : SAÉ 4.DWeb-DI.02 « Concevoir un dispositif interactif » ; AC23.02, AC23.04, AC23.06,
+AC24.03 ; ressources mobilisées R4.DWeb-DI.01 Anglais, R4.DWeb-DI.05 Création et design interactif,
+R4.DWeb-DI.06 Développement front.
+
+<TeacherNote title="Mener la SAÉ 4.DWeb-DI.02 avec ce sujet">
+
+**Positionnement :** au S4, pendant ou après le groupe 4.4. Les semaines 1, 2 et 4 mobilisent
+R4.DWeb-DI.05 (scénario, iconographie, son) ; le pitch relève de R4.DWeb-DI.01. Le déroulé suppose
+six séances encadrées de 3 h et une présentation publique de 3 h, à adapter.
+
+**Matériel :** un écran tactile en portrait suffit à simuler la borne (moniteur tactile pivoté,
+tablette, ou à défaut l'émulation tactile des DevTools pour développer et un téléphone pour
+tester). Lancer le navigateur en mode kiosque se fait par une option de ligne de commande (par
+exemple `--kiosk` pour Chromium).
+
+**Déroulé suggéré (séances de 3 h) :**
+- **Séance 1** : lecture du sujet et de la légende — 30 min ; exercice « trois verbes » — 1 h ; note
+  d'intention — 1 h ; organisation, dépôt, `AGENTS.md` (début) — 30 min.
+- **Séance 2** : scénario et story-board — 1 h 30 ; prototype papier — 45 min ; test croisé entre
+  équipes — 45 min.
+- **Séance 3** : quiz et boucle d'interaction — 1 h ; prototype jouable — 1 h 30 ; premier test sur
+  écran tactile — 30 min.
+- **Séance 4** : iconographie intégrée — 1 h 15 ; son et équivalents visuels — 1 h ; bascule de
+  langue — 45 min.
+- **Séance 5** : retour à l'accueil et hors ligne (activité IA) — 1 h 15 ; version texte et
+  accessibilité — 1 h ; mesures de performance — 45 min.
+- **Séance 6** : test utilisateurs — 1 h 15 ; corrections — 1 h 15 ; répétition du pitch — 30 min.
+- **Présentation (3 h)** : stands ouverts où le public essaie les dispositifs, puis passages par
+  équipe (pitch en anglais) et oral et modification en direct individuels.
+
+**Le commanditaire :** jouez la responsable de l'office ; refusez une expérience qui raconte la
+légende sans mener au sentier. Préparez plusieurs variantes de modification en direct, non publiées.
+
+**Erreurs fréquentes :**
+- Story-board fait après le code ; prototype papier sauté.
+- Mouvement réglé « à l'image » : trop rapide sur un écran à haute fréquence (voir le quiz).
+- Information au survol, cibles minuscules, commandes en haut de la borne.
+- Pas de retour à l'accueil : la borne reste en fin de partie, dans la langue du dernier visiteur.
+- Ressources chargées depuis un CDN : la borne échoue hors réseau.
+- Son indispensable à la compréhension, sans équivalent visuel.
+- Ressources trouvées en ligne sans licence vérifiée ; `CREDITS.md` incomplet.
+
+</TeacherNote>

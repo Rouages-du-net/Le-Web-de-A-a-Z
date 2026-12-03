@@ -1,0 +1,140 @@
+{
+  "titre": "Le carnet de projets : une API Express en TypeScript",
+  "description": "Serveur Express 5 + TypeScript du groupe 2.6 (R2.13) : routes, validation, MVC, puis SQLite avec better-sqlite3.",
+  "dossier": "carnet-api",
+  "chapitres": [
+    {
+      "titre": "2.6.1 Un premier serveur (départ : section « Installer et lancer »)",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur.mdx"
+    },
+    {
+      "titre": "2.6.2 Modéliser et stocker (état final du corrigé)",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker.mdx"
+    }
+  ],
+  "depart": {
+    "installation": "npm ci",
+    "tests": [
+      "npm run check"
+    ],
+    "lancement": "npm run dev"
+  },
+  "corrige": {
+    "installation": "npm ci",
+    "tests": [
+      "npm run check",
+      "npm test"
+    ],
+    "lancement": "npm run db:init && npm run dev"
+  },
+  "extraits": [
+    {
+      "fichier": "depart/tsconfig.json",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur.mdx",
+      "langage": "json",
+      "contient": "\"compilerOptions\"",
+      "mode": "egal"
+    },
+    {
+      "fichier": "depart/package.json",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur.mdx",
+      "langage": "json",
+      "contient": "\"dev\": \"tsx watch src/server.ts\"",
+      "mode": "lignes"
+    },
+    {
+      "fichier": "corrige/tsconfig.json",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur.mdx",
+      "langage": "json",
+      "contient": "\"compilerOptions\"",
+      "mode": "egal"
+    },
+    {
+      "fichier": "corrige/src/validation.ts",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur.mdx",
+      "langage": "ts",
+      "contient": "// src/validation.ts : vérifier",
+      "mode": "lignes"
+    },
+    {
+      "fichier": "corrige/src/validation.ts",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur.mdx",
+      "langage": "ts",
+      "contient": "export function validerProjet",
+      "mode": "lignes"
+    },
+    {
+      "fichier": "corrige/src/controllers/projets.ts",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur.mdx",
+      "langage": "ts",
+      "contient": "// src/controllers/projets.ts",
+      "mode": "lignes",
+      "ignorer": [
+        "import { validerCommentaire } from '../validation.ts';",
+        "import { pageProjets } from '../views/pages.ts';",
+        "res.json({ ...projet, commentaires: modele.listerCommentaires(projet.id) });"
+      ],
+      "raison": "Imports complétés pour l’exercice (validerProjet) et la page de détail (pageProjet) ; la réponse de detail est remplacée en 2.6.2 (tags), vérifiée par l’extrait suivant."
+    },
+    {
+      "fichier": "corrige/src/server.ts",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur.mdx",
+      "langage": "ts",
+      "contient": "// src/server.ts : démarre le serveur",
+      "mode": "lignes"
+    },
+    {
+      "fichier": "corrige/src/views/pages.ts",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur.mdx",
+      "langage": "ts",
+      "contient": "// src/views/pages.ts",
+      "mode": "lignes",
+      "ignorer": [
+        "import type { Projet } from '../models/projets.ts';"
+      ],
+      "raison": "Import complété par ProjetDetail pour la page de détail."
+    },
+    {
+      "fichier": "corrige/schema.sql",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker.mdx",
+      "langage": "sql",
+      "contient": "-- schema.sql",
+      "mode": "egal"
+    },
+    {
+      "fichier": "corrige/src/db.ts",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker.mdx",
+      "langage": "ts",
+      "contient": "// src/db.ts",
+      "mode": "egal"
+    },
+    {
+      "fichier": "corrige/src/init-db.ts",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker.mdx",
+      "langage": "ts",
+      "contient": "// src/init-db.ts",
+      "mode": "egal"
+    },
+    {
+      "fichier": "corrige/src/models/projets.ts",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker.mdx",
+      "langage": "ts",
+      "contient": "// src/models/projets.ts : MODÈLE, mêmes fonctions",
+      "mode": "lignes"
+    },
+    {
+      "fichier": "corrige/src/models/projets.ts",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker.mdx",
+      "langage": "ts",
+      "contient": "export function tagsDuProjet",
+      "mode": "lignes"
+    },
+    {
+      "fichier": "corrige/src/controllers/projets.ts",
+      "page": "src/content/docs/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker.mdx",
+      "langage": "ts",
+      "contient": "tags: modele.tagsDuProjet(projet.id),",
+      "mode": "lignes"
+    }
+  ]
+}
