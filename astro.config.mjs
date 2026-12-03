@@ -51,7 +51,7 @@ const sidebar = [
     '09-projets-du-semestre': 'Projets du semestre (SAÉ)',
   }, false),
   part('02-integration-maitrisee', "2. L'intégration maîtrisée", { text: 'S2', variant: 'tip' }, {
-    '01-css-avance': 'CSS avancé (Grid, animations, responsive, positionnement)',
+    '01-css-avance': 'CSS avancé (Grid, animations, responsive, positionnement, frameworks)',
     '02-typescript': 'TypeScript',
     '03-js-evenementiel': 'JavaScript événementiel (en TypeScript)',
     '04-algorithmique': 'Algorithmique',
