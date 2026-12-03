@@ -1,0 +1,793 @@
+---
+title: "TP : une expérience en réalité virtuelle"
+description: "Projet guidé de 20 h en équipe : un dispositif immersif WebXR avec Three.js, de l'installation à la publication, en passant par les modèles glTF, les manettes et les mains, la locomotion, l'audio spatial, la performance, le confort et le test utilisateur"
+sidebar:
+  order: 6
+  badge:
+    text: R5.DWeb-DI.07
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/06-tp-realite-virtuelle';
+
+Ce TP transforme le chapitre [Graphismes interactifs](/05-autonomie-professionnelle/01-front-avance/05-graphismes-interactifs/)
+en un dispositif réel : une **expérience en réalité virtuelle** qu'une personne extérieure à votre
+équipe ouvre dans un casque, comprend sans explication, parcourt sans malaise, et retrouve sans
+casque sur un ordinateur ou un téléphone. Vous y travaillez en équipe de deux ou trois, pendant
+six séances de trois heures, puis vous la présentez et la défendez lors d'un rendu de deux heures.
+
+La théorie (session immersive, `local-floor`, rig, manettes, choix d'un moteur, confort) est au
+chapitre 5.1.5 : ce TP ne la reprend pas, il la met en œuvre et vous fait **mesurer** ce que vous
+avez construit. Relisez-le avant la première séance.
+
+## Le sujet
+
+### Sujet principal : une exposition virtuelle de l'IUT
+
+Une salle d'exposition présente quatre à six travaux d'étudiants MMI (affiches, maquettes,
+captures de sites, objets imprimés en 3D, courts métrages). Le visiteur :
+
+- se déplace d'œuvre en œuvre par **téléportation**, et se tourne par **crans** ;
+- **sélectionne** une œuvre à distance pour afficher son cartel (titre, auteurs, année, technique) ;
+- **saisit** les objets en volume pour les examiner sous tous les angles, puis les repose ;
+- écoute un **commentaire audio spatialisé** près de chaque œuvre, avec ses sous-titres ;
+- retrouve la même visite **sans casque**, à la souris, au clavier et au lecteur d'écran.
+
+Ce sujet a un commanditaire naturel : le département, qui peut s'en servir aux journées portes
+ouvertes. Recueillez auprès de lui les œuvres, les textes des cartels et les autorisations.
+
+### Variante A : un mini-jeu de rangement
+
+Des objets sont éparpillés sur une table ; le joueur doit les ranger dans les bons bacs avant la
+fin d'un compte à rebours, avec les manettes ou les mains. Le jeu met l'accent sur la **saisie**,
+les **collisions** simples (un objet est-il dans le bac ?), la **machine à états** du S4
+(accueil, partie, fin) et le retour sonore. La locomotion se réduit à la rotation par crans :
+tout est à portée de main, y compris assis.
+
+### Variante B : une installation sonore
+
+Des sources sonores sont posées dans une pièce virtuelle ; le visiteur les active, les déplace et
+compose une ambiance en se déplaçant parmi elles. La variante met l'accent sur l'**audio spatial**,
+les médias sur un dispositif de rendu particulier, et sur l'accessibilité d'une œuvre d'abord
+sonore (transcription, repères visuels, réglages de volume).
+
+Toutes les variantes partagent la même base technique et les mêmes critères d'acceptation ;
+seule la séance la plus proche du cœur du sujet change d'importance.
+
+### Les critères d'acceptation communs
+
+Écrivez-les dans le README dès la première séance, adaptez-les à votre sujet, et gardez-les
+**vérifiables** : chacun dit comment on constate qu'il est respecté.
+
+| Critère | Comment on le vérifie |
+|---|---|
+| L'expérience s'ouvre par une URL en HTTPS, sans installation | Ouverture dans le navigateur du casque, hors du réseau de l'IUT |
+| Les objets sont à l'échelle réelle | Un objet de taille connue, mesuré au mètre ruban, paraît à la bonne taille dans le casque |
+| Toute action se fait avec l'une **ou** l'autre manette, et avec la souris | Tableau « action → entrée » rempli et essayé |
+| Aucun mouvement de la vue sans action de l'utilisateur | Revue de code et observation du test utilisateur |
+| La fréquence du casque est tenue au point de vue le plus chargé | Mesure dans le casque, consignée dans le rapport de performance |
+| Tout est faisable assis | Essai complet sur une chaise |
+| Chaque son porteur d'information a son équivalent écrit | Sous-titres dans la scène, transcription dans la page |
+| Sans WebXR, la page reste utile | Essai sur un navigateur sans WebXR et au lecteur d'écran |
+| Chaque modèle, son et image a une licence connue | Fichier `CREDITS.md` complet |
+
+## Organisation
+
+| Séance | Thème | Livrable principal |
+|---|---|---|
+| 1 | Mise en place : Vite, TypeScript, Three.js, HTTPS local, émulateur | Un cube devant soi, dans l'émulateur et dans le casque |
+| 2 | Scène à l'échelle réelle et modèles glTF | La salle meublée, `CREDITS.md`, tableau des modèles |
+| 3 | Interaction : manettes et mains | Sélection et saisie, tableau « action → entrée » |
+| 4 | Locomotion confortable et audio spatial | Téléportation, rotation par crans, commentaires sous-titrés |
+| 5 | Performance, confort et accessibilité | Rapport de performance avant/après, liste de confort vérifiée |
+| 6 | Test utilisateur, itération, publication | Rapport de test, URL publique, page de repli |
+| Rendu | Démonstration, oral, modification en direct | Dépôt, journal de décisions, preuves |
+
+Tout au long du TP, chaque membre tient sa part du **journal de décisions** (voir
+[Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/)), et l'équipe garde une branche par
+fonctionnalité, relue par un autre membre avant fusion. À chaque séance, le livrable est
+**vérifiable** par l'enseignant en moins de cinq minutes : c'est le critère « terminé » qui le dit.
+
+## Séance 1 : mise en place
+
+**Objectif.** Un dépôt que chaque membre installe, et qui affiche un cube à un mètre devant soi,
+dans l'émulateur comme dans le casque.
+
+**Notions.** Projet Vite en TypeScript, imports des modules complémentaires de Three.js
+(`three/addons/…`), HTTPS en développement, émulateur WebXR, débogage dans le casque, boucle
+`setAnimationLoop`, rig.
+
+**Étapes.**
+
+1. Choisissez le sujet, écrivez les critères d'acceptation adaptés et répartissez les rôles
+   (qui est responsable de l'interaction, des modèles, de l'accessibilité ; tout le monde code).
+2. Créez le projet et installez Three.js. Les types de `@types/three` suivent les versions de
+   `three` : installez la version qui correspond. Ils dépendent de `@types/webxr`, qui type
+   `navigator.xr`.
+
+   ```bash
+   npm create vite@latest visite-xr -- --template vanilla-ts
+   cd visite-xr
+   npm install three
+   npm install --save-dev @types/three @vitejs/plugin-basic-ssl
+   ```
+
+3. Servez le projet en **HTTPS** sur le réseau local : le navigateur du casque n'expose WebXR que
+   dans un contexte sécurisé, et `localhost` dans le casque désigne le casque, pas votre machine.
+
+   ```ts
+   // vite.config.ts
+   import { defineConfig } from 'vite';
+   import basicSsl from '@vitejs/plugin-basic-ssl';
+
+   export default defineConfig({
+     plugins: [basicSsl()], // certificat de développement, non reconnu : le casque vous le fera accepter
+     server: { host: true }, // écoute aussi sur l'adresse du réseau local, affichée par npm run dev
+   });
+   ```
+
+   Si le réseau de la salle isole les appareils, reliez le casque en USB et redirigez le port
+   (`adb reverse tcp:5173 tcp:5173` pour un casque à base Android) : `localhost` désigne alors
+   votre machine, et ce contexte est sécurisé lui aussi.
+4. Écrivez la scène minimale. Elle reprend le chapitre 5.1.5 ; la seule nouveauté est l'ordre :
+   le rig existe **dès la première ligne**, parce que tout ce qui suit (manettes, mains,
+   téléportation, écoute audio) s'y accroche.
+
+   ```ts
+   // src/main.ts
+   import * as THREE from 'three';
+   import { VRButton } from 'three/addons/webxr/VRButton.js';
+
+   const scene = new THREE.Scene();
+   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 100);
+   camera.position.set(0, 1.6, 0); // hors immersion seulement : en immersion, le casque la réécrit
+
+   const rig = new THREE.Group(); // l'utilisateur : on déplace le rig, jamais la caméra
+   rig.add(camera);
+   scene.add(rig);
+
+   const renderer = new THREE.WebGLRenderer({ antialias: true });
+   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+   renderer.setSize(innerWidth, innerHeight);
+   renderer.xr.enabled = true; // espace de référence 'local-floor' par défaut dans Three.js
+   document.body.append(renderer.domElement, VRButton.createButton(renderer));
+
+   const cube = new THREE.Mesh(
+     new THREE.BoxGeometry(0.2, 0.2, 0.2), // 20 cm de côté
+     new THREE.MeshStandardMaterial({ color: 0x2563eb }),
+   );
+   cube.position.set(0, 1, -1); // 1 m de haut, 1 m devant
+   scene.add(cube, new THREE.HemisphereLight(0xffffff, 0x777777, 2));
+
+   renderer.setAnimationLoop(() => renderer.render(scene, camera));
+   ```
+
+5. Installez l'émulateur WebXR dans votre navigateur de bureau (voir 5.1.5), entrez en immersion,
+   déplacez le casque virtuel autour du cube.
+6. Ouvrez l'URL du réseau local dans le casque, acceptez le certificat, entrez en immersion.
+   Branchez le casque en USB et ouvrez `chrome://inspect` sur l'ordinateur : vous devez voir la
+   console de la page ouverte dans le casque.
+7. Créez dans le dépôt `README.md` (installation, lancement, critères d'acceptation),
+   `JOURNAL.md` (journal de décisions), `CREDITS.md` (vide pour l'instant) et `AGENTS.md` (voir
+   l'activité IA plus bas).
+
+**Livrable vérifiable.** Le dépôt ; une capture de l'émulateur ; une photo ou une capture vidéo
+du cube vu dans le casque ; une ligne de console lue avec `chrome://inspect`.
+
+**Terminé quand** un membre qui n'a pas écrit ce code clone le dépôt sur sa machine, suit le
+README sans aide, et voit le cube dans le casque à hauteur de table.
+
+## Séance 2 : la scène à l'échelle réelle et les modèles glTF
+
+**Objectif.** La salle et ses objets à leurs vraies dimensions, chargés depuis des fichiers glTF
+compressés dont la licence est connue.
+
+**Notions.** Unités en mètres et origine au sol (`local-floor`) ; échelle et origine des modèles ;
+format glTF binaire (`.glb`) ; compression de la géométrie (Draco, Meshopt) et des textures (KTX2) ;
+licences ; libération de la mémoire graphique.
+
+**Étapes.**
+
+1. **Dessinez le plan** de la salle sur papier, cotes en mètres : murs, socles, zones où l'on peut
+   se téléporter, espace libre autour de chaque œuvre. Mesurez au mètre ruban un objet réel de la
+   salle de TP (une table, une porte) : il servira de témoin d'échelle.
+2. **Trouvez ou produisez les modèles.** Pour chacun, notez dans `CREDITS.md` : fichier, auteur,
+   source (URL), licence, modifications apportées. Lisez la licence sur la page du modèle et non
+   sur celle de la plateforme : sur un même site, des modèles voisins ont des licences
+   différentes. Une licence CC BY impose de créditer l'auteur ; une licence « pas d'utilisation
+   commerciale » (NC) interdit de livrer le modèle à un commanditaire qui en ferait un usage
+   commercial. Les bibliothèques sous CC0, comme Poly Haven, ou le dépôt *glTF Sample Assets* du
+   Khronos Group, qui indique la licence de chaque modèle, sont de bons points de départ. Pour le
+   sujet principal, les œuvres des étudiants sont protégées par le droit d'auteur, et les photos
+   de personnes par le droit à l'image : obtenez les accords par écrit.
+3. **Inspectez puis optimisez** chaque modèle avec *glTF Transform*. La commande `inspect` liste
+   maillages, matériaux, textures et leur poids ; `optimize` fusionne ce qui peut l'être, compresse
+   la géométrie (Meshopt par défaut) et, avec l'option ci-dessous, convertit les textures en KTX2.
+
+   ```bash
+   npx @gltf-transform/cli inspect brut/maquette.glb
+   npx @gltf-transform/cli optimize brut/maquette.glb public/modeles/maquette.glb \
+     --texture-compress ktx2 --texture-size 1024
+   ```
+
+   Les formats WebP et AVIF réduisent le **téléchargement**, mais la texture est décompressée en
+   mémoire graphique ; KTX2 réduit aussi la **mémoire graphique**, ce qui compte sur un casque
+   autonome. Consignez dans un tableau, pour chaque modèle : poids avant et après, nombre de
+   triangles, taille des textures. Ouvrez le modèle optimisé et comparez-le à l'original : une
+   compression trop forte se voit.
+4. **Chargez les modèles** avec les décodeurs servis **par votre site** : copiez le dossier
+   `node_modules/three/examples/jsm/libs/basis/` dans `public/basis/`. Le décodeur Meshopt, lui,
+   est un module importé et regroupé avec votre code.
+
+   ```ts
+   import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+   import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+   import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+   const base = import.meta.env.BASE_URL; // le préfixe d'URL du site, utile à la publication
+   const ktx2 = new KTX2Loader().setTranscoderPath(base + 'basis/').detectSupport(renderer);
+   const chargeur = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+
+   const { scene: maquette } = await chargeur.loadAsync(base + 'modeles/maquette.glb');
+   maquette.position.set(0.5, 0.9, -1.8); // posée sur son socle de 90 cm
+   scene.add(maquette);
+   ```
+
+   Si un modèle utilise Draco, ajoutez un `DRACOLoader` avec `setDecoderPath`, et servez de même
+   le dossier `libs/draco/`. Sans cela, le chargeur échoue ou va chercher le décodeur ailleurs :
+   lisez l'erreur dans la console du casque.
+5. **Vérifiez l'échelle** : placez le témoin (la table mesurée) dans la scène, entrez en immersion
+   debout à côté de la vraie table, et comparez. Un modèle dix fois trop grand ou trop petit
+   vient presque toujours d'une unité d'export (centimètres au lieu de mètres) : corrigez-le à la
+   source ou avec `scale`, et notez-le dans `CREDITS.md`.
+
+**Livrable vérifiable.** La salle meublée ; `CREDITS.md` complet ; le tableau des modèles (poids,
+triangles, textures avant et après) ; une capture de `renderer.info` (géométries et textures en
+mémoire).
+
+**Terminé quand** le témoin d'échelle paraît à la bonne taille dans le casque, que chaque fichier
+de `public/` a sa ligne dans `CREDITS.md`, et qu'aucune requête ne part vers un autre domaine que
+le vôtre (onglet Réseau).
+
+## Séance 3 : l'interaction aux manettes et aux mains
+
+**Objectif.** Sélectionner une œuvre à distance, saisir un objet pour l'examiner puis le reposer,
+avec les manettes ou avec les mains, et la même chose à la souris.
+
+**Notions.** Espace de visée (`getController`) et espace de la poignée (`getControllerGrip`) ;
+événements `select*` et `squeeze*` ; suivi des mains (`getHand`, fonctionnalité `hand-tracking`) ;
+modèles de manettes et de mains ; lancer de rayon ; `attach` pour changer de parent sans bouger ;
+retour visuel au survol.
+
+**Étapes.**
+
+1. **Manettes visibles.** Accrochez au rig les deux espaces de visée (pour les rayons) et les
+   deux espaces de poignée (pour le modèle de manette), comme au chapitre 5.1.5. La classe
+   `XRControllerModelFactory` charge le modèle de la manette réellement utilisée ; par défaut, elle
+   le télécharge depuis un CDN : décidez si votre lieu de démonstration a un accès à Internet, et
+   notez la décision dans le journal.
+2. **Mains.** Demandez le suivi des mains en fonctionnalité **optionnelle** : l'expérience doit
+   fonctionner sans. Le pincement du pouce et de l'index déclenche, sur les navigateurs de casque
+   courants, la même action principale que la gâchette (`select`) : vérifiez-le dans votre casque.
+
+   ```ts
+   import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
+
+   // remplace l'appel de la séance 1 : 'hand-tracking' s'ajoute aux options demandées par VRButton
+   document.body.append(VRButton.createButton(renderer, { optionalFeatures: ['hand-tracking'] }));
+
+   const fabriqueMains = new XRHandModelFactory(); // setPath() pour héberger vous-même les modèles
+   for (const i of [0, 1]) {
+     const main = renderer.xr.getHand(i);
+     main.add(fabriqueMains.createHandModel(main, 'mesh')); // 'spheres' ou 'boxes' : sans téléchargement
+     rig.add(main);
+   }
+   ```
+
+3. **Sélection à distance.** Reprenez la fonction `agir` du playground de 5.1.5 : une seule
+   logique, quel que soit le rayon (souris, manette, main). Ajoutez un retour au **survol** : à
+   chaque image, en immersion, l'œuvre visée s'éclaire légèrement et le rayon se raccourcit au
+   point touché.
+4. **Saisie.** Au début de l'action, l'objet visé devient enfant de la manette avec `attach`, qui
+   conserve sa position dans la scène ; à la fin, il revient dans la scène de la même façon.
+   Écoutez à la fois la poignée (`squeezestart`, `squeezeend`) et la gâchette (`selectstart`,
+   `selectend`), car une main suivie n'a pas de poignée.
+
+   ```ts
+   function saisir(manette: THREE.Group): void {
+     viserDepuis(manette); // oriente le rayon selon l'axe -z de la manette (voir 5.1.5)
+     const touche = rayon.intersectObjects(saisissables, true)[0];
+     if (!touche) return;
+     const objet = racineSaisissable(touche.object); // remonte du maillage touché au modèle entier
+     manette.attach(objet); // l'objet suit la manette, sans sauter
+     manette.userData.tenu = objet;
+   }
+
+   function lacher(manette: THREE.Group): void {
+     const objet: THREE.Object3D | undefined = manette.userData.tenu;
+     if (!objet) return;
+     scene.attach(objet); // il reste où la main l'a laissé
+     manette.userData.tenu = undefined;
+   }
+
+   for (const i of [0, 1]) {
+     const manette = renderer.xr.getController(i);
+     for (const debut of ['selectstart', 'squeezestart'] as const) manette.addEventListener(debut, () => saisir(manette));
+     for (const fin of ['selectend', 'squeezeend'] as const) manette.addEventListener(fin, () => lacher(manette));
+   }
+   ```
+
+5. **Équivalent à la souris et au clavier.** Hors immersion, « saisir » devient un panneau HTML
+   qui affiche l'objet en grand et le fait tourner avec des boutons (et au glisser de la souris).
+   Remplissez le tableau « action → entrée » : pour chaque action, manette gauche, manette droite,
+   main, souris, clavier.
+
+**Livrable vérifiable.** Une courte vidéo (capture du casque ou de l'émulateur) montrant
+sélection et saisie avec chaque manette ; le tableau « action → entrée » ; la décision sur les
+modèles téléchargés depuis un CDN, dans le journal.
+
+**Terminé quand** chaque ligne du tableau a été essayée par un autre membre de l'équipe, manette
+dans la main **non dominante**, et que l'objet saisi ne saute pas au moment où on l'attrape.
+
+## Séance 4 : la locomotion confortable et l'audio spatial
+
+**Objectif.** Se déplacer dans la salle et se tourner sans malaise, et entendre chaque commentaire
+venir de son œuvre, avec ses sous-titres.
+
+**Notions.** Téléportation avec repère et zones valides ; rotation par crans autour de la tête ;
+lecture du stick d'une manette ; écoute (`AudioListener`) et source positionnée (`PositionalAudio`) ;
+politique de lecture automatique du son ; sous-titres dans la scène.
+
+### Tourner sans déplacer la tête
+
+En immersion, la caméra est **dans** le rig, à la position que le casque mesure : l'utilisateur
+se tient rarement au centre de son espace de jeu. Avant de coder la rotation par crans, prédisez
+l'effet de la version la plus simple.
+
+<PredictionQuiz
+  client:load
+  code={code.quizRotationRig}
+  language="typescript"
+  question="De combien la tête de l'utilisateur s'est-elle déplacée dans la scène ?"
+  options={[
+    { text: "De 0 m : une rotation ne déplace pas l'utilisateur", correct: false },
+    { text: "D'environ 1 m", correct: false },
+    { text: "D'environ 1,41 m", correct: true },
+    { text: "De 2 m", correct: false }
+  ]}
+  explanation="Le rig tourne autour de son origine, pas autour de la tête. La tête, à 1 m de cette origine, décrit un quart de cercle : elle passe de (1 ; 0) à (0 ; −1) dans le plan horizontal (x ; z), soit √2 ≈ 1,41 m. Dans le casque, l'utilisateur pivote ET glisse latéralement d'un coup : c'est exactement le mouvement non ressenti par le corps qui rend malade. La hauteur ne change pas (1,6 m), puisque la rotation se fait autour de l'axe vertical."
+/>
+
+La correction consiste à faire tourner le rig **autour de la tête** : on déplace l'origine du rig
+par la même rotation, centrée sur la position de la tête dans la scène. La téléportation suit la
+même idée : c'est la **tête** qui doit arriver sur le point visé.
+
+```ts
+const HAUT = new THREE.Vector3(0, 1, 0);
+const tete = new THREE.Vector3();
+
+function tournerParCran(angle: number): void { // angle > 0 : vers la gauche
+  camera.getWorldPosition(tete);
+  rig.position.sub(tete).applyAxisAngle(HAUT, angle).add(tete); // l'origine tourne autour de la tête
+  rig.rotation.y += angle;
+}
+
+function teleporter(cible: THREE.Vector3): void {
+  camera.getWorldPosition(tete);
+  rig.position.x += cible.x - tete.x; // la tête, et non l'origine du rig, arrive sur la cible
+  rig.position.z += cible.z - tete.z;
+}
+```
+
+<CommonError title="Réutiliser une téléportation qui ignore la rotation du rig">
+  Le playground du chapitre 5.1.5 place le rig avec `cible − camera.position`. Ce calcul est juste tant que le rig n'a pas tourné : `camera.position` est exprimée dans le repère du rig, et ce repère tourne avec lui. Dès que la rotation par crans existe, l'utilisateur atterrit à côté du point visé, d'autant plus loin qu'il se tient loin du centre de son espace de jeu. Travaillez avec la position de la tête **dans la scène** (`getWorldPosition`), comme ci-dessus. Le dépôt de Three.js montre une autre solution dans son exemple de téléportation : décaler l'espace de référence lui-même (`getOffsetReferenceSpace`), sans rig.
+</CommonError>
+
+Le playground ci-dessous fait ces calculs dans une vue de dessus, sans casque ni Three.js : les
+fonctions `tournerParCran` et `teleporter` y sont écrites à la main, avec la même convention
+d'axes. Décochez « Pivoter autour de la tête » et tournez : la tête saute. Cliquez près d'un
+socle : la destination est refusée, et le repère change de **forme**, pas seulement de couleur.
+
+<CodePlayground
+  client:load
+  title="Téléportation et rotation par crans, vues de dessus"
+  template="static"
+  files={code.playgroundLocomotion}
+  activeFile="/script.ts"
+  difficulty={3}
+/>
+
+### Étapes
+
+1. **Repère et zones valides.** Le repère de téléportation suit le point visé (exercice du
+   chapitre 5.1.5). Refusez les cibles hors de la salle ou trop près d'un socle, comme le
+   playground ; un repère différent par sa forme signale le refus.
+2. **Déclencheur.** Téléportez au relâchement de la gâchette, quand le rayon touche le sol, pas à
+   l'appui : l'utilisateur voit où il va avant d'y aller. Avec les mains, le pincement joue le
+   même rôle.
+3. **Rotation par crans au stick.** Lisez à chaque image l'axe horizontal du stick de chaque
+   manette. Avec la disposition standard des manettes WebXR (`mapping === 'xr-standard'`), les
+   axes 2 et 3 sont ceux du stick. Un seuil déclenche un cran, un second seuil plus bas réarme le
+   déclencheur : sans ce réarmement, le stick maintenu enchaîne les crans à chaque image. Les
+   valeurs de seuil sont des choix d'ergonomie, à régler pendant le test utilisateur.
+
+   ```ts
+   const pret = new Map<XRHandedness, boolean>(); // un état par main
+
+   function lireSticks(session: XRSession): void {
+     for (const source of session.inputSources) {
+       const x = source.gamepad?.mapping === 'xr-standard' ? (source.gamepad.axes[2] ?? 0) : 0;
+       const estPret = pret.get(source.handedness) ?? true;
+       if (estPret && Math.abs(x) > 0.7) {
+         tournerParCran(-Math.sign(x) * reglages.cran); // cran en radians ; stick à droite : tourner à droite
+         pret.set(source.handedness, false);
+       } else if (!estPret && Math.abs(x) < 0.3) {
+         pret.set(source.handedness, true);
+       }
+     }
+   }
+   ```
+
+   Proposez le cran en **réglage** (plusieurs valeurs au choix) et retenez-le pour la visite
+   suivante dans `localStorage`.
+4. **Audio spatial.** L'écoute est accrochée à la caméra, chaque commentaire à son œuvre. Les
+   navigateurs bloquent le son tant que l'utilisateur n'a pas agi : démarrez le contexte audio
+   et la lecture sur une action (le clic d'entrée, la sélection de l'œuvre), jamais au chargement.
+
+   ```ts
+   const ecoute = new THREE.AudioListener();
+   camera.add(ecoute); // l'oreille suit la tête
+
+   const commentaire = new THREE.PositionalAudio(ecoute);
+   commentaire.setBuffer(await new THREE.AudioLoader().loadAsync(base + 'sons/maquette.mp3'));
+   commentaire.setRefDistance(1); // distance (en mètres) en deçà de laquelle le volume n'est pas atténué
+   maquette.add(commentaire); // le son vient de l'œuvre
+
+   function ecouter(): void { // appelée à la sélection de l'œuvre : une action de l'utilisateur
+     void ecoute.context.resume();
+     if (!commentaire.isPlaying) commentaire.play();
+     afficherSousTitres('maquette');
+   }
+   ```
+
+   Réglez la distance de référence et l'atténuation (`setRolloffFactor`, `setDistanceModel`) en
+   vous déplaçant dans le casque : deux commentaires voisins ne doivent pas se couvrir.
+5. **Sous-titres.** Un son porteur d'information a son équivalent écrit. Dans la scène, affichez
+   les sous-titres sur un panneau **posé dans le monde**, près de l'œuvre et à hauteur des yeux,
+   pas collé à la caméra : un texte qui suit chaque mouvement de tête fatigue et masque la vue.
+   Selon la version de Three.js, le module `three/addons/webxr/Text2D.js` fournit une fonction
+   `createText` qui dessine un texte sur un plan ; sinon, dessinez-le dans un canvas utilisé comme
+   texture. Hors immersion, la transcription est du texte HTML dans la page.
+
+**Livrable vérifiable.** Téléportation, rotation et commentaires dans le casque ; le réglage du
+cran ; les fichiers de sous-titres ; une preuve que la rotation ne déplace pas la tête (test
+automatisé de la fonction de calcul, ou mesure affichée en développement).
+
+**Terminé quand** un membre fait le tour complet de la salle **assis**, sans jamais tourner sa
+chaise, en n'utilisant que la manette de sa main non dominante, et en lisant chaque commentaire
+dans ses sous-titres.
+
+## Séance 5 : performance, confort et accessibilité
+
+**Objectif.** Tenir la fréquence d'affichage du casque sur la scène complète, et vérifier point
+par point le confort et l'accessibilité.
+
+**Notions.** Budget de temps par image ; appels de dessin (*draw calls*), triangles, textures ;
+`InstancedMesh` et fusion de géométries ; lumières et ombres ; rendu fovéal ; mesure dans le casque ;
+exigences d'accessibilité en environnement immersif.
+
+<KeyConcept title="Un budget d'image se mesure dans le casque">
+  Le budget d'une image est le temps entre deux images : 1 000 ms divisées par la fréquence d'affichage. Le casque fixe cette fréquence ; quand le navigateur l'expose, elle se lit dans `session.frameRate`. Si une image dépasse le budget, elle arrive en retard, et une image qui saccade aggrave le mal des transports. Un ordinateur de bureau, même avec l'émulateur, ne dit rien de ce budget : sa carte graphique n'a rien à voir avec celle d'un casque autonome, qui dessine en plus une image par œil. On **mesure dans le casque**, au point de vue le plus chargé, avant et après chaque optimisation, et on garde les chiffres.
+</KeyConcept>
+
+**Étapes.**
+
+1. **Instrumentez.** En développement, comptez les images réellement affichées pendant une
+   seconde et affichez, sur un panneau dans la scène, ce compte, la fréquence attendue et
+   `renderer.info.render.calls` (appels de dessin) et `renderer.info.render.triangles` de la
+   dernière image. Les outils du fabricant du casque, quand ils existent, complètent cette mesure.
+2. **Mesurez l'état initial** depuis trois points de vue fixés (entrée, centre, point le plus
+   chargé) et consignez-les.
+3. **Optimisez par ordre d'effet probable**, en mesurant après chaque changement :
+   - **appels de dessin** : les objets répétés (chaises, cadres, spots) deviennent un
+     `InstancedMesh` ; les pièces fixes qui partagent un matériau se fusionnent
+     (`mergeGeometries` de `three/addons/utils/BufferGeometryUtils.js`, ou l'option de fusion de
+     *glTF Transform*). Partager géométrie et matériau n'économise que de la mémoire : chaque
+     maillage reste un appel ;
+   - **textures** : la taille utile à la distance d'observation, en KTX2 ; les grandes textures
+     se voient peu dans un casque et coûtent beaucoup ;
+   - **lumière** : peu de lumières dynamiques, des ombres seulement là où elles aident à poser
+     les objets, de l'éclairage précalculé (*baking*) dans les textures quand c'est possible ;
+   - **rendu** : le rendu fovéal (`renderer.xr.setFoveation`, de 0 à 1) dessine les bords de
+     l'image en moindre résolution ; la résolution de rendu se règle avec
+     `renderer.xr.setFramebufferScaleFactor`, avant l'entrée en session. Mesurez l'effet sur la
+     lisibilité des cartels.
+4. **Confort.** Vérifiez, et notez pour chaque point comment vous l'avez vérifié :
+   - aucun mouvement de la vue sans action de l'utilisateur, aucune accélération imposée ;
+   - aucun élément d'interface collé à la caméra ; les panneaux sont posés dans le monde ;
+   - pas de flash ni de clignotement rapide (les critères de WCAG 2.3.1 sur les flashs restent un
+     minimum) ;
+   - un moyen visible et permanent de quitter, et de revenir au point de départ ;
+   - le **mode assis** : un réglage rehausse le rig pour que les œuvres restent à hauteur des yeux
+     d'une personne assise, et tout ce qui se saisit est à portée de bras.
+5. **Accessibilité.** Parcourez la note du W3C *XR Accessibility User Requirements* et retenez
+   les besoins qui concernent votre sujet : une seule main, posture assise, taille et contraste
+   des textes dans le casque, sous-titres, réglage du volume par source, et alternative **hors
+   immersion** utilisable au lecteur d'écran (panneau HTML qui liste les œuvres, leurs cartels et
+   leurs transcriptions). Testez cette alternative au clavier seul, puis avec un lecteur d'écran
+   (voir [Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/)).
+
+**Livrable vérifiable.** Le rapport de performance : pour chaque point de vue, images par seconde
+mesurées, fréquence attendue, appels de dessin, triangles, avant et après chaque optimisation, avec
+la décision prise ; la liste de confort et d'accessibilité, chaque ligne avec sa preuve.
+
+**Terminé quand** la fréquence mesurée dans le casque égale la fréquence attendue aux trois points
+de vue, ou, si ce n'est pas atteignable, que l'écart est mesuré, expliqué et accepté dans le
+journal ; et quand chaque ligne de la liste a une preuve.
+
+## Séance 6 : test utilisateur, itération et publication
+
+**Objectif.** Observer des personnes extérieures à l'équipe, corriger ce qui compte, puis publier
+l'expérience en HTTPS avec une page de repli.
+
+**Notions.** Protocole de test, consentement, hygiène et sécurité physique ; questionnaire de
+malaise ; priorisation des corrections ; construction et publication ; détection de WebXR et
+repli.
+
+**Étapes.**
+
+1. **Préparez le protocole** : trois ou quatre tâches réalistes (« trouvez l'œuvre de telle
+   promotion et écoutez son commentaire », « examinez la maquette de dos »), ce que vous observez,
+   ce que vous demandez à la fin. Prévoyez un consentement écrit, une zone dégagée, un membre de
+   l'équipe qui surveille la personne et le câble éventuel, de quoi nettoyer le casque, et une
+   **sortie immédiate** au moindre malaise. Le *Simulator Sickness Questionnaire* (Kennedy et
+   al., 1993) donne une liste de symptômes à faire évaluer avant et après la session.
+2. **Recrutez** quelques personnes extérieures à l'équipe, dont au moins une qui n'a jamais
+   porté de casque et, si possible, une qui préfère la version sans casque. Ne les aidez pas
+   pendant les tâches : notez où elles hésitent.
+3. **Triez** les observations : bloquant, gênant, cosmétique. Corrigez les bloquants, puis les
+   gênants qui touchent le confort et l'accessibilité. Notez ce que vous ne corrigez pas, et
+   pourquoi.
+4. **Publiez.** `npm run build` produit `dist/`. Hébergez-le en **HTTPS** (hébergement de l'IUT,
+   GitHub Pages, voir [Déploiement](/04-specialisation/03-deploiement/02-deploiement/)) ; si le
+   site vit dans un sous-dossier, réglez `base` dans `vite.config.ts`, d'où l'usage de
+   `import.meta.env.BASE_URL` pour les modèles et décodeurs. Si une autre page intègre
+   l'expérience dans une iframe, cette iframe doit l'autoriser (`allow="xr-spatial-tracking"`).
+5. **Page de repli.** Détectez WebXR avant de proposer l'immersion, et expliquez la raison quand
+   elle est impossible. La page reste utile : visite à la souris et au clavier, panneau HTML des
+   œuvres, transcriptions.
+
+   ```ts
+   async function modeDisponible(): Promise<'immersif' | 'ecran'> {
+     if (!('xr' in navigator) || !navigator.xr) return 'ecran'; // navigateur sans WebXR, ou page en HTTP
+     try {
+       return (await navigator.xr.isSessionSupported('immersive-vr')) ? 'immersif' : 'ecran';
+     } catch {
+       return 'ecran'; // par exemple dans une iframe qui ne l'autorise pas
+     }
+   }
+   ```
+
+**Livrable vérifiable.** Le rapport de test (protocole, observations anonymisées, tri, corrections
+faites et écartées) ; l'URL publique ; le journal des modifications depuis la séance 5.
+
+**Terminé quand** l'URL s'ouvre dans le casque sur un autre réseau que celui de l'IUT (partage de
+connexion d'un téléphone, par exemple), que la page de repli est utile sur un téléphone sans
+WebXR, et que chaque observation bloquante est corrigée ou justifiée.
+
+## Le rendu
+
+Le rendu dure deux heures pour l'ensemble des équipes ; chacune dispose d'un créneau pour :
+
+- une **démonstration** dans le casque par une personne extérieure à l'équipe, qui suit le
+  protocole de test, pendant que l'écran du casque est projeté ;
+- un **oral de justification** : chaque membre répond seul à des questions sur des choix qu'il a
+  faits ou relus ;
+- une **modification en direct**, sans assistant, sur une partie du code choisie par
+  l'enseignant.
+
+Le dépôt contient : le code, `README.md` (installation, critères d'acceptation et leur état),
+`CREDITS.md`, `AGENTS.md`, `JOURNAL.md`, le rapport de performance, la liste de confort et
+d'accessibilité, le rapport de test, l'URL publique. Pour préparer l'oral, voir
+[Présenter et défendre son projet](/05-autonomie-professionnelle/04-projet-integrateur/04-soutenance/).
+
+## Exercice
+
+<ExerciseBlock title="Reposer l'objet à sa place" difficulty={3}>
+  Dans la saisie de la séance 3, un visiteur qui lâche un objet au milieu de la salle le laisse
+  flotter en l'air. Modifiez `lacher` : si l'objet est relâché à moins de 30 cm de son
+  emplacement d'origine, il s'y repose exactement (position et orientation) ; sinon, il y revient
+  aussi, car une exposition ne laisse pas traîner ses œuvres. Dans les deux cas, annoncez le
+  retour par un court son spatialisé émis depuis l'emplacement. Bonus : faites revenir l'objet en
+  une demi-seconde plutôt qu'instantanément, sauf si l'utilisateur préfère réduire les animations.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // À la création : mémoriser l'emplacement d'origine, dans le repère de la scène
+  for (const objet of saisissables) {
+    objet.userData.origine = {
+      position: objet.position.clone(),
+      orientation: objet.quaternion.clone(),
+    };
+  }
+
+  const SEUIL = 0.3; // mètres
+  const enRetour: { objet: THREE.Object3D; depart: THREE.Vector3; rotDepart: THREE.Quaternion; t: number }[] = [];
+  const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function lacher(manette: THREE.Group): void {
+    const objet: THREE.Object3D | undefined = manette.userData.tenu;
+    if (!objet) return;
+    scene.attach(objet); // position et orientation exprimées de nouveau dans la scène
+    manette.userData.tenu = undefined;
+
+    const { position, orientation } = objet.userData.origine;
+    const proche = objet.position.distanceTo(position) < SEUIL;
+    if (proche || mouvementReduit.matches) {
+      objet.position.copy(position);
+      objet.quaternion.copy(orientation);
+    } else {
+      enRetour.push({ objet, depart: objet.position.clone(), rotDepart: objet.quaternion.clone(), t: 0 });
+    }
+    sonDeRetour.position.copy(position); // un PositionalAudio ajouté à la scène
+    if (sonDeRetour.isPlaying) sonDeRetour.stop();
+    sonDeRetour.play();
+  }
+
+  // Dans la boucle, avec dt en secondes
+  function animerRetours(dt: number): void {
+    for (let i = enRetour.length - 1; i >= 0; i--) {
+      const r = enRetour[i];
+      r.t = Math.min(r.t + dt / 0.5, 1);
+      const { position, orientation } = r.objet.userData.origine;
+      r.objet.position.lerpVectors(r.depart, position, r.t);
+      r.objet.quaternion.slerpQuaternions(r.rotDepart, orientation, r.t);
+      if (r.t === 1) enRetour.splice(i, 1);
+    }
+  }
+  ```
+
+  `scene.attach` doit précéder la comparaison : tant que l'objet est enfant de la manette, sa
+  `position` est relative à la manette et la distance à l'origine n'aurait pas de sens.
+  L'origine est mémorisée dans le repère de la scène, ce qui suppose que les objets saisissables
+  sont des enfants directs de la scène au départ. L'orientation s'interpole avec un quaternion
+  (`slerpQuaternions`) et non angle par angle, ce qui évite les rotations parasites. Si l'objet
+  est saisi de nouveau pendant son retour, retirez-le de `enRetour` dans `saisir`, sinon les
+  deux mouvements se combattent.
+  </details>
+</ExerciseBlock>
+
+## Spécifier pour l'IA, et prouver
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="expert"
+  title="Une charte AGENTS.md et des preuves de performance"
+>
+  <p>
+    Au S5, vous pouvez confier une grande partie du code à un agent. Ce qui reste à vous : dire ce
+    qu'il doit respecter, et prouver que c'est respecté. Dès la séance 1, écrivez un
+    <code>AGENTS.md</code> à la racine du dépôt (le fichier que les agents de code lisent avant
+    d'agir), sans IA, en une page :
+  </p>
+  <ul>
+    <li>
+      <strong>Versions et sources :</strong> la version de <code>three</code> installée, les chemins
+      d'import <code>three/addons/…</code>, et l'obligation de vérifier chaque classe dans la
+      documentation de cette version.
+    </li>
+    <li>
+      <strong>Invariants du projet :</strong> boucle par <code>setAnimationLoop</code> ; on déplace le
+      rig, jamais la caméra ; les deux manettes et la souris passent par la même fonction ; aucun
+      mouvement de la vue sans action ; aucune ressource chargée depuis un autre domaine sans
+      décision notée dans le journal ; tout fichier ajouté dans <code>public/</code> a sa ligne dans
+      <code>CREDITS.md</code>.
+    </li>
+    <li>
+      <strong>Budgets</strong> fixés par l'équipe d'après la mesure de la séance 5 : poids maximal
+      d'un modèle, taille maximale d'une texture, appels de dessin et triangles au point de vue le
+      plus chargé.
+    </li>
+    <li>
+      <strong>Commandes autorisées</strong> sans validation (installation, tests, construction) et
+      celles réservées à l'équipe (publication).
+    </li>
+  </ul>
+  <p>
+    Puis écrivez les <strong>preuves</strong> que la charte est respectée, celles qu'un agent ne
+    peut pas « croire » à votre place : un test unitaire des fonctions <code>tournerParCran</code>
+    et <code>teleporter</code> (la tête ne bouge pas pendant une rotation ; elle arrive sur la
+    cible quel que soit l'angle du rig) ; un script qui échoue si un fichier de
+    <code>public/modeles/</code> dépasse le budget ou n'apparaît pas dans <code>CREDITS.md</code> ;
+    en développement, une assertion sur <code>renderer.info.render.calls</code> au point de vue le
+    plus chargé. Lancez ces preuves dans l'intégration continue.
+  </p>
+  <p>
+    Confiez enfin une fonctionnalité à un agent (par exemple le réglage du cran ou le panneau
+    des sous-titres), sur une branche. Livrable : la charte, les preuves, le <em>diff</em> de
+    l'agent, et pour chaque règle de la charte, si elle a été respectée et comment vous l'avez
+    constaté. Notez dans le journal ce que la charte n'avait pas prévu, et ce que vous y avez
+    ajouté.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="TP réalité virtuelle — R5.DWeb-DI.07">
+
+**Format :** 20 h de TP (volume de TP de la ressource) = 6 séances de 3 h + 2 h de rendu.
+Équipes de 2 ou 3. Les 30 h restantes de la ressource couvrent le chapitre 5.1.5 (théorie,
+choix d'un moteur, WebGPU) et ce que l'équipe pédagogique y ajoute.
+
+**Matériel :** au moins un casque autonome pour deux équipes, l'émulateur installé sur tous les
+postes, un câble USB par casque, un réseau qui laisse les appareils se joindre (sinon
+`adb reverse`), de quoi nettoyer les casques. Vérifier avant la première séance que le navigateur
+du casque accepte le certificat de développement, et que l'hébergement de TP sert en HTTPS.
+Sans casque, le TP reste faisable dans l'émulateur, mais les critères de performance et de
+confort ne peuvent alors être que partiellement vérifiés : le dire aux étudiants et adapter la
+grille.
+
+**Déroulé suggéré :**
+- **Séance 1** : présentation du sujet et des variantes, choix, critères d'acceptation — 40 min ;
+  création du projet, HTTPS local — 40 min ; scène minimale et émulateur — 40 min ; casque et
+  `chrome://inspect` — 40 min ; README, journal, `AGENTS.md` (début de l'activité IA) — 20 min.
+- **Séance 2** : plan coté et témoin d'échelle — 30 min ; recherche des modèles et licences — 50 min ;
+  *glTF Transform* et tableau des modèles — 50 min ; chargement, vérification de l'échelle dans le casque — 50 min.
+- **Séance 3** : manettes et modèles — 30 min ; mains — 30 min ; sélection et survol — 40 min ;
+  saisie (et exercice « Reposer l'objet ») — 50 min ; équivalent souris et tableau « action → entrée » — 30 min.
+- **Séance 4** : quiz, playground et rotation autour de la tête — 30 min ; téléportation avec repère et
+  zones valides — 50 min ; stick et réglage du cran — 30 min ; audio spatial — 40 min ; sous-titres — 30 min.
+- **Séance 5** : instrumentation et mesure initiale — 40 min ; optimisations mesurées — 80 min ;
+  confort et accessibilité, alternative au lecteur d'écran — 60 min.
+- **Séance 6** : protocole — 30 min ; tests croisés entre équipes et avec des volontaires — 60 min ;
+  corrections — 50 min ; publication et page de repli — 40 min.
+- **Rendu (2 h)** : créneaux par équipe (démonstration, oral, modification en direct), à
+  dimensionner selon le nombre d'équipes ; prévoir une seconde salle ou un second enseignant
+  au-delà de quatre équipes.
+
+Un point de 10 min en début de séance (livrable précédent vérifié avec son critère « terminé »)
+est pris sur la première étape.
+
+**Grille d'évaluation (sur 100, pondération du prologue) :**
+
+| Volet | Poids | Ce qui est évalué |
+|---|---|---|
+| **Oral de justification** | 30 | Chaque membre, seul : expliquer un choix (rig, rotation autour de la tête, compression, budget), dire ce qui casse si on retire une ligne désignée, comment on saurait que c'est faux. Répond à une contrainte modifiée (autre casque, autre lieu, utilisateur assis) en raisonnant plutôt qu'en récitant. |
+| **Modification en direct** | 20 | Sans assistant, en temps limité, sur le code de l'équipe : la modification fonctionne dans l'émulateur, respecte les invariants d'`AGENTS.md`, et l'étudiant explique ce qu'il fait pendant qu'il le fait. |
+| **Preuves écrites** | 20 | Tests des fonctions de locomotion, script de budgets, rapport de performance mesuré dans le casque (avant/après), liste de confort et d'accessibilité avec preuve par ligne, rapport de test utilisateur ; chaque preuve dit ce qu'elle couvre et ne couvre pas. |
+| **Journal de décisions** | 15 | Prédictions, décisions (CDN, budgets, compressions, corrections écartées), erreurs repérées dans le code généré et comment, limites reconnues ; contributions individuelles identifiables. |
+| **Résultat livré** | 15 | Critères d'acceptation atteints, URL publique en HTTPS, page de repli utile, `CREDITS.md` complet, qualité du code. IA autorisée. |
+
+Note individuelle : l'oral et la modification en direct sont individuels ; les preuves, le
+journal et le résultat sont communs, modulés par les contributions visibles dans le dépôt et le
+journal.
+
+**Erreurs fréquentes :**
+- Développement uniquement dans l'émulateur, premier essai dans le casque la veille du rendu.
+- Modèles chargés sans vérifier l'échelle (export en centimètres) ; textures énormes « pour la qualité ».
+- Licences non vérifiées, ou lues sur la page de la plateforme plutôt que sur celle du modèle ; œuvres d'étudiants sans accord.
+- Décodeurs Draco/KTX2 ou modèles de manettes chargés depuis un CDN sans le savoir ; démonstration hors ligne qui échoue.
+- Rotation du rig autour de son origine ; téléportation `cible − camera.position` qui ignore la rotation.
+- Une seule manette écoutée ; saisie écoutée sur la poignée seulement, impossible avec les mains.
+- Son lancé au chargement, bloqué par le navigateur ; sous-titres collés à la caméra.
+- Performance « mesurée » sur l'ordinateur ; optimisation sans mesure avant/après.
+- Page de repli réduite à « Votre navigateur n'est pas compatible ».
+
+**PN visé :** AC34.03 « Développer des dispositifs interactifs sophistiqués » ; ressource
+R5.DWeb-DI.07, dont les quatre items sont couverts : technologies innovantes (3D interactive,
+réalité virtuelle, WebGL, WebXR ; la variante A relève aussi du jeu vidéo) ; approfondissement
+d'un framework dédié (Three.js et ses modules WebXR) ; médias sur un dispositif de rendu
+spécifique (modèles 3D, son spatialisé, texte dans un casque) ; matériels d'interaction
+spécifiques (manettes, suivi des mains, suivi de la tête). Mobilisable dans la SAÉ 5.DWeb-DI.01
+(variante « Concevoir un dispositif interactif »). AC34.04 (composants, plugins) n'est pas visé
+ici.
+
+</TeacherNote>

@@ -1,0 +1,628 @@
+---
+title: Modéliser et stocker
+description: "Entités et relations, du schéma au type TypeScript, SQL de base, requêtes préparées avec better-sqlite3 et un modèle qui encapsule l'accès"
+sidebar:
+  order: 2
+  badge:
+    text: R2.13
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker';
+
+Arrêtez le serveur du [chapitre précédent](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/),
+relancez-le : les commentaires ont disparu. Ils vivaient dans un tableau, en mémoire, et la
+mémoire d'un programme est effacée quand il s'arrête. Pour que les données **durent**, il faut les
+écrire ailleurs : dans une **base de données**. Et pour que cette base reste juste quand le projet
+grandit, il faut d'abord décider de sa forme : c'est la **modélisation**.
+
+## Modéliser avant de stocker
+
+Modéliser, c'est décrire les données d'une application **avant** d'écrire du code, avec trois
+notions :
+
+- une **entité** est un type de chose dont on garde la trace : un projet, un commentaire, un tag ;
+- un **attribut** est une information sur cette chose : le titre et l'année d'un projet ;
+- une **relation** relie deux entités : un commentaire *concerne* un projet.
+
+Chaque entité a un **identifiant** qui distingue ses occurrences, même quand tous les autres
+attributs sont égaux (deux projets peuvent s'appeler « Portfolio »). Pour une relation, la
+question décisive est celle des **cardinalités** : combien d'occurrences de chaque côté ?
+
+```
+PROJET (id, titre, annee) ──1───────────0..n── COMMENTAIRE (id, auteur, texte)
+   un commentaire concerne exactement un projet ; un projet reçoit 0, 1 ou plusieurs commentaires
+
+PROJET ──0..n───────────0..n── TAG (id, nom)
+   un projet porte plusieurs tags ; un tag est porté par plusieurs projets
+```
+
+La première est une relation **un-à-plusieurs** (« 1-n ») ; la seconde, **plusieurs-à-plusieurs**
+(« n-n »). Cette distinction décide de la forme des tables.
+
+La ressource R2.14 (Système d'information) enseigne la méthode complète : modèle conceptuel
+(entités, relations), modèle logique (tables, clés), modèle physique (le SQL d'un moteur précis).
+Ce chapitre l'applique à votre serveur.
+
+### Des relations aux tables
+
+Deux règles suffisent pour passer du schéma aux tables :
+
+1. **Relation 1-n** : on ajoute, dans la table du côté « plusieurs », une colonne qui contient
+   l'identifiant de l'autre côté. Chaque commentaire porte un `projet_id`. Cette colonne est une
+   **clé étrangère** ; l'`id` qui identifie chaque ligne est la **clé primaire**.
+2. **Relation n-n** : aucune des deux tables ne peut porter la clé (un projet aurait besoin d'un
+   nombre variable de colonnes `tag_id`). On crée une **table d'association**, `projets_tags`,
+   dont chaque ligne relie **un** projet à **un** tag.
+
+```
+projets                      commentaires                          tags
+┌────┬──────────────┬───────┐ ┌────┬───────────┬────────┬───────┐   ┌────┬────────────┐
+│ id │ titre        │ annee │ │ id │ projet_id │ auteur │ texte │   │ id │ nom        │
+├────┼──────────────┼───────┤ ├────┼───────────┼────────┼───────┤   ├────┼────────────┤
+│ 1  │ Portfolio    │ 2025  │ │ 1  │ 2         │ Léa    │ …     │   │ 1  │ CSS        │
+│ 2  │ Blog tech    │ 2026  │ │ 2  │ 2         │ Sam    │ …     │   │ 2  │ TypeScript │
+│ 3  │ Quiz musical │ 2026  │ └────┴───────────┴────────┴───────┘   │ 3  │ API        │
+└────┴──────────────┴───────┘                                       └────┴────────────┘
+projets_tags
+┌───────────┬────────┐
+│ projet_id │ tag_id │
+├───────────┼────────┤
+│ 1         │ 1      │   Portfolio porte CSS
+│ 2         │ 2      │   Blog tech porte TypeScript…
+│ 2         │ 3      │   … et API
+│ 3         │ 2      │   Quiz musical porte TypeScript
+└───────────┴────────┘
+```
+
+<KeyConcept title="Une information, un seul endroit">
+  Pourquoi pas une simple colonne `tags` contenant `"TypeScript, API"` ? Parce qu'on ne pourrait
+  plus chercher les projets d'un tag sans découper du texte, qu'une faute de frappe
+  (`"Typescript"`) créerait un tag fantôme, et que renommer un tag obligerait à modifier chaque
+  projet. Avec une table `tags`, le nom « TypeScript » est écrit **une fois** ; les autres tables
+  ne contiennent que son identifiant. Le modifier modifie une ligne, et tout suit.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={code.quizCardinalite}
+  language="text"
+  question="Comment représenter la participation des étudiants aux projets ?"
+  options={[
+    { text: "Une colonne etudiant_id dans la table projets", correct: false },
+    { text: "Une colonne projet_id dans la table etudiants", correct: false },
+    { text: "Une table participations (etudiant_id, projet_id), une ligne par couple étudiant-projet", correct: true },
+    { text: "Une colonne projet_id dans etudiants et une colonne etudiant_id dans projets", correct: false }
+  ]}
+  explanation="La relation est plusieurs-à-plusieurs (n-n). Une colonne etudiant_id dans projets ne permettrait qu'un étudiant par projet ; une colonne projet_id dans etudiants, qu'un projet par étudiant. Mettre les deux ne résout rien : chaque ligne ne peut toujours contenir qu'une valeur, et les deux colonnes peuvent se contredire. Une table d'association, avec une ligne par participation, accepte autant de couples que nécessaire."
+/>
+
+## Du schéma au type TypeScript
+
+Chaque table devient une `interface` : une propriété par colonne. Une convention répandue écrit
+les colonnes SQL en `snake_case` (`projet_id`) et les propriétés TypeScript en `camelCase`
+(`projetId`) ; la requête fera la traduction.
+
+```ts
+// Une ligne de chaque table, côté TypeScript
+interface Projet {
+  id: number;
+  titre: string;
+  annee: number;
+}
+
+interface Commentaire {
+  id: number;
+  projetId: number; // la clé étrangère devient un simple nombre
+  auteur: string;
+  texte: string;
+}
+
+// Ce que l'API renvoie pour un projet : une composition de plusieurs tables
+interface ProjetDetail extends Projet {
+  tags: string[];
+  commentaires: Commentaire[];
+}
+```
+
+Distinguez **ce qui est stocké** (une ligne par table, reliées par des identifiants) de **ce qui
+est envoyé** au client (`ProjetDetail`, qui rassemble le projet, ses tags et ses commentaires).
+La table d'association `projets_tags` n'a pas de type dans l'API : c'est un détail de rangement,
+que le modèle cache.
+
+## SQL : décrire puis interroger les tables
+
+SQL (*Structured Query Language*) est le langage des bases relationnelles. On l'utilise ici avec
+**SQLite** : la base entière tient dans un fichier, sans serveur de base de données à installer.
+
+### Créer les tables
+
+```sql
+-- schema.sql : la structure de la base, puis quelques données de départ
+PRAGMA foreign_keys = ON;
+
+DROP TABLE IF EXISTS commentaires;
+DROP TABLE IF EXISTS projets_tags;
+DROP TABLE IF EXISTS tags;
+DROP TABLE IF EXISTS projets;
+
+CREATE TABLE projets (
+  id    INTEGER PRIMARY KEY,
+  titre TEXT    NOT NULL,
+  annee INTEGER NOT NULL CHECK (annee >= 2000)
+);
+
+CREATE TABLE commentaires (
+  id        INTEGER PRIMARY KEY,
+  projet_id INTEGER NOT NULL REFERENCES projets(id),
+  auteur    TEXT    NOT NULL,
+  texte     TEXT    NOT NULL
+);
+
+CREATE TABLE tags (
+  id  INTEGER PRIMARY KEY,
+  nom TEXT    NOT NULL UNIQUE
+);
+
+-- Table d'association : une ligne par couple (projet, tag)
+CREATE TABLE projets_tags (
+  projet_id INTEGER NOT NULL REFERENCES projets(id),
+  tag_id    INTEGER NOT NULL REFERENCES tags(id),
+  PRIMARY KEY (projet_id, tag_id)
+);
+
+INSERT INTO projets (id, titre, annee) VALUES (1, 'Portfolio', 2025), (2, 'Blog tech', 2026), (3, 'Quiz musical', 2026);
+INSERT INTO tags (id, nom) VALUES (1, 'CSS'), (2, 'TypeScript'), (3, 'API');
+INSERT INTO projets_tags (projet_id, tag_id) VALUES (1, 1), (2, 2), (2, 3), (3, 2);
+INSERT INTO commentaires (projet_id, auteur, texte) VALUES (2, 'Léa', 'Très clair, merci !'), (2, 'Sam', 'Le mode sombre est réussi.');
+```
+
+- `INTEGER PRIMARY KEY` : dans SQLite, la colonne est numérotée automatiquement si vous ne lui
+  donnez pas de valeur (voyez le dernier `INSERT`, sans `id`).
+- `NOT NULL`, `UNIQUE`, `CHECK` et `REFERENCES` sont des **contraintes** : la base refuse
+  elle-même une ligne qui les viole. `REFERENCES projets(id)` fait de `projet_id` une clé
+  étrangère : impossible d'y écrire l'identifiant d'un projet qui n'existe pas.
+- `PRIMARY KEY (projet_id, tag_id)` : la clé primaire de la table d'association est le
+  **couple**, ce qui interdit d'associer deux fois le même tag au même projet.
+- `PRAGMA foreign_keys = ON` : SQLite ne vérifie les clés étrangères que si on le lui demande, à
+  chaque connexion.
+
+Les `DROP TABLE` en tête font de ce fichier un script de **réinitialisation** : relancé, il
+efface tout et recrée la base de départ. Pratique en développement, à ne jamais lancer sur des
+données réelles.
+
+### Lire : SELECT, WHERE, ORDER BY
+
+```sql
+SELECT id, titre FROM projets        -- quelles colonnes, de quelle table
+WHERE annee = 2026                   -- quelles lignes
+ORDER BY titre;                      -- dans quel ordre
+```
+
+`SELECT` fait ce que font `filter` (avec `WHERE`), `map` (le choix des colonnes) et `sort`
+(avec `ORDER BY`) sur un tableau d'objets, mais **dans la base**, sans charger toute la table en
+mémoire.
+
+### Croiser : JOIN
+
+Pour afficher chaque commentaire avec le titre de son projet, on **joint** les deux tables sur la
+clé étrangère :
+
+```sql
+SELECT p.titre, c.auteur, c.texte
+FROM commentaires c
+JOIN projets p ON p.id = c.projet_id;
+```
+
+`c` et `p` sont des alias, pour ne pas répéter les noms de tables. La relation n-n se parcourt
+avec **deux** jointures, en passant par la table d'association :
+
+```sql
+SELECT p.titre, t.nom AS tag
+FROM projets p
+JOIN projets_tags pt ON pt.projet_id = p.id
+JOIN tags t ON t.id = pt.tag_id
+ORDER BY p.titre, t.nom;
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quizJoin}
+  language="sql"
+  question="Combien de lignes cette requête renvoie-t-elle ?"
+  options={[
+    { text: "3 lignes, une par projet, avec auteur vide pour les projets sans commentaire", correct: false },
+    { text: "2 lignes, toutes deux pour « Blog tech » (Léa et Sam)", correct: true },
+    { text: "1 ligne : « Blog tech » avec ses deux commentaires", correct: false },
+    { text: "6 lignes : chaque projet combiné avec chaque commentaire", correct: false }
+  ]}
+  explanation="JOIN ne garde que les couples (projet, commentaire) qui vérifient la condition c.projet_id = p.id. Les deux commentaires concernent le projet 2 : on obtient deux lignes, « Blog tech | Léa » et « Blog tech | Sam ». Les projets sans commentaire disparaissent du résultat (les garder est le rôle de LEFT JOIN, vu au S3). SQL ne regroupe jamais les lignes de lui-même. Et 6 lignes serait le produit de toutes les combinaisons, sans la condition ON."
+/>
+
+### Écrire : INSERT
+
+```sql
+INSERT INTO commentaires (projet_id, auteur, texte) VALUES (1, 'Noé', 'Bravo pour la grille !');
+```
+
+Si le projet `99` n'existe pas, `INSERT INTO commentaires (projet_id, …) VALUES (99, …)` échoue
+avec `FOREIGN KEY constraint failed`. Modifier et supprimer (`UPDATE`, `DELETE`), regrouper
+(`GROUP BY`), garder les lignes sans correspondance (`LEFT JOIN`) et accélérer les recherches
+(index) sont au S3, dans [Bases de données et SQL](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/).
+
+### Les mêmes requêtes, avec des tableaux
+
+Dans ce playground, chaque table est un tableau d'objets et chaque requête est écrite deux fois :
+en SQL (affiché) et en TypeScript (dans `script.ts`). La fonction `jointure` montre ce que fait
+un `JOIN` : deux boucles imbriquées, qui comparent chaque ligne de gauche à chaque ligne de
+droite. Essayez l'insertion avec un `projet_id` inexistant, puis avec un auteur vide.
+
+<CodePlayground
+  client:load
+  title="Des tables en tableaux d'objets"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+Deux constats. D'abord, `jointure` fait `n × m` comparaisons : avec 1 000 projets et 10 000
+commentaires, dix millions. Une base de données évite ce travail grâce à ses **index** (S3),
+d'où l'intérêt de lui confier les requêtes plutôt que de tout charger en mémoire. Ensuite,
+l'auteur vide est **accepté** : `NOT NULL` refuse l'absence de valeur, pas une chaîne vide. Les
+contraintes de la base ne remplacent pas la validation du serveur ; elles en sont le dernier
+filet.
+
+## Une librairie d'accès : better-sqlite3
+
+Votre serveur doit envoyer ce SQL à la base. C'est le rôle d'une **librairie d'accès** (on dit
+aussi un **pilote**). Pour SQLite, deux options :
+
+- **`node:sqlite`**, intégré à Node.js depuis la version 22.5 : rien à installer. Mais il est
+  encore **expérimental** dans Node 22 (niveau de stabilité 1.1, « développement actif », dans la
+  documentation officielle) et chaque lancement affiche un avertissement `ExperimentalWarning`.
+  Son API peut encore changer.
+- **`better-sqlite3`**, une librairie stable et très utilisée, à l'API proche. Ce livre la choisit,
+  et la reprend au S3.
+
+```bash
+npm install better-sqlite3
+npm install --save-dev @types/better-sqlite3
+```
+
+`better-sqlite3` contient du code compilé pour votre système. L'installation télécharge en
+général une version précompilée ; si elle tente de compiler et échoue, vérifiez d'abord que vous
+utilisez une version LTS de Node.
+
+Elle est **synchrone** : une requête renvoie directement son résultat, sans `await`. C'est
+acceptable ici, parce que SQLite lit un fichier local, très vite ; c'est surtout ce qui va
+permettre de garder les signatures du modèle du chapitre précédent.
+
+```ts
+// src/db.ts : ouvre la base une seule fois, pour toute l'application
+import Database from 'better-sqlite3';
+
+export const db = new Database('carnet.db'); // un simple fichier, créé s'il n'existe pas
+db.pragma('foreign_keys = ON');               // faire respecter les clés étrangères
+```
+
+```ts
+// src/init-db.ts : (re)crée les tables et les données de départ (npm run db:init)
+import { readFileSync } from 'node:fs';
+import { db } from './db.ts';
+
+db.exec(readFileSync('schema.sql', 'utf8'));
+console.log('Base initialisée :', db.prepare('SELECT COUNT(*) AS n FROM projets').get());
+```
+
+Ajoutez `"db:init": "tsx src/init-db.ts"` aux scripts de `package.json`, lancez `npm run db:init`
+**depuis la racine du projet** (le chemin `carnet.db` est relatif au dossier courant), et ajoutez
+`carnet.db` au `.gitignore` : on commite le schéma, pas les données.
+
+### Requêtes préparées
+
+L'API tient en quatre méthodes. `db.prepare(sql)` **prépare** une requête, où chaque `?` marque
+une valeur à fournir ; puis :
+
+| Méthode | Renvoie | Pour |
+|---|---|---|
+| `.all(...valeurs)` | un tableau de lignes | `SELECT` de plusieurs lignes |
+| `.get(...valeurs)` | une ligne, ou `undefined` | `SELECT` d'une ligne (par `id`) |
+| `.run(...valeurs)` | `{ changes, lastInsertRowid }` | `INSERT`, `UPDATE`, `DELETE` |
+| `db.exec(sql)` | rien | un script entier, sans valeurs (le schéma) |
+
+Les valeurs passées à `.all`, `.get` ou `.run` sont transmises **à part**, jamais collées dans le
+texte SQL : c'est ce qui rend la requête sûre.
+
+<CommonError title="Construire le SQL en collant une saisie">
+  ```ts
+  // ❌ La saisie devient du SQL
+  db.prepare(`SELECT id, titre FROM projets WHERE titre = '${recherche}'`).all();
+  // recherche = "' OR '1'='1" → WHERE titre = '' OR '1'='1' → toute la table
+
+  // ✅ Requête préparée : la saisie reste une valeur, quoi qu'elle contienne
+  db.prepare('SELECT id, titre FROM projets WHERE titre = ?').all(recherche);
+  ```
+  Sur la base du chapitre, la première version renvoie les trois projets, la seconde aucun (aucun
+  projet ne s'appelle `' OR '1'='1`). Avec un `DELETE` ou une table d'utilisateurs, la même faille,
+  l'**injection SQL**, efface ou divulgue des données. Règle sans exception : toute valeur qui
+  vient de l'extérieur passe par un `?`. La suite au S4, dans
+  [Sécurité web](/04-specialisation/02-back-profondeur/04-securite/).
+</CommonError>
+
+## Le modèle, branché sur la base
+
+Reprenez `src/models/projets.ts` du chapitre précédent. Les interfaces et les **signatures** des
+quatre fonctions restent identiques ; seul leur corps change.
+
+```ts
+// src/models/projets.ts : MODÈLE, mêmes fonctions qu'avant, mais les données sont dans SQLite
+import { db } from '../db.ts';
+
+export interface Commentaire {
+  id: number;
+  projetId: number;
+  auteur: string;
+  texte: string;
+}
+
+export interface Projet {
+  id: number;
+  titre: string;
+  annee: number;
+}
+
+export function listerProjets(): Projet[] {
+  return db
+    .prepare<[], Projet>('SELECT id, titre, annee FROM projets ORDER BY annee DESC, titre')
+    .all();
+}
+
+export function trouverProjet(id: number): Projet | undefined {
+  return db
+    .prepare<[number], Projet>('SELECT id, titre, annee FROM projets WHERE id = ?')
+    .get(id);
+}
+
+export function listerCommentaires(projetId: number): Commentaire[] {
+  return db
+    .prepare<[number], Commentaire>(
+      'SELECT id, projet_id AS projetId, auteur, texte FROM commentaires WHERE projet_id = ? ORDER BY id',
+    )
+    .all(projetId);
+}
+
+export function ajouterCommentaire(projetId: number, auteur: string, texte: string): Commentaire {
+  const resultat = db
+    .prepare('INSERT INTO commentaires (projet_id, auteur, texte) VALUES (?, ?, ?)')
+    .run(projetId, auteur, texte);
+  return { id: Number(resultat.lastInsertRowid), projetId, auteur, texte };
+}
+```
+
+Trois détails :
+
+- `prepare<[number], Projet>(…)` indique à TypeScript le type des valeurs attendues (un nombre)
+  et celui d'une ligne renvoyée (`Projet`). Comme `as`, c'est une **promesse** : TypeScript ne lit
+  pas votre SQL. Elle est raisonnable ici, parce que le schéma est le vôtre et que les colonnes du
+  `SELECT` correspondent exactement à l'interface ; si vous en ajoutez une, mettez les deux à jour.
+- `projet_id AS projetId` renomme la colonne dans le résultat : la ligne a déjà la forme de
+  l'interface `Commentaire`.
+- `lastInsertRowid` est l'identifiant attribué par la base ; il peut être un `bigint`, d'où le
+  `Number(...)`.
+
+Relancez le serveur : `GET /api/projets` répond comme avant, `POST /api/projets/2/commentaires`
+aussi, et les commentaires **survivent au redémarrage**. Le contrôleur, le routeur et la vue
+n'ont pas changé d'une ligne : c'est le bénéfice du découpage MVC du chapitre précédent.
+
+<KeyConcept title="Le modèle encapsule l'accès aux données">
+  Le reste de l'application ne voit ni SQL, ni `db`, ni noms de colonnes : seulement
+  `trouverProjet(2)`, qui renvoie un `Projet`. Changer de librairie (passer à `node:sqlite` quand
+  il sera stable), de moteur (PostgreSQL au S4) ou de nom de colonne ne touche qu'un fichier. Si
+  vous voyez `db.prepare` dans un contrôleur, le modèle fuit.
+</KeyConcept>
+
+### Ajouter la relation n-n
+
+Les tags sont une **nouvelle** fonction du modèle, qui parcourt la table d'association :
+
+```ts
+export function tagsDuProjet(projetId: number): string[] {
+  return db
+    .prepare<[number], { nom: string }>(
+      `SELECT t.nom
+       FROM tags t
+       JOIN projets_tags pt ON pt.tag_id = t.id
+       WHERE pt.projet_id = ?
+       ORDER BY t.nom`,
+    )
+    .all(projetId)
+    .map((ligne) => ligne.nom);
+}
+```
+
+Dans le contrôleur `detail`, une seule ligne change pour renvoyer un `ProjetDetail` :
+
+```ts
+res.json({
+  ...projet,
+  tags: modele.tagsDuProjet(projet.id),
+  commentaires: modele.listerCommentaires(projet.id),
+});
+```
+
+Et la vue HTML du chapitre précédent peut afficher ces tags sur une page de détail : la page est
+générée à partir de trois tables.
+
+Si un `INSERT` viole une contrainte (un `projet_id` inexistant), `better-sqlite3` lève une
+exception et Express répond `500`. C'est pourquoi le contrôleur vérifie l'existence du projet
+**avant** d'écrire, et répond `404` : un `500` signale un bug du serveur, jamais une erreur du
+client.
+
+## Exercice
+
+<ExerciseBlock title="Qui a fait quoi ?" difficulty={2}>
+
+  Le carnet doit afficher les étudiants qui ont réalisé chaque projet. Un étudiant a un nom et un
+  prénom ; il participe à plusieurs projets, et un projet réunit plusieurs étudiants. Pour chaque
+  participation, on veut aussi garder son **rôle** (« développement », « design »…).
+
+  1. Écrivez les `CREATE TABLE` nécessaires. Où ranger l'attribut `role` ?
+  2. Écrivez la requête qui liste les projets d'un étudiant donné (son `id` en paramètre), avec
+     son rôle dans chacun.
+  3. Écrivez l'interface TypeScript d'une ligne de ce résultat, puis la fonction du modèle
+     `projetsDe(etudiantId: number)`.
+  4. Prédisez, puis vérifiez dans votre base : que se passe-t-il si l'on insère deux fois la même
+     participation ?
+
+  <details>
+  <summary>Solution</summary>
+
+  ```sql
+  -- 1. Relation n-n : une table d'association. Le rôle dépend du couple
+  --    (étudiant, projet), il ne peut donc vivre que dans cette table.
+  CREATE TABLE etudiants (
+    id     INTEGER PRIMARY KEY,
+    nom    TEXT NOT NULL,
+    prenom TEXT NOT NULL
+  );
+
+  CREATE TABLE participations (
+    etudiant_id INTEGER NOT NULL REFERENCES etudiants(id),
+    projet_id   INTEGER NOT NULL REFERENCES projets(id),
+    role        TEXT    NOT NULL,
+    PRIMARY KEY (etudiant_id, projet_id)
+  );
+
+  -- 2.
+  SELECT p.id, p.titre, pa.role
+  FROM participations pa
+  JOIN projets p ON p.id = pa.projet_id
+  WHERE pa.etudiant_id = ?
+  ORDER BY p.annee DESC;
+  ```
+
+  ```ts
+  // 3.
+  interface ParticipationProjet {
+    id: number;
+    titre: string;
+    role: string;
+  }
+
+  export function projetsDe(etudiantId: number): ParticipationProjet[] {
+    return db
+      .prepare<[number], ParticipationProjet>(
+        `SELECT p.id, p.titre, pa.role
+         FROM participations pa
+         JOIN projets p ON p.id = pa.projet_id
+         WHERE pa.etudiant_id = ?
+         ORDER BY p.annee DESC`,
+      )
+      .all(etudiantId);
+  }
+  ```
+
+  4. Le second `INSERT` échoue avec `UNIQUE constraint failed` : la clé primaire est le couple
+  `(etudiant_id, projet_id)`. C'est voulu (un étudiant ne participe pas deux fois au même
+  projet). Si un étudiant pouvait avoir deux rôles sur un projet, il faudrait revoir la clé, par
+  exemple `PRIMARY KEY (etudiant_id, projet_id, role)` : une décision de modélisation, à prendre
+  avec le commanditaire, pas dans le code.
+
+  </details>
+
+</ExerciseBlock>
+
+## Modéliser d'abord, comparer ensuite
+
+<LLMActivity
+  client:load
+  type="predict"
+  level="guided"
+  title="Votre schéma avant celui de l'IA"
+>
+  <p>
+    Énoncé : un festival publie sa programmation. Un concert a lieu sur <strong>une</strong>
+    scène, à une date et une heure ; une scène accueille plusieurs concerts ; un concert réunit un
+    ou plusieurs artistes, et un artiste peut jouer dans plusieurs concerts.
+  </p>
+  <ol>
+    <li>
+      <strong>Sans IA</strong>, sur papier : entités, attributs, relations avec leurs
+      cardinalités, puis les tables avec leurs clés primaires et étrangères.
+    </li>
+    <li>
+      Donnez le même énoncé à un LLM et demandez le schéma SQLite. Comparez table par table.
+      Chaque écart a une raison : une table d'association oubliée (chez vous ou chez lui), un
+      attribut placé ailleurs, une table en plus. Pour chacun, dites quelle version respecte
+      l'énoncé, et ce que l'énoncé ne précisait pas (un artiste peut-il jouer deux fois le même
+      soir ?).
+    </li>
+    <li>
+      <strong>Prouvez en exécutant</strong> le schéma retenu dans SQLite (avec
+      <code>better-sqlite3</code> ou un outil comme DB Browser for SQLite) : un
+      <code>INSERT</code> qui doit être refusé (concert sur une scène inexistante), et la requête
+      « programme de la grande scène, dans l'ordre ».
+    </li>
+  </ol>
+  <p>
+    Notez dans votre journal de décisions votre schéma initial, les écarts et ce qui les a
+    tranchés. Le schéma de l'IA sera souvent juste ; c'est l'écart avec le vôtre qui vous apprend
+    à lire une cardinalité.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Modéliser et stocker — R2.13">
+
+**Place dans R2.13 :** second chapitre du groupe 2.6 (3 h). Items de la fiche traités : « découverte
+d'une librairie permettant l'accès à une base de données » (better-sqlite3, requêtes préparées),
+« introduction au modèle MVC (focus sur les modèles et l'accès aux données) » (le modèle encapsule
+la base, contrôleur inchangé), « compléments algorithmiques » (la jointure comme double boucle,
+coût n × m, `filter`/`map`/`sort` face à `WHERE`/`SELECT`/`ORDER BY`). **AC visés :** AC14.05
+(modéliser les données d'une application web : entités, cardinalités, tables, types) et AC14.03
+(pages et réponses construites à partir de plusieurs tables). **Lien R2.14 :** R2.14 est le
+prérequis déclaré de R2.13 dans le PN ; si son cours sur le MCD et le SQL a déjà eu lieu, réduire
+les parties 2 et 4 du TD et allonger le TP. Sinon, ce chapitre en donne le strict nécessaire, sans
+le vocabulaire Merise complet. Le SQL va volontairement moins loin qu'au S3 (pas de `GROUP BY`,
+`LEFT JOIN`, `UPDATE`, `DELETE`, index), qui le reprend et l'approfondit.
+
+**Choix technique :** `node:sqlite` existe dans Node 22 mais y reste expérimental (stabilité 1.1,
+avertissement à chaque lancement) : `better-sqlite3`, stable, est retenu, comme au S3. Vérifier
+avant le TP que l'installation fonctionne sur les postes (module natif) ; à défaut, `node:sqlite`
+offre une API très proche (`new DatabaseSync('carnet.db')`, puis `prepare`, `all`, `get`, `run`)
+et peut servir de solution de repli, avertissement compris.
+
+**Déroulé suggéré (TD 1 h 30 + TP 1 h 30) :**
+
+TD (1 h 30) :
+1. Pourquoi une base : redémarrer le serveur, constater la perte — 5 min
+2. Entités, attributs, relations, cardinalités ; quiz étudiants-projets — 25 min
+3. Des relations aux tables, puis aux types TypeScript — 15 min
+4. SQL : `CREATE TABLE`, `INSERT`, `SELECT`, `JOIN` ; quiz `JOIN` ; playground (insertion refusée, auteur vide accepté) — 25 min
+5. Exercice, questions 1 et 2 sur papier — 20 min
+
+TP (1 h 30) :
+1. Installer better-sqlite3, `schema.sql`, `npm run db:init` — 15 min
+2. Réécrire les quatre fonctions du modèle ; rejouer les requêtes du chapitre précédent ; redémarrer et constater la persistance — 30 min
+3. Contraintes : faire échouer un `INSERT` (clé étrangère, `UNIQUE`) — 10 min
+4. Injection SQL : démonstration sur une route volontairement vulnérable, puis correction par requête préparée — 15 min
+5. Tags dans le détail (n-n), exercice questions 3 et 4 — 20 min
+
+**Erreurs fréquentes :**
+- Mettre une clé étrangère du « mauvais » côté d'une relation 1-n, ou chercher à placer une relation n-n dans une des deux tables.
+- Ranger un attribut de la relation (le rôle) dans l'une des entités.
+- Concaténer une saisie dans le SQL (« c'est juste pour tester »).
+- `.get` au lieu de `.all` (une seule ligne au lieu du tableau), ou l'inverse.
+- Colonnes du `SELECT` qui ne correspondent plus à l'interface après une modification : TypeScript ne voit rien.
+- Lancer le serveur depuis un autre dossier : un `carnet.db` vide est créé ailleurs, et les tables « n'existent pas ».
+- Croire que `NOT NULL` refuse une chaîne vide.
+- Écrire `db.prepare` dans le contrôleur au lieu de passer par le modèle.
+- Commiter `carnet.db`.
+
+</TeacherNote>

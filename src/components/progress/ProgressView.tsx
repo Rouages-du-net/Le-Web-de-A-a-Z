@@ -40,13 +40,17 @@ export default function ProgressView({ parts }: { parts: PartInfo[] }) {
 
   const allPages = parts.flatMap((p) => p.pages);
   const read = allPages.filter((p) => progress.pages[p.path]).length;
-  const quizzes = Object.values(progress.quizzes);
+  // Réponses par page : les identifiants sont « chemin#rang » ou « chemin#id ».
+  // Les réponses v1 pas encore rattachées (legacyQuizzes) ne sont pas comptées : elles le seront
+  // quand l'étudiant rouvrira la page du quiz, qui les migre.
+  const quizzesOn = (path: string) =>
+    Object.entries(progress.quizzes).filter(([id]) => id.startsWith(`${path}#`)).map(([, q]) => q);
+  // une page dont on a retiré des quiz peut garder des réponses orphelines : on plafonne au total
+  const perPage = allPages.map((p) => quizzesOn(p.path).slice(0, p.quizzes));
+  const quizzes = perPage.flat();
   const correct = quizzes.filter((q) => q.correct).length;
   const totalQuizzes = allPages.reduce((n, p) => n + p.quizzes, 0);
   const next = allPages.find((p) => !progress.pages[p.path]);
-
-  const quizzesOn = (path: string) =>
-    Object.entries(progress.quizzes).filter(([id]) => id.startsWith(`${path}#`)).map(([, q]) => q);
 
   return (
     <div className="progress-view not-content">
@@ -81,7 +85,7 @@ export default function ProgressView({ parts }: { parts: PartInfo[] }) {
             </summary>
             <ul>
               {part.pages.map((page) => {
-                const qs = quizzesOn(page.path);
+                const qs = quizzesOn(page.path).slice(0, page.quizzes);
                 return (
                   <li key={page.path} data-read={progress.pages[page.path] ? '' : undefined}>
                     <span aria-hidden="true">{progress.pages[page.path] ? '✅' : '⬜'}</span>

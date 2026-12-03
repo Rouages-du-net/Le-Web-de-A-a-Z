@@ -18,7 +18,9 @@ import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/01-comprend
 Le « back-end » fait peur. Serveurs, bases de données, API,
 déploiement : cela semble être un autre monde. En réalité, c'est
 **un programme qui reçoit des requêtes et renvoie des réponses**.
-Ce chapitre vous montre ce programme, puis les deux grandes façons de
+Vous en avez écrit un au S2, dans [Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/) :
+routes Express, validation, modèle séparé du contrôleur. Ce chapitre en
+reprend l'essentiel, puis compare les deux grandes façons de
 démarrer un site dynamique : écrire une application structurée en MVC,
 ou installer un CMS.
 
@@ -75,7 +77,7 @@ app.get('/api/produits', (req: Request, res: Response) => {
 app.listen(3000, () => console.log('Serveur sur http://localhost:3000'));
 ```
 
-Lancez-le, ouvrez `http://localhost:3000/api/produits` : le navigateur affiche
+Lancez-le (avec `tsx`, comme au S2), ouvrez `http://localhost:3000/api/produits` : le navigateur affiche
 le JSON. Depuis une page, c'est le `fetch` que vous connaissez depuis le
 [chapitre sur fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/) du S2.
 Une seule différence : si la page est servie par une autre origine (un autre
@@ -142,9 +144,12 @@ l'application avec un framework organisé en MVC, ou installer un CMS déjà pr�
 
 ### Le modèle MVC côté serveur
 
-MVC (Modèle-Vue-Contrôleur) range le code en trois rôles. Le chapitre
+MVC (Modèle-Vue-Contrôleur) range le code en trois rôles. Au S2, vous avez
+centré ce découpage sur le modèle
+([Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/#ranger-le-code--mvc-le-modèle-dabord)),
+avec une vue écrite à la main en TypeScript. Le chapitre
 [Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/)
-raconte son histoire ; voici son trajet concret dans un serveur :
+raconte son histoire ; voici son trajet complet dans un serveur, avec un vrai moteur de templates :
 
 ```
 requête GET /produits/2
@@ -176,7 +181,7 @@ export interface Produit { id: number; nom: string; prix: number; stock: number 
 const produits: Produit[] = [
   { id: 1, nom: 'Casque', prix: 80, stock: 4 },
   { id: 2, nom: 'Micro', prix: 60, stock: 0 },
-]; // au chapitre « Bases de données », ce tableau devient une table
+]; // comme au S2 (« Modéliser et stocker »), ce tableau peut devenir une table
 
 export const listerProduits = (): Produit[] => produits;
 export const trouverProduit = (id: number): Produit | undefined => produits.find((p) => p.id === id);
@@ -339,10 +344,16 @@ Le déploiement d'une application est traité au S4
 
 <TeacherNote title="Back-end : démystification, MVC et CMS">
 
-**Ce chapitre et 3.3.4 peuvent être avancés au S2 :** en R2.13 (MVC, accès
-aux données, AC14.05) ; la partie CMS sert AC14.06, que le PN rattache à
-R2.11 (Gestion de contenus).
-Au S3, il sert d'entrée à R3.DWeb-DI.13 (AC24.02, AC24.04).
+**Lien avec le S2 :** le serveur Express, la validation côté serveur et le
+découpage MVC centré sur le modèle sont traités en R2.13, groupe 2.6
+([Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/),
+[Modéliser et stocker](/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker/)).
+Ici, les parties « serveur en dix lignes » et « ne jamais faire confiance au
+client » sont des rappels (réduire la démonstration live à 10 min si le
+groupe 2.6 a été fait) ; l'apport du S3 est le moteur de templates (EJS) et la
+comparaison MVC / CMS. La partie CMS sert AC14.06, que le PN rattache à R2.11
+(Gestion de contenus) ; elle peut être avancée au S2 dans ce cadre.
+Au S3, le chapitre sert d'entrée à R3.DWeb-DI.13 (AC24.02, AC24.04).
 
 **Objectif :** casser le mur psychologique « le back-end, c'est pour les vrais
 développeurs ». Montrer qu'un serveur Express tient en dix lignes, puis donner

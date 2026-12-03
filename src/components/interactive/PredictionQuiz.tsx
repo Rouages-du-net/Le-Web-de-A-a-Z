@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { forgetQuiz, loadProgress, quizId, recordQuiz } from '@/lib/progress';
+import { useEffect, useRef, useState } from 'react';
+import { forgetQuiz, legacyQuizId, migrateQuiz, quizId, recordQuiz } from '@/lib/progress';
 
 interface Option {
   text: string;
@@ -13,6 +13,24 @@ interface PredictionQuizProps {
   explanation: string;
   /** non utilisé pour l'instant (coloration syntaxique à venir) */
   language?: string;
+  /**
+   * Identifiant explicite (unique dans la page, non numérique, ex. "union-statut").
+   * Prioritaire sur le rang : fige l'identité du quiz même si on en insère d'autres avant.
+   */
+  id?: string;
+  /** Rang du quiz dans la page (0, 1, 2…), injecté au build par src/lib/quiz-index.mjs. */
+  quizIndex?: number;
+}
+
+/** Vrai si un quiz placé plus haut dans la page pose exactement la même question. */
+function hasEarlierTwin(root: HTMLElement | null) {
+  if (!root) return false;
+  const text = root.querySelector('.prediction-quiz-question')?.textContent;
+  for (const other of document.querySelectorAll<HTMLElement>('.prediction-quiz')) {
+    if (other === root) return false;
+    if (other.querySelector('.prediction-quiz-question')?.textContent === text) return true;
+  }
+  return false;
 }
 
 export default function PredictionQuiz({
@@ -20,21 +38,36 @@ export default function PredictionQuiz({
   question,
   options,
   explanation,
+  id: explicitId,
+  quizIndex,
 }: PredictionQuizProps) {
   const [selected, setSelected] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [id, setId] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   // Retrouver une réponse déjà donnée lors d'une visite précédente
   useEffect(() => {
-    const quiz = quizId(window.location.pathname, question);
+    const path = window.location.pathname;
+    if (explicitId && /^\d+$/.test(explicitId)) {
+      console.warn(`PredictionQuiz : id "${explicitId}" numérique, risque de collision avec un rang.`);
+    }
+    const legacy = legacyQuizId(path, question);
+    // sans id ni rang (rendu hors MDX), on retombe sur l'ancien identifiant
+    const quiz = quizId(path, { id: explicitId, index: quizIndex }) ?? legacy;
     setId(quiz);
-    const previous = loadProgress().quizzes[quiz];
+    const rankId = explicitId ? quizId(path, { index: quizIndex }) : null;
+    // Migration v1 : réponse enregistrée sous l'empreinte de la question. Si plusieurs quiz de la
+    // page ont la même question, elles partageaient une seule entrée : elle revient au premier.
+    const previous = migrateQuiz(quiz, {
+      fromIds: rankId ? [rankId] : [],
+      legacyId: quiz !== legacy && !hasEarlierTwin(rootRef.current) ? legacy : undefined,
+    });
     if (previous && previous.choice < options.length) {
       setSelected(previous.choice);
       setRevealed(true);
     }
-  }, [question, options.length]);
+  }, [question, options.length, explicitId, quizIndex]);
 
   const handleSelect = (index: number) => {
     if (revealed) return;
@@ -50,7 +83,7 @@ export default function PredictionQuiz({
   };
 
   return (
-    <div className="prediction-quiz">
+    <div className="prediction-quiz" ref={rootRef}>
       <pre className="prediction-quiz-code" tabIndex={0}>
         <code>{code.trim()}</code>
       </pre>

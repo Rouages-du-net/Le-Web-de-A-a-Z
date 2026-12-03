@@ -13,6 +13,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/02-integration-maitrisee/03-js-evenementiel/01-event-state-render';
@@ -50,12 +51,16 @@ informative ne nécessite aucune ligne de JS (ni de TS).
 
 **Durée :** 15 minutes
 
-Projeter deux pages côte à côte (cf. TD3 Phase 1) :
+Projeter deux pages côte à côte, prises dans les playgrounds du livre :
 
-**Page A — CSS seul :** navigation `:hover`, transitions, checkbox hack.
+**Page A — CSS seul :** le playground « Transitions — hover et focus » de
+[Animations](/02-integration-maitrisee/01-css-avance/02-animations/)
+(survol, focus, transitions). On peut évoquer le « checkbox hack » sans le montrer.
 Limites : pas de menu burger, pas de modale, pas de formulaire dynamique.
 
-**Page B — CSS + JS :** menu burger, modale, contenu dynamique.
+**Page B — CSS + JS :** le playground « Menu burger » ci-dessous, puis
+« Modale accessible avec dialog et showModal() » de
+[DOM avancé](/02-integration-maitrisee/03-js-evenementiel/02-dom-avance/).
 
 **Question collective :** « Qu'est-ce que le CSS ne peut pas faire ? »
 
@@ -333,6 +338,100 @@ modification du DOM faite **en dehors** de `render()`.
 La [Boîte à outils du développeur](/annexes/boite-a-outils/) récapitule
 ces outils.
 
+## Exercice : réserver des places
+
+<ExerciseBlock title="Le sélecteur de places d'un ciné-club" difficulty={2}>
+
+Le ciné-club de votre campus vend ses places en ligne, 6 € l'une, six au maximum
+par commande. Dans un projet Vite `vanilla-ts`, remplacez le contenu de
+`index.html` (dans le `<body>`) par :
+
+```html
+<section class="reservation" aria-labelledby="titre-seance">
+  <h1 id="titre-seance">Jeudi 20 h : « Le Voyage de Chihiro »</h1>
+  <div class="selecteur">
+    <button type="button" id="moins" aria-label="Retirer une place">−</button>
+    <output id="nombre" aria-live="polite">1</output>
+    <button type="button" id="plus" aria-label="Ajouter une place">+</button>
+  </div>
+  <p>Total : <output id="total">6 €</output></p>
+</section>
+<script type="module" src="/src/main.ts"></script>
+```
+
+Écrivez `src/main.ts` en respectant **strictement** le modèle du chapitre :
+
+1. Un état décrit par une `interface State`, qui ne contient que le nombre de
+   places (au départ : 1).
+2. Une fonction `render(): void`, **seule** à toucher au DOM, qui affiche le
+   nombre de places, le total en euros, et **désactive** le bouton « − » à
+   0 place et le bouton « + » à 6 places.
+3. Deux écouteurs qui ne font que modifier l'état, puis appeler `render()`.
+4. Un `render()` initial.
+
+Vérifiez ensuite dans la console des DevTools : tapez `state.places = 4`, puis
+`render()` (pour y accéder depuis la console, ajoutez provisoirement
+`Object.assign(window, { state, render });` à la fin du fichier). L'écran doit
+suivre sans recharger la page.
+
+Enfin, répondez en une phrase : pourquoi « désactiver le bouton + » relève-t-il
+du **rendu**, et non de l'état ?
+
+<details>
+<summary>Solution</summary>
+
+```ts
+// ÉTAT
+interface State {
+  places: number;
+}
+
+const PRIX_PLACE = 6;
+const MAX_PLACES = 6;
+const state: State = { places: 1 };
+
+// SÉLECTION
+const moins = document.querySelector<HTMLButtonElement>('#moins')!;
+const plus = document.querySelector<HTMLButtonElement>('#plus')!;
+const nombre = document.querySelector<HTMLOutputElement>('#nombre')!;
+const total = document.querySelector<HTMLOutputElement>('#total')!;
+
+// RENDU : tout ce qui se voit est calculé à partir de l'état
+function render(): void {
+  nombre.textContent = String(state.places);
+  total.textContent = `${state.places * PRIX_PLACE} €`;
+  moins.disabled = state.places === 0;
+  plus.disabled = state.places === MAX_PLACES;
+}
+
+// ÉVÉNEMENTS : ils modifient l'état, rien d'autre
+moins.addEventListener('click', () => {
+  if (state.places > 0) state.places -= 1;
+  render();
+});
+
+plus.addEventListener('click', () => {
+  if (state.places < MAX_PLACES) state.places += 1;
+  render();
+});
+
+// RENDU INITIAL
+render();
+```
+
+Les tests `state.places > 0` et `state.places < MAX_PLACES` protègent l'état
+même si un bouton désactivé était réactivé par erreur : la règle métier vit
+dans le code, pas seulement dans l'apparence.
+
+« Désactiver le bouton + » est du rendu : c'est une **conséquence** de l'état
+(`places === 6`), recalculée à chaque `render()`. Si l'on stockait aussi
+« bouton + désactivé » dans l'état, il faudrait garder deux informations
+d'accord entre elles, et un oubli suffirait à les contredire.
+
+</details>
+
+</ExerciseBlock>
+
 ## Pourquoi ce pattern prépare aux frameworks
 
 Ce que vous faites manuellement ici, les frameworks l'automatisent :
@@ -400,18 +499,25 @@ connues devient une machine à états (pattern [State](/03-front-moderne/05-patt
 
 <TeacherNote title="event → state → render — Le chapitre pivot">
 
-**Durée estimée :** 65 minutes pour les phases 1 à 4 du TD3, puis 25 minutes pour la phase 5
+**Durée estimée :** 90 minutes, soit la séance de TD I5 du plan de séances
+de l'[introduction de la Partie 2](/02-integration-maitrisee/) : 65 minutes pour
+les phases 1 à 4, puis 25 minutes pour la phase 5. Les séances TS1 à TS4
+(groupe 2.2) doivent avoir eu lieu avant.
 
 **C'est le chapitre qui justifie tout le cursus R2.12.** Si les
 étudiants comprennent ce pattern, le passage à React/Vue en S3
 sera fluide.
 
-**Déroulé TD3 recommandé :**
-1. Démonstration CSS seul vs CSS+JS (Phase 1) — 15 min
-2. Présentation du modèle avec schéma (Phase 2) — 20 min
-3. DOM et sélecteurs en live console (Phase 3) — 15 min
-4. Quiz prédiction gamifié (Phase 4) — 15 min
-5. Les 4 briques fondamentales (Phase 5) — 25 min
+**Déroulé recommandé (TD, I5) :**
+1. Phase 1 — Démonstration CSS seul vs CSS+JS (note en début de chapitre, section « JavaScript ne sert pas à faire joli ») — 15 min
+2. Phase 2 — Le modèle avec son schéma (section « Le modèle mental ») — 20 min
+3. Phase 3 — DOM et sélecteurs en direct dans la console (section « Le DOM : votre interface avec la page ») — 15 min
+4. Phase 4 — Quiz prédiction, en vote à main levée ou avec un outil de vote (section « Quiz prédiction ») — 15 min
+5. Phase 5 — Les 4 briques fondamentales, puis les playgrounds menu burger et compteur — 25 min
+
+L'exercice « Le sélecteur de places d'un ciné-club » se fait en autonomie
+après la séance (30 min environ) ; sa dernière question (pourquoi désactiver
+un bouton relève du rendu) peut ouvrir la séance suivante.
 
 **Erreurs fréquentes :**
 - Modifier le DOM directement dans le listener (réflexe de S1)
@@ -424,7 +530,7 @@ sera fluide.
 **Signal de compréhension :** Quand un étudiant dit « Ah, c'est
 comme quand React re-render ! » — c'est gagné.
 
-**Examen TD4 :** la question de diagnostic liée à ce chapitre et sa réponse attendue
+**Examen sur machine (I10) :** la question de diagnostic liée à ce chapitre et sa réponse attendue
 sont dans `docs/enseignant/td4-examen-s2.md` (dans le dépôt, non publié sur le site).
 
 </TeacherNote>

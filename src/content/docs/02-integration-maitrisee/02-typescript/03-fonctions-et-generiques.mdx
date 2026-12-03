@@ -113,7 +113,22 @@ contextuelle**. Elle marche aussi avec `addEventListener`, `filter`, `map`,
 ```ts
 catalogue.filter((p) => p.stock > 0);  // p: Produit, résultat: Produit[]
 catalogue.map((p) => p.nom);            // résultat: string[]
+catalogue.find((p) => p.id === 3);      // résultat: Produit | undefined
 ```
+
+Si ces trois méthodes de tableau sont nouvelles pour vous, retenez pour
+l'instant ce qu'elles rendent. Chacune appelle la fonction qu'on lui donne sur
+chaque élément, à la manière d'une boucle `for…of` :
+
+- `filter` rend un **nouveau tableau** avec les éléments pour lesquels la
+  fonction renvoie `true` (ici, les produits en stock) ;
+- `map` rend un **nouveau tableau de même longueur**, où chaque élément est
+  remplacé par ce que renvoie la fonction (ici, les noms) ;
+- `find` rend **le premier élément** pour lequel la fonction renvoie `true`,
+  ou `undefined` s'il n'y en a aucun : d'où le type `Produit | undefined`.
+
+Le tableau d'origine n'est jamais modifié. Elles sont pratiquées en détail
+dans [Tableaux et objets](/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets/).
 
 ## Utiliser les génériques sans peur
 

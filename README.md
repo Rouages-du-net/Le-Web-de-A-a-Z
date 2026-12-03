@@ -6,15 +6,15 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 
 ## Chiffres clés
 
-- **112 pages** de contenu (~37 000 lignes MDX)
-- 🎮 **119 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **199 quiz prédictifs**
-- 🤖 **54 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+- **117 pages** de contenu (~41 000 lignes MDX)
+- 🎮 **131 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **208 quiz prédictifs**
+- 🤖 **59 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **8 annexes** : glossaire (125 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
+- 📎 **8 annexes** : glossaire (137 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
 
 ## Stack technique
 
@@ -24,6 +24,7 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 | React 19 | Composants interactifs (playgrounds, quiz) |
 | [CodeMirror 6](https://codemirror.net/) | Éditeur des playgrounds (aperçu dans une iframe isolée, `src/components/interactive/playground/`) |
 | [sucrase](https://github.com/alangpierce/sucrase) + [esm.sh](https://esm.sh) | Playgrounds React : TSX/JSX compilé dans le navigateur, React chargé depuis esm.sh |
+| `@vue/compiler-sfc` et `svelte/compiler` (esm.sh) | Playgrounds Vue et Svelte : composants compilés dans l'aperçu, compilateur téléchargé à la demande |
 | Tailwind 4 (via `@tailwindcss/vite`) | Utilitaires CSS |
 
 ## Démarrage
@@ -38,6 +39,7 @@ npm run pdf          # aide-mémoire en PDF dans dist/telechargements/ (après l
 npm run check:links  # liens internes du build (après npm run build)
 npm run check:playgrounds  # exécute les playgrounds dans Chromium (après le build)
 npm run check:a11y   # audit axe WCAG 2.2 A/AA, thèmes clair et sombre (après le build)
+npx @lhci/cli@0.16.1 autorun  # budgets Lighthouse (après le build ; CHROME_PATH si Chrome est ailleurs)
 ```
 
 Le workflow `.github/workflows/tests.yml` lance ces vérifications sur chaque pull request.
@@ -82,7 +84,12 @@ PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx
   publiée. Il va dans `docs/enseignant/` (dans le dépôt, non publié sur le site) ; la note y renvoie.
 - **Progression** (`/progression/`) : case « J'ai terminé ce chapitre » en bas de chaque chapitre, coches dans la
   barre latérale, réponses aux quiz retenues (bouton « Réessayer »). Tout est stocké en `localStorage`
-  (`src/lib/progress.ts`), rien n'est envoyé à un serveur.
+  (`src/lib/progress.ts`), rien n'est envoyé à un serveur. Une réponse est identifiée par la page et le rang du
+  quiz dans la page (numéroté au build par `src/lib/quiz-index.mjs`), pas par le texte de la question :
+  on peut reformuler une question sans effacer les réponses. Insérer un quiz avant un autre décale les rangs ;
+  pour figer un quiz, donnez-lui un `id` explicite (unique dans la page, non numérique, ex.
+  `<PredictionQuiz id="union-statut" …>`), prioritaire sur le rang. Les réponses de l'ancien format (empreinte
+  de la question, clé `web-a-z:progress:v1`) sont migrées automatiquement vers la clé `v2` à l'ouverture de la page.
 
 Ces fonctions passent par des surcharges de composants Starlight dans `src/components/overrides/`.
 
@@ -97,8 +104,27 @@ Ces fonctions passent par des surcharges de composants Starlight dans `src/compo
 - **React** (`template="react"`) : un fichier `App.js`, `App.jsx` ou `App.tsx` avec `export default`. Le JSX est compilé par sucrase
   dans la page ; seul React est téléchargé depuis esm.sh (version fixée dans `playground/preview.ts`).
   Le livre n'utilise que `App.tsx` (React uniquement en TSX).
+- **Vue** (`template="vue"`) : `App.vue` (composant monopage, `<script setup lang="ts">` accepté), avec
+  d'autres `.vue`, `.ts`/`.js` et `styles.css` importables par chemin relatif (`./Header.vue`, `./theme`).
+  **Svelte** (`template="svelte"`) : `App.svelte` (Svelte 5, runes), avec d'autres `.svelte`, des modules
+  `.svelte.ts` (runes hors composant), `.ts`/`.js` et `styles.css`.
+  La compilation a lieu **dans l'iframe** (`playground/sfc-runtime.js`, jamais dans la page du livre) avec
+  le compilateur officiel (`@vue/compiler-sfc`, `svelte/compiler`) ; les versions sont figées dans
+  `playground/preview.ts` (importmap vers esm.sh). Le compilateur n'est téléchargé que pour ces playgrounds :
+  le premier aperçu prend une à deux secondes de plus, puis le cache du navigateur prend le relais.
+  - TypeScript : types retirés sans vérification (sucrase pour Vue et les `.ts`, Svelte 5 pour
+    `<script lang="ts">`, qui n'accepte que les annotations : pas d'`enum` ni de `namespace` dans un `.svelte`).
+  - `<style scoped>` (Vue) et le CSS de composant (Svelte) fonctionnent ; pas de préprocesseur (`lang="scss"`)
+    ni de `<style module>`.
+  - Erreurs de compilation dans la console du playground et dans l'aperçu (fichier, ligne, extrait) ;
+    avertissements du compilateur (accessibilité en Svelte, par exemple) en jaune. Les numéros de ligne
+    d'une erreur **d'exécution** désignent le code compilé (`App.vue.js`), pas le fichier source.
+  - Le runtime est en mode développement (avertissements de Vue et de Svelte dans la console).
 - La console capture `console.*` et les erreurs (avec fichier et ligne).
 - « Ouvrir dans CodeSandbox » envoie une copie à codesandbox.io uniquement si l'étudiant clique.
+  Pour Vue et Svelte, la copie est une page statique (modèle `static`) : vos fichiers tels quels, plus
+  `index.html` et `loader.js` (le même compilateur que l'aperçu) ; modifier un fichier puis recharger
+  l'aperçu suffit, sans installation.
 
 ## Écrire un exemple interactif
 
@@ -122,20 +148,45 @@ import * as code from '@/code/02-integration-maitrisee/01-css-avance/01-grid';
 <CodePlayground client:load title="Grid" template="static" files={code.playground1} />
 ```
 
+Pour Vue ou Svelte, même principe, avec `template="vue"` (fichier d'entrée `/App.vue`) ou
+`template="svelte"` (`/App.svelte`). Les autres fichiers deviennent des onglets :
+
+```ts
+export const playgroundVue: Record<string, string> = {
+  '/App.vue': `<script setup lang="ts">
+import { ref } from 'vue';
+const compteur = ref<number>(0);
+</script>
+
+<template>
+  <button type="button" @click="compteur++">Compteur : {{ compteur }}</button>
+</template>`,
+};
+```
+
+```mdx
+<CodePlayground client:load title="Compteur Vue" template="vue" files={code.playgroundVue} />
+```
+
+Pensez à échapper `` ` `` et `${` dans ces chaînes (fréquent en Svelte : `` {`texte ${x}`} ``).
+Garder un lien vers le REPL officiel (Vue SFC Playground, playground Svelte) reste utile pour montrer
+le code compilé ou partager un exemple.
+
 ## Structure
 
 ```
 src/
 ├── content/docs/
 │   ├── 00-prologue/              # Philosophie, carte du parcours, contrat IA
-│   ├── 01-fondations/            # S1 — Web, Git, HTML, CSS, JS premiers pas (19 pages)
+│   ├── 01-fondations/            # S1 — Web, Git, HTML (tableaux, médias), CSS, JS premiers pas (21 pages)
 │   │   └── 04-javascript-premiers-pas/  # variables, conditions, boucles, fonctions, algorithmes, DOM, événements
-│   ├── 02-integration-maitrisee/ # S2 — en TypeScript (20 pages)
+│   ├── 02-integration-maitrisee/ # S2 — en TypeScript, serveur et données (22 pages)
 │   │   ├── 01-css-avance/
 │   │   ├── 02-typescript/
 │   │   ├── 03-js-evenementiel/   # code en TypeScript
 │   │   ├── 04-algorithmique/
-│   │   └── 05-outils-workflow/   # Git, collaboratif, accessibilité
+│   │   ├── 05-outils-workflow/   # Git, collaboratif, accessibilité
+│   │   └── 06-cote-serveur/      # R2.13 : serveur Express, MVC, SQLite
 │   ├── 03-front-moderne/         # S3 — React en TSX, données, hébergement (24 pages)
 │   │   ├── 01-penser-en-composants/
 │   │   ├── 02-du-vanilla-aux-frameworks/
@@ -145,7 +196,7 @@ src/
 │   │   ├── 06-visualiser-des-donnees/
 │   │   └── 07-heberger-un-service/
 │   ├── 04-specialisation/        # S4 — Tests, sécurité, serveur et déploiement, dispositifs interactifs, stage (16 pages)
-│   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, WebXR, hébergement et cybersécurité, DevOps, projet (19 pages)
+│   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, WebXR et TP de réalité virtuelle, hébergement et cybersécurité, DevOps, projet (20 pages)
 │   └── annexes/                  # Glossaire, cheatsheets, boîte à outils, mapping AC (8 pages)
 ├── code/                         # Code des exemples interactifs (un module .ts par page)
 ├── components/
@@ -174,9 +225,17 @@ docs/
 
 ### Fait
 
-- [x] Contenu de l'examen TD4 du S2 retiré des pages, déplacé dans `docs/enseignant/td4-examen-s2.md` (non publié)
+- [x] Contenu de l'examen sur machine du S2 retiré des pages, déplacé dans `docs/enseignant/td4-examen-s2.md` (non publié)
 - [x] Compilation, vérifications et déploiement automatique sur o2switch (https://web-a-z.rouages.net)
 - [x] Tests automatiques des playgrounds (exécution et mise en page) et audit d'accessibilité en CI
+- [x] R2.13 complet au S2 : groupe 2.6 « Côté serveur : modèles et données » (serveur Express, validation, MVC,
+  modélisation, SQL, better-sqlite3)
+- [x] S1 : tableaux de données (1.2.4) et images, audio, vidéo (1.2.5), demandés par R1.11
+- [x] AC34.03 : WebXR et moteurs (5.1.5) et TP de réalité virtuelle de 20 h (5.1.6, R5.DWeb-DI.07)
+- [x] Playgrounds Vue et Svelte (compilés dans l'aperçu)
+- [x] Quiz : identifiant stable (rang dans la page ou prop `id`), réponses existantes migrées
+- [x] Lighthouse CI sur 5 pages représentatives (`lighthouserc.json`) : performance ≥ 0,8, accessibilité ≥ 0,95,
+  bonnes pratiques et SEO ≥ 0,9 (mesuré le 03/12/2026 : 0,95 à 1 partout)
 - [x] Mapping AC aligné sur le PN 2022 ; TypeScript et algorithmique rattachés à R2.13
 - [x] Codes et intitulés des SAÉ, ressources et AC vérifiés sur le texte officiel (annexe 19, PN 2022)
 - [x] Relecture par agents de tout le livre (S1 à S5, prologue, annexes)
@@ -214,24 +273,20 @@ docs/
 - [ ] **Positionnement IA** : migrer les activités IA restantes vers les quatre gestes (prédire, prouver,
   spécifier, expliquer) selon `docs/plan-revision-ia.md` (prologue, activités modèles et 12 priorités hautes
   faits, ainsi que les passages datés, les niveaux et les 21 priorités moyennes ; reste à décliner la
-  pondération dans les barèmes des TD et TP).
-- [ ] Caler dans R2.13 les 6 h restantes (MVC côté serveur, base de données) : avancer 3.3.1 et 3.3.4,
-  écrits pour être lus en fin de S2.
-- [ ] AC34.03 : WebXR et moteurs introduits au S5 (5.1.5) ; un TP complet de réalité virtuelle reste à
-  écrire (R5.DWeb-DI.07, 20 h de TP).
+  pondération dans les barèmes des notes enseignant et des exercices).
 - [ ] AC35.03 (nom, identité, forme juridique d'une entreprise) : hors du champ du livre (R5.03, R6.01).
-- [ ] Playgrounds Vue et Svelte (aujourd'hui : liens vers les REPL officiels).
 
 ### Technique
 
-- [ ] Progression des quiz : la réponse enregistrée est identifiée par le texte de la question ; une
-  question reformulée perd les réponses déjà enregistrées. Passer à un identifiant stable (page + rang)
-  demanderait une migration des données locales.
-- [ ] Lighthouse CI (performance) en plus de l'audit axe, si le budget de temps de la CI le permet.
 
 ## Contexte
 
-Développé pour l'IUT Clermont Auvergne (site de Vichy). La Partie 2 intègre le matériel réel du cours R2.12 (CM, TD1-TD4, TP1-TP5, mémos JavaScript).
+Le livre est né de cours donnés en BUT MMI à l'IUT de Vichy (IUT Clermont Auvergne), notamment de ceux de R2.12
+au S2. Ces supports ont servi de point de départ mais ne sont **pas nécessaires** : le livre est **autoporteur**.
+Chaque exercice, projet ou TP part d'un playground, d'un bloc de code complet ou d'une commande de création de
+projet donnés dans la page, et les notes enseignant proposent des plans de séances construits uniquement avec les
+chapitres, exercices et playgrounds du livre (par exemple le plan de R2.12 dans l'introduction de la Partie 2).
+Un étudiant peut l'utiliser en autonomie, et un enseignant de n'importe quel IUT peut s'en servir tel quel.
 
 ## Contribuer
 

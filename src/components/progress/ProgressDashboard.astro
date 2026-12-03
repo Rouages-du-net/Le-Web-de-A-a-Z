@@ -3,6 +3,7 @@
 // puis délègue l'affichage de la progression au composant React.
 import { getCollection } from 'astro:content';
 import ProgressView, { type PartInfo } from './ProgressView';
+import { countQuizzes } from '@/lib/quiz-index.mjs';
 
 const PARTS: Record<string, string> = {
   '01-fondations': '1. Les fondations (S1)',
@@ -21,7 +22,8 @@ const parts: PartInfo[] = Object.entries(PARTS).map(([dir, label]) => ({
     .map((d) => ({
       path: `/${d.id}/`,
       title: d.data.title,
-      quizzes: (d.body?.match(/<PredictionQuiz\b/g) ?? []).length,
+      // même règle que la numérotation des quiz au build (src/lib/quiz-index.mjs)
+      quizzes: countQuizzes(d.body),
     })),
 }));
 ---

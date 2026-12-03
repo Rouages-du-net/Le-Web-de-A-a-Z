@@ -4,8 +4,40 @@
 
 export type Files = Record<string, string>;
 
+import sfcRuntime from './sfc-runtime.js?raw';
+
 /** Versions de React chargées depuis esm.sh pour les playgrounds React. */
 const REACT_VERSION = '19.1.0';
+/** Vue et Svelte : runtime et compilateur, chargés depuis esm.sh par l'aperçu (iframe). */
+const VUE_VERSION = '3.5.45';
+const SVELTE_VERSION = '5.57.3';
+/** sucrase dans l'iframe (TypeScript des fichiers Vue/Svelte), même version que le livre. */
+const SUCRASE_VERSION = '3.35.1';
+
+export type SfcFramework = 'vue' | 'svelte';
+
+/**
+ * Importmap des playgrounds Vue et Svelte. Une entrée ne coûte rien tant qu'aucun module
+ * ne l'importe : le compilateur Vue n'est téléchargé que s'il y a un fichier .vue, etc.
+ */
+function sfcImportMap(framework: SfcFramework) {
+  const imports: Record<string, string> =
+    framework === 'vue'
+      ? {
+          // build « navigateur » autonome, en mode développement : avertissements utiles
+          vue: `https://esm.sh/vue@${VUE_VERSION}/dist/vue.runtime.esm-browser.js`,
+          // build navigateur du compilateur (celui du Vue SFC Playground officiel)
+          '@vue/compiler-sfc': `https://esm.sh/@vue/compiler-sfc@${VUE_VERSION}/dist/compiler-sfc.esm-browser.js`,
+        }
+      : {
+          // runtime non regroupé : svelte et svelte/internal/client partagent les mêmes modules
+          svelte: `https://esm.sh/svelte@${SVELTE_VERSION}`,
+          'svelte/compiler': `https://esm.sh/svelte@${SVELTE_VERSION}/compiler?bundle`,
+          'svelte/': `https://esm.sh/svelte@${SVELTE_VERSION}/`,
+        };
+  imports.sucrase = `https://esm.sh/sucrase@${SUCRASE_VERSION}?bundle`;
+  return { imports };
+}
 
 export const CONSOLE_SOURCE = 'web-a-z-playground';
 
@@ -228,17 +260,51 @@ ${prelude(id)}
 </html>`;
 }
 
+/** Fichier d'entrée d'un playground Vue ou Svelte. */
+export const sfcEntry = (framework: SfcFramework) => (framework === 'vue' ? '/App.vue' : '/App.svelte');
+
+/**
+ * Playground Vue (App.vue) ou Svelte (App.svelte) : la compilation a lieu dans l'iframe,
+ * par sfc-runtime.js, avec le compilateur officiel chargé depuis esm.sh.
+ */
+export function buildSfcPreview(files: Files, id: string, framework: SfcFramework): string {
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+${prelude(id)}
+<style>
+  body { font-family: system-ui, sans-serif; margin: 1rem; color: #1f2937; }
+</style>
+<script type="importmap">${JSON.stringify(sfcImportMap(framework))}</script>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+${escapeTag(sfcRuntime, 'script')}
+runPlayground({
+  framework: ${JSON.stringify(framework)},
+  files: ${escapeTag(JSON.stringify(files), 'script')},
+  root: document.getElementById('app'),
+});
+//# sourceURL=compilation-${framework}.js
+</script>
+</body>
+</html>`;
+}
+
 /**
  * Ouvre le code dans CodeSandbox (choix volontaire de l'étudiant) :
  * envoi d'un formulaire à l'API publique « define ».
  */
-export async function openInCodeSandbox(files: Files, template: 'static' | 'react') {
+export async function openInCodeSandbox(files: Files, template: 'static' | 'react' | SfcFramework) {
   const { compressToBase64 } = await import('lz-string');
   const sandboxFiles: Record<string, { content: string }> = {};
   for (const [path, content] of Object.entries(files)) {
     sandboxFiles[path.replace(/^\//, '')] = { content };
   }
-  const entry = template === 'react' ? reactEntry(files) : '/index.html';
+  const entry =
+    template === 'react' ? reactEntry(files) : template === 'vue' || template === 'svelte' ? sfcEntry(template) : '/index.html';
   if (template === 'static') {
     // Le modèle « static » de CodeSandbox sert les fichiers tels quels : un navigateur
     // n'exécute pas script.ts. On ajoute la version JavaScript (types retirés, comme dans
@@ -304,6 +370,40 @@ ${files['/styles.css'] !== undefined ? '  <link rel="stylesheet" href="styles.cs
     };
   }
 
+  if (template === 'vue' || template === 'svelte') {
+    // Comme l'aperçu : page statique qui compile les fichiers .vue / .svelte dans le navigateur
+    // (loader.js = sfc-runtime.js). Les fichiers restent modifiables : il suffit de recharger.
+    const nom = template === 'vue' ? 'Vue' : 'Svelte';
+    sandboxFiles['loader.js'] = {
+      content: `// Compile et monte ${entry.slice(1)} dans le navigateur (${nom}, compilateur officiel depuis esm.sh).
+// Généré par « Le Web de A à Z » : ne modifiez que vos propres fichiers, puis rechargez l'aperçu.
+${sfcRuntime}
+const fichiers = ${JSON.stringify(Object.keys(files))};
+const files = Object.fromEntries(
+  await Promise.all(fichiers.map(async (f) => [f, await (await fetch('.' + f)).text()])),
+);
+runPlayground({ framework: ${JSON.stringify(template)}, files, root: document.getElementById('app') });
+`,
+    };
+    sandboxFiles['index.html'] = {
+      content: `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${entry.slice(1)}</title>
+  <style>body { font-family: system-ui, sans-serif; margin: 1rem; color: #1f2937; }</style>
+  <script type="importmap">${JSON.stringify(sfcImportMap(template), null, 2)}</script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="loader.js"></script>
+</body>
+</html>
+`,
+    };
+  }
+
   const form = document.createElement('form');
   form.method = 'POST';
   form.action = 'https://codesandbox.io/api/v1/sandboxes/define';
@@ -322,7 +422,7 @@ ${files['/styles.css'] !== undefined ? '  <link rel="stylesheet" href="styles.cs
     .replace(/\//g, '_')
     .replace(/=+$/, '');
   add('parameters', parameters);
-  add('query', `file=${template === 'react' ? entry : '/index.html'}`);
+  add('query', `file=${template === 'static' ? '/index.html' : entry}`);
   document.body.appendChild(form);
   form.submit();
   form.remove();

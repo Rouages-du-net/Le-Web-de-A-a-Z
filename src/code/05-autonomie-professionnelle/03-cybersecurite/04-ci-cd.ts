@@ -33,5 +33,5 @@ jobs:
       - run: npm ci
       - run: npm run deploy
         env:
-          FTP_PASSWORD: Vichy2026!
+          FTP_PASSWORD: Asso2026!
       - run: npm test`;

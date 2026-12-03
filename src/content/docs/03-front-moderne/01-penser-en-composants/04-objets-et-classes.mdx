@@ -1,0 +1,701 @@
+---
+title: Objets et classes
+description: "La programmation orientée objet en TypeScript : classes, this, encapsulation, héritage, interfaces et composition"
+sidebar:
+  order: 4
+  badge:
+    text: R3.DWeb-DI.13
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/01-penser-en-composants/04-objets-et-classes';
+
+Depuis le S1, vous manipulez des objets (`{ nom: 'Léa', emprunts: [] }`) et des fonctions qui
+les reçoivent. Au S2, TypeScript a décrit leur forme avec des interfaces
+([Objets et unions](/02-integration-maitrisee/02-typescript/02-objets-et-unions/)). Il manque une
+pièce, que la suite du semestre utilise partout : les **classes**. Le
+[chapitre suivant](/03-front-moderne/02-du-vanilla-aux-frameworks/01-templates-vanilla/) écrit
+`class CarteMembre extends HTMLElement`, les
+[patterns de conception](/03-front-moderne/05-patterns-de-conception/01-pourquoi-des-patterns/)
+en sont remplis, et le [back office](/03-front-moderne/03-serveur-et-donnees/06-back-office/)
+range son modèle et son contrôleur dans des classes.
+
+Ce chapitre présente la **programmation orientée objet** (POO) telle qu'on la pratique en
+TypeScript : regrouper des données et les opérations qui les protègent, puis assembler ces objets.
+Le fil conducteur est une médiathèque : des adhérents, des livres, des DVD et des prêts.
+
+## Pourquoi des classes ?
+
+Voici la médiathèque écrite comme au S2 : une interface, un objet, une fonction à côté.
+
+```ts
+interface Adherent {
+  nom: string;
+  emprunts: string[];
+}
+
+function emprunter(a: Adherent, titre: string): void {
+  if (a.emprunts.length >= 5) throw new Error('5 emprunts au maximum');
+  a.emprunts.push(titre);
+}
+
+const lea: Adherent = { nom: 'Léa', emprunts: [] };
+emprunter(lea, 'Dune');
+lea.emprunts.push('Le Horla', 'Persepolis', 'Akira', 'Maus', 'Watchmen'); // rien ne l'empêche
+console.log(lea.emprunts.length); // 6
+```
+
+La règle « 5 emprunts au maximum » vit dans `emprunter`, mais le tableau est à la portée de tout le
+programme : n'importe quelle ligne peut le modifier sans passer par la règle. Une classe réunit au
+même endroit les **données** et les **opérations** autorisées sur ces données, et peut interdire
+tout le reste.
+
+## Une première classe
+
+```ts
+class Adherent {
+  nom: string;              // une propriété (ou champ)
+  emprunts: string[] = [];  // une propriété avec sa valeur de départ
+
+  constructor(nom: string) {
+    this.nom = nom;         // this : l'objet en cours de construction
+  }
+
+  emprunter(titre: string): void {  // une méthode
+    if (this.emprunts.length >= 5) throw new Error('5 emprunts au maximum');
+    this.emprunts.push(titre);
+  }
+}
+
+const lea = new Adherent('Léa');  // new : construit une instance
+const sami = new Adherent('Sami');
+lea.emprunter('Dune');
+console.log(lea.emprunts, sami.emprunts); // [ 'Dune' ] []
+```
+
+Le vocabulaire :
+
+- la **classe** (`Adherent`) décrit un genre d'objet ; par convention, son nom prend une majuscule ;
+- `new Adherent('Léa')` fabrique une **instance** : un objet neuf, avec ses propres propriétés.
+  `lea` et `sami` ont chacun leur tableau `emprunts` ;
+- le **constructeur** s'exécute à chaque `new` et prépare l'objet ;
+- une **méthode** est une fonction attachée à la classe. Elle n'existe qu'une fois en mémoire
+  (`lea.emprunter === sami.emprunter` vaut `true`) et travaille sur l'objet qui l'appelle, désigné
+  par `this`.
+
+Une classe est aussi un **type** : `function preter(a: Adherent)` n'accepte qu'un objet qui a la
+forme d'un `Adherent`.
+
+TypeScript propose un raccourci très courant, les **propriétés de paramètre** : un modificateur
+(`readonly`, `private`, `public`) devant un paramètre du constructeur déclare la propriété et
+l'initialise.
+
+```ts
+class Livre {
+  constructor(readonly cote: string, readonly titre: string) {}
+}
+// équivaut à déclarer cote et titre, puis à écrire this.cote = cote ; this.titre = titre
+```
+
+Ce raccourci n'existe pas en JavaScript : TypeScript doit le transformer en code. `tsx` et Vite
+le font, mais les outils qui se contentent d'effacer les types (l'exécution native des fichiers
+`.ts` par Node.js, ou l'option `erasableSyntaxOnly` de `tsc`) le refusent. Dans un projet de ce type,
+écrivez la forme longue.
+
+## `this` : l'objet à gauche du point
+
+Dans une méthode, `this` n'est pas fixé quand vous écrivez la classe, mais **au moment de
+l'appel** : c'est l'objet placé avant le point. `lea.emprunter('Dune')` exécute `emprunter` avec
+`this` égal à `lea`. Que se passe-t-il quand il n'y a pas de point ?
+
+<PredictionQuiz
+  client:load
+  code={code.quizThis}
+  language="typescript"
+  question="Qu'affiche ce programme ?"
+  options={[
+    { text: "6", correct: false },
+    { text: "1", correct: false },
+    { text: "NaN", correct: false },
+    { text: "Rien : une TypeError interrompt le programme avant l'affichage", correct: true }
+  ]}
+  explanation="c.ajouter(1) est un appel « avec un point » : this vaut c et total passe à 1. Mais forEach(c.ajouter) ne transmet que la fonction, détachée de c. forEach l'appelle ensuite sans objet devant (aucun thisArg n'est fourni) ; le code d'une classe étant toujours en mode strict, this vaut undefined. this.total lève alors « TypeError: Cannot read properties of undefined (reading 'total') » et console.log n'est jamais atteint. TypeScript ne signale rien : le type de c.ajouter, (n: number) => void, ne dit pas qu'il dépend de this."
+/>
+
+Ce piège apparaît dès qu'une méthode est **passée** au lieu d'être **appelée** : callback de
+`forEach` ou de `setTimeout`, écouteur `addEventListener` (là, `this` devient l'élément cliqué),
+route Express. Trois façons de le corriger :
+
+```ts
+[2, 3].forEach((n) => c.ajouter(n));   // 1. une fonction fléchée qui appelle avec le point
+[2, 3].forEach(c.ajouter.bind(c));     // 2. bind fabrique une copie dont this est fixé
+
+class Compteur {
+  total = 0;
+  ajouter = (n: number): void => {      // 3. une propriété qui contient une fonction fléchée :
+    this.total += n;                    //    this est capturé à la construction de l'objet
+  };
+}
+```
+
+La troisième forme est pratique pour les méthodes destinées à servir de callback (vous la
+retrouverez dans le contrôleur à la fin du chapitre). Son prix : chaque instance porte sa propre
+copie de la fonction, et une sous-classe ne peut pas l'appeler avec `super`. Gardez les méthodes
+classiques pour le reste.
+
+<CommonError title="Passer une méthode là où on attend une fonction">
+  `bouton.addEventListener('click', panier.vider)` ou `app.get('/api/projets', controleur.liste)`
+  compilent sans erreur, puis échouent au premier clic ou à la première requête : `this` ne désigne
+  plus votre objet. Quand vous voyez « Cannot read properties of undefined » sur une ligne qui
+  commence par `this.`, cherchez où la méthode a été passée sans son objet.
+</CommonError>
+
+## Encapsulation : protéger ses règles
+
+Revenons au tableau `emprunts` que tout le monde pouvait modifier. L'**encapsulation** consiste à
+cacher l'état interne d'un objet et à n'offrir que des méthodes qui respectent ses règles.
+TypeScript et JavaScript offrent plusieurs outils (dans l'exemple qui suit, `Media` est le type
+des documents prêtés, défini à la section suivante) :
+
+| Écriture | Effet | Vérifié par |
+|---|---|---|
+| `private solde` | accessible seulement dans la classe | TypeScript, à la compilation uniquement |
+| `#solde` | accessible seulement dans la classe | JavaScript, à l'exécution aussi |
+| `readonly id` | modifiable seulement dans le constructeur | TypeScript |
+| `protected` | accessible dans la classe et ses sous-classes | TypeScript |
+| `static MAX` | appartient à la classe (`Adherent.MAX`), pas aux instances | JavaScript |
+| `get nom()` / `set nom(v)` | se lit et s'écrit comme une propriété, mais exécute une fonction | JavaScript |
+
+La différence entre `private` et `#` est concrète. `private` disparaît avec les types : à
+l'exécution, la propriété est une propriété ordinaire, que `JSON.stringify` exporte et qu'un
+`(objet as any).solde` lit sans difficulté. Un champ `#` est réellement inaccessible hors de la
+classe ; écrire `objet.#solde` ailleurs est une erreur de syntaxe, même en JavaScript. Dans du code
+neuf, préférez `#` pour l'état à protéger ; `private` reste très répandu, en particulier dans les
+propriétés de paramètre.
+
+```ts
+class Adherent {
+  static readonly MAX_EMPRUNTS = 5;   // une constante de la classe
+
+  readonly id: number;                // fixé à la création
+  #nom: string;                       // vraiment privé
+  #emprunts: Media[] = [];
+
+  constructor(id: number, nom: string) {
+    this.id = id;
+    this.#nom = '';
+    this.nom = nom;                   // passe par le setter, donc par la validation
+  }
+
+  get nom(): string {
+    return this.#nom;
+  }
+
+  set nom(valeur: string) {
+    const propre = valeur.trim();
+    if (propre === '') throw new Error('Le nom ne peut pas être vide');
+    this.#nom = propre;
+  }
+
+  get nbEmprunts(): number {          // calculé, et en lecture seule (pas de setter)
+    return this.#emprunts.length;
+  }
+
+  emprunter(media: Media): void {
+    if (this.#emprunts.length >= Adherent.MAX_EMPRUNTS) {
+      throw new Error(`${this.#nom} a déjà ${Adherent.MAX_EMPRUNTS} emprunts`);
+    }
+    this.#emprunts.push(media);
+  }
+
+  rendre(media: Media): void {
+    const i = this.#emprunts.indexOf(media);
+    if (i === -1) throw new Error(`${media.titre} n'est pas emprunté par ${this.#nom}`);
+    this.#emprunts.splice(i, 1);
+  }
+}
+
+const lea = new Adherent(1, '  Léa ');
+console.log(lea.nom, lea.nbEmprunts);  // Léa 0
+console.log(JSON.stringify(lea));      // {"id":1} : les champs # ne sortent pas
+lea.nom = '   ';                       // Error: Le nom ne peut pas être vide
+```
+
+De l'extérieur, `lea.nom` se lit comme une propriété, mais chaque écriture passe par la
+validation. `lea.nbEmprunts = 3` est refusé par TypeScript (pas de setter). Et la seule façon
+d'ajouter un emprunt est `emprunter`, qui fait respecter la limite.
+
+<KeyConcept title="Une classe garde ses invariants">
+  Un **invariant** est une règle qui doit rester vraie pendant toute la vie de l'objet : « un
+  adhérent n'a jamais plus de 5 emprunts », « un nom n'est jamais vide ». Une classe bien
+  encapsulée vérifie ses invariants dans le constructeur et dans chaque méthode qui modifie son
+  état, et ne laisse aucun autre chemin vers cet état. Les autres parties du programme n'ont plus
+  à y penser. C'est le même principe que le modèle MVC du S2 qui n'exportait pas ses tableaux :
+  une **interface étroite** (P07), appliquée à un objet.
+</KeyConcept>
+
+N'ajoutez pas un getter et un setter à chaque champ par réflexe : un setter qui se contente
+d'écrire la valeur reçue n'encapsule rien. Exposez ce dont les autres ont besoin, sous la forme la
+plus étroite possible (`emprunter` plutôt que `setEmprunts`).
+
+## Héritage : `extends` et `super`
+
+La médiathèque prête des livres pendant 21 jours et des DVD pendant 7. Les deux ont une cote, un
+titre, une date de retour à calculer. L'**héritage** exprime « un livre **est un** média » : la
+sous-classe reçoit tout ce que définit la classe parente, et peut le compléter ou le redéfinir.
+
+```ts
+abstract class Media {
+  constructor(
+    readonly cote: string,
+    readonly titre: string,
+  ) {}
+
+  abstract dureePret(): number;       // en jours : chaque sous-classe DOIT la définir
+
+  dateRetour(depuis: Date): Date {
+    const retour = new Date(depuis);
+    retour.setDate(retour.getDate() + this.dureePret()); // la version de la sous-classe
+    return retour;
+  }
+
+  decrire(): string {
+    return `${this.titre} (${this.cote})`;
+  }
+}
+
+class Livre extends Media {
+  constructor(cote: string, titre: string, readonly auteur: string) {
+    super(cote, titre);               // d'abord construire la partie Media
+  }
+
+  dureePret(): number {
+    return 21;
+  }
+
+  override decrire(): string {        // redéfinit la méthode du parent…
+    return `${super.decrire()}, de ${this.auteur}`; // …en s'appuyant sur elle
+  }
+}
+
+class Dvd extends Media {             // pas de constructeur : celui de Media est utilisé
+  dureePret(): number {
+    return 7;
+  }
+}
+
+const rayon: Media[] = [new Livre('R HER', 'Dune', 'Frank Herbert'), new Dvd('F MIY', 'Le Voyage de Chihiro')];
+for (const m of rayon) {
+  console.log(m.decrire(), '→', m.dateRetour(new Date(2027, 2, 1)).toLocaleDateString('fr-FR'));
+}
+// Dune (R HER), de Frank Herbert → 22/03/2027
+// Le Voyage de Chihiro (F MIY) → 08/03/2027
+```
+
+Ce qu'il faut retenir :
+
+- `class Livre extends Media` : un `Livre` a tout ce qu'a un `Media`, et il est accepté partout
+  où un `Media` est attendu (le tableau `rayon`).
+- Dans le constructeur d'une sous-classe, `super(…)` appelle le constructeur du parent. Il doit
+  venir **avant** tout usage de `this` : l'objet n'existe pas tant que le parent ne l'a pas
+  construit. Si la sous-classe n'a pas de constructeur, celui du parent sert tel quel.
+- `super.decrire()` appelle la version du parent d'une méthode redéfinie. Le mot-clé `override`
+  signale la redéfinition ; avec l'option `noImplicitOverride` du `tsconfig.json`, TypeScript
+  l'exige, ce qui évite de redéfinir une méthode par accident.
+- Une classe **abstraite** sert de modèle commun mais ne s'instancie pas : `new Media(…)` est
+  refusé à la compilation. Une méthode `abstract` n'a pas de corps ; chaque sous-classe concrète
+  doit la fournir.
+- La boucle appelle `m.dateRetour(…)` sans savoir si `m` est un livre ou un DVD, et chacun répond
+  à sa manière : c'est le **polymorphisme**.
+
+Vous rencontrerez surtout l'héritage pour **étendre une classe fournie** par la plateforme ou une
+bibliothèque : `class CarteMembre extends HTMLElement` pour créer une balise
+([Web Components](/03-front-moderne/02-du-vanilla-aux-frameworks/01-templates-vanilla/#custom-elements--une-classe-par-balise)),
+`class ErreurApi extends Error` pour une erreur qui porte un statut HTTP
+([Patterns de structure](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/)).
+Le principe est le même : `super()` d'abord, puis vos ajouts.
+
+## Interfaces et `implements`
+
+Au S2, une interface décrivait la forme d'une **donnée**. Elle peut aussi décrire un
+**comportement** attendu, et une classe peut s'engager à le fournir avec `implements` :
+
+```ts
+interface Notifieur {
+  envoyer(destinataire: string, message: string): void;
+}
+
+class NotifieurConsole implements Notifieur {
+  envoyer(destinataire: string, message: string): void {
+    console.log(`[à ${destinataire}] ${message}`);
+  }
+}
+
+class NotifieurCourriel implements Notifieur {
+  constructor(private readonly expediteur: string) {}
+
+  envoyer(destinataire: string, message: string): void {
+    // appel au service d'envoi de courriels…
+  }
+}
+```
+
+Si `NotifieurCourriel` oublie `envoyer` ou se trompe de paramètres, la compilation échoue sur la
+ligne `implements`, à l'endroit de la faute. TypeScript vérifie les types par leur **forme** : un
+simple objet `{ envoyer: (d, m) => … }` convient aussi partout où un `Notifieur` est attendu, sans
+classe ni `implements`. Le mot-clé sert à déclarer l'intention et à obtenir l'erreur au bon
+endroit.
+
+| | Classe abstraite | Interface |
+|---|---|---|
+| Contient du code | oui (`dateRetour`, `decrire`) | non, seulement des signatures |
+| Combien par classe | une seule (`extends`) | plusieurs (`implements A, B`) |
+| Existe à l'exécution | oui (`instanceof Media` fonctionne) | non, effacée avec les types |
+| Usage typique | partager du code entre des variantes proches | décrire un rôle que des classes sans lien peuvent tenir |
+
+## Composition plutôt qu'héritage
+
+La médiathèque veut prévenir l'adhérent à chaque prêt : par courriel, ou par SMS pour certains.
+Avec l'héritage, on écrirait `LivreAvecCourriel`, `LivreAvecSms`, `DvdAvecCourriel`… et une classe
+de plus à chaque nouvelle combinaison : l'explosion décrite dans
+[Pourquoi des patterns](/03-front-moderne/05-patterns-de-conception/01-pourquoi-des-patterns/). La
+**composition** assemble plutôt des objets : le service de prêt **a un** notifieur, reçu dans son
+constructeur.
+
+```ts
+class ServicePrets {
+  constructor(private readonly notifieur: Notifieur) {}
+
+  preter(adherent: Adherent, media: Media, aujourdhui: Date): Date {
+    adherent.emprunter(media);        // l'adhérent fait respecter sa limite
+    const retour = media.dateRetour(aujourdhui);
+    this.notifieur.envoyer(adherent.nom, `${media.decrire()}, à rendre le ${retour.toLocaleDateString('fr-FR')}`);
+    return retour;
+  }
+}
+
+const service = new ServicePrets(new NotifieurConsole());          // en développement
+// const service = new ServicePrets(new NotifieurCourriel('…'));   // en production
+```
+
+Changer de canal ne touche ni `ServicePrets`, ni `Livre`, ni `Dvd`. Et pour vérifier le service
+sans rien envoyer, on lui passe un faux notifieur qui retient les messages :
+
+```ts
+const envoyes: string[] = [];
+const faux: Notifieur = { envoyer: (dest, msg) => { envoyes.push(`${dest} : ${msg}`); } };
+new ServicePrets(faux).preter(lea, new Dvd('F MIY', 'Le Voyage de Chihiro'), new Date(2027, 2, 1));
+console.log(envoyes); // [ 'Léa : Le Voyage de Chihiro (F MIY), à rendre le 08/03/2027' ]
+```
+
+Recevoir ses dépendances au lieu de les fabriquer soi-même s'appelle l'**injection de
+dépendances** ([Patterns de création](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/)).
+La règle pratique : l'héritage pour une relation « **est un** » stable et peu profonde (un livre
+est un média) ; la composition pour « **a un** » ou « **utilise un** » (le service utilise un
+notifieur). En cas de doute, composez : une composition se défait facilement, une hiérarchie
+de classes beaucoup moins.
+
+Le playground réunit les classes du chapitre dans une page. Empruntez jusqu'à dépasser la
+limite, rendez un document, puis faites les trois essais proposés à la fin du script.
+
+<CodePlayground
+  client:load
+  title="La médiathèque en classes"
+  template="static"
+  difficulty={2}
+  files={code.playgroundMediatheque}
+  activeFile="/script.ts"
+  showConsole
+/>
+
+## Une classe, ou des fonctions et des objets ?
+
+La POO n'est pas un passage obligé. En TypeScript, des fonctions et des objets littéraux typés par
+des interfaces suffisent très souvent, et React, par exemple, écrit ses composants sous forme de
+fonctions. Choisissez une classe quand elle apporte quelque chose :
+
+- **un état à protéger** par des règles (l'adhérent et sa limite, une jauge, un panier) ;
+- **plusieurs instances** qui ont le même comportement et chacune leur état ;
+- **des variantes interchangeables** derrière un même contrat (les notifieurs, les médias) ;
+- **une plateforme qui l'exige** : Web Components (`extends HTMLElement`), erreurs
+  (`extends Error`), frameworks serveur organisés en classes (NestJS, AdonisJS).
+
+Restez aux fonctions et aux objets simples pour :
+
+- **les données qui circulent** : ce qui arrive d'une API, d'un formulaire ou d'une base se décrit
+  avec une interface ;
+- **les calculs sans état** : `calculerTotal(lignes)` n'a besoin de rien mémoriser ;
+- **une classe qui n'aurait qu'une méthode** : c'est une fonction qui s'ignore.
+
+Le premier point a une raison technique, que ce quiz met en évidence.
+
+<PredictionQuiz
+  client:load
+  code={code.quizJson}
+  language="typescript"
+  question="Qu'affiche la dernière ligne ?"
+  options={[
+    { text: "Dune true function", correct: false },
+    { text: "Dune false function", correct: false },
+    { text: "Dune false undefined", correct: true },
+    { text: "undefined false undefined", correct: false }
+  ]}
+  explanation="JSON.stringify ne garde que les propriétés de l'objet, ici titre. JSON.parse en refait un objet littéral ordinaire : copie.titre vaut bien 'Dune', mais l'objet n'a plus aucun lien avec la classe Livre (instanceof renvoie false) et n'a donc pas la méthode decrire (typeof donne 'undefined'). Comme JSON.parse renvoie le type any, TypeScript ne proteste pas si vous écrivez copie.decrire() : l'erreur n'apparaîtrait qu'à l'exécution. C'est ce qui arrive à toute donnée reçue d'une API ou lue en base : décrivez-la avec une interface, ou reconstruisez explicitement l'instance (new Livre(donnees.titre))."
+/>
+
+## Aperçu : le MVC du carnet en classes
+
+Au S2, le serveur du carnet de projets rangeait son code en MVC avec des modules de fonctions
+([Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/#ranger-le-code--mvc-le-modèle-dabord)).
+Les frameworks serveur organisés en classes écrivent le même découpage ainsi. Le modèle devient
+une classe dont l'état est privé :
+
+```ts
+// src/models/projets.ts : MODÈLE
+export interface Projet {
+  id: number;
+  titre: string;
+  annee: number;
+}
+
+export class ProjetModele {
+  #projets: Projet[];
+  #prochainId: number;
+
+  constructor(initiaux: Projet[] = []) {
+    this.#projets = [...initiaux];
+    this.#prochainId = Math.max(0, ...initiaux.map((p) => p.id)) + 1;
+  }
+
+  lister(): Projet[] {
+    return [...this.#projets]; // une copie : l'appelant ne touche pas au tableau interne
+  }
+
+  trouver(id: number): Projet | undefined {
+    return this.#projets.find((p) => p.id === id);
+  }
+
+  ajouter(titre: string, annee: number): Projet {
+    const projet: Projet = { id: this.#prochainId++, titre, annee };
+    this.#projets.push(projet);
+    return projet;
+  }
+}
+```
+
+Le contrôleur **reçoit** son modèle (composition et injection) et expose ses actions sous forme
+de propriétés fléchées, puisqu'Express les appellera sans objet devant :
+
+```ts
+// src/controllers/projets.ts : CONTRÔLEUR
+import type { Request, Response } from 'express';
+import type { ProjetModele } from '../models/projets.ts';
+
+export class ProjetControleur {
+  constructor(private readonly modele: ProjetModele) {}
+
+  liste = (req: Request, res: Response): void => {
+    res.json(this.modele.lister());
+  };
+
+  detail = (req: Request, res: Response): void => {
+    const projet = this.modele.trouver(Number(req.params.id));
+    if (!projet) {
+      res.status(404).json({ erreur: 'Projet introuvable' });
+      return;
+    }
+    res.json(projet);
+  };
+}
+```
+
+```ts
+// src/server.ts : on fabrique les objets, puis on branche les routes
+import express from 'express';
+import { ProjetModele } from './models/projets.ts';
+import { ProjetControleur } from './controllers/projets.ts';
+
+const modele = new ProjetModele([
+  { id: 1, titre: 'Portfolio', annee: 2025 },
+  { id: 2, titre: 'Blog tech', annee: 2026 },
+]);
+const projets = new ProjetControleur(modele);
+
+const app = express();
+app.get('/api/projets', projets.liste);
+app.get('/api/projets/:id', projets.detail);
+app.listen(3000, () => console.log('Serveur sur http://localhost:3000'));
+```
+
+Si `liste` était une méthode classique, `app.get('/api/projets', projets.liste)` compilerait,
+puis chaque requête répondrait 500 avec « Cannot read properties of undefined (reading
+'modele') » dans le terminal : le piège de `this`, côté serveur. Le gain par rapport aux modules du
+S2 : on peut créer **plusieurs** modèles (un vide pour un test, un branché sur la base en
+production) et donner à chaque contrôleur celui qu'on veut, sans toucher à son code. Le
+[back office du festival](/03-front-moderne/03-serveur-et-donnees/06-back-office/) applique ce
+découpage avec une base SQLite, et le S4 le prolonge en couches (services, dépôts) dans
+[Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/).
+
+## Exercice
+
+<ExerciseBlock title="La jauge d'une salle d'escalade" difficulty={2}>
+
+  Une salle d'escalade affiche à l'entrée le nombre de places restantes. Écrivez une classe
+  `Jauge` :
+
+  1. Le constructeur reçoit la capacité (un entier strictement positif, sinon une erreur) et un
+     objet qui respecte l'interface `Afficheur { afficher(message: string): void }`. La capacité ne
+     change plus ensuite.
+  2. Le nombre de présents est privé (champ `#`), lisible par un getter `presents`. Deux autres
+     getters : `placesRestantes` et `estComplete`.
+  3. `entrer()` refuse d'entrer quand la salle est complète (erreur) ; `sortir()` refuse quand la
+     salle est vide.
+  4. L'afficheur reçoit `'Complet'` quand la dernière place est prise, et `'Places disponibles'`
+     quand une place se libère dans une salle qui était complète.
+  5. Un collègue branche le bouton de l'accueil ainsi :
+     `boutonEntree.addEventListener('click', jauge.entrer)`. Au premier clic, la console affiche
+     une `TypeError`. Expliquez-la, puis corrigez la ligne.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  interface Afficheur {
+    afficher(message: string): void;
+  }
+
+  class Jauge {
+    readonly capacite: number;
+    #presents = 0;
+
+    constructor(capacite: number, private readonly afficheur: Afficheur) {
+      if (!Number.isInteger(capacite) || capacite <= 0) {
+        throw new Error('La capacité doit être un entier positif');
+      }
+      this.capacite = capacite;
+    }
+
+    get presents(): number {
+      return this.#presents;
+    }
+
+    get placesRestantes(): number {
+      return this.capacite - this.#presents;
+    }
+
+    get estComplete(): boolean {
+      return this.#presents === this.capacite;
+    }
+
+    entrer(): void {
+      if (this.estComplete) throw new Error('Salle complète');
+      this.#presents++;
+      if (this.estComplete) this.afficheur.afficher('Complet');
+    }
+
+    sortir(): void {
+      if (this.#presents === 0) throw new Error('Personne à faire sortir');
+      const etaitComplete = this.estComplete;
+      this.#presents--;
+      if (etaitComplete) this.afficheur.afficher('Places disponibles');
+    }
+  }
+
+  // Vérification rapide, avec un afficheur qui retient les messages
+  const messages: string[] = [];
+  const jauge = new Jauge(2, { afficher: (m) => messages.push(m) });
+  jauge.entrer();
+  jauge.entrer();
+  jauge.sortir();
+  console.log(jauge.presents, messages); // 1 [ 'Complet', 'Places disponibles' ]
+  ```
+
+  `capacite` est `readonly` et vérifiée une fois dans le constructeur : aucun autre code ne peut
+  la rendre invalide. `estComplete` et `placesRestantes` sont **calculés** à partir de `#presents`
+  au lieu d'être stockés : rien ne peut les désynchroniser. `sortir` mémorise l'état *avant* de
+  décrémenter, sinon il ne saurait plus si la salle était complète.
+
+  Pour le bouton : `addEventListener` appelle `jauge.entrer` avec `this` égal au **bouton**.
+  `this.estComplete` vaut alors `undefined` (le bouton n'a pas ce getter), puis `this.#presents++`
+  échoue : « Cannot read private member #presents from an object whose class did not declare
+  it ». Correction : `boutonEntree.addEventListener('click', () => jauge.entrer())`, idéalement
+  dans un `try`/`catch` qui affiche « Salle complète » à l'accueil.
+
+  </details>
+
+</ExerciseBlock>
+
+## Faire écrire une classe, la prouver vous-même
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="collaborative"
+  title="Des assertions avant la classe générée"
+>
+  <p>
+    <strong>Avant de demander quoi que ce soit</strong>, écrivez dans un fichier
+    <code>verifier-adherent.ts</code> les vérifications que la classe <code>Adherent</code> de ce
+    chapitre doit passer, avec <code>assert</code> de Node (<code>import assert from
+    'node:assert/strict'</code>) : <code>assert.equal</code> pour une valeur,
+    <code>assert.throws(() =&gt; …)</code> pour une erreur attendue. Au minimum :
+  </p>
+  <ul>
+    <li>un nom entouré d'espaces est nettoyé ; un nom vide est refusé, à la création comme après ;</li>
+    <li>un sixième emprunt est refusé, et le compteur reste à 5 ;</li>
+    <li>rendre un document non emprunté lève une erreur ;</li>
+    <li><code>JSON.stringify</code> d'un adhérent ne contient pas la liste de ses emprunts.</li>
+  </ul>
+  <p>
+    Demandez ensuite à un assistant d'écrire la classe à partir de ces règles, en lui donnant le
+    type <code>Media</code> mais <strong>pas</strong> vos vérifications. Lancez-les avec
+    <code>npx tsx verifier-adherent.ts</code>, puis <code>npx tsc --noEmit</code> en mode strict.
+  </p>
+  <ol>
+    <li>Pour chaque vérification qui échoue, dites qui a raison : la classe, ou votre règle mal formulée ?</li>
+    <li>Si tout passe, retirez une ligne de la classe générée (la vérification du maximum, par exemple) : une de vos assertions doit échouer. Sinon, il vous en manque une.</li>
+    <li>Sans assistant, expliquez à voix haute pourquoi la quatrième vérification échoue avec <code>private</code> et réussit avec <code>#</code>.</li>
+  </ol>
+</LLMActivity>
+
+<TeacherNote title="Objets et classes : la POO avant les Web Components">
+
+**Place dans le parcours :** ce chapitre précède le premier usage des classes
+(`extends HTMLElement` en 3.2.1) et le bloc patterns (3.5). Il sert aussi d'entrée au back office
+de 3.3.6, dont le modèle et le contrôleur sont des classes. Prérequis : interfaces et unions
+(2.2.2), serveur Express en MVC (2.6.1) pour la dernière partie.
+
+**Déroulé suggéré (2 h) :**
+1. Du littéral à la classe : la règle contournée, puis la première classe ; vocabulaire — 15 min
+2. `this` : quiz 1 en binômes, les trois corrections — 15 min
+3. Encapsulation : `private` contre `#` (faire exécuter `JSON.stringify`), getters, setters, `static` — 20 min
+4. Héritage, `super`, classes abstraites, polymorphisme ; lien avec `extends HTMLElement` — 20 min
+5. Interfaces, `implements`, composition ; manipulation du playground — 20 min
+6. Classe ou fonctions, quiz 2 ; aperçu du MVC en classes — 15 min
+7. Exercice de la jauge, correction de la question 5 au tableau — 15 min
+
+L'activité IA se fait en autonomie (30 à 45 min).
+
+**Erreurs fréquentes :**
+- Passer une méthode en callback (`forEach`, `addEventListener`, route Express) et perdre `this`.
+- Utiliser `this` avant `super(…)` dans le constructeur d'une sous-classe.
+- Croire que `private` protège à l'exécution ; s'étonner de voir le champ dans le JSON.
+- Getter et setter systématiques sur chaque champ, sans aucune règle dedans.
+- Hiérarchies profondes (`Media` → `Imprime` → `Livre` → `LivreJeunesse`) là où une propriété
+  ou une composition suffit.
+- Appeler une méthode sur un objet issu de `JSON.parse` ou d'une API, en croyant tenir une instance.
+
+**PN visé :** R3.DWeb-DI.13, « Conception et modélisation objets : concepts de base (classes et
+héritage) » et « Modèle de conception MVC : mise en œuvre avec la programmation objet » (aperçu
+ici, mise en œuvre complète en 3.3.6) ; AC24.04 (Modéliser les traitements d'une application
+Web). Le chapitre prépare aussi R4.DWeb-DI.07 (« POO : réutiliser des composants, code propre »),
+repris au S4 avec l'architecture en couches.
+
+</TeacherNote>

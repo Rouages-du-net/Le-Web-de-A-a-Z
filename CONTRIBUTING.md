@@ -37,6 +37,13 @@ Le [README](README.md) détaille la stack et les conventions. L'essentiel :
   Dans le doute, une formulation prudente vaut mieux qu'un fait inventé.
 - **Explications de quiz** : tracez le code avant d'écrire la réponse attendue.
 - **Notes enseignant** (`<TeacherNote>`) : déroulé minuté, erreurs fréquentes.
+- **Autoporteur** : un étudiant doit pouvoir apprendre seul et un enseignant utiliser le livre tel quel.
+  Aucune page ne renvoie à un document, une fiche, une séance ou un fichier de départ qui n'est pas
+  dans le livre (les ressources publiques comme MDN ou les documentations officielles restent bienvenues).
+- **Exemples variés** : multipliez les domaines (boutique, carnet de projets, festival, association…)
+  pour montrer l'application à des situations réelles différentes ; inutile de tout ramener à un seul projet.
+- **IA** : suivre la position du prologue « Apprendre avec l'IA » (quatre gestes, pas d'interdiction,
+  jamais annoncer une erreur que l'IA « va » faire) ; voir `docs/plan-revision-ia.md`.
 
 ## Licences
 

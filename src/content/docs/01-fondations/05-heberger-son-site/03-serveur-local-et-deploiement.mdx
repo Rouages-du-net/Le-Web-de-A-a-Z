@@ -1,0 +1,575 @@
+---
+title: Serveur local et déploiement
+description: "Installer et piloter un serveur web sur sa machine (Caddy ou Apache), lire ses journaux, régler permissions et alias, puis déposer un site par SFTP sur un serveur préconfiguré"
+sidebar:
+  order: 3
+  badge:
+    text: R1.13
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/01-fondations/05-heberger-son-site/03-serveur-local-et-deploiement';
+
+Un hébergeur, c'est d'abord un **serveur web** : un programme qui écoute sur un port, traduit
+chaque adresse demandée en fichier sur son disque, l'envoie, et note tout dans ses journaux. Ce
+chapitre vous fait installer ce programme sur **votre** machine, le piloter comme un
+administrateur, puis déposer un site sur un serveur distant par SFTP. Vous n'avez besoin d'aucun
+compte d'hébergement : votre ordinateur joue tour à tour le rôle du serveur et celui du client.
+
+## Ce que fait un serveur web
+
+Le `npx serve` de l'[installation du poste](/00-prologue/05-installer-son-poste/) est déjà un
+serveur web, pensé pour le développement. Un serveur de production fait le même travail, en plus
+complet et réglable :
+
+- il tourne comme un **service** : lancé au démarrage de la machine, relancé s'il s'arrête ;
+- il sert un dossier, la **racine** du site (*document root*), et répond `index.html` quand on
+  demande un dossier ;
+- il annonce le **type** de chaque fichier (`Content-Type: text/html`, `image/jpeg`…) ;
+- il écrit un **journal d'accès** (une ligne par requête) et un **journal d'erreurs** ;
+- il obéit à une **configuration** : alias, redirections, plusieurs sites, HTTPS.
+
+Comme tout processus, il appartient à un compte et n'a que ses droits : s'il ne peut pas lire un
+fichier, il répond `403`. Les notions du chapitre
+[Le terminal et le système](/01-fondations/05-heberger-son-site/01-terminal-et-systeme/) servent
+toutes ici.
+
+## Choisir sa voie
+
+| | Voie A : Caddy | Voie B : Apache |
+|---|---|---|
+| **Systèmes** | Windows, macOS, Linux | Linux, ou WSL sous Windows |
+| **Installation** | Un seul programme | Paquet de la distribution |
+| **Configuration** | Un fichier `Caddyfile` court | Fichiers dans `/etc/apache2/` |
+| **Intérêt** | Le plus simple à installer partout ; gère HTTPS seul | Le serveur de la plupart des hébergements mutualisés |
+
+Faites au moins une voie en entier. Si vous êtes sous Windows avec WSL, ou sous Linux, faites la
+voie B : c'est l'environnement des hébergeurs.
+
+## Voie A : Caddy, sur tous les systèmes
+
+### Installer
+
+- **macOS** : avec Homebrew, `brew install caddy`.
+- **Linux** : `sudo apt install caddy` (le paquet existe dans les dépôts récents de Debian et
+  d'Ubuntu ; sinon, la documentation officielle de Caddy donne le dépôt à ajouter).
+- **Windows** : sur la page de téléchargement du site officiel de Caddy, choisissez *Windows
+  amd64* (ou *arm64*), renommez le fichier en `caddy.exe` et placez-le dans un dossier de votre
+  choix, par exemple `C:\outils\` ; ajoutez ce dossier au PATH, ou lancez Caddy depuis ce dossier.
+
+Vérifiez : `caddy version`.
+
+### Servir un dossier en une commande
+
+Préparez un dossier `labo` avec deux sites, chacun avec un `index.html` :
+
+```
+labo/
+├── sites/
+│   ├── festival/          ← site du festival (index.html, programme.html, images/)
+│   └── archives-2025/     ← archives de l'édition précédente
+└── logs/
+```
+
+Dans un terminal placé dans `labo` :
+
+```bash
+caddy file-server --listen :8080 --root sites/festival
+```
+
+Ouvrez `http://localhost:8080` : le site du festival s'affiche. `Ctrl` + `C` arrête le serveur.
+
+### Configurer : racine, alias et journal
+
+Un serveur se configure par un fichier. Créez `labo/Caddyfile` :
+
+```text
+:8080 {
+	log {
+		output file logs/acces.log
+	}
+
+	# Alias : /archives/… est servi depuis un autre dossier
+	redir /archives /archives/
+	handle_path /archives/* {
+		root * sites/archives-2025
+		file_server
+	}
+
+	# Tout le reste : le site du festival
+	handle {
+		root * sites/festival
+		file_server
+	}
+}
+```
+
+- `:8080` : écouter sur le port 8080, pour tout nom de site ;
+- `log` : écrire le journal d'accès dans `logs/acces.log` ;
+- `handle_path /archives/*` : les adresses qui commencent par `/archives/` sont servies depuis
+  `sites/archives-2025`, préfixe retiré (`/archives/index.html` → `sites/archives-2025/index.html`).
+  C'est un **alias** : une partie de l'adresse pointe vers un dossier situé ailleurs sur le disque ;
+- `redir` : `/archives` sans barre finale redirige vers `/archives/`.
+
+### Piloter le service
+
+| Commande | Effet |
+|---|---|
+| `caddy run` | Lance le serveur au premier plan, avec le `Caddyfile` du dossier courant ; `Ctrl` + `C` l'arrête |
+| `caddy start` | Le lance en arrière-plan : le terminal rend la main |
+| `caddy reload` | Fait relire la configuration au serveur qui tourne, sans coupure |
+| `caddy stop` | Arrête le serveur lancé avec `start` |
+| `caddy validate` | Vérifie la configuration sans rien lancer |
+| `caddy fmt --overwrite` | Remet en forme le `Caddyfile` |
+
+Sous Linux, le paquet installe aussi Caddy comme **service système**, démarré automatiquement, avec
+sa configuration dans `/etc/caddy/Caddyfile` et le port 80 : `sudo systemctl status caddy`,
+`sudo systemctl reload caddy`, et ses messages avec `journalctl -u caddy`.
+
+<PredictionQuiz
+  client:load
+  id="caddy-reload"
+  code={code.quizReload}
+  question="Pourquoi /archives/ répond-il 404 ?"
+  options={[
+    { text: "Le Caddyfile contient une erreur de syntaxe", correct: false },
+    { text: "Le serveur tourne toujours avec l'ancienne configuration : il ne relit pas le fichier tout seul", correct: true },
+    { text: "Le navigateur affiche une ancienne version en cache", correct: false },
+    { text: "Un alias ne fonctionne que sur le port 80", correct: false }
+  ]}
+  explanation="Un serveur lit sa configuration au démarrage, puis la garde en mémoire. Enregistrer le Caddyfile ne change rien au processus qui tourne : sans alias, /archives/ est cherché dans sites/festival/archives/, qui n'existe pas, d'où le 404. Il faut le lui faire relire : caddy reload (ou sudo systemctl reload caddy pour le service système, sudo systemctl reload apache2 pour Apache). Une erreur de syntaxe aurait été signalée par caddy reload ou caddy validate. Prenez le réflexe : modifier, valider, recharger, tester."
+/>
+
+### Lire le journal
+
+Chaque requête ajoute une ligne à `logs/acces.log`, au format JSON :
+
+```json
+{"level":"info","logger":"http.log.access.log0","msg":"handled request",
+ "request":{"remote_ip":"127.0.0.1","method":"GET","host":"localhost:8080","uri":"/archives/"},
+ "status":200,"size":18,"duration":0.000097}
+```
+
+(La vraie ligne est plus longue, et sur une seule ligne.) On y lit qui a demandé (`remote_ip`),
+quoi (`method`, `uri`), et ce que le serveur a répondu (`status`). Suivez le journal en direct
+pendant que vous naviguez :
+
+```bash
+tail -f logs/acces.log                   # Linux, macOS (Ctrl + C pour arrêter)
+Get-Content logs/acces.log -Wait         # Windows (PowerShell)
+```
+
+Demandez une page qui n'existe pas : la ligne `"status":404` apparaît aussitôt.
+
+## Voie B : Apache, sous Linux ou WSL
+
+### Installer et piloter le service
+
+```bash
+sudo apt update
+sudo apt install apache2
+```
+
+Apache démarre aussitôt comme **service**, sur le port 80. Ouvrez `http://localhost` : la page
+par défaut d'Apache s'affiche (sous WSL, le navigateur de Windows atteint bien le `localhost` de
+Linux). Ce que vous voyez est le fichier `/var/www/html/index.html` : c'est la **racine** par
+défaut.
+
+```bash
+sudo systemctl status apache2     # état du service
+sudo systemctl stop apache2       # arrêter
+sudo systemctl start apache2      # démarrer
+sudo systemctl reload apache2     # relire la configuration, sans couper
+sudo systemctl restart apache2    # arrêter puis redémarrer
+```
+
+Si `systemctl` répond « System has not been booted with systemd » (certaines installations de
+WSL), utilisez la forme `sudo service apache2 status`, `start`, `stop`, `reload`. Si Caddy est
+aussi installé comme service, les deux se disputent le port 80 : arrêtez-en un
+(`sudo systemctl stop caddy`).
+
+### Les journaux
+
+```bash
+sudo tail -f /var/log/apache2/access.log     # une ligne par requête
+sudo tail -f /var/log/apache2/error.log      # erreurs, avec leur cause
+```
+
+Une ligne du journal d'accès d'Apache se lit ainsi :
+
+```
+127.0.0.1 - - [18/Nov/2026:09:41:07 +0100] "GET /festival/ HTTP/1.1" 200 412 "-" "Mozilla/5.0 …"
+```
+
+| Morceau | Sens |
+|---|---|
+| `127.0.0.1` | Adresse IP du client (ici, votre propre machine) |
+| `[18/Nov/2026:09:41:07 +0100]` | Date et heure, avec le décalage horaire |
+| `"GET /festival/ HTTP/1.1"` | La requête : méthode, chemin, version de HTTP |
+| `200` | Le code d'état de la réponse |
+| `412` | La taille de la réponse, en octets |
+| `"-"` | La page d'origine (*referer*) : `-` si l'adresse a été tapée |
+| `"Mozilla/5.0 …"` | Le navigateur ou le robot (*user agent*) |
+
+Le journal d'**erreurs** explique les refus. Avec le niveau de détail par défaut, une page
+introuvable (404) n'y figure pas ; un refus d'accès (403), si.
+
+### Un alias vers votre dossier
+
+Plutôt que de travailler dans `/var/www/html` (qui appartient à `root`), faites servir votre
+propre dossier sous l'adresse `http://localhost/festival/`. Créez le fichier de configuration :
+
+```bash
+sudo nano /etc/apache2/conf-available/festival.conf
+```
+
+```apache
+# Le site du festival, servi à l'adresse http://localhost/festival/
+Alias /festival /home/lea/sites/festival
+
+<Directory /home/lea/sites/festival>
+    Require all granted
+</Directory>
+```
+
+Remplacez `lea` par votre compte (`whoami`). Puis activez, vérifiez, rechargez :
+
+```bash
+sudo a2enconf festival          # active la configuration (lien dans conf-enabled/)
+sudo apache2ctl configtest      # « Syntax OK » attendu
+sudo systemctl reload apache2
+```
+
+`nano` est un éditeur dans le terminal : `Ctrl` + `O` puis Entrée pour enregistrer, `Ctrl` + `X`
+pour quitter.
+
+### Les permissions : le premier 403
+
+Sur beaucoup de distributions récentes, ouvrir `http://localhost/festival/` donne alors… `403
+Forbidden`. Le journal d'erreurs dit pourquoi :
+
+```
+AH00035: access to /festival/ denied (filesystem path '/home/lea/sites')
+because search permissions are missing on a component of the path
+```
+
+Apache tourne sous le compte `www-data`. Pour atteindre `/home/lea/sites/festival/index.html`, il
+doit pouvoir **traverser** (`x`) chaque dossier du chemin. La commande `namei -l` affiche les
+droits de chacun :
+
+```
+$ namei -l /home/lea/sites/festival/index.html
+drwxr-xr-x root root /
+drwxr-xr-x root root home
+drwxr-x--- lea  lea  lea          ← les « autres » n'ont aucun droit : www-data est bloqué ici
+drwxrwxr-x lea  lea  sites
+drwxrwxr-x lea  lea  festival
+-rw-r--r-- lea  lea  index.html
+```
+
+La correction minimale donne le seul droit de **traverser** votre dossier personnel, sans
+permettre d'en lister le contenu :
+
+```bash
+chmod o+x /home/lea
+```
+
+Rechargez : `200`. Chaque fichier du site doit aussi être **lisible** par les autres
+(`-rw-r--r--`, soit `644`). Un fichier en `-rw-------` provoque un nouveau 403, avec un autre
+message dans le journal.
+
+<PredictionQuiz
+  client:load
+  id="journal-403"
+  code={code.quizJournal}
+  question="Que voit le visiteur de /festival/programme.html, et comment corriger ?"
+  options={[
+    { text: "404 ; il faut renvoyer le fichier sur le serveur", correct: false },
+    { text: "403 ; chmod 644 programme.html le rend lisible par le serveur", correct: true },
+    { text: "500 ; il faut redémarrer Apache", correct: false },
+    { text: "403 ; il faut chmod 777 sur tout le dossier", correct: false }
+  ]}
+  explanation="Le fichier existe (ce n'est pas un 404), mais ses droits rw------- ne laissent la lecture qu'à lea. Apache, qui tourne sous www-data, n'a que les droits des « autres » : aucun. Il répond 403 Forbidden et note la cause dans error.log. chmod 644 (rw-r--r--) donne la lecture à tous, l'écriture à lea seule : c'est le réglage normal d'un fichier de site. chmod 777 marcherait aussi, mais donnerait l'écriture à tous les comptes de la machine : jamais."
+/>
+
+### S'entraîner sans serveur
+
+Le simulateur suivant applique les mêmes règles (racine, alias, dossier sans barre finale, index,
+droits) et écrit les deux journaux. Prédisez le code de chaque requête avant de l'envoyer :
+`/`, `/images`, `/images/affiche.jpg`, `/programme.html`, `/archives`, `/archives/`,
+`/contact.html`.
+
+<CodePlayground
+  client:load
+  title="Que répond le serveur ?"
+  template="static"
+  difficulty={2}
+  files={code.playgroundServeur}
+/>
+
+## Un nom pour son site local
+
+`localhost` désigne votre machine, mais rien ne vous oblige à servir un seul site sous ce nom.
+Les navigateurs récents traduisent aussi tout nom en `.localhost` vers votre machine :
+`http://festival.localhost:8080` arrive sur le même serveur. Pour un autre nom, par exemple
+`festival.test` (le domaine `.test` est réservé aux essais), on l'ajoute au fichier **hosts**, que
+le système consulte avant le DNS :
+
+```
+# /etc/hosts (Linux, macOS)  ou  C:\Windows\System32\drivers\etc\hosts (Windows)
+127.0.0.1   festival.test
+```
+
+Le fichier se modifie avec les droits d'administrateur (`sudo nano /etc/hosts`, ou le Bloc-notes
+lancé en administrateur sous Windows). Faire répondre **un site différent** selon le nom demandé,
+c'est le rôle des **hôtes virtuels**, au programme du S2 dans
+[Exploiter un hébergement](/02-integration-maitrisee/07-heberger-et-reseaux/02-exploiter-un-hebergement/).
+
+## Travailler sur un serveur distant : SSH et SFTP
+
+Un hébergeur ne vous donne ni écran ni clavier : vous travaillez **à distance**, avec deux outils
+du même protocole, **SSH** (*Secure Shell*, port 22) :
+
+- `ssh` ouvre un **terminal sur la machine distante** : chaque commande s'y exécute ;
+- `sftp` (*SSH File Transfer Protocol*) **transfère des fichiers** par la même connexion chiffrée.
+
+Le client OpenSSH (`ssh`, `sftp`, `scp`) est fourni avec Windows 10 et 11, macOS et Linux.
+Vérifiez : `ssh -V`.
+
+<KeyConcept title="FTP, SFTP, FTPS : trois choses différentes">
+  - **FTP** : protocole ancien, qui fait circuler identifiant, mot de passe et fichiers **en
+    clair**. N'importe qui sur le réseau (Wi-Fi public, par exemple) peut les lire. À refuser.
+  - **SFTP** : transfert de fichiers **par SSH**, chiffré. C'est ce qu'il faut utiliser quand
+    l'hébergeur le propose.
+  - **FTPS** : FTP enveloppé dans TLS, chiffré lui aussi ; certains hébergeurs ne proposent que
+    lui.
+
+  Les clients graphiques (FileZilla, WinSCP, Cyberduck) savent faire les trois : choisissez
+  explicitement SFTP (ou FTPS) dans le champ « protocole ».
+</KeyConcept>
+
+### Votre machine comme serveur distant
+
+Pour vous entraîner sans compte, activez un **serveur SSH** sur votre propre machine, puis
+connectez-vous à elle :
+
+- **Linux ou WSL** : `sudo apt install openssh-server`, puis `sudo systemctl start ssh` (ou
+  `sudo service ssh start`).
+- **macOS** : *Réglages Système* > *Général* > *Partage* > *Session à distance*.
+- **Windows sans WSL** : la fonctionnalité facultative « Serveur OpenSSH » existe (*Paramètres* >
+  *Système* > *Fonctionnalités facultatives*), mais WSL est plus simple pour ce TP.
+
+```bash
+ssh lea@localhost       # remplacez lea par votre compte
+```
+
+À la première connexion, le client affiche l'**empreinte** du serveur et demande si vous lui
+faites confiance (`yes`) : il la note dans `~/.ssh/known_hosts` et vérifiera à chaque connexion
+que c'est bien la même machine. Tapez ensuite le mot de passe de votre compte. L'invite change :
+vous êtes « sur le serveur ». `exit` vous ramène chez vous. Au S2, vous remplacerez le mot de passe
+par une **clé** ([Sécurité : chiffrement et clés](/02-integration-maitrisee/07-heberger-et-reseaux/03-securite-et-chiffrement/)).
+
+### Transférer avec sftp
+
+```
+$ sftp lea@localhost
+sftp> pwd                   # dossier courant sur le serveur
+sftp> lpwd                  # dossier courant sur votre machine (l = local)
+sftp> mkdir www
+sftp> cd www
+sftp> lcd sites/festival    # se placer, côté local, dans le dossier du site
+sftp> put -r .              # envoyer le contenu du dossier local courant
+sftp> ls -l
+sftp> get index.html        # rapatrier un fichier
+sftp> bye
+```
+
+`put` envoie, `get` rapatrie, `-r` agit sur un dossier entier. Les commandes préfixées par `l`
+(`lcd`, `lls`, `lpwd`) agissent sur **votre** machine, les autres sur le serveur.
+
+<CommonError title="Déposer le dossier au lieu de son contenu">
+  `put -r festival www` crée `www/festival/index.html` : le site n'est pas à l'adresse
+  `https://votre-site.example/` mais à `https://votre-site.example/festival/`, et l'accueil affiche
+  une erreur ou une liste de dossiers. Ce qui doit se trouver **à la racine** du dossier publié,
+  c'est le `index.html` lui-même. Dans un client graphique, sélectionnez le **contenu** du dossier
+  (`index.html`, `css/`, `images/`), pas le dossier.
+</CommonError>
+
+## Déployer sur un serveur préconfiguré
+
+### Le cas d'un hébergement mutualisé
+
+Un hébergement **mutualisé** partage une machine entre de nombreux clients ; l'hébergeur a déjà
+installé et configuré le serveur web. À l'ouverture du compte, il vous fournit :
+
+- un **hôte** (par exemple `ssh.hebergeur.example`) et un **port** (22 le plus souvent) ;
+- un **identifiant** et un **mot de passe** (ou la possibilité de déposer une clé) ;
+- le nom du **dossier publié**, la racine de votre site : souvent `www` ou `public_html`.
+
+Déployer, c'est alors :
+
+1. Vérifier le site en local (avec votre serveur local, pas en `file://`), noms de fichiers en
+   minuscules, chemins relatifs.
+2. Se connecter en SFTP (FileZilla ou `sftp`) avec ces informations ; vérifier l'empreinte à la
+   première connexion.
+3. Envoyer le **contenu** du dossier du site dans le dossier publié.
+4. Ouvrir l'adresse du site, DevTools ouverts, onglet Réseau : aucune ligne rouge (404).
+5. En cas d'erreur, lire le journal d'erreurs, que les hébergeurs mettent à disposition dans leur
+   panneau d'administration.
+
+### Dans votre labo
+
+Reproduisez la situation : votre compte joue le client de l'hébergeur, le dossier `~/www` joue le
+dossier publié. Faites-le servir par votre serveur (un alias `/www` vers ce dossier, en voie A ou
+en voie B), puis déployez par `sftp lea@localhost` comme ci-dessus. Vérifiez dans le navigateur,
+puis dans le journal d'accès.
+
+### Sans hébergement : GitHub Pages
+
+Vous n'avez pas d'hébergement mutualisé ? Un site statique se publie gratuitement avec
+[GitHub Pages](/01-fondations/01-comment-fonctionne-le-web/04-git-premiers-pas/#publier-avec-github-pages) :
+ici, le transfert ne se fait pas par SFTP mais par `git push`, et c'est GitHub qui administre le
+serveur. Les vérifications restent les mêmes : chemins relatifs, onglet Réseau, aucun 404.
+
+<ExerciseBlock title="TP : du labo au serveur" difficulty={2}>
+
+Avec le site du festival (`index.html`, `programme.html`, `images/affiche.jpg`) :
+
+1. Faites-le servir par votre serveur local (voie A ou B), avec un alias `/archives` vers un
+   second dossier.
+2. Provoquez un `404` et un `403`, puis retrouvez chacun dans les journaux (accès **et** erreurs).
+   Corrigez le 403 sans `chmod 777`.
+3. Modifiez la configuration (ajoutez un second alias), et montrez qu'elle n'est prise en compte
+   qu'après rechargement.
+4. Déployez le site par SFTP dans `~/www` (votre machine joue le serveur), en veillant à ce que
+   `index.html` soit à la racine de `www`. Vérifiez dans le navigateur.
+5. Rédigez en cinq lignes la procédure de déploiement que vous suivriez sur un hébergement
+   mutualisé.
+
+<details>
+<summary>Solution</summary>
+
+**1.** Voie A : le `Caddyfile` du chapitre, `caddy start`. Voie B : `festival.conf`,
+`a2enconf`, `configtest`, `reload`, et `chmod o+x` sur le dossier personnel si nécessaire.
+
+**2.** `404` : demander `/contact.html`. Voie A : ligne `"status":404` dans `logs/acces.log`.
+Voie B : ligne `"GET /festival/contact.html HTTP/1.1" 404` dans `access.log`, rien dans
+`error.log` (niveau par défaut). `403` : `chmod 600 programme.html` puis le demander. Voie B :
+`403` dans `access.log`, `AH00132: file permissions deny server access` dans `error.log`.
+Correction : `chmod 644 programme.html`. (En voie A sous Windows, les droits Unix n'existent pas :
+faites ce point sous Linux, macOS ou WSL.)
+
+**3.** Ajouter le bloc, recharger la page : l'ancienne réponse persiste. Puis
+`caddy validate` et `caddy reload`, ou `sudo apache2ctl configtest` et
+`sudo systemctl reload apache2` : la nouvelle adresse répond.
+
+**4.**
+
+```bash
+mkdir -p ~/www
+sftp lea@localhost
+sftp> cd www
+sftp> lcd sites/festival
+sftp> put -r .
+sftp> ls          # index.html  images  programme.html : à la racine de www
+sftp> bye
+```
+
+Puis un alias vers `~/www` (`handle_path /www/*` en voie A, `Alias /www /home/lea/www` en voie B)
+et `http://localhost:8080/www/` ou `http://localhost/www/`.
+
+**5.** Par exemple : (1) vérifier le site en local, DevTools ouverts ; (2) se connecter en SFTP à
+l'hôte fourni, en contrôlant l'empreinte ; (3) envoyer le **contenu** du dossier dans le dossier
+publié (`www` ou `public_html`) ; (4) ouvrir l'adresse publique et contrôler l'onglet Réseau ;
+(5) en cas d'erreur, lire le journal d'erreurs de l'hébergeur avant de modifier quoi que ce soit.
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="explain"
+  level="discovery"
+  title="Faire parler un journal d'erreurs"
+>
+  <ol>
+    <li>
+      Prenez une ligne réelle de votre <code>error.log</code> (ou celle du chapitre,
+      <code>AH00035 … search permissions are missing</code>). <strong>Avant de demander</strong>,
+      écrivez votre interprétation : quel compte a été refusé, sur quel dossier, pour quel droit
+      manquant ?
+    </li>
+    <li>
+      Demandez à un assistant d'expliquer la ligne et de proposer une correction. Comparez avec
+      votre interprétation.
+    </li>
+    <li>
+      Si la correction proposée est plus large que nécessaire (<code>chmod -R 755</code> sur tout
+      le dossier personnel, <code>chmod 777</code>, Apache lancé sous votre compte), expliquez
+      pourquoi, et retenez la plus petite correction qui suffit.
+    </li>
+    <li>
+      Appliquez-la, puis <strong>prouvez</strong> qu'elle suffit : code <code>200</code> dans le
+      navigateur, nouvelle ligne <code>200</code> dans <code>access.log</code>, sortie de
+      <code>namei -l</code>.
+    </li>
+  </ol>
+</LLMActivity>
+
+## Et ensuite ?
+
+Au S2, le groupe [Hébergement et réseaux](/02-integration-maitrisee/07-heberger-et-reseaux/01-reseaux-et-acces/)
+approfondit les réseaux (masque, passerelle, NAT), fait servir plusieurs sites par le même serveur
+(hôtes virtuels), et remplace les mots de passe par des clés SSH. Au S3, vous installerez un
+service complet chez un hébergeur ([Installer un service web](/03-front-moderne/07-heberger-un-service/01-installer-un-service/)),
+et au S4 vous [configurerez un serveur](/04-specialisation/03-deploiement/01-serveur-web/) de
+production.
+
+<TeacherNote title="Serveur local et déploiement — R1.13">
+
+**Visée :** AC14.01 et AC14.04 « Mettre en ligne une application Web en utilisant une solution
+d'hébergement standard ». R1.13 : « installation et configuration d'un serveur Web local (gestion
+du service, fichiers de traces, permissions, alias) », « utilisation de serveurs distants : client
+FTP, client SSH », « déploiement d'un site Web sur un serveur Web préconfiguré ».
+
+**Matériel :** aucun compte n'est indispensable : le serveur SSH de la machine de l'étudiant joue
+le serveur préconfiguré. Si l'établissement dispose d'un hébergement de TP (mutualisé ou machine
+Linux partagée avec un compte par étudiant), l'étape 4 du TP s'y fait à l'identique en changeant
+l'hôte ; vérifier alors que le port 22 sortant n'est pas filtré depuis les salles.
+
+**Déroulé suggéré (CM 1 h, TP 2 × 2 h 30) :**
+- CM : rôle du serveur web, service, racine, journaux, alias ; SSH, SFTP, FTP et FTPS ; le cas du
+  mutualisé (60 min).
+- TP 1 :
+  1. Choix de la voie, installation, premier `file-server` ou page par défaut d'Apache — 30 min
+  2. Configuration : racine, alias, quiz « reload » — 30 min
+  3. Journaux en direct (`tail -f`), 404 et 403, quiz « journal » — 30 min
+  4. Permissions : `namei -l`, `chmod o+x`, `644` — 25 min
+  5. Simulateur « Que répond le serveur ? » — 15 min
+  6. Nom local (`.localhost`, fichier hosts) — 20 min
+- TP 2 :
+  1. Serveur SSH local, première connexion, empreinte, `known_hosts` — 30 min
+  2. `sftp` en ligne de commande, puis FileZilla en SFTP — 35 min
+  3. Exercice « Du labo au serveur » (étapes 1 à 4) — 60 min
+  4. Procédure écrite (étape 5), activité IA sur le journal d'erreurs — 25 min
+
+**Erreurs fréquentes :**
+- Configuration modifiée mais pas rechargée.
+- Deux serveurs sur le port 80 (Apache et le service Caddy), ou serveur lancé deux fois.
+- `chmod 777` « pour que ça marche » ; `sudo` sur tout.
+- Dossier personnel non traversable par `www-data` (403 avec AH00035).
+- Dossier déposé au lieu de son contenu.
+- FTP simple choisi par défaut dans le client graphique.
+- Sous WSL, `systemctl` indisponible : utiliser `service`.
+- Fichier hosts modifié sans droits d'administrateur (l'enregistrement échoue sans bruit dans
+  certains éditeurs).
+
+</TeacherNote>

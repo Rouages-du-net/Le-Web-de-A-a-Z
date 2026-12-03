@@ -1,0 +1,398 @@
+---
+title: Installer son poste
+description: "Éditeur, navigateur, Node.js, Git et terminal : préparer et vérifier sa machine sous Windows, macOS ou Linux, puis lancer un premier serveur local"
+sidebar:
+  order: 5
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/00-prologue/05-installer-son-poste';
+
+Les playgrounds du livre fonctionnent dans le navigateur, sans rien installer. Mais vos projets,
+eux, vivront sur **votre** machine : un dossier de fichiers, un éditeur pour les écrire, un
+navigateur pour les tester, un terminal pour lancer des commandes, Git pour garder leur
+historique. Cette page vous guide pour installer ces outils sous Windows, macOS ou Linux, puis
+pour **vérifier** que tout fonctionne. Comptez une à deux heures la première fois.
+
+Vous n'avez besoin d'aucun compte fourni par votre établissement : tout ce qui suit est gratuit
+et fonctionne hors ligne une fois installé.
+
+<KeyConcept title="Un poste se vérifie, il ne se suppose pas">
+  Chaque outil installé doit pouvoir être **vérifié par une commande** qui affiche sa version :
+  `code --version`, `node -v`, `npm -v`, `git --version`. Si la commande répond, l'outil est
+  installé **et** le terminal sait le trouver. Si elle ne répond pas, inutile d'aller plus loin :
+  tout ce qui suivra échouera de façon plus obscure.
+</KeyConcept>
+
+## Le terminal de votre système
+
+Le **terminal** est une fenêtre où l'on tape des commandes au lieu de cliquer. Le programme qui
+les lit et les exécute s'appelle un **interpréteur de commandes** (*shell*). Le chapitre
+[Le terminal et le système](/01-fondations/05-heberger-son-site/01-terminal-et-systeme/) vous
+l'apprend en détail ; pour installer votre poste, il suffit de savoir l'ouvrir.
+
+| Système | Terminal | Interpréteur par défaut | Comment l'ouvrir |
+|---|---|---|---|
+| **Windows** | Terminal Windows | PowerShell | Menu Démarrer, tapez « Terminal » |
+| **macOS** | Terminal | zsh | Spotlight (`Cmd` + `Espace`), tapez « Terminal » |
+| **Linux** | Terminal (selon le bureau) | bash, le plus souvent | `Ctrl` + `Alt` + `T` sur beaucoup de distributions |
+
+VS Code contient aussi un **terminal intégré** (menu *Terminal* > *Nouveau terminal*) : il
+s'ouvre directement dans le dossier de votre projet. C'est celui que vous utiliserez le plus.
+
+Sous Windows, vous rencontrerez aussi **Git Bash** (installé avec Git) et **WSL** (un Linux
+complet dans Windows, présenté dans le chapitre sur le terminal). Pour cette page, PowerShell
+suffit.
+
+## L'éditeur : VS Code
+
+Téléchargez **Visual Studio Code** depuis son site officiel (cherchez « Visual Studio Code » : le site est édité par Microsoft) et
+installez-le avec les options par défaut. Sous Windows, gardez cochées les cases « Ajouter à
+PATH » et « Ouvrir avec Code » proposées par l'installateur. Sous Linux, le site fournit des
+paquets `.deb` et `.rpm`.
+
+Vérifiez dans un **nouveau** terminal :
+
+```bash
+code --version
+```
+
+Sous macOS, la commande `code` n'existe pas tant que vous ne l'avez pas activée : dans VS Code,
+ouvrez la palette de commandes (`Cmd` + `Maj` + `P`) et lancez *Shell Command: Install 'code'
+command in PATH*.
+
+### Les extensions utiles
+
+Ouvrez le panneau **Extensions** (`Ctrl` + `Maj` + `X`, ou `Cmd` + `Maj` + `X` sur macOS),
+cherchez chaque extension par son nom et vérifiez l'éditeur indiqué avant d'installer : des copies
+portent parfois le même nom.
+
+| Extension | Éditeur | À quoi elle sert |
+|---|---|---|
+| **French Language Pack** | Microsoft | VS Code en français (facultatif) |
+| **Prettier - Code formatter** | Prettier | Met en forme votre code à chaque enregistrement |
+| **ESLint** | Microsoft | Signale les erreurs probables dans le JavaScript et le TypeScript (utile dès le S2, avec un projet configuré) |
+| **Error Lens** | Alexander (usernamehw) | Affiche les erreurs directement au bout de la ligne concernée |
+| **Live Server** ou **Live Preview** | Ritwick Dey, ou Microsoft | Ouvre votre page via un petit serveur local et la recharge à chaque enregistrement |
+
+Pour que Prettier formate à l'enregistrement, ouvrez les paramètres (`Ctrl` + `,`), cherchez
+*Format On Save* et cochez la case, puis cherchez *Default Formatter* et choisissez Prettier.
+Faites l'essai : désindentez quelques lignes d'un fichier HTML, enregistrez, l'indentation revient.
+
+<CommonError title="Ouvrir un fichier au lieu d'ouvrir le dossier">
+  Ouvrez toujours le **dossier** du projet (*Fichier* > *Ouvrir le dossier*), pas un fichier
+  isolé. Sinon, le terminal intégré démarre ailleurs, Live Server ne sait pas quelle est la
+  racine du site, et les extensions ne trouvent pas la configuration du projet. Depuis un
+  terminal placé dans le dossier, `code .` fait la même chose (le point désigne « le dossier
+  courant »).
+</CommonError>
+
+## Le navigateur et ses outils
+
+Installez au moins **deux navigateurs** de moteurs différents : par exemple Firefox et un
+navigateur fondé sur Chromium (Chrome, Edge). Un site se teste toujours sur plusieurs moteurs.
+Sous macOS, Safari est déjà là, avec un troisième moteur.
+
+Les **outils de développement** (*DevTools*) s'ouvrent avec `F12` ou `Ctrl` + `Maj` + `I`
+(`Cmd` + `Option` + `I` sur macOS). Dans Safari, il faut d'abord les activer : *Réglages* >
+*Avancés* > « Afficher les fonctionnalités pour les développeurs web ». Le chapitre
+[Premier contact avec les DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/)
+vous les fait découvrir.
+
+## Node.js et npm
+
+**Node.js** exécute du JavaScript en dehors du navigateur : outils de construction (Vite),
+serveurs (Express), scripts. Il est livré avec **npm**, le gestionnaire de paquets qui télécharge
+les bibliothèques et outils dont vos projets dépendent, et avec **npx**, qui lance un outil sans
+l'installer durablement.
+
+### Quelle version ?
+
+Installez la **version LTS** (*Long Term Support*) : c'est celle qui reçoit des correctifs le
+plus longtemps, celle que visent les outils et les hébergeurs. La page d'accueil de `nodejs.org`
+l'indique en toutes lettres (« LTS »), et la page de téléchargement du même site donne, pour chaque
+système, l'installateur et les commandes d'installation à jour. Le livre ne fixe pas de numéro :
+il change chaque année, et la page officielle fait foi.
+
+### Deux façons d'installer
+
+**L'installateur officiel** est le plus simple : téléchargez celui de la version LTS pour votre
+système et suivez les étapes par défaut. Il convient très bien pour débuter sous Windows et macOS.
+
+**Un gestionnaire de versions** installe Node dans votre dossier personnel et permet d'avoir
+plusieurs versions côte à côte (un projet ancien, un projet récent). Sous Linux, c'est la
+méthode recommandée : les paquets des distributions sont souvent anciens, et les installations
+globales n'y demandent alors aucun droit d'administrateur.
+
+| Système | Installateur | Gestionnaire de versions |
+|---|---|---|
+| **Windows** | `.msi` de nodejs.org, ou `winget install OpenJS.NodeJS.LTS` | nvm-windows, fnm ou Volta |
+| **macOS** | `.pkg` de nodejs.org | nvm, fnm ou Volta |
+| **Linux** | Déconseillé (paquet de la distribution souvent ancien) | nvm, fnm ou Volta |
+
+Avec **nvm** (macOS et Linux), après avoir suivi les instructions d'installation de son dépôt
+officiel `nvm-sh/nvm`, fermez et rouvrez le terminal, puis :
+
+```bash
+nvm install --lts      # installe la dernière version LTS
+nvm use --lts          # l'active dans ce terminal
+nvm ls-remote --lts    # liste les versions LTS disponibles
+```
+
+### Vérifier
+
+Fermez **tous** les terminaux, VS Code compris, puis ouvrez-en un nouveau :
+
+```bash
+node -v    # affiche « v » suivi de trois nombres séparés par des points
+npm -v     # affiche un numéro de version (npm a sa propre numérotation)
+npx -v
+```
+
+Si `node -v` affiche un numéro et qu'il correspond à la version LTS annoncée par nodejs.org,
+c'est gagné. Un dernier test, qui prouve que Node exécute bien du JavaScript :
+
+```bash
+node -e "console.log('Bonjour depuis Node', process.version)"
+```
+
+<PredictionQuiz
+  client:load
+  id="path-terminal-ouvert"
+  code={code.quizPath}
+  question="Pourquoi la commande node est-elle inconnue ?"
+  options={[
+    { text: "L'installation a échoué : il faut la recommencer", correct: false },
+    { text: "Le terminal a été ouvert avant l'installation : il ne connaît pas encore le nouveau chemin de Node", correct: true },
+    { text: "Il faut écrire nodejs -v sous Windows", correct: false },
+    { text: "Node ne fonctionne pas dans le terminal de VS Code", correct: false }
+  ]}
+  explanation="Un terminal lit la variable PATH (la liste des dossiers où chercher les programmes) au moment où il démarre. L'installateur a ajouté le dossier de Node au PATH à 9 h 05, mais le terminal ouvert à 9 h 00 garde l'ancienne liste. Fermez VS Code entièrement, rouvrez-le, et node -v répondra. Ce n'est qu'après ce redémarrage, si la commande reste inconnue, qu'il faut soupçonner l'installation."
+/>
+
+## Git
+
+Git garde l'historique de vos fichiers ; le chapitre
+[Git, premiers pas](/01-fondations/01-comment-fonctionne-le-web/04-git-premiers-pas/) vous apprend
+à vous en servir. Installez-le dès maintenant :
+
+| Système | Installation |
+|---|---|
+| **Windows** | Installateur « Git for Windows » depuis `git-scm.com` (options par défaut ; il fournit aussi Git Bash), ou `winget install Git.Git` |
+| **macOS** | Tapez `git --version` dans le Terminal : le système propose d'installer les outils de développement en ligne de commande, qui contiennent Git |
+| **Linux** | Le paquet de la distribution, par exemple `sudo apt install git` (Debian, Ubuntu) |
+
+Puis, dans un nouveau terminal, présentez-vous **une fois par machine** :
+
+```bash
+git --version
+git config --global user.name "Prénom Nom"
+git config --global user.email "prenom.nom@exemple.fr"
+git config --global init.defaultBranch main
+git config --global --list     # vérifier ce qui est enregistré
+```
+
+Utilisez l'adresse de votre compte GitHub si vous en avez un : c'est elle qui relie vos commits à
+votre profil.
+
+## Un premier serveur local
+
+Ouvrir un fichier HTML par un double-clic fonctionne (l'adresse commence par `file://`), mais
+certaines choses ne marchent qu'avec un vrai serveur : `fetch` vers un fichier JSON, les modules
+JavaScript, les chemins qui commencent par `/`. Un **serveur local** envoie vos fichiers au
+navigateur comme le ferait un hébergeur, mais depuis votre propre machine.
+
+Créez un dossier `festival` contenant un `index.html` minimal, ouvrez un terminal **dans ce
+dossier**, puis :
+
+```bash
+npx serve
+```
+
+La première fois, npx demande l'autorisation de télécharger l'outil `serve` : répondez `y`.
+Le terminal affiche ensuite l'adresse locale, `http://localhost:3000` par défaut. Ouvrez-la :
+votre page s'affiche, servie en HTTP. Le serveur tourne tant que le terminal reste ouvert ;
+`Ctrl` + `C` l'arrête.
+
+- **localhost** désigne votre propre machine ;
+- **3000** est le **port**, le numéro du programme qui répond sur cette machine (le chapitre
+  [Internet et ses protocoles](/01-fondations/05-heberger-son-site/02-internet-et-protocoles/)
+  l'explique).
+
+L'extension Live Server (ou Live Preview) fait la même chose depuis VS Code, avec un rechargement
+automatique : bouton *Go Live* dans la barre d'état, ou clic droit sur `index.html`.
+
+<PredictionQuiz
+  client:load
+  id="serve-mauvais-dossier"
+  code={code.quizServe}
+  question="Que voyez-vous à l'adresse http://localhost:3000 ?"
+  options={[
+    { text: "La page d'accueil du festival", correct: false },
+    { text: "Une erreur : serve ne trouve pas index.html et s'arrête", correct: false },
+    { text: "La liste des fichiers et dossiers de votre dossier personnel", correct: true },
+    { text: "Rien : le navigateur ne peut pas joindre localhost", correct: false }
+  ]}
+  explanation="serve sert le dossier où le terminal se trouve, ici votre dossier personnel. Il n'y trouve pas de index.html et affiche donc la liste de son contenu (Documents, Bureau, Téléchargements…). Il fallait d'abord se placer dans le dossier du site (cd Documents/festival), ou lui donner le dossier en argument : npx serve Documents/festival. Prenez l'habitude de regarder dans quel dossier se trouve le terminal avant de lancer une commande."
+/>
+
+## Dépannage
+
+| Symptôme | Cause probable | Que faire |
+|---|---|---|
+| « commande introuvable », « n'est pas reconnu comme nom d'applet de commande » | Le terminal ne trouve pas le programme dans le **PATH** | Fermer et rouvrir **tous** les terminaux (et VS Code) ; sinon réinstaller en cochant l'ajout au PATH |
+| Windows : « npm.ps1 ne peut pas être chargé, car l'exécution de scripts est désactivée sur ce système » | La **stratégie d'exécution** de PowerShell bloque les scripts | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, puis rouvrir le terminal |
+| macOS ou Linux : `EACCES: permission denied` lors d'un `npm install -g` | Node installé dans un dossier système, non modifiable par votre compte | Installer Node avec un gestionnaire de versions ; ne **pas** contourner avec `sudo npm` |
+| `ETIMEDOUT`, `ECONNREFUSED` ou `getaddrinfo ENOTFOUND` sur le réseau de l'établissement | Le réseau impose un **proxy** | Configurer le proxy (ci-dessous), ou travailler depuis un autre réseau |
+| `self-signed certificate in certificate chain` ou `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` | Le réseau inspecte les connexions chiffrées avec son propre certificat | Demander le certificat au service informatique et le déclarer (`npm config set cafile chemin/du/certificat.pem`) ; ne jamais désactiver la vérification |
+| `EADDRINUSE` ou « port déjà utilisé » | Un autre programme écoute déjà sur ce port (souvent un serveur lancé dans un autre terminal) | Arrêter l'autre serveur (`Ctrl` + `C` dans son terminal) ou choisir un autre port (`npx serve -l 4000`) |
+
+### Travailler derrière un proxy
+
+Dans beaucoup d'établissements, l'accès au web passe par un **proxy** : un intermédiaire qui
+relaie les requêtes. Le navigateur le connaît (souvent configuré automatiquement), mais npm et
+Git, eux, doivent être réglés. Le service informatique vous donne l'adresse et le port ; ceux
+ci-dessous sont fictifs.
+
+```bash
+# npm
+npm config set proxy http://proxy.etablissement.example:3128
+npm config set https-proxy http://proxy.etablissement.example:3128
+
+# Git
+git config --global http.proxy http://proxy.etablissement.example:3128
+
+# De retour chez vous, sans proxy :
+npm config delete proxy
+npm config delete https-proxy
+git config --global --unset http.proxy
+```
+
+Le proxy est un réglage **du réseau**, pas de votre machine : oubliez de le retirer et tout
+échouera à la maison avec les mêmes erreurs de connexion.
+
+<ExerciseBlock title="Diagnostiquer quatre postes" difficulty={1}>
+
+Quatre camarades vous montrent leur terminal. Pour chacun, nommez la cause et la commande ou
+l'action qui règle le problème.
+
+1. Karim (Windows, PowerShell) vient d'installer Node. Dans un terminal tout neuf, `node -v`
+   affiche bien une version, mais `npm -v` répond : « npm.ps1 ne peut pas être chargé, car
+   l'exécution de scripts est désactivée sur ce système ».
+2. Inès (Ubuntu) a installé Node avec `sudo apt install nodejs npm`. La commande
+   `npm install -g serve` échoue avec `EACCES: permission denied, mkdir '/usr/local/lib/node_modules/serve'`.
+3. Tom (macOS), à l'IUT, lance `npx serve` : après une longue attente, `npm ERR! code ETIMEDOUT`.
+   Chez lui, la même commande fonctionne.
+4. Léa (Windows) lance `npx serve` dans `C:\Users\lea\Documents\festival`, ouvre
+   `http://localhost:3000` et voit une **autre** page d'accueil que la sienne, celle d'un projet de
+   la semaine dernière.
+
+<details>
+<summary>Solution</summary>
+
+1. **Stratégie d'exécution de PowerShell.** `node` est un programme (`node.exe`), alors que `npm`
+   est lancé par un script PowerShell (`npm.ps1`), bloqué par la stratégie par défaut. Correction :
+   `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, puis un nouveau terminal. L'option
+   `-Scope CurrentUser` ne modifie que son compte et ne demande pas de droits d'administrateur.
+2. **Droits sur un dossier système.** L'installation globale écrit dans un dossier qui appartient
+   à l'administrateur (`root`). Correction : désinstaller le Node de la distribution et
+   installer la version LTS avec nvm (ou fnm), qui place tout dans le dossier personnel. Ajouter
+   `sudo` « marcherait », mais ferait exécuter avec les droits d'administrateur des scripts
+   téléchargés : à éviter. Notez qu'ici une installation globale n'est même pas nécessaire :
+   `npx serve` suffit.
+3. **Proxy de l'établissement.** npm essaie de joindre directement le registre de paquets, ce
+   que le réseau de l'IUT n'autorise pas. Correction : `npm config set proxy …` et
+   `npm config set https-proxy …` avec l'adresse fournie par le service informatique, et
+   `npm config delete …` en rentrant chez soi.
+4. **Un ancien serveur tourne encore.** Le serveur de la semaine dernière (ou Live Server) écoute
+   toujours sur le port 3000 ; `serve` a donc choisi un **autre** port et l'a écrit dans le
+   terminal, mais Léa a ouvert l'adresse habituelle. Correction : lire l'adresse affichée par
+   `serve`, ou arrêter l'ancien serveur (`Ctrl` + `C` dans son terminal, ou fermer la fenêtre
+   correspondante) et relancer.
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="predict"
+  level="discovery"
+  title="Comprendre un message d'erreur d'installation"
+>
+  <p>
+    Si une installation échoue chez vous, ou à défaut avec l'un des messages du tableau de
+    dépannage :
+  </p>
+  <ol>
+    <li>
+      <strong>Avant de demander</strong>, écrivez en deux lignes votre hypothèse : quel programme
+      a produit le message, et ce qui lui manque (un chemin, un droit, un accès au réseau ?).
+    </li>
+    <li>
+      Collez ensuite le message <strong>complet</strong> dans un assistant, en précisant votre
+      système, votre terminal et la commande lancée. Ne collez jamais de mot de passe ni de
+      jeton.
+    </li>
+    <li>
+      Comparez avec votre hypothèse. Avant d'exécuter une commande proposée, faites-vous
+      expliquer chaque option, et refusez celles qui désactivent une sécurité
+      (<code>sudo npm</code>, <code>strict-ssl false</code>, stratégie
+      <code>Unrestricted</code>) sans que vous sachiez pourquoi.
+    </li>
+    <li>
+      <strong>Prouvez</strong> la correction : la commande de vérification
+      (<code>node -v</code>, <code>npm -v</code>…) doit répondre dans un terminal neuf.
+    </li>
+  </ol>
+  <p>
+    Notez dans votre journal de décisions le message, votre hypothèse, la correction retenue et
+    la commande qui l'a vérifiée : c'est votre fiche de dépannage pour la prochaine machine.
+  </p>
+</LLMActivity>
+
+## La liste de vérification
+
+Gardez cette liste ; un poste est prêt quand tout est coché.
+
+- [ ] `code --version` répond, et VS Code formate un fichier à l'enregistrement (Prettier).
+- [ ] Deux navigateurs installés, DevTools ouverts au moins une fois dans chacun.
+- [ ] `node -v` affiche la version LTS annoncée par nodejs.org ; `npm -v` et `npx -v` répondent.
+- [ ] `git --version` répond ; `git config --global --list` affiche votre nom et votre adresse.
+- [ ] `npx serve` lancé dans un dossier de site affiche votre page sur `localhost`.
+
+<TeacherNote title="Installer son poste — R1.13 (environnement de travail)">
+
+**Visée :** AC14.01 « Exploiter de manière autonome un environnement de développement efficace et
+productif ». R1.13 : « gérer son poste de travail ». Cette page peut être faite seul par
+l'étudiant avant la rentrée ; en séance, elle sert surtout au dépannage.
+
+**Déroulé suggéré (TP 1 h 30, première semaine) :**
+1. Tour de table des systèmes (Windows, macOS, Linux) et ouverture du terminal de chacun — 10 min
+2. VS Code, extensions, Prettier à l'enregistrement : essai sur un fichier mal indenté — 20 min
+3. Node LTS (installateur ou gestionnaire de versions), `node -v`, `npm -v`, quiz « PATH » — 20 min
+4. Git, `user.name`, `user.email`, `init.defaultBranch` — 10 min
+5. `npx serve` dans un dossier de site, quiz « mauvais dossier » — 10 min
+6. Exercice « Diagnostiquer quatre postes » en binômes, puis dépannage individuel — 20 min
+
+**À préparer :** l'adresse et le port du proxy de l'établissement, et le certificat de son
+inspection TLS s'il y en a une. Vérifiez avant la séance qu'un `npx serve` passe sur le réseau
+des salles. Sur les postes de l'établissement sans droits d'administrateur, un gestionnaire de
+versions (fnm, nvm-windows, Volta) installé dans le profil évite la plupart des blocages.
+
+**Erreurs fréquentes :**
+- Terminal ou VS Code non redémarré après l'installation (PATH).
+- Stratégie d'exécution PowerShell (`npm.ps1`).
+- `sudo npm install -g` sous Linux, qui laisse ensuite des fichiers appartenant à `root` dans le
+  cache de npm.
+- Proxy configuré à l'IUT et oublié à la maison (ou l'inverse).
+- VS Code ouvert sur un fichier et non sur le dossier.
+- Deux serveurs lancés sur le même port ; l'étudiant regarde l'ancien.
+- Extension homonyme installée (vérifier l'éditeur).
+
+</TeacherNote>

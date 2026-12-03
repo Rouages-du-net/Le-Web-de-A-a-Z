@@ -3,6 +3,7 @@ import CodeEditor from './playground/CodeEditor';
 import {
   CONSOLE_SOURCE,
   buildReactPreview,
+  buildSfcPreview,
   buildStaticPreview,
   openInCodeSandbox,
   type ConsoleMessage,
@@ -12,8 +13,9 @@ import {
 interface CodePlaygroundProps {
   title?: string;
   /** 'static' / 'vanilla' : HTML, CSS et JS (script.ts accepté).
-   *  'react' : un fichier App.js, App.jsx ou App.tsx. */
-  template?: 'vanilla' | 'react' | 'static';
+   *  'react' : un fichier App.js, App.jsx ou App.tsx.
+   *  'vue' : App.vue (+ autres .vue, .ts) ; 'svelte' : App.svelte (+ .svelte, .svelte.ts, .ts). */
+  template?: 'vanilla' | 'react' | 'static' | 'vue' | 'svelte';
   /** Fichiers du playground. Les définir dans `src/code/…` (voir README) :
    *  MDX retire l'indentation des chaînes écrites directement dans la page. */
   files: Files;
@@ -43,7 +45,7 @@ export default function CodePlayground({
   showConsole = false,
   activeFile,
 }: CodePlaygroundProps) {
-  const kind = template === 'react' ? 'react' : 'static';
+  const kind = template === 'react' || template === 'vue' || template === 'svelte' ? template : 'static';
   const paths = Object.keys(initialFiles);
   const id = useId();
 
@@ -61,7 +63,12 @@ export default function CodePlayground({
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const doc = kind === 'react' ? await buildReactPreview(files, id) : await buildStaticPreview(files, id);
+      const doc =
+        kind === 'react'
+          ? await buildReactPreview(files, id)
+          : kind === 'static'
+            ? await buildStaticPreview(files, id)
+            : buildSfcPreview(files, id, kind);
       if (!cancelled) {
         setLogs([]);
         setSrcDoc(doc);

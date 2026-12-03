@@ -1,6 +1,6 @@
 ---
 title: "Partie 2 — L'intégration maîtrisée"
-description: "CSS avancé, TypeScript, JavaScript événementiel en TypeScript, algorithmique, Git, accessibilité — Semestre 2"
+description: "CSS avancé, TypeScript, JavaScript événementiel en TypeScript, algorithmique, Git, accessibilité, serveur et données — Semestre 2"
 sidebar:
   order: 0
 ---
@@ -32,6 +32,7 @@ Il est temps de **passer à la vitesse supérieure**.
 - Reconnaître et écrire les **algorithmes classiques** : recherche, tri, récursivité
 - Travailler en équipe avec **Git** et GitHub
 - Évaluer et améliorer l'**accessibilité** d'un site web
+- Écrire un **petit serveur** en TypeScript, valider ses données et les **stocker** dans une base SQLite
 
 <KeyConcept title="Le modèle event → state → render">
   C'est LE concept central de cette partie, et le fil rouge de tout
@@ -52,13 +53,18 @@ Il est temps de **passer à la vitesse supérieure**.
 
 ## Structure de cette partie
 
-| Section | Chapitres | Contenu | Sessions |
+| Section | Chapitres | Contenu | Ressource |
 |---|---|---|---|
-| **2.1 CSS avancé** | 4 chapitres | Grid, animations, responsive, variables CSS | CM + TD2 + TP1 |
-| **2.2 TypeScript** | 4 chapitres | Annotations et inférence, objets et unions, fonctions et génériques, DOM typé | R2.13 : TS1-TS4 |
-| **2.3 JavaScript événementiel (en TypeScript)** | 4 chapitres | event→state→render, DOM, tableaux, fetch | CM + TD3 + TP2-4 |
-| **2.4 Algorithmique** | 4 chapitres | Parcourir/rechercher/compter, trier, récursivité, résoudre un problème (katas) | R2.13 : A1-A4 |
-| **2.5 Outils et workflow** | 3 chapitres | Git au quotidien et mise en ligne d'un projet avec build (GitHub Pages), travail collaboratif, accessibilité WCAG | TD4 + TP4-5 |
+| **2.1 CSS avancé** | 5 chapitres | Grid, animations, responsive, variables CSS, positionnement et menus déroulants, projet « page d'accueil » | R2.12 |
+| **2.2 TypeScript** | 4 chapitres | Annotations et inférence, objets et unions, fonctions et génériques, DOM typé | R2.13 |
+| **2.3 JavaScript événementiel (en TypeScript)** | 4 chapitres | event→state→render, DOM, tableaux, fetch | R2.12 |
+| **2.4 Algorithmique** | 4 chapitres | Parcourir/rechercher/compter, trier, récursivité, résoudre un problème (katas) | R2.13 |
+| **2.5 Outils et workflow** | 3 chapitres | Git au quotidien et mise en ligne d'un projet avec build (GitHub Pages), travail collaboratif, accessibilité WCAG | R2.12 |
+| **2.6 Côté serveur : modèles et données** | 2 chapitres | Serveur Express en TypeScript, validation côté serveur, MVC centré sur le modèle, modélisation, SQL et better-sqlite3 | R2.13 |
+
+Un fil rouge traverse les sections 2.1, 2.3 et 2.5 : le projet
+[« page d'accueil de l'Asso MMI »](/02-integration-maitrisee/01-css-avance/01-grid/#projet--la-page-daccueil-de-lasso-mmi),
+mis en page en CSS, rendu interactif en TypeScript, audité puis mis en ligne.
 
 ## Ressources du PN
 
@@ -73,7 +79,7 @@ AC14.01 et AC14.04 sont visés par la SAÉ 2.03, AC14.04 relevant de R2.15 Hébe
 - **AC14.02** — Produire des pages Web fluides incluant un balisage sémantique efficace et des interactions simples (consolidation)
 - **AC14.03** — Générer des pages Web à partir de données structurées
 - **AC14.04** — Mettre en ligne une application Web en utilisant une solution d'hébergement standard (GitHub Pages)
-- **AC14.05** — Modéliser les données d'une application Web (en partie : types et objets)
+- **AC14.05** — Modéliser les données d'une application Web (types, entités et relations, tables)
 
 > 🤖 **Niveau 2 · Vérifier en exécutant** — Prédisez ce que fait un code, puis confirmez-le dans
 > la console, les DevTools ou le compilateur TypeScript. L'IA vous aide à déboguer et à comparer,
@@ -81,23 +87,26 @@ AC14.01 et AC14.04 sont visés par la SAÉ 2.03, AC14.04 relevant de R2.15 Hébe
 
 <TeacherNote title="Vue d'ensemble — R2.12 (20 h) et R2.13 (20 h)">
 
-**Répartition recommandée :**
+**Plan de séances recommandé pour R2.12** (tout le matériel est dans le livre :
+playgrounds, exercices corrigés, quiz, Bug Hunts, projet fil rouge ; les notes
+enseignant de chaque chapitre détaillent le déroulé minute par minute) :
 
-| Session | Type | Contenu principal | Chapitres |
-|---|---|---|---|
-| CM | 2h | Pipeline navigateur, CSS avancé, intro JS événementiel | 2.1 + 2.3.1 |
-| TD1 | 1h30 | Analyse de landing pages (Excalidraw, groupes 2-3) | Transversal |
-| TD2 | 1h30 | CSS Grid + animations (Grid Garden, playgrounds) | 2.1.1 → 2.1.3 |
-| TD3 | 1h30 | JS événementiel : event → state → render + Bug Hunt | 2.3.1 → 2.3.2 |
-| TD4 | 1h30 | **Examen sur machine** — diagnostic + correction + amélioration | Évaluation |
-| TP1 | 2h | CSS avancé : Grid, animations, responsive (CSSBattle) | 2.1 |
-| TP2 | 2h | DOM avancé : menu burger, modale, accordéon (accessibles) | 2.3.2 |
-| TP3 | 2h | Tableaux, objets, manipulation de données, formulaire | 2.3.3 |
-| TP4 | 2h | fetch, API, données distantes (REST Countries, PokéAPI) | 2.3.4 |
-| TP5 | 2h | **Intégration complète** — réparer + construire + tests croisés | Synthèse |
+| Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
+|---|---|---|---|---|
+| I1 | Cours | 2 h | Pipeline de rendu, Grid, animations, responsive, variables CSS, accessibilité (`<div>` vs `<button>`), intro event → state → render, à partir des playgrounds des chapitres | 2.1 + 2.3.1 + 2.5.3 |
+| I2 | TD | 1 h 30 | Lire une mise en page : en groupes de 2-3, analyser deux ou trois pages d'accueil de sites publics (zones, grille, ordre du document, version mobile), croquis sur papier ou dans Excalidraw, restitution ; création du dépôt GitHub du semestre (15 min) | 2.1.1 (« Flexbox ou Grid ») + 2.5.1 |
+| I3 | TD | 1 h 30 | Grid Garden en amorce, playgrounds Grid, **étape 1 du projet « page d'accueil »** (Flex ou Grid, choix justifié) ; animations : playgrounds transitions et `@keyframes`, `prefers-reduced-motion`, exercice « Ajouter au panier » | 2.1.1 → 2.1.2 |
+| I4 | TP | 2 h | **Étape 2 du projet** : layout complet responsive, variables et thème sombre, animation du bouton ; exercices « Convertir une page desktop-first » et « Un mini design system avec thème sombre » (CSSBattle en échauffement, facultatif) ; positionnement (`relative`/`absolute`, `sticky`, `z-index`) et exercice « La fiche d'un gîte » | 2.1.2 → 2.1.5 |
+| I5 | TD | 1 h 30 | event → state → render : démonstration CSS seul vs CSS + JS, le modèle, DOM en console, quiz, les 4 briques, playgrounds menu burger et compteur | 2.3.1 |
+| I6 | TP | 2 h | DOM avancé : menu burger, modale `<dialog>`, accordéon FAQ, Bug Hunt « 4 bugs classiques », exercice « accordéon exclusif », menu déroulant accessible (2.1.5) | 2.3.2 + 2.1.5 |
+| I7 | TP | 2 h | Tableaux et objets : rendu dynamique, filtre, ajout par formulaire ; cartes du projet générées depuis un tableau | 2.3.3 |
+| I8 | TP | 2 h | `fetch` : JSON local, API publiques (REST Countries, PokéAPI), recherche, liste → détail, 3 états ; événements du projet chargés depuis un JSON | 2.3.4 |
+| I9 | TP | 2 h | **Synthèse** : audit de la « page des ateliers » (réparer), finalisation du projet (construire), tests croisés au clavier, mise en ligne sur GitHub Pages | 2.5.3 + 2.5.1 |
+| I10 | TD | 1 h 30 | **Examen sur machine** — diagnostic + correction + amélioration d'une page | Évaluation |
 
 Ces séances totalisent 18 h sur les 20 h de R2.12 : les 2 h restantes
-sont à placer selon le calendrier local.
+sont à placer selon le calendrier local (par exemple l'exercice de travail
+collaboratif de 2.5.2, ou du temps de projet avant I9).
 
 **TypeScript et algorithmique relèvent de R2.13 (Développement Web).**
 Le PN ne nomme aucun langage : il parle de développement front et back.
@@ -107,8 +116,8 @@ Le PN 2022 donne à R2.12 le CSS avancé, l'accessibilité et la
 programmation événementielle simple (AC14.02), et à R2.13 les données
 structurées, la modélisation des données et des « compléments
 algorithmiques » (AC14.03, AC14.05), pour 20 h dont 15 h de TP chacune.
-Les séances ci-dessus restent donc en R2.12 ; les groupes 2.2 et 2.4
-prennent 14 h de R2.13 :
+Les séances ci-dessus restent donc en R2.12 ; les groupes 2.2, 2.4 et 2.6
+prennent les 20 h de R2.13 :
 
 | Session | Type | Contenu principal | Chapitres |
 |---|---|---|---|
@@ -120,23 +129,40 @@ prennent 14 h de R2.13 :
 | A2 | 1h30 | Trier : tracés papier, `sort` et comparateurs | 2.4.2 |
 | A3 | 1h30 | Récursivité : pile d'appels, menus imbriqués | 2.4.3 |
 | A4 | 2h | Séance kata en binômes | 2.4.4 |
+| SV1 | 1h | Client et serveur, routeur simulé, validation | 2.6.1 |
+| SV2 | 2h | Serveur Express : routes, `fetch`, validation, MVC, débogage | 2.6.1 |
+| SV3 | 1h30 | Modélisation, relations, SQL de base | 2.6.2 |
+| SV4 | 1h30 | better-sqlite3 : un modèle branché sur la base | 2.6.2 |
 
-**Calendrier :** TS1 à TS4 doivent précéder TD3 (le code de 2.3 est en
-TypeScript) ; A1 à A4 viennent après TP4. Les 6 h restantes de R2.13
-(MVC côté serveur, accès à une base de données) ne sont pas couvertes
-par cette partie : le livre les traite au S3, et les chapitres
-[Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/)
-(MVC et CMS, AC14.06) et
-[Bases de données](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/)
-(AC14.05) sont écrits pour pouvoir être avancés ici. Les types (TD ou TP) suivent les notes de chaque
+**Calendrier :** TS1 à TS4 doivent précéder I5 (le code de 2.3 est en
+TypeScript) ; A1 à A4 viennent après I8. Les 6 h restantes de R2.13
+(client / serveur, validation côté serveur, MVC centré sur le modèle,
+accès à une base de données, débogage) forment le groupe 2.6
+[Côté serveur : modèles et données](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/) :
+SV1 et SV2 après I8 (le `fetch` de 2.3.4 y consomme le serveur), SV3 et SV4 de
+préférence après le cours de SQL de R2.14, prérequis déclaré de R2.13.
+Au S3, [Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/)
+(EJS, MVC et CMS) et [Bases de données](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/)
+reprennent et approfondissent ces notions. Les types (TD ou TP) suivent les notes de chaque
 chapitre ; le PN demande 15 h de TP sur les 20, à ajuster localement.
 
-**Matériel disponible :**
-CM Slidev (~85 slides), fiches TD1-TD4, fiches TP1-TP5 avec fichiers de départ, mémos JavaScript (Logique+Structures, Asynchrone, Legacy vs Moderne), barème TD4 examen, grille de notation.
+**Ce que le livre fournit pour ces séances :** les playgrounds (point de départ
+de chaque exercice, exportables vers CodeSandbox), les exercices avec solution,
+les quiz de prédiction, les Bug Hunts, le projet fil rouge avec son HTML de
+départ ([CSS Grid](/02-integration-maitrisee/01-css-avance/01-grid/#projet--la-page-daccueil-de-lasso-mmi)),
+la page à auditer ([Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/)),
+les aide-mémoire [CSS](/annexes/cheatsheet-css/), [JavaScript](/annexes/cheatsheet-js/)
+et [Git](/annexes/cheatsheet-git/) (aussi en PDF) et l'annexe
+[Legacy vs Moderne](/annexes/legacy-vs-moderne/). Les questions de diagnostic de
+l'examen, leurs réponses attendues et les barèmes sont dans
+`docs/enseignant/td4-examen-s2.md` (dans le dépôt, non publié sur le site).
+**À préparer par l'enseignant :** la page de l'examen I10 (une page à diagnostiquer
+et corriger, sur le modèle du projet « page d'accueil » et de la « page des ateliers »),
+qui ne peut pas être publiée avec le livre.
 
 **Principes craft introduits ce semestre (7) :**
 - P07 — Modules profonds, interfaces étroites (2.3.1)
-- P08 — Crash early, fail fast (2.2.4, 2.3.4)
+- P08 — Crash early, fail fast (2.2.4, 2.3.4, 2.6.1)
 - P09 — Le contrôle de version comme machine à remonter le temps (2.5.1)
 - P10 — Orthogonalité — des briques indépendantes (2.1.1)
 - P11 — La règle du Boy Scout (2.5.3)

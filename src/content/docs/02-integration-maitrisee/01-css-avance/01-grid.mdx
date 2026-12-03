@@ -12,6 +12,7 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/02-integration-maitrisee/01-css-avance/01-grid';
@@ -29,7 +30,8 @@ de manière intuitive.
 
 <TeacherNote title="Grid Garden en amorce — 15 min">
 
-**Placement :** Amorce du TD2 (CSS Grid + animations).
+**Placement :** amorce de la séance I3 (TD Grid + animations, voir le plan de
+séances dans la note de l'[introduction de la Partie 2](/02-integration-maitrisee/)).
 
 **Déroulé :**
 1. 15 min libres sur Grid Garden
@@ -197,6 +199,86 @@ zones nommées, existe dans les deux. La
 [Boîte à outils du développeur](/annexes/boite-a-outils/) récapitule les
 autres outils d'inspection.
 
+## Entraînement : placer à la main
+
+Le projet de fin de chapitre laisse Grid placer les éléments tout seul. Cet
+exercice court vous fait placer **à la main**, avec les numéros de lignes.
+
+<ExerciseBlock title="Le programme d'un festival" difficulty={1}>
+
+Un festival de quartier affiche son programme du samedi en grille : une colonne
+par scène, une ligne par créneau d'une heure. Partez de ce HTML (placez-le dans
+un fichier `programme.html` relié à une feuille `programme.css`) :
+
+```html
+<section class="programme" aria-labelledby="titre-samedi">
+  <h2 id="titre-samedi" class="jour">Samedi 14 juin</h2>
+  <p class="scene">Grande scène</p>
+  <p class="scene">Chapiteau</p>
+  <p class="scene">Kiosque</p>
+  <p class="concert long">Fanfare des Quais, 18 h – 20 h</p>
+  <p class="concert">Duo Lune, 18 h – 19 h</p>
+  <p class="concert">Atelier percussions, 18 h – 19 h</p>
+  <p class="concert">Les Ondes, 19 h – 20 h</p>
+  <p class="concert">Conte musical, 19 h – 20 h</p>
+</section>
+```
+
+1. Faites de `.programme` une grille de **trois colonnes égales**, avec un
+   espace de `0.5rem` entre les cellules.
+2. Le titre `.jour` occupe **toute la largeur** de la grille. Indice : dans
+   `grid-column`, le numéro `-1` désigne la **dernière** ligne de grille.
+3. La fanfare (`.long`) dure deux heures : elle occupe **deux créneaux** en
+   hauteur. Indice : `span 2` signifie « sur deux pistes à partir de là où
+   l'élément tombe ».
+4. Sans regarder le navigateur, prédisez dans quelle colonne et sur quelle
+   ligne tombent « Les Ondes » et « Conte musical ». Vérifiez ensuite avec
+   l'inspecteur Grid, numéros de lignes affichés.
+5. Combien la grille a-t-elle de **lignes de grille verticales** ? Pourquoi
+   `grid-column: 1 / -1` est-il plus robuste que `grid-column: 1 / 4` ?
+
+<details>
+<summary>Solution</summary>
+
+```css
+.programme {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.jour {
+  grid-column: 1 / -1; /* de la première à la dernière ligne de grille */
+  margin: 0;
+}
+
+.long {
+  grid-row: span 2;    /* deux créneaux en hauteur */
+}
+
+.scene,
+.concert {
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid currentColor;
+}
+```
+
+Question 4 : la grille se remplit ligne par ligne. Ligne 1 : le titre. Ligne 2 :
+les trois scènes. Ligne 3 : la fanfare (colonne 1), Duo Lune (colonne 2),
+l'atelier (colonne 3). Ligne 4 : la colonne 1 est encore occupée par la
+fanfare, donc « Les Ondes » tombe en colonne 2 et « Conte musical » en
+colonne 3. Les deux concerts de 19 h sont bien sous leur scène.
+
+Question 5 : trois colonnes, donc **quatre** lignes de grille verticales (les
+poteaux de la clôture). `1 / 4` donne le même résultat aujourd'hui, mais si le
+festival ajoute une quatrième scène, il faudra penser à écrire `1 / 5` ;
+`1 / -1` va toujours jusqu'au bout, quel que soit le nombre de colonnes.
+
+</details>
+
+</ExerciseBlock>
+
 ## Flexbox ou Grid — quand utiliser quoi ?
 
 C'est la question la plus fréquente. La réponse : **ça dépend
@@ -243,24 +325,236 @@ Grid pour la structure globale, Flexbox pour les détails.
   casser vos couleurs.
 </CraftPrinciple>
 
+## Projet : la page d'accueil de l'Asso MMI
+
+Ce projet vous accompagne pendant toute la partie CSS avancé, puis
+pendant la partie JavaScript. Vous partez d'un HTML **déjà
+sémantique** et vous n'écrivez que le CSS : c'est le principe même de
+l'intégration.
+
+<ExerciseBlock title="Mettre en page la page d'accueil de l'Asso MMI" difficulty={2}>
+
+Créez un dossier `page-accueil/` contenant ce fichier `index.html` et un
+fichier `style.css` vide. Ne modifiez pas le HTML : tout se joue dans
+le CSS.
+
+```html
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asso MMI — Accueil</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="entete">
+    <a class="logo" href="#">Asso MMI</a>
+    <nav aria-label="Navigation principale">
+      <ul class="menu">
+        <li><a href="#evenements">Événements</a></li>
+        <li><a href="#adherer">Adhérer</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="contenu">
+    <section class="accroche">
+      <h1>L'association des étudiants MMI</h1>
+      <p>Soirées jeux, ateliers, sorties : tout ce qui se passe au département, au même endroit.</p>
+      <a class="bouton-principal" href="#adherer">Adhérer pour 5 €</a>
+    </section>
+
+    <section id="evenements" aria-labelledby="titre-evenements">
+      <h2 id="titre-evenements">Prochains événements</h2>
+      <ul class="cartes">
+        <li class="carte">
+          <h3>Soirée jeux</h3>
+          <p>Le 14 mars à 19 h, salle B12.</p>
+        </li>
+        <li class="carte">
+          <h3>Atelier CSS Grid</h3>
+          <p>Le 21 mars à 13 h 30, salle informatique.</p>
+        </li>
+        <li class="carte">
+          <h3>Sortie au festival</h3>
+          <p>Le 5 avril, départ à 9 h devant le bâtiment A.</p>
+        </li>
+        <li class="carte">
+          <h3>Concert de fin d'année</h3>
+          <p>Le 20 juin à 20 h, amphi A.</p>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <aside id="adherer" class="encart">
+    <h2>Adhérer</h2>
+    <p>L'adhésion donne accès à tous les événements et aux tarifs réduits.</p>
+    <a class="bouton-principal" href="mailto:asso@example.org">Écrire au bureau</a>
+  </aside>
+
+  <footer id="contact" class="pied">
+    <p>Asso MMI — asso@example.org</p>
+  </footer>
+</body>
+</html>
+```
+
+La mise en page visée, sur mobile puis à partir de 60rem de large :
+
+```
+Mobile (une colonne)      Large (≥ 60rem)
+┌──────────────┐          ┌────────────────────────────┐
+│ entete       │          │ entete                     │
+├──────────────┤          ├───────────────────┬────────┤
+│ contenu      │          │ contenu           │ encart │
+│ (cartes      │          │ (cartes sur 2     │        │
+│  empilées)   │          │  ou 3 colonnes)   │        │
+├──────────────┤          ├───────────────────┴────────┤
+│ encart       │          │ pied                       │
+├──────────────┤          └────────────────────────────┘
+│ pied         │
+└──────────────┘
+```
+
+**Étape 1 — Un seul outil, un choix justifié (30 à 40 min).** Placez les
+quatre grandes zones (`entete`, `contenu`, `encart`, `pied`) avec
+**Flexbox ou Grid, pas les deux**. Dans un fichier `rapport.md`, justifiez
+votre choix en trois lignes avec le tableau « Flexbox ou Grid » ci-dessus.
+
+**Étape 2 — Le layout complet (au fil des chapitres 2.1.2 à 2.1.4).**
+1. Structure de page en Grid avec `grid-template-areas`, mobile-first
+   ([Responsive](/02-integration-maitrisee/01-css-avance/03-responsive/)) :
+   une colonne par défaut, deux colonnes (`1fr 18rem`) à partir de `60rem`.
+2. En-tête et menu en Flexbox ; cartes en Grid avec
+   `repeat(auto-fit, minmax(14rem, 1fr))`, sans media query.
+3. Titre fluide avec `clamp()`.
+4. Couleurs, espacements et rayons en
+   [variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/)
+   nommées par rôle, avec thème sombre.
+5. Une [transition](/02-integration-maitrisee/01-css-avance/02-animations/)
+   sur `.bouton-principal` (en `transform`), visible au survol **et** au
+   focus clavier, désactivée sous `prefers-reduced-motion`.
+6. Vérifiez à 375px, 768px et 1440px dans le mode responsive des DevTools,
+   puis avec un zoom à 200 %, et inspectez la grille avec l'inspecteur Grid.
+
+**Critères de qualité : les cinq règles d'or du CSS responsable.**
+1. Le CSS ne corrige pas un mauvais HTML : il le révèle.
+2. Moins de classes, plus de robustesse.
+3. Le layout respecte l'ordre du document (aucun `order` ni placement qui
+   contredit l'ordre de lecture).
+4. La typographie passe avant le layout.
+5. Le responsive est une conséquence, pas un objectif.
+
+<details>
+<summary>Une solution possible (étape 2, sans le thème sombre)</summary>
+
+```css
+:root {
+  --color-bg: #ffffff;
+  --color-text: #1f2937;
+  --color-primary: #4f46e5;
+  --space-md: 1rem;
+  --radius: 0.5rem;
+}
+
+body {
+  margin: 0;
+  display: grid;
+  grid-template-areas: "entete" "contenu" "encart" "pied";
+  gap: var(--space-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: system-ui, sans-serif;
+}
+
+.entete {
+  grid-area: entete;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md);
+}
+.menu { display: flex; gap: var(--space-md); list-style: none; margin: 0; padding: 0; }
+.contenu { grid-area: contenu; padding-inline: var(--space-md); }
+.encart  { grid-area: encart; padding: var(--space-md); }
+.pied    { grid-area: pied; padding: var(--space-md); }
+
+h1 { font-size: clamp(1.75rem, 1rem + 3vw, 3rem); }
+
+.cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-md);
+  list-style: none;
+  padding: 0;
+}
+.carte { padding: var(--space-md); border: 1px solid currentColor; border-radius: var(--radius); }
+
+.bouton-principal {
+  display: inline-block;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius);
+  background: var(--color-primary);
+  color: #ffffff;
+  transition: transform 200ms ease-out;
+}
+.bouton-principal:hover,
+.bouton-principal:focus-visible { transform: translateY(-2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bouton-principal { transition: none; }
+}
+
+@media (min-width: 60rem) {
+  body {
+    grid-template-columns: 1fr 18rem;
+    grid-template-areas:
+      "entete  entete"
+      "contenu encart"
+      "pied    pied";
+  }
+}
+```
+
+Le menu, les cartes et la page sont trois briques indépendantes : changer
+le nombre de cartes ne touche pas à la grille de page, changer la palette
+ne touche à aucune des deux. Le thème sombre se construit comme dans
+l'exercice du chapitre [Variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/).
+
+</details>
+
+**La suite du projet.** La même page s'enrichit dans les chapitres suivants :
+un menu burger accessible sur mobile ([DOM avancé](/02-integration-maitrisee/03-js-evenementiel/02-dom-avance/)),
+des cartes générées depuis un tableau d'événements, avec un filtre
+([Tableaux et objets](/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets/)),
+puis chargées depuis un fichier `evenements.json` avec les trois états
+([API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/)),
+un audit d'accessibilité ([Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/))
+et enfin la mise en ligne ([Git au quotidien et mise en ligne](/02-integration-maitrisee/05-outils-workflow/01-git/)).
+
+</ExerciseBlock>
+
 <TeacherNote title="Grid dans le cursus R2.12">
 
-**Positionnement :** Grid est introduit au CM (slides ~35-45),
-pratiqué en TD2 (après Grid Garden en amorce) puis au TP1, et
-réinvesti au TP5 (projet d'intégration complète).
+**Positionnement :** Grid est présenté en cours (séance I1 du plan de
+séances de l'[introduction de la Partie 2](/02-integration-maitrisee/)),
+pratiqué en TD (séance I3 : Grid Garden en amorce, playgrounds, étape 1
+du projet « page d'accueil » ci-dessus), puis en TP (séance I4 : étape 2,
+layout complet), et réinvesti dans la séance de synthèse I9.
 
-**Attention :** En TD2, les étudiants utilisent Flex OU Grid
-(pas les deux) — le choix est justifié. C'est au TP1 qu'ils
-combinent les deux dans un layout complet.
+**Attention :** à l'étape 1, les étudiants utilisent Flex OU Grid
+(pas les deux) — le choix est justifié dans `rapport.md`. C'est à
+l'étape 2 qu'ils combinent les deux dans un layout complet.
 
-**Lien avec les 5 règles d'or du CSS responsable (TD2) :**
-1. Le CSS ne corrige pas un mauvais HTML — il le révèle
-2. Moins de classes = plus de robustesse
-3. Le layout respecte l'ordre du document
-4. La typographie est prioritaire sur le layout
-5. Le responsive est une conséquence, pas un objectif
+**Les 5 règles d'or du CSS responsable** sont les critères de qualité du
+projet ci-dessus ; les faire relire avant chaque rendu.
 
-**Examen TD4 :** la question de diagnostic liée à ce chapitre et sa réponse attendue
+**Examen sur machine (séance I10) :** la question de diagnostic liée à ce chapitre et sa réponse attendue
 sont dans `docs/enseignant/td4-examen-s2.md` (dans le dépôt, non publié sur le site).
 
 </TeacherNote>

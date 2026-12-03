@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
+import { quizIndexPlugin } from './src/lib/quiz-index.mjs';
 
 // Mesure d'audience Umami (auto-hébergé, sans cookie).
 // Activée seulement si les deux variables sont définies au moment du build.
@@ -46,13 +47,16 @@ const sidebar = [
     '02-html-semantique': 'HTML sémantique',
     '03-css-les-bases': 'CSS : les bases',
     '04-javascript-premiers-pas': 'JavaScript : premiers pas',
+    '05-heberger-son-site': 'Héberger son site',
   }, false),
   part('02-integration-maitrisee', "2. L'intégration maîtrisée", { text: 'S2', variant: 'tip' }, {
-    '01-css-avance': 'CSS avancé (Grid, animations, responsive)',
+    '01-css-avance': 'CSS avancé (Grid, animations, responsive, positionnement)',
     '02-typescript': 'TypeScript',
     '03-js-evenementiel': 'JavaScript événementiel (en TypeScript)',
     '04-algorithmique': 'Algorithmique',
     '05-outils-workflow': 'Outils et workflow',
+    '06-cote-serveur': 'Côté serveur : modèles et données',
+    '07-heberger-et-reseaux': 'Hébergement et réseaux',
   }),
   part('03-front-moderne', '3. Vers le front moderne', { text: 'S3', variant: 'caution' }, {
     '01-penser-en-composants': 'Penser en composants',
@@ -88,7 +92,8 @@ export default defineConfig({
     '/04-specialisation/03-deploiement/03-deploiement/': '/04-specialisation/03-deploiement/02-deploiement/',
   },
   vite: {
-    plugins: [tailwindcss()],
+    // quizIndexPlugin : numérote les <PredictionQuiz> de chaque page (identifiant des réponses enregistrées)
+    plugins: [quizIndexPlugin(), tailwindcss()],
   },
   integrations: [
     starlight({

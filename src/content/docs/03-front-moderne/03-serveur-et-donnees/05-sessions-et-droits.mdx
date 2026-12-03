@@ -1,0 +1,600 @@
+---
+title: Sessions, cookies et droits d'accès
+description: "Reconnaître l'utilisateur d'une requête à l'autre, le connecter, et décider de ce qu'il a le droit de faire selon son rôle"
+sidebar:
+  order: 12
+  badge:
+    text: R3.DWeb-DI.13
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits';
+
+L'équipe d'un festival veut mettre à jour sa programmation en ligne sans passer par un
+développeur : ajouter un concert, corriger un horaire, changer une affiche. Il lui faut un **back
+office**, réservé à l'équipe. Avant de le construire au
+[chapitre suivant](/03-front-moderne/03-serveur-et-donnees/06-back-office/), le serveur doit
+savoir répondre à deux questions pour chaque requête : **qui** l'envoie, et **a-t-il le droit**
+de faire ce qu'il demande ?
+
+Ce chapitre en donne une version simple et correcte, avec Express 5 et TypeScript, dans la suite
+de l'[API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/) et des
+[bases de données](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/). Le S4 approfondit
+l'authentification dans [Authentification et sessions](/04-specialisation/02-back-profondeur/02-authentification/)
+(hachage en détail, jetons JWT, limitation des tentatives, connexion avec un compte Google) et les
+failles d'accès dans [Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/).
+
+## HTTP oublie tout, le cookie s'en souvient
+
+Chaque requête HTTP arrive seule : rien ne dit au serveur que la requête de 14 h 02 vient de la
+même personne que celle de 14 h 01. Le **cookie** comble ce trou. C'est une petite valeur que le
+serveur confie au navigateur avec l'en-tête `Set-Cookie`, et que le navigateur **renvoie
+automatiquement**, dans l'en-tête `Cookie`, à chaque requête suivante vers le même site :
+
+```http
+POST /connexion HTTP/1.1
+Content-Type: application/x-www-form-urlencoded
+
+email=alice%40festival.test&motDePasse=…
+
+HTTP/1.1 303 See Other
+Location: /admin/concerts
+Set-Cookie: festival.sid=s%3ANrbm…; Path=/; Expires=Thu, 03 Dec 2026 15:22:45 GMT; HttpOnly; SameSite=Lax
+
+GET /admin/concerts HTTP/1.1
+Cookie: festival.sid=s%3ANrbm…
+```
+
+Après le `=` viennent des **attributs**, que le navigateur applique sans jamais les renvoyer :
+
+| Attribut | Effet |
+|---|---|
+| `HttpOnly` | le JavaScript de la page ne peut pas lire le cookie (`document.cookie` ne le voit pas) : une faille XSS ne permet pas de le voler |
+| `Secure` | envoyé seulement en HTTPS |
+| `SameSite=Lax` | pas envoyé avec un formulaire `POST` venu d'un **autre** site, ce qui protège contre la plupart des requêtes forgées (attaque CSRF, détaillée au S4) |
+| `Expires` ou `Max-Age` | date ou durée de vie ; sans eux, le cookie disparaît à la fermeture du navigateur |
+| `Path`, `Domain` | les adresses pour lesquelles il est envoyé |
+
+Ouvrez les outils de développement sur un site où vous êtes connecté : l'onglet **Application**
+(Chrome, Edge) ou **Stockage** (Firefox) liste ses cookies, avec leurs attributs, et permet de les
+modifier. Votre utilisateur peut donc faire de même : **un cookie est une donnée envoyée par le
+client**, au même titre que `req.body`. Il convient pour une préférence sans enjeu (la langue
+choisie), jamais pour décider des droits.
+
+## La session : la mémoire reste sur le serveur
+
+Une **session** sépare les deux rôles. Le serveur garde en mémoire (ou en base) un enregistrement
+« la session `Nrbm…` appartient à Alice, éditrice » ; le cookie ne contient que cet
+**identifiant**, long et aléatoire. À chaque requête, le serveur retrouve l'enregistrement à partir
+de l'identifiant. Modifier le cookie ne donne rien : on obtient au mieux un identifiant qui ne
+correspond à aucune session.
+
+Le playground simule un serveur et un navigateur. En mode « identifiant de session », connectez-vous,
+regardez le cookie, puis essayez de le modifier. Passez ensuite en mode naïf, connectez-vous, et
+remplacez `role=editeur` par `role=admin` avant de supprimer le concert.
+
+<CodePlayground
+  client:load
+  title="Cookie de session contre cookie naïf"
+  template="static"
+  difficulty={1}
+  files={code.playgroundSessions}
+  activeFile="/script.ts"
+/>
+
+Un dernier essai dans le mode session : copiez le cookie, déconnectez-vous, recollez l'ancien
+cookie et demandez la liste. Le serveur a **supprimé** la session : l'ancien identifiant ne mène
+plus nulle part. C'est l'autre avantage de la session : on peut couper un accès à tout moment.
+
+<KeyConcept title="Le cookie porte une clé, le serveur garde les droits">
+  Tout ce qui vient du navigateur (corps, paramètres, en-têtes, cookies) peut être modifié par
+  l'utilisateur. Le serveur ne lui confie donc qu'un **identifiant de session** aléatoire, et garde
+  de son côté qui est connecté et avec quel rôle. Les droits se décident toujours à partir de ces
+  données serveur, jamais à partir d'une valeur que le client a envoyée.
+</KeyConcept>
+
+### Mettre en place `express-session`
+
+Le paquet `express-session` gère tout cela : création de l'identifiant, cookie, stockage, et
+l'objet `req.session` où vous rangez vos données.
+
+```bash
+npm install express-session bcryptjs
+npm install --save-dev @types/express-session
+```
+
+```ts
+// src/session.ts : la session, ses données et les middlewares de droits
+import session from 'express-session';
+import type { NextFunction, Request, Response } from 'express';
+import type { Role } from './models/utilisateurs.ts';
+
+// Ce que l'application range dans la session (typage de req.session)
+declare module 'express-session' {
+  interface SessionData {
+    utilisateur: { id: number; email: string; role: Role };
+    message: string; // message à afficher une fois, après une redirection
+  }
+}
+
+const secret = process.env.SESSION_SECRET;
+if (!secret) throw new Error('Variable SESSION_SECRET manquante (voir le fichier .env)');
+
+export const sessions = session({
+  name: 'festival.sid',      // nom du cookie
+  secret,                    // signe l'identifiant contenu dans le cookie
+  resave: false,             // ne pas réenregistrer une session inchangée
+  saveUninitialized: false,  // pas de cookie tant qu'on n'a rien rangé dans la session
+  cookie: {
+    httpOnly: true,                                 // illisible pour le JavaScript de la page
+    sameSite: 'lax',                                // pas envoyé sur un POST venu d'un autre site
+    secure: process.env.NODE_ENV === 'production',  // HTTPS obligatoire en production
+    maxAge: 2 * 60 * 60 * 1000,                     // 2 heures
+  },
+});
+```
+
+- Le bloc `declare module` **complète** le type `SessionData` fourni par le paquet : TypeScript
+  sait alors que `req.session.utilisateur` existe, et quelle est sa forme.
+- Le **secret** sert à signer l'identifiant (le `s%3A…` du cookie suivi d'une signature) : un
+  identifiant fabriqué à la main est rejeté. Il ne doit jamais apparaître dans le code ni dans Git.
+  Rangez-le dans un fichier `.env` (ajouté au `.gitignore`), par exemple
+  `SESSION_SECRET=` suivi d'une longue valeur aléatoire produite par
+  `node -e "console.log(crypto.randomBytes(32).toString('hex'))"`, et chargez-le au lancement :
+  `"dev": "tsx watch --env-file=.env src/server.ts"`.
+- `secure` dépend de l'environnement : en développement, `http://localhost` n'est pas en HTTPS et
+  le navigateur refuserait un cookie `Secure` ; en production, il est indispensable.
+- Par défaut, les sessions sont gardées **en mémoire** : elles disparaissent à chaque redémarrage du
+  serveur (avec `tsx watch`, à chaque enregistrement d'un fichier). C'est acceptable en
+  développement ; en production, on branche un stockage persistant (base de données, Redis), comme
+  l'indique la documentation du paquet.
+
+Dans `server.ts`, la session se branche avant les routes qui s'en servent :
+`app.use(express.urlencoded())` pour lire les formulaires, puis `app.use(sessions)`.
+
+## Se connecter, se déconnecter
+
+Les comptes de l'équipe vivent dans une table `utilisateurs` (`id`, `email`, `empreinte`,
+`role`), lue par un modèle en classe comme au chapitre
+[Objets et classes](/03-front-moderne/01-penser-en-composants/04-objets-et-classes/) :
+
+```ts
+// src/models/utilisateurs.ts : MODÈLE des comptes du back office
+import type { Database } from 'better-sqlite3';
+
+export type Role = 'editeur' | 'admin';
+
+export interface Utilisateur {
+  id: number;
+  email: string;
+  empreinte: string; // empreinte bcrypt, jamais le mot de passe
+  role: Role;
+}
+
+export class UtilisateurModele {
+  constructor(private readonly db: Database) {}
+
+  trouverParEmail(email: string): Utilisateur | undefined {
+    return this.db
+      .prepare('SELECT id, email, empreinte, role FROM utilisateurs WHERE email = ?')
+      .get(email.trim().toLowerCase()) as Utilisateur | undefined;
+  }
+
+  creer(email: string, empreinte: string, role: Role): number {
+    const r = this.db
+      .prepare('INSERT INTO utilisateurs (email, empreinte, role) VALUES (?, ?, ?)')
+      .run(email.trim().toLowerCase(), empreinte, role);
+    return Number(r.lastInsertRowid);
+  }
+}
+```
+
+La table ne contient **jamais** le mot de passe, seulement une **empreinte** calculée par
+`bcrypt.hash` : un calcul à sens unique, volontairement lent. À la connexion, `bcrypt.compare`
+recalcule l'empreinte du mot de passe saisi et la compare. Si la base fuit un jour, les mots de
+passe ne sont pas lisibles. Le pourquoi de chaque détail (sel, facteur de coût, pourquoi pas
+SHA-256) est l'objet du [chapitre du S4](/04-specialisation/02-back-profondeur/02-authentification/#stocker-un-mot-de-passe--hacher-pas-chiffrer) ;
+ici, la bibliothèque `bcryptjs` (sans compilation native) fait le travail.
+
+Un back office n'a pas de page d'inscription publique : les comptes se créent depuis le terminal.
+
+```ts
+// src/creer-compte.ts : crée un compte depuis le terminal
+// Usage : npx tsx --env-file=.env src/creer-compte.ts alice@festival.test editeur
+import { stdin, stdout } from 'node:process';
+import { createInterface } from 'node:readline/promises';
+import bcrypt from 'bcryptjs';
+import { db } from './db.ts';
+import { UtilisateurModele } from './models/utilisateurs.ts';
+
+const [email, role] = process.argv.slice(2);
+if (!email || (role !== 'editeur' && role !== 'admin')) {
+  console.error('Usage : creer-compte.ts <email> <editeur|admin>');
+  process.exit(1);
+}
+const terminal = createInterface({ input: stdin, output: stdout });
+const motDePasse = await terminal.question('Mot de passe : ');
+terminal.close();
+if (motDePasse.length < 12) {
+  console.error('12 caractères au minimum');
+  process.exit(1);
+}
+const empreinte = await bcrypt.hash(motDePasse, 12);
+const id = new UtilisateurModele(db).creer(email, empreinte, role);
+console.log(`Compte ${id} créé (${role})`);
+```
+
+`db.ts` ouvre la base `festival.db` et crée les tables au premier lancement ; il est donné au
+[chapitre suivant](/03-front-moderne/03-serveur-et-donnees/06-back-office/#le-modèle--une-classe-par-table).
+Le contrôleur de connexion vérifie les identifiants, puis range l'utilisateur dans la session :
+
+```ts
+// src/controllers/connexion.ts : se connecter, se déconnecter
+import bcrypt from 'bcryptjs';
+import type { NextFunction, Request, Response } from 'express';
+import { UtilisateurModele } from '../models/utilisateurs.ts';
+import { db } from '../db.ts';
+
+const utilisateurs = new UtilisateurModele(db);
+
+export function formulaire(req: Request, res: Response): void {
+  res.render('connexion', { erreur: null, email: '' });
+}
+
+export async function connecter(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const { email, motDePasse } = req.body ?? {};
+  if (typeof email !== 'string' || typeof motDePasse !== 'string') {
+    res.status(400).render('connexion', { erreur: 'Email et mot de passe requis', email: '' });
+    return;
+  }
+  const utilisateur = utilisateurs.trouverParEmail(email);
+  if (!utilisateur || !(await bcrypt.compare(motDePasse, utilisateur.empreinte))) {
+    // Même message dans les deux cas : on ne dit pas quels emails ont un compte
+    res.status(401).render('connexion', { erreur: 'Email ou mot de passe incorrect', email });
+    return;
+  }
+  // Nouvel identifiant de session à chaque connexion
+  req.session.regenerate((erreur) => {
+    if (erreur) return next(erreur);
+    req.session.utilisateur = { id: utilisateur.id, email: utilisateur.email, role: utilisateur.role };
+    res.redirect(303, '/admin/concerts');
+  });
+}
+
+export function deconnecter(req: Request, res: Response, next: NextFunction): void {
+  req.session.destroy((erreur) => {
+    if (erreur) return next(erreur);
+    res.clearCookie('festival.sid');
+    res.redirect(303, '/');
+  });
+}
+```
+
+Trois détails comptent :
+
+- **Le même message** pour un email inconnu et pour un mauvais mot de passe. Des messages
+  différents indiqueraient à un attaquant quels emails ont un compte.
+- **`regenerate`** remplace l'identifiant de session au moment de la connexion. Sans cela, un
+  attaquant qui aurait réussi à imposer un identifiant connu à sa victime (par exemple sur un
+  ordinateur partagé) se retrouverait connecté avec elle : c'est la **fixation de session**.
+- **On ne range que le nécessaire** dans la session (identifiant, email, rôle), jamais l'empreinte.
+  On n'y range pas non plus le mot de passe, évidemment.
+
+La déconnexion **détruit** la session côté serveur, puis efface le cookie. Elle se déclenche par
+un formulaire `POST`, pas par un simple lien : une requête `GET` doit pouvoir être répétée sans
+effet (un navigateur ou une extension qui précharge les liens de la page vous déconnecterait).
+
+```html
+<!-- views/connexion.ejs (extrait) -->
+<form method="post" action="/connexion">
+  <label>Email <input type="email" name="email" value="<%= email %>" required autocomplete="username"></label>
+  <label>Mot de passe <input type="password" name="motDePasse" required autocomplete="current-password"></label>
+  <button type="submit">Se connecter</button>
+</form>
+```
+
+Les attributs `autocomplete` permettent au gestionnaire de mots de passe du navigateur de remplir
+le formulaire : c'est une aide pour tout le monde, et une exigence d'accessibilité.
+
+## Rôles et droits d'accès
+
+S'**authentifier**, c'est prouver qui l'on est ; être **autorisé**, c'est avoir le droit de faire
+une action. Les deux échecs ont leur code HTTP : `401` (« je ne sais pas qui vous êtes ») et
+`403` (« je sais qui vous êtes, et c'est non »). Pour une page HTML, on remplace souvent le `401`
+par une redirection vers le formulaire de connexion.
+
+Avant d'écrire une ligne de code, écrivez la **matrice des droits** : qui peut faire quoi.
+
+| Action | Visiteur | Éditeur | Administrateur |
+|---|---|---|---|
+| Voir la programmation publique | oui | oui | oui |
+| Ouvrir le back office (liste des concerts) | non | oui | oui |
+| Ajouter ou modifier un concert | non | oui | oui |
+| Supprimer un concert | non | non | oui |
+| Sauvegarder ou restaurer toute la programmation | non | non | oui |
+
+Chaque case « non » est une règle que le serveur doit faire respecter. On les écrit sous forme de
+**middlewares** : une fonction qui s'exécute avant l'action et qui laisse passer (`next()`) ou
+répond elle-même.
+
+```ts
+// src/session.ts (suite)
+
+// Authentification : quelqu'un est-il connecté ?
+export function exigerConnexion(req: Request, res: Response, next: NextFunction): void {
+  const utilisateur = req.session.utilisateur;
+  if (!utilisateur) {
+    res.redirect('/connexion');
+    return;
+  }
+  res.locals.utilisateur = utilisateur; // disponible dans toutes les vues
+  next();
+}
+
+// Autorisation : a-t-il l'un des rôles demandés ?
+export function exigerRole(...roles: Role[]) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const utilisateur = req.session.utilisateur;
+    if (!utilisateur || !roles.includes(utilisateur.role)) {
+      res.status(403).render('interdit');
+      return;
+    }
+    next();
+  };
+}
+```
+
+`exigerRole` est une fonction qui **fabrique** un middleware : `exigerRole('admin')` renvoie une
+fonction qui ne laisse passer que les administrateurs. Un `Router` regroupe ensuite toutes les
+routes du back office derrière `exigerConnexion`, et chaque action sensible reçoit en plus son
+contrôle de rôle :
+
+```ts
+// src/server.ts (extrait)
+const routeurAdmin = Router();
+routeurAdmin.use(exigerConnexion);           // tout le routeur exige une connexion
+routeurAdmin.get('/concerts', admin.liste);
+routeurAdmin.get('/concerts/nouveau', admin.nouveau);
+routeurAdmin.post('/concerts', recevoirAffiche, admin.creer);
+// …
+routeurAdmin.post('/concerts/:id/supprimer', exigerRole('admin'), admin.supprimer);
+routeurAdmin.get('/sauvegarde', exigerRole('admin'), lot.exporter);
+app.use('/admin', routeurAdmin);
+```
+
+Le routeur complet et les contrôleurs sont au chapitre suivant. Express exécute les middlewares
+et les routes **dans l'ordre où ils sont déclarés**, ce qui réserve une surprise :
+
+<PredictionQuiz
+  client:load
+  code={code.quizOrdre}
+  language="typescript"
+  question="Une visiteuse non connectée demande GET /admin/sauvegarde, puis GET /admin/concerts. Que reçoit-elle ?"
+  options={[
+    { text: "Deux redirections vers /connexion", correct: false },
+    { text: "La sauvegarde (200), puis une redirection vers /connexion", correct: true },
+    { text: "Deux réponses 200", correct: false },
+    { text: "Un 403, puis une redirection vers /connexion", correct: false }
+  ]}
+  explanation="Express parcourt les déclarations de haut en bas et s'arrête à la première qui répond. Pour GET /admin/sauvegarde, la route déclarée en premier correspond : exporter répond 200 avec toute la programmation, et le middleware exigerConnexion, déclaré plus bas, n'est jamais atteint. Pour GET /admin/concerts, aucune route ne correspond avant le app.use('/admin', …) : exigerConnexion s'exécute et redirige (302 vers /connexion). Aucun 403 : personne n'a vérifié de rôle. Ranger toutes les routes d'administration dans un Router protégé dès sa première ligne évite ce piège."
+/>
+
+<CommonError title="Cacher le bouton ne protège rien">
+  La liste du back office n'affiche le lien « Supprimer » qu'aux administrateurs : c'est du
+  confort, pas de la sécurité. Une éditrice qui connaît l'adresse peut envoyer
+  `POST /admin/concerts/3/supprimer` avec `fetch`, `curl` ou un client HTTP, sans passer par la
+  page. Chaque règle de la matrice se vérifie **dans la route**, côté serveur. L'interface masque
+  ce qui est interdit ; le serveur l'interdit.
+</CommonError>
+
+Les rôles ne suffisent pas toujours. « Un bénévole ne voit que **ses** créneaux » ou « une cliente
+ne voit que **ses** commandes » sont des droits sur une ressource précise : on les vérifie dans la
+requête elle-même (`WHERE id = ? AND utilisateur_id = ?`). Oublier ce second critère est l'une des
+failles les plus répandues du web ; le S4 y revient dans
+[Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/#4-contrôle-daccès-défaillant).
+
+## Prouver les droits sans navigateur
+
+Cliquer dans le back office ne prouve que ce que vous avez pensé à cliquer. Un petit script qui
+envoie de vraies requêtes au serveur lancé, en gardant le cookie de session d'une requête à
+l'autre, vérifie chaque case de la matrice en une seconde, et à nouveau après chaque modification :
+
+```ts
+// verifier-droits.ts : prouve les règles d'accès en envoyant de vraies requêtes
+// Usage (serveur lancé, comptes créés) : npx tsx verifier-droits.ts
+import assert from 'node:assert/strict';
+
+const BASE = 'http://localhost:3000';
+
+// Un « navigateur » minimal : il garde le cookie de session entre deux requêtes
+function navigateur() {
+  let cookie = '';
+  return async (chemin: string, options: RequestInit = {}): Promise<Response> => {
+    const reponse = await fetch(BASE + chemin, {
+      ...options,
+      redirect: 'manual', // on veut voir les redirections, pas les suivre
+      headers: { ...(cookie && { Cookie: cookie }), ...options.headers },
+    });
+    const recu = reponse.headers.get('set-cookie');
+    if (recu) cookie = recu.split(';')[0]; // « festival.sid=… », sans les attributs
+    return reponse;
+  };
+}
+
+const formulaire = (champs: Record<string, string>): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  body: new URLSearchParams(champs),
+});
+
+// 1. Sans connexion : redirection vers /connexion
+const visiteur = navigateur();
+let r = await visiteur('/admin/concerts');
+assert.equal(r.status, 302);
+assert.equal(r.headers.get('location'), '/connexion');
+
+// 2. Mauvais mot de passe et email inconnu : même statut, même message
+const r1 = await visiteur('/connexion', formulaire({ email: 'alice@festival.test', motDePasse: 'faux' }));
+const r2 = await visiteur('/connexion', formulaire({ email: 'personne@festival.test', motDePasse: 'faux' }));
+assert.equal(r1.status, 401);
+assert.equal(r2.status, 401);
+assert.ok((await r1.text()).includes('Email ou mot de passe incorrect'));
+assert.ok((await r2.text()).includes('Email ou mot de passe incorrect'));
+
+// 3. Éditrice connectée : la liste oui, la suppression non (403)
+const alice = navigateur();
+r = await alice('/connexion', formulaire({ email: 'alice@festival.test', motDePasse: 'motdepasse-editrice' }));
+assert.equal(r.status, 303);
+r = await alice('/admin/concerts');
+assert.equal(r.status, 200);
+r = await alice('/admin/concerts/1/supprimer', { method: 'POST' });
+assert.equal(r.status, 403);
+
+// 4. Après déconnexion, plus d'accès au back office
+await alice('/deconnexion', { method: 'POST' });
+r = await alice('/admin/concerts');
+assert.equal(r.status, 302);
+
+console.log('Toutes les règles d’accès sont respectées');
+```
+
+`fetch` est disponible dans Node.js sans installation. `redirect: 'manual'` garde la réponse
+`302` ou `303` au lieu de suivre la redirection, pour vérifier où elle mène. Si une assertion
+échoue, le script s'arrête et affiche la valeur obtenue et la valeur attendue. Ce n'est pas encore
+un outil de test complet (le S4 en présente un dans [Tests](/04-specialisation/01-front-profondeur/03-tests/)),
+mais c'est déjà une **preuve** qui se rejoue.
+
+## Exercice
+
+<ExerciseBlock title="Un rôle bénévole en lecture seule" difficulty={2}>
+
+  Le festival veut donner un accès aux bénévoles de l'accueil : ils doivent **consulter** la liste
+  des concerts du back office, mais ne rien créer, modifier ni supprimer.
+
+  1. Ajoutez une ligne « Bénévole » à la matrice des droits.
+  2. Modifiez le type `Role`, la contrainte `CHECK` de la table `utilisateurs` et le script
+     `creer-compte.ts`.
+  3. Protégez les routes concernées dans `server.ts` (la liste du routeur complet est donnée au
+     chapitre suivant). À quelle position placer le contrôle de rôle sur les routes qui reçoivent
+     un fichier, et pourquoi ?
+  4. Ajoutez au script `verifier-droits.ts` les vérifications du nouveau rôle.
+
+  <details>
+  <summary>Solution</summary>
+
+  1. Bénévole : programmation publique oui, liste du back office oui, tout le reste non.
+
+  2. Le type et la contrainte :
+
+  ```ts
+  // src/models/utilisateurs.ts
+  export type Role = 'benevole' | 'editeur' | 'admin';
+  ```
+
+  ```sql
+  role TEXT NOT NULL CHECK (role IN ('benevole', 'editeur', 'admin'))
+  ```
+
+  Dans `creer-compte.ts`, la condition devient
+  `role !== 'benevole' && role !== 'editeur' && role !== 'admin'`. `CREATE TABLE IF NOT EXISTS` ne
+  modifie pas une table qui existe déjà : en développement, supprimez `festival.db` et recréez les
+  comptes ; sur un site en production, on écrirait une **migration** (S4).
+
+  3. Un middleware partagé par les routes d'édition :
+
+  ```ts
+  const peutEditer = exigerRole('editeur', 'admin');
+  routeurAdmin.get('/concerts/nouveau', peutEditer, admin.nouveau);
+  routeurAdmin.post('/concerts', peutEditer, recevoirAffiche, admin.creer);
+  routeurAdmin.get('/concerts/:id/modifier', peutEditer, admin.edition);
+  routeurAdmin.post('/concerts/:id', peutEditer, recevoirAffiche, admin.modifier);
+  ```
+
+  `peutEditer` vient **avant** `recevoirAffiche` : une requête refusée est rejetée avant que le
+  serveur ne lise un fichier de 2 Mo qu'il jetterait ensuite. Les routes de suppression et de
+  sauvegarde gardent `exigerRole('admin')`. Dans la vue de la liste, masquez aussi « Ajouter » et
+  « Modifier » quand `utilisateur.role === 'benevole'`, pour le confort.
+
+  4. Après avoir créé le compte (`creer-compte.ts chloe@festival.test benevole`) :
+
+  ```ts
+  const chloe = navigateur();
+  await chloe('/connexion', formulaire({ email: 'chloe@festival.test', motDePasse: 'motdepasse-benevole' }));
+  assert.equal((await chloe('/admin/concerts')).status, 200);
+  assert.equal((await chloe('/admin/concerts/nouveau')).status, 403);
+  assert.equal((await chloe('/admin/concerts', { method: 'POST' })).status, 403);
+  assert.equal((await chloe('/admin/concerts/1', { method: 'POST' })).status, 403);
+  ```
+
+  </details>
+
+</ExerciseBlock>
+
+## Spécifier les droits, puis les prouver
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="collaborative"
+  title="Une matrice des droits comme cahier des charges"
+>
+  <p>
+    Le festival ajoute une page <code>/admin/benevoles</code> : liste des bénévoles, ajout,
+    modification de leurs créneaux, suppression. <strong>Avant toute génération</strong>, écrivez
+    la matrice des droits de cette ressource pour les trois rôles (bénévole, éditeur,
+    administrateur), avec une règle de propriété : un bénévole peut voir et modifier
+    <strong>ses</strong> créneaux, pas ceux des autres. Traduisez chaque case en une assertion dans
+    <code>verifier-droits.ts</code>.
+  </p>
+  <p>
+    Donnez ensuite à un assistant la matrice (pas les assertions) et le fichier
+    <code>session.ts</code> de ce chapitre, et demandez les routes et les contrôles d'accès.
+  </p>
+  <ol>
+    <li>Lancez vos assertions. Pour chaque échec, dites si la faute est dans le code ou dans votre matrice.</li>
+    <li>Vérifiez la règle de propriété en lisant la requête SQL de modification : contient-elle l'identifiant de l'utilisateur connecté, lu dans <code>req.session</code> et non dans le formulaire ?</li>
+    <li>Sans assistant, expliquez à voix haute ce que <code>regenerate</code> empêche, et pourquoi la vérification du rôle ne peut pas se faire dans la vue.</li>
+  </ol>
+</LLMActivity>
+
+<TeacherNote title="Sessions, cookies et droits : la version S3">
+
+**Place dans le parcours :** ce chapitre avance au S3 une version simple de l'authentification,
+nécessaire au back office de 3.3.6 (AC24.02). Il évite volontairement ce que le S4 traite
+(4.2.2 : bcrypt en détail, JWT, limitation des tentatives, OAuth2 ; 4.2.4 : CSRF, contrôle d'accès
+défaillant). Prérequis : API REST (3.3.2), bases de données (3.3.4), classes (3.1.4).
+
+**Déroulé suggéré (2 h) :**
+1. HTTP sans mémoire, en-têtes `Set-Cookie` et `Cookie`, attributs ; ouvrir l'onglet Application des DevTools sur un site réel — 15 min
+2. Playground : cookie naïf falsifié, puis session ; KeyConcept — 15 min
+3. Mise en place d'`express-session`, `.env`, typage de `SessionData` — 15 min
+4. Connexion et déconnexion en direct ; `regenerate`, message identique, déconnexion en `POST` — 25 min
+5. Matrice des droits au tableau, middlewares, `Router` ; quiz sur l'ordre des déclarations — 20 min
+6. Script `verifier-droits.ts` lancé contre le serveur — 10 min
+7. Exercice du rôle bénévole — 20 min
+
+L'activité IA (spécifier puis prouver) se fait en autonomie ; elle prépare la SAÉ 3.DWeb-DI.01.
+
+**Erreurs fréquentes :**
+- Ranger le rôle ou l'identifiant de l'utilisateur dans un cookie lisible et lui faire confiance.
+- `cookie.secure: true` en développement sur `http://localhost` : le cookie n'est jamais posé et
+  « la connexion ne marche pas ».
+- Oublier `express.urlencoded()` : `req.body` vaut `undefined` avec Express 5.
+- Secret de session écrit dans le code et poussé sur Git.
+- Contrôler le rôle dans la vue seulement ; déclarer une route d'administration avant le
+  middleware qui la protège.
+- Déconnexion par un lien `GET`.
+- Messages d'erreur différents selon que l'email existe ou non.
+
+**PN visé :** R3.DWeb-DI.13, « Gestion des sessions et cookies : authentification et gestion des
+droits d'accès », et pour le parcours DWeb-DI « la gestion de différents rôles » ; AC24.02 (back
+office) et AC24.04 (modéliser les traitements : la matrice des droits).
+
+</TeacherNote>
