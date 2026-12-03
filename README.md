@@ -6,15 +6,15 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 
 ## Chiffres clés
 
-- **112 pages** de contenu (~37 000 lignes MDX)
-- 🎮 **119 playgrounds** interactifs (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **199 quiz prédictifs**
-- 🤖 **54 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+- **117 pages** de contenu (~41 000 lignes MDX)
+- 🎮 **131 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **208 quiz prédictifs**
+- 🤖 **59 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **8 annexes** : glossaire (125 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
+- 📎 **8 annexes** : glossaire (137 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
 
 ## Stack technique
 
@@ -178,14 +178,15 @@ le code compilé ou partager un exemple.
 src/
 ├── content/docs/
 │   ├── 00-prologue/              # Philosophie, carte du parcours, contrat IA
-│   ├── 01-fondations/            # S1 — Web, Git, HTML, CSS, JS premiers pas (19 pages)
+│   ├── 01-fondations/            # S1 — Web, Git, HTML (tableaux, médias), CSS, JS premiers pas (21 pages)
 │   │   └── 04-javascript-premiers-pas/  # variables, conditions, boucles, fonctions, algorithmes, DOM, événements
-│   ├── 02-integration-maitrisee/ # S2 — en TypeScript (20 pages)
+│   ├── 02-integration-maitrisee/ # S2 — en TypeScript, serveur et données (22 pages)
 │   │   ├── 01-css-avance/
 │   │   ├── 02-typescript/
 │   │   ├── 03-js-evenementiel/   # code en TypeScript
 │   │   ├── 04-algorithmique/
-│   │   └── 05-outils-workflow/   # Git, collaboratif, accessibilité
+│   │   ├── 05-outils-workflow/   # Git, collaboratif, accessibilité
+│   │   └── 06-cote-serveur/      # R2.13 : serveur Express, MVC, SQLite
 │   ├── 03-front-moderne/         # S3 — React en TSX, données, hébergement (24 pages)
 │   │   ├── 01-penser-en-composants/
 │   │   ├── 02-du-vanilla-aux-frameworks/
@@ -195,7 +196,7 @@ src/
 │   │   ├── 06-visualiser-des-donnees/
 │   │   └── 07-heberger-un-service/
 │   ├── 04-specialisation/        # S4 — Tests, sécurité, serveur et déploiement, dispositifs interactifs, stage (16 pages)
-│   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, WebXR, hébergement et cybersécurité, DevOps, projet (19 pages)
+│   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, WebXR et TP de réalité virtuelle, hébergement et cybersécurité, DevOps, projet (20 pages)
 │   └── annexes/                  # Glossaire, cheatsheets, boîte à outils, mapping AC (8 pages)
 ├── code/                         # Code des exemples interactifs (un module .ts par page)
 ├── components/
@@ -227,6 +228,12 @@ docs/
 - [x] Contenu de l'examen TD4 du S2 retiré des pages, déplacé dans `docs/enseignant/td4-examen-s2.md` (non publié)
 - [x] Compilation, vérifications et déploiement automatique sur o2switch (https://web-a-z.rouages.net)
 - [x] Tests automatiques des playgrounds (exécution et mise en page) et audit d'accessibilité en CI
+- [x] R2.13 complet au S2 : groupe 2.6 « Côté serveur : modèles et données » (serveur Express, validation, MVC,
+  modélisation, SQL, better-sqlite3)
+- [x] S1 : tableaux de données (1.2.4) et images, audio, vidéo (1.2.5), demandés par R1.11
+- [x] AC34.03 : WebXR et moteurs (5.1.5) et TP de réalité virtuelle de 20 h (5.1.6, R5.DWeb-DI.07)
+- [x] Playgrounds Vue et Svelte (compilés dans l'aperçu)
+- [x] Quiz : identifiant stable (rang dans la page ou prop `id`), réponses existantes migrées
 - [x] Lighthouse CI sur 5 pages représentatives (`lighthouserc.json`) : performance ≥ 0,8, accessibilité ≥ 0,95,
   bonnes pratiques et SEO ≥ 0,9 (mesuré le 03/12/2026 : 0,95 à 1 partout)
 - [x] Mapping AC aligné sur le PN 2022 ; TypeScript et algorithmique rattachés à R2.13
@@ -267,10 +274,6 @@ docs/
   spécifier, expliquer) selon `docs/plan-revision-ia.md` (prologue, activités modèles et 12 priorités hautes
   faits, ainsi que les passages datés, les niveaux et les 21 priorités moyennes ; reste à décliner la
   pondération dans les barèmes des TD et TP).
-- [ ] Caler dans R2.13 les 6 h restantes (MVC côté serveur, base de données) : avancer 3.3.1 et 3.3.4,
-  écrits pour être lus en fin de S2.
-- [ ] AC34.03 : WebXR et moteurs introduits au S5 (5.1.5) ; un TP complet de réalité virtuelle reste à
-  écrire (R5.DWeb-DI.07, 20 h de TP).
 - [ ] AC35.03 (nom, identité, forme juridique d'une entreprise) : hors du champ du livre (R5.03, R6.01).
 
 ### Technique
