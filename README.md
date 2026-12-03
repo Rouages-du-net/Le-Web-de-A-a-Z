@@ -316,6 +316,18 @@ docs/
   faits, ainsi que les passages datés, les niveaux et les 21 priorités moyennes ; reste à décliner la
   pondération dans les barèmes des notes enseignant et des exercices).
 - [ ] AC35.03 (nom, identité, forme juridique d'une entreprise) : hors du champ du livre (R5.03, R6.01).
+- [ ] **Suite de l'audit de complétude** (`docs/audit-completude.md`, § 7). Faits le 03/12/2026 :
+  installer son poste, R1.13, R2.15, POO, sessions et back office, exercices et positionnement au S2,
+  sujets de SAÉ, évaluations (`docs/enseignant/`), projets de départ et corrigés. Restent :
+  - plans de séances par ressource pour S1, S3, S4 et S5 (le S2 en a un) ;
+  - **Partie 6 courte** (R6.DWeb-DI.02) : tests de bout en bout, réalité augmentée WebXR, synthèse avant le stage ;
+  - importants : CMS WordPress au S2 (R2.11), framework CSS et Sass, stockage local et promesses,
+    R2.14 (MCD/MLD, dump), framework serveur complet et Template Method, publier un composant (AC34.04),
+    Web Worker et cartographie (R5.05), SEO pour développeurs ;
+  - confort : exercices gradués, mobile, portfolio, documentation en anglais, éco-conception ;
+  - dédoublonner les trois serveurs Express (2.6.1, 3.3.1, 3.3.2) et nuancer le mapping (AC34.02, AC34.04).
+- [ ] **Spirale** (proposée le 03/12/2026, à valider) : encadrés « Réactiver » en tête de groupe, révision
+  espacée dans « Ma progression », annexe « Les spirales du livre », synthèses cumulatives de fin de partie.
 
 ### Technique
 
