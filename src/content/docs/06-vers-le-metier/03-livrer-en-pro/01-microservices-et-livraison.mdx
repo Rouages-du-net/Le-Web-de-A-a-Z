@@ -1,0 +1,342 @@
+---
+title: Microservices et livraison
+description: "Synthèse avant le stage : quand découper en services et pourquoi, contrats d'API, versionnage, livraison continue et observabilité"
+sidebar:
+  order: 1
+  badge:
+    text: R6.DWeb-DI.02
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/06-vers-le-metier/03-livrer-en-pro/01-microservices-et-livraison';
+
+Le PN demande au S6 la « maîtrise des concepts de programmation micro-service » et « du déploiement
+continu et de l'intégration continue ». Vous avez déjà rencontré chacun de ces sujets au S5. Ce
+chapitre ne les reprend pas : il les **relie**, autour de la question que vous trouverez en stage
+dans presque toutes les équipes, quelle que soit leur architecture : **comment livrer souvent un
+système fait de plusieurs morceaux, sans casser ceux qui en dépendent ?**
+
+Avant de commencer, vérifiez que vous savez expliquer, sans relire :
+
+| Notion | Où elle a été vue |
+|---|---|
+| Monolithe modulaire, coût du réseau, figuier étrangleur, monolithe distribué | [Microservices et architecture](/05-autonomie-professionnelle/02-back-avance/02-microservices/) |
+| Files de messages, idempotence, tâches de fond | [Tâches asynchrones](/05-autonomie-professionnelle/02-back-avance/03-taches-asynchrones/) |
+| Pipeline, règle de branche, bleu/vert, canari, drapeaux de fonctionnalité, migrations en deux temps | [Intégration et déploiement continus](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/) |
+| Images, Compose, mise à l'échelle, notion d'orchestration | [Conteneurs, cloud et mise à l'échelle](/05-autonomie-professionnelle/03-cybersecurite/05-docker/) |
+| Journaux structurés, métriques, alertes, post-mortem | [Surveiller en production](/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production/) |
+
+Si une ligne vous résiste, relisez le chapitre correspondant : la suite le suppose acquis.
+
+## Microservices : quand, et pourquoi
+
+Le S5 a conclu « monolithe d'abord ». Au S6, l'enjeu est de savoir **reconnaître** le moment où ce
+n'est plus vrai, et d'en **défendre** la décision. Une grille suffit, et elle tient en quatre
+questions :
+
+1. **Qui livre ?** Plusieurs équipes qui se gênent dans le même code et le même calendrier : c'est le
+   premier signal, et le plus fiable. Une équipe de trois personnes n'en a presque jamais besoin.
+2. **Qu'est-ce qui varie séparément ?** Une partie qui a ses propres besoins de ressources, son rythme
+   de livraison, sa technologie ou ses contraintes de sécurité (le paiement, par exemple).
+3. **Où est la frontière ?** Une capacité métier qui possède ses données et dialogue avec les autres
+   par une API ou des messages, sans lire leurs tables.
+4. **Pouvons-nous l'exploiter ?** Une chaîne de livraison par service, des journaux reliés entre
+   services, quelqu'un qui répond quand l'un d'eux tombe. Sans cela, le découpage multiplie les
+   pannes au lieu d'isoler les équipes.
+
+<KeyConcept title="Un découpage se paie en contrats">
+  Découper un système, c'est transformer des appels de fonction, que le compilateur vérifie, en
+  appels réseau, que **personne** ne vérifie par défaut. Le prix d'un microservice n'est pas
+  d'abord le serveur en plus : c'est le **contrat** qu'il faut écrire, tester, versionner et faire
+  respecter pour chacune de ses interfaces. Une équipe qui ne sait pas encore tenir un contrat
+  entre son front et son API n'est pas prête pour dix services.
+</KeyConcept>
+
+## Les contrats d'API
+
+Un contrat dit ce qu'un **fournisseur** (l'API) promet à ses **consommateurs** (un front, une
+application mobile, un autre service). Il prend trois formes, souvent combinées :
+
+- une **description** lisible par les machines, le plus souvent **OpenAPI** pour une API HTTP : routes,
+  paramètres, schémas des corps et des réponses, codes d'erreur ; elle sert de documentation, de
+  base aux tests et à la génération de clients typés ;
+- un **schéma partagé** dans le code (Zod, JSON Schema), comme dans
+  [Stratégie de test](/06-vers-le-metier/01-qualite-et-tests/02-strategie-de-test/), vérifié dans
+  les tests du fournisseur ;
+- des **contrats dirigés par le consommateur** (Pact) : chaque consommateur publie ce qu'il utilise
+  réellement, et le fournisseur rejoue ces attentes avant de livrer.
+
+Côté consommateur, une règle de robustesse limite la casse : le **lecteur tolérant**. Lisez
+seulement les champs dont vous avez besoin, ignorez les autres, et ne supposez pas leur ordre. Le
+fournisseur peut alors **ajouter** sans risque. C'est la version, appliquée aux API, du principe de
+robustesse souvent attribué à Jon Postel : « soyez conservateur dans ce que vous envoyez, libéral
+dans ce que vous acceptez ».
+
+<CodePlayground
+  client:load
+  title="Le contrat tient-il ?"
+  template="static"
+  files={code.playgroundContrat}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+## Versionner une API
+
+Une API publique se versionne comme un paquet npm, en **versionnage sémantique** : un numéro
+majeur change quand un consommateur existant peut casser, un numéro mineur quand on ajoute sans
+casser.
+
+| Évolution | Compatible ? | Pourquoi |
+|---|---|---|
+| Ajouter une route | Oui | Personne ne l'appelait |
+| Ajouter un champ à une réponse | Oui, pour un lecteur tolérant | Les consommateurs ignorent ce qu'ils ne lisent pas |
+| Ajouter un paramètre **optionnel** à une requête | Oui | Les anciens appels restent valides |
+| Renommer ou retirer un champ de réponse | **Non** | Les consommateurs qui le lisent cassent |
+| Changer le type ou le sens d'un champ (`"2"` au lieu de `2`, centimes au lieu d'euros) | **Non** | Même nom, autre contrat : la casse la plus sournoise |
+| Rendre obligatoire un champ de requête | **Non** | Les anciens appels sont refusés |
+| Durcir une validation, changer un code d'erreur | **Souvent non** | Les consommateurs testent ces codes |
+
+<PredictionQuiz
+  client:load
+  code={code.quizVersion}
+  language="typescript"
+  question="Laquelle de ces évolutions de l'API peut sortir en v1 sans casser le front ?"
+  options={[
+    { text: "Renommer placesLibres en places, plus court", correct: false },
+    { text: "Ajouter un champ conducteur à chaque trajet", correct: true },
+    { text: "Envoyer placesLibres sous forme de texte, « 2 », pour harmoniser avec les autres champs", correct: false },
+    { text: "Renvoyer placesLibres: null quand le conducteur ne l'a pas indiqué", correct: false }
+  ]}
+  explanation="z.object ignore par défaut les clés qu'il ne déclare pas : un champ conducteur ajouté passe la validation, et le front continue de fonctionner (c'est le lecteur tolérant). Les trois autres changements font échouer le contrat : places au lieu de placesLibres laisse placesLibres absent ; « 2 » est une chaîne là où le schéma attend un nombre ; null n'est pas un entier positif ou nul. Chacun exige une transition (ajouter le nouveau champ à côté de l'ancien), ou une version majeure /v2. Le test de contrat de Stratégie de test le vérifie en quelques millisecondes, dans la pull request de l'API."
+/>
+
+Pour un changement cassant, deux stratégies :
+
+- **Une nouvelle version majeure** à côté de l'ancienne : `/v2/trajets` (dans l'adresse, le plus
+  lisible) ou un en-tête de version négocié. Les deux versions tournent ensemble le temps que les
+  consommateurs migrent ; l'ancienne annonce sa fin, par exemple avec l'en-tête `Sunset`
+  (RFC 8594), qui donne la date de retrait, et l'en-tête `Deprecation` (RFC 9745).
+- **Une transition en plusieurs livraisons** (*expand and contract*), la même que pour les
+  migrations de base de données au S5 : (1) le fournisseur **ajoute** le nouveau champ à côté de
+  l'ancien ; (2) chaque consommateur passe au nouveau champ ; (3) une fois que **plus personne** ne
+  lit l'ancien (les journaux le prouvent), on le **retire**. Pas de version majeure, mais trois
+  livraisons, et la discipline de suivre qui lit quoi.
+
+<CommonError title="Un renommage « de propreté » qui casse les autres">
+  Un refactoring renomme `placesLibres` en `places` dans le code de l'API, l'éditeur met à jour
+  tous les usages du dépôt, les tests passent, la pull request est fusionnée. Le front, dans un autre
+  dépôt, et l'application mobile, chez une autre équipe, cassent en production. Le nom d'un champ
+  d'API n'appartient plus seulement à son auteur dès qu'il est publié : tout changement de contrat
+  passe par une transition ou une nouvelle version, et un test de contrat dans la CI du fournisseur
+  le rend impossible à faire par mégarde.
+</CommonError>
+
+## Livrer en continu un système à plusieurs services
+
+La CI/CD du S5 construisait **une** application. Avec plusieurs services, quatre règles s'ajoutent :
+
+- **Un pipeline par service**, déclenché par les changements de ce service, qui le teste, construit
+  son image et le déploie **seul**. Si deux services doivent toujours être livrés ensemble, ils ne
+  sont pas indépendants (le « monolithe distribué » du S5).
+- **Les contrats dans le pipeline du fournisseur.** Avant de déployer l'API, ses tests de contrat
+  (schémas partagés ou contrats Pact des consommateurs) doivent passer. C'est ce qui remplace, entre
+  services, le compilateur qui vérifiait les appels de fonction.
+- **Livrer éteint, activer ensuite.** Les drapeaux de fonctionnalité du S5 découplent « déployer le
+  service » de « mettre la fonctionnalité à disposition » : chaque service livre à son rythme, et
+  l'activation coordonnée devient une décision de configuration.
+- **Toujours une version précédente prête.** Bleu/vert ou canari par service, et une compatibilité
+  dans les deux sens : la nouvelle version du service A doit fonctionner avec l'ancienne et la
+  nouvelle version du service B, puisque leurs déploiements ne sont pas simultanés.
+
+On distingue aussi deux ambitions qu'on confond souvent. La **livraison continue** (*continuous
+delivery*) garantit que chaque commit fusionné **pourrait** partir en production : la mise en ligne
+reste une décision humaine, d'un clic. Le **déploiement continu** (*continuous deployment*) le met en
+ligne automatiquement, sans intervention. Le second exige une confiance totale dans les tests et
+dans l'observabilité, puisque personne ne regarde avant les utilisateurs.
+
+## Observer un système réparti
+
+Dans un monolithe, une erreur a une pile d'appels. Entre services, une requête de l'utilisateur
+traverse plusieurs processus, sur plusieurs machines, et chacun écrit ses propres journaux. Les trois
+signaux du S5 (journaux, métriques, traces) gardent leur rôle, à une condition : pouvoir **suivre une
+même requête** d'un service à l'autre.
+
+Le moyen le plus simple : un **identifiant de requête** créé à l'entrée et transmis à chaque appel
+interne, puis écrit dans chaque ligne de journal.
+
+```ts
+// Un identifiant de requête qui suit l'appel d'un service à l'autre
+import { createServer, type IncomingMessage } from 'node:http';
+import { randomUUID } from 'node:crypto';
+
+function journal(service: string, idRequete: string, message: string, extra: object = {}): void {
+  console.log(JSON.stringify({ date: new Date().toISOString(), service, idRequete, message, ...extra }));
+}
+
+function idDe(req: IncomingMessage): string {
+  const recu = req.headers['x-request-id'];
+  return typeof recu === 'string' && recu.length <= 100 ? recu : randomUUID();
+}
+
+// Service « paiement » : appelé par le service « commandes »
+const paiement = createServer((req, res) => {
+  const id = idDe(req);
+  journal('paiement', id, 'paiement accepté');
+  res.writeHead(200, { 'Content-Type': 'application/json', 'X-Request-Id': id });
+  res.end(JSON.stringify({ statut: 'accepte' }));
+});
+
+// Service « commandes » : point d'entrée public
+const commandes = createServer(async (req, res) => {
+  const id = idDe(req);
+  const debut = performance.now();
+  try {
+    const reponse = await fetch('http://localhost:4102/paiements', {
+      method: 'POST',
+      headers: { 'X-Request-Id': id },        // l'identifiant voyage avec l'appel
+      signal: AbortSignal.timeout(800),       // jamais d'attente sans limite
+    });
+    journal('commandes', id, 'commande créée', { paiement: reponse.status, dureeMs: Math.round(performance.now() - debut) });
+    res.writeHead(201, { 'X-Request-Id': id }).end();
+  } catch {
+    journal('commandes', id, 'paiement injoignable', { dureeMs: Math.round(performance.now() - debut) });
+    res.writeHead(503, { 'X-Request-Id': id }).end();
+  }
+});
+
+paiement.listen(4102);
+commandes.listen(4101);
+```
+
+```bash
+$ curl -X POST localhost:4101/commandes -H 'X-Request-Id: essai-42'
+{"date":"…","service":"paiement","idRequete":"essai-42","message":"paiement accepté"}
+{"date":"…","service":"commandes","idRequete":"essai-42","message":"commande créée","paiement":200,"dureeMs":23}
+```
+
+Un filtre sur `essai-42` dans l'outil qui agrège les journaux reconstitue tout le trajet. La
+longueur de l'identifiant reçu est bornée : c'est une donnée envoyée par le client, donc non fiable.
+
+À l'échelle d'un vrai système, on ne fabrique pas ce mécanisme à la main. Le standard **W3C Trace
+Context** définit l'en-tête `traceparent`, et **OpenTelemetry** fournit, pour Node comme pour la
+plupart des langages, une instrumentation qui le propage automatiquement, mesure la durée de chaque
+étape (des *spans*) et envoie le tout vers un outil de visualisation des traces. L'idée reste celle
+de l'exemple : un identifiant commun, transmis à chaque saut.
+
+Avec plusieurs services, définissez aussi ce que « fonctionne » veut dire pour l'utilisateur : un
+**objectif de niveau de service** (*SLO*), par exemple « 99,5 % des réservations aboutissent en moins
+d'une seconde sur 30 jours », mesuré au point d'entrée. Une alerte sur ce chiffre vaut mieux que dix
+alertes sur l'utilisation du processeur de chaque service.
+
+## Exercice
+
+<ExerciseBlock title="Renommer un champ sans rien casser" difficulty={3}>
+  L'API de covoiturage du campus renvoie `placesLibres`. L'équipe veut le remplacer par un objet
+  plus riche, `places: { total: number; libres: number }`. Deux consommateurs lisent l'API : le front
+  web (même équipe, livré chaque jour) et une application mobile (autre équipe, publiée dans les
+  magasins d'applications toutes les trois semaines environ, et dont les anciennes versions restent
+  installées chez certains utilisateurs).
+
+  Écrivez le plan de livraison : les étapes, dans l'ordre, ce qui est livré à chacune, comment vous
+  savez que vous pouvez passer à la suivante, et ce que vérifient les tests de contrat à chaque
+  étape. Dites si vous choisissez une transition ou une version `/v2`, et pourquoi.
+
+  <details>
+  <summary>Solution possible</summary>
+
+  **Choix :** transition (*expand and contract*) dans `/v1`, car le changement est additif au départ
+  et les deux formes peuvent coexister. Une `/v2` se justifierait si plusieurs changements cassants
+  étaient regroupés.
+
+  1. **Étendre l'API.** Elle renvoie `placesLibres` **et** `places`. Le schéma du contrat du fournisseur
+     décrit les deux ; les contrats des consommateurs existants (qui ne lisent que `placesLibres`)
+     passent toujours. Livrée seule, cette version ne change rien pour personne.
+  2. **Migrer le front web.** Il lit `places.libres`, et son contrat est mis à jour. Livré le jour
+     même, puisque l'API sert déjà les deux.
+  3. **Migrer l'application mobile.** Même changement, publié avec sa prochaine version.
+  4. **Attendre la preuve.** Les journaux de l'API enregistrent la version du client (en-tête envoyé
+     par l'application mobile) ; on attend que la part des anciennes versions soit jugée
+     négligeable, ou on décide d'une date avec l'équipe mobile, annoncée par un en-tête `Sunset`
+     sur le champ ou la route concernée.
+  5. **Contracter.** L'API retire `placesLibres`. Avant de livrer, le pipeline de l'API vérifie qu'aucun
+     contrat de consommateur ne lit encore ce champ : c'est le test de contrat qui autorise le
+     retrait.
+
+  Le passage d'une étape à la suivante repose sur des **preuves** (contrats verts, journaux), pas sur
+  une date décidée seul. Le cas des anciennes applications mobiles encore installées est ce qui rend
+  l'étape 4 indispensable.
+  </details>
+</ExerciseBlock>
+
+## Spécifier un contrat avant de faire écrire le service
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="expert"
+  title="Le contrat d'abord, le code ensuite"
+>
+  <ol>
+    <li>
+      Pour un petit service de votre choix (réservation de salles, inscriptions à un tournoi, prêt de
+      livres), écrivez <strong>vous-même</strong> le contrat : description OpenAPI ou schémas Zod de
+      deux routes, avec les codes d'erreur et leur sens.
+    </li>
+    <li>
+      Confiez le contrat à un agent, sur une branche, pour qu'il écrive le service et ses tests.
+      Interdisez-lui de modifier le contrat : s'il pense qu'il faut le changer, il doit le proposer
+      par écrit.
+    </li>
+    <li>
+      Prouvez la conformité : un test de contrat que <strong>vous</strong> écrivez, lancé contre le
+      service généré. Puis demandez une évolution (un champ ajouté, un champ renommé) et vérifiez que
+      votre test distingue la compatible de la cassante.
+    </li>
+    <li>
+      Décidez de ce qui part en production, et écrivez la décision et ses raisons dans un ADR, comme
+      au S5.
+    </li>
+  </ol>
+  <p>
+    Livrable : le contrat, le test de contrat, l'ADR, et la liste des propositions de modification
+    du contrat faites par l'agent, avec votre réponse à chacune.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Microservices et livraison — R6.DWeb-DI.02">
+
+**Visée :** items « maîtrise des concepts de programmation micro-service », « maîtrise des concepts
+du déploiement continu et de l'intégration continue (CD/CI) » et « livrer un produit de qualité
+professionnelle » de R6.DWeb-DI.02 ; AC34.02 et AC34.05 ; AC35.02 (contrats, observabilité). Le
+chapitre est une **synthèse** : il renvoie au S5 pour les bases (5.2.2, 5.2.3, 5.3.4 à 5.3.6). Ne pas
+refaire ces cours ; le tableau de rappel en tête sert de diagnostic.
+
+**Déroulé suggéré (TD 2 h) :**
+1. Tableau de rappel : chaque étudiant coche ce qu'il sait expliquer ; questions croisées en binômes — 15 min
+2. Grille « quand découper » appliquée à trois situations (un club sportif, une billetterie nationale, l'entreprise de stage visée) — 15 min
+3. Contrats, lecteur tolérant, playground ; quiz du versionnage — 25 min
+4. Changements cassants : `/v2` ou transition, `Sunset` et `Deprecation` — 15 min
+5. Livrer un système à plusieurs services ; livraison et déploiement continus — 15 min
+6. Observabilité : identifiant de requête, Trace Context et OpenTelemetry, SLO — 15 min
+7. Exercice « renommer sans rien casser », correction collective — 20 min
+
+**TP associés (2 × 3 h, voir le plan de la Partie 6) :** extraire un service (notifications ou
+génération de PDF) d'un projet existant derrière un contrat testé ; pipeline séparé ; identifiant de
+requête propagé et journaux reliés ; activité IA.
+
+**Erreurs fréquentes :**
+- Découper par couche technique (« le service des contrôleurs ») au lieu de capacités métier.
+- Contrat écrit après le code, décrivant ce que le code fait plutôt que ce que les consommateurs lisent.
+- Un champ renommé sans transition ; `/v2` créée pour un simple ajout.
+- Confondre livraison continue et déploiement continu.
+- Identifiant de requête généré mais pas transmis aux appels internes, ou accepté sans limite de taille.
+
+</TeacherNote>

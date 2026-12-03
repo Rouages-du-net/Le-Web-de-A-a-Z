@@ -1,0 +1,412 @@
+---
+title: Stratégie de test
+description: "Pyramide et trophée, quoi tester à quel niveau, la couverture qui ment et les tests de mutation, tests de contrat, d'accessibilité et visuels, et un plan de test pour un projet réel"
+sidebar:
+  order: 2
+  badge:
+    text: R6.DWeb-DI.02
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/06-vers-le-metier/01-qualite-et-tests/02-strategie-de-test';
+
+Vous savez écrire des tests unitaires, des tests de composants, des tests d'API et, depuis le
+[chapitre précédent](/06-vers-le-metier/01-qualite-et-tests/01-tests-de-bout-en-bout/), des tests
+de bout en bout. Reste la question qu'on vous posera en stage, en entretien et en soutenance :
+**qu'est-ce qu'on teste, à quel niveau, et comment sait-on que c'est suffisant ?** Tester
+« tout » est impossible ; tester « beaucoup » ne veut rien dire. Une stratégie de test est une
+suite de choix justifiés par les risques du projet, et ce chapitre vous apprend à les faire, puis à
+les écrire dans un plan.
+
+## Pyramide ou trophée
+
+Deux images servent à répartir l'effort.
+
+La **pyramide des tests**, popularisée par Mike Cohn à la fin des années 2000, met à sa base beaucoup
+de tests unitaires, rapides et précis, au milieu des tests d'intégration ou de service, et au sommet
+quelques tests de bout en bout, lents et coûteux. Son message : plus un test est haut, moins il en
+faut.
+
+Le **trophée des tests**, proposé par Kent C. Dodds pour les applications JavaScript, part du
+constat que beaucoup de bugs du front naissent **entre** les morceaux : un composant juste qui
+reçoit de mauvaises données, une route juste appelée avec un mauvais corps. Il ajoute un socle
+d'**analyse statique** (TypeScript, ESLint), garde des tests unitaires pour la logique pure, et
+donne la plus grande part aux **tests d'intégration** (un composant avec ses enfants et son état,
+une route d'API avec sa base de test), avec toujours peu de tests de bout en bout.
+
+| Niveau | Pyramide | Trophée | Ce qu'il attrape |
+|---|---|---|---|
+| Analyse statique | (implicite) | Socle | Fautes de frappe, types incompatibles, imports cassés |
+| Unitaire | Le plus nombreux | Pour la logique pure | Calculs, règles métier, cas limites |
+| Intégration | Moyen | Le plus nombreux | Morceaux justes mal assemblés : composant et état, route et base |
+| Bout en bout | Peu | Peu | Configuration, routes, CSS qui masque un bouton, parcours réels |
+
+<KeyConcept title="La forme dépend du projet, pas d'un dessin">
+  Ces images ne se contredisent pas tant qu'elles ne deviennent pas des règles. Une bibliothèque de
+  calcul de tarifs sera une pyramide ; une interface qui assemble des données d'API sera plutôt un
+  trophée. La question utile n'est pas « combien de tests unitaires ? » mais : **pour chaque
+  risque, quel est le test le moins cher qui le détecte de façon fiable ?**
+</KeyConcept>
+
+## Quoi tester à quel niveau
+
+Prenez une **plateforme de prêt de matériel** pour les associations d'une ville : on réserve une
+sono, des grilles d'exposition ou un barnum, on vient les chercher, on les rend, et des pénalités
+s'appliquent en cas de retard. Voici comment répartir ses vérifications :
+
+| Ce qui peut casser | Niveau | Outil | Pourquoi ce niveau |
+|---|---|---|---|
+| Calcul des pénalités, chevauchement de deux réservations | Unitaire | Vitest | Logique pure, beaucoup de cas limites, millisecondes par test |
+| Le calendrier affiche les créneaux pris | Intégration (composant) | Testing Library | L'état et le rendu ensemble, sans navigateur |
+| `POST /reservations` refuse un créneau déjà pris, en base | Intégration (API) | Vitest et Supertest, base de test | La règle vit dans la base (contrainte d'unicité) : on la teste avec |
+| Le front et l'API parlent le même format | Contrat | Schéma partagé (Zod) ou Pact | Plus rapide et plus précis qu'un test de bout en bout |
+| Une association réserve, reçoit sa confirmation | Bout en bout | Playwright | Le parcours qui fait vivre le service |
+| Contrastes, noms accessibles, structure | Accessibilité automatisée | axe avec Playwright | Une partie des critères WCAG se vérifie par machine |
+| La fiche de réservation garde sa mise en page | Visuel | `toHaveScreenshot` | Le CSS casse sans qu'aucun test fonctionnel ne le voie |
+| Le site tient la charge le jour des inscriptions | Charge | k6 ou équivalent | Ponctuel, avant un événement, pas à chaque pull request |
+| Ce qui reste : sentiment d'usage, cas imprévus | Manuel, exploratoire | Une personne, une grille | Aucun outil ne remplace un regard qui cherche à casser |
+
+Remarquez la quatrième ligne : un **test de contrat** remplace une partie des tests de bout en bout,
+pour bien moins cher. La section suivante y revient.
+
+## La couverture qui ment
+
+La **couverture de code** mesure la part des lignes (ou des branches) exécutées pendant les tests :
+`vitest run --coverage` l'affiche. Une couverture faible signale à coup sûr du code jamais testé.
+Une couverture élevée, en revanche, ne dit pas que le code testé est **vérifié** : exécuter une ligne
+n'est pas contrôler son résultat.
+
+<PredictionQuiz
+  client:load
+  code={code.quizCouverture}
+  language="typescript"
+  question="La couverture affiche 100 %. Lequel de ces défauts ce test détecterait-il ?"
+  options={[
+    { text: "Le plafond de 5 € supprimé", correct: false },
+    { text: "Le tarif adulte passé de 20 c à 2 c par jour", correct: false },
+    { text: "Le tarif jeune passé de 10 c à 0 c par jour", correct: true },
+    { text: "Les trois : toutes les lignes et toutes les branches sont couvertes", correct: false }
+  ]}
+  explanation="Tracez chaque défaut. Plafond supprimé : penalite(3, …) reste à 30 ou 60, sous 500 ; aucune assertion ne teste un long retard, le test passe. Tarif adulte à 2 c : penalite(3, false) vaut 6, et toBeDefined() accepte n'importe quel nombre ; le test passe. Tarif jeune à 0 c : penalite(3, true) vaut 0, et toBeGreaterThan(0) échoue : seul ce défaut est vu. Le rapport de couverture (exécuté avec Vitest et v8) indique pourtant 100 % des lignes et des branches. La couverture dit ce qui a tourné, pas ce qui a été vérifié."
+/>
+
+Comment savoir si vos tests vérifient vraiment ? En les mettant à l'épreuve : on introduit un petit
+défaut dans le code (un **mutant** : un `20` devenu `2`, un `<=` devenu `<`, un `Math.min` retiré)
+et on regarde si un test échoue. C'est le **test de mutation**. Des outils l'automatisent (StrykerJS
+pour JavaScript et TypeScript) et calculent un *score de mutation* : la part des mutants tués.
+Comptez du temps de calcul, car la suite est rejouée pour chaque mutant : on le lance plutôt sur le
+code critique, ou la nuit.
+
+<CodePlayground
+  client:load
+  title="Chasse aux mutants"
+  template="static"
+  files={code.playgroundMutants}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+<details>
+<summary>Des tests qui tuent les cinq mutants</summary>
+
+```ts
+const tests: Record<string, (f: Penalite) => boolean> = {
+  'pas de retard, pas de pénalité': (f) => f(0, false) === 0,
+  'retard négatif (rendu en avance) : rien': (f) => f(-2, false) === 0,
+  'adulte : 20 c par jour': (f) => f(3, false) === 60,
+  'jeune : 10 c par jour': (f) => f(3, true) === 30,
+  'plafond atteint à 25 jours, pas avant': (f) => f(24, false) === 480 && f(25, false) === 500,
+  'au-delà, le plafond tient': (f) => f(30, false) === 500,
+};
+```
+
+Chaque test fixe une **valeur attendue précise**, calculée à la main à partir de la règle, et les
+cas limites (zéro, négatif, juste avant et juste après le plafond) sont nommés.
+
+</details>
+
+<CommonError title="Viser un pourcentage de couverture">
+  « 80 % de couverture minimum, sinon la CI échoue » produit vite des tests écrits pour le chiffre :
+  ils exécutent le code sans rien vérifier, et rendent les remaniements plus coûteux sans protéger
+  de rien. Utilisez la couverture comme une **carte** (quelles zones critiques ne sont jamais
+  exécutées ?), pas comme une note. Un seuil peut servir de garde-fou contre une baisse brutale,
+  à condition de regarder aussi ce que vérifient les tests : relecture, et score de mutation sur le
+  code critique.
+</CommonError>
+
+## Les tests de contrat
+
+Dès que deux équipes (ou deux dépôts, ou deux services) se parlent par une API, chacune peut casser
+l'autre sans le savoir : l'API renomme un champ, ses propres tests passent, et le front tombe en
+production. Un test de bout en bout le verrait, mais lentement, tard, et sans dire où.
+
+Un **contrat** écrit ce que le consommateur lit réellement. Le plus simple, en TypeScript : un schéma
+partagé, par exemple avec Zod, publié par l'équipe du front (ou dans un paquet commun) et vérifié
+dans les tests **du fournisseur** :
+
+```ts
+// contrat/trajets.ts : publié par l'équipe du front (le consommateur)
+import { z } from 'zod';
+
+export const Trajet = z.object({
+  id: z.string(),
+  depart: z.string(),
+  arrivee: z.string(),
+  placesLibres: z.number().int().nonnegative(),
+});
+
+// Ce que le front lit réellement : pas un champ de plus
+export const ReponseTrajets = z.object({ trajets: z.array(Trajet) });
+export type ReponseTrajets = z.infer<typeof ReponseTrajets>;
+```
+
+```ts
+// Test de contrat, côté fournisseur : l'API respecte-t-elle ce que le front lit ?
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import type { AddressInfo } from 'node:net';
+import { creerApi } from './api-trajets';
+import { ReponseTrajets } from './contrat-trajets';
+
+const api = creerApi();
+let base = '';
+
+beforeAll(async () => {
+  await new Promise<void>((ok) => api.listen(0, ok));
+  base = `http://localhost:${(api.address() as AddressInfo).port}`;
+});
+afterAll(() => { api.close(); });
+
+test('GET /v1/trajets respecte le contrat du front', async () => {
+  const reponse = await fetch(`${base}/v1/trajets`);
+  expect(reponse.status).toBe(200);
+  const resultat = ReponseTrajets.safeParse(await reponse.json());
+  // En cas d'échec, le message liste les champs fautifs
+  expect(resultat.error?.issues ?? []).toEqual([]);
+});
+```
+
+Si un développeur de l'API renomme `placesLibres` en `places`, ce test échoue **dans la pull request
+de l'API**, avec le chemin du champ fautif et le type attendu. Le même schéma sert côté front à
+valider la réponse à l'exécution et à typer le code (`z.infer`). Pour des équipes ou des langages
+différents, des outils dédiés formalisent la démarche : **Pact** (contrats dirigés par le
+consommateur, rejoués contre le fournisseur) ou une description **OpenAPI** dont on vérifie les deux
+côtés. Le versionnage de ces contrats est traité dans
+[Microservices et livraison](/06-vers-le-metier/03-livrer-en-pro/01-microservices-et-livraison/).
+
+## Les tests d'accessibilité automatisés
+
+Le chapitre [Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/)
+du S5 a montré axe dans jsdom, puis dans un vrai navigateur avec Playwright. Dans une stratégie, la
+question est **où** le lancer : sur chaque page du parcours critique, dans ses états importants
+(formulaire vide, formulaire en erreur, modale ouverte), et pas seulement sur la page d'accueil.
+
+```ts
+// e2e/qualite.spec.ts : accessibilité et apparence de la page de réservation
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test('aucune violation WCAG A/AA détectable', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByLabel('Concert')).not.toBeEmpty(); // attendre le programme
+  const resultats = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(resultats.violations).toEqual([]);
+});
+
+test('le formulaire garde son apparence', async ({ page }) => {
+  await page.route('**/api/concerts', (route) =>
+    route.fulfill({ json: [{ id: 'v', titre: 'Concert témoin', placesRestantes: 1 }] }),
+  );
+  await page.goto('/');
+  await expect(page.getByLabel('Concert')).toHaveValue('v');
+  await expect(page.locator('form')).toHaveScreenshot('formulaire.png', { maxDiffPixelRatio: 0.01 });
+});
+```
+
+Attendre que le programme soit chargé avant l'analyse n'est pas un détail : axe audite le DOM tel
+qu'il est à l'instant de l'appel. Et gardez en tête la limite déjà vue au S5 : une partie seulement
+des critères WCAG se vérifie par machine. Le plan de test prévoit donc aussi un passage **manuel**
+au clavier et au lecteur d'écran.
+
+## Les tests visuels
+
+Le second test ci-dessus est un **test de régression visuelle**. Au premier lancement,
+`toHaveScreenshot` enregistre une capture de référence (dans `e2e/qualite.spec.ts-snapshots/`) et
+échoue en le signalant. Aux suivants, il compare pixel par pixel et échoue si l'écart dépasse la
+tolérance (`maxDiffPixelRatio`), en joignant au rapport l'image attendue, l'image obtenue et leur
+différence.
+
+Trois précautions les rendent utiles plutôt que pénibles :
+
+- **Un environnement fixe.** Le rendu des polices diffère d'un système à l'autre : le nom du
+  fichier de référence contient le navigateur et la plateforme (`formulaire-chromium-linux.png`).
+  Générez les références là où les tests tournent, en CI ou dans l'image Docker officielle de
+  Playwright, avec `npx playwright test --update-snapshots`, et relisez les images dans la pull
+  request comme du code.
+- **Des données fixes.** Simulez l'API (ici un concert témoin) et masquez ce qui change à chaque
+  exécution, dates ou publicités, avec l'option `mask`.
+- **Une cible étroite.** Capturez un composant (`page.locator('form')`) plutôt que la page entière :
+  une modification du pied de page ne doit pas faire échouer le test du formulaire.
+
+## Un plan de test pour un projet réel
+
+Une stratégie qui reste dans la tête de l'équipe ne survit pas à l'arrivée d'un stagiaire. Le **plan
+de test** l'écrit, en une ou deux pages versionnées avec le code (`docs/plan-de-test.md`). Voici
+celui de la plateforme de prêt de matériel :
+
+```markdown
+# Plan de test — Prêt de matériel associatif
+
+## Risques, par ordre de gravité
+1. Deux associations réservent le même matériel sur le même créneau.
+2. Une association ne peut plus réserver (parcours principal cassé).
+3. Pénalité de retard fausse (litige, perte de confiance).
+4. Données personnelles des responsables exposées.
+5. Interface inutilisable au clavier ou au lecteur d'écran.
+
+## Ce qui est testé, où, quand
+| Risque | Test | Niveau | Quand |
+|---|---|---|---|
+| 1 | Contrainte d'unicité en base + route qui renvoie 409 | Intégration API | Chaque PR |
+| 1 | Deux réservations simultanées, une seule acceptée | Intégration API | Chaque PR |
+| 2 | Réserver, recevoir la confirmation, voir la réservation | Bout en bout | Chaque PR |
+| 3 | Table de cas : 0, 1, 24, 25, 30 jours, adulte et jeune | Unitaire + mutation | PR / nuit |
+| 4 | Routes protégées sans jeton → 401 ; pas de courriel dans les journaux | Intégration API | Chaque PR |
+| 5 | axe sur les 4 pages du parcours, 3 états chacune | Bout en bout | Chaque PR |
+| 5 | Parcours complet au clavier et avec NVDA | Manuel | Avant chaque version |
+| — | Contrat front / API (schéma partagé) | Contrat | Chaque PR |
+| — | Fiche de réservation, calendrier | Visuel | Chaque PR |
+
+## Règles
+- Un bug corrigé arrive avec le test qui l'aurait détecté.
+- Un test instable est corrigé dans la semaine ou mis en quarantaine
+  (`test.fixme`) avec un ticket ; jamais ignoré en silence.
+- Pas de seuil de couverture bloquant ; score de mutation suivi sur `tarifs/`.
+- Données de test : jeu fictif, recréé avant chaque exécution ; aucune donnée réelle.
+
+## Hors périmètre (assumé)
+- Tests de charge : une fois, avant la rentrée des associations.
+- Navigateurs : Chromium et mobile en PR ; Firefox et WebKit la nuit.
+```
+
+Ce plan se défend : chaque ligne part d'un **risque**, choisit le niveau le moins cher qui le
+détecte, et dit **quand** le test tourne. La section « Hors périmètre » est aussi importante que le
+reste : elle montre que l'absence d'un test est un choix, pas un oubli.
+
+## Exercice
+
+<ExerciseBlock title="Le plan de test d'une application de covoiturage" difficulty={3}>
+  Une application de covoiturage pour un campus permet de proposer un trajet (départ, arrivée,
+  heure, places), de chercher des trajets, de réserver une place et de recevoir une notification
+  quand le conducteur annule. Une API Express sert un front React ; une équipe de deux personnes
+  le maintient ; une application mobile d'une autre équipe utilisera la même API l'an prochain.
+
+  Rédigez son plan de test en suivant le modèle : cinq risques classés, le tableau « risque, test,
+  niveau, quand », trois règles, et ce qui est hors périmètre. Justifiez en une phrase le choix de
+  niveau du risque le plus grave.
+
+  <details>
+  <summary>Solution possible</summary>
+
+  **Risques :** (1) plus de passagers que de places sur un trajet ; (2) recherche ou réservation
+  impossible ; (3) passager non prévenu d'une annulation ; (4) l'API change et casse l'application
+  mobile à venir ; (5) données personnelles (téléphone, trajets réguliers) visibles par n'importe
+  qui.
+
+  | Risque | Test | Niveau | Quand |
+  |---|---|---|---|
+  | 1 | Réservations simultanées sur la dernière place : une seule acceptée | Intégration API, base de test | Chaque PR |
+  | 1 | Calcul des places restantes, cas 0 et 1 | Unitaire | Chaque PR |
+  | 2 | Chercher, réserver, voir la réservation dans « Mes trajets » | Bout en bout | Chaque PR |
+  | 3 | L'annulation publie un événement ; le service de notification l'envoie (fournisseur simulé) | Intégration | Chaque PR |
+  | 4 | Schéma OpenAPI ou Zod vérifié côté API ; contrats du front web | Contrat | Chaque PR |
+  | 5 | Un utilisateur ne lit pas le téléphone d'un trajet qu'il n'a pas réservé (403) | Intégration API | Chaque PR |
+  | — | axe sur recherche, détail, réservation | Bout en bout | Chaque PR |
+  | — | Parcours au clavier et lecteur d'écran, sur mobile réel | Manuel | Avant chaque version |
+
+  **Règles :** un bug corrigé arrive avec son test ; un test instable est corrigé ou mis en
+  quarantaine avec un ticket ; les contrats changent par version (jamais de champ renommé sans
+  transition).
+
+  **Hors périmètre :** charge (le campus compte quelques milliers d'usagers au plus), tests visuels
+  (interface encore instable : à ajouter quand elle sera figée), navigateurs autres que Chromium
+  et Safari mobile.
+
+  **Justification du risque 1 :** la surréservation dépend de deux requêtes simultanées et de la
+  base ; seul un test d'intégration avec une vraie base de test la reproduit de façon fiable, alors
+  qu'un test de bout en bout ne saurait pas provoquer la simultanéité, et qu'un test unitaire ne
+  verrait pas la contrainte en base.
+
+  D'autres choix se défendent : ce qui est évalué, c'est le lien explicite entre chaque risque, le
+  niveau retenu et son coût.
+  </details>
+</ExerciseBlock>
+
+## Spécifier les tests avant de les faire écrire
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="expert"
+  title="Du plan de test aux tests, et retour"
+>
+  <ol>
+    <li>
+      Écrivez le plan de test de votre projet (ou reprenez celui de l'exercice). Pour la ligne du
+      risque le plus grave, écrivez <strong>vous-même</strong> la liste des cas à vérifier, avec la
+      valeur attendue de chacun.
+    </li>
+    <li>
+      Confiez le plan à un agent, sur une branche : il écrit les tests des lignes marquées « Chaque
+      PR ». Demandez-lui aussi la liste des cas qu'il a retenus.
+    </li>
+    <li>
+      Comparez ses cas aux vôtres : lesquels a-t-il ajoutés, lesquels manquent ? Puis
+      <strong>prouvez</strong> : lancez StrykerJS (ou introduisez trois défauts à la main) sur le
+      code du risque le plus grave, et notez les mutants survivants.
+    </li>
+    <li>
+      Décidez, et écrivez la décision dans le plan : tests gardés, cas ajoutés, niveau changé.
+    </li>
+  </ol>
+  <p>
+    Livrable : le plan mis à jour, le score de mutation avant et après, et trois phrases sur ce que
+    la comparaison vous a appris sur votre propre liste de cas.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Stratégie de test — R6.DWeb-DI.02">
+
+**Visée :** item « maîtrise des concepts du testing » de R6.DWeb-DI.02 ; AC35.02 (Maîtriser la
+qualité en projet Web ou multimédia) ; AC35.01 en appui (un plan de test est un outil de pilotage).
+Le plan de test produit ici sert directement au stage (STAGE.DWeb-DI) et au portfolio.
+
+**Déroulé suggéré (TD 2 h) :**
+1. Pyramide et trophée, discussion : quelle forme pour le projet de chacun ? — 15 min
+2. Tableau « quoi tester à quel niveau » sur la plateforme de prêt, construit avec la classe avant de dévoiler celui du livre — 20 min
+3. Quiz de couverture, mesure avec `--coverage` sur un module du projet des étudiants — 15 min
+4. Playground « Chasse aux mutants » — 20 min
+5. Tests de contrat : lecture, puis renommer un champ et voir le test échouer — 15 min
+6. Exercice du plan de test du covoiturage, en binômes, puis confrontation de deux plans — 35 min
+
+**TP associé (3 h, voir le plan de la Partie 6) :** plan de test du projet de l'étudiant, puis mise
+en œuvre de trois lignes (un contrat, axe sur trois états, un test visuel) ; StrykerJS sur le
+module le plus critique ; activité IA.
+
+**Erreurs fréquentes :**
+- Plan de test qui liste des outils au lieu de risques.
+- Seuil de couverture pris pour une preuve de qualité.
+- Tests visuels sur la page entière, références générées sur le poste d'un étudiant puis comparées en CI.
+- axe lancé avant le chargement des données : audit d'une page vide.
+- Contrat qui décrit toute la réponse au lieu de ce que le consommateur lit : il casse dès qu'un champ inutilisé change, ou refuse tout champ ajouté s'il est strict.
+- Oublier le test manuel : aucun outil ne juge l'usage au lecteur d'écran.
+
+</TeacherNote>

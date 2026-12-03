@@ -1,8 +1,112 @@
 ---
 title: "Partie 6 — Vers le métier"
-description: "Tests de bout en bout, réalité augmentée, livrer en professionnel — Semestre 6"
+description: "Tests de bout en bout et stratégie de test, réalité augmentée avec WebXR, microservices et livraison, stage de fin de cursus — Semestre 6"
 sidebar:
   order: 0
 ---
 
-Page en cours de rédaction.
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Le dernier semestre du BUT est court en cours et long en entreprise : la ressource
+R6.DWeb-DI.02 compte 38 heures, et le stage de fin de cursus dure de 12 à 16 semaines. Cette partie
+est donc courte, elle aussi. Elle ne vous apprend pas un nouveau métier : elle **ferme les derniers
+trous** avant le stage (tests de bout en bout, réalité augmentée), **relie** ce que le S5 a posé
+séparément (services, contrats, livraison continue, observabilité), et vous prépare à **prouver**
+ce que vous savez faire.
+
+<Prerequisite items={[
+  "Avoir écrit des tests avec Vitest et Testing Library (Partie 4, ch. 4.1.3)",
+  "Savoir lire et modifier un pipeline de CI GitHub Actions (Partie 5, ch. 5.3.4)",
+  "Avoir monté une scène Three.js en réalité virtuelle (Partie 5, ch. 5.1.5 et 5.1.6)",
+  "Connaître le monolithe modulaire et les microservices (Partie 5, ch. 5.2.2)",
+  "Avoir présenté et défendu un projet (Partie 5, ch. 5.4.4)"
+]} />
+
+## Ce que vous allez apprendre
+
+- Écrire, isoler, déboguer et faire tourner en CI des **tests de bout en bout** avec Playwright
+- Construire une **stratégie de test** à partir des risques, et l'écrire dans un plan de test
+- Démasquer une **couverture qui ment**, écrire des **tests de contrat**, d'**accessibilité** et **visuels**
+- Développer une expérience de **réalité augmentée** dans le navigateur : session `immersive-ar`, hit-test, ancres, lumière, DOM overlay, et un repli pour les appareils qui ne la proposent pas
+- Décider **quand découper** en services, **versionner** une API sans casser ses consommateurs, **livrer en continu** et **observer** un système réparti
+- **Cadrer, piloter et livrer** un produit de qualité professionnelle pendant le stage, et construire son **portfolio** par des preuves argumentées
+
+<KeyConcept title="S6 = prouver">
+  Au S5, vous avez appris à choisir. Au S6, on vous demande de **prouver** : qu'un parcours
+  fonctionne (un test qui échoue quand on le casse), qu'une API ne casse pas ses clients (un
+  contrat vérifié), qu'un dispositif tient sur les appareils visés (un support vérifié et un
+  repli), et que vous maîtrisez une compétence (une trace argumentée). Ce qui ne se prouve pas
+  reste une intention.
+</KeyConcept>
+
+## Structure
+
+| Section | Chapitres | Contenu |
+|---|---|---|
+| **6.1 Qualité et tests de bout en bout** | 2 chapitres | Playwright de l'installation à la CI ; pyramide et trophée, couverture et mutation, contrats, accessibilité, tests visuels, plan de test |
+| **6.2 Réalité augmentée** | 1 chapitre | WebXR `immersive-ar` : hit-test, ancres, estimation de la lumière, DOM overlay, support et repli, simulateur sans appareil |
+| **6.3 Livrer en professionnel** | 2 chapitres | Synthèse microservices, contrats et versionnage, livraison continue et observabilité ; réussir le stage de fin de cursus |
+
+## Ressources du PN
+
+**R6.DWeb-DI.02** (Développement Web et dispositif interactif, 38 h) — Compétences « Développer pour
+le web et les médias numériques » et « Entreprendre dans le secteur du numérique », niveau 3. Elle est
+mobilisée dans la SAÉ **STAGE.DWeb-DI** (stage de fin de cursus, de 12 à 16 semaines en troisième
+année d'après le tableau du PN), et la **démarche portfolio** du S6 s'appuie sur l'ensemble.
+
+- **AC34.01** — Développer à l'aide d'un framework de développement côté client (6.1.1, stage)
+- **AC34.02** — Développer à l'aide d'un framework de développement côté serveur (6.3.1, stage)
+- **AC34.03** — Développer des dispositifs interactifs sophistiqués (6.2.1)
+- **AC34.04** — Concevoir et développer des composants logiciels, plugins ou extensions (stage)
+- **AC34.05** — Maîtriser l'hébergement et le déploiement d'applications (6.1.1, 6.3.1)
+- **AC35.01** — Piloter un produit, un service ou une équipe (6.3.2)
+- **AC35.02** — Maîtriser la qualité en projet Web ou multimédia (6.1.1, 6.1.2, 6.3.1, 6.3.2)
+
+Le stage vise aussi **AC35.03** (projet d'entreprise : nom, identité, forme juridique, ton de la
+marque), qui relève de la ressource R6.01 Entrepreneuriat et sort du champ de ce livre, et
+**AC35.04** (défendre un projet), traité en 5.4.4 et repris en 6.3.2.
+
+> 🤖 **Niveau 5 · Décider et répondre du résultat** — Tous les outils sont permis, en cours comme en
+> stage dans le cadre fixé par l'entreprise. Chaque activité de cette partie vous demande la même
+> chose : une preuve que vous avez produite vous-même (un test qui échoue, un contrat vérifié, une
+> réponse donnée sans aide), et une décision dont vous répondez.
+
+<TeacherNote title="Partie 6 — plan de R6.DWeb-DI.02 (38 h)">
+
+**Le PN fixe 38 h pour R6.DWeb-DI.02**, sans répartition imposée entre cours, TD et TP. Le plan
+ci-dessous n'utilise que les chapitres, exercices et playgrounds du livre ; il place les 38 h avant
+et autour du stage. Adaptez l'ordre au calendrier de votre département (stage en début ou en fin de
+semestre).
+
+| Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
+|---|---|---|---|---|
+| Q1 | TD | 2 h | Stratégie de test : pyramide et trophée, quoi tester à quel niveau, couverture et mutation, contrats ; exercice du plan de test | 6.1.2 |
+| Q2 | TP | 3 h | Playwright dans le projet de chaque étudiant : configuration, premier test, localisateurs, assertions, simulation réseau, fixtures, trace | 6.1.1 |
+| Q3 | TP | 3 h | Plan de test du projet de l'étudiant, puis trois lignes mises en œuvre (contrat, axe sur trois états, test visuel) ; StrykerJS sur le module critique | 6.1.2 |
+| Q4 | TP | 3 h | Tests de bout en bout dans la CI : workflow, artefact, règle de branche, instabilité ; activité IA « des tests générés qui doivent prouver qu'ils servent », exécution sur plusieurs navigateurs et répartition (`--shard`) | 6.1.1 (+ 5.3.4) |
+| R1 | TD | 2 h | Réalité augmentée : session, fonctionnalités, hit-test, simulateur, ancres, lumière, DOM overlay, support et repli | 6.2.1 |
+| R2 | TP | 3 h | Exercice des surfaces horizontales (fonction et tests) ; démonstration sur appareil ou émulateur ; lancement du mini-projet de RA | 6.2.1 |
+| R3 | TP | 3 h | Mini-projet de RA (jardinerie, patrimoine, notice ou sujet validé) : hit-test, ancres, interface en DOM overlay, repli | 6.2.1 |
+| R4 | TP | 3 h | Test en conditions réelles, activité IA, présentation de 5 minutes avec démonstration | 6.2.1 |
+| L1 | TD | 2 h | Synthèse : quand découper, contrats, versionnage, livraison continue, observabilité ; exercice « renommer sans rien casser » | 6.3.1 |
+| L2 | TP | 3 h | Extraire un service d'un projet existant derrière un contrat testé, pipeline séparé | 6.3.1 |
+| L3 | TP | 3 h | Identifiant de requête propagé, journaux reliés, SLO, une alerte sur le parcours critique ; activité IA « le contrat d'abord » | 6.3.1 |
+| S1 | TD | 2 h | Préparer le stage : cadrage, pilotage, définition de terminé, traces et preuves | 6.3.2 |
+| S2 | TD | 3 h | Atelier portfolio (à mi-stage ou au retour) : sélectionner et argumenter les preuves, relecture croisée | 6.3.2 |
+| S3 | TD | 3 h | Soutenance blanche de stage, questions du jury, activité IA de préparation | 6.3.2 (+ 5.4.4) |
+| | | **38 h** | | |
+
+**Évaluation possible :** le mini-projet de RA (R3-R4) et la suite de tests du projet de l'étudiant
+(Q2-Q4) se prêtent à une évaluation sur production, avec une grille construite à partir des
+critères des exercices et des listes de contrôle des activités IA.
+
+**Principes craft introduits ce semestre :**
+
+Correspondance complète dans `docs/integration-craft-principles.md` (dépôt).
+
+Les 30 principes ont été posés du S1 au S5, et P30 (« les règles sont un point de départ ») clôt
+le livre. La Partie 6 n'en introduit pas de nouveau : elle les met en œuvre en conditions réelles.
+
+</TeacherNote>

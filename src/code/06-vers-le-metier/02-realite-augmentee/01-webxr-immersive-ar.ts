@@ -105,7 +105,7 @@ scene.add(monde);
 interface PlanDetecte { nom: string; centre: THREE.Vector3; largeur: number; profondeur: number }
 const plans: PlanDetecte[] = [
   { nom: 'le sol', centre: new THREE.Vector3(0, 0, -1.2), largeur: 3, profondeur: 2.4 },
-  { nom: 'la table', centre: new THREE.Vector3(0.45, 0.75, -1.3), largeur: 0.8, profondeur: 0.5 },
+  { nom: 'la table', centre: new THREE.Vector3(0.35, 0.75, -1.0), largeur: 0.9, profondeur: 0.6 },
 ];
 
 for (const plan of plans) {
@@ -123,7 +123,7 @@ for (const plan of plans) {
 
 const camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.01, 20);
 camera.position.set(0, 1.4, 0.4); // le téléphone, tenu à hauteur de poitrine
-camera.lookAt(0.2, 0.4, -1.3);
+camera.lookAt(0.15, 0.45, -1.1);
 
 const rendu = new THREE.WebGLRenderer({ antialias: true });
 rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
