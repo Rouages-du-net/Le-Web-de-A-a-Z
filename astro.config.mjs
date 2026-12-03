@@ -51,13 +51,14 @@ const sidebar = [
     '09-projets-du-semestre': 'Projets du semestre (SAÉ)',
   }, false),
   part('02-integration-maitrisee', "2. L'intégration maîtrisée", { text: 'S2', variant: 'tip' }, {
-    '01-css-avance': 'CSS avancé (Grid, animations, responsive, positionnement)',
+    '01-css-avance': 'CSS avancé (Grid, animations, responsive, positionnement, frameworks)',
     '02-typescript': 'TypeScript',
     '03-js-evenementiel': 'JavaScript événementiel (en TypeScript)',
     '04-algorithmique': 'Algorithmique',
     '05-outils-workflow': 'Outils et workflow',
     '06-cote-serveur': 'Côté serveur : modèles et données',
     '07-heberger-et-reseaux': 'Hébergement et réseaux',
+    '08-gerer-des-contenus': 'Gérer des contenus (CMS)',
     '09-projets-du-semestre': 'Projets du semestre (SAÉ)',
   }),
   part('03-front-moderne', '3. Vers le front moderne', { text: 'S3', variant: 'caution' }, {
@@ -83,6 +84,11 @@ const sidebar = [
     '02-back-avance': 'Back avancé',
     '03-cybersecurite': 'Hébergement et cybersécurité',
     '04-projet-integrateur': 'Projet intégrateur',
+  }),
+  part('06-vers-le-metier', '6. Vers le métier', { text: 'S6', variant: 'default' }, {
+    '01-qualite-et-tests': 'Qualité et tests de bout en bout',
+    '02-realite-augmentee': 'Réalité augmentée',
+    '03-livrer-en-pro': 'Livrer en professionnel',
   }),
   { label: 'Annexes', collapsed: true, items: [{ autogenerate: { directory: 'annexes' } }] },
 ];

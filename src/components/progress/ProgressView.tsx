@@ -3,13 +3,28 @@ import {
   PROGRESS_EVENT,
   loadProgress,
   resetProgress,
+  weeklyReview,
   type Progress,
+  type ReviewSelection,
 } from '@/lib/progress';
 
 export interface PageInfo {
   path: string;
   title: string;
   quizzes: number;
+}
+/** Un quiz du livre (catalogue construit au build par ProgressDashboard.astro). */
+export interface QuizInfo {
+  /** identifiant de la réponse enregistrée, « chemin#rang » ou « chemin#id » */
+  id: string;
+  path: string;
+  /** ancre du quiz dans sa page (attribut id rendu par PredictionQuiz) */
+  anchor: string;
+  /** titre de la page */
+  title: string;
+  question: string;
+  /** 0 = prologue, 1 à 6 = semestre */
+  semester: number;
 }
 export interface PartInfo {
   label: string;
@@ -25,7 +40,83 @@ function Bar({ value, max, label }: { value: number; max: number; label: string 
   );
 }
 
-export default function ProgressView({ parts }: { parts: PartInfo[] }) {
+const semesterLabel = (s: number) => (s === 0 ? 'Prologue' : `S${s}`);
+
+const dateFr = (iso: string) =>
+  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+function ReviewSection({ quizzes, progress }: { quizzes: QuizInfo[]; progress: Progress }) {
+  const [review, setReview] = useState<ReviewSelection | null>(null);
+  const byId = new Map(quizzes.map((q) => [q.id, q]));
+
+  // La sélection est figée pour la semaine (enregistrée avec la progression) ; elle est recalculée
+  // le lundi suivant, ou plus tôt sur demande quand tout est fait.
+  useEffect(() => {
+    setReview(weeklyReview(quizzes));
+  }, [quizzes, progress]);
+
+  if (!review) return null;
+  const items = review.ids.map((id) => byId.get(id)).filter((q): q is QuizInfo => !!q);
+  const doneThisRound = (id: string) => {
+    const q = progress.quizzes[id];
+    return q && q.at >= review.at ? q : undefined;
+  };
+  const done = items.filter((q) => doneThisRound(q.id)).length;
+
+  return (
+    <section className="progress-review" aria-labelledby="a-revoir">
+      <h2 id="a-revoir">À revoir cette semaine</h2>
+      {items.length === 0 ? (
+        <p>
+          Rien à revoir pour l'instant : les quiz auxquels vous répondez dans les chapitres
+          reviendront ici, les ratés d'abord, puis les réussis à intervalles croissants.
+        </p>
+      ) : (
+        <>
+          <p>
+            Une courte sélection parmi les quiz déjà rencontrés : ceux que vous avez ratés,
+            puis ceux réussis il y a longtemps, en mêlant les semestres précédents. Chaque lien
+            ouvre le quiz dans sa page, sans votre ancienne réponse.{' '}
+            <strong>
+              {done} / {items.length} refait{done > 1 ? 's' : ''}
+            </strong>
+            .
+          </p>
+          <ol className="progress-review-list">
+            {items.map((q) => {
+              const r = progress.quizzes[q.id];
+              const redone = doneThisRound(q.id);
+              const status = redone
+                ? redone.correct
+                  ? '✅ refait, juste'
+                  : '❌ refait, à revoir encore'
+                : r && (!r.correct || r.box === 0)
+                  ? `raté le ${dateFr(r.at)}`
+                  : r
+                    ? `réussi le ${dateFr(r.at)}`
+                    : '';
+              return (
+                <li key={q.id} data-quiz-id={q.id} data-done={redone ? '' : undefined}>
+                  <a href={`${q.path}#${q.anchor}`}>{q.question || 'Quiz'}</a>
+                  <span className="progress-review-meta">
+                    {semesterLabel(q.semester)} · {q.title} · <span className="progress-review-status">{status}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          {done === items.length && (
+            <button type="button" className="progress-review-renew" onClick={() => setReview(weeklyReview(quizzes, { renew: true }))}>
+              Proposer une nouvelle sélection
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+export default function ProgressView({ parts, quizzes: catalogue = [] }: { parts: PartInfo[]; quizzes?: QuizInfo[] }) {
   const [progress, setProgress] = useState<Progress>(() => loadProgress());
 
   useEffect(() => {
@@ -72,6 +163,9 @@ export default function ProgressView({ parts }: { parts: PartInfo[] }) {
         )}
       </div>
 
+      <ReviewSection quizzes={catalogue} progress={progress} />
+
+      <h2 className="progress-parts-title">Chapitres</h2>
       {parts.map((part) => {
         const partRead = part.pages.filter((p) => progress.pages[p.path]).length;
         return (

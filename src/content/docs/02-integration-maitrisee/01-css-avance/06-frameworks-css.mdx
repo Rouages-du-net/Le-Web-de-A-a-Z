@@ -1,0 +1,547 @@
+---
+title: Frameworks CSS et bibliothèques
+description: "Pourquoi et quand utiliser un framework CSS, Bootstrap et Tailwind comparés aux variables CSS, installation dans un projet Vite, poids et accessibilité, et intégration d'une bibliothèque JavaScript (lightbox) : choisir, installer, configurer, auditer"
+sidebar:
+  order: 6
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/01-css-avance/06-frameworks-css';
+
+Vous savez maintenant écrire une mise en page complète en CSS : grilles, animations, responsive,
+variables, positionnement. Dans une agence ou une équipe, vous rencontrerez pourtant souvent un
+**framework CSS** : un ensemble de styles déjà écrits, avec ses conventions, que toute l'équipe
+partage. Et pour un carrousel, une galerie agrandie ou un sélecteur de dates, on intègre
+volontiers une **bibliothèque JavaScript** plutôt que de tout réécrire.
+
+À la fin de ce chapitre, vous saurez dire quand un framework apporte quelque chose et quand il
+encombre, lire et personnaliser du Bootstrap et du Tailwind en reliant leurs mécanismes aux
+variables CSS de [Variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/),
+les installer dans un projet Vite, mesurer leur poids, et intégrer une bibliothèque tierce en
+l'**auditant** au lieu de lui faire confiance.
+
+## Deux familles de frameworks
+
+Les frameworks CSS se rangent en deux grandes familles.
+
+- **Les frameworks à composants**, comme **Bootstrap** : ils fournissent des classes qui
+  désignent des **composants** (`.card`, `.btn`, `.navbar`, `.accordion`), un système de grille,
+  et du JavaScript pour les composants interactifs (accordéon, modale, menu déroulant). On écrit
+  peu de CSS ; on assemble des pièces.
+- **Les frameworks utilitaires**, comme **Tailwind CSS** : ils fournissent des milliers de
+  petites classes qui font **une seule chose** chacune (`p-4` pour un espacement intérieur,
+  `rounded-lg` pour un arrondi, `bg-green-800` pour un fond). On compose l'apparence directement
+  dans le HTML ; il n'y a pas de composant prêt à l'emploi ni de JavaScript.
+
+La même carte d'atelier, écrite trois fois, montre la différence :
+
+```html
+<!-- 1. Votre CSS, avec vos variables -->
+<article class="carte">
+  <h2 class="carte-titre">Initiation à la céramique</h2>
+  <p>Samedi 14 mars, de 10 h à 12 h</p>
+  <button type="button" class="bouton-principal">S'inscrire</button>
+</article>
+
+<!-- 2. Bootstrap : des noms de composants -->
+<article class="card">
+  <div class="card-body">
+    <h2 class="card-title h5">Initiation à la céramique</h2>
+    <p class="card-text">Samedi 14 mars, de 10 h à 12 h</p>
+    <button type="button" class="btn btn-primary">S'inscrire</button>
+  </div>
+</article>
+
+<!-- 3. Tailwind : des utilitaires -->
+<article class="rounded-lg border border-slate-300 p-4 shadow-sm">
+  <h2 class="text-lg font-semibold">Initiation à la céramique</h2>
+  <p class="mt-1 text-slate-700">Samedi 14 mars, de 10 h à 12 h</p>
+  <button type="button" class="mt-4 rounded-md bg-foret px-4 py-2 text-white">S'inscrire</button>
+</article>
+```
+
+Dans la version 1, le HTML dit **ce qu'est** l'élément et le CSS décide de son apparence. Dans la
+version 2, le HTML nomme des composants dont l'apparence est décidée par Bootstrap. Dans la
+version 3, l'apparence est écrite **dans** le HTML. Les trois sont du HTML valide et peuvent
+être accessibles ; aucune ne dispense de choisir les bonnes balises (`article`, `h2`, `button`).
+
+## Comparer avec ce que vous savez faire
+
+Le tableau de [Variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/#du-css-aux-design-tokens)
+le montrait déjà : vos variables, les classes de Tailwind et les thèmes de Bootstrap expriment la
+même idée, des **décisions de design centralisées** (couleurs, espacements, arrondis). Ce qui
+change, c'est qui les a prises et comment on les modifie.
+
+| | Vos variables CSS | Bootstrap 5 | Tailwind CSS 4 |
+|---|---|---|---|
+| **Où vivent les décisions** | Dans votre `:root` | Dans les variables Sass de Bootstrap, exposées en partie comme variables CSS `--bs-*` | Dans un bloc `@theme` de votre CSS, exposé comme variables CSS |
+| **Personnaliser** | Modifier vos variables | Redéfinir les variables CSS `--bs-*`, ou recompiler avec Sass pour aller plus loin | Ajouter ou modifier des variables dans `@theme` |
+| **Ce que vous écrivez** | Tout le CSS | Surtout du HTML avec les classes des composants | Surtout des classes utilitaires dans le HTML |
+| **JavaScript** | Le vôtre | Fourni pour les composants interactifs | Aucun |
+| **Poids du CSS** | Ce que vous écrivez | Tout le framework, sauf si vous ne compilez que les parties utiles | Seulement les classes utilisées, détectées dans vos fichiers |
+| **Apparence par défaut** | La vôtre | Reconnaissable entre mille si on ne la personnalise pas | Aucune : tout est à composer |
+| **Apprentissage** | Le CSS | Les noms des composants et de la grille | Les noms des utilitaires, qui suivent les propriétés CSS |
+
+<KeyConcept title="Un framework est une dépendance, pas un raccourci gratuit">
+  Un framework fait gagner du temps sur ce qu'il sait faire, et en fait perdre dès qu'on s'en
+  écarte. Il vaut la peine quand l'équipe le connaît déjà, quand il faut produire vite des
+  interfaces cohérentes (prototype, back-office, outil interne), ou quand un projet existant
+  l'utilise. Il encombre pour une page singulière, très graphique, ou pour un site minuscule où
+  votre CSS tiendrait en cent lignes. Et il ne remplace pas la compréhension du CSS : chaque
+  classe de Tailwind est une propriété que vous connaissez ; chaque composant de Bootstrap est un
+  assemblage de Grid, de Flexbox et de variables que vous savez lire.
+</KeyConcept>
+
+## Bootstrap : des composants personnalisables
+
+### Installer dans un projet Vite
+
+Partez d'un projet Vite `vanilla-ts`
+([Pourquoi TypeScript](/02-integration-maitrisee/02-typescript/01-pourquoi-typescript/)) :
+
+```bash
+npm install bootstrap @popperjs/core      # Popper sert au positionnement des menus et infobulles
+npm install --save-dev @types/bootstrap   # les types TypeScript, publiés à part
+```
+
+```ts
+// src/main.ts
+import 'bootstrap/dist/css/bootstrap.min.css'; // Vite regroupe ce CSS avec le vôtre
+import './style.css';                          // après, pour pouvoir surcharger
+import Collapse from 'bootstrap/js/dist/collapse'; // seulement le composant utile
+
+// Les attributs data-bs-toggle="collapse" fonctionnent dès l'import ;
+// la classe sert à piloter un composant par le code :
+const reponse = document.querySelector<HTMLElement>('#reponse-1');
+if (reponse) new Collapse(reponse, { toggle: false });
+```
+
+Importer `bootstrap` en entier (`import 'bootstrap'`) active tous les composants ; n'importer
+que ceux que vous utilisez allège le JavaScript produit.
+
+### Personnaliser par les variables CSS
+
+Bootstrap 5 expose ses réglages sous forme de variables CSS, de plus en plus nombreuses au fil
+des versions 5.x : vous les redéfinissez dans votre propre feuille, chargée **après** la sienne, sans toucher à ses fichiers.
+Mais il y a un piège.
+
+<PredictionQuiz
+  client:load
+  id="bs-primary"
+  code={code.quizBsPrimary}
+  language="html"
+  question="De quelle couleur sont le fond du bouton et le texte du paragraphe ?"
+  options={[
+    { text: "Le bouton et le texte deviennent vert forêt", correct: false },
+    { text: "Le bouton devient vert forêt, le texte reste bleu", correct: false },
+    { text: "Le bouton et le texte restent bleus", correct: true },
+    { text: "Le bouton devient vert forêt, le texte devient noir", correct: false }
+  ]}
+  explanation="Dans bootstrap.css 5.3, .btn-primary ne lit pas --bs-primary : la règle redéfinit ses propres variables de composant, avec la valeur calculée à la compilation Sass (--bs-btn-bg: #0d6efd, et ainsi de suite pour le survol et l'état actif). Et .text-primary lit --bs-primary-rgb, la même couleur écrite sous forme « r, g, b », pas --bs-primary. Redéfinir --bs-primary seul ne change donc ni l'un ni l'autre. Il faut redéfinir --bs-primary-rgb pour les utilitaires, et les variables --bs-btn-* du composant pour le bouton (c'est ce que fait le playground). Pour changer la couleur primaire partout d'un coup, la voie prévue est de recompiler Bootstrap avec Sass, en modifiant la variable $primary."
+/>
+
+La règle à retenir : chaque composant a **ses propres variables** (`--bs-btn-bg`,
+`--bs-card-border-color`…), listées dans la documentation de Bootstrap, à la fin de la page du
+composant (section *CSS variables*). C'est le mécanisme de portée vu avec les variables CSS : une
+variable redéfinie sur `.btn-primary` l'emporte, pour ce bouton, sur celle de `:root`.
+
+<CodePlayground
+  client:load
+  title="Ateliers du tiers-lieu, avec Bootstrap"
+  template="static"
+  files={code.playgroundBootstrap}
+  activeFile="/styles.css"
+  difficulty={2}
+/>
+
+Dans le playground, la feuille de Bootstrap est chargée depuis un CDN, avec sa version dans
+l'adresse. Ouvrez l'inspecteur sur le bouton « S'inscrire » : le panneau des styles montre la
+chaîne complète, de `background-color: var(--bs-btn-bg)` à la valeur que vous avez redéfinie.
+
+## Tailwind : des utilitaires et vos jetons
+
+### Installer dans un projet Vite
+
+La version 4 de Tailwind s'installe comme un module de Vite :
+
+```bash
+npm install tailwindcss @tailwindcss/vite
+```
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
+
+export default defineConfig({
+  plugins: [tailwindcss()],
+});
+```
+
+```css
+/* src/style.css, déjà importé par src/main.ts */
+@import "tailwindcss";
+
+@theme {
+  --color-foret: #1f5130;
+  --color-foret-fonce: #163c24;
+}
+```
+
+Chaque variable `--color-*` déclarée dans `@theme` crée une famille de classes : `bg-foret`,
+`text-foret`, `border-foret`, `outline-foret`… Ce sont **vos** jetons de design, écrits comme des
+variables CSS, et Tailwind les expose aussi comme telles : `var(--color-foret)` reste utilisable
+dans votre propre CSS. À la construction, Tailwind parcourt vos fichiers, repère les classes
+utilisées et ne génère **que** celles-là.
+
+### Lire une classe utilitaire
+
+Les noms suivent les propriétés CSS, avec une échelle d'espacement et des préfixes pour les
+états et les tailles d'écran :
+
+| Classe | CSS produit (en substance) |
+|---|---|
+| `p-4`, `px-4`, `mt-1` | `padding`, `padding-inline`, `margin-top`, sur une échelle (`4` vaut `1rem` par défaut) |
+| `grid`, `gap-4`, `sm:grid-cols-2` | `display: grid`, `gap`, et deux colonnes à partir du point de rupture `sm` |
+| `hover:bg-foret-fonce` | le fond change au survol |
+| `focus-visible:outline-3` | un contour de 3 px quand le focus vient du clavier |
+| `motion-safe:transition-colors` | une transition seulement si l'utilisateur n'a pas demandé moins d'animations |
+| `sr-only` | masqué à l'écran, lu par les lecteurs d'écran |
+
+`sm:` est une media query en `min-width` : Tailwind est **mobile d'abord**, comme le
+[responsive](/02-integration-maitrisee/01-css-avance/03-responsive/) que vous avez appris.
+
+<CodePlayground
+  client:load
+  title="Ateliers du tiers-lieu, avec Tailwind"
+  template="static"
+  files={code.playgroundTailwind}
+  activeFile="/index.html"
+  difficulty={2}
+/>
+
+Ce playground utilise le compilateur de Tailwind **dans le navigateur** : il lit la page et
+produit le CSS à la volée. C'est commode pour un essai, pas pour un site : le visiteur
+télécharge le compilateur et la page s'affiche d'abord sans style. En projet, c'est le module de
+Vite qui produit un fichier CSS à la construction. Ajoutez une classe (`italic` sur un titre,
+`sm:grid-cols-3` sur la grille) : elle prend effet aussitôt.
+
+Quand une même combinaison de classes revient sur dix boutons, on ne la copie pas dix fois :
+on en fait un **composant** (une fonction qui produit le bouton, un composant React ou Vue au S3).
+Tailwind propose aussi `@apply` pour regrouper des utilitaires dans une classe CSS ; sa
+documentation déconseille de s'en servir seulement pour « ranger » le HTML.
+
+## Poids et performance
+
+Un framework ajoute des fichiers à télécharger. Ne devinez pas leur poids : **mesurez-le**.
+`npm run build` affiche, pour chaque fichier produit, sa taille brute et sa taille compressée
+(gzip), celle qui voyage réellement sur le réseau :
+
+```text
+dist/index.html                  0.72 kB │ gzip: 0.40 kB
+dist/assets/index-D1x2y3z4.css   …       │ gzip: …
+dist/assets/index-A9b8c7d6.js    …       │ gzip: …
+```
+
+Comparez la même page en CSS maison, en Bootstrap complet, en Bootstrap limité aux composants
+utilisés, et en Tailwind : c'est l'objet de l'exercice. Côté navigateur, l'onglet **Network**
+(ou Réseau) des DevTools donne la taille transférée, et l'onglet **Coverage** (Chrome, via le
+menu des outils supplémentaires) la part du CSS réellement utilisée par la page.
+
+Trois leviers, quel que soit le framework : n'importer que les parties utilisées (composants
+JavaScript de Bootstrap un par un, partiels Sass) ; ne jamais charger deux frameworks dans la même
+page ; et préférer un fichier servi par votre site, construit par Vite, à un CDN dont la
+disponibilité et la confidentialité ne dépendent pas de vous.
+
+## Accessibilité : rien n'est automatique
+
+Un framework vous donne des composants qui **peuvent** être accessibles ; le résultat dépend du
+HTML que vous écrivez autour.
+
+- **Les couleurs.** Vérifiez le contraste de chaque couple texte-fond que vous utilisez, surtout
+  après une personnalisation. Le bleu primaire par défaut de Bootstrap 5.3 (`#0d6efd`) atteint tout
+  juste 4,5:1 avec du texte blanc ; un vert « plus doux » choisi à l'œil passe facilement sous le
+  seuil. Dans Tailwind, les teintes intermédiaires d'une palette ne garantissent pas le contraste
+  avec le blanc : mesurez, ne supposez pas.
+- **Les textes pour lecteurs d'écran.** Deux boutons « S'inscrire » sur la même page sont
+  ambigus hors contexte ; complétez-les avec `.visually-hidden` (Bootstrap) ou `sr-only`
+  (Tailwind), comme dans les playgrounds.
+- **Les composants interactifs.** L'accordéon de Bootstrap met à jour `aria-expanded`, mais
+  seulement si vous avez écrit le `<button>`, `aria-controls` et les identifiants comme la
+  documentation l'indique. Un `<div>` cliquable reste inaccessible, avec ou sans framework.
+- **Les remises à zéro.** Tailwind commence par une feuille de remise à zéro (*Preflight*) : les
+  titres perdent leur taille, les listes leurs puces. Safari avec VoiceOver peut alors ne plus
+  annoncer une `<ul>` comme une liste ; la documentation de Tailwind conseille d'ajouter
+  `role="list"` dans ce cas.
+
+<CommonError title="Supprimer le contour de focus sans le remplacer">
+  `outline-none` (Tailwind), `shadow-none` sur un bouton Bootstrap, ou `outline: 0` dans votre CSS
+  « parce que le contour est moche » : la page devient inutilisable au clavier, car on ne voit plus
+  où l'on est (critère WCAG 2.4.7, focus visible). Si le contour par défaut ne convient pas,
+  remplacez-le par un autre, bien contrasté, avec `focus-visible` : visible au clavier, discret à la
+  souris. C'est ce que font les boutons des playgrounds.
+</CommonError>
+
+## Intégrer une bibliothèque JavaScript
+
+Le PN cite les carrousels, les fenêtres modales, le zoom et le défilement : des composants que
+l'on intègre souvent depuis une bibliothèque. La démarche compte plus que la bibliothèque :
+**choisir, installer, configurer, auditer**.
+
+### Choisir
+
+D'abord, le besoin. Un **carrousel** cache la majorité de son contenu (on ne voit qu'une diapositive
+à la fois) : une grille de vignettes suffit souvent. S'il est retenu, il doit pouvoir être mis en
+pause s'il défile seul (WCAG 2.2.2, « Mettre en pause, arrêter, masquer »), se piloter au clavier
+et annoncer la diapositive affichée. Une **lightbox**, qui agrandit une image par-dessus la page,
+garde au contraire toutes les vignettes visibles : c'est l'exemple de ce chapitre.
+
+Puis, la bibliothèque. Sur sa page npm et son dépôt, vérifiez :
+
+| Critère | Question | Où regarder |
+|---|---|---|
+| Maintenance | Dernière version récente ? Les signalements reçoivent-ils des réponses ? | Onglet *Versions* de npm, *Issues* du dépôt |
+| Licence | Compatible avec votre projet (MIT, par exemple) ? | Fichier `LICENSE` |
+| Dépendances | Combien, et lesquelles (jQuery, encore exigé par certaines) ? | Onglet *Dependencies* de npm |
+| Poids | Combien de kilooctets en plus, compressés ? | Votre `npm run build`, avant et après |
+| Accessibilité | Clavier, focus, lecteurs d'écran : documentés, et vérifiables ? | Documentation, puis votre propre test |
+| Types | Fournit-elle ses types TypeScript ? | Fichier `.d.ts` dans le paquet, ou paquet `@types/…` |
+| Configuration | Peut-on traduire ses textes et respecter `prefers-reduced-motion` ? | Liste des options |
+
+### Installer et configurer
+
+**PhotoSwipe**, une lightbox sous licence MIT, sans dépendance, fournit ses types et charge son
+moteur seulement au premier clic. Dans un projet Vite :
+
+```bash
+npm install photoswipe
+```
+
+```html
+<!-- Un lien vers la grande image, avec ses dimensions : sans JavaScript, le lien ouvre l'image -->
+<ul id="galerie">
+  <li>
+    <a href="photos/aube-grand.jpg" data-pswp-width="1200" data-pswp-height="800">
+      <img src="photos/aube-vignette.jpg" alt="Toits gris sous un ciel rose pâle, à l'aube — agrandir" width="300" height="200">
+    </a>
+  </li>
+</ul>
+```
+
+```ts
+import PhotoSwipeLightbox from 'photoswipe/lightbox';
+import 'photoswipe/style.css';
+
+const lightbox = new PhotoSwipeLightbox({
+  gallery: '#galerie',
+  children: 'a',
+  pswpModule: () => import('photoswipe'), // le moteur n'est téléchargé qu'au premier clic
+  closeTitle: 'Fermer (Échap)',            // les textes sont en anglais par défaut
+  arrowPrevTitle: 'Image précédente',
+  arrowNextTitle: 'Image suivante',
+  zoomTitle: 'Zoomer',
+});
+lightbox.init();
+```
+
+Le playground ajoute trois réglages : une animation coupée quand l'utilisateur a demandé moins
+de mouvement, une légende visible et annoncée, et un nom accessible pour la fenêtre agrandie.
+
+<CodePlayground
+  client:load
+  title="Exposition du club photo (PhotoSwipe)"
+  template="static"
+  files={code.playgroundLightbox}
+  activeFile="/script.ts"
+  difficulty={3}
+/>
+
+### Auditer
+
+Une bibliothèque se teste comme votre propre code, avec les critères de
+[Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/) :
+
+1. **Clavier seul** : atteindre une vignette avec Tab, ouvrir avec Entrée, naviguer avec les
+   flèches, fermer avec Échap. Le focus doit **revenir sur la vignette** d'origine.
+2. **Focus visible et contenu** : pendant que l'image est agrandie, Tab doit parcourir les boutons
+   de la lightbox, pas les liens de la page cachée derrière.
+3. **Arbre d'accessibilité** (onglet Accessibility des DevTools) : la fenêtre a-t-elle un rôle
+   (`dialog`) et un **nom** ? Les boutons ont-ils un nom compréhensible, en français ?
+4. **Préférences** : avec l'émulation `prefers-reduced-motion: reduce` des DevTools (panneau
+   *Rendering*), l'animation d'ouverture disparaît-elle ?
+5. **Sans JavaScript** : désactivez-le ; les liens ouvrent-ils encore les images ?
+6. **Poids** : combien de kilooctets ajoutés à la construction, et quand sont-ils chargés ?
+
+L'audit de la version 5.4.4 utilisée ici a montré, par exemple, que la fenêtre agrandie porte bien
+`role="dialog"` et rend le focus à la vignette en se fermant, mais n'a **pas de nom accessible** :
+d'où le `aria-label` ajouté dans l'événement `afterInit` du playground. Refaites cet audit à
+chaque mise à jour importante de la bibliothèque : ce qui était vrai pour une version peut changer
+dans la suivante.
+
+## Exercice
+
+<ExerciseBlock title="Trois versions de la page des ateliers" difficulty={2}>
+  Dans trois projets Vite `vanilla-ts` distincts, réalisez la page des ateliers du tiers-lieu
+  (deux cartes et la foire aux questions des playgrounds) :
+
+  1. **en CSS maison**, avec vos variables (`--color-primaire`, `--espace-m`, `--arrondi`) ;
+  2. **en Bootstrap**, en n'important que le JavaScript de l'accordéon, et en remplaçant le bleu par
+     votre couleur primaire **partout où elle apparaît** (bouton, focus, utilitaires) ;
+  3. **en Tailwind**, avec vos couleurs dans `@theme`. Pour la foire aux questions, utilisez les
+     éléments natifs `<details>` et `<summary>`, qui ne demandent aucun JavaScript.
+
+  Puis :
+
+  4. Lancez `npm run build` dans chaque projet et relevez, dans un tableau, la taille compressée du
+     CSS et du JavaScript produits.
+  5. Passez les trois pages au clavier et à l'outil de contraste. Notez tout écart.
+  6. Rédigez en cinq lignes votre recommandation pour un club qui veut ce site : laquelle des trois
+     versions, et pourquoi ?
+
+  <details>
+  <summary>Solution</summary>
+
+  Pour la version Bootstrap, les variables à redéfinir après la feuille de Bootstrap :
+
+  ```css
+  :root {
+    --bs-primary: #1f5130;
+    --bs-primary-rgb: 31, 81, 48;          /* utilitaires text-primary, bg-primary… */
+    --bs-link-color: #1f5130;
+    --bs-link-color-rgb: 31, 81, 48;
+    --bs-link-hover-color: #163c24;
+    --bs-link-hover-color-rgb: 22, 60, 36;
+    --bs-focus-ring-color: rgb(31 81 48 / 0.4);
+  }
+
+  .btn-primary {
+    --bs-btn-bg: #1f5130;
+    --bs-btn-border-color: #1f5130;
+    --bs-btn-hover-bg: #163c24;
+    --bs-btn-hover-border-color: #163c24;
+    --bs-btn-active-bg: #163c24;
+    --bs-btn-active-border-color: #163c24;
+    --bs-btn-focus-shadow-rgb: 31, 81, 48;
+  }
+
+  .accordion {
+    --bs-accordion-active-color: #163c24;
+    --bs-accordion-active-bg: #e3efe6;
+    --bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem rgb(31 81 48 / 0.4);
+  }
+  ```
+
+  ```ts
+  // src/main.ts (version Bootstrap)
+  import 'bootstrap/dist/css/bootstrap.min.css';
+  import './style.css';
+  import 'bootstrap/js/dist/collapse'; // active data-bs-toggle="collapse", rien d'autre
+  ```
+
+  La liste des variables vient de la section *CSS variables* de chaque composant dans la
+  documentation ; s'il en reste une en bleu, l'inspecteur la montre. La flèche de l'accordéon
+  ouvert est une image SVG dont la couleur est écrite dans la variable `--bs-accordion-btn-active-icon` :
+  la changer demande de réécrire cette image, ou de recompiler avec Sass. C'est la limite de la
+  personnalisation par variables CSS.
+
+  Pour la version Tailwind, la foire aux questions :
+
+  ```html
+  <details class="rounded-md border border-slate-300 p-3 open:bg-slate-50">
+    <summary class="cursor-pointer font-medium focus-visible:outline-3 focus-visible:outline-foret">
+      Faut-il apporter du matériel ?
+    </summary>
+    <p class="mt-2">Non, l'argile et les outils sont fournis.</p>
+  </details>
+  ```
+
+  Les tailles exactes dépendent des versions ; l'ordre attendu est le suivant : le CSS maison et
+  Tailwind produisent un CSS de quelques kilooctets, Bootstrap complet un CSS nettement plus
+  lourd, dont la page n'utilise qu'une petite partie (vérifiez-le avec l'onglet Coverage).
+  Bootstrap est la seule des trois versions à produire du JavaScript, réduit si l'on n'importe que
+  l'accordéon. Pour un petit club sans développeur attitré, une recommandation défendable est le
+  CSS maison ou Tailwind (rien à télécharger d'inutile, `<details>` natif), à condition que
+  quelqu'un sache le maintenir ; Bootstrap se justifie si les bénévoles qui reprendront le site le
+  connaissent déjà. L'important est que la recommandation s'appuie sur vos mesures et sur qui
+  maintiendra le site.
+  </details>
+</ExerciseBlock>
+
+## Faire générer un composant, puis le vérifier
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="guided"
+  title="Une carte Tailwind générée, vérifiée en l'exécutant"
+>
+  <ol>
+    <li>
+      Avant de demander quoi que ce soit, écrivez vos critères : balises attendues (un
+      <code>article</code>, un titre de niveau adapté, un vrai <code>button</code>), contraste
+      minimal 4,5:1, focus visible au clavier, nom de bouton compréhensible hors contexte, aucune
+      animation si l'utilisateur en demande moins.
+    </li>
+    <li>
+      Demandez à une IA une carte d'événement en Tailwind CSS 4 pour un domaine de votre choix
+      (concert, match, vide-grenier), avec un bouton d'inscription. Précisez la version.
+    </li>
+    <li>
+      Collez le résultat dans le playground Tailwind de ce chapitre et <strong>vérifiez chaque
+      critère en l'exécutant</strong> : parcours au clavier, mesure des contrastes dans l'inspecteur,
+      lecture de l'arbre d'accessibilité, émulation de <code>prefers-reduced-motion</code>. Vérifiez
+      aussi que chaque classe existe en version 4 : une classe inconnue ne produit aucune erreur,
+      seulement aucun style.
+    </li>
+    <li>
+      Notez chaque écart (critère, observation, correction), puis corrigez vous-même la carte.
+    </li>
+  </ol>
+</LLMActivity>
+
+<TeacherNote title="Frameworks CSS et bibliothèques — R2.12">
+
+**Visée :** AC14.02 « Produire des pages Web fluides incluant un balisage sémantique efficace et
+des interactions simples ». Items de R2.12 traités : « introduction à l'usage d'un framework
+CSS » et « découverte de plugins JS (carrousel, fenêtre modale, zoom, défilement) » ; le chapitre
+réinvestit « accessibilité : une partie de la norme WCAG » (1.4.3 contraste, 2.2.2 mise en pause,
+2.4.7 focus visible, 4.1.2 nom, rôle, valeur). La maîtrise d'un framework CSS est un item de R3.12
+au S3 : ce chapitre en est l'introduction.
+
+**Prérequis :** [Variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/),
+[Responsive](/02-integration-maitrisee/01-css-avance/03-responsive/), un projet Vite `vanilla-ts`
+(2.2.1). Les playgrounds chargent Bootstrap, Tailwind et PhotoSwipe depuis esm.sh : prévoir
+l'accès réseau en salle, ou faire l'exercice directement dans les projets Vite après `npm install`.
+
+**Déroulé suggéré (TP 2 h) :**
+1. Deux familles, la carte écrite trois fois, tableau comparatif avec les variables CSS — 15 min
+2. Bootstrap : installation, quiz `--bs-primary`, playground (inspecteur sur le bouton, variables de composant) — 20 min
+3. Tailwind : installation, `@theme`, lecture des utilitaires, playground — 15 min
+4. Poids et accessibilité, CommonError sur le focus — 10 min
+5. Bibliothèque JS : choisir (grille de critères, discussion carrousel ou grille de vignettes), PhotoSwipe dans le playground, audit en six points mené par binômes — 25 min
+6. Exercice, questions 1 à 4 en binômes (un framework chacun, puis mise en commun des tailles) — 35 min
+
+Les questions 5 et 6 de l'exercice et l'activité IA se font en autonomie.
+
+**Erreurs fréquentes :**
+- Charger Bootstrap **et** Tailwind dans la même page, ou une feuille personnelle avant celle du
+  framework (elle est alors écrasée).
+- Redéfinir `--bs-primary` et s'étonner que rien ne change ; modifier les fichiers de
+  `node_modules` (perdus à la prochaine installation).
+- Copier une classe Tailwind de la version 3 qui n'existe plus, ou construite par concaténation
+  dans le script (`'bg-' + couleur`) : Tailwind ne la détecte pas dans les fichiers et ne la génère
+  pas.
+- `outline-none` sans remplacement ; boutons « En savoir plus » tous identiques.
+- Bibliothèque choisie sur sa démonstration, sans regarder la date de la dernière version, la
+  licence ni le comportement au clavier ; textes laissés en anglais.
+
+</TeacherNote>

@@ -1,0 +1,561 @@
+---
+title: Tests de bout en bout avec Playwright
+description: "Installer Playwright, écrire un premier parcours, viser les éléments par leur rôle, attendre sans pause, isoler avec des fixtures et des simulations réseau, lire une trace, brancher les tests sur la CI"
+sidebar:
+  order: 1
+  badge:
+    text: R6.DWeb-DI.02
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/06-vers-le-metier/01-qualite-et-tests/01-tests-de-bout-en-bout';
+import Reactiver from '@/components/pedagogy/Reactiver.astro';
+
+Un festival ouvre sa billetterie en ligne le lundi à 10 h. Les tests unitaires du calcul des tarifs
+passent, les composants du formulaire aussi. Pourtant, à 10 h 02, personne ne peut réserver : le
+bouton envoie la requête vers une ancienne adresse d'API. Aucun test ne l'a vu, parce qu'aucun
+n'ouvrait la vraie page dans un vrai navigateur pour **réserver une place, du début à la fin**.
+
+C'est le rôle des tests de bout en bout (*end-to-end*, E2E). Au S4, le chapitre
+[Tests front-end](/04-specialisation/01-front-profondeur/03-tests/) les a situés au sommet des trois
+niveaux de tests, et vous a appris Vitest et Testing Library. Ce chapitre est le tutoriel complet du
+niveau du dessus, avec **Playwright** : à la fin, vous saurez écrire, isoler, déboguer et faire
+tourner en CI les tests des parcours critiques de votre projet.
+
+<Reactiver groupe="6.1" />
+
+## Ce que fait un test de bout en bout
+
+Un test E2E pilote un navigateur comme le ferait une personne : il ouvre une adresse, lit la page,
+remplit un champ, clique, puis vérifie ce qui s'affiche. Rien n'est simulé par défaut : le HTML, le
+CSS, le JavaScript, l'API et la base de données réels participent au test.
+
+| | Test de composant (S4) | Test de bout en bout |
+|---|---|---|
+| **Ce qui tourne** | Un composant, dans un DOM simulé (jsdom) | L'application entière, dans Chromium, Firefox ou WebKit |
+| **Ce qu'il prouve** | Le composant réagit correctement | Le parcours fonctionne pour de vrai : routes, API, CSS, configuration |
+| **Durée** | Quelques millisecondes | Une à plusieurs secondes |
+| **Ce qui le fait échouer à tort** | Rarement quelque chose | Lenteurs, données partagées, animations, réseau |
+
+<KeyConcept title="Peu de tests E2E, mais sur ce qui rapporte">
+  Un test de bout en bout coûte cher à écrire, à exécuter et à maintenir. Réservez-le aux
+  **parcours critiques** : ceux dont la panne coûte de l'argent, de la confiance ou un service
+  rendu (s'inscrire, payer, réserver, publier). Le reste se teste plus vite et plus précisément aux
+  niveaux inférieurs. Le chapitre suivant, [Stratégie de test](/06-vers-le-metier/01-qualite-et-tests/02-strategie-de-test/),
+  explique comment répartir l'effort.
+</KeyConcept>
+
+## Installer Playwright
+
+Dans un projet existant (une application Vite, un projet Astro, une API Express qui sert des
+pages), une commande installe le paquet de test, un fichier de configuration, un dossier d'exemples
+et les navigateurs :
+
+```bash
+npm init playwright@latest
+```
+
+L'assistant pose quelques questions : TypeScript (oui), dossier des tests (`e2e`, pour les séparer
+des tests Vitest), workflow GitHub Actions (vous pouvez refuser : vous l'écrirez plus bas en le
+comprenant), installation des navigateurs (oui). Les navigateurs sont téléchargés dans un cache de
+votre compte, hors du projet ; sous Linux, `npx playwright install --with-deps` installe aussi les
+bibliothèques système dont ils ont besoin.
+
+Le fichier de configuration est le contrat de vos tests. Voici une version commentée, pour la
+billetterie d'un petit festival servie par `node app/serveur.ts` :
+
+```ts
+// playwright.config.ts
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,       // un test.only oublié fait échouer la CI
+  retries: process.env.CI ? 2 : 0,    // en CI seulement, et chaque reprise est signalée
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: 'http://localhost:4173',
+    trace: 'on-first-retry',          // une trace quand un test échoue puis est rejoué
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+  ],
+  webServer: {
+    command: 'node app/serveur.ts',
+    url: 'http://localhost:4173',
+    reuseExistingServer: !process.env.CI,
+  },
+});
+```
+
+- **`webServer`** démarre l'application avant les tests et l'arrête après. En local, si elle tourne
+  déjà (`npm run dev`), Playwright la réutilise. Pour une application Vite, la commande serait
+  plutôt `npm run build && npm run preview` : on teste ce qui partira en production, pas le serveur
+  de développement.
+- **`baseURL`** permet d'écrire `page.goto('/')` au lieu de l'adresse complète.
+- **`projects`** rejoue chaque test dans plusieurs configurations : ici un ordinateur et un
+  téléphone émulé (taille d'écran, toucher, agent utilisateur). Ajouter `firefox` et `webkit`
+  multiplie la durée : réservez-les à la CI ou à une exécution nocturne si votre public les utilise.
+
+Ajoutez enfin un script dans `package.json`, à côté de `npm test` (qui lance Vitest) :
+
+```json
+{
+  "scripts": {
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  }
+}
+```
+
+Les dossiers `test-results/` et `playwright-report/` sont produits à chaque exécution : ajoutez-les
+au `.gitignore`.
+
+## Un premier test
+
+La page de réservation du festival contient un titre, une liste de concerts, un champ pour le nom
+et un bouton. Les messages s'affichent dans `<p role="status">` (confirmation) et
+`<p role="alert">` (erreur), deux zones que les lecteurs d'écran annoncent.
+
+```ts
+// e2e/reservation.spec.ts
+import { test, expect } from '@playwright/test';
+
+test('réserver une place pour un concert', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Réserver une place' })).toBeVisible();
+
+  await page.getByLabel('Concert').selectOption({ label: 'Trio jazz — vendredi 20 h' });
+  await page.getByLabel('Votre nom').fill('Inès Martin');
+  await page.getByRole('button', { name: 'Réserver' }).click();
+
+  await expect(page.getByRole('status')).toHaveText(/Réservation confirmée : billet R-\d+/);
+});
+
+test('un concert complet ne peut pas être choisi', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('option', { name: /Chorale.*complet/ })).toBeDisabled();
+});
+```
+
+```bash
+npx playwright test                 # tous les tests, navigateurs invisibles
+npx playwright test --ui            # interface graphique : rejouer, inspecter chaque étape
+npx playwright test --headed --project=chromium reservation   # voir le navigateur travailler
+npx playwright codegen localhost:4173   # enregistre vos clics et propose le code
+```
+
+Le test se lit comme le récit utilisateur qu'il vérifie : c'est voulu. Le paramètre `{ page }` est
+une **fixture** : Playwright crée pour chaque test un contexte de navigateur neuf (cookies,
+stockage local et cache vides), y ouvre un onglet et vous le passe. Deux tests ne partagent donc
+jamais une session.
+
+`codegen` est utile pour démarrer, en particulier sur une page que vous ne connaissez pas ; relisez
+toujours ce qu'il produit, en appliquant la section suivante.
+
+## Viser les éléments comme un utilisateur
+
+Un **localisateur** (*locator*) décrit comment retrouver un élément. Playwright en propose
+plusieurs ; leur ordre de préférence est un choix de qualité :
+
+| Localisateur | Exemple | Quand |
+|---|---|---|
+| `getByRole` | `getByRole('button', { name: 'Réserver' })` | Par défaut : boutons, liens, titres, cases, listes, zones d'état |
+| `getByLabel` | `getByLabel('Votre nom')` | Champs de formulaire, par le texte de leur `<label>` |
+| `getByText` | `getByText('Programme indisponible')` | Texte non interactif |
+| `getByTestId` | `getByTestId('carte-concert')` | Quand rien de visible ne distingue l'élément |
+| `locator('css')` | `locator('.btn-primary > span')` | En dernier recours : dépend de la structure, casse au premier remaniement |
+
+`getByRole` cherche dans l'**arbre d'accessibilité**, celui que le navigateur transmet aux lecteurs
+d'écran : un rôle (bouton, titre, zone de texte) et un **nom accessible** (le texte du bouton,
+l'étiquette du champ, un `aria-label`). Il en découle un effet très utile : si votre test ne trouve
+pas le bouton par son rôle, un utilisateur de lecteur d'écran ne le trouve probablement pas non
+plus. Un `<div onclick>` habillé en bouton échoue au test, et c'est une bonne nouvelle.
+
+Le playground ci-dessous en donne une version **simplifiée** (Playwright gère bien plus de cas, en
+suivant les spécifications ARIA). La page testée est mal construite : réparez son HTML jusqu'à ce que
+les trois localisateurs la trouvent.
+
+<CodePlayground
+  client:load
+  title="Ce que voit getByRole"
+  template="static"
+  files={code.playgroundRoles}
+  activeFile="/index.html"
+  difficulty={2}
+/>
+
+<details>
+<summary>Une réparation possible</summary>
+
+```html
+<main id="page-testee">
+  <h1>Inscription à l'atelier poterie</h1>
+  <label for="courriel">Adresse électronique</label>
+  <input type="email" id="courriel">
+  <button type="button" onclick="inscrire()">S'inscrire</button>
+</main>
+```
+
+Le titre devient un vrai titre, le texte du champ devient son étiquette, le faux bouton devient un
+`<button>` : utilisable au clavier, annoncé comme bouton, et trouvé par le test.
+
+</details>
+
+Par défaut, l'option `name` est une recherche **partielle et insensible à la casse** ; une
+expression régulière ou `exact: true` la rend plus stricte. Et Playwright est **strict** : une
+action sur un localisateur qui désigne plusieurs éléments échoue au lieu de choisir au hasard.
+
+<PredictionQuiz
+  client:load
+  code={code.quizStrict}
+  language="typescript"
+  question="Que se passe-t-il au clic ?"
+  options={[
+    { text: "Playwright clique sur le premier bouton de la page, « Réserver »", correct: false },
+    { text: "Le test échoue : le localisateur désigne deux boutons, et Playwright refuse de choisir", correct: true },
+    { text: "Playwright clique sur « Réserver », le seul dont le nom est exactement celui demandé", correct: false },
+    { text: "Le test attend 30 secondes qu'un des deux boutons disparaisse, puis réussit", correct: false }
+  ]}
+  explanation="name: 'Réserver' cherche les boutons dont le nom CONTIENT « Réserver », sans tenir compte de la casse : « Réserver » et « Réserver en groupe » correspondent tous les deux. Une action sur un localisateur ambigu lève une erreur « strict mode violation … resolved to 2 elements ». La correction : getByRole('button', { name: 'Réserver', exact: true }), ou une expression régulière ancrée comme /^Réserver$/. C'est une protection : un clic sur le mauvais bouton aurait pu passer inaperçu."
+/>
+
+## Des assertions qui attendent
+
+Une page réelle met du temps à répondre : chargement de l'API, animation, rendu. La tentation est
+d'ajouter une pause. Playwright propose mieux : ses **assertions web** (`expect(localisateur)` avec
+`toBeVisible`, `toHaveText`, `toHaveValue`, `toBeDisabled`, `toHaveCount`, `toHaveURL`…) réessaient
+automatiquement jusqu'à ce que la condition soit vraie, ou jusqu'à un délai maximal (5 secondes par
+défaut). Les actions (`click`, `fill`) attendent elles aussi que l'élément soit visible, stable et
+activable avant d'agir.
+
+<PredictionQuiz
+  client:load
+  code={code.quizAttente}
+  language="typescript"
+  question="Laquelle de ces deux versions est fiable ?"
+  options={[
+    { text: "Les deux : click attend la fin de la requête avant de rendre la main", correct: false },
+    { text: "A seulement : toHaveText réessaie jusqu'à ce que le texte apparaisse ; B lit le texte tout de suite, avant la réponse de l'API", correct: true },
+    { text: "B seulement : A vérifie le texte avant que la page ait répondu", correct: false },
+    { text: "Aucune : il faut ajouter page.waitForTimeout(1000) après le clic", correct: false }
+  ]}
+  explanation="click attend que le bouton soit cliquable, clique, puis rend la main : il n'attend pas la réponse de l'API déclenchée par ce clic. Dans B, textContent() lit le paragraphe immédiatement ; il est encore vide, et le test échoue (ou passe une fois sur deux selon la vitesse de la machine : c'est le pire cas, le test instable). Dans A, l'assertion web réessaie jusqu'à 5 secondes par défaut : elle réussit dès que la confirmation s'affiche. Règle pratique : un await DEVANT expect (expect sur un localisateur), jamais un await DANS expect."
+/>
+
+<CommonError title="Des pauses fixes pour « stabiliser » les tests">
+  `await page.waitForTimeout(2000)` rend la suite lente partout et instable quand même : sur une CI
+  chargée, deux secondes ne suffisent plus. Remplacez chaque pause par ce que vous attendez
+  vraiment : un texte (`toHaveText`), un élément (`toBeVisible`), une adresse (`toHaveURL`) ou une
+  requête (`page.waitForResponse`). Même logique pour les tests qui dépendent de l'ordre
+  d'exécution (« le test 2 réserve la place que le test 1 a créée ») : chaque test doit préparer
+  lui-même ses données et pouvoir tourner seul, dans n'importe quel ordre.
+</CommonError>
+
+## Isoler les tests du réseau
+
+Contre la vraie API, le test « réserver une place » consomme une place à chaque exécution : au bout
+de douze lancements, le concert est complet et le test échoue. Et comment tester le message
+« Programme indisponible » sans éteindre le serveur ? Playwright peut **intercepter** les requêtes
+de la page et y répondre à la place du serveur, avec `page.route` :
+
+```ts
+// e2e/reseau.spec.ts
+import { test, expect } from '@playwright/test';
+
+test("message clair quand l'API du programme tombe", async ({ page }) => {
+  // Toute requête vers /api/concerts reçoit une erreur 500, sans toucher au vrai serveur
+  await page.route('**/api/concerts', (route) => route.fulfill({ status: 500 }));
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toHaveText(/Programme indisponible/);
+});
+
+test("les données de l'API peuvent être remplacées", async ({ page }) => {
+  await page.route('**/api/concerts', (route) =>
+    route.fulfill({ json: [{ id: 'x', titre: 'Fanfare — dimanche 11 h', placesRestantes: 3 }] }),
+  );
+  await page.goto('/');
+  await expect(page.getByLabel('Concert')).toHaveValue('x');
+});
+
+test('la réservation envoie le bon corps de requête', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Votre nom').fill('Hugo');
+  const requete = page.waitForRequest('**/api/reservations');
+  await page.getByRole('button', { name: 'Réserver' }).click();
+  expect((await requete).postDataJSON()).toEqual({ concertId: 'c1', nom: 'Hugo' });
+});
+```
+
+`route.fulfill` répond à la place du serveur, `route.abort()` simule une coupure réseau,
+`route.continue()` laisse passer (éventuellement en modifiant la requête). Dans le dernier test, on
+déclenche l'attente **avant** le clic, pour ne pas manquer la requête.
+
+Simuler le réseau a un prix : le test ne prouve plus que le front et l'API s'entendent. Une bonne
+suite garde donc **un** parcours complet contre la vraie API (avec une base remise à zéro avant les
+tests, par un script de `globalSetup` ou une route réservée à l'environnement de test), et simule
+le reste : erreurs, cas limites, services tiers (paiement, cartographie) qu'on ne veut pas appeler
+à chaque test. L'accord entre le front et l'API se vérifie aussi, plus vite, par les
+[tests de contrat](/06-vers-le-metier/01-qualite-et-tests/02-strategie-de-test/).
+
+## Des fixtures pour ne pas se répéter
+
+Ouvrir la page, simuler le programme, remplir le formulaire : ces étapes reviennent dans chaque
+test. Plutôt que de les copier, on les déclare comme **fixtures** personnalisées. Une fixture
+prépare quelque chose avant le test, le lui passe, puis nettoie après :
+
+```ts
+// e2e/fixtures.ts : une fixture qui prépare la page de réservation
+import { test as base, expect, type Page } from '@playwright/test';
+
+class PageReservation {
+  constructor(readonly page: Page) {}
+
+  async ouvrir(): Promise<void> {
+    await this.page.goto('/');
+  }
+
+  async reserver(concert: string, nom: string): Promise<void> {
+    await this.page.getByLabel('Concert').selectOption({ label: concert });
+    await this.page.getByLabel('Votre nom').fill(nom);
+    await this.page.getByRole('button', { name: 'Réserver' }).click();
+  }
+}
+
+interface Concert { id: string; titre: string; placesRestantes: number }
+
+export const test = base.extend<{ concerts: Concert[]; reservation: PageReservation }>({
+  // Valeur par défaut, qu'un fichier de test peut remplacer avec test.use({ concerts: [...] })
+  concerts: [[{ id: 'a1', titre: 'Atelier percussions — samedi 10 h', placesRestantes: 5 }], { option: true }],
+
+  reservation: async ({ page, concerts }, use) => {
+    // Avant le test : l'API du programme renvoie les concerts choisis
+    await page.route('**/api/concerts', (route) => route.fulfill({ json: concerts }));
+    const reservation = new PageReservation(page);
+    await reservation.ouvrir();
+    await use(reservation);          // le test s'exécute ici
+    await page.unrouteAll();         // après le test : nettoyage
+  },
+});
+
+export { expect };
+```
+
+```ts
+// e2e/avec-fixture.spec.ts
+import { test, expect } from './fixtures';
+
+test('réserver un atelier', async ({ reservation, page }) => {
+  await page.route('**/api/reservations', (route) => route.fulfill({ status: 201, json: { numero: 'R-7' } }));
+  await reservation.reserver('Atelier percussions — samedi 10 h', 'Léa');
+  await expect(page.getByRole('status')).toHaveText('Réservation confirmée : billet R-7.');
+});
+
+test.describe('plus aucune place', () => {
+  test.use({ concerts: [{ id: 'z', titre: 'Conte musical — dimanche 15 h', placesRestantes: 0 }] });
+
+  test("l'option est désactivée", async ({ page, reservation }) => {
+    await expect(page.getByRole('option', { name: /Conte musical/ })).toBeDisabled();
+  });
+});
+```
+
+La classe `PageReservation` est un **objet page** (*page object*) : elle regroupe les gestes
+possibles sur une page. Si le formulaire change, vous corrigez une méthode, pas vingt tests.
+N'y mettez pas d'assertions : le test garde la responsabilité de ce qu'il vérifie.
+
+Autre fixture courante : la **connexion**. Plutôt que de remplir le formulaire de connexion dans
+chaque test, un projet `setup` se connecte une fois, enregistre l'état du navigateur
+(`page.context().storageState({ path: 'e2e/.auth/utilisateur.json' })`), et les autres projets le
+réutilisent avec l'option `storageState`. Ce fichier contient des cookies de session : il va dans le
+`.gitignore`.
+
+## Quand un test échoue : la trace
+
+Un test qui échoue en CI, sur une machine que vous ne voyez pas, se débogue avec sa **trace** : un
+enregistrement de chaque action, avec l'état du DOM avant et après, les requêtes réseau, la console
+et une capture d'écran à chaque étape.
+
+```bash
+npx playwright test --trace on               # enregistrer une trace pour chaque test
+npx playwright show-report                   # le rapport HTML, avec les traces jointes
+npx playwright show-trace test-results/…/trace.zip   # ouvrir une trace précise
+```
+
+Avec la configuration plus haut (`trace: 'on-first-retry'`), la CI n'enregistre une trace que pour
+les tests qui échouent puis sont rejoués : c'est précisément ceux qu'il faudra comprendre. Dans la
+visionneuse, partez de l'étape en rouge, remontez la chronologie, et regardez l'onglet réseau et la
+console : une requête en 404, une exception JavaScript ou un élément masqué par une bannière de
+cookies s'y voient immédiatement.
+
+Un test qui échoue puis réussit à la reprise est **instable** (*flaky*). Le rapport le signale. Ne
+vous contentez pas de la reprise : elle cache un défaut, du test (pause, données partagées) ou de
+l'application (une vraie condition de course, que vos utilisateurs subiront aussi).
+
+## Dans la CI
+
+Le chapitre [Intégration et déploiement continus](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/)
+du S5 a construit le pipeline et placé les tests de bout en bout parmi les barrières. Voici le job à
+ajouter, sans reprendre le reste :
+
+```yaml
+# .github/workflows/e2e.yml
+name: E2E
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20                    # un test bloqué ne monopolise pas le runner
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=chromium
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}            # même, et surtout, quand les tests échouent
+        with:
+          name: rapport-playwright
+          path: playwright-report/
+          retention-days: 14
+```
+
+GitHub définit la variable `CI` sur ses machines : la configuration active donc d'elle-même les
+reprises, l'interdiction de `test.only` et le rapporteur `github`, qui annote la pull request à la
+ligne du test en échec. Le rapport HTML, téléchargeable depuis la page de l'exécution, contient les
+traces. Rendez ce job **obligatoire** dans la règle de branche, comme les autres.
+
+Quand la suite grossit, deux leviers : `--shard=1/4` répartit les tests entre plusieurs machines
+d'une matrice, et une exécution nocturne peut ajouter les navigateurs et appareils que la pull
+request ne teste pas.
+
+## Exercice
+
+<ExerciseBlock title="Le concert complet entre-temps" difficulty={2}>
+  Entre le chargement de la page et le clic, quelqu'un a pris la dernière place. Le serveur répond
+  alors `409` avec `{ "erreur": "Plus de place pour ce concert." }`. Écrivez un test qui vérifie,
+  **sans dépendre de l'état du vrai serveur**, que :
+
+  1. le message d'erreur s'affiche dans la zone `role="alert"` ;
+  2. aucune fausse confirmation n'apparaît dans la zone `role="status"`.
+
+  Utilisez la fixture `reservation` et remplacez le programme par un seul concert, « Quatuor — jeudi
+  19 h », avec une place. Puis prouvez que votre test sert à quelque chose : modifiez l'application
+  pour qu'elle affiche la confirmation quelle que soit la réponse, et vérifiez qu'il échoue.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // e2e/complet.spec.ts
+  import { test, expect } from './fixtures';
+
+  test.describe('concert complet entre-temps', () => {
+    test.use({ concerts: [{ id: 'k', titre: 'Quatuor — jeudi 19 h', placesRestantes: 1 }] });
+
+    test('le refus du serveur est annoncé, sans fausse confirmation', async ({ page, reservation }) => {
+      await page.route('**/api/reservations', (route) =>
+        route.fulfill({ status: 409, json: { erreur: 'Plus de place pour ce concert.' } }),
+      );
+      await reservation.reserver('Quatuor — jeudi 19 h', 'Nour');
+      await expect(page.getByRole('alert')).toHaveText('Plus de place pour ce concert.');
+      await expect(page.getByRole('status')).toBeEmpty();
+    });
+  });
+  ```
+
+  La simulation de la réponse `409` rend le test indépendant des places réellement restantes. Avec
+  l'application modifiée (confirmation affichée sans tester `reponse.ok`), l'assertion sur `alert`
+  échoue : le test détecte bien le défaut. Un test qu'on n'a jamais vu échouer n'a encore rien
+  prouvé.
+  </details>
+</ExerciseBlock>
+
+## Faire écrire des tests, et les mettre à l'épreuve
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Des tests générés qui doivent prouver qu'ils servent"
+>
+  <ol>
+    <li>
+      <strong>Avant toute génération</strong>, écrivez la liste des trois parcours critiques de votre
+      projet, et pour chacun ce qui doit être vrai à la fin (texte affiché, adresse, état en base).
+    </li>
+    <li>
+      Confiez cette liste à un assistant ou à un agent, sur une branche, avec vos contraintes :
+      localisateurs par rôle ou par étiquette, aucune pause fixe, chaque test indépendant des autres,
+      réseau simulé seulement pour les cas d'erreur.
+    </li>
+    <li>
+      <strong>Prouvez chaque test</strong> : cassez volontairement la fonctionnalité qu'il couvre
+      (bouton désactivé, mauvaise route d'API, message modifié) et vérifiez qu'il échoue, puis
+      réparez. Lancez la suite trois fois de suite, puis avec <code>--repeat-each=5</code> : un test
+      qui échoue une fois sur dix est instable.
+    </li>
+    <li>
+      Décidez : quels tests gardez-vous, lesquels réécrivez-vous, lesquels supprimez-vous parce
+      qu'un test de composant ferait mieux le travail ?
+    </li>
+  </ol>
+  <p>
+    Livrable : un tableau « test, défaut introduit, échoue-t-il ? , décision ». Un test qui ne
+    détecte aucun défaut introduit est retiré ou réécrit, quelle que soit son origine.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Tests de bout en bout — R6.DWeb-DI.02">
+
+**Visée :** item « mise en place des tests end-to-end » et « maîtrise des concepts du testing » de
+R6.DWeb-DI.02 ; AC35.02 (Maîtriser la qualité en projet Web ou multimédia) ; prépare le stage
+(STAGE.DWeb-DI), où les étudiants rencontreront des suites existantes. AC34.01 et AC34.05 en
+appui (application front testée, tests branchés sur la chaîne de livraison).
+
+**Prérequis :** Vitest et Testing Library (4.1.3), CI GitHub Actions (5.3.4), accessibilité
+avancée (5.1.3, où axe est déjà lancé par Playwright).
+
+**Matériel :** un projet de l'étudiant (projet intégrateur du S5, ou tout projet avec une page et
+une API). À défaut, l'exemple du chapitre se reconstitue avec une page HTML et un serveur
+`node:http` de quelques lignes ; l'enseignant peut le préparer à partir des extraits.
+
+**Déroulé suggéré (TP 3 h) :**
+1. Pourquoi des tests E2E, le tableau comparatif, le concept « peu mais critiques » — 10 min
+2. Installation dans le projet de chaque étudiant, lecture commentée de la configuration — 25 min
+3. Premier test, `--ui` et `codegen` ; relecture du code généré par `codegen` — 25 min
+4. Localisateurs : playground « Ce que voit getByRole », quiz du mode strict — 25 min
+5. Assertions qui attendent : quiz, chasse aux `waitForTimeout` dans le code produit — 15 min
+6. Simulation réseau : erreur 500, données remplacées, requête vérifiée — 30 min
+7. Fixtures et objet page ; exercice du concert complet — 35 min
+8. Trace : chaque binôme casse un test de l'autre, qui le diagnostique avec la visionneuse — 15 min
+
+La partie CI (workflow, artefact, règle de branche) et l'activité IA se font dans la séance
+suivante (voir le plan de la Partie 6).
+
+**Erreurs fréquentes :**
+- `await` à l'intérieur de `expect(await …)` : lecture immédiate, test instable.
+- Sélecteurs CSS copiés depuis les DevTools (`div:nth-child(3) > span`).
+- Tests qui consomment les données du serveur réel et échouent au dixième lancement.
+- `page.route` déclaré après `page.goto` : la requête est déjà partie.
+- `test-results/` et `playwright-report/` commités ; fichier `storageState` commité.
+- Versions de `@playwright/test` et `@axe-core/playwright` désalignées : erreurs de types sur `Page`.
+- Tests qui passent parce que la page ne fait rien : jamais vus en échec.
+
+</TeacherNote>

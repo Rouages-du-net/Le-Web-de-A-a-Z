@@ -1,0 +1,518 @@
+---
+title: "Réalité augmentée avec WebXR"
+description: "Session immersive-ar, hit-test, ancres, estimation de la lumière, DOM overlay, limites de support des navigateurs, et un simulateur pour apprendre sans téléphone ni casque"
+sidebar:
+  order: 1
+  badge:
+    text: R6.DWeb-DI.02
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/06-vers-le-metier/02-realite-augmentee/01-webxr-immersive-ar';
+import Reactiver from '@/components/pedagogy/Reactiver.astro';
+
+Une jardinerie veut que ses clients voient une plante en pot **sur leur propre table** avant de
+l'acheter. Un office de tourisme veut superposer, sur la place du marché, la halle disparue au
+XIXᵉ siècle. Un atelier veut une notice de montage qui pose les pièces virtuelles à côté des vraies.
+Ce sont des dispositifs de **réalité augmentée** (RA) : le monde réel reste visible, et des objets
+virtuels s'y installent comme s'ils en faisaient partie.
+
+Le PN demande au S6 le « développement d'une solution de réalité augmentée ou réalité virtuelle ou
+réalité mixte ». La réalité virtuelle a été construite au S5 ; ce chapitre ajoute ce qui change
+quand on **ne remplace plus** le monde, mais qu'on s'y accroche.
+
+<Reactiver groupe="6.2" />
+
+## Ce que vous savez déjà
+
+Ce chapitre s'appuie directement sur deux chapitres du S5, sans les reprendre :
+
+- [Graphismes interactifs](/05-autonomie-professionnelle/01-front-avance/05-graphismes-interactifs/) :
+  `renderer.xr.enabled`, la boucle `setAnimationLoop`, l'ouverture d'une session sur un geste de
+  l'utilisateur en contexte sécurisé (HTTPS), les espaces de référence en mètres, les manettes et
+  l'événement `select`, le test dans un émulateur et sur un appareil réel avec `chrome://inspect`.
+- [TP : une expérience en réalité virtuelle](/05-autonomie-professionnelle/01-front-avance/06-tp-realite-virtuelle/) :
+  modèles glTF à l'échelle réelle, performance, confort, accessibilité et test utilisateur.
+
+Tout cela reste vrai en réalité augmentée. Trois choses changent : la scène n'a plus de décor (le
+monde réel en tient lieu), on doit **trouver les surfaces réelles** pour y poser quelque chose, et on
+doit **y rester accroché** quand le système corrige sa compréhension de la pièce.
+
+## Réalité virtuelle, augmentée, mixte
+
+WebXR ne distingue que deux modes de session immersive :
+
+| Mode | Ce que voit l'utilisateur | `session.environmentBlendMode` |
+|---|---|---|
+| `immersive-vr` | Uniquement la scène virtuelle | `opaque` |
+| `immersive-ar` sur un téléphone ou un casque à vidéo transmise (*passthrough*) | L'image des caméras, avec la scène virtuelle par-dessus | `alpha-blend` |
+| `immersive-ar` sur des lunettes transparentes | Le monde à travers les verres, la scène ajoutée en lumière | `additive` |
+
+« Réalité mixte » désigne en pratique une RA où les objets virtuels **interagissent** avec le réel :
+ils se posent sur les surfaces, sont cachés par les meubles, suivent la lumière de la pièce. Les
+fonctionnalités de ce chapitre en sont les briques.
+
+<KeyConcept title="En RA, on ne crée pas le monde : on le demande">
+  En réalité virtuelle, vous décidez où est le sol. En réalité augmentée, c'est le **système de
+  suivi** de l'appareil (caméras, capteurs de mouvement) qui comprend peu à peu la pièce, et vous
+  l'interrogez : « y a-t-il une surface dans cette direction ? », « garde ce point accroché au réel ».
+  Sa réponse peut être vide, approximative ou corrigée plus tard. Tout le code de RA est écrit pour
+  cette incertitude.
+</KeyConcept>
+
+## Ouvrir une session immersive-ar
+
+Avec Three.js, le module `ARButton` joue le même rôle que `VRButton` au S5 : il détecte la prise en
+charge et ouvre la session au clic. Deux différences dans le moteur de rendu : un fond
+**transparent** (`alpha: true`, et pas de `scene.background`), pour que l'image de la caméra
+apparaisse derrière, et aucune lumière « de décor » à imiter, puisque la vraie pièce est éclairée.
+
+```ts
+import * as THREE from 'three';
+import { ARButton } from 'three/addons/webxr/ARButton.js';
+import { XREstimatedLight } from 'three/addons/webxr/XREstimatedLight.js';
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.01, 20);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); // fond transparent : la caméra du téléphone apparaît derrière
+renderer.setSize(innerWidth, innerHeight);
+renderer.xr.enabled = true;
+document.body.append(renderer.domElement);
+
+const lumiereParDefaut = new THREE.HemisphereLight(0xffffff, 0x888888, 2);
+scene.add(lumiereParDefaut);
+
+const interfaceAr = document.querySelector<HTMLDivElement>('#interface-ar')!;
+document.body.append(
+  ARButton.createButton(renderer, {
+    requiredFeatures: ['hit-test'],                           // sans elle, pas de session
+    optionalFeatures: ['dom-overlay', 'anchors', 'light-estimation'],
+    domOverlay: { root: interfaceAr },                       // du HTML par-dessus la caméra
+  }),
+);
+```
+
+Chaque capacité de RA est une **fonctionnalité** (*feature*) à demander à l'ouverture.
+`requiredFeatures` liste celles sans lesquelles l'expérience n'a pas de sens ; `optionalFeatures`,
+celles dont vous savez vous passer. Le choix a des conséquences :
+
+<PredictionQuiz
+  client:load
+  code={code.quizFeatures}
+  language="typescript"
+  question="Que se passe-t-il quand l'utilisateur clique ?"
+  options={[
+    { text: "La session s'ouvre, sans les ancres", correct: false },
+    { text: "La promesse de requestSession est rejetée : aucune session ne s'ouvre, et rien ne l'explique à l'utilisateur", correct: true },
+    { text: "Le navigateur propose d'installer un module de réalité augmentée", correct: false },
+    { text: "La session s'ouvre, et c'est le premier appel à createAnchor qui échoue", correct: false }
+  ]}
+  explanation="Une fonctionnalité listée dans requiredFeatures et non prise en charge fait rejeter requestSession (NotSupportedError, d'après la spécification WebXR) : il n'y a pas de session du tout. Comme le code n'attrape pas l'erreur, l'utilisateur appuie sur le bouton et rien ne se passe ; seule la console signale une promesse rejetée. Les ancres ne sont pas indispensables pour poser une plante : mettez-les dans optionalFeatures, vérifiez leur présence au moment de l'utiliser, et entourez requestSession d'un try/catch qui affiche un message."
+/>
+
+## Le hit-test : trouver une surface
+
+Le **test d'impact** (*hit-test*) lance un rayon dans le monde réel et renvoie les points où il
+rencontre une surface comprise par le système. C'est le lancer de rayon du S4, mais contre la vraie
+pièce. Sur un téléphone, on vise généralement depuis le **centre de l'écran** : l'espace de
+référence `viewer` suit l'appareil, et une source de hit-test créée dans cet espace tire droit
+devant.
+
+```ts
+let sourceHitTest: XRHitTestSource | null = null;
+let dernierImpact: XRHitTestResult | null = null;
+
+const reticule = new THREE.Mesh(
+  new THREE.RingGeometry(0.06, 0.08, 32).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0xffffff }),
+);
+reticule.matrixAutoUpdate = false; // sa matrice viendra directement de WebXR
+reticule.visible = false;
+scene.add(reticule);
+
+renderer.xr.addEventListener('sessionstart', async () => {
+  const session = renderer.xr.getSession()!;
+  // Le rayon part du centre de l'écran : l'espace « viewer » suit le téléphone
+  const espaceViewer = await session.requestReferenceSpace('viewer');
+  sourceHitTest = (await session.requestHitTestSource?.({ space: espaceViewer })) ?? null;
+});
+
+renderer.xr.addEventListener('sessionend', () => {
+  sourceHitTest?.cancel();
+  sourceHitTest = null;
+  reticule.visible = false;
+});
+```
+
+À chaque image, la boucle reçoit l'objet `XRFrame` en second paramètre ; on lui demande les résultats
+de la source. Chaque résultat donne une **pose** (position et orientation) dans l'espace de référence
+de la scène ; d'après la spécification, l'axe y de cette pose suit la normale de la surface, et les
+résultats arrivent du plus proche au plus lointain.
+
+```ts
+renderer.setAnimationLoop((_temps: number, frame?: XRFrame) => {
+  if (frame) {
+    const espace = renderer.xr.getReferenceSpace()!;
+    if (sourceHitTest) {
+      const impacts = frame.getHitTestResults(sourceHitTest);
+      dernierImpact = impacts[0] ?? null; // le plus proche d'abord
+      const pose = dernierImpact?.getPose(espace);
+      reticule.visible = !!pose;
+      if (pose) reticule.matrix.fromArray(pose.transform.matrix);
+    }
+    // … mise à jour des ancres, plus bas
+  }
+  renderer.render(scene, camera);
+});
+```
+
+Le réticule est le retour visuel indispensable : il dit à l'utilisateur « ici, je peux poser
+quelque chose ». Sans lui, on touche l'écran à l'aveugle.
+
+<PredictionQuiz
+  client:load
+  code={code.quizImpacts}
+  language="typescript"
+  question="Que se passe-t-il pendant les premières secondes de la session ?"
+  options={[
+    { text: "Le réticule s'affiche au centre de l'écran en attendant une surface", correct: false },
+    { text: "Le réticule reste caché jusqu'à ce qu'une surface soit trouvée", correct: false },
+    { text: "Une TypeError à chaque image : impacts est vide tant qu'aucune surface n'est comprise", correct: true },
+    { text: "La session se ferme : getHitTestResults exige une surface", correct: false }
+  ]}
+  explanation="Au début de la session, le système n'a encore reconnu aucune surface : getHitTestResults renvoie un tableau vide. impacts[0] vaut undefined, et undefined.getPose(…) lève « Cannot read properties of undefined (reading 'getPose') », à chaque image, ce qui interrompt la boucle avant le rendu. Même chose plus tard quand l'utilisateur vise le vide ou une surface sombre et sans relief. Traitez toujours l'absence de résultat comme un cas normal : impacts[0] ?? null, réticule caché, et une consigne (« balayez lentement le sol avec le téléphone »)."
+/>
+
+### Le simulateur
+
+Sans téléphone compatible, vous pouvez déjà raisonner juste. Le playground **simule** une pièce dont
+le système aurait compris le sol et une table : une fonction `hitTest` joue le rôle de
+`getHitTestResults` (rayon, surfaces, résultat le plus proche, pose), la souris ou les flèches du
+clavier jouent celui du téléphone. Posez quelques plantes, avec et sans ancre, puis cliquez sur
+« Simuler un recalage du suivi » et observez.
+
+<CodePlayground
+  client:load
+  title="Simulateur de hit-test et d'ancres"
+  template="static"
+  files={code.playgroundHitTest}
+  activeFile="/script.ts"
+  difficulty={3}
+/>
+
+Les plantes posées **sans ancre** flottent à côté de la table après le recalage : leurs coordonnées
+n'ont pas bougé, mais la compréhension de la pièce, si. Les plantes **ancrées** suivent. C'est la
+raison d'être des ancres.
+
+## Les ancres : rester accroché au réel
+
+Le système de suivi affine sans cesse sa carte de la pièce : en découvrant un coin, en reconnaissant
+un endroit déjà vu, il **corrige** les positions. Un objet placé à des coordonnées fixes dérive alors
+par rapport au monde réel. Une **ancre** (*anchor*) est un point que le système s'engage à suivre :
+à chaque image, il donne sa pose à jour.
+
+```ts
+const ancres = new Map<XRAnchor, THREE.Object3D>();
+
+function creerPlante(): THREE.Object3D {
+  const pot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.06, 0.045, 0.1, 24),
+    new THREE.MeshStandardMaterial({ color: 0xb45309 }),
+  );
+  pot.geometry.translate(0, 0.05, 0); // la base du pot touche la surface
+  pot.matrixAutoUpdate = false;
+  return pot;
+}
+
+// Un toucher sur l'écran (ou la gâchette d'un casque) émet « select »
+const manette = renderer.xr.getController(0);
+scene.add(manette);
+manette.addEventListener('select', async () => {
+  if (!dernierImpact) return;
+  const plante = creerPlante();
+  scene.add(plante);
+  if (dernierImpact.createAnchor) {
+    try {
+      const ancre = await dernierImpact.createAnchor();
+      ancres.set(ancre, plante); // sa pose sera mise à jour à chaque image
+      return;
+    } catch {
+      // ancres refusées : on se contente de la pose de l'impact
+    }
+  }
+  plante.matrix.copy(reticule.matrix);
+});
+```
+
+Et, dans la boucle, à la place du commentaire laissé plus haut :
+
+```ts
+for (const [ancre, objet] of ancres) {
+  if (!frame.trackedAnchors?.has(ancre)) continue; // ancre perdue (pour l'instant)
+  const pose = frame.getPose(ancre.anchorSpace, espace);
+  if (pose) objet.matrix.fromArray(pose.transform.matrix);
+}
+```
+
+Sur un téléphone, `getController(0)` représente le doigt posé sur l'écran : WebXR le traite comme
+une source d'entrée « transitoire », qui n'existe que pendant le toucher, et émet `select` à la fin
+du geste. Une ancre consomme des ressources du système : appelez `ancre.delete()` quand l'objet est
+retiré, et n'en créez pas une par image.
+
+## La lumière de la pièce
+
+Une plante éclairée par une lumière fixe paraît collée sur l'image dans une pièce sombre ou au
+soleil. La fonctionnalité `light-estimation` estime, à partir des caméras, la direction et l'intensité
+de la lumière principale, et une lumière d'ambiance (sous forme d'harmoniques sphériques). Three.js
+l'enveloppe dans `XREstimatedLight`, qui remplace la lumière par défaut quand l'estimation commence :
+
+```ts
+const lumiereEstimee = new XREstimatedLight(renderer);
+lumiereEstimee.addEventListener('estimationstart', () => {
+  scene.remove(lumiereParDefaut);
+  scene.add(lumiereEstimee);
+});
+lumiereEstimee.addEventListener('estimationend', () => {
+  scene.remove(lumiereEstimee);
+  scene.add(lumiereParDefaut);
+});
+```
+
+Le curseur « Lumière estimée » du simulateur imite cet ajustement. Une **ombre de contact** (un disque
+sombre et flou sous l'objet) ancre aussi visuellement l'objet sur la surface, pour un coût très
+faible.
+
+## Du HTML par-dessus la caméra : le DOM overlay
+
+En session immersive, la page HTML disparaît. La fonctionnalité `dom-overlay` garde un élément (et
+ses descendants) affiché par-dessus la vue en RA : consignes, boutons, messages. Sur un téléphone,
+il couvre l'écran (`session.domOverlayState.type` vaut `'screen'`) ; sur un casque, le navigateur
+peut l'afficher en panneau flottant ou ne pas le proposer.
+
+```html
+<div id="interface-ar">
+  <p id="consigne" role="status">Balayez lentement le sol avec le téléphone…</p>
+  <button type="button" id="retirer">Retirer la dernière plante</button>
+</div>
+```
+
+```ts
+// Un toucher sur un bouton de l'interface ne doit pas AUSSI poser une plante
+interfaceAr.addEventListener('beforexrselect', (e) => e.preventDefault());
+```
+
+Sans cette ligne, toucher « Retirer la dernière plante » déclenche aussi `select`, qui en pose une
+nouvelle à l'endroit visé. L'événement `beforexrselect`, propre au DOM overlay, permet de l'empêcher.
+
+C'est aussi votre principal outil d'**accessibilité** en RA : du vrai HTML, avec des boutons
+utilisables, des zones `role="status"` annoncées par les lecteurs d'écran et un texte lisible
+quelle que soit la luminosité de l'image derrière (fond semi-opaque, contraste vérifié).
+
+<CommonError title="Un fond opaque, et la caméra disparaît">
+  `scene.background = new THREE.Color(…)`, gardé d'un projet de réalité virtuelle, ou un moteur de
+  rendu créé sans `alpha: true` : sur un téléphone, la session s'ouvre, les objets s'affichent, mais
+  sur un fond uni au lieu de l'image de la caméra. Gardez un fond transparent en RA et, si la même
+  scène sert aussi hors RA, ne définissez le fond que hors session (`sessionstart` et `sessionend`).
+</CommonError>
+
+## Le support des navigateurs, et le repli
+
+La RA dans le navigateur est **moins répandue** que la réalité virtuelle, et son support évolue
+d'une version à l'autre. Avant de promettre un dispositif à un client, vérifiez l'état actuel pour
+chaque fonctionnalité dont vous avez besoin, sur des sources tenues à jour :
+
+- la documentation de MDN sur l'[API WebXR Device](https://developer.mozilla.org/fr/docs/Web/API/WebXR_Device_API)
+  et ses tableaux de compatibilité, fonctionnalité par fonctionnalité (`immersive-ar`, hit-test,
+  ancres, estimation de lumière, DOM overlay) ;
+- le site du groupe [Immersive Web](https://immersiveweb.dev/) du W3C, qui recense les
+  navigateurs et publie des [exemples officiels](https://immersive-web.github.io/webxr-samples/)
+  à ouvrir directement sur l'appareil visé.
+
+À titre indicatif seulement, lors de la rédaction : les sessions `immersive-ar` étaient surtout
+proposées par Chrome pour Android sur les téléphones compatibles avec la plateforme de RA de Google,
+et par les navigateurs de certains casques à vidéo transmise ; Safari sur iPhone ne proposait pas
+WebXR, et les navigateurs d'ordinateur n'ouvraient pas de session de RA. Ne recopiez pas cette
+phrase dans un cahier des charges : vérifiez.
+
+Le dispositif doit donc toujours prévoir un **repli** :
+
+```ts
+const xr = navigator.xr;
+const raPossible = !!xr && (await xr.isSessionSupported('immersive-ar').catch(() => false));
+// Sinon : la même scène en 3D dans la page, manipulable à la souris, au doigt et au clavier
+```
+
+Pour un objet unique (une plante, un meuble), le composant libre `<model-viewer>` sait afficher un
+modèle 3D dans la page et proposer, selon l'appareil, une session WebXR ou la visionneuse de RA du
+système (par exemple Quick Look sur iOS, à partir d'un fichier USDZ). Vérifiez dans sa documentation
+les modes disponibles et les formats de fichier attendus.
+
+## Tester et livrer
+
+- **Sans appareil :** le simulateur de ce chapitre pour la logique ; un émulateur WebXR dans les
+  DevTools pour l'ouverture de session et les entrées. Certains émulateurs simulent aussi une pièce
+  pour la RA : vérifiez les fonctionnalités prises en charge par la version que vous installez.
+- **Sur un téléphone :** HTTPS obligatoire, comme au S5 (certificat de développement ou redirection
+  de port en USB), puis `chrome://inspect` sur l'ordinateur pour lire la console du téléphone.
+- **Dans des conditions réelles :** une surface unie et brillante (table laquée, sol clair sans
+  motif) se détecte mal, une pièce sombre aussi. Testez là où le dispositif servira (le magasin, la
+  place, l'atelier), à plusieurs heures de la journée.
+- **Sécurité et vie privée :** la personne regarde son écran au lieu de ce qui l'entoure. Ne lui
+  demandez pas de se déplacer en visant ; prévenez-la avant une expérience en extérieur. WebXR ne
+  donne pas à votre code l'image de la caméra : il fournit des poses et des surfaces. L'accès aux
+  pixels de la caméra relève d'une fonctionnalité distincte, à demander explicitement et rarement
+  nécessaire ; si vous l'utilisez, le [RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/)
+  s'applique à ce que vous en faites.
+
+## Exercice
+
+<ExerciseBlock title="Ne poser que sur une surface horizontale" difficulty={3}>
+  Le hit-test renvoie aussi des impacts sur les murs, et une plante posée sur un mur tient à
+  l'horizontale dans le vide. Écrivez une fonction TypeScript
+  `orientation(matrice: Float32Array | number[])` qui reçoit la matrice d'une pose d'impact et
+  renvoie `'sol ou table'`, `'mur'` ou `'plafond'`, avec une tolérance de 15° pour les surfaces
+  horizontales. Testez-la avec Vitest à l'aide de matrices de Three.js (`new Matrix4()`,
+  `makeRotationX`, `makeRotationZ`), puis utilisez-la dans la boucle pour n'afficher le réticule
+  que sur un sol ou une table.
+
+  Indice : une matrice 4 × 4 de WebXR est rangée **par colonnes** ; la deuxième colonne (indices
+  4, 5 et 6) est l'axe y de la pose, c'est-à-dire la normale de la surface. L'espace `local-floor`
+  utilisé par Three.js a son axe y vers le haut.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // surface.ts
+  // L'axe y de la pose d'un impact suit la normale de la surface.
+  // Matrice 4×4 en colonnes : l'axe y occupe les indices 4, 5 et 6.
+  export function orientation(matrice: Float32Array | number[]): 'sol ou table' | 'mur' | 'plafond' {
+    const normaleY = matrice[5];
+    const COS_15_DEGRES = Math.cos((15 * Math.PI) / 180); // ≈ 0,966
+    if (normaleY >= COS_15_DEGRES) return 'sol ou table';
+    if (normaleY <= -COS_15_DEGRES) return 'plafond';
+    return 'mur';
+  }
+  ```
+
+  ```ts
+  // surface.test.ts
+  import { expect, test } from 'vitest';
+  import { Matrix4 } from 'three';
+  import { orientation } from './surface';
+
+  test('identité : surface horizontale, normale vers le haut', () => {
+    expect(orientation(new Matrix4().elements)).toBe('sol ou table');
+  });
+  test('rotation de 90° autour de x : un mur', () => {
+    expect(orientation(new Matrix4().makeRotationX(Math.PI / 2).elements)).toBe('mur');
+  });
+  test('rotation de 180° : un plafond', () => {
+    expect(orientation(new Matrix4().makeRotationX(Math.PI).elements)).toBe('plafond');
+  });
+  test('pente de 10° : encore une table', () => {
+    expect(orientation(new Matrix4().makeRotationZ((10 * Math.PI) / 180).elements)).toBe('sol ou table');
+  });
+  ```
+
+  Dans la boucle :
+
+  ```ts
+  const pose = dernierImpact?.getPose(espace);
+  const horizontale = !!pose && orientation(pose.transform.matrix) === 'sol ou table';
+  reticule.visible = horizontale;
+  if (pose && horizontale) reticule.matrix.fromArray(pose.transform.matrix);
+  if (!horizontale) dernierImpact = null; // un toucher sur un mur ne pose rien
+  ```
+
+  `matrice[5]` est la composante verticale de la normale : 1 pour une surface tournée vers le haut,
+  0 pour un mur, −1 pour un plafond. Comparer au cosinus de 15° revient à accepter les surfaces
+  inclinées de moins de 15°. La logique, isolée dans une fonction pure, se teste sans appareil : seul
+  son branchement dans la boucle demande un essai sur un téléphone.
+  </details>
+</ExerciseBlock>
+
+## Prouver du code de RA généré
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Une démonstration de RA générée, prouvée fonctionnalité par fonctionnalité"
+>
+  <p>
+    Demandez à un assistant une page de RA en TypeScript avec Three.js : poser un meuble sur le sol
+    par hit-test, avec ancres, estimation de la lumière et un bouton HTML « Retirer ». Avant de la
+    lancer, écrivez votre propre liste de contrôle à partir de ce chapitre, puis prouvez chaque
+    point :
+  </p>
+  <ul>
+    <li>
+      <strong>Fonctionnalités :</strong> lesquelles sont requises, lesquelles optionnelles ? Testez
+      la page sur un appareil (ou un émulateur) qui ne gère pas l'une d'elles : la page le dit-elle ?
+    </li>
+    <li>
+      <strong>API :</strong> chaque méthode existe-t-elle dans MDN ou dans la spécification du
+      module concerné (hit-test, ancres, estimation de lumière, DOM overlay), et dans la version de
+      Three.js importée ? Notez le lien qui le prouve.
+    </li>
+    <li>
+      <strong>Cas vides :</strong> que fait la boucle quand le hit-test ne renvoie rien ? Rejouez la
+      situation dans le simulateur du chapitre ou en visant le plafond.
+    </li>
+    <li>
+      <strong>Interface :</strong> le bouton « Retirer » pose-t-il aussi un meuble
+      (<code>beforexrselect</code>) ? Son texte reste-t-il lisible devant une fenêtre ensoleillée ?
+    </li>
+  </ul>
+  <p>
+    Livrable : la liste de contrôle, une preuve par ligne (lien, capture, sortie de console) et votre
+    décision : livrable au client, à corriger, ou à remplacer par un repli sans RA pour une partie du
+    public.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Réalité augmentée — R6.DWeb-DI.02">
+
+**Visée :** item « développement d'une solution de réalité augmentée ou réalité virtuelle ou
+réalité mixte » (approche dispositifs interactifs) de R6.DWeb-DI.02 ; AC34.03 (Développer des
+dispositifs interactifs sophistiqués) ; AC35.02 en appui (repli, test en conditions réelles).
+
+**Prérequis :** 5.1.5 et le TP de réalité virtuelle (5.1.6). Les étudiants qui n'ont pas suivi ce TP
+doivent au moins avoir fait le playground de la galerie de 5.1.5.
+
+**Matériel :** quelques téléphones Android compatibles avec la RA de Google (à vérifier sur la liste
+officielle des appareils compatibles en début d'année) ou un casque à vidéo transmise, en prêt par
+binôme ; à défaut, tout le chapitre se travaille avec le simulateur et un émulateur, et la séance sur
+appareil se fait en démonstration. Prévoir l'accès HTTPS (voir 5.1.5).
+
+**Déroulé suggéré (TD 2 h) :**
+1. RA, RV, mixte ; modes de session et modes de fusion ; concept « on demande le monde » — 15 min
+2. Ouvrir une session : fonctionnalités requises et optionnelles, quiz — 15 min
+3. Hit-test : code commenté, quiz des impacts vides — 20 min
+4. Simulateur : poser avec et sans ancre, recalage ; lecture de `hitTest` — 25 min
+5. Ancres, lumière, DOM overlay et `beforexrselect` — 20 min
+6. Support et repli : chaque binôme vérifie sur MDN et Immersive Web les fonctionnalités de son idée de dispositif — 15 min
+7. Lancement de l'exercice (fonction et tests) — 10 min
+
+**TP associés (3 × 3 h, voir le plan de la Partie 6) :** exercice terminé et branché ; mini-projet de
+RA (jardinerie, patrimoine, notice ou sujet libre validé) avec repli, test en conditions réelles,
+activité IA ; présentation de 5 minutes avec démonstration.
+
+**Erreurs fréquentes :**
+- `impacts[0].getPose` sans vérifier que le tableau n'est pas vide.
+- Toutes les fonctionnalités en `requiredFeatures` : aucune session sur la moitié des appareils.
+- Fond opaque gardé d'un projet de réalité virtuelle.
+- Objets posés sans ancre qui « glissent » après quelques pas.
+- Bouton du DOM overlay qui pose aussi un objet.
+- Aucun repli : la page n'affiche rien sur iPhone ou sur ordinateur.
+- Promettre au client un support des navigateurs sans l'avoir vérifié.
+
+</TeacherNote>

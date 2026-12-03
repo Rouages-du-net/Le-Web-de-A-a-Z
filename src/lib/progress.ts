@@ -10,12 +10,41 @@
 //   lecture ; chaque quiz, en montant, recalcule son ancienne empreinte et récupère sa réponse.
 // - les champs inconnus du stockage sont conservés tels quels ; la clé v1 n'est pas effacée
 //   (sauvegarde), sauf par « Réinitialiser ma progression ».
+//
+// Révision espacée (ajout compatible au format v2, même clé) :
+// - chaque réponse garde `correct`, `choice` et `at` (dernière tentative), plus deux champs
+//   facultatifs : `history` (tentatives successives, les 20 dernières) et `box` (boîte de Leitner,
+//   0 = à revoir tout de suite, 1 à 5 = intervalles croissants REVIEW_INTERVALS_DAYS).
+//   Une réponse sans ces champs (enregistrée avant la révision) est complétée à la lecture :
+//   history = [la réponse], box = 1 si juste, 0 sinon ; le résultat est réécrit une fois.
+// - `review` garde la sélection « À revoir » de la semaine (semaine ISO + identifiants), pour
+//   qu'elle reste la même d'une visite à l'autre jusqu'au lundi suivant.
+
+export interface QuizAttempt {
+  at: string;
+  correct: boolean;
+  choice: number;
+}
 
 export interface QuizResult {
+  /** résultat de la dernière tentative */
   correct: boolean;
-  /** index de l'option choisie */
+  /** index de l'option choisie à la dernière tentative */
   choice: number;
+  /** date de la dernière tentative */
   at: string;
+  /** tentatives successives, de la plus ancienne à la plus récente (20 au plus) */
+  history?: QuizAttempt[];
+  /** boîte de Leitner : 0 = à revoir tout de suite ; n ≥ 1 = revoir après REVIEW_INTERVALS_DAYS[n] jours */
+  box?: number;
+}
+
+export interface ReviewSelection {
+  /** semaine ISO de la sélection, ex. "2026-W49" */
+  week: string;
+  /** date de constitution de la sélection */
+  at: string;
+  ids: string[];
 }
 
 export interface Progress {
@@ -25,6 +54,8 @@ export interface Progress {
   quizzes: Record<string, QuizResult>;
   /** réponses v1 (« chemin#empreinte de la question ») pas encore rattachées à un quiz */
   legacyQuizzes: Record<string, QuizResult>;
+  /** sélection « À revoir » de la semaine (facultatif) */
+  review?: ReviewSelection;
 }
 
 const KEY = 'web-a-z:progress:v2';
@@ -67,10 +98,45 @@ export function loadProgress(): Progress {
       /* stockage indisponible : la conversion sera refaite au prochain chargement */
     }
   }
+  const quizzes = obj<QuizResult>(data.quizzes);
+  let migrated = false;
+  for (const [id, q] of Object.entries(quizzes)) {
+    const n = normalizeResult(q);
+    // entrée illisible : laissée telle quelle
+    if (n && n !== q) {
+      migrated = true;
+      quizzes[id] = n;
+    }
+  }
+  if (migrated) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ ...data, quizzes, version: 2 }));
+    } catch {
+      /* stockage indisponible : la migration sera refaite au prochain chargement */
+    }
+  }
+  const review = data.review as ReviewSelection | undefined;
   return {
     pages: obj<string>(data.pages),
-    quizzes: obj<QuizResult>(data.quizzes),
+    quizzes,
     legacyQuizzes: obj<QuizResult>(data.legacyQuizzes),
+    ...(review && typeof review.week === 'string' && Array.isArray(review.ids) ? { review } : {}),
+  };
+}
+
+/**
+ * Complète une réponse enregistrée sans les champs de révision (history, box).
+ * Renvoie la même référence si rien ne manque, null si l'entrée est inutilisable.
+ */
+function normalizeResult(q: QuizResult): QuizResult | null {
+  if (!q || typeof q !== 'object' || typeof q.correct !== 'boolean') return null;
+  const okHistory = Array.isArray(q.history) && q.history.length > 0;
+  const okBox = typeof q.box === 'number' && Number.isInteger(q.box) && q.box >= 0;
+  if (okHistory && okBox) return q;
+  return {
+    ...q,
+    history: okHistory ? q.history : [{ at: q.at, correct: q.correct, choice: q.choice }],
+    box: okBox ? q.box : q.correct ? 1 : 0,
   };
 }
 
@@ -96,9 +162,28 @@ export function setPageRead(path: string, read: boolean) {
   save(progress);
 }
 
-export function recordQuiz(id: string, result: Omit<QuizResult, 'at'>) {
+/**
+ * Enregistre une tentative : met à jour le dernier résultat, ajoute la tentative à l'historique
+ * et fait avancer la boîte de Leitner (juste et arrivé à échéance : boîte suivante ; juste avant
+ * l'échéance : boîte inchangée, pour qu'un « Réessayer » immédiat ne saute pas les intervalles ;
+ * faux : retour en boîte 0).
+ */
+export function recordQuiz(id: string, result: { correct: boolean; choice: number }, now = new Date()) {
   const progress = loadProgress();
-  progress.quizzes[id] = { ...result, at: new Date().toISOString() };
+  const at = now.toISOString();
+  const previous = progress.quizzes[id];
+  const attempt: QuizAttempt = { at, correct: result.correct, choice: result.choice };
+  let box: number;
+  if (!previous) box = result.correct ? 1 : 0;
+  else if (!result.correct) box = 0;
+  else if (isDue(previous, now)) box = Math.min((previous.box ?? 0) + 1, REVIEW_INTERVALS_DAYS.length - 1);
+  else box = previous.box ?? 1;
+  progress.quizzes[id] = {
+    ...result,
+    at,
+    history: [...(previous?.history ?? []), attempt].slice(-MAX_HISTORY),
+    box,
+  };
   save(progress);
 }
 
@@ -106,6 +191,137 @@ export function forgetQuiz(id: string) {
   const progress = loadProgress();
   delete progress.quizzes[id];
   save(progress);
+}
+
+// ── Révision espacée ────────────────────────────────────────────────────────────────
+
+/** Intervalle avant la prochaine révision, en jours, selon la boîte (index). */
+export const REVIEW_INTERVALS_DAYS = [0, 7, 14, 30, 60, 120] as const;
+const MAX_HISTORY = 20;
+const DAY = 86_400_000;
+export const REVIEW_MIN = 5;
+export const REVIEW_MAX = 10;
+
+/** Date à partir de laquelle un quiz est à revoir. */
+export function dueDate(q: QuizResult): Date {
+  const box = Math.min(q.box ?? (q.correct ? 1 : 0), REVIEW_INTERVALS_DAYS.length - 1);
+  return new Date(new Date(q.at).getTime() + REVIEW_INTERVALS_DAYS[box] * DAY);
+}
+
+export function isDue(q: QuizResult, now = new Date()) {
+  return !q.correct || (q.box ?? 1) === 0 || dueDate(q).getTime() <= now.getTime();
+}
+
+/** Semaine ISO 8601 (heure locale), ex. "2026-W49". */
+export function isoWeek(date = new Date()) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); // jeudi de la même semaine
+  const yearStart = Date.UTC(d.getUTCFullYear(), 0, 1);
+  const week = Math.ceil(((d.getTime() - yearStart) / DAY + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+/** Ancre d'un quiz dans sa page (attribut id), dérivée de son identifiant « chemin#rang » ou « chemin#id ». */
+export function quizAnchor(opts: { id?: string; index?: number }): string | undefined {
+  if (opts.id) return `quiz-${opts.id}`;
+  if (typeof opts.index === 'number' && Number.isInteger(opts.index)) return `quiz-${opts.index}`;
+  return undefined;
+}
+
+/** Ancre correspondant à un identifiant complet « chemin#… ». */
+export const anchorOfQuizId = (id: string) => `quiz-${id.slice(id.lastIndexOf('#') + 1)}`;
+
+/** Ce que la sélection a besoin de savoir d'un quiz du livre (catalogue construit au build). */
+export interface ReviewCandidate {
+  id: string;
+  /** chemin de la page */
+  path: string;
+  /** 0 = prologue, 1 à 6 = semestre */
+  semester: number;
+}
+
+/**
+ * Choisit les quiz à revoir parmi ceux déjà tentés et encore présents dans le livre :
+ * 1. ratés (boîte 0), les plus anciens d'abord ;
+ * 2. réussis arrivés à échéance, les plus en retard (relativement à leur intervalle) d'abord ;
+ * 3. pour atteindre REVIEW_MIN, des réussis pas encore échus, non tentés depuis 7 jours,
+ *    les plus proches de l'échéance d'abord.
+ * Au moins deux quiz (s'il y en a) viennent d'un semestre antérieur au plus récent des quiz tentés,
+ * et pas plus de deux par page tant que d'autres pages ont des candidats.
+ */
+export function selectReview(
+  quizzes: Record<string, QuizResult>,
+  catalogue: ReviewCandidate[],
+  now = new Date(),
+): string[] {
+  const t = now.getTime();
+  const known = catalogue.filter((c) => quizzes[c.id]);
+  if (!known.length) return [];
+  const due: { c: ReviewCandidate; key: number; failed: boolean }[] = [];
+  const fillers: { c: ReviewCandidate; key: number }[] = [];
+  for (const c of known) {
+    const q = quizzes[c.id];
+    const last = new Date(q.at).getTime();
+    if (isDue(q, now)) {
+      const failed = !q.correct || (q.box ?? 1) === 0;
+      const interval = REVIEW_INTERVALS_DAYS[Math.min(q.box ?? 1, REVIEW_INTERVALS_DAYS.length - 1)] * DAY || DAY;
+      // ratés : plus ancien d'abord ; échus : plus grand retard relatif d'abord
+      due.push({ c, failed, key: failed ? last : -((t - last) / interval) });
+    } else if (t - last >= 7 * DAY) {
+      fillers.push({ c, key: dueDate(q).getTime() });
+    }
+  }
+  due.sort((a, b) => Number(b.failed) - Number(a.failed) || a.key - b.key);
+  fillers.sort((a, b) => a.key - b.key);
+  const ordered = [...due.map((d) => d.c), ...fillers.map((f) => f.c)];
+  const rank = new Map(ordered.map((c, i) => [c.id, i]));
+
+  const current = Math.max(...known.map((c) => c.semester));
+  const picked: ReviewCandidate[] = [];
+  const perPage = new Map<string, number>();
+  const take = (c: ReviewCandidate) => {
+    picked.push(c);
+    perPage.set(c.path, (perPage.get(c.path) ?? 0) + 1);
+  };
+  // semestres antérieurs : deux places réservées ; si ce sont des quiz non échus, elles s'ajoutent
+  let extra = 0;
+  for (const c of ordered) {
+    if (picked.length >= 2) break;
+    if (c.semester < current && (perPage.get(c.path) ?? 0) < 2) {
+      take(c);
+      if (rank.get(c.id)! >= due.length) extra++;
+    }
+  }
+  const target = Math.min(REVIEW_MAX, Math.max(REVIEW_MIN, due.length + extra), ordered.length);
+  for (const capped of [true, false]) {
+    for (const c of ordered) {
+      if (picked.length >= target) break;
+      if (picked.includes(c)) continue;
+      if (capped && (perPage.get(c.path) ?? 0) >= 2) continue;
+      take(c);
+    }
+  }
+  return picked.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!).map((c) => c.id);
+}
+
+/**
+ * Sélection « À revoir » de la semaine : celle qui est enregistrée si elle date de cette semaine
+ * (sans les quiz disparus du livre), sinon une nouvelle, enregistrée. `renew` force le renouvellement.
+ */
+export function weeklyReview(catalogue: ReviewCandidate[], { now = new Date(), renew = false } = {}): ReviewSelection {
+  const progress = loadProgress();
+  const week = isoWeek(now);
+  const inBook = new Set(catalogue.map((c) => c.id));
+  const stored = progress.review;
+  if (!renew && stored && stored.week === week) {
+    const ids = stored.ids.filter((id) => inBook.has(id) && progress.quizzes[id]);
+    // une sélection vide (aucun quiz tenté en début de semaine) est refaite dès qu'il y a des candidats
+    if (ids.length || !Object.keys(progress.quizzes).some((id) => inBook.has(id))) return { ...stored, ids };
+  }
+  const review: ReviewSelection = { week, at: now.toISOString(), ids: selectReview(progress.quizzes, catalogue, now) };
+  progress.review = review;
+  save(progress);
+  return review;
 }
 
 export function resetProgress() {

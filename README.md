@@ -2,19 +2,19 @@
 
 **Parcours interactif du développement web — BUT MMI, parcours DWeb-DI**
 
-Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du Multimédia et de l'Internet : du premier `<h1>` au déploiement en production. Aligné avec le programme national (PN 2022) du parcours DWeb-DI, à double lecture étudiant/enseignant, avec une intégration progressive et raisonnée des LLM.
+Un livre-site couvrant les 6 semestres du développement web en BUT Métiers du Multimédia et de l'Internet : du premier `<h1>` au déploiement en production. Aligné avec le programme national (PN 2022) du parcours DWeb-DI, à double lecture étudiant/enseignant, avec une intégration progressive et raisonnée des LLM.
 
 ## Chiffres clés
 
-- **134 pages** de contenu (~50 000 lignes MDX)
-- 🎮 **142 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **235 quiz prédictifs**
-- 🤖 **76 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+- **156 pages** de contenu (~61 000 lignes MDX)
+- 🎮 **159 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **257 quiz prédictifs**
+- 🤖 **92 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **8 annexes** : glossaire (153 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur
+- 📎 **9 annexes** : glossaire (181 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur, spirales du livre
 
 ## Stack technique
 
@@ -131,6 +131,25 @@ PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx
   pour figer un quiz, donnez-lui un `id` explicite (unique dans la page, non numérique, ex.
   `<PredictionQuiz id="union-statut" …>`), prioritaire sur le rang. Les réponses de l'ancien format (empreinte
   de la question, clé `web-a-z:progress:v1`) sont migrées automatiquement vers la clé `v2` à l'ouverture de la page.
+- **Révision espacée** (section « À revoir » de `/progression/`) : le livre est en spirale (annexe
+  « Les spirales du livre », `annexes/spirales.mdx`), et la page propose chaque semaine 5 à 10 quiz déjà
+  tentés : ratés d'abord (les plus anciens en tête), puis réussis arrivés à échéance, complétés au besoin
+  par des réussis non revus depuis 7 jours ; au moins deux viennent d'un semestre antérieur au plus récent
+  des quiz tentés, et deux au plus par page. Boîtes de Leitner simplifiées : boîte 0 = à revoir tout de
+  suite, puis 7, 14, 30, 60 et 120 jours (`REVIEW_INTERVALS_DAYS`). Juste à échéance : boîte suivante ;
+  juste avant l'échéance (« Réessayer » immédiat) : boîte inchangée ; faux : boîte 0. La sélection est
+  figée pour la semaine ISO (champ `review`) et refaite le lundi suivant, ou à la demande quand tout est fait.
+  - **Rejouer** : chaque quiz rendu porte une ancre stable dérivée de son identifiant (`#quiz-<rang>` ou
+    `#quiz-<id>`) ; le lien « À revoir » ouvre la page sur cette ancre, et le quiz s'affiche sans l'ancienne
+    réponse. « Réessayer » n'efface plus la réponse : la suivante est enregistrée comme une nouvelle tentative.
+  - **Catalogue** : `ProgressDashboard.astro` construit au build la liste identifiant → page, ancre, titre de
+    la page, texte de la question et semestre (`extractQuizzes` de `src/lib/quiz-index.mjs`, même découpage
+    que la numérotation ; seule une prop `question="…"` littérale est lue).
+  - **Stockage** : toujours la clé `v2`, avec des champs facultatifs ajoutés. Chaque réponse garde `correct`,
+    `choice` et `at` (désormais : dernière tentative), plus `history` (20 dernières tentatives
+    `{ at, correct, choice }`) et `box`. Une réponse enregistrée avant cet ajout est complétée à la lecture
+    (`history` = cette réponse, `box` = 1 si juste, 0 sinon) puis réécrite ; une version plus ancienne du
+    site relit sans erreur les champs qu'elle connaît.
 
 Ces fonctions passent par des surcharges de composants Starlight dans `src/components/overrides/`.
 
@@ -316,18 +335,15 @@ docs/
   faits, ainsi que les passages datés, les niveaux et les 21 priorités moyennes ; reste à décliner la
   pondération dans les barèmes des notes enseignant et des exercices).
 - [ ] AC35.03 (nom, identité, forme juridique d'une entreprise) : hors du champ du livre (R5.03, R6.01).
-- [ ] **Suite de l'audit de complétude** (`docs/audit-completude.md`, § 7). Faits le 03/12/2026 :
-  installer son poste, R1.13, R2.15, POO, sessions et back office, exercices et positionnement au S2,
-  sujets de SAÉ, évaluations (`docs/enseignant/`), projets de départ et corrigés. Restent :
-  - plans de séances par ressource pour S1, S3, S4 et S5 (le S2 en a un) ;
-  - **Partie 6 courte** (R6.DWeb-DI.02) : tests de bout en bout, réalité augmentée WebXR, synthèse avant le stage ;
-  - importants : CMS WordPress au S2 (R2.11), framework CSS et Sass, stockage local et promesses,
-    R2.14 (MCD/MLD, dump), framework serveur complet et Template Method, publier un composant (AC34.04),
-    Web Worker et cartographie (R5.05), SEO pour développeurs ;
-  - confort : exercices gradués, mobile, portfolio, documentation en anglais, éco-conception ;
-  - dédoublonner les trois serveurs Express (2.6.1, 3.3.1, 3.3.2) et nuancer le mapping (AC34.02, AC34.04).
-- [ ] **Spirale** (proposée le 03/12/2026, à valider) : encadrés « Réactiver » en tête de groupe, révision
-  espacée dans « Ma progression », annexe « Les spirales du livre », synthèses cumulatives de fin de partie.
+- [x] **Audit de complétude** (`docs/audit-completude.md`) traité les 3 et 4/12/2026 : poste, R1.13, R2.15,
+  R2.11 (CMS), R2.14, POO, sessions et back office, positionnement et frameworks CSS, stockage et promesses,
+  SEO, Template Method, NestJS, Web Workers et cartes, publier un composant, cryptographie, Partie 6,
+  sujets de SAÉ, évaluations internes, projets téléchargeables, plans de séances par ressource, dédoublonnage.
+- [ ] **Volumes du PN au S5** : R5.DWeb-DI.05, .06 et .07 (50 h chacune) laissent des ateliers à construire
+  localement (voir les paragraphes « Écart » des plans de séances du S5).
+- [ ] Non traités : XML dans les services web (R4.07), audio et vidéo au niveau S3 (R3.12).
+- [x] **Spirale** : encadrés « Réactiver » en tête de groupe (90 questions qui remontent jusqu'à quatre semestres),
+  révision espacée dans « Ma progression », annexe « Les spirales du livre », synthèses cumulatives des Parties 2 à 5.
 
 ### Technique
 

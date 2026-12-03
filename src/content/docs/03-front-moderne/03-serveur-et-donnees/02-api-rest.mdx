@@ -91,14 +91,23 @@ s'y tenir.
   explanation="Tout ce qui arrive dans l'URL est du texte : req.query.page vaut la chaîne '2'. L'opérateur + entre une chaîne et un nombre concatène : '2' + 1 donne '21'. Le as string ne convertit rien, il fait seulement taire TypeScript. Il faut convertir explicitement (Number(...)) et vérifier le résultat (Number.isInteger, valeur minimale)."
 />
 
-## Un serveur Express minimal
+## Du serveur du S2 à une API REST complète
 
-Vous avez écrit un premier serveur au S2 ([Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/)) : ce qui suit en est un rappel rapide, appliqué à la boutique, avant d'aller plus loin avec les conventions REST.
+**Rappel du S2** ([Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/)) :
+vous savez déclarer une route (`app.get('/api/projets/:id', …)`), lire un paramètre
+(`Number(req.params.id)`), répondre `404` quand la ressource manque, activer `express.json()`
+pour lire `req.body`, valider le corps avant de créer une ressource et répondre `201`. Tout cela
+reste vrai ; on ne le réécrit pas ici.
+
+**Ce qui s'ajoute : le CRUD complet et ses conventions.** Le serveur du carnet ne savait que
+lire et ajouter. Une API REST couvre aussi le **filtre** par paramètre de requête, la
+**suppression** et la **modification**, chacune avec son code. Voici les deux routes nouvelles
+pour la boutique ; les lectures et la création suivent le modèle du S2 :
 
 ```ts
 import express, { type Request, type Response } from 'express';
 const app = express();
-app.use(express.json()); // lit le corps JSON des requêtes dans req.body
+app.use(express.json());
 
 interface Produit {
   id: number;
@@ -112,26 +121,15 @@ let produits: Produit[] = [
   { id: 2, nom: 'Clavier', prix: 45, categorie: 'bureau' },
 ];
 
+// Nouveau : la même ressource, filtrée par un paramètre de requête (?categorie=audio)
 app.get('/api/produits', (req: Request, res: Response) => {
   const { categorie } = req.query;
   res.json(typeof categorie === 'string' ? produits.filter((p) => p.categorie === categorie) : produits);
 });
 
-app.get('/api/produits/:id', (req: Request, res: Response) => {
-  const produit = produits.find((p) => p.id === Number(req.params.id));
-  if (!produit) return res.status(404).json({ erreur: 'Produit introuvable' });
-  res.json(produit);
-});
+// GET /api/produits/:id et POST /api/produits : comme au S2 (404, validation, 201)
 
-app.post('/api/produits', (req: Request, res: Response) => {
-  const erreurs = validerProduit(req.body); // voir la section suivante
-  if (erreurs.length > 0) return res.status(400).json({ erreurs });
-  const { nom, prix, categorie } = req.body as Omit<Produit, 'id'>; // validé juste au-dessus
-  const produit: Produit = { id: Date.now(), nom, prix, categorie };
-  produits.push(produit);
-  res.status(201).json(produit);
-});
-
+// Nouveau : supprimer, puis répondre 204 sans corps
 app.delete('/api/produits/:id', (req: Request, res: Response) => {
   const id = Number(req.params.id);
   if (!produits.some((p) => p.id === id)) return res.status(404).json({ erreur: 'Produit introuvable' });
@@ -142,9 +140,10 @@ app.delete('/api/produits/:id', (req: Request, res: Response) => {
 app.listen(3000, () => console.log('API sur http://localhost:3000'));
 ```
 
-Une quarantaine de lignes, types compris : c'est une API REST avec lecture,
-filtre, création et suppression. Les données vivent encore dans un tableau ;
-le chapitre [Bases de données](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/)
+Une route `PUT /api/produits/:id` ou `PATCH /api/produits/:id` combine les deux gestes connus :
+retrouver la ressource (sinon `404`), valider le corps (sinon `400`), puis remplacer ou
+fusionner, et répondre `200` avec la ressource modifiée. Les données vivent encore dans un
+tableau ; le chapitre [Bases de données](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/)
 les rendra persistantes.
 
 <PredictionQuiz
@@ -162,26 +161,16 @@ les rendra persistantes.
 
 ## Valider les entrées, choisir le bon code
 
-`req.body` contient ce que le client a bien voulu envoyer (voir
-[Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/)).
-Chaque route qui reçoit des données les vérifie avant de s'en servir :
+**Rappel du S2** ([Recevoir des données : POST et validation](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/#recevoir-des-données--post-et-validation)) :
+`req.body` entre en `unknown`, une fonction de validation renvoie soit la valeur nettoyée, soit
+la liste des erreurs (le type `Resultat<T>`, ou `safeParse` de Zod), et seule la valeur validée
+atteint les données. Une route `PUT` ou `PATCH` valide son corps exactement comme un `POST`.
+Où placer chaque vérification dans une application plus grande est traité au S4
+([Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/)).
 
-```ts
-function validerProduit(corps: unknown): string[] {
-  const erreurs: string[] = [];
-  const p = (corps ?? {}) as Record<string, unknown>;
-  if (typeof p.nom !== 'string' || p.nom.trim() === '') erreurs.push('nom obligatoire');
-  if (typeof p.prix !== 'number' || p.prix <= 0) erreurs.push('prix : nombre positif attendu');
-  if (typeof p.categorie !== 'string') erreurs.push('categorie obligatoire');
-  return erreurs;
-}
-```
-
-Une bibliothèque de schémas comme Zod écrit la même chose de façon
-déclarative : `z.object({ nom: z.string().min(1), prix: z.number().positive() })`,
-puis `schema.safeParse(req.body)` renvoie soit les données typées, soit la liste
-des erreurs. Où placer chaque vérification dans une application plus grande
-est traité au S4 ([Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/)).
+**Ce qui s'ajoute : le tableau complet des codes.** Au S2, cinq codes suffisaient. Une API
+complète distingue aussi l'absence de corps (`204`), l'identité (`401`), les droits (`403`) et
+les conflits avec l'état actuel (`409`).
 
 Le code de statut dit au client **ce qui s'est passé**, sans qu'il ait à lire le message :
 
@@ -284,8 +273,9 @@ CRUD avant d'abstraire avec des Server Actions.
 - 15 min : conventions REST et idempotence (faire deviner la colonne
   « idempotente ? » avant de l'afficher).
 - 10 min : filtres et pagination, quiz sur `req.query` (chaînes).
-- 40 min : TP, l'API Express du catalogue (lister, lire, créer, supprimer),
-  testée avec Postman, Bruno ou Thunder Client.
+- 40 min : TP, l'API Express du catalogue en partant du serveur du S2 (2.6.1) :
+  les lectures et la création sont un rappel, le temps va au filtre, à `DELETE`
+  et à `PUT`/`PATCH`, testés avec Postman, Bruno ou Thunder Client.
 - 25 min : ajouter la validation et les bons codes, puis consommer l'API
   depuis un front React/Vue.
 - 20 min : exercice des avis en binômes, correction collective du tableau des codes.

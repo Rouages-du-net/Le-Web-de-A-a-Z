@@ -1,0 +1,695 @@
+---
+title: De la conception à la base
+description: "MCD, MLD et MPD formalisés, passage des cardinalités aux tables, console sqlite3 et client graphique, exports CSV, JSON et XML, sauvegarde, restauration et migration d'une base"
+sidebar:
+  order: 3
+  badge:
+    text: R2.14
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/06-cote-serveur/03-de-la-conception-a-la-base';
+
+Dans [Modéliser et stocker](/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker/),
+vous êtes passé vite d'un schéma d'entités à des tables SQL, sur un exemple que vous connaissiez.
+Face à un vrai commanditaire (un festival, une association, une médiathèque), il faut une
+**méthode** : partir de ce qu'il dit, aboutir à une base juste, puis savoir l'exploiter au
+quotidien. Ce chapitre formalise les trois étapes de la conception, puis montre les gestes
+d'exploitation : interroger la base avec une console ou un client graphique, échanger des données
+avec d'autres logiciels (CSV, JSON, XML), sauvegarder, restaurer et faire évoluer la base.
+
+Le fil conducteur : le programme d'un festival de musique, avec ses scènes, ses artistes et ses
+concerts.
+
+## Trois niveaux de modèle
+
+La méthode française la plus enseignée, **Merise**, sépare trois niveaux :
+
+| Niveau | Question | Produit | Dépend de |
+|---|---|---|---|
+| **Conceptuel** (MCD) | Quelles informations, et comment sont-elles liées ? | Entités, associations, cardinalités | Rien de technique : se discute avec le commanditaire |
+| **Logique** (MLD) | Sous quelle forme relationnelle ? | Tables, clés primaires et étrangères | Du choix d'une base relationnelle |
+| **Physique** (MPD) | Avec quel moteur, quels types, quelles contraintes ? | Le script SQL `CREATE TABLE` | D'un moteur précis (SQLite, MariaDB, PostgreSQL) |
+
+<KeyConcept title="Chaque niveau répond à une seule question">
+  Le MCD se relit **avec le commanditaire** : il ne contient ni table, ni clé étrangère, ni type
+  SQL, seulement son vocabulaire (« un concert se tient sur une scène »). Le MLD se déduit du MCD
+  par des **règles mécaniques**. Le MPD ajoute les choix propres au moteur. Séparer les niveaux
+  permet de valider le fond avant la technique, et de changer de moteur sans tout reprendre.
+</KeyConcept>
+
+D'autres notations existent : le diagramme de classes UML, ou les diagrammes « entité-relation »
+des outils anglo-saxons. Les idées sont les mêmes ; seules les conventions graphiques changent
+(voir l'erreur fréquente plus bas).
+
+## Le modèle conceptuel (MCD)
+
+### Partir des règles de gestion
+
+On commence par écrire, en phrases, ce que dit le commanditaire. Ce sont les **règles de
+gestion** :
+
+1. Le festival dispose de plusieurs scènes, chacune avec un nom unique et une jauge (nombre de
+   places).
+2. Un concert a une date et une heure de début ; il se tient sur une seule scène.
+3. Un concert réunit un ou plusieurs artistes, qui passent dans un ordre donné.
+4. Un artiste (nom, genre musical facultatif) peut jouer dans plusieurs concerts ; certains
+   artistes sont enregistrés avant d'être programmés.
+
+On en tire le **dictionnaire des données** : chaque information élémentaire, une fois, avec son
+type et ses contraintes.
+
+| Information | Code | Type | Exemple | Remarque |
+|---|---|---|---|---|
+| Nom de la scène | `nom_scene` | texte | Chapiteau | obligatoire, unique |
+| Jauge | `jauge` | entier | 800 | strictement positif |
+| Début du concert | `debut` | date et heure | 2027-07-09 20:00 | obligatoire |
+| Nom de l'artiste | `nom_artiste` | texte | Les Ondes | obligatoire |
+| Genre musical | `genre` | texte | soul | facultatif |
+| Ordre de passage | `ordre` | entier | 2 | dépend de l'artiste **et** du concert |
+
+### Entités, associations, cardinalités
+
+Les informations se regroupent autour des **entités** qu'elles décrivent : `SCÈNE`,
+`CONCERT`, `ARTISTE`. Chacune reçoit un **identifiant** (souligné sur un schéma) qui distingue
+ses occurrences. Les verbes des règles deviennent des **associations** : un concert *se tient
+sur* une scène, un artiste *participe* à un concert.
+
+Une information qui dépend de **plusieurs** entités à la fois ne peut appartenir à aucune
+d'elles : l'ordre de passage dépend du couple (artiste, concert). Elle devient une propriété de
+l'association `PARTICIPER`.
+
+Chaque branche d'association porte enfin une **cardinalité** `minimum,maximum`, placée **à côté
+de l'entité** qu'elle décrit et lue depuis elle : « pour **un** concert, combien de scènes au
+minimum et au maximum ? ».
+
+```text
+┌──────────────┐
+│ ARTISTE      │
+│ id_artiste   │
+│ nom_artiste  │
+│ genre        │
+└──────┬───────┘
+       │ 0,n    un artiste participe à 0, 1 ou plusieurs concerts (règle 4)
+  ( PARTICIPER : ordre )
+       │ 1,n    un concert réunit au moins 1 artiste, sans maximum (règle 3)
+┌──────┴───────┐
+│ CONCERT      │
+│ id_concert   │
+│ debut        │
+└──────┬───────┘
+       │ 1,1    un concert se tient sur une scène et une seule (règle 2)
+  ( SE TENIR SUR )
+       │ 0,n    une scène accueille 0, 1 ou plusieurs concerts (règle 1)
+┌──────┴───────┐
+│ SCÈNE        │
+│ id_scene     │
+│ nom_scene    │
+│ jauge        │
+└──────────────┘
+```
+
+Le **minimum** répond à « peut-il exister sans ? » (0 : oui, 1 : non) ; le **maximum**, à
+« peut-il y en avoir plusieurs ? » (1 : non, n : oui). Chaque cardinalité se justifie par une
+règle de gestion : s'il n'y en a pas, c'est une question à poser au commanditaire, pas une
+décision à prendre seul.
+
+Pour dessiner un MCD, un outil dédié évite de lutter avec les flèches : par exemple **Looping**
+(logiciel gratuit pour Windows, conçu pour Merise) ou **Mocodo** (en ligne, le schéma est décrit
+en texte). Un tableau blanc ou du papier suffisent pour une première version.
+
+<CommonError title="Lire les cardinalités à l'envers">
+  En Merise, la cardinalité est écrite **du côté de l'entité qu'elle décrit** : le `1,1` placé
+  près de `CONCERT` dit qu'un concert a une scène. En UML, c'est l'inverse : la multiplicité est
+  écrite à l'autre bout, près de la classe que l'on compte (le `1` serait près de `SCÈNE`). Les
+  deux conventions coexistent dans les cours, les livres et les outils. Avant de lire un schéma,
+  identifiez sa notation, et relisez chaque branche à voix haute : « pour **un** concert, **une**
+  scène au plus ». Si la phrase est absurde, la lecture est inversée.
+</CommonError>
+
+## Du MCD au modèle logique (MLD)
+
+Le passage au relationnel suit quatre règles, qui ne regardent que les **maximums** :
+
+1. **Chaque entité devient une table** ; son identifiant devient la **clé primaire**.
+2. **Association avec un maximum à 1 d'un côté** (`0,1` ou `1,1`) et `n` de l'autre : pas de
+   table pour l'association. L'entité du côté du `1` reçoit une **clé étrangère** vers l'autre.
+   Le concert a **une** scène : la table `CONCERT` reçoit `#id_scene`. Si le minimum est 1, la
+   colonne est obligatoire ; s'il est 0, elle peut rester vide.
+3. **Association avec `n` des deux côtés** : elle devient une **table d'association**, dont la
+   clé primaire est le couple des deux clés étrangères, et qui porte les propriétés de
+   l'association (`ordre`).
+4. **Association avec un maximum à 1 des deux côtés** (rare : un festivalier, un badge) : une
+   clé étrangère d'un côté, déclarée **unique** ; ou une seule table, si les deux entités sont
+   toujours créées ensemble.
+
+En notation textuelle, la clé primaire est soulignée et chaque clé étrangère précédée d'un `#` :
+
+- SCÈNE (<u>id_scene</u>, nom_scene, jauge)
+- ARTISTE (<u>id_artiste</u>, nom_artiste, genre)
+- CONCERT (<u>id_concert</u>, debut, #id_scene)
+- PARTICIPATION (<u>#id_artiste, #id_concert</u>, ordre)
+
+Deux remarques. D'abord, le nom de la scène n'est **pas** recopié dans `CONCERT` : il est écrit
+une fois, dans `SCÈNE`, et retrouvé par jointure (c'est la règle « une information, un seul
+endroit » du chapitre précédent ; on parle de **normalisation**). Ensuite, le **minimum 1** côté
+concert dans `PARTICIPER` (« au moins un artiste par concert ») ne se traduit par aucune clé :
+une base relationnelle ne sait pas interdire un concert sans participation. Cette règle sera
+vérifiée par le code de l'application, au moment de créer un concert.
+
+<PredictionQuiz
+  client:load
+  id="mld-benevole"
+  code={code.quizCardinalite}
+  language="text"
+  question="Que devient l'association APPARTENIR dans le MLD ?"
+  options={[
+    { text: "Une table APPARTENIR (#id_benevole, #id_equipe)", correct: false },
+    { text: "Une clé étrangère #id_equipe, obligatoire, dans la table BÉNÉVOLE", correct: true },
+    { text: "Une clé étrangère #id_benevole dans la table ÉQUIPE", correct: false },
+    { text: "Deux clés étrangères : #id_equipe dans BÉNÉVOLE et #id_benevole dans ÉQUIPE", correct: false }
+  ]}
+  explanation="Le maximum vaut 1 côté BÉNÉVOLE : un bénévole a une seule équipe. C'est la règle 2 : la table du côté du 1 reçoit la clé étrangère, ici #id_equipe dans BÉNÉVOLE, obligatoire puisque le minimum vaut 1. Une table d'association ne se justifie qu'avec n des deux côtés. #id_benevole dans ÉQUIPE ne permettrait qu'un bénévole par équipe. Les deux clés à la fois répètent la même information à deux endroits, qui finiront par se contredire. Le minimum 1 côté ÉQUIPE (au moins un bénévole) ne se traduit, lui, par aucune clé."
+/>
+
+## Du MLD au modèle physique (MPD)
+
+Le MPD est le script SQL qui crée les tables dans un moteur précis. Le **langage de définition
+des données** (LDD : `CREATE`, `ALTER`, `DROP`) y décrit la structure ; on y ajoute les noms
+définitifs (ici, la convention du chapitre précédent : `id` et `scene_id`), les types et les
+contraintes.
+
+```sql
+-- festival.sql : modèle physique pour SQLite
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE scenes (
+  id    INTEGER PRIMARY KEY,
+  nom   TEXT    NOT NULL UNIQUE,
+  jauge INTEGER NOT NULL CHECK (jauge > 0)
+);
+
+CREATE TABLE artistes (
+  id    INTEGER PRIMARY KEY,
+  nom   TEXT NOT NULL,
+  genre TEXT                      -- facultatif : NULL autorisé
+);
+
+CREATE TABLE concerts (
+  id       INTEGER PRIMARY KEY,
+  debut    TEXT    NOT NULL,      -- SQLite n'a pas de type date : texte ISO 8601
+  scene_id INTEGER NOT NULL REFERENCES scenes(id)
+);
+
+CREATE TABLE participations (
+  artiste_id INTEGER NOT NULL REFERENCES artistes(id),
+  concert_id INTEGER NOT NULL REFERENCES concerts(id) ON DELETE CASCADE,
+  ordre      INTEGER NOT NULL,
+  PRIMARY KEY (artiste_id, concert_id)
+);
+
+INSERT INTO scenes (id, nom, jauge) VALUES (1, 'Grande scène', 3000), (2, 'Chapiteau', 800);
+INSERT INTO artistes (id, nom, genre) VALUES
+  (1, 'Les Ondes', 'électro'), (2, 'Nina "La Voix" Roy', 'soul'), (3, 'Trio Sud, Est & Ouest', 'jazz');
+INSERT INTO concerts (id, debut, scene_id) VALUES
+  (1, '2027-07-09 20:00', 1), (2, '2027-07-09 22:30', 2), (3, '2027-07-10 21:00', 1);
+INSERT INTO participations (artiste_id, concert_id, ordre) VALUES (1, 1, 1), (2, 1, 2), (3, 2, 1), (2, 3, 1);
+```
+
+`ON DELETE CASCADE` est une décision de niveau physique : supprimer un concert supprime ses
+participations, qui n'ont plus de sens sans lui. Pour les scènes, on garde le comportement par
+défaut : supprimer une scène qui a encore des concerts est **refusé**
+(`FOREIGN KEY constraint failed`). C'est voulu : on ne perd pas un concert par mégarde.
+
+Le même MLD donne un script un peu différent selon le moteur :
+
+| | SQLite | MariaDB ou MySQL | PostgreSQL |
+|---|---|---|---|
+| Identifiant automatique | `INTEGER PRIMARY KEY` | `INT AUTO_INCREMENT PRIMARY KEY` | `INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY` |
+| Texte | `TEXT` | `VARCHAR(100)` (longueur maximale) ou `TEXT` | `TEXT` ou `VARCHAR(100)` |
+| Date et heure | `TEXT` au format ISO 8601 | `DATETIME` | `TIMESTAMP` |
+| Clés étrangères | vérifiées seulement après `PRAGMA foreign_keys = ON`, à chaque connexion | vérifiées (moteur InnoDB, celui par défaut) | vérifiées |
+
+Le **langage de manipulation des données** (LMD) lit et modifie les lignes. `SELECT`, `JOIN` et
+`INSERT` sont dans le chapitre précédent ; voici les deux autres, sur le festival :
+
+```sql
+UPDATE concerts SET debut = '2027-07-09 21:00' WHERE id = 1;  -- décaler un concert
+DELETE FROM concerts WHERE id = 3;  -- ses participations partent avec lui (CASCADE)
+```
+
+Sans `WHERE`, `UPDATE` et `DELETE` s'appliquent à **toutes** les lignes de la table. Écrivez
+toujours le `WHERE` en premier, et testez-le avec un `SELECT` avant de le transformer en
+`UPDATE` ou en `DELETE`.
+
+## Exploiter la base : console, client, interface web
+
+Une base s'exploite avec trois familles d'outils, qui envoient toutes du SQL au moteur.
+
+### La console sqlite3
+
+Le programme `sqlite3` ouvre un fichier de base et lit vos commandes. Installation : sous Linux
+ou WSL, `sudo apt install sqlite3` ; sous macOS, il est déjà présent ; sous Windows, téléchargez
+sur sqlite.org (page *Download*) l'archive des outils en ligne de commande (*sqlite-tools*) et
+placez `sqlite3.exe` dans un dossier de votre `PATH`.
+
+```bash
+sqlite3 festival.db < festival.sql   # créer la base à partir du script
+sqlite3 festival.db                  # ouvrir la console sur la base
+```
+
+La console accepte deux sortes de commandes : du **SQL**, terminé par un point-virgule, et des
+**commandes point**, propres à `sqlite3`, sans point-virgule :
+
+```text
+sqlite> .tables
+artistes        concerts        participations  scenes
+sqlite> .schema concerts
+CREATE TABLE concerts ( … );
+sqlite> .headers on
+sqlite> .mode box
+sqlite> SELECT c.id, c.debut, s.nom AS scene FROM concerts c JOIN scenes s ON s.id = c.scene_id;
+┌────┬──────────────────┬──────────────┐
+│ id │      debut       │    scene     │
+├────┼──────────────────┼──────────────┤
+│ 1  │ 2027-07-09 20:00 │ Grande scène │
+│ 2  │ 2027-07-09 22:30 │ Chapiteau    │
+│ 3  │ 2027-07-10 21:00 │ Grande scène │
+└────┴──────────────────┴──────────────┘
+sqlite> .read requetes.sql
+sqlite> .quit
+```
+
+`.read` exécute un fichier de requêtes ; `.mode` règle l'affichage (`box`, `table`, `csv`,
+`json`…). Attention : la console, comme toute connexion SQLite, ne vérifie les clés étrangères
+qu'après `PRAGMA foreign_keys = ON;`. Sans cette ligne, un `INSERT` vers une scène inexistante y
+est **accepté**.
+
+### Un client graphique
+
+Un **client graphique** montre la structure et les données dans des tableaux, et permet de les
+modifier à la souris. Pour SQLite, **DB Browser for SQLite** (gratuit, Windows, macOS, Linux) est
+le plus répandu ; des extensions de VS Code jouent le même rôle. On y trouve un onglet de
+structure (les tables et leurs colonnes), un onglet de données (parcourir, filtrer, éditer) et un
+onglet pour exécuter du SQL. C'est l'outil idéal pour **vérifier** ce que votre code a écrit.
+
+<CommonError title="« database is locked » : le client graphique garde la main">
+  DB Browser for SQLite regroupe vos modifications dans une transaction, qu'il ne valide qu'au
+  clic sur « Écrire les modifications » (*Write Changes*). Tant que vous ne l'avez pas fait, il
+  garde un verrou sur le fichier, et votre serveur Express échoue à chaque écriture avec
+  `SQLITE_BUSY: database is locked`. Validez ou annulez vos modifications, ou fermez la base dans
+  le client, avant de relancer le serveur.
+</CommonError>
+
+### Une interface web, pour les bases serveur
+
+SQLite est une base **embarquée** : un fichier, ouvert directement par le programme. MariaDB,
+MySQL et PostgreSQL sont des bases **serveur** : un service qui tourne en permanence, avec ses
+comptes utilisateurs et ses droits, joint par le réseau (ou un fichier spécial en local). Sur un
+hébergement mutualisé, on les administre le plus souvent par une **interface web** :
+**phpMyAdmin** ou **Adminer**, deux applications PHP installées sur le serveur. Elles font la
+même chose qu'un client graphique, dans le navigateur. Vous en rencontrerez une avec la base de
+WordPress, dans [WordPress en local](/02-integration-maitrisee/08-gerer-des-contenus/01-wordpress-en-local/),
+et au S3 chez un hébergeur
+([Installer un service web](/03-front-moderne/07-heberger-un-service/01-installer-un-service/)).
+
+## Échanger des données : CSV, JSON, XML
+
+Le programme du festival doit partir chez l'imprimeur (qui travaille dans un tableur), alimenter
+l'application mobile (qui attend du JSON) et un agenda culturel régional (qui demande du XML).
+Les mêmes lignes, trois formats.
+
+**CSV** (*Comma-Separated Values*) : une ligne par enregistrement, des champs séparés par un
+caractère. Lisible par tous les tableurs, mais sans types : tout est du texte.
+
+```text
+id,nom,genre
+2,"Nina ""La Voix"" Roy",soul
+3,"Trio Sud, Est & Ouest",jazz
+```
+
+**JSON** : des objets et des tableaux typés (nombres, chaînes, booléens, `null`), le format des
+API web.
+
+```json
+[
+  { "id": 2, "nom": "Nina \"La Voix\" Roy", "genre": "soul" },
+  { "id": 3, "nom": "Trio Sud, Est & Ouest", "genre": "jazz" }
+]
+```
+
+**XML** : des balises imbriquées, comme le HTML, mais dont vous choisissez les noms. Plus
+verbeux, il reste très présent : flux RSS, plans de site (*sitemaps*), SVG, fichiers bureautiques,
+échanges entre administrations, et l'export de contenu de WordPress.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<artistes>
+  <artiste>
+    <id>2</id>
+    <nom>Nina "La Voix" Roy</nom>
+    <genre>soul</genre>
+  </artiste>
+  <artiste>
+    <id>3</id>
+    <nom>Trio Sud, Est &amp; Ouest</nom>
+    <genre>jazz</genre>
+  </artiste>
+</artistes>
+```
+
+Chaque format a ses caractères spéciaux, qu'il faut **échapper** : en CSV, le séparateur, le
+guillemet (doublé) et le saut de ligne imposent d'entourer le champ de guillemets ; en JSON, le
+guillemet devient `\"` ; en XML, `&` devient `&amp;` et `<` devient `&lt;`. Fabriquer un de ces
+formats en collant des chaînes est la source d'erreur la plus fréquente :
+
+<PredictionQuiz
+  client:load
+  id="csv-naif"
+  code={code.quizCsv}
+  language="typescript"
+  question="Un tableur ouvre ce CSV avec la virgule comme séparateur. Combien de colonnes voit-il sur la ligne du Trio ?"
+  options={[
+    { text: "3, comme l'en-tête", correct: false },
+    { text: "4 : le nom est coupé en deux à la virgule", correct: true },
+    { text: "2 : le & interrompt la ligne", correct: false },
+    { text: "Aucune : le tableur refuse le fichier", correct: false }
+  ]}
+  explanation="join(',') colle les valeurs sans précaution : la ligne devient 3,Trio Sud, Est & Ouest,jazz. Le tableur découpe à chaque virgule et trouve quatre champs : 3, « Trio Sud », « Est & Ouest » et jazz. Le genre glisse dans une quatrième colonne sans en-tête, et rien ne signale l'erreur. Il fallait entourer ce champ de guillemets droits, comme le fait le playground. Le & n'a rien de spécial en CSV ; c'est en XML qu'il doit être échappé."
+/>
+
+Le playground exporte les données du festival dans les trois formats. Cochez « CSV naïf » pour
+voir les lignes décalées, essayez le point-virgule (le séparateur qu'attendent les tableurs
+réglés en français, où la virgule sert aux nombres décimaux), puis observez comment l'artiste
+`<Bruit Blanc>`, sans genre, est traité dans chaque format.
+
+<CodePlayground
+  client:load
+  title="Exporter le programme du festival"
+  template="static"
+  files={code.playgroundExports}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+Pour de vrais projets, on ne réécrit pas ces fonctions : on utilise une bibliothèque éprouvée
+(par exemple PapaParse pour le CSV en TypeScript), ou le moteur lui-même. La console `sqlite3`
+exporte et importe directement :
+
+```bash
+# Export CSV, avec la ligne d'en-tête, dans un fichier
+sqlite3 festival.db ".headers on" ".mode csv" ".once artistes.csv" "SELECT * FROM artistes;"
+
+# Export JSON, affiché à l'écran
+sqlite3 festival.db ".mode json" "SELECT * FROM artistes;"
+
+# Import CSV dans une table existante, en sautant la ligne d'en-tête
+sqlite3 festival.db ".import --csv --skip 1 nouveaux.csv artistes_a_valider"
+```
+
+Sans `--skip 1`, la ligne d'en-tête d'un fichier importé dans une table **existante** devient
+une ligne de données (un artiste nommé « nom »). Et SQLite n'a pas d'export XML : on le fabrique
+avec un script, comme dans le playground. Pour JSON, SQLite sait aussi le construire en SQL, avec
+`json_object` et `json_group_array` :
+
+```sql
+SELECT json_group_array(json_object('id', id, 'nom', nom, 'jauge', jauge))
+FROM (SELECT * FROM scenes ORDER BY id);
+-- [{"id":1,"nom":"Grande scène","jauge":3000},{"id":2,"nom":"Chapiteau","jauge":800}]
+```
+
+Dernier piège, l'**encodage** : écrivez et lisez toujours en UTF-8. Un tableur peut mal afficher
+les accents d'un CSV qu'il croit écrit dans un autre encodage ; LibreOffice Calc demande
+l'encodage et le séparateur à l'ouverture, c'est le moment de vérifier les deux.
+
+## Sauvegarder, restaurer, migrer
+
+Une base contient le travail de tout le monde : les inscriptions, les commandes, les commentaires.
+Le code est dans Git ; les données, non. Leur sauvegarde est donc un geste à part, à
+**automatiser** et à **tester**.
+
+### Le dump : une sauvegarde en SQL
+
+Un **dump** est un fichier texte qui contient le SQL nécessaire pour recréer la base : la
+structure **et** les données.
+
+```bash
+sqlite3 festival.db .dump > sauvegarde-2027-07-01.sql
+```
+
+```sql
+PRAGMA foreign_keys=OFF;
+BEGIN TRANSACTION;
+CREATE TABLE scenes ( … );
+INSERT INTO scenes VALUES(1,'Grande scène',3000);
+INSERT INTO scenes VALUES(2,'Chapiteau',800);
+-- … toutes les tables, toutes les lignes …
+COMMIT;
+```
+
+La **restauration** rejoue ce script dans une base neuve :
+
+```bash
+sqlite3 festival-restauree.db < sauvegarde-2027-07-01.sql
+sqlite3 festival-restauree.db "SELECT COUNT(*) FROM participations;"   # vérifier
+```
+
+Un dump se lit, se compare d'une version à l'autre et se rejoue sur un autre ordinateur. Les
+bases serveur ont le même outil : `mariadb-dump` (ou `mysqldump`) pour MariaDB et MySQL,
+`pg_dump` pour PostgreSQL.
+
+### Copier une base en service
+
+Pour SQLite, copier le fichier `.db` paraît plus simple. Mais si le serveur écrit pendant la
+copie, celle-ci peut être incohérente (une moitié d'écriture), et une base en mode WAL a des
+fichiers annexes (`-wal`, `-shm`) qu'il faudrait copier aussi. Trois façons sûres :
+
+```bash
+sqlite3 festival.db ".backup copie.db"            # copie cohérente, base en service
+sqlite3 festival.db "VACUUM INTO 'copie.db';"      # idem, en SQL, et compactée
+```
+
+```ts
+// Depuis le serveur, avec better-sqlite3 : backup renvoie une promesse
+await db.backup(`sauvegardes/festival-${new Date().toISOString().slice(0, 10)}.db`);
+```
+
+<CommonError title="Une sauvegarde jamais restaurée">
+  Un script de sauvegarde peut tourner des mois en produisant des fichiers vides, tronqués ou
+  rangés sur le même disque que la base. Une sauvegarde ne vaut que par sa **restauration** :
+  régulièrement, restaurez dans une base neuve et comptez les lignes des tables principales.
+  Gardez des copies **ailleurs** que sur la machine de la base, et jamais dans un dossier servi par
+  le serveur web : un dump contient toutes les données, comptes compris.
+</CommonError>
+
+### Migrer : faire évoluer la structure, changer de moteur
+
+« Migration » désigne deux opérations.
+
+**Faire évoluer la structure** d'une base en service, sans perdre ses données. Le festival veut
+le site web de chaque artiste : on n'efface pas la base pour relancer `festival.sql`, on applique
+un **script de migration** numéroté, versionné dans Git avec le code.
+
+```sql
+-- migrations/002-site-web-artistes.sql
+ALTER TABLE artistes ADD COLUMN site_web TEXT;
+PRAGMA user_version = 2;   -- SQLite garde ce numéro dans la base
+```
+
+`PRAGMA user_version;` lit le numéro de version de la base : un petit script de démarrage peut
+alors appliquer, dans l'ordre, les migrations plus récentes que lui. C'est ce que font
+automatiquement les ORM, au S4
+([ORM et bases de données](/04-specialisation/02-back-profondeur/03-orm-bdd/#migrations)).
+
+**Changer de moteur**, par exemple de SQLite à PostgreSQL quand le projet grandit. Le dump sert
+de point de départ, mais il faut l'adapter au dialecte de destination (les différences du tableau
+du MPD). Pour les données seules, un passage par CSV, table par table, est souvent plus simple :
+on crée d'abord la structure avec le script du nouveau moteur, puis on importe les tables dans
+l'ordre des clés étrangères (scènes et artistes, puis concerts, puis participations).
+
+## Exercice
+
+<ExerciseBlock title="Le prêt de matériel de l'association" difficulty={2}>
+  Une association prête du matériel à ses adhérents. Règles de gestion :
+
+  - chaque objet (vidéoprojecteur, tente, enceinte…) a un numéro d'inventaire, une désignation et
+    appartient à une catégorie ; une catégorie regroupe plusieurs objets ;
+  - un adhérent a un nom et une adresse électronique unique ;
+  - un adhérent peut emprunter plusieurs objets ; un même objet est emprunté de nombreuses fois au
+    fil de l'année, **y compris plusieurs fois par le même adhérent** ;
+  - un emprunt a une date de sortie et une date de retour, vide tant que l'objet n'est pas rendu.
+
+  1. Écrivez le dictionnaire des données.
+  2. Dessinez le MCD avec ses cardinalités, en justifiant chacune par une règle.
+  3. Un camarade propose une association `EMPRUNTER (date_sortie, date_retour)` entre `ADHÉRENT`
+     `0,n` et `OBJET` `0,n`. Appliquez la règle 3 : quelle serait la clé primaire de la table ?
+     Quelle règle de gestion serait alors impossible à respecter ? Corrigez le modèle.
+  4. Écrivez le MLD, puis le MPD pour SQLite.
+  5. Écrivez la requête des objets actuellement sortis, avec le nom de l'emprunteur.
+  6. Exportez son résultat en CSV avec la console, faites un dump de la base, restaurez-le dans
+     une base neuve, et vérifiez que le nombre d'emprunts est le même.
+
+  <details>
+  <summary>Solution</summary>
+
+  1. Dictionnaire : `nom_categorie` (texte, unique) ; `num_inventaire` (texte, unique, ex.
+  « VP-03 ») ; `designation` (texte) ; `nom_adherent` (texte) ; `courriel` (texte, unique) ;
+  `date_sortie` (date, obligatoire) ; `date_retour` (date, facultative).
+
+  2 et 3. Avec `EMPRUNTER` en association n-n, la clé de la table serait
+  `(#id_adherent, #id_objet)` : un même adhérent ne pourrait emprunter un même objet **qu'une
+  fois**, contrairement à la troisième règle. L'emprunt a sa propre existence (une date, un
+  retour) : on en fait une **entité**.
+
+  ```text
+  CATÉGORIE 0,n ──( CLASSER )── 1,1 OBJET 0,n ──( CONCERNER )── 1,1 EMPRUNT 1,1 ──( FAIRE )── 0,n ADHÉRENT
+  ```
+
+  Un objet est classé dans une catégorie et une seule (`1,1`) ; une catégorie peut être vide au
+  départ (`0,n`). Un emprunt concerne un objet et un seul, et est fait par un adhérent et un seul
+  (`1,1`) ; un objet ou un adhérent peuvent n'avoir encore aucun emprunt (`0,n`).
+
+  4. MLD : CATÉGORIE (<u>id_categorie</u>, nom_categorie) ; OBJET (<u>id_objet</u>,
+  num_inventaire, designation, #id_categorie) ; ADHÉRENT (<u>id_adherent</u>, nom_adherent,
+  courriel) ; EMPRUNT (<u>id_emprunt</u>, date_sortie, date_retour, #id_objet, #id_adherent).
+
+  ```sql
+  PRAGMA foreign_keys = ON;
+
+  CREATE TABLE categories (
+    id  INTEGER PRIMARY KEY,
+    nom TEXT NOT NULL UNIQUE
+  );
+
+  CREATE TABLE objets (
+    id             INTEGER PRIMARY KEY,
+    num_inventaire TEXT    NOT NULL UNIQUE,
+    designation    TEXT    NOT NULL,
+    categorie_id   INTEGER NOT NULL REFERENCES categories(id)
+  );
+
+  CREATE TABLE adherents (
+    id       INTEGER PRIMARY KEY,
+    nom      TEXT NOT NULL,
+    courriel TEXT NOT NULL UNIQUE
+  );
+
+  CREATE TABLE emprunts (
+    id          INTEGER PRIMARY KEY,
+    objet_id    INTEGER NOT NULL REFERENCES objets(id),
+    adherent_id INTEGER NOT NULL REFERENCES adherents(id),
+    date_sortie TEXT    NOT NULL,
+    date_retour TEXT,                       -- NULL tant que l'objet n'est pas rendu
+    CHECK (date_retour IS NULL OR date_retour >= date_sortie)
+  );
+  ```
+
+  5.
+
+  ```sql
+  SELECT o.num_inventaire, o.designation, a.nom AS emprunteur, e.date_sortie
+  FROM emprunts e
+  JOIN objets o    ON o.id = e.objet_id
+  JOIN adherents a ON a.id = e.adherent_id
+  WHERE e.date_retour IS NULL
+  ORDER BY e.date_sortie;
+  ```
+
+  `IS NULL`, et non `= NULL` : en SQL, une comparaison avec `NULL` n'est jamais vraie.
+
+  6.
+
+  ```bash
+  sqlite3 pret.db ".headers on" ".mode csv" ".once sortis.csv" ".read objets-sortis.sql"
+  sqlite3 pret.db .dump > pret-sauvegarde.sql
+  sqlite3 pret-test.db < pret-sauvegarde.sql
+  sqlite3 pret.db "SELECT COUNT(*) FROM emprunts;"
+  sqlite3 pret-test.db "SELECT COUNT(*) FROM emprunts;"   # même nombre attendu
+  ```
+  </details>
+</ExerciseBlock>
+
+## Faire proposer un modèle, puis le prouver
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="guided"
+  title="Un MCD proposé par une IA, confronté aux règles de gestion"
+>
+  <ol>
+    <li>
+      Choisissez un domaine que vous connaissez (club de sport, cantine, salle d'escalade, ludothèque)
+      et écrivez <strong>vous-même</strong> cinq à huit règles de gestion numérotées, dont au moins
+      une association plusieurs-à-plusieurs avec une propriété, et une information facultative.
+    </li>
+    <li>
+      Donnez ces règles à une IA et demandez-lui le MCD (entités, associations, cardinalités en
+      notation Merise), le MLD et le script SQLite.
+    </li>
+    <li>
+      <strong>Prouvez chaque cardinalité</strong> : pour chaque branche, écrivez la phrase « pour un
+      … , au minimum … , au maximum … » et le numéro de la règle qui la justifie. Une cardinalité sans
+      règle, ou lue dans le sens UML, est à corriger.
+    </li>
+    <li>
+      <strong>Prouvez le script en l'exécutant</strong> dans la console <code>sqlite3</code> : pour
+      chaque règle, écrivez un <code>INSERT</code> qui la respecte (il doit passer) et un qui la viole
+      (il doit échouer, si la base peut l'interdire). Notez les règles que la base ne peut pas faire
+      respecter et qui devront l'être par l'application.
+    </li>
+  </ol>
+</LLMActivity>
+
+<TeacherNote title="De la conception à la base — R2.14">
+
+**Visée :** AC14.05 « Modéliser les données d'une application Web ». Items de R2.14 traités :
+« analyse et modélisation des données du modèle conceptuel au modèle physique » (MCD, MLD, MPD,
+règles de passage) ; « langage de définition et de manipulation de données » (LDD et LMD nommés,
+`UPDATE` et `DELETE` ajoutés au `SELECT`, `JOIN` et `INSERT` de 2.6.2) ; « exploitation de
+systèmes de gestion de base de données relationnelles et des outils liés (console, logiciel
+client, interface web) » ; « introduction aux formats d'échange (CSV, XML, JSON…) et sauvegarde /
+migration de bases de données ». R2.14 est un prérequis déclaré de R2.11 (CMS) et R2.13.
+
+**Placement :** les sections MCD et MLD peuvent précéder
+[Modéliser et stocker](/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker/) ; la
+suite suppose son SQL (`CREATE TABLE`, `SELECT`, `JOIN`, `INSERT`). Le PN donne 15 h à R2.14 ;
+ce chapitre et 2.6.2 en couvrent l'essentiel, le reste est à consacrer à des entraînements de
+modélisation et de requêtes sur d'autres domaines.
+
+**Déroulé suggéré (TD 2 h puis TP 2 h) :**
+
+*TD (sur papier) :*
+1. Trois niveaux, règles de gestion et dictionnaire des données du festival — 20 min
+2. MCD : entités, associations, propriété portée par l'association, cardinalités lues à voix haute ; erreur Merise/UML — 30 min
+3. Règles de passage au MLD, quiz du bénévole — 25 min
+4. Exercice du prêt de matériel, questions 1 à 4 (MLD inclus) — 45 min
+
+*TP (machine, `sqlite3` installé) :*
+1. MPD du prêt de matériel, création de la base avec la console, `PRAGMA foreign_keys`, `UPDATE` et `DELETE` avec `WHERE` testé d'abord en `SELECT` — 30 min
+2. Client graphique : ouvrir la base, vérifier, provoquer puis lever le verrou « database is locked » — 15 min
+3. Formats d'échange : playground (CSV naïf, point-virgule, XML), exports et import par la console — 30 min
+4. Dump, restauration et comptage ; migration `ALTER TABLE` et `user_version` — 25 min
+5. Exercice, questions 5 et 6 — 20 min
+
+L'activité IA se fait en autonomie, après la séance.
+
+**Erreurs fréquentes :**
+- Cardinalités lues à l'envers (notation UML apprise ailleurs).
+- Propriété de l'association (ordre, rôle, date) rangée dans l'une des entités.
+- Clé étrangère placée du côté `n` ; table d'association créée pour une relation 1-n.
+- Association n-n gardée pour un événement répétable (emprunt, réservation) : la clé composée
+  interdit la répétition.
+- `= NULL` au lieu de `IS NULL` ; `UPDATE` ou `DELETE` sans `WHERE`.
+- CSV fabriqué par `join(',')` ; import d'un CSV avec sa ligne d'en-tête ; accents abîmés par un
+  mauvais encodage.
+- Copie du fichier `.db` pendant que le serveur écrit ; sauvegarde jamais restaurée.
+
+</TeacherNote>

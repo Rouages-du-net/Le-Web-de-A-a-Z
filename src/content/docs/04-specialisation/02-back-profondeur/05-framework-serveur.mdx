@@ -1,0 +1,736 @@
+---
+title: Un framework serveur complet
+description: "NestJS en TypeScript : modules, contrôleurs, injection de dépendances, validation, Prisma et tests, comparés à Express nu, sur l'API de réservation de salles"
+sidebar:
+  order: 9
+  badge:
+    text: R4.DWeb-DI.07
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/02-back-profondeur/05-framework-serveur';
+
+Depuis le S2, vos serveurs reposent sur Express. Express est un **micro-framework** : il route
+les requêtes et enchaîne des middlewares, et vous laisse décider de tout le reste. Dans les
+chapitres précédents, vous avez donc construit vous-même une
+[architecture en couches](/04-specialisation/02-back-profondeur/01-architecture/), passé les
+dépendances à la main, choisi Zod pour valider, Prisma pour la
+[base de données](/04-specialisation/02-back-profondeur/03-orm-bdd/), écrit un middleware
+d'erreurs. Un **framework complet** fait ces choix à votre place et les impose à toute l'équipe.
+
+Ce chapitre reprend l'API de l'exercice d'[Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/#où-placer-la-validation-),
+la réservation des salles de répétition d'une association, et la reconstruit avec **NestJS**.
+
+## Quel framework, et pourquoi NestJS ?
+
+Les deux grands frameworks serveur complets de l'écosystème TypeScript sont NestJS et AdonisJS.
+
+| | NestJS | AdonisJS |
+|---|---|---|
+| Philosophie | Architecture imposée (modules, injection), **choix libres** pour le reste | Tout compris (*batteries included*), à la manière de Laravel |
+| Base de données | Au choix : Prisma, TypeORM, Drizzle… | Son propre ORM, Lucid, intégré |
+| Validation | `class-validator` par défaut, ou Zod | VineJS, intégré |
+| Rendu de pages HTML | Possible, mais pensé d'abord pour les API | Moteur de gabarits Edge intégré |
+| Sous le capot | Express (par défaut) ou Fastify | Son propre serveur HTTP |
+
+Ce livre choisit **NestJS** pour trois raisons : il est écrit en TypeScript et s'en sert pleinement
+(décorateurs, types des paramètres) ; il tourne **sur Express**, ce qui permet de relier chaque
+notion à ce que vous savez déjà ; et il laisse garder **Prisma**, vu au chapitre précédent.
+AdonisJS est un très bon choix pour une application qui rend ses pages côté serveur, avec
+authentification et formulaires : on y retrouve les mêmes idées (contrôleurs, injection,
+validation), sous d'autres noms. Si votre stage se fait en PHP, Laravel et Symfony appartiennent
+à la même famille.
+
+<KeyConcept title="Inversion du contrôle">
+  Avec Express, **votre** code crée l'application, les services, les dépôts, et les branche les
+  uns aux autres. Avec un framework complet, c'est **le framework** qui crée les objets, appelle
+  vos méthodes au bon moment et fournit à chacun ses dépendances. Vous écrivez des pièces
+  conformes à ses conventions ; il les assemble. On gagne une structure commune et beaucoup de
+  code en moins ; on accepte des conventions, et une part de « magie » qu'il faut apprendre à lire.
+</KeyConcept>
+
+## Créer le projet
+
+```bash
+npx @nestjs/cli new resa-salles      # projet TypeScript, Jest, Prettier, ESLint
+cd resa-salles
+npm install class-validator class-transformer
+npm install @prisma/client @prisma/adapter-better-sqlite3
+npm install --save-dev prisma dotenv
+npx prisma init --datasource-provider sqlite
+```
+
+La CLI de Nest génère aussi les pièces d'une ressource : `npx nest generate resource reservations`
+crée le module, le contrôleur, le service, les DTO et les fichiers de test vides. Utilisez-la une
+fois pour voir la forme attendue, puis écrivez vous-même ce qui compte, comme ci-dessous.
+
+L'arborescence finale :
+
+```text
+src/
+├── main.ts                       démarrage : création de l'application, validation globale
+├── app.module.ts                 module racine : assemble les autres
+├── generated/prisma/             client Prisma généré (ne pas modifier)
+├── prisma/
+│   ├── prisma.module.ts
+│   └── prisma.service.ts         accès à la base, partagé
+└── reservations/
+    ├── dto/creer-reservation.dto.ts   forme des données reçues
+    ├── reservations.controller.ts     HTTP : routes, paramètres, statuts
+    ├── reservations.service.ts        règles métier
+    ├── reservations.service.spec.ts   tests unitaires
+    └── reservations.module.ts
+prisma/schema.prisma
+test/reservations.e2e-spec.ts          tests de bout en bout de l'API
+```
+
+Les couches du chapitre Architecture sont toutes là, mais chacune a désormais un **nom de
+fichier** et un **décorateur** imposés : un nouvel arrivant sait où chercher.
+
+## Le schéma et le service Prisma
+
+Le schéma reprend la salle et la réservation. Avec Prisma 7, le client est **généré dans le
+projet** (`output`) et se connecte à la base par un **adaptateur** (ici `better-sqlite3`).
+
+```prisma
+// prisma/schema.prisma
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"            // Nest compile en CommonJS par défaut
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Salle {
+  id           Int           @id @default(autoincrement())
+  nom          String        @unique
+  capacite     Int
+  reservations Reservation[]
+}
+
+model Reservation {
+  id      Int      @id @default(autoincrement())
+  debut   DateTime
+  fin     DateTime
+  objet   String
+  salle   Salle    @relation(fields: [salleId], references: [id])
+  salleId Int
+}
+```
+
+```ts
+// prisma.config.ts : l'adresse de la base, lue dans .env
+import 'dotenv/config';
+import { defineConfig, env } from 'prisma/config';
+
+export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  migrations: { path: 'prisma/migrations' },
+  datasource: { url: env('DATABASE_URL') }, // .env : DATABASE_URL="file:./dev.db"
+});
+```
+
+`npx prisma migrate dev --name init` crée la base et la migration, puis génère le client.
+Côté Nest, l'accès à la base devient un **fournisseur** (*provider*) injectable :
+
+```ts
+// src/prisma/prisma.service.ts
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import { PrismaClient } from '../generated/prisma/client';
+
+@Injectable()
+export class PrismaService extends PrismaClient implements OnModuleDestroy {
+  constructor() {
+    super({ adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? 'file:./dev.db' }) });
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.$disconnect(); // fermer la connexion quand l'application s'arrête
+  }
+}
+```
+
+```ts
+// src/prisma/prisma.module.ts
+import { Global, Module } from '@nestjs/common';
+import { PrismaService } from './prisma.service';
+
+@Global() // disponible dans tous les modules sans réimport
+@Module({
+  providers: [PrismaService],
+  exports: [PrismaService],
+})
+export class PrismaModule {}
+```
+
+`onModuleDestroy` est un **crochet de cycle de vie** : Nest l'appelle au moment voulu, comme le
+navigateur appelle `connectedCallback` d'un Web Component. C'est le pattern
+[Template Method](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/#template-method--un-squelette-des-étapes-à-compléter)
+appliqué à tout un framework.
+
+## Modules, contrôleurs, services
+
+### Le service : les règles métier, injectées
+
+```ts
+// src/reservations/reservations.service.ts
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreerReservationDto } from './dto/creer-reservation.dto';
+
+@Injectable()
+export class ReservationsService {
+  constructor(private readonly prisma: PrismaService) {} // injecté par Nest
+
+  listerPourSalle(salleId: number) {
+    return this.prisma.reservation.findMany({ where: { salleId }, orderBy: { debut: 'asc' } });
+  }
+
+  async creer(salleId: number, dto: CreerReservationDto) {
+    const debut = new Date(dto.debut);
+    const fin = new Date(dto.fin);
+    if (fin <= debut) throw new BadRequestException('La fin doit suivre le début');
+
+    const salle = await this.prisma.salle.findUnique({ where: { id: salleId } });
+    if (!salle) throw new NotFoundException(`Salle ${salleId} introuvable`);
+
+    // Chevauchement : une réservation qui commence avant notre fin ET finit après notre début
+    const conflit = await this.prisma.reservation.findFirst({
+      where: { salleId, debut: { lt: fin }, fin: { gt: debut } },
+    });
+    if (conflit) throw new ConflictException('Créneau déjà pris');
+
+    return this.prisma.reservation.create({
+      data: { salleId, debut, fin, objet: dto.objet },
+    });
+  }
+}
+```
+
+C'est l'[injection de dépendances](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/)
+du S3, automatisée. `@Injectable()` déclare que Nest peut créer cette classe ; le paramètre du
+constructeur, typé `PrismaService`, dit ce dont elle a besoin. Au démarrage, le **conteneur
+d'injection** de Nest lit ces types (grâce aux métadonnées que TypeScript émet avec l'option
+`emitDecoratorMetadata`), crée **une seule** instance de `PrismaService` et la donne à tous ceux
+qui la demandent. Vous n'écrivez jamais `new ReservationsService(new PrismaService())`.
+
+Les exceptions (`ConflictException`, `NotFoundException`…) remplacent la classe `ErreurMetier` et
+le middleware d'erreurs écrits à la main : Nest les traduit en réponse HTTP avec le bon statut
+(409, 404…) et un corps JSON. Une erreur inattendue devient un 500 générique, sans détail
+technique pour le client. Le service connaît donc les **catégories** d'erreurs HTTP, mais pas
+`req` ni `res`.
+
+### Le contrôleur : la porte HTTP
+
+```ts
+// src/reservations/reservations.controller.ts
+import { Body, Controller, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { CreerReservationDto } from './dto/creer-reservation.dto';
+import { ReservationsService } from './reservations.service';
+
+@Controller('salles/:salleId/reservations')
+export class ReservationsController {
+  constructor(private readonly reservations: ReservationsService) {}
+
+  @Get() // GET /salles/3/reservations
+  lister(@Param('salleId', ParseIntPipe) salleId: number) {
+    return this.reservations.listerPourSalle(salleId);
+  }
+
+  @Post() // POST /salles/3/reservations, répond 201 par défaut
+  creer(@Param('salleId', ParseIntPipe) salleId: number, @Body() corps: CreerReservationDto) {
+    return this.reservations.creer(salleId, corps);
+  }
+}
+```
+
+Les **décorateurs** remplacent l'appel `router.post('/…', handler)`. `@Param('salleId', ParseIntPipe)`
+lit le paramètre d'URL **et** le convertit en nombre : `/salles/abc/reservations` reçoit un 400
+avant même d'entrer dans la méthode. Ce que la méthode renvoie (un objet, une promesse) est
+sérialisé en JSON.
+
+### Le module : ce qui va ensemble
+
+```ts
+// src/reservations/reservations.module.ts
+import { Module } from '@nestjs/common';
+import { ReservationsController } from './reservations.controller';
+import { ReservationsService } from './reservations.service';
+
+@Module({
+  controllers: [ReservationsController],
+  providers: [ReservationsService],
+})
+export class ReservationsModule {}
+```
+
+```ts
+// src/app.module.ts
+import { Module } from '@nestjs/common';
+import { PrismaModule } from './prisma/prisma.module';
+import { ReservationsModule } from './reservations/reservations.module';
+
+@Module({
+  imports: [PrismaModule, ReservationsModule],
+})
+export class AppModule {}
+```
+
+Un **module** regroupe un domaine fonctionnel (les réservations, les salles, les comptes) : ses
+contrôleurs, ses fournisseurs, et ce qu'il **exporte** vers les autres modules. Un fournisseur
+non exporté reste privé à son module. C'est une frontière, comme un dossier bien rangé, mais
+vérifiée au démarrage : si un service demande une dépendance qu'aucun module ne lui fournit, Nest
+refuse de démarrer et nomme la dépendance manquante.
+
+<CommonError title="Oublier de déclarer un fournisseur">
+  Le message `Nest can't resolve dependencies of the ReservationsService (?)` signifie que le
+  conteneur ne sait pas fabriquer ce qui est à la place du `?`. Trois causes, presque toujours :
+  la classe n'a pas `@Injectable()` ; elle n'est pas dans les `providers` d'un module ; ou elle
+  vient d'un autre module qui ne l'**exporte** pas, ou que le module courant n'**importe** pas.
+  Lisez le message en entier : il indique l'index du paramètre et le module concerné.
+</CommonError>
+
+## Valider les entrées : DTO et ValidationPipe
+
+Un **DTO** (*Data Transfer Object*) décrit la forme des données reçues. Avec Nest, c'est une
+classe dont les propriétés portent des décorateurs de `class-validator` :
+
+```ts
+// src/reservations/dto/creer-reservation.dto.ts : ce que le client envoie dans le corps
+import { IsDateString, IsString, Length } from 'class-validator';
+
+export class CreerReservationDto {
+  @IsDateString()
+  debut!: string;
+
+  @IsDateString()
+  fin!: string;
+
+  @IsString()
+  @Length(3, 120)
+  objet!: string;
+}
+```
+
+Un **pipe** global applique ces règles à chaque `@Body()`, avant que le contrôleur ne s'exécute :
+
+```ts
+// src/main.ts
+import 'reflect-metadata';
+import { ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+
+async function demarrer(): Promise<void> {
+  const app = await NestFactory.create(AppModule);
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,            // retire les champs non déclarés dans le DTO
+      forbidNonWhitelisted: true, // … ou mieux : refuse la requête qui en contient
+      transform: true,            // fournit une vraie instance du DTO au contrôleur
+    }),
+  );
+  app.enableShutdownHooks();      // appelle onModuleDestroy à l'arrêt (Ctrl+C, redéploiement)
+  await app.listen(process.env.PORT ?? 3000);
+}
+demarrer();
+```
+
+Voici les réponses réelles de l'API à quatre requêtes successives sur la salle 3 :
+
+```text
+POST /salles/3/reservations  { 18 h → 20 h, "Répétition chorale" }
+201  {"id":1,"debut":"2027-03-02T18:00:00.000Z","fin":"2027-03-02T20:00:00.000Z","objet":"Répétition chorale","salleId":3}
+
+POST /salles/3/reservations  { 19 h → 21 h, "Atelier théâtre" }
+409  {"message":"Créneau déjà pris","error":"Conflict","statusCode":409}
+
+POST /salles/3/reservations  { "debut": "demain", …, "objet": "AG", "admin": true }
+400  {"message":["property admin should not exist","debut must be a valid ISO 8601 date string",
+      "objet must be longer than or equal to 3 characters"],"error":"Bad Request","statusCode":400}
+
+POST /salles/99/reservations { 18 h → 20 h, "Répétition" }
+404  {"message":"Salle 99 introuvable","error":"Not Found","statusCode":404}
+```
+
+Le champ `admin` envoyé par un client malveillant est refusé : c'est la protection contre
+l'**affectation de masse**, où un champ inattendu (`role`, `prix`) se glisse jusqu'à la base.
+Les deux niveaux de validation du chapitre Architecture se retrouvent : la **forme** dans le DTO,
+les **règles** (fin après début, créneau libre) dans le service.
+
+<PredictionQuiz
+  client:load
+  id="dto-salleid"
+  code={code.quizDto}
+  question="Que répond l'API à cette requête ?"
+  options={[
+    { text: "201 : le contrôleur ajoute salleId avant d'appeler le service", correct: false },
+    { text: "400 : salleId manque dans le corps, et la validation a lieu avant la méthode du contrôleur", correct: true },
+    { text: "500 : le service reçoit salleId à undefined", correct: false },
+    { text: "201, mais la réservation est enregistrée sans salle", correct: false }
+  ]}
+  explanation="Le ValidationPipe s'exécute sur @Body() AVANT d'appeler creer() : il valide le corps reçu, qui ne contient pas salleId. Les décorateurs @IsInt() et @IsPositive() échouent, et l'API répond 400 avec « salleId must be a positive number » et « salleId must be an integer number ». La ligne { ...corps, salleId } n'est jamais atteinte. Un DTO décrit ce que le client ENVOIE dans le corps : une donnée qui vient de l'URL, de la session ou du serveur n'a rien à y faire. C'est pourquoi le DTO de ce chapitre n'a pas de salleId, et que le service le reçoit en paramètre."
+/>
+
+Si votre équipe préfère Zod, déjà vu au S2, un pipe personnalisé de quelques lignes l'applique à
+la place de `class-validator` ; l'important est que la validation soit **déclarative** et
+appliquée **partout**.
+
+## Tester
+
+Nest est conçu pour les tests : puisque le conteneur fournit les dépendances, un test peut lui
+demander de fournir une **fausse** base de données à la place de la vraie.
+
+```ts
+// src/reservations/reservations.service.spec.ts
+import { ConflictException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
+import { ReservationsService } from './reservations.service';
+
+describe('ReservationsService', () => {
+  // Une fausse base : seulement les méthodes dont le service a besoin
+  const prisma = {
+    salle: { findUnique: jest.fn() },
+    reservation: { findFirst: jest.fn(), create: jest.fn() },
+  };
+  let service: ReservationsService;
+
+  beforeEach(async () => {
+    jest.resetAllMocks();
+    const module = await Test.createTestingModule({
+      providers: [ReservationsService, { provide: PrismaService, useValue: prisma }],
+    }).compile();
+    service = module.get(ReservationsService);
+  });
+
+  const demande = { debut: '2027-03-02T18:00:00Z', fin: '2027-03-02T20:00:00Z', objet: 'Répétition chorale' };
+
+  it('refuse un créneau qui en chevauche un autre', async () => {
+    prisma.salle.findUnique.mockResolvedValue({ id: 3, nom: 'Salle Nina-Simone', capacite: 12 });
+    prisma.reservation.findFirst.mockResolvedValue({ id: 1 }); // un conflit existe
+
+    await expect(service.creer(3, demande)).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.reservation.create).not.toHaveBeenCalled();
+  });
+
+  it('enregistre un créneau libre', async () => {
+    prisma.salle.findUnique.mockResolvedValue({ id: 3, nom: 'Salle Nina-Simone', capacite: 12 });
+    prisma.reservation.findFirst.mockResolvedValue(null);
+    prisma.reservation.create.mockImplementation(({ data }) => Promise.resolve({ id: 2, ...data }));
+
+    const reservation = await service.creer(3, demande);
+    expect(reservation).toMatchObject({ id: 2, salleId: 3, objet: 'Répétition chorale' });
+  });
+});
+```
+
+Le test **de bout en bout** démarre l'application entière en mémoire (modules, pipes, contrôleurs)
+et l'interroge en HTTP avec `supertest`, sans ouvrir de port. On remplace seulement la base :
+
+```ts
+// test/reservations.e2e-spec.ts : l'application entière, en mémoire, avec une fausse base
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/prisma/prisma.service';
+
+describe('POST /salles/:salleId/reservations', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue({
+        salle: { findUnique: async () => ({ id: 3 }) },
+        reservation: { findFirst: async () => null, create: async ({ data }: { data: object }) => ({ id: 1, ...data }) },
+      })
+      .compile();
+    app = module.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    await app.init();
+  });
+
+  afterAll(() => app.close());
+
+  it('répond 201 pour une demande valide', () =>
+    request(app.getHttpServer())
+      .post('/salles/3/reservations')
+      .send({ debut: '2027-03-02T18:00:00Z', fin: '2027-03-02T20:00:00Z', objet: 'Répétition chorale' })
+      .expect(201));
+
+  it('répond 400 et nomme le champ fautif', async () => {
+    const reponse = await request(app.getHttpServer())
+      .post('/salles/3/reservations')
+      .send({ debut: 'demain', fin: '2027-03-02T20:00:00Z', objet: 'AG' })
+      .expect(400);
+    expect(reponse.body.message).toContain('debut must be a valid ISO 8601 date string');
+  });
+
+  it('répond 400 quand l\'identifiant de salle n\'est pas un nombre', () =>
+    request(app.getHttpServer()).get('/salles/abc/reservations').expect(400));
+});
+```
+
+`npm test` lance les tests unitaires, `npm run test:e2e` ceux de bout en bout (scripts créés par
+la CLI). Remarquez que le test de bout en bout **répète** la configuration du `ValidationPipe` :
+elle est écrite dans `main.ts`, que le test ne lance pas. Dans un vrai projet, on la place dans
+une fonction partagée par `main.ts` et les tests, pour ne pas tester une autre configuration que
+celle de la production.
+
+## Express nu ou framework complet ?
+
+Voici le même point d'entrée en Express, dans le style des chapitres précédents :
+
+```ts
+// Le même point d'entrée en Express nu (extrait)
+import express, { type Request, type Response, type NextFunction } from 'express';
+import { z } from 'zod';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import { PrismaClient } from './generated/prisma/client';
+import { creerReservation, ErreurMetier } from './services/reservations';
+
+// 1. on crée soi-même les dépendances…
+const prisma = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL! }) });
+const app = express();
+app.use(express.json());
+
+const schemaReservation = z.strictObject({    // 2. on choisit et branche sa validation
+  debut: z.iso.datetime(),
+  fin: z.iso.datetime(),
+  objet: z.string().min(3).max(120),
+});
+
+app.post('/salles/:salleId/reservations', async (req: Request, res: Response) => {
+  const salleId = Number(req.params.salleId); // 3. on convertit et vérifie les paramètres
+  if (!Number.isInteger(salleId)) return res.status(400).json({ erreur: 'Identifiant de salle invalide' });
+  const resultat = schemaReservation.safeParse(req.body);
+  if (!resultat.success) return res.status(400).json({ erreurs: z.flattenError(resultat.error).fieldErrors });
+  const reservation = await creerReservation(prisma, salleId, resultat.data); // …et on les passe à la main
+  res.status(201).json(reservation);
+});
+
+// 4. on écrit le middleware qui traduit les erreurs métier en statuts HTTP
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof ErreurMetier) return res.status(err.statut).json({ erreur: err.message });
+  console.error(err);
+  res.status(500).json({ erreur: 'Erreur interne' });
+});
+
+app.listen(3000);
+```
+
+Rien n'y est faux : c'est l'architecture du chapitre Architecture, et elle tient très bien pour
+une petite API. Les différences portent sur **qui décide** :
+
+| Besoin | Express nu | NestJS |
+|---|---|---|
+| Structure des dossiers | À définir et faire respecter par l'équipe | Imposée : module, contrôleur, service, DTO |
+| Dépendances | Passées à la main (paramètres, fabriques) | Conteneur d'injection, fournisseurs remplaçables en test |
+| Validation | Une bibliothèque à choisir et brancher dans chaque route | DTO et pipe global |
+| Paramètres d'URL | `Number(req.params.id)` puis vérification | `ParseIntPipe` |
+| Erreurs | Classe d'erreur et middleware maison | Exceptions HTTP et filtres d'exceptions intégrés |
+| Authentification, rôles | Middlewares | *Guards* (gardes), qui s'appliquent par décorateur à un contrôleur ou une route |
+| Coût | Peu de concepts, mais beaucoup de décisions | Beaucoup de concepts (décorateurs, modules, cycle de vie) avant d'être productif |
+
+Les middlewares d'Express n'ont pas disparu : Nest les décompose en pièces spécialisées
+(*middleware*, *guard*, *pipe*, *interceptor*, *exception filter*), chacune appelée à une étape
+précise de la requête. Les sessions et la vérification d'identité du
+[chapitre Authentification](/04-specialisation/02-back-profondeur/02-authentification/) se
+transposent en un *guard* ; les règles de [sécurité](/04-specialisation/02-back-profondeur/04-securite/)
+(Helmet, limitation des tentatives, contrôle d'accès par propriétaire) restent les mêmes.
+
+<CommonError title="Croire que le framework sécurise à votre place">
+  Le `ValidationPipe` vérifie la **forme** des données ; il ne sait pas qu'une cliente ne doit voir
+  que **ses** réservations, ni qu'une salle fermée ne se réserve pas. Le contrôle d'accès par
+  propriétaire, les règles métier et le hachage des mots de passe restent votre travail, dans le
+  service et les guards. Un framework complet rend les bonnes pratiques **faciles** ; il ne les
+  rend pas **automatiques**.
+</CommonError>
+
+## Exercice
+
+<ExerciseBlock title="Le module des salles" difficulty={2}>
+
+  Ajoutez à l'API un module `SallesModule` qui expose :
+
+  - `GET /salles` : la liste des salles, triée par nom ;
+  - `POST /salles` : la création d'une salle, avec un nom de 2 à 60 caractères et une capacité
+    entière de 1 à 500.
+
+  Deux salles ne peuvent pas porter le même nom (`@unique` dans le schéma) : la seconde création
+  doit répondre **409** avec un message clair, pas une erreur 500. Indice : Prisma signale la
+  violation d'une contrainte d'unicité par une erreur `PrismaClientKnownRequestError` de code
+  `P2002`.
+
+  Vérifiez avec `curl` ou l'extension REST de votre éditeur : une création valide (201), un
+  doublon (409), une capacité à 0 (400).
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // src/salles/dto/creer-salle.dto.ts
+  import { IsInt, IsString, Length, Max, Min } from 'class-validator';
+
+  export class CreerSalleDto {
+    @IsString()
+    @Length(2, 60)
+    nom!: string;
+
+    @IsInt()
+    @Min(1)
+    @Max(500)
+    capacite!: number;
+  }
+  ```
+
+  ```ts
+  // src/salles/salles.service.ts
+  import { ConflictException, Injectable } from '@nestjs/common';
+  import { Prisma } from '../generated/prisma/client';
+  import { PrismaService } from '../prisma/prisma.service';
+  import { CreerSalleDto } from './dto/creer-salle.dto';
+
+  @Injectable()
+  export class SallesService {
+    constructor(private readonly prisma: PrismaService) {}
+
+    lister() {
+      return this.prisma.salle.findMany({ orderBy: { nom: 'asc' } });
+    }
+
+    async creer(dto: CreerSalleDto) {
+      try {
+        return await this.prisma.salle.create({ data: dto });
+      } catch (erreur) {
+        // P2002 : violation d'une contrainte d'unicité (ici, @unique sur nom)
+        if (erreur instanceof Prisma.PrismaClientKnownRequestError && erreur.code === 'P2002') {
+          throw new ConflictException(`Une salle s'appelle déjà « ${dto.nom} »`);
+        }
+        throw erreur;
+      }
+    }
+  }
+  ```
+
+  ```ts
+  // src/salles/salles.controller.ts
+  import { Body, Controller, Get, Post } from '@nestjs/common';
+  import { CreerSalleDto } from './dto/creer-salle.dto';
+  import { SallesService } from './salles.service';
+
+  @Controller('salles')
+  export class SallesController {
+    constructor(private readonly salles: SallesService) {}
+
+    @Get()
+    lister() {
+      return this.salles.lister();
+    }
+
+    @Post()
+    creer(@Body() dto: CreerSalleDto) {
+      return this.salles.creer(dto);
+    }
+  }
+  ```
+
+  ```ts
+  // src/salles/salles.module.ts
+  import { Module } from '@nestjs/common';
+  import { SallesController } from './salles.controller';
+  import { SallesService } from './salles.service';
+
+  @Module({
+    controllers: [SallesController],
+    providers: [SallesService],
+  })
+  export class SallesModule {}
+  ```
+
+  Enfin, `SallesModule` s'ajoute aux `imports` d'`AppModule`. Réponses obtenues :
+
+  ```text
+  POST /salles {"nom":"Studio Bach","capacite":8}   → 201 {"id":4,"nom":"Studio Bach","capacite":8}
+  POST /salles {"nom":"Studio Bach","capacite":10}  → 409 {"message":"Une salle s'appelle déjà « Studio Bach »",…}
+  POST /salles {"nom":"X","capacite":0}             → 400 {"message":["nom must be longer than or equal to 2 characters",
+                                                            "capacite must not be less than 1"],…}
+  ```
+
+  On laisse la base garantir l'unicité plutôt que de chercher d'abord si le nom existe : entre la
+  recherche et la création, une autre requête pourrait créer la même salle. Le `throw erreur`
+  final laisse remonter toute autre erreur, qui deviendra un 500.
+  </details>
+
+</ExerciseBlock>
+
+## Faire générer un module, le juger soi-même
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="professional"
+  title="Spécifier un module Nest avant de le faire générer"
+>
+  <ol>
+    <li>
+      Écrivez la spécification d'un module `AdherentsModule` pour l'association : routes, DTO avec
+      leurs contraintes, statuts attendus (201, 400, 404, 409), règles métier, et la liste des
+      tests unitaires et de bout en bout qui prouveront chaque règle.
+    </li>
+    <li>
+      Donnez-la à un assistant ou à un agent, sur une branche. Exigez des tests qui échouent si la
+      règle est retirée du service.
+    </li>
+    <li>
+      Relisez le résultat contre votre spécification, ligne par ligne : le DTO accepte-t-il des
+      champs qui viennent de l'URL ou de la session ? Le service contient-il du HTTP (<code>req</code>,
+      <code>res</code>) ? Les erreurs Prisma sont-elles traduites en statuts justes ? Lancez
+      <code>npm test</code> et <code>npm run test:e2e</code>, puis retirez une règle du service et
+      vérifiez qu'un test échoue.
+    </li>
+  </ol>
+  <p>
+    Livrable : la spécification, le module retenu, et pour chaque règle le test qui la prouve.
+    Notez ce que le code généré faisait de plus que la spécification, et ce que vous avez gardé.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Framework serveur — R4.DWeb-DI.07, AC34.02">
+
+**Visée :** R4.DWeb-DI.07 « Découverte d'un framework côté serveur » et « Programmation orientée objet : réutiliser des composants logiciels, maintenir un code propre » ; AC24.02 et AC24.04 (structurer les traitements d'un back office) ; prépare AC34.02 « Développer à l'aide d'un framework de développement côté serveur », que le S5 (R5.DWeb-DI.06) approfondit : OAuth et OpenID par un module d'authentification, micro-services avec les transports de Nest, déploiement. Prérequis : Architecture serveur, Authentification, ORM (ce groupe), POO du S3.
+
+**Choix de NestJS :** expliqué en début de chapitre. Une équipe qui préfère AdonisJS (ou Laravel, Symfony) peut garder la même progression : projet, routes et contrôleurs, injection, validation, ORM, tests, comparaison avec Express.
+
+**Déroulé suggéré (TP de 3 h) :**
+1. Inversion du contrôle : relire le serveur Express du chapitre Architecture et lister ce que le développeur décide — 15 min
+2. Création du projet, `generate resource` pour voir la forme, schéma Prisma et migration — 30 min
+3. Service et contrôleur des réservations, injection ; provoquer l'erreur « can't resolve dependencies » en retirant un fournisseur — 35 min
+4. DTO et ValidationPipe, quiz du `salleId`, essais avec `curl` (201, 400, 404, 409) — 30 min
+5. Tests unitaires et de bout en bout ; casser une règle pour voir un test échouer — 30 min
+6. Exercice du module des salles — 30 min
+7. Tableau Express nu ou Nest, discussion — 10 min
+
+**Points de vigilance :** Prisma 7 génère le client dans le projet et demande un adaptateur ; beaucoup de tutoriels montrent encore l'ancienne configuration (`prisma-client-js`, `new PrismaClient()` sans adaptateur). Vérifier les versions en début d'année. Sous Windows, `better-sqlite3` s'installe en binaire précompilé pour les versions courantes de Node ; en cas d'échec, vérifier la version de Node.
+
+**Erreurs fréquentes :**
+- Fournisseur oublié dans `providers`, ou non exporté par son module.
+- DTO déclaré comme `interface` ou `type` : les décorateurs ne s'y appliquent pas et rien n'est validé.
+- `ValidationPipe` sans `whitelist` : les champs en trop passent jusqu'à Prisma.
+- Données de l'URL ou de la session placées dans le DTO (quiz).
+- Erreur d'unicité Prisma laissée en 500.
+- Logique métier écrite dans le contrôleur « parce que le décorateur est là ».
+
+</TeacherNote>

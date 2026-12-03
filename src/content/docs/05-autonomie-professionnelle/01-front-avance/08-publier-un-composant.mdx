@@ -1,0 +1,539 @@
+---
+title: Publier un composant
+description: "Transformer un Web Component en paquet npm : exports et types, construction, vérifications, versionnage sémantique, documentation, licence ; et l'autre voie, l'extension de navigateur"
+sidebar:
+  order: 8
+  badge:
+    text: R5.DWeb-DI.05
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/08-publier-un-composant';
+
+Jusqu'ici, vos composants vivaient dans **un** projet. Le club de randonnée en a écrit un qui sert
+partout : un compteur de caractères accessible, sous les champs de ses formulaires. Le site des
+sorties est en Astro, l'espace adhérents en React, le blog sur un CMS : le composant doit pouvoir
+s'installer dans chacun, et dans les projets d'autres associations. Il devient un **logiciel
+publié**, avec des utilisateurs que vous ne connaissez pas.
+
+Ce chapitre suit le chemin complet, d'un fichier `.ts` à un paquet npm que n'importe qui installe
+avec `npm install`. Il s'appuie sur les [Web Components](/03-front-moderne/02-du-vanilla-aux-frameworks/01-templates-vanilla/#web-components--le-standard-natif)
+du S3 et sur le [design system](/04-specialisation/01-front-profondeur/04-design-systems/) du S4.
+Une autre forme de « composant distribué », l'**extension de navigateur**, est présentée en fin de
+chapitre.
+
+<KeyConcept title="Pourquoi un Web Component">
+  Un composant React ne sert qu'aux projets React. Un **Web Component** est une balise HTML
+  standard : il fonctionne dans une page statique, dans React, Vue, Svelte, Astro ou un thème de
+  CMS, sans dépendance. Pour un composant destiné à des projets que vous ne maîtrisez pas, c'est
+  le format le plus largement réutilisable.
+</KeyConcept>
+
+## Le composant
+
+Voici le composant, déjà utilisé dans une page. Tapez dans les deux champs : le texte change de
+couleur près de la limite, et le bouton se désactive au-delà. Un lecteur d'écran n'entend
+l'annonce qu'au **changement d'état** (proche de la limite, puis dépassée), pas à chaque frappe.
+
+<CodePlayground
+  client:load
+  title="<compteur-caracteres> utilisé et personnalisé"
+  template="static"
+  difficulty={2}
+  files={code.playgroundComposant}
+  activeFile="/index.html"
+/>
+
+Ce qui le rend **publiable**, au-delà du fait qu'il marche :
+
+- une **API publique explicite** : trois attributs (`for`, `max`, `seuil-alerte`), un événement
+  (`compteur-change`, qui traverse le Shadow DOM grâce à `composed: true`), une partie stylable
+  (`::part(texte)`) et trois variables CSS ;
+- un **comportement défensif** : une valeur de `max` invalide retombe sur 280, un champ absent ne
+  provoque pas d'erreur, l'écouteur est retiré quand l'élément quitte la page ;
+- une documentation **dans le code**, en commentaires JSDoc (`@attr`, `@fires`, `@csspart`,
+  `@cssprop`), qu'un outil saura extraire.
+
+Le code complet est dans l'onglet `script.ts` du playground ; dans le paquet, il occupe le fichier
+`src/compteur-caracteres.ts`, avec `export` devant la classe et l'interface `DetailCompteur`.
+
+## Organiser le paquet
+
+```text
+compteur-caracteres/
+├── src/
+│   ├── compteur-caracteres.ts   la classe
+│   ├── define.ts                enregistre la balise
+│   └── index.ts                 exporte la classe et ses types
+├── test/compteur-caracteres.test.ts
+├── dist/                        produit par le build, jamais commité
+├── custom-elements.json         produit par le build : la description de l'API
+├── package.json
+├── tsconfig.json
+├── README.md
+├── CHANGELOG.md
+└── LICENSE
+```
+
+Deux points d'entrée, pour deux usages :
+
+```ts
+// src/index.ts : la classe et ses types, sans rien enregistrer
+export { CompteurCaracteres, type DetailCompteur } from './compteur-caracteres.js';
+```
+
+```ts
+// src/define.ts : enregistre la balise (point d'entrée « à effet de bord »)
+import { CompteurCaracteres } from './compteur-caracteres.js';
+
+if (!customElements.get('compteur-caracteres')) {
+  customElements.define('compteur-caracteres', CompteurCaracteres);
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'compteur-caracteres': CompteurCaracteres;
+  }
+}
+```
+
+La plupart des projets importent `define` et utilisent la balise. Un projet qui a besoin d'un autre
+nom de balise (deux versions du composant sur la même page) importe la classe et l'enregistre
+lui-même. La vérification `customElements.get` évite l'erreur
+`the name "compteur-caracteres" has already been used` si le fichier est chargé deux fois.
+L'interface `HTMLElementTagNameMap` apprend à TypeScript que
+`document.querySelector('compteur-caracteres')` renvoie un `CompteurCaracteres`.
+
+Les imports se terminent par `.js` alors que les fichiers sont en `.ts` : c'est la règle des
+modules ES pour Node, où le chemin doit désigner le fichier **compilé**. TypeScript l'impose avec
+`"module": "nodenext"`.
+
+### Le `package.json`
+
+```json
+{
+  "name": "@club-rando-exemple/compteur-caracteres",
+  "version": "1.0.0",
+  "description": "Un Web Component qui affiche les caractères restants d'un champ de saisie, de façon accessible.",
+  "keywords": ["web-components", "custom-element", "formulaire", "accessibilité"],
+  "license": "MIT",
+  "author": "Club de randonnée (exemple)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/club-rando-exemple/compteur-caracteres.git"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./define": {
+      "types": "./dist/define.d.ts",
+      "default": "./dist/define.js"
+    }
+  },
+  "files": ["dist", "src", "custom-elements.json"],
+  "sideEffects": ["./dist/define.js"],
+  "customElements": "custom-elements.json",
+  "scripts": {
+    "build": "tsc && cem analyze --globs \"src/**/*.ts\"",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "devDependencies": {
+    "@custom-elements-manifest/analyzer": "^0.11.0",
+    "happy-dom": "^21.0.4",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
+```
+
+| Champ | Rôle |
+|---|---|
+| `name` | Unique sur le registre. Le **portée** (`@club-rando-exemple/`) regroupe les paquets d'une organisation et évite les collisions de noms |
+| `version` | Le numéro de version sémantique, détaillé plus bas |
+| `type: "module"` | Les `.js` du paquet sont des modules ES |
+| `exports` | La **liste fermée** des points d'entrée : `import … from '@club-rando-exemple/compteur-caracteres'` et `…/define`. Tout autre chemin est refusé, ce qui laisse libre l'organisation interne de `dist/`. Dans chaque entrée, `types` vient en premier |
+| `files` | Ce qui part dans l'archive publiée. Le reste (tests, configuration, `.env` oublié) ne quitte pas votre machine |
+| `sideEffects` | Indique aux bundlers que seul `define.js` a un effet à l'import : le reste peut être retiré s'il n'est pas utilisé |
+| `customElements` | Où trouver la description de l'API, lue par les éditeurs et les outils de documentation |
+| `prepublishOnly` | Lancé automatiquement par `npm publish` : on ne publie jamais un `dist/` périmé ou non testé |
+| `license`, `repository`, `keywords` | Affichés sur la page du paquet ; la licence est indispensable pour qu'on ait le droit de l'utiliser |
+
+Le paquet n'a **aucune dépendance** d'exécution : `dependencies` est absent. Chaque dépendance
+ajoutée serait installée chez tous vos utilisateurs. Si le composant reposait sur une bibliothèque
+que l'application hôte a déjà (Lit, par exemple), on la déclarerait en `peerDependencies`, pour
+qu'une seule copie soit installée.
+
+La compilation est faite par `tsc`, avec la génération des déclarations de types :
+
+```json
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "strict": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "types": []
+  },
+  "include": ["src"]
+}
+```
+
+Pas besoin de bundler : chaque `.ts` devient un `.js` et un `.d.ts`, et c'est l'application qui
+utilise le paquet qui fera son propre bundle. `declarationMap` et les sources publiées dans `src/`
+permettent, dans l'éditeur de l'utilisateur, de sauter de l'appel au code TypeScript d'origine.
+
+## Construire et vérifier avant de publier
+
+```bash
+npm run build                 # dist/ et custom-elements.json
+npm test                      # Vitest, dans un DOM simulé (happy-dom)
+npm pack --dry-run            # la liste exacte des fichiers qui partiraient
+npx publint                   # cohérence de package.json avec les fichiers produits
+npx @arethetypeswrong/cli --pack . --profile esm-only   # les types sont-ils trouvés ?
+```
+
+`npm pack --dry-run` est la vérification la plus importante, et la plus oubliée. Pour ce paquet,
+elle liste 19 fichiers : `LICENSE`, `README.md`, `package.json`, `custom-elements.json`, les
+fichiers de `dist/` et de `src/`. Si vous y voyez un `.env`, des tests, des captures d'écran ou un
+dossier `node_modules`, corrigez `files` avant d'aller plus loin.
+
+Le test unitaire vérifie le comportement observable du composant, comme le ferait un utilisateur :
+
+```ts
+// test/compteur-caracteres.test.ts (Vitest, environnement happy-dom)
+import { beforeEach, describe, expect, it } from 'vitest';
+import '../src/define.js';
+
+describe('<compteur-caracteres>', () => {
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <textarea id="message"></textarea>
+      <compteur-caracteres for="message" max="10" seuil-alerte="3"></compteur-caracteres>`;
+  });
+
+  function saisir(texte: string): void {
+    const champ = document.querySelector('textarea')!;
+    champ.value = texte;
+    champ.dispatchEvent(new Event('input'));
+  }
+
+  const compteur = () => document.querySelector('compteur-caracteres')!;
+  const texteVisible = () => compteur().shadowRoot!.querySelector('[part="texte"]')!.textContent;
+
+  it('affiche le nombre de caractères restants', () => {
+    saisir('Bonjour');
+    expect(texteVisible()).toBe('3 caractères restants');
+    expect(compteur().getAttribute('etat')).toBe('alerte');
+  });
+
+  it('signale le dépassement et émet un événement', () => {
+    let restant: number | undefined;
+    document.addEventListener('compteur-change', (e) => (restant = (e as CustomEvent<{ restant: number }>).detail.restant));
+    saisir('Bonjour à tous');
+    expect(texteVisible()).toBe('4 caractères en trop');
+    expect(compteur().getAttribute('etat')).toBe('depasse');
+    expect(restant).toBe(-4);
+  });
+
+  it("n'annonce qu'un changement d'état", () => {
+    const annonce = () => compteur().shadowRoot!.querySelector('[role="status"]')!.textContent;
+    saisir('Bon');
+    expect(annonce()).toBe('');
+    saisir('Bonjour');
+    expect(annonce()).toBe('3 caractères restants');
+    saisir('Bonjour!');
+    expect(annonce()).toBe('3 caractères restants'); // toujours en alerte : pas de nouvelle annonce
+  });
+});
+```
+
+Un DOM simulé suffit pour la logique ; il ne remplace pas un essai dans de **vrais** navigateurs,
+au clavier et au lecteur d'écran. Enfin, essayez le paquet comme un utilisateur, dans un autre
+projet, **avant** de le publier :
+
+```bash
+npm pack                                   # crée club-rando-exemple-compteur-caracteres-1.0.0.tgz
+cd ../site-du-club
+npm install ../compteur-caracteres/club-rando-exemple-compteur-caracteres-1.0.0.tgz
+```
+
+L'archive installée est exactement celle qui serait publiée : un fichier oublié dans `files`, un
+chemin faux dans `exports` se voient ici, et pas chez vos utilisateurs.
+
+<CommonError title="Un composant qui casse le rendu côté serveur">
+  Le module crée un `<template>` et étend `HTMLElement` dès son chargement. Dans un framework qui
+  rend les pages côté serveur (Astro, Next.js), un `import` exécuté dans Node lève
+  `ReferenceError: document is not defined`. Le composant reste valide : c'est l'**application** qui
+  doit le charger uniquement côté navigateur (un `<script>` dans Astro, un `import()` dynamique dans
+  un effet React). Documentez-le dans le README, avec l'exemple pour les frameworks courants.
+</CommonError>
+
+## Le versionnage sémantique
+
+Chaque version publiée est **définitive** : on ne republie jamais un numéro existant. Le numéro
+`MAJEUR.MINEUR.CORRECTIF` (*semantic versioning*, décrit sur semver.org) est une promesse faite aux
+utilisateurs :
+
+| Changement | Exemple pour ce composant | Nouvelle version depuis 1.4.2 |
+|---|---|---|
+| Correction sans changement d'API | Le pluriel de « 1 caractère restant » était faux | 1.4.**3** |
+| Ajout compatible | Nouvel attribut facultatif `libelle`, nouvelle variable CSS | 1.**5**.0 |
+| Rupture | Attribut, événement, partie ou nom de balise renommé ou supprimé ; valeur par défaut de `max` changée ; navigateur ancien abandonné | **2**.0.0 |
+
+Pour un Web Component, l'API publique est plus large qu'on ne le croit : attributs, propriétés,
+événements et leur `detail`, parties (`::part`), variables CSS, slots, nom de la balise, et même le
+texte annoncé aux lecteurs d'écran si des tests d'autres projets s'y fient. Tout ce qui est
+documenté est une promesse.
+
+<PredictionQuiz
+  client:load
+  id="semver-rupture-mineure"
+  code={code.quizSemver}
+  question="Que se passe-t-il pour le nouveau bénévole ?"
+  options={[
+    { text: "npm installe la 1.4.2, la version d'origine notée dans package.json", correct: false },
+    { text: "npm installe la 1.5.0 ; le compteur s'affiche, mais le code qui écoute compteur-change ne réagit plus", correct: true },
+    { text: "npm refuse d'installer : la 1.5.0 n'est pas compatible", correct: false },
+    { text: "npm installe la 1.5.0 et affiche un avertissement de rupture", correct: false }
+  ]}
+  explanation="La plage ^1.4.2 accepte toute version 1.x.y supérieure ou égale à 1.4.2, donc la 1.5.0. Sans lockfile pour figer la version, npm prend la plus récente de la plage. npm ne sait rien du contenu : il fait confiance au numéro. Le composant fonctionne, mais l'événement porte désormais un autre nom, et l'écouteur de l'application ne se déclenche plus, sans aucune erreur. C'est pour cela qu'un renommage d'événement impose une version majeure (2.0.0), que ^1.4.2 n'aurait pas acceptée. Le lockfile commité protège les installations existantes, pas les mises à jour."
+/>
+
+Avant 1.0.0, la règle est plus souple : la série `0.x` signale une API encore instable, et npm
+interprète `^0.3.1` comme « 0.3.x seulement » (une `0.4.0` peut tout casser). Passez en 1.0.0 dès
+que d'autres projets dépendent du composant.
+
+`npm version` met à jour le numéro, crée le commit et l'étiquette Git correspondants :
+
+```bash
+npm version minor -m "Version %s : attribut libelle"   # 1.4.2 → 1.5.0, commit et tag v1.5.0
+git push --follow-tags
+```
+
+Le fichier `CHANGELOG.md` raconte chaque version pour un humain, la plus récente en haut, en
+séparant ajouts, corrections et ruptures (le format « Keep a Changelog » est une convention
+répandue). Pour une version majeure, il explique **comment migrer**.
+
+```md
+## 2.0.0 - 2027-01-15
+### Rupture
+- L'événement `compteur-change` s'appelle désormais `compteur-saisie`.
+  Migration : remplacer `addEventListener('compteur-change', …)` par `addEventListener('compteur-saisie', …)`.
+
+## 1.5.0 - 2026-12-10
+### Ajouté
+- Attribut `libelle` pour préfixer le texte du compteur.
+```
+
+## Documenter
+
+Le `README.md` est la page d'accueil du paquet sur npm et sur la forge. Pour un composant, il
+répond dans l'ordre à ce que cherche un utilisateur pressé :
+
+1. **Ce que fait le composant**, en une phrase, avec une capture ou un lien vers une démonstration.
+2. **Installation** : `npm install …`, et l'usage sans outil de build, depuis un CDN qui sert les
+   paquets npm (jsDelivr, esm.sh) : `<script type="module" src="https://cdn.jsdelivr.net/npm/@club-rando-exemple/compteur-caracteres@1/dist/define.js"></script>`.
+3. **Utilisation** : le HTML minimal, puis un exemple dans un framework (React, Vue, Astro) et la
+   précaution pour le rendu côté serveur.
+4. **API** : un tableau pour les attributs, les événements, les parties et les variables CSS.
+5. **Accessibilité** : ce que le composant fait (annonces), et ce qui reste à la charge de la page
+   (un `<label>` pour le champ).
+6. **Navigateurs pris en charge**, **licence**, **comment contribuer**.
+
+Le tableau de l'API n'a pas à être écrit à la main. L'outil `@custom-elements-manifest/analyzer`
+(commande `cem analyze`, lancée par le script `build`) lit la classe et ses commentaires JSDoc et
+produit `custom-elements.json`, un format standard qui décrit la balise, ses attributs, ses
+événements, ses parties et ses variables CSS. Des outils de documentation (Storybook, par exemple)
+et des extensions d'éditeur s'en servent pour l'autocomplétion du HTML.
+
+## La licence
+
+Sans licence, le droit d'auteur s'applique par défaut : personne n'a le droit de réutiliser votre
+code, même s'il est visible sur npm. Choisir une licence, c'est dire ce que les autres peuvent en
+faire.
+
+| Licence | En bref |
+|---|---|
+| MIT | Usage, modification et redistribution libres, y compris dans un logiciel fermé, à condition de garder la mention de copyright et de licence. La plus courante sur npm ; c'est celle du code de ce livre |
+| Apache 2.0 | Comme MIT, avec une clause explicite sur les brevets |
+| GPL 3.0, LGPL, MPL 2.0 | *Copyleft*, plus ou moins étendu : les modifications (et, pour la GPL, le logiciel qui l'intègre) doivent être redistribuées sous la même licence |
+| EUPL 1.2 | Licence copyleft de l'Union européenne, compatible avec plusieurs autres, utilisée par des administrations |
+
+Le fichier `LICENSE` contient le texte complet ; le champ `license` de `package.json` reprend son
+identifiant standard (SPDX), comme `MIT`. Vérifiez aussi les licences de vos dépendances : vous ne
+pouvez pas publier en MIT un paquet qui embarque du code GPL. Le site choosealicense.com, maintenu
+par GitHub, aide à choisir ; pour un projet d'association ou de collectivité, la décision revient
+au propriétaire du code (l'association, l'employeur), pas au développeur seul.
+
+## Publier
+
+```bash
+npm login                          # compte npm, avec double authentification activée
+npm publish --access public        # un paquet à portée (@…) est privé par défaut
+```
+
+`prepublishOnly` lance le build et les tests ; si l'un échoue, rien n'est publié. Quelques règles
+de prudence :
+
+- **activez la double authentification** sur le compte npm : un compte volé permet de publier une
+  version piégée, installée ensuite par tous vos utilisateurs ;
+- publiez de préférence **depuis la CI** (chapitre [CI/CD](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/)),
+  à partir d'une étiquette Git : npm sait relier la version publiée au dépôt et au flux de travail
+  qui l'a produite (*provenance*), et la publication peut se faire sans jeton stocké dans la CI ;
+- une version publiée par erreur ne se retire que dans des conditions restreintes (peu de temps
+  après, et si aucun autre paquet n'en dépend). Considérez toute publication comme définitive ;
+  pour une version défectueuse, publiez un correctif et marquez l'ancienne avec
+  `npm deprecate @club-rando-exemple/compteur-caracteres@1.4.1 "Corrigé en 1.4.2"`.
+
+Pour vous entraîner sans rien publier, un registre local comme Verdaccio (`npx verdaccio`, puis
+`npm publish --registry http://localhost:4873`) reproduit tout le parcours sur votre machine.
+
+## L'autre voie : une extension de navigateur
+
+Le programme cite aussi les **extensions**. Une extension de navigateur ajoute un comportement à
+des sites **que vous ne contrôlez pas** : afficher un compteur sous tous les champs d'un site de
+démarches, surligner les liens sans texte pour un audit d'accessibilité, bloquer des traqueurs.
+C'est une autre façon de distribuer du code, avec d'autres contraintes.
+
+Les navigateurs actuels partagent le format **WebExtensions** et la version 3 de son manifeste :
+
+```json
+{
+  "manifest_version": 3,
+  "name": "Audit des liens",
+  "version": "1.0.0",
+  "description": "Signale les liens sans texte accessible sur la page ouverte.",
+  "permissions": ["activeTab", "scripting"],
+  "action": { "default_title": "Auditer les liens de cette page" },
+  "background": { "service_worker": "arriere-plan.js" }
+}
+```
+
+| | Paquet npm | Extension de navigateur |
+|---|---|---|
+| Qui l'installe | Un développeur, dans son projet | Un utilisateur final, dans son navigateur |
+| Où le code s'exécute | Dans les pages du site qui l'utilise | Sur les sites visités, avec les permissions accordées |
+| Distribution | Registre npm, publication immédiate | Chrome Web Store, addons.mozilla.org, Edge Add-ons : **revue** avant publication |
+| Points d'attention | API publique, versions, types | Permissions minimales (`activeTab` plutôt que l'accès à tous les sites), données personnelles lues sur les pages, politique de confidentialité exigée par les boutiques |
+
+Le versionnage, la documentation, les tests et la licence vus plus haut s'appliquent de la même
+façon. La documentation MDN (« Extensions de navigateur ») et celles de Chrome et de Firefox
+décrivent les API (`chrome.scripting`, `browser.tabs`) et les procédures de publication.
+
+## Exercice
+
+<ExerciseBlock title="Préparer la version suivante" difficulty={2}>
+
+  Le paquet est en version `1.4.2`. Quatre modifications sont prêtes :
+
+  - A. Le texte « 1 caractères restants » est corrigé en « 1 caractère restant ».
+  - B. Un nouvel attribut facultatif `libelle` préfixe le texte (« Résumé : 12 caractères restants »).
+  - C. La valeur par défaut de `max` passe de 280 à 500.
+  - D. Le `package.json` publié contenait par erreur le dossier `test/` dans `files`.
+
+  1. Pour chaque modification, dites si elle est un correctif, un ajout ou une rupture.
+  2. Vous publiez A, B et D maintenant, et C plus tard. Quels numéros de version ?
+  3. Écrivez l'entrée du `CHANGELOG.md` de la première publication.
+  4. Quelle commande lancez-vous avant `npm publish` pour vérifier D ?
+
+  <details>
+  <summary>Solution</summary>
+
+  1. A : correctif. B : ajout compatible. C : **rupture**, même si aucun nom ne change : un
+     utilisateur qui comptait sur la valeur par défaut de 280 voit son formulaire accepter 500
+     caractères. D : correctif de l'emballage, sans changement de comportement.
+  2. A, B et D ensemble : la modification la plus forte décide, c'est un ajout, donc **1.5.0**.
+     C, publiée seule plus tard : **2.0.0**.
+  3. Entrée du journal :
+
+     ```md
+     ## 1.5.0 - 2026-12-10
+     ### Ajouté
+     - Attribut facultatif `libelle`, affiché avant le nombre de caractères.
+     ### Corrigé
+     - Accord au singulier : « 1 caractère restant ».
+     - Le paquet ne contient plus le dossier `test/`.
+     ```
+
+  4. `npm pack --dry-run` : la liste des fichiers ne doit plus contenir `test/`. Pour la version
+     2.0.0, le journal ajoutera une section « Rupture » avec la migration : « Ajoutez `max="280"`
+     pour garder l'ancien comportement. »
+  </details>
+
+</ExerciseBlock>
+
+## Auditer un paquet généré
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="expert"
+  title="Le paquet est-il publiable ? Un audit avec preuves"
+>
+  <ol>
+    <li>
+      Demandez à un assistant de transformer un composant de votre projet (Web Component, ou
+      composant React) en paquet npm complet : <code>package.json</code>, configuration de build,
+      README.
+    </li>
+    <li>
+      Auditez le résultat sans le croire sur parole, outil par outil : <code>npm pack --dry-run</code>
+      (fichiers publiés), <code>publint</code> et <code>@arethetypeswrong/cli</code> (points
+      d'entrée et types), installation de l'archive dans un projet vierge, essai dans un framework
+      qui rend côté serveur.
+    </li>
+    <li>
+      Vérifiez ce que les outils ne voient pas : la licence choisie est-elle compatible avec celles
+      des dépendances ? Le README documente-t-il toute l'API publique (événements, parties, variables
+      CSS) et rien de plus ? Les dépendances sont-elles toutes nécessaires, et au bon endroit
+      (<code>dependencies</code>, <code>peerDependencies</code>, <code>devDependencies</code>) ?
+    </li>
+  </ol>
+  <p>
+    Livrable : le rapport d'audit (constat, preuve, correction) et le paquet corrigé, publié sur un
+    registre local Verdaccio et installé depuis ce registre dans un second projet.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Publier un composant — R5.DWeb-DI.05, AC34.04">
+
+**Visée :** AC34.04 « Concevoir et développer des composants logiciels, plugins ou extensions », dans R5.DWeb-DI.05 (approche par composant, Custom Elements, Shadow DOM) ; utile aussi à R5.DWeb-DI.06 et .07, qui ciblent le même AC. Le chapitre choisit le paquet npm de Web Component (réutilisable dans tous les projets de l'étudiant) et présente l'extension de navigateur ; un plugin WordPress (thème enfant et extensions vus au S2 et au S3) serait une troisième voie possible pour un groupe orienté CMS.
+
+**Déroulé suggéré (TP de 3 h) :**
+1. Le composant : playground, lecture de l'API publique, liste de ce qui est « promis » — 20 min
+2. Arborescence, deux points d'entrée, `package.json` champ par champ — 30 min
+3. Build, tests Vitest, `npm pack --dry-run`, `publint`, `attw` ; installation de l'archive dans un autre projet — 40 min
+4. Versionnage sémantique : quiz, `npm version`, CHANGELOG — 25 min
+5. README et `custom-elements.json` ; choix de licence — 25 min
+6. Publication sur un registre local Verdaccio (pas sur npm public, sauf projet réel validé) — 20 min
+7. Exercice de la version suivante ; présentation de l'extension de navigateur — 20 min
+
+**Prévoir :** Verdaccio installable sur les postes (ou un registre Verdaccio partagé par l'enseignant) pour que chaque étudiant publie sans compte npm. Une publication réelle sur npm est possible pour un composant abouti du projet de SAÉ, sous une portée de l'équipe, avec la double authentification activée.
+
+**Erreurs fréquentes :**
+- `dist/` commité, ou absent de l'archive ; `files` oublié et archive qui contient tout le dépôt.
+- `exports` qui pointe vers des fichiers inexistants ; `types` placé après `default`.
+- Imports relatifs sans extension `.js` : le paquet marche avec un bundler et casse dans Node.
+- `customElements.define` dans le fichier de la classe, sans garde : erreur au double chargement.
+- Renommage d'un événement publié en version mineure.
+- Pas de licence, ou licence incompatible avec une dépendance.
+- Republier le même numéro de version après une correction (npm le refuse).
+
+</TeacherNote>

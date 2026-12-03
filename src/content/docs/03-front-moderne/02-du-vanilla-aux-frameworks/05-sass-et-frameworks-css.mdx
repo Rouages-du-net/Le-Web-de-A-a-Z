@@ -1,0 +1,701 @@
+---
+title: Sass et frameworks CSS
+description: "Organiser ses styles avec Sass (variables, imbrication, mixins, modules), maîtriser un framework utilitaire dans un projet à composants, et rendre une application responsive"
+sidebar:
+  order: 8
+  badge:
+    text: R3.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/02-du-vanilla-aux-frameworks/05-sass-et-frameworks-css';
+
+Au S2, vous avez comparé les [variables Sass et les variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/#variables-css-et-variables-sass)
+et découvert les [frameworks CSS](/02-integration-maitrisee/01-css-avance/06-frameworks-css/).
+Ce chapitre passe de la découverte à la pratique, dans un projet à composants comme ceux des
+chapitres précédents :
+
+- **écrire** une feuille de style organisée avec Sass : variables, imbrication, mixins et
+  modules ;
+- **maîtriser** un framework utilitaire (Tailwind CSS) sans perdre ce que vous savez du CSS ;
+- **rendre responsive une application**, et non plus une page : navigation qui change de forme,
+  images adaptées à l'écran, tests sur de vrais appareils.
+
+Le fil rouge est le site d'un festival : un programme, des cartes d'événement, une billetterie.
+
+<KeyConcept title="Trois outils, trois moments">
+  **Sass** agit avant le navigateur : il compile des fichiers `.scss` en CSS ordinaire.
+  Un **framework utilitaire** fournit un vocabulaire de classes (`p-4`, `md:flex`) et ne garde
+  que celles que vos fichiers utilisent. Les **variables CSS** vivent dans le navigateur et
+  changent à l'exécution (thème sombre). Un projet sérieux combine souvent deux de ces outils ;
+  il faut savoir à quel moment chacun intervient pour comprendre ce qui arrive dans le CSS final.
+</KeyConcept>
+
+## Sass : organiser une feuille de style
+
+Sass est un **préprocesseur** : vous écrivez dans une syntaxe enrichie (`.scss`), un compilateur
+produit le CSS que le navigateur lit. Dans un projet Vite, il suffit d'installer le compilateur
+officiel ; Vite compile alors tout fichier `.scss` importé :
+
+```bash
+npm install --save-dev sass
+```
+
+```ts
+// src/main.ts (ou src/main.tsx)
+import './styles/main.scss';
+```
+
+Le CSS a rattrapé une partie de Sass : variables, imbrication et calculs (`calc()`, `clamp()`)
+existent aujourd'hui en CSS natif. Sass garde l'avantage sur quatre points : des **variables de
+compilation** utilisables partout, y compris dans une condition `@media` ; des **mixins**, blocs
+de règles paramétrés ; des **boucles** pour générer des règles ; et des **modules** qui découpent
+la feuille de style en fichiers indépendants, sans rien coûter au chargement.
+
+### Variables et maps
+
+Une variable Sass commence par `$`. Une **map** associe des clés à des valeurs : c'est le bon
+format pour une palette ou une liste de points de rupture.
+
+```scss
+// styles/abstracts/_tokens.scss : les décisions de design, en un seul endroit
+$couleurs: (
+  'marque': #6d28d9,
+  'texte': #1e293b,
+  'fond': #ffffff,
+) !default;
+
+$points-rupture: (
+  'tablette': 48rem,
+  'bureau': 64rem,
+);
+
+$espace: 0.5rem !default;
+```
+
+Le `_` au début du nom de fichier en fait un **partiel** : il n'est jamais compilé seul, seulement
+chargé par un autre fichier. `!default` signifie « cette valeur, sauf si celui qui charge le
+module en fournit une autre » : vous verrez plus bas comment.
+
+### Imbrication et `&`
+
+L'imbrication écrit un sélecteur à l'intérieur d'un autre. Le caractère `&` désigne le sélecteur
+parent : `&:hover` colle la pseudo-classe, `&__titre` fabrique un nom BEM (bloc, élément,
+modificateur).
+
+```scss
+.carte-evenement {
+  padding: 1.5rem;
+
+  &__titre { margin: 0; }        // .carte-evenement__titre
+  &--complet { opacity: 0.7; }   // .carte-evenement--complet
+  &:hover { border-color: #6d28d9; }
+}
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quizImbrication}
+  question="Quel sélecteur reçoit font-weight: bold dans le CSS compilé ?"
+  options={[
+    { text: ".menu a .menu--ouvert", correct: false },
+    { text: ".menu--ouvert .menu a", correct: true },
+    { text: ".menu .menu--ouvert a", correct: false },
+    { text: "Aucun : & ne peut être qu'au début d'un sélecteur", correct: false }
+  ]}
+  explanation="Le & est remplacé par le sélecteur parent complet, ici « .menu a », là où il est écrit. « .menu--ouvert & » devient donc « .menu--ouvert .menu a » : les liens du menu, quand un ancêtre porte la classe menu--ouvert. Le compilateur produit aussi « .menu a » et « .menu a:hover ». Placer & après un autre sélecteur est permis et sert justement à exprimer « quand un ancêtre est dans tel état »."
+/>
+
+<CommonError title="Imbriquer comme le HTML">
+  Recopier l'arbre du HTML dans le `.scss` (`header { nav { ul { li { a { … } } } } }`) produit
+  `header nav ul li a` : un sélecteur long, très **spécifique**, cassé dès que le HTML bouge.
+  Imbriquez pour les états (`&:hover`, `&:focus-visible`), les variantes (`&--complet`) et
+  les media queries ; au-delà de deux ou trois niveaux, préférez une classe à plat.
+</CommonError>
+
+### Mixins : des blocs de règles paramétrés
+
+Un **mixin** est un bloc de déclarations réutilisable, avec des paramètres. `@content` y insère
+les règles écrites par l'appelant : c'est ce qui permet de nommer ses media queries.
+
+```scss
+// styles/abstracts/_mixins.scss
+@use 'sass:map';
+@use 'tokens';
+
+// Une media query « mobile d'abord » nommée : @include a-partir-de('tablette') { … }
+@mixin a-partir-de($nom) {
+  @if not map.has-key(tokens.$points-rupture, $nom) {
+    @error "Point de rupture inconnu : #{$nom}";
+  }
+  @media (min-width: map.get(tokens.$points-rupture, $nom)) {
+    @content;
+  }
+}
+
+// Un anneau de focus visible et cohérent partout
+@mixin focus-visible($couleur: map.get(tokens.$couleurs, 'marque')) {
+  &:focus-visible {
+    outline: 3px solid $couleur;
+    outline-offset: 2px;
+  }
+}
+```
+
+Le `@error` transforme une faute de frappe en erreur de compilation :
+`@include a-partir-de('telephone')` arrête le build avec le message
+`Point de rupture inconnu : telephone`, au lieu de produire en silence une règle fausse.
+
+### Modules : `@use` et `@forward`
+
+Chaque fichier Sass est un **module**. `@use` en charge un autre **une seule fois**, sous un
+**espace de noms** (par défaut le nom du fichier) : `tokens.$couleurs`, `a.a-partir-de(…)`. On
+sait toujours d'où vient un nom, et deux modules peuvent avoir une variable `$espace` sans
+conflit. `@forward` republie les membres d'un module : un fichier d'index sert de porte d'entrée.
+
+```scss
+// styles/abstracts/_index.scss : une seule porte d'entrée pour les autres fichiers
+@forward 'tokens';
+@forward 'mixins';
+```
+
+```scss
+// styles/_carte-evenement.scss : le composant « carte » du site du festival
+@use 'abstracts' as a;   // charge abstracts/_index.scss, sous le préfixe a.
+@use 'sass:map';         // module intégré : fonctions sur les maps
+
+.carte-evenement {
+  display: grid;
+  gap: a.$espace * 2;
+  padding: a.$espace * 3;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+
+  @include a.a-partir-de('tablette') {
+    grid-template-columns: 10rem 1fr;
+  }
+
+  &__titre {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+
+  &__lien {
+    color: map.get(a.$couleurs, 'marque');
+    @include a.focus-visible;
+  }
+
+  &--complet {
+    opacity: 0.7;
+  }
+}
+```
+
+```scss
+// styles/main.scss : le point d'entrée, importé une fois par l'application
+@use 'abstracts' as a;
+@use 'carte-evenement';
+
+// Les jetons Sass deviennent aussi des variables CSS, modifiables à l'exécution
+:root {
+  @each $nom, $valeur in a.$couleurs {
+    --couleur-#{$nom}: #{$valeur};
+  }
+}
+```
+
+Voici ce que le compilateur produit (extrait) : du CSS ordinaire, sans aucune trace des
+variables, des mixins ni des modules.
+
+```css
+.carte-evenement {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+}
+@media (min-width: 48rem) {
+  .carte-evenement {
+    grid-template-columns: 10rem 1fr;
+  }
+}
+.carte-evenement__lien {
+  color: #6d28d9;
+}
+.carte-evenement__lien:focus-visible {
+  outline: 3px solid #6d28d9;
+  outline-offset: 2px;
+}
+/* … */
+:root {
+  --couleur-marque: #6d28d9;
+  --couleur-texte: #1e293b;
+  --couleur-fond: #ffffff;
+}
+```
+
+La boucle `@each` réconcilie les deux mondes vus au S2 : les jetons sont écrits **une fois** en
+Sass, qui s'en sert à la compilation (media queries, calculs), puis les publie en variables CSS
+que le navigateur peut changer à l'exécution (thème sombre, préférence de l'utilisateur).
+
+Les valeurs marquées `!default` se configurent au premier chargement du module, avec `with` :
+un second site du même festival peut reprendre tous les composants avec un espacement plus serré.
+
+```scss
+// Doit être le premier chargement de « abstracts » dans la compilation
+@use 'abstracts' as a with ($espace: 0.25rem);
+@use 'carte-evenement'; // utilise désormais 0.5rem de gap et 0.75rem de padding
+```
+
+<CommonError title="Écrire @import en Sass">
+  Beaucoup de tutoriels et de projets anciens utilisent `@import 'variables';`. Cette règle rend
+  tout global (variables, mixins), charge un fichier autant de fois qu'il est importé, et l'équipe
+  de Dart Sass l'a dépréciée au profit de `@use` et `@forward` : le compilateur affiche un
+  avertissement, et elle est appelée à disparaître. Dans un nouveau projet, écrivez `@use`. Dans
+  un projet existant, l'outil officiel `sass-migrator` fait la conversion.
+</CommonError>
+
+## Un framework utilitaire dans un projet à composants
+
+Les frameworks se rangent en deux familles, présentées au S2 : les frameworks **de composants**
+(Bootstrap, Bulma) fournissent des classes toutes faites (`.btn`, `.card`, `.navbar`) et un
+JavaScript pour les menus et les fenêtres modales ; les frameworks **utilitaires** (Tailwind CSS,
+UnoCSS) fournissent des classes d'une seule propriété (`p-4` pour un padding, `md:flex`), que
+l'on assemble dans le HTML. Ce chapitre pratique Tailwind CSS 4, parce que l'approche utilitaire
+s'accorde bien avec un projet à composants : la répétition des classes, son principal défaut,
+disparaît quand chaque élément d'interface est un composant écrit une seule fois.
+
+### Les jetons du projet
+
+L'installation de Tailwind dans un projet Vite (`npm install tailwindcss @tailwindcss/vite`, le
+module ajouté à `vite.config.ts`, puis `@import "tailwindcss"`) a été faite au S2. Dans un projet
+React, rien ne change, si ce n'est que le module de Tailwind s'ajoute à côté de celui de React
+dans `plugins`. Le festival déclare ses jetons dans `@theme` :
+
+```css
+/* src/index.css, importé par main.tsx */
+@import "tailwindcss";
+
+@theme {
+  --color-marque-50: #f5f3ff;
+  --color-marque-600: #6d28d9;
+  --color-marque-800: #5b21b6;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+```
+
+Chaque variable déclarée crée les classes correspondantes (`bg-marque-600`, `text-marque-800`,
+`ring-marque-600`, `outline-marque-600`…) et reste disponible comme variable CSS. Si le projet
+avait déjà des jetons Sass (section précédente), c'est ici qu'ils se retrouvent : un seul endroit
+pour les décisions de design, quel que soit l'outil.
+
+### Lire et écrire des classes utilitaires
+
+Chaque classe se traduit en une déclaration que vous connaissez. Les **préfixes** ajoutent une
+condition : un point de rupture (`md:` vaut « à partir de 48rem », mobile d'abord, comme vos media
+queries), un état (`hover:`, `focus-visible:`, `disabled:`) ou une préférence (`dark:` suit
+`prefers-color-scheme`).
+
+| Classe | CSS produit |
+|---|---|
+| `p-4` | `padding: calc(var(--spacing) * 4)`, soit 1rem avec le réglage par défaut |
+| `md:grid-cols-[10rem_1fr]` | `@media (width >= 48rem) { grid-template-columns: 10rem 1fr }` |
+| `focus-visible:outline-marque-600` | `:focus-visible { outline-color: var(--color-marque-600) }` |
+| `dark:text-marque-50` | `@media (prefers-color-scheme: dark) { color: var(--color-marque-50) }` |
+
+Les crochets (`[10rem_1fr]`) donnent une valeur arbitraire, le `_` remplaçant l'espace. Utile
+ponctuellement ; si la même valeur revient, elle mérite un jeton dans `@theme`.
+
+### Le composant porte les classes
+
+Voici le bouton et la carte du festival. Les classes ne sont écrites qu'**une fois**, dans le
+composant ; le reste de l'application écrit `<Bouton variante="discret">`.
+
+```tsx
+// src/components/Bouton.tsx
+import type { ComponentProps } from 'react';
+
+type Variante = 'principal' | 'discret';
+
+// Des chaînes de classes COMPLÈTES : l'outil les trouve en lisant le fichier
+const classesVariante: Record<Variante, string> = {
+  principal: 'bg-marque-600 text-white hover:bg-marque-800',
+  discret: 'bg-transparent text-marque-800 ring-1 ring-marque-600 hover:bg-marque-50',
+};
+
+interface BoutonProps extends ComponentProps<'button'> {
+  variante?: Variante;
+}
+
+export function Bouton({ variante = 'principal', type = 'button', className = '', ...reste }: BoutonProps) {
+  return (
+    <button
+      type={type}
+      className={`rounded-lg px-4 py-2 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marque-600 disabled:opacity-50 ${classesVariante[variante]} ${className}`}
+      {...reste}
+    />
+  );
+}
+```
+
+```tsx
+// src/components/CarteEvenement.tsx
+import { Bouton } from './Bouton';
+
+interface Evenement {
+  titre: string;
+  lieu: string;
+  date: string;
+  complet: boolean;
+}
+
+export function CarteEvenement({ evenement }: { evenement: Evenement }) {
+  return (
+    <article className="grid gap-3 rounded-xl border border-slate-300 p-4 md:grid-cols-[10rem_1fr] dark:border-slate-600">
+      <p className="text-sm font-medium text-marque-800 dark:text-marque-50">{evenement.date}</p>
+      <div className="grid gap-2">
+        <h3 className="text-lg font-bold">{evenement.titre}</h3>
+        <p className="text-slate-700 dark:text-slate-300">{evenement.lieu}</p>
+        <Bouton variante={evenement.complet ? 'discret' : 'principal'} disabled={evenement.complet}>
+          {evenement.complet ? 'Complet' : 'Réserver'}
+        </Bouton>
+      </div>
+    </article>
+  );
+}
+```
+
+Le `Record<Variante, string>` reprend le pattern Strategy : ajouter une variante, c'est ajouter
+une ligne, et TypeScript refuse une variante oubliée. Le bouton hérite des props du `<button>`
+natif, comme dans le [design system du S4](/04-specialisation/01-front-profondeur/04-design-systems/#un-composant-qui-se-comporte-comme-lélément-natif) :
+`type="button"` par défaut, `aria-*` et `disabled` transmis.
+
+### Ce que l'outil génère, et ce qu'il ne voit pas
+
+Tailwind ne livre pas toutes ses classes possibles : au build, il **lit vos fichiers comme du
+texte**, repère les noms de classes qui y figurent et ne génère que le CSS de ceux-là. C'est ce
+qui garde la feuille finale légère, et c'est aussi la source du piège le plus fréquent.
+
+<PredictionQuiz
+  client:load
+  code={code.quizClasseDynamique}
+  question="Comment s'affichent les pastilles dans le navigateur ?"
+  options={[
+    { text: "En vert pour « ouvert », en rouge pour « complet »", correct: false },
+    { text: "Sans couleur de fond : le texte blanc est invisible sur la page blanche", correct: true },
+    { text: "Le build échoue : la classe bg-green-700 est inconnue", correct: false },
+    { text: "En gris : Tailwind remplace une couleur inconnue par une couleur neutre", correct: false }
+  ]}
+  explanation="Le nom de classe n'est assemblé qu'à l'exécution. Au build, Tailwind lit le fichier comme du texte et y trouve « rounded », « px-2 », « text-white », mais jamais « bg-green-700 » ni « bg-red-700 » : il ne génère pas leur CSS. Le navigateur reçoit bien la classe dans le HTML, mais aucune règle ne lui correspond, sans erreur ni avertissement. La correction : écrire les noms complets dans le code, par exemple const couleurs = { ouvert: 'bg-green-700', complet: 'bg-red-700' }."
+/>
+
+<CommonError title="Reconstruire Bootstrap avec @apply">
+  Tailwind permet d'écrire `.btn { @apply rounded-lg px-4 py-2; }` dans un fichier CSS. Généraliser
+  ce procédé revient à recréer une feuille de composants, en plus difficile à lire : on cumule les
+  inconvénients des deux approches. Dans un projet à composants, la répétition se règle par un
+  **composant** (`<Bouton>`), pas par `@apply`. Gardez `@apply` pour styler ce que vous ne
+  contrôlez pas (le HTML produit par un éditeur de texte riche, par exemple).
+</CommonError>
+
+### Utilitaire, composants ou CSS à la main ?
+
+| Critère | Framework utilitaire (Tailwind) | Framework de composants (Bootstrap) | Sass ou CSS à la main |
+|---|---|---|---|
+| Point de départ | Un vocabulaire, aucun composant visuel | Des composants prêts, un style reconnaissable | Une page blanche |
+| Personnalisation | Jetons dans `@theme` | Variables Sass redéfinies avant de compiler ses sources | Totale |
+| Où vit le style | Dans le balisage du composant | Dans les classes du framework, plus vos surcharges | Dans vos fichiers |
+| Bien adapté à | Projet à composants, design system maison | Back office, prototype, équipe sans intégrateur | Site éditorial, besoin très spécifique |
+| Risque principal | Balisage illisible hors composants | Sites qui se ressemblent, surcharges qui s'empilent | Incohérences sans jetons partagés |
+
+Aucun ne dispense de connaître le CSS : pour lire `md:grid-cols-[10rem_1fr]`, il faut savoir ce
+qu'est une grille ; pour déboguer un débordement, il faut l'onglet Éléments des DevTools, qui
+affiche le CSS produit, pas les classes que vous avez imaginées.
+
+## Le responsive d'une application
+
+Au S2, le [responsive](/02-integration-maitrisee/01-css-avance/03-responsive/) portait sur une
+page : colonnes, unités fluides, images qui ne débordent pas. Une **application** ajoute des
+éléments qui doivent changer de forme, et pas seulement de taille.
+
+### Une navigation qui change de forme
+
+Sur un écran étroit, quatre liens côte à côte ne tiennent pas. Le schéma le plus courant : un
+bouton « Menu » qui affiche ou masque la liste. C'est un motif **disclosure** (afficher, masquer) :
+
+- un vrai `<button type="button">`, utilisable au clavier sans rien ajouter ;
+- `aria-expanded="true"` ou `"false"` pour annoncer l'état aux lecteurs d'écran, et
+  `aria-controls` pour désigner la liste ;
+- Échap referme et rend le focus au bouton ;
+- au-delà du point de rupture, le CSS masque le bouton et affiche la liste : aucun JavaScript
+  n'est nécessaire pour la version large.
+
+Le playground met en œuvre ce menu et la partie images de la section suivante. Le CSS s'appuie sur
+l'attribut `aria-expanded` lui-même (`.bouton-menu[aria-expanded="true"] + .menu`) : l'état
+affiché et l'état annoncé ne peuvent pas diverger.
+
+<CodePlayground
+  client:load
+  title="Navigation adaptative et srcset"
+  template="static"
+  difficulty={2}
+  files={code.playgroundNavigation}
+/>
+
+D'autres éléments d'application demandent la même réflexion. Un **tableau** large se place dans
+un conteneur défilant (`overflow-x: auto`) rendu atteignable au clavier (`tabindex="0"`,
+`role="region"` et un `aria-label`), ou se transforme en liste de cartes sur petit écran si
+chaque ligne se lit seule. Un **formulaire** passe d'une colonne à deux, jamais l'inverse au
+milieu d'une saisie. Une **barre d'outils** garde ses actions principales visibles et range les
+autres dans un menu.
+
+### Les images en pratique : `srcset`, `sizes` et `<picture>`
+
+`srcset` et `sizes` (vus au S2) répondent à une question de **poids** : le même visuel, en
+plusieurs largeurs. Dans le playground, lisez la légende : elle affiche le fichier que le
+navigateur a choisi. Pour décider, il multiplie la largeur prévue par `sizes` par la densité de
+l'écran (`devicePixelRatio`) et cherche un fichier au moins aussi large ; la spécification lui
+laisse la décision finale (il peut tenir compte du cache ou d'une connexion économe). Sur un écran
+de densité 2, une image affichée sur 400 pixels CSS réclame en principe le fichier de 800. Agrandir l'aperçu peut faire
+changer le choix ; le réduire ne le fait pas toujours, car le navigateur garde volontiers un
+fichier plus grand qu'il a déjà.
+
+`<picture>` répond à deux autres questions : le **format** (proposer AVIF ou WebP, avec un JPEG
+de repli) et la **direction artistique** (un cadrage différent sur téléphone, pas seulement une
+taille différente).
+
+```html
+<picture>
+  <!-- Direction artistique : un cadrage serré sur la scène pour les écrans étroits -->
+  <source media="(max-width: 47.99rem)"
+    srcset="scene-serree-400.avif 400w, scene-serree-800.avif 800w" type="image/avif">
+  <!-- Format : AVIF si le navigateur le connaît -->
+  <source srcset="scene-800.avif 800w, scene-1600.avif 1600w" type="image/avif">
+  <!-- Repli : JPEG, et les dimensions pour réserver la place -->
+  <img src="scene-800.jpg" srcset="scene-800.jpg 800w, scene-1600.jpg 1600w"
+    sizes="(min-width: 48rem) 50vw, 100vw" width="1600" height="900"
+    alt="La grande scène du festival illuminée en violet">
+</picture>
+```
+
+Le navigateur retient la **première** `<source>` qui convient (média et type), puis choisit un
+fichier dans son `srcset`. L'`<img>` reste obligatoire : c'est elle qui porte `alt`, les
+dimensions et l'affichage, les `<source>` ne font que lui proposer des fichiers. L'image
+principale d'une page (affiche, photo d'en-tête) pèse souvent sur le
+[LCP](/04-specialisation/01-front-profondeur/02-performance/#les-core-web-vitals) : c'est elle
+qu'il faut soigner en premier, et ne jamais charger en différé (`loading="lazy"` est pour les
+images plus bas dans la page).
+
+### Tester sur des appareils
+
+Le mode appareil des DevTools simule une largeur, une densité et le tactile : il suffit pour
+régler les points de rupture. Il ne remplace pas trois vérifications :
+
+- **un vrai téléphone**, sur le réseau local (`npm run dev -- --host` avec Vite affiche
+  l'adresse à ouvrir) : taille réelle des cibles tactiles, clavier virtuel qui masque un champ,
+  performances d'un appareil modeste ;
+- **le zoom à 200 %** et une fenêtre de **320 pixels CSS** de large : le critère WCAG 1.4.10
+  (*reflow*) demande que le contenu reste lisible sans défilement horizontal, sauf pour ce qui
+  l'exige par nature (une carte, un grand tableau) ;
+- **l'orientation paysage**, que le critère WCAG 1.3.4 interdit de bloquer sans nécessité.
+
+## Exercice
+
+<ExerciseBlock title="Les cartes de l'association, en modules Sass" difficulty={2}>
+
+  Une association de quartier a écrit ce CSS. La couleur et l'anneau de focus sont recopiés,
+  les points de rupture écrits en pixels à chaque media query.
+
+  ```css
+  .adherent { padding: 16px; border: 1px solid #0f766e; }
+  .adherent__nom { margin: 0; color: #0f766e; }
+  .adherent__lien { color: #0f766e; }
+  .adherent__lien:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
+  .adherent--bureau { border-width: 3px; }
+  @media (min-width: 768px) { .adherent { display: flex; gap: 16px; } }
+  @media (min-width: 1024px) { .adherent { padding: 24px; } }
+  .benevole__lien:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
+  ```
+
+  1. Créez `_tokens.scss` : la couleur, un espacement de base de `1rem` et une map des points de
+     rupture (`tablette` à 48rem, `bureau` à 64rem).
+  2. Créez `_mixins.scss` avec `a-partir-de($nom)` et `focus-visible($couleur)`.
+  3. Écrivez `_adherent.scss` et `_benevole.scss` avec `@use`, l'imbrication et `&`, puis un
+     `main.scss` qui les charge.
+  4. Compilez (`npx sass styles/main.scss`) et comparez au CSS de départ : quelles différences, et
+     sont-elles voulues ?
+  5. Bonus : réécrivez `.adherent` en classes Tailwind dans un composant `CarteAdherent.tsx`, avec
+     la couleur de l'association déclarée dans `@theme`.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```scss
+  // _tokens.scss
+  $couleur-asso: #0f766e;
+  $espace: 1rem;
+  $points-rupture: (
+    'tablette': 48rem,
+    'bureau': 64rem,
+  );
+  ```
+
+  ```scss
+  // _mixins.scss
+  @use 'sass:map';
+  @use 'tokens';
+
+  @mixin a-partir-de($nom) {
+    @media (min-width: map.get(tokens.$points-rupture, $nom)) {
+      @content;
+    }
+  }
+
+  @mixin focus-visible($couleur: tokens.$couleur-asso) {
+    &:focus-visible {
+      outline: 3px solid $couleur;
+      outline-offset: 2px;
+    }
+  }
+  ```
+
+  ```scss
+  // _adherent.scss
+  @use 'tokens' as t;
+  @use 'mixins' as m;
+
+  .adherent {
+    padding: t.$espace;
+    border: 1px solid t.$couleur-asso;
+
+    @include m.a-partir-de('tablette') {
+      display: flex;
+      gap: t.$espace;
+    }
+    @include m.a-partir-de('bureau') {
+      padding: t.$espace * 1.5;
+    }
+
+    &__nom {
+      margin: 0;
+      color: t.$couleur-asso;
+    }
+
+    &__lien {
+      color: t.$couleur-asso;
+      @include m.focus-visible;
+    }
+
+    &--bureau {
+      border-width: 3px;
+    }
+  }
+  ```
+
+  ```scss
+  // _benevole.scss
+  @use 'mixins' as m;
+
+  .benevole__lien {
+    @include m.focus-visible;
+  }
+  ```
+
+  ```scss
+  // main.scss
+  @use 'adherent';
+  @use 'benevole';
+  ```
+
+  Le CSS compilé contient les mêmes règles, avec deux différences voulues : les tailles sont en
+  `rem` (16px devient `1rem`, 24px `1.5rem`), ce qui suit la taille de police choisie par
+  l'utilisateur ; et `.adherent.adherent--bureau` est devenu `.adherent--bureau`, moins
+  spécifique, ce qui suffit puisque la classe de modificateur s'emploie toujours avec la classe
+  de bloc. La couleur n'est plus écrite qu'une fois.
+
+  Bonus, avec `--color-asso: #0f766e;` dans `@theme` :
+
+  ```tsx
+  export function CarteAdherent({ nom, lien, bureau }: { nom: string; lien: string; bureau: boolean }) {
+    return (
+      <article className={`border-asso p-4 md:flex md:gap-4 lg:p-6 ${bureau ? 'border-3' : 'border'}`}>
+        <h3 className="m-0 text-asso">{nom}</h3>
+        <a href={lien} className="text-asso focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-asso">
+          Voir la fiche
+        </a>
+      </article>
+    );
+  }
+  ```
+
+  `md:` et `lg:` valent 48rem et 64rem dans le réglage par défaut de Tailwind 4 : les points de
+  rupture sont les mêmes. Les deux classes de bordure sont écrites en entier dans le code, pour
+  que l'outil les trouve.
+  </details>
+
+</ExerciseBlock>
+
+## Vérifier un composant généré
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="collaborative"
+  title="Un composant Tailwind généré, vérifié sur trois écrans"
+>
+  <ol>
+    <li>
+      En binôme, demandez à un assistant le composant <code>NavigationFestival</code> de ce
+      chapitre en React et Tailwind : un menu repliable sous 48rem, quatre liens, le lien de la
+      page courante signalé.
+    </li>
+    <li>
+      Avant de le lancer, l'un de vous écrit la liste de ce que le composant doit respecter, à
+      partir de la section « Une navigation qui change de forme » : bouton natif,
+      <code>aria-expanded</code>, Échap, focus visible, aucune classe construite à l'exécution.
+    </li>
+    <li>
+      Faites-le tourner, puis vérifiez chaque point vous-mêmes : au clavier seul, au lecteur
+      d'écran (NVDA ou VoiceOver), à 320 pixels de large, avec le zoom à 200 %, et dans l'onglet
+      Éléments des DevTools (chaque classe utilisée a-t-elle une règle CSS ?).
+    </li>
+  </ol>
+  <p>
+    Livrable : la liste, avec pour chaque point « respecté » ou « corrigé », et la preuve (capture,
+    manipulation au clavier, règle CSS trouvée ou absente). Gardez une trace des corrections que
+    vous avez faites vous-mêmes, et de celles que vous avez demandées à l'assistant.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Sass et frameworks CSS — R3.12">
+
+**Visée :** AC24.01 « Produire des pages et applications Web responsives » (niveau 2) ; AC24.05 pour la partie images (poids, LCP). Items de R3.12 traités : responsive design, media queries et points de rupture ; maîtrise d'un framework CSS ; préprocesseurs CSS ; accessibilité (motif disclosure, reflow à 320 px, orientation). Prérequis : les chapitres responsive et variables CSS du S2 et la page « Frameworks CSS » du S2, ainsi que les composants React de ce groupe.
+
+**Déroulé suggéré (TP de 3 h) :**
+1. Sass : installation dans le projet Vite du groupe, variables et maps, imbrication, quiz `&` — 30 min
+2. Mixins et modules : construire `abstracts/` en direct, provoquer l'`@error` du point de rupture inconnu — 25 min
+3. Exercice des cartes de l'association (étapes 1 à 4) — 35 min
+4. Tailwind dans le projet React : jetons dans `@theme`, composants `Bouton` et `CarteEvenement`, lecture des classes avec l'onglet Éléments, quiz de la classe dynamique — 30 min
+5. Navigation adaptative et images : playground, puis le même menu dans le projet de l'équipe — 30 min
+6. Tests sur téléphone réel (`--host`), zoom 200 %, 320 px : chaque binôme note trois défauts — 20 min
+7. Bonus de l'exercice ou activité IA, selon l'avancement — 10 min
+
+**Choix du framework :** le chapitre pratique Tailwind ; une équipe pédagogique qui préfère Bootstrap peut garder la même structure (installer, personnaliser par variables Sass avec `@use … with`, composants, points de rupture `md`, `lg`), Bootstrap étant écrit en Sass. Vérifier les numéros de version en début d'année : la configuration de Tailwind a changé entre les versions 3 (`tailwind.config.js`) et 4 (`@theme` en CSS), et beaucoup de tutoriels en ligne montrent encore la version 3.
+
+**Erreurs fréquentes :**
+- Imbrication qui recopie le HTML : sélecteurs à cinq niveaux, impossibles à surcharger.
+- `@import` copié d'un tutoriel ; mélange d'`@import` et d'`@use` dans le même projet.
+- Oubli de l'espace de noms (`$espace` au lieu de `a.$espace`) : « Undefined variable ».
+- Classes Tailwind construites par concaténation ; classes de la version 3 qui n'existent plus en version 4.
+- Menu burger en `<div onclick>` sans `aria-expanded`, ou menu ouvert inatteignable au clavier.
+- `srcset` sans `sizes` : le navigateur suppose que l'image occupe toute la largeur de la fenêtre et prend un fichier trop lourd.
+- Tests faits uniquement dans le mode appareil des DevTools.
+
+</TeacherNote>

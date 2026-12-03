@@ -1,0 +1,324 @@
+---
+title: Réussir le stage de fin de cursus
+description: "Cadrer, piloter, livrer un produit de qualité professionnelle, construire son portfolio par les preuves, puis rédiger le rapport et préparer la soutenance"
+sidebar:
+  order: 2
+  badge:
+    text: R6.DWeb-DI.02
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/06-vers-le-metier/03-livrer-en-pro/02-reussir-le-stage-final';
+
+Le stage de fin de cursus est la dernière situation du BUT, et la plus proche du métier : de 12 à 16
+semaines selon le tableau du programme national pour la troisième année, dans une entreprise, une
+agence, une collectivité ou une association. Le PN le décrit comme une situation d'apprentissage et
+d'évaluation (« STAGE.DWeb-DI ») qui vise **tous** les apprentissages critiques du niveau 3 des deux
+compétences du parcours, du développement avec un framework (AC34.01) à la défense d'un projet
+(AC35.04). La ressource R6.DWeb-DI.02 l'accompagne, avec un objectif explicite : **livrer un produit
+de qualité professionnelle**.
+
+Vous avez déjà les bases. Au S4, [Arriver sur un projet](/04-specialisation/05-vers-le-stage/02-arriver-sur-un-projet/)
+vous a appris à chercher un stage, à lire un code existant, à tenir un journal de bord et à vous
+servir de l'IA dans le respect des règles de l'entreprise. Au S5,
+[Présenter et défendre son projet](/05-autonomie-professionnelle/04-projet-integrateur/04-soutenance/)
+a traité l'oral, y compris celui du stage. Ce chapitre ne les reprend pas : il ajoute ce qui change
+en troisième année. On n'attend plus seulement de vous que vous contribuiez, mais que vous
+**pilotiez** une partie du travail, que vous en **garantissiez la qualité** et que vous **prouviez**
+vos compétences.
+
+## Cadrer dès la première semaine
+
+Un stage de fin de cursus échoue rarement par manque de travail. Il échoue parce que personne n'a
+écrit ce qu'on attendait : le tuteur pensait à un prototype, le stagiaire a poli un produit, le jury
+cherche des compétences que la mission ne mobilisait pas. Écrivez donc, dans les premiers jours, une
+**fiche de cadrage** d'une page, et faites-la relire par votre tuteur en entreprise, puis par votre
+enseignant tuteur :
+
+```markdown
+# Cadrage du stage — semaine 1
+
+## Mission, en une phrase
+Refondre le module de réservation en ligne de la médiathèque intercommunale
+(front React, API Node existante), utilisé par environ 40 points de prêt.
+
+## Ce qui sera livré
+- Le module de réservation, en production, avec ses tests et sa documentation.
+- Un tableau de bord des erreurs côté client.
+
+## Critères de réussite (définis avec le tuteur)
+- Parcours « réserver un document » sans régression, testé de bout en bout.
+- Conformité RGAA du module (audit interne).
+- Mise en production avant la semaine 12, retour arrière possible.
+
+## Contraintes
+- Code et données confidentiels : captures anonymisées seulement.
+- IA : outils autorisés par la charte de l'entreprise (à relire).
+
+## Compétences visées et traces prévues
+| AC | Trace prévue |
+|---|---|
+| AC34.01 | Composants React et leurs tests |
+| AC34.05 | Pipeline de déploiement et procédure de retour arrière |
+| AC35.01 | Planning, points hebdomadaires, arbitrages notés |
+| AC35.02 | Plan de test, audit d'accessibilité avant et après |
+
+## Points de rendez-vous
+Point hebdomadaire avec le tuteur (vendredi), visite de l'enseignant tuteur (semaine 6).
+```
+
+La dernière section est la plus souvent oubliée : elle dit **dès le départ** quelles traces vous
+garderez, pour quelles compétences. Elle évite de découvrir, en écrivant le rapport, qu'aucune trace
+ne prouve ce que vous avez fait.
+
+## Piloter sa partie du travail
+
+AC35.01 parle de « piloter un produit, un service ou une équipe ». En stage, cela commence par
+piloter **votre** périmètre, avec les outils vus au S4 dans
+[Travailler en agile](/04-specialisation/05-vers-le-stage/01-travailler-en-agile/) : un découpage en
+récits utilisateur, des estimations relatives, un tableau visible par l'équipe. Trois habitudes font
+la différence en troisième année :
+
+- **Le point hebdomadaire écrit.** Cinq lignes envoyées au tuteur avant le rendez-vous : ce qui est
+  fait, ce qui ne l'est pas et pourquoi, les risques, les décisions attendues de lui. Le rendez-vous
+  sert alors à décider, pas à faire le récit.
+- **Les arbitrages notés.** Quand vous renoncez à une fonctionnalité pour tenir une date, ou
+  choisissez une bibliothèque plutôt qu'une autre, écrivez-le (un ADR, une ligne dans le journal) :
+  qui a décidé, sur quelles informations. C'est la matière même du pilotage, et du rapport.
+- **Les risques annoncés tôt.** Un retard annoncé à la semaine 4 se négocie ; découvert à la
+  semaine 11, il se subit. Dites ce que vous ne savez pas faire, et ce qu'il vous faudrait pour y
+  arriver.
+
+```markdown
+## Point de la semaine 5
+- Fait : formulaire de réservation et ses tests ; API branchée en préproduction.
+- Pas fait : notifications par courriel (l'accès au service d'envoi n'est pas ouvert).
+- Risque : sans cet accès d'ici mercredi, la semaine 7 glisse.
+- Décision attendue : livrer d'abord sans notification (drapeau éteint) ? Je le propose.
+```
+
+## Livrer un produit de qualité professionnelle
+
+« Qualité professionnelle » ne veut pas dire « parfait ». Cela veut dire qu'un autre développeur
+peut reprendre votre travail, qu'un utilisateur peut s'y fier, et qu'une panne se voit et se répare.
+Avant de déclarer une livraison terminée, passez-la au crible de cette **définition de terminé**,
+à adapter avec l'équipe :
+
+| Exigence | Vérification | Dans ce livre |
+|---|---|---|
+| Le code est relu | Pull request approuvée, commentaires traités | 2.5.2, 4.5.2 |
+| Les comportements critiques sont testés | Tests unitaires, d'intégration, de contrat et de bout en bout selon le plan de test | 6.1.1, 6.1.2 |
+| La CI est verte et bloquante | Règle de branche active | 5.3.4 |
+| L'interface est accessible | axe sans violation, parcours clavier et lecteur d'écran | 5.1.3 |
+| Rien de sensible n'est exposé | Secrets hors du dépôt, dépendances auditées, données personnelles limitées | 5.3.1, 5.3.3 |
+| La livraison est réversible | Version étiquetée, retour arrière essayé | 4.3.2, 5.3.4 |
+| Une panne se verrait | Journaux structurés, alerte sur le parcours critique | 5.3.6, 6.3.1 |
+| Quelqu'un d'autre peut reprendre | README à jour, décisions écrites, passation faite | 5.4.2 |
+
+<KeyConcept title="La qualité se montre, elle ne se déclare pas">
+  « J'ai fait attention à la qualité » ne prouve rien. Une CI verte et bloquante, un plan de test
+  relié aux risques, un audit d'accessibilité avant et après, une procédure de retour arrière
+  essayée : voilà des **preuves**, que votre tuteur peut vérifier et que le jury peut lire. C'est le
+  sens d'AC35.02, « maîtriser la qualité » : savoir la produire, et savoir la démontrer.
+</KeyConcept>
+
+La dernière semaine compte autant que les autres : une **passation** (documentation, démonstration à
+la personne qui reprendra, accès rendus) fait partie du produit. Un module brillant que personne
+ne sait déployer après votre départ n'est pas un produit de qualité professionnelle.
+
+## La démarche portfolio : des traces aux preuves
+
+Au S6, le PN demande une **démarche portfolio** : retracer votre trajectoire de troisième année « au
+prisme du référentiel de compétences », en mobilisant des « éléments de preuve argumentés et
+sélectionnés », avec une « posture réflexive et de distanciation critique ». Concrètement, cela
+fait trois étapes :
+
+1. **Collecter des traces**, au fil de l'eau : pull requests, captures, rapports d'audit, échecs de
+   CI corrigés, comptes rendus, messages de tuteur, mesures avant et après.
+2. **Sélectionner** les plus parlantes pour chaque apprentissage critique : peu, mais solides.
+3. **Argumenter** chacune pour en faire une **preuve** : la situation, ce que vous avez fait (vous,
+   pas l'équipe), le résultat vérifiable, ses limites, ce que vous en retirez.
+
+<PredictionQuiz
+  client:load
+  code={code.quizPreuve}
+  language="markdown"
+  question="Lequel de ces brouillons est une preuve recevable pour AC35.02 ?"
+  options={[
+    { text: "A : il témoigne d'un vrai progrès, raconté avec sincérité", correct: false },
+    { text: "B : 214 tests au vert, c'est un fait vérifiable", correct: false },
+    { text: "C : une situation, une action personnelle, un résultat vérifiable, une limite et un recul", correct: true },
+    { text: "B et C : l'un donne le chiffre, l'autre le récit", correct: false }
+  ]}
+  explanation="A est une affirmation : ni situation, ni action, ni résultat vérifiable. B est une trace, pas une preuve : rien ne dit ce que l'étudiant a fait parmi ces 214 tests, ni pourquoi ils comptent pour la qualité ; une capture seule ne s'argumente pas d'elle-même. C relie un problème réel à une action personnelle, donne un résultat qu'on peut vérifier (la pull request, l'échec de CI qui a arrêté une régression), nomme une limite et ce qui serait refait autrement : c'est la posture réflexive demandée par le PN. B peut servir d'annexe à C, pas le remplacer."
+/>
+
+Voici, pour un stage de développement web, des exemples de traces par apprentissage critique.
+Ce ne sont pas des cases à remplir : une seule réalisation riche prouve souvent plusieurs AC.
+
+| AC | Exemples de traces |
+|---|---|
+| AC34.01 — framework côté client | Composants et leurs tests, choix d'architecture du front expliqué |
+| AC34.02 — framework côté serveur | Route ou module d'API, validation, migration, tests d'intégration |
+| AC34.03 — dispositifs interactifs sophistiqués | Expérience 3D, RA ou RV, borne, interaction multimodale, test utilisateur |
+| AC34.04 — composants, plugins, extensions | Composant réutilisable publié dans le design system, extension de CMS, paquet interne |
+| AC34.05 — hébergement et déploiement | Pipeline, image Docker, procédure de déploiement et de retour arrière |
+| AC35.01 — piloter | Fiche de cadrage, points hebdomadaires, arbitrages et leurs raisons |
+| AC35.02 — qualité | Plan de test, audits avant et après, incident analysé (post-mortem) |
+| AC35.03 — projet d'entreprise | Relève de la ressource R6.01 (Entrepreneuriat) ; le stage peut nourrir l'analyse de la structure |
+| AC35.04 — défendre un projet | Démonstration au client ou à l'équipe, proposition argumentée acceptée ou refusée |
+
+<CommonError title="Rassembler ses traces la dernière semaine">
+  Trois mois plus tard, la pull request a été fusionnée et écrasée, le tableau de bord montre
+  d'autres chiffres, le message du tuteur s'est perdu, et l'environnement de préproduction a été
+  effacé. Une trace se **capture au moment où elle existe** : gardez un dossier (hors du dépôt de
+  l'entreprise si la confidentialité l'exige, et avec son accord) où vous déposez chaque semaine
+  deux ou trois traces avec une ligne de contexte. Votre journal de bord y renvoie.
+</CommonError>
+
+## Le rapport
+
+Les attendus formels (longueur, plan imposé, date de dépôt) sont fixés par votre département :
+lisez-les **avant** de partir. Le fond, lui, change en troisième année par rapport au stage du S4 :
+
+- **Moins de récit, plus d'analyse.** Le contexte de la structure et votre mission tiennent en
+  quelques pages ; l'essentiel porte sur deux ou trois réalisations, chacune présentée comme une
+  preuve : problème, choix possibles, décision, résultat, limites.
+- **Le pilotage et la qualité, explicitement.** Comment vous avez organisé votre travail, ce que
+  vous avez mis en place pour garantir la qualité, ce que vous avez mesuré.
+- **Un regard critique.** Ce qui n'a pas marché, ce que vous feriez autrement, ce que l'équipe
+  pourrait améliorer, dit avec respect et argumenté.
+- **Votre usage de l'IA.** Si vous en avez utilisé, dans le cadre fixé par l'entreprise : pour
+  quoi, comment vous avez vérifié, ce que vous avez refusé. Votre
+  [journal de décisions](/00-prologue/04-apprendre-avec-ia/) en est la source.
+- **La confidentialité.** Faites valider par votre tuteur ce qui peut figurer dans le rapport
+  (code, captures, chiffres, noms de clients), et anonymisez le reste.
+
+## La soutenance
+
+La méthode est celle du S5 : un fil (problème, solution, preuves, regard critique), une démonstration
+qui ne plante pas, des choix argumentés, des limites présentées honnêtement. En troisième année, le
+jury attend en plus que vous **parliez en professionnel** de votre travail : situer votre
+contribution dans le produit et dans l'équipe, justifier un choix technique face à une alternative
+crédible, et relier ce que vous montrez aux compétences du référentiel. Préparez-vous aux
+questions qui reviennent souvent :
+
+- « Pourquoi ce framework, cette architecture, cet hébergement ? Qu'auriez-vous fait avec deux fois
+  moins de temps ? »
+- « Comment savez-vous que ça marche ? » (vos tests, vos mesures, vos retours d'utilisateurs)
+- « Qu'avez-vous fait, vous, et qu'a fait l'équipe ? »
+- « Si c'était à refaire ? »
+
+## Exercice
+
+<ExerciseBlock title="De la trace à la preuve" difficulty={2}>
+  Pendant son stage dans une agence, Yanis a constaté que les mises en production du site d'un
+  client (un réseau de salles d'escalade) se faisaient par envoi FTP manuel, avec deux incidents en
+  un mois (fichier oublié, mauvaise version). Il a écrit un workflow GitHub Actions qui construit le
+  site, lance les tests et le déploie depuis une étiquette Git, avec retour à la version précédente
+  en une commande. L'équipe l'a adopté pour ce client ; un autre projet de l'agence ne l'a pas repris
+  faute de tests. Ses traces : la pull request du workflow, deux exécutions (une réussie, une
+  arrêtée par un test en échec), un message de son tuteur.
+
+  Rédigez deux preuves argumentées, l'une pour **AC34.05**, l'autre pour **AC35.02**, avec pour
+  chacune : situation, action personnelle, résultat vérifiable, limite, recul. Indiquez quelles
+  traces vous joignez à chacune.
+
+  <details>
+  <summary>Solution possible</summary>
+
+  **AC34.05 — Maîtriser l'hébergement et le déploiement d'applications.**
+  *Situation :* déploiements du site client par envoi FTP manuel, deux incidents en un mois.
+  *Action :* j'ai écrit un workflow qui construit le site, lance les tests et déploie depuis une
+  étiquette Git, avec une commande de retour à la version précédente que j'ai documentée et essayée
+  en préproduction. *Résultat :* déploiements faits par le workflow depuis son adoption ; retour
+  arrière essayé (traces : pull request, exécution réussie). *Limite :* les identifiants de
+  déploiement sont encore ceux d'un compte partagé ; je l'ai signalé sans pouvoir le changer.
+  *Recul :* j'aurais dû écrire la procédure de retour arrière avant le workflow, pour en discuter
+  plus tôt avec l'équipe.
+
+  **AC35.02 — Maîtriser la qualité en projet Web ou multimédia.**
+  *Situation :* des versions incomplètes partaient en production sans vérification. *Action :* j'ai
+  fait de la réussite des tests une condition du déploiement. *Résultat :* une exécution arrêtée par
+  un test en échec, donc une régression qui n'a pas atteint le client (trace : l'exécution en
+  échec, le message du tuteur). *Limite :* un autre projet de l'agence n'a pas pu adopter le
+  workflow faute de tests : la chaîne ne vaut que ce que valent les tests. *Recul :* la prochaine
+  fois, je proposerais d'abord un minimum de tests de bout en bout sur les parcours critiques, sans
+  quoi l'automatisation ne garantit rien.
+
+  Les deux preuves s'appuient sur les mêmes traces, mais n'en tirent pas le même argument : c'est
+  normal, une réalisation riche prouve plusieurs compétences.
+  </details>
+</ExerciseBlock>
+
+## Préparer le jury sans IA, puis avec
+
+<LLMActivity
+  client:load
+  type="explain"
+  level="expert"
+  title="Répondre au jury : d'abord seul"
+>
+  <ol>
+    <li>
+      <strong>Sans aucune aide</strong>, écrivez la liste des dix questions que vous redoutez le plus
+      sur votre stage, et répondez à chacune à voix haute, en vous enregistrant, deux minutes au
+      plus par réponse.
+    </li>
+    <li>
+      Réécoutez-vous et notez les réponses où vous hésitez, où vous dites « on » au lieu de « je »,
+      ou où vous ne citez aucune preuve.
+    </li>
+    <li>
+      Ensuite seulement, demandez à un assistant de jouer un jury exigeant à partir de votre
+      <strong>plan</strong> de soutenance, sans y coller de code, de capture ni de nom de l'entreprise
+      ou de ses clients, sauf accord écrit de votre tuteur. Comparez ses questions aux vôtres :
+      lesquelles n'aviez-vous pas prévues ?
+    </li>
+    <li>
+      Répétez devant une personne réelle (un camarade, un enseignant), sans notes, les trois réponses
+      les plus fragiles.
+    </li>
+  </ol>
+  <p>
+    Livrable : vos dix questions, les trois réponses retravaillées, et une ligne sur ce que l'assistant
+    a apporté, ou n'a pas apporté, par rapport à votre propre liste.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Stage de fin de cursus — STAGE.DWeb-DI et R6.DWeb-DI.02">
+
+**Visée :** item « livrer un produit de qualité professionnelle » de R6.DWeb-DI.02 ; SAÉ
+STAGE.DWeb-DI (AC34.01 à AC35.04) ; démarche portfolio du S6 (fiche PORTFOLIO du PN). AC35.01,
+AC35.02 et AC35.04 sont travaillés ici directement ; AC35.03 relève de R6.01 (Entrepreneuriat),
+hors du champ du livre. Les attendus formels du rapport et de la soutenance sont fixés par chaque
+département : les compléter oralement.
+
+**Déroulé suggéré (TD 2 h, avant le départ) :**
+1. Le stage au PN : durée, AC visés, démarche portfolio ; ce qui change depuis le S4 — 15 min
+2. Fiche de cadrage : chaque étudiant rédige la sienne à partir de son offre ou de sa convention — 30 min
+3. Point hebdomadaire et arbitrages : rédaction d'un point fictif à partir d'un scénario donné — 15 min
+4. Définition de terminé : adaptation au contexte de chaque stage — 15 min
+5. Traces et preuves : quiz, puis exercice « De la trace à la preuve » en binômes — 35 min
+6. Organisation de la collecte des traces (dossier, rythme, confidentialité) — 10 min
+
+**Séances associées (voir le plan de la Partie 6) :** atelier portfolio de 3 h à mi-stage ou au
+retour (sélection et argumentation des preuves) ; soutenance blanche de 3 h au retour, avec
+l'activité IA en préparation. Pendant le stage, la visite de l'enseignant tuteur peut s'appuyer sur
+la fiche de cadrage et les points hebdomadaires.
+
+**Erreurs fréquentes :**
+- Aucune fiche de cadrage : objectifs implicites, découverts différents en fin de stage.
+- Rapport chronologique (« semaine 1, semaine 2… ») au lieu d'analyser deux ou trois réalisations.
+- Traces sans argumentation ; captures de code confidentiel non autorisées.
+- « Nous » partout : contribution personnelle indiscernable.
+- Qualité affirmée sans aucune mesure ni vérification.
+- Questions du jury découvertes le jour de la soutenance.
+
+</TeacherNote>

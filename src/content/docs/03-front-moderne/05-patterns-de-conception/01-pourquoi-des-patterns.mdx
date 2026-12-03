@@ -17,6 +17,7 @@ import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/03-front-moderne/05-patterns-de-conception/01-pourquoi-des-patterns';
+import Reactiver from '@/components/pedagogy/Reactiver.astro';
 
 Vous utilisez des design patterns depuis le S1 sans le savoir.
 `addEventListener` ? Un pattern. `tableau.sort((a, b) => a.prix - b.prix)` ?
@@ -24,6 +25,8 @@ Un autre. `import { panier } from './panier.ts'` ? Encore un autre.
 Ce bloc ne vous apprend pas une nouvelle technique : il vous donne
 **des noms** pour ce que vous faites déjà, et des critères pour savoir
 quand une structure vaut la peine — et quand elle est de trop.
+
+<Reactiver groupe="3.5" />
 
 ## Un pattern, c'est d'abord un nom
 
@@ -383,11 +386,48 @@ C'est à vous de dire si le problème en mérite un.
 
 </LLMActivity>
 
+## Des noms pour les principes : SOLID et GRASP
+
+Les principes de ce chapitre circulent aussi sous deux sigles que vous croiserez en entretien, en
+revue de code et dans la documentation des frameworks. Ils ne disent rien de nouveau : ils
+**nomment** ce que vous venez de voir.
+
+**SOLID** regroupe cinq principes de conception orientée objet popularisés par Robert C. Martin :
+
+| Lettre | Principe | Où vous l'avez vu |
+|---|---|---|
+| **S** | Responsabilité unique (*Single Responsibility*) : une seule raison de changer | « Responsabilité unique » ci-dessus ; l'exercice de la commande qui fait tout |
+| **O** | Ouvert/fermé (*Open/Closed*) : ouvert à l'extension, fermé à la modification | La table de tarifs ; le pattern Strategy |
+| **L** | Substitution de Liskov : un objet d'une sous-classe doit pouvoir remplacer un objet de la classe parente sans surprendre l'appelant | L'héritage dans [Objets et classes](/03-front-moderne/01-penser-en-composants/04-objets-et-classes/) : une sous-classe qui refuse une méthode de sa parente (ou lève une erreur) viole ce principe |
+| **I** | Ségrégation des interfaces : de petites interfaces ciblées plutôt qu'une grosse | `Stockage`, qui ne demande que `ecrire` ; les interfaces étroites (P07) |
+| **D** | Inversion des dépendances : le code de haut niveau dépend d'une abstraction, pas d'un détail technique | « Programmer vers une interface » ; l'[injection de dépendances](/03-front-moderne/05-patterns-de-conception/02-patterns-de-creation/) ; le contrôleur qui reçoit son modèle |
+
+**GRASP** (*General Responsibility Assignment Software Patterns*), décrits par Craig Larman, répondent
+à une question plus en amont : **à qui confier une responsabilité ?** Quatre d'entre eux vous
+serviront tout de suite :
+
+- **Expert en information** : confiez une tâche à qui possède les données pour la faire. La règle
+  « ce produit est-il disponible ? » va dans le modèle, qui connaît le stock, pas dans la vue.
+- **Contrôleur** : un objet dédié reçoit les événements du système (une requête, un clic) et
+  délègue. C'est le C de MVC, depuis le serveur du S2.
+- **Faible couplage et forte cohésion** : peu de dépendances entre modules, et dans chaque module
+  des éléments qui vont ensemble. C'est le module profond (P07) vu sous un autre angle.
+- **Variations protégées** : placez une interface stable devant ce qui risque de changer. C'est
+  l'idée commune à Adapter, Facade et Repository.
+
+Les autres (Créateur, Polymorphisme, Indirection, Fabrication pure) recoupent Factory, Strategy,
+Middleware et Repository. Ne les apprenez pas comme une liste : quand vous hésitez sur la place
+d'une fonction, demandez-vous qui détient l'information, et ce qui risque de changer.
+
 <TeacherNote title="Ouvrir le bloc patterns">
 
 **Timing :** 1 h 30 (cours 45 min + TD 45 min). Le tableau « où vous l'avez
 déjà vu » est le meilleur point d'entrée : partir de `addEventListener`
 et de `sort` rassure, les étudiants découvrent qu'ils savent déjà.
+
+**SOLID et GRASP :** la dernière section se lit en autonomie (10 min) ; en fin de TD, faire
+retrouver pour chaque lettre de SOLID l'exemple correspondant de la page, livre fermé. Ces sigles
+servent de vocabulaire pour la SAÉ du S5 (justification des choix de conception).
 
 **Erreurs fréquentes :** confondre pattern et bibliothèque (« Redux est un
 pattern ») ; croire qu'un pattern exige des classes ; vouloir tout « patterniser »

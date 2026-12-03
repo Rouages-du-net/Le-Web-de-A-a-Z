@@ -1,0 +1,232 @@
+---
+title: Synthèse de la Partie 2
+description: "Un exercice cumulatif qui remobilise les notions du S1 et du S2 : HTML sémantique, CSS, TypeScript, événement → état → rendu, algorithmique, serveur et base de données, Git, accessibilité, hébergement"
+sidebar:
+  order: 99
+  badge:
+    text: Synthèse
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+
+Le livre est construit [en spirale](/annexes/spirales/) : chaque notion revient d'un semestre à
+l'autre, un peu plus loin à chaque passage. Cette page ferme la boucle de la Partie 2 avec **un
+seul exercice**, qui ne s'appuie sur aucun chapitre en particulier mais sur **tous** : ceux du S1,
+que le S2 a prolongés, et ceux du S2. Rien de nouveau à apprendre ; tout à assembler.
+
+<KeyConcept title="Comment travailler cette synthèse">
+  Faites-la **sans relire d'abord**. Quand vous bloquez, notez le critère concerné, cherchez dans le
+  chapitre indiqué, puis reprenez. La liste de ce que vous avez dû relire est votre plan de
+  révision : c'est elle qui vous dit quoi reprendre avant le S3.
+</KeyConcept>
+
+<ExerciseBlock title="Synthèse : l'agenda des ateliers de la maison de quartier" difficulty={3}>
+
+  La maison de quartier « Les Tilleuls » propose des ateliers gratuits : réparation de vélos,
+  couture, initiation au numérique, cuisine de saison. Chaque atelier a un titre, une date et une
+  heure, un niveau (débutant, intermédiaire ou confirmé) et un nombre de places. Aujourd'hui, les
+  inscriptions se font sur une feuille punaisée à l'accueil. On vous demande une page qui liste les
+  ateliers à venir, permet de les filtrer par niveau et de **s'y inscrire** en ligne.
+
+  **Énoncé.** Partez d'un projet Vite en TypeScript (`npm create vite@latest ateliers -- --template vanilla-ts`)
+  pour la page, et d'un serveur Express avec better-sqlite3 pour l'API, organisés comme dans les
+  chapitres du groupe 2.6.
+
+  1. **Modéliser** (2.6.2, 2.6.3). Écrivez les règles de gestion, puis le schéma : entités,
+     cardinalités, tables SQL avec leurs contraintes. Une inscription concerne un seul atelier ; un
+     atelier reçoit zéro, une ou plusieurs inscriptions.
+  2. **Servir les données** (2.6.1, 2.6.2). `GET /api/ateliers` renvoie les ateliers triés par date,
+     chacun avec ses places restantes. `POST /api/ateliers/:id/inscriptions` reçoit
+     `{ "nom": "…", "email": "…" }`, valide **côté serveur** et répond `201`, `400` ou `404`, avec
+     un code d'erreur distinct quand l'atelier est complet. Toutes les requêtes SQL sont préparées.
+  3. **Structurer la page** (1.2.1 à 1.2.3). `header`, `nav`, `main`, `footer`, un seul `h1`, un
+     `article` par atelier avec un titre de niveau cohérent ; le formulaire d'inscription a un
+     `label` par champ, les bons `type`, des `name`, et regroupe ce qui va ensemble.
+  4. **Mettre en page** (1.3.2 à 1.3.4, 2.1.1 à 2.1.4). Mobile d'abord ; une grille (`grid-template-areas`)
+     à partir d'une largeur que vous justifiez ; les couleurs et espacements en variables CSS, avec
+     un thème sombre qui suit `prefers-color-scheme` ; toute transition respecte
+     `prefers-reduced-motion`.
+  5. **Programmer l'interface** (2.2.1 à 2.2.4, 2.3.1 à 2.3.4). Types `Atelier` et `Niveau` ; la donnée
+     reçue est validée par une fonction de garde, pas affirmée avec `as`. Un état unique, une
+     fonction `render()`, des écouteurs qui ne touchent qu'à l'état ; les trois états d'un
+     chargement (en cours, erreur, succès) annoncés aux lecteurs d'écran ; aucun `innerHTML` avec
+     une donnée reçue.
+  6. **Calculer** (1.4.3, 1.4.5, 2.4.1, 2.4.2, 2.4.4). Une fonction `ateliersVisibles(ateliers, filtre)`
+     (filtrer par niveau, trier par date sans modifier la liste) et une fonction `totalPlaces(ateliers)`.
+     Écrivez d'abord les exemples et les **cas limites**, puis des `console.assert`.
+  7. **Travailler proprement** (1.1.4, 2.5.1, 2.5.2). Un dépôt Git dès la première ligne, un
+     `.gitignore` adapté, des messages de commit qui disent ce que fait chaque commit ; la fonction
+     d'inscription développée sur une branche et fusionnée par une pull request dont la description
+     dit **comment la tester**.
+  8. **Vérifier l'accessibilité** (1.2.2, 2.5.3). Le test du clavier, puis la méthode d'audit du
+     chapitre WCAG ; notez chaque problème trouvé, sa gravité, et sa correction.
+  9. **Publier et observer** (1.5.1 à 1.5.3, 2.7.2). Une version statique de la page (construite avec
+     `npm run build`, qui lit un fichier `ateliers.json` à la place de l'API) servie par un hôte
+     virtuel `ateliers.test` de votre labo, avec ses journaux. Retrouvez vos propres visites dans le
+     journal d'accès, et provoquez puis retrouvez une 404.
+
+  **Livrables.** Le dépôt (page, serveur, `schema.sql`) et un `README.md` qui, pour chacun des neuf
+  points, indique **où** le critère est rempli (fichier et ligne, commande, capture du journal), et
+  la liste des chapitres que vous avez dû relire.
+
+  **Critères de réussite.**
+
+  | Critère | Notions remobilisées |
+  |---|---|
+  | Le schéma interdit une inscription sans atelier ; les cardinalités sont justifiées | 2.6.2, 2.6.3 |
+  | Un corps invalide envoyé depuis la console des DevTools reçoit `400` ; un atelier inconnu, `404` ; aucune saisie n'est collée dans du SQL | 1.2.3, 2.6.1, 2.6.2 |
+  | La page a un sens sans CSS (titres, repères, formulaire étiqueté) et passe le validateur | 1.1.2, 1.2.1, 1.2.3 |
+  | La mise en page tient de 320px à un grand écran, sans barre de défilement horizontale ; thème sombre et mouvement réduit fonctionnent | 1.3.4, 2.1.1, 2.1.3, 2.1.4, 2.1.2 |
+  | Le code compile sans `any` ; une réponse mal formée de l'API affiche une erreur au lieu d'un `NaN` | 1.4.1, 2.2.1, 2.2.4 |
+  | Chaque clic ou saisie passe par l'état puis `render()` ; chargement, erreur et succès sont annoncés | 2.3.1, 2.3.4 |
+  | Les `console.assert` couvrent liste vide, un seul atelier, deux ateliers à la même date, filtre sans résultat | 1.4.5, 2.4.1, 2.4.2, 2.4.4 |
+  | L'historique Git se lit comme un journal ; la pull request se teste en suivant sa description | 1.1.4, 2.5.1, 2.5.2 |
+  | Tout se fait au clavier, le focus reste visible, l'audit est noté et priorisé | 1.2.2, 2.5.3 |
+  | `curl -H "Host: ateliers.test" http://127.0.0.1/` renvoie la page ; la 404 provoquée figure dans le journal | 1.1.1, 1.5.3, 2.7.2 |
+
+  <details>
+  <summary>Éléments de corrigé</summary>
+
+  **Modèle.** Règles : « une inscription concerne exactement un atelier », « un atelier reçoit 0 à
+  n inscriptions », « le nombre d'inscriptions ne dépasse pas le nombre de places ». La relation est
+  un-à-plusieurs : la clé étrangère va dans `inscriptions`. La dernière règle ne s'exprime pas par
+  une contrainte de table : c'est le serveur qui la vérifie avant d'insérer.
+
+  ```sql
+  PRAGMA foreign_keys = ON;
+
+  CREATE TABLE ateliers (
+    id     INTEGER PRIMARY KEY,
+    titre  TEXT    NOT NULL,
+    debut  TEXT    NOT NULL,  -- date et heure ISO 8601, ex. '2027-03-14T14:00'
+    niveau TEXT    NOT NULL CHECK (niveau IN ('debutant', 'intermediaire', 'confirme')),
+    places INTEGER NOT NULL CHECK (places > 0)
+  );
+
+  CREATE TABLE inscriptions (
+    id         INTEGER PRIMARY KEY,
+    atelier_id INTEGER NOT NULL REFERENCES ateliers(id),
+    nom        TEXT    NOT NULL,
+    email      TEXT    NOT NULL
+  );
+  ```
+
+  Une date au format ISO 8601 se trie correctement comme une chaîne, ce qui simplifie
+  `ORDER BY debut` côté base et la comparaison côté page.
+
+  **Serveur.** Le contrôleur vérifie l'existence de l'atelier (`404`), puis la forme du corps
+  (`400`, avec la liste des erreurs), puis les places restantes. Pour un atelier complet, `409`
+  (*Conflict*) dit précisément « la requête est correcte, mais l'état de la ressource l'empêche » ;
+  un `400` avec un message explicite est accepté s'il est justifié. Le modèle reste la seule porte
+  vers la base :
+
+  ```ts
+  // src/models/ateliers.ts
+  export function placesRestantes(atelierId: number): number | undefined {
+    const atelier = db
+      .prepare<[number], { places: number }>('SELECT places FROM ateliers WHERE id = ?')
+      .get(atelierId);
+    if (atelier === undefined) return undefined;
+    const { n } = db
+      .prepare<[number], { n: number }>('SELECT COUNT(*) AS n FROM inscriptions WHERE atelier_id = ?')
+      .get(atelierId)!;
+    return atelier.places - n;
+  }
+  ```
+
+  Un `email` est une chaîne non vide qui contient un `@` (la vérification complète est celle du
+  navigateur, côté confort, et d'un courriel de confirmation, hors de cet exercice) ; un `nom` fait
+  de 1 à 60 caractères après `trim`. Le test qui compte se fait **sans la page** : un `fetch` tapé
+  dans la console avec `{ "nom": "", "email": 42 }` doit recevoir `400`.
+
+  **Types et état.**
+
+  ```ts
+  type Niveau = 'debutant' | 'intermediaire' | 'confirme';
+
+  interface Atelier {
+    id: number;
+    titre: string;
+    debut: string;
+    niveau: Niveau;
+    placesRestantes: number;
+  }
+
+  type Chargement =
+    | { statut: 'en-cours' }
+    | { statut: 'erreur'; message: string }
+    | { statut: 'succes'; ateliers: Atelier[] };
+
+  interface State {
+    chargement: Chargement;
+    filtre: Niveau | 'tous';
+  }
+  ```
+
+  L'union discriminée rend impossible l'état absurde « en cours et en erreur ». La fonction de garde
+  `estAtelier(x: unknown): x is Atelier` vérifie chaque propriété, y compris que `niveau` est l'une
+  des trois valeurs ; `reponse.ok` est testé avant `.json()`. Le rendu crée chaque carte avec
+  `createElement` et `textContent`, et la zone de résultats porte `aria-live="polite"` (avec
+  `aria-busy="true"` pendant le chargement).
+
+  **Calculs et tests.**
+
+  ```ts
+  export function ateliersVisibles(ateliers: Atelier[], filtre: Niveau | 'tous'): Atelier[] {
+    return ateliers
+      .filter((a) => filtre === 'tous' || a.niveau === filtre)
+      .toSorted((a, b) => (a.debut < b.debut ? -1 : a.debut > b.debut ? 1 : 0));
+  }
+
+  export function totalPlaces(ateliers: Atelier[]): number {
+    let total = 0;
+    for (const a of ateliers) total += a.placesRestantes;
+    return total;
+  }
+
+  console.assert(totalPlaces([]) === 0, 'liste vide : 0 place');
+  console.assert(ateliersVisibles([], 'debutant').length === 0, 'liste vide filtrée');
+  ```
+
+  `toSorted` laisse l'état intact : `sort` aurait trié la liste de l'état sur place. À dates égales,
+  le comparateur renvoie `0` et l'ordre d'origine est conservé (tri stable).
+
+  **Outils, accessibilité, hébergement.** Le `.gitignore` contient au moins `node_modules/`, `dist/`
+  et le fichier de la base SQLite locale. L'audit relève typiquement : un filtre fait de `<div>`
+  cliquables (à remplacer par des `<button>` ou des boutons radio), un focus invisible sur les cartes,
+  un message d'erreur du formulaire qui n'est pas relié à son champ. L'hôte virtuel reprend celui du
+  chapitre 2.7.2 (`ServerName ateliers.test`, racine contenant le `dist/`, journaux
+  `ateliers-access.log` et `ateliers-error.log`) ; `grep '" 404 '` sur le journal d'accès retrouve la
+  page introuvable demandée.
+
+  </details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Synthèse de la Partie 2 : organisation et barème">
+
+#### Déroulé (8 h encadrées, en binôme)
+
+- **Séance 1 (2 h)** : points 1 à 3. Validation du schéma par l'enseignant avant d'écrire le serveur.
+- **Séance 2 (2 h)** : points 4 et 5. Le front lit d'abord un `ateliers.json` local, puis l'API.
+- **Séance 3 (2 h)** : points 6 et 7. Pull request relue par un autre binôme.
+- **Séance 4 (2 h)** : points 8 et 9, puis cinq minutes de démonstration par binôme.
+
+#### Barème indicatif (sur 20)
+
+Deux points par ligne du tableau des critères. Le `README.md` conditionne la note : un critère dont
+l'emplacement n'est pas indiqué n'est pas évalué. Le code produit avec une IA est accepté s'il est
+expliqué à l'oral ; une question au hasard sur une ligne du serveur ou de `render()` suffit à le vérifier.
+
+#### Erreurs fréquentes
+
+- Validation seulement dans le formulaire : le `fetch` depuis la console passe.
+- `ateliers.sort(…)` dans `render()` : l'état est trié sur place à chaque rendu.
+- Écouteurs qui modifient directement le DOM, et un filtre qui « oublie » l'état au rechargement de la liste.
+- Une grille en pixels fixes qui déborde à 320px.
+- Hôte virtuel créé mais fichier hosts oublié : le navigateur cherche `ateliers.test` sur Internet.
+
+</TeacherNote>

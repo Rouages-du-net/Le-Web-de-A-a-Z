@@ -1,0 +1,560 @@
+---
+title: Web Workers et cartographie
+description: "Déporter un calcul lourd dans un Web Worker (messages, transfert), puis afficher une trace et des lieux sur une carte Leaflet, accessible et respectueuse de la vie privée"
+sidebar:
+  order: 7
+  badge:
+    text: R5.DWeb-DI.05
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/01-front-avance/07-web-workers-et-cartes';
+
+Un club de randonnée publie les traces GPS de ses sorties : une page par randonnée, avec la
+distance, le dénivelé et une carte du parcours et des refuges. Une trace enregistrée par une
+montre compte facilement des dizaines de milliers de points ; l'analyser prend du temps, et
+pendant ce temps la page ne doit pas se figer. Ce chapitre traite deux des « API et services de
+haut niveau » du programme :
+
+- le **Web Worker dédié**, qui exécute un calcul dans un autre fil d'exécution ;
+- la **cartographie** avec Leaflet, alimentée par la géolocalisation vue au S4, en prêtant
+  attention à l'accessibilité et à la vie privée.
+
+## Le fil principal et ses limites
+
+Le JavaScript d'une page s'exécute sur le **fil principal** (*main thread*), le même qui gère
+les clics, la saisie, le calcul de la mise en page et l'affichage. Une fonction qui calcule
+pendant 500 ms bloque tout le reste pendant 500 ms : les clics attendent, les animations pilotées
+par JavaScript s'arrêtent, l'[INP](/04-specialisation/01-front-profondeur/02-performance/#réactivité--ne-pas-bloquer-le-fil-principal)
+se dégrade. Découper le calcul en petits morceaux est une solution ; l'exécuter **ailleurs** en
+est une autre.
+
+Un **Web Worker** est un script qui s'exécute dans son propre fil, en parallèle de la page. Il a
+accès à presque tout le langage et à de nombreuses API (`fetch`, `IndexedDB`, `crypto`,
+minuteries), mais **pas au DOM** : ni `document`, ni `window`, ni les éléments de la page. La
+page et le worker ne partagent pas de variables ; ils s'échangent des **messages**.
+
+Essayez dans le playground : lancez le calcul sur le fil principal en tapant dans le champ, puis
+dans le worker. Observez la balle et le champ de saisie.
+
+<CodePlayground
+  client:load
+  title="Le même calcul, sur le fil principal puis dans un worker"
+  template="static"
+  difficulty={2}
+  showConsole
+  files={code.playgroundWorker}
+/>
+
+Sur le fil principal, la balle s'immobilise et vos frappes n'apparaissent qu'à la fin. Dans le
+worker, la page reste fluide ; le calcul dure à peu près le même temps (il n'est pas plus
+rapide, il est **ailleurs**).
+
+<KeyConcept title="Un worker ne rend pas le calcul plus rapide">
+  Il le rend **non bloquant**. La durée totale ne change pas, et l'échange de messages a un coût.
+  Un worker se justifie pour un travail qui dure : au-delà de quelques dizaines de millisecondes
+  (une tâche de plus de 50 ms est déjà signalée comme « longue » par les DevTools). Analyse de
+  fichiers, traitement d'images, calculs géographiques, compression, recherche dans un gros jeu de
+  données : oui. Trier vingt éléments : non.
+</KeyConcept>
+
+Ne confondez pas avec le **service worker** de la [PWA](/05-autonomie-professionnelle/01-front-avance/02-pwa/) :
+c'est aussi un script dans un autre fil, mais son rôle est d'intercepter les requêtes réseau
+(cache, hors ligne). Le worker de ce chapitre est un **worker dédié** : il appartient à une page,
+et sert à calculer.
+
+## Écrire un worker dédié
+
+### Le contrat des messages
+
+Page et worker sont deux programmes qui se parlent. Comme pour une API, on commence par écrire le
+**contrat**, dans un fichier partagé par les deux. Une union discriminée (vue au S2) décrit les
+réponses possibles :
+
+```ts
+// src/messages.ts : le contrat entre la page et le worker, partagé par les deux
+export interface DemandeAnalyse {
+  type: 'analyser';
+  points: Float64Array; // lat, lon, altitude, lat, lon, altitude…
+}
+
+export type ReponseAnalyse =
+  | { type: 'resultat'; distanceKm: number; denivelePositif: number; dureeMs: number }
+  | { type: 'erreur'; message: string };
+```
+
+Les points sont rangés à plat dans un `Float64Array` (un tableau typé de nombres à virgule) :
+c'est compact en mémoire, rapide à parcourir, et, on le verra, **transférable** sans copie.
+
+### Le calcul, puis le worker
+
+Le calcul lui-même est une fonction pure, sans DOM, dans un module à part : on peut la tester
+avec Vitest comme n'importe quelle fonction.
+
+```ts
+// src/analyse.ts : du calcul pur, sans DOM, testable partout
+const RAYON_TERRE_M = 6_371_000;
+const rad = (degres: number): number => (degres * Math.PI) / 180;
+
+// Distance entre deux points GPS (formule de haversine), en mètres
+export function haversine(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const dLat = rad(lat2 - lat1);
+  const dLon = rad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * RAYON_TERRE_M * Math.asin(Math.sqrt(a));
+}
+
+export function analyserTrace(points: Float64Array): { distanceKm: number; denivelePositif: number } {
+  let distance = 0;
+  let deniveleMontee = 0;
+  for (let i = 3; i < points.length; i += 3) {
+    distance += haversine(points[i - 3], points[i - 2], points[i], points[i + 1]);
+    const ecart = points[i + 2] - points[i - 1];
+    if (ecart > 0) deniveleMontee += ecart;
+  }
+  return { distanceKm: distance / 1000, denivelePositif: Math.round(deniveleMontee) };
+}
+```
+
+Le worker se contente d'écouter les demandes, d'appeler le calcul et de répondre :
+
+```ts
+// src/analyse.worker.ts : s'exécute dans un fil séparé, sans accès au DOM
+/// <reference lib="webworker" />
+import { analyserTrace } from './analyse';
+import type { DemandeAnalyse, ReponseAnalyse } from './messages';
+
+declare const self: DedicatedWorkerGlobalScope;
+
+self.addEventListener('message', (evenement: MessageEvent<DemandeAnalyse>) => {
+  const debut = performance.now();
+  let reponse: ReponseAnalyse;
+  try {
+    const { distanceKm, denivelePositif } = analyserTrace(evenement.data.points);
+    reponse = { type: 'resultat', distanceKm, denivelePositif, dureeMs: performance.now() - debut };
+  } catch (erreur) {
+    reponse = { type: 'erreur', message: erreur instanceof Error ? erreur.message : String(erreur) };
+  }
+  self.postMessage(reponse);
+});
+```
+
+Dans un worker, `self` désigne la portée globale du worker (pas `window`). La directive
+`/// <reference lib="webworker" />` et la déclaration de `self` donnent à TypeScript les bons
+types. Ces types entrent en conflit avec ceux du DOM déclarés pour le reste du projet :
+l'option `skipLibCheck`, présente dans la configuration des projets Vite, évite l'erreur ; un
+`tsconfig` séparé pour les workers est la solution la plus propre dans un gros projet.
+
+### Côté page : créer, envoyer, recevoir
+
+```ts
+// src/main.ts : le fil principal envoie la trace et reste disponible
+import type { DemandeAnalyse, ReponseAnalyse } from './messages';
+
+const worker = new Worker(new URL('./analyse.worker.ts', import.meta.url), { type: 'module' });
+
+export function analyserDansLeWorker(points: Float64Array): Promise<ReponseAnalyse> {
+  return new Promise((resoudre, rejeter) => {
+    worker.addEventListener('message', (e: MessageEvent<ReponseAnalyse>) => resoudre(e.data), { once: true });
+    worker.addEventListener('error', (e: ErrorEvent) => rejeter(new Error(e.message)), { once: true });
+    const demande: DemandeAnalyse = { type: 'analyser', points };
+    // Transférer le tampon au lieu de le copier : il change de propriétaire
+    worker.postMessage(demande, [points.buffer]);
+  });
+}
+```
+
+`new URL('./analyse.worker.ts', import.meta.url)` est la forme que Vite reconnaît : au build, il
+compile le worker et ses imports dans un fichier séparé. `{ type: 'module' }` autorise `import`
+dans le worker. Envelopper l'échange dans une promesse permet ensuite d'écrire
+`const r = await analyserDansLeWorker(points)`, comme pour un `fetch`. (Cette version simple
+suppose une seule analyse à la fois ; pour des demandes simultanées, on numérote les messages et
+on associe chaque réponse à sa demande. La bibliothèque Comlink automatise ce travail.)
+
+### Copier ou transférer
+
+Par défaut, `postMessage` **copie** les données avec l'algorithme de *clonage structuré* : objets,
+tableaux, `Map`, `Date`, tableaux typés passent, mais pas les fonctions, ni les éléments du DOM, ni
+les instances de classe avec leurs méthodes (elles arrivent comme de simples objets). Pour une
+trace de plusieurs mégaoctets, la copie a un coût. Le second argument de `postMessage` liste les
+objets à **transférer** : le tampon mémoire change de propriétaire, sans copie.
+
+<PredictionQuiz
+  client:load
+  id="transfert-tampon"
+  code={code.quizTransfert}
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "300000 2400000 : le worker a reçu une copie", correct: false },
+    { text: "0 0 : le tampon a été transféré, le tableau de la page est vide", correct: true },
+    { text: "300000 0 : la longueur est conservée, seul le tampon est vidé", correct: false },
+    { text: "Une erreur : on ne peut pas transférer un tableau typé", correct: false }
+  ]}
+  explanation="Le second argument de postMessage transfère points.buffer au worker. Côté page, ce tampon est alors « détaché » : sa taille (byteLength) tombe à 0, et le Float64Array qui le regardait a une longueur de 0. Toute tentative de lire points[0] renvoie undefined. Sans la liste de transfert, le worker aurait reçu une copie de 2 400 000 octets (300 000 nombres de 8 octets) et la page aurait gardé l'original. Si la page a encore besoin des données, soit on ne transfère pas, soit le worker les renvoie en les transférant à son tour (c'est ce que fait le playground)."
+/>
+
+<CommonError title="Tenter de toucher au DOM depuis le worker">
+  `document.querySelector` dans un worker lève `ReferenceError: document is not defined`. Le
+  worker **calcule** et **renvoie un résultat** ; c'est la page qui met à jour l'affichage. Même
+  règle pour `localStorage` (indisponible dans un worker : utilisez IndexedDB, ou laissez la page
+  s'en charger) et pour les bibliothèques qui supposent `window`. Si vous avez besoin de dessiner
+  hors du fil principal, `OffscreenCanvas` permet de transférer un canvas au worker.
+</CommonError>
+
+Un worker vit tant que la page est ouverte. `worker.terminate()` l'arrête immédiatement, même en
+plein calcul : c'est la façon d'**annuler** une analyse devenue inutile (l'utilisateur a choisi une
+autre trace). Créer un worker a un coût de démarrage : on le crée une fois et on le réutilise.
+
+## Géolocalisation et carte
+
+### Où suis-je ?
+
+La géolocalisation a été présentée au S4 dans [Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/#la-géolocalisation-en-bref) :
+`getCurrentPosition` et `watchPosition`, permission explicite, contexte sécurisé, précision en
+mètres, saisie manuelle en repli. Sur la page d'une randonnée, elle sert à une chose : montrer à
+l'utilisateur où il se trouve par rapport au parcours, et trier les refuges du plus proche au plus
+lointain. On la demande donc **au clic** sur « Me situer sur la carte », jamais au chargement.
+
+### Les tuiles
+
+Une carte web interactive n'est pas une seule image. Le monde est découpé, à chaque niveau de
+zoom `z`, en une grille de **tuiles** carrées (souvent 256 pixels de côté) repérées par leur
+colonne `x` et leur ligne `y`. Au zoom 0, une seule tuile couvre la Terre ; à chaque niveau, chaque
+tuile se divise en quatre. La bibliothèque calcule quelles tuiles couvrent la zone visible et les
+télécharge à une adresse de la forme `https://serveur/{z}/{x}/{y}.png`.
+
+Deux familles coexistent :
+
+- les **tuiles raster** : des images déjà dessinées. Simples, légères à afficher ; c'est ce que
+  sert le serveur d'OpenStreetMap et ce qu'affiche **Leaflet** par défaut ;
+- les **tuiles vectorielles** : des données (routes, bâtiments, noms) dessinées par le navigateur
+  avec WebGL. Le style se change à volonté, le texte reste net à tous les zooms, la carte peut
+  pivoter ; c'est le domaine de **MapLibre GL JS**, qui demande un fichier de style et une source
+  de tuiles vectorielles.
+
+Ce chapitre utilise Leaflet, plus simple à prendre en main. Le chapitre
+[Graphiques interactifs](/03-front-moderne/06-visualiser-des-donnees/02-graphiques-interactifs/) du
+S3 l'avait cité ; voici sa mise en œuvre.
+
+### Une carte Leaflet
+
+```bash
+npm install leaflet
+npm install --save-dev @types/leaflet
+```
+
+```html
+<!-- Le conteneur doit avoir une hauteur, sinon la carte est invisible -->
+<a href="#apres-carte" class="lien-evitement">Passer la carte</a>
+<div id="carte" role="region" aria-label="Carte du parcours et des refuges" style="height: 24rem"></div>
+<div id="apres-carte">…</div>
+```
+
+```ts
+// src/carte.ts : la trace et les refuges sur une carte Leaflet
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+
+interface Refuge {
+  nom: string;
+  lat: number;
+  lon: number;
+  places: number;
+}
+
+export function afficherCarte(conteneur: HTMLElement, trace: [number, number][], refuges: Refuge[]): L.Map {
+  const carte = L.map(conteneur, { scrollWheelZoom: false }); // la molette fait défiler la page
+
+  // Les tuiles : des images de 256 px, une par case de la grille z/x/y
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>',
+  }).addTo(carte);
+
+  const ligne = L.polyline(trace, { color: '#7c2d12', weight: 5 }).addTo(carte);
+
+  for (const refuge of refuges) {
+    // Contenu de la bulle construit avec textContent : un nom venu d'une base n'injecte aucun HTML
+    const bulle = document.createElement('p');
+    const nom = document.createElement('strong');
+    nom.textContent = refuge.nom;
+    bulle.append(nom, document.createElement('br'), `${refuge.places} places`);
+
+    L.marker([refuge.lat, refuge.lon], {
+      title: refuge.nom,             // infobulle au survol
+      alt: `Refuge : ${refuge.nom}`, // texte de remplacement de l'icône
+      keyboard: true,                // atteignable avec Tab, bulle avec Entrée
+    })
+      .bindPopup(bulle)
+      .addTo(carte);
+  }
+
+  carte.fitBounds(ligne.getBounds(), { padding: [24, 24] }); // cadrer toute la trace
+  return carte;
+}
+```
+
+Les coordonnées Leaflet sont dans l'ordre **latitude, longitude** ; le format GeoJSON, très
+courant pour échanger des données géographiques, utilise l'ordre inverse (longitude, latitude).
+Une trace qui s'affiche au large de la Somalie au lieu des Alpes vient presque toujours de cette
+inversion. `L.geoJSON(donnees)` lit directement un fichier GeoJSON et fait la conversion.
+
+<CommonError title="Utiliser le serveur de tuiles d'OpenStreetMap en production sans lire ses règles">
+  Les données d'OpenStreetMap sont libres, mais le serveur `tile.openstreetmap.org` est financé par
+  une fondation et réservé à un usage modéré : sa politique d'utilisation exige l'**attribution**
+  visible, interdit le téléchargement massif et peut bloquer une application trop gourmande. Pour
+  un TP ou un petit site associatif, il convient ; pour un service à fort trafic, on passe par un
+  fournisseur de tuiles (avec une clé et des conditions) ou on héberge ses propres tuiles. Dans
+  tous les cas, l'attribution reste obligatoire.
+</CommonError>
+
+## Une carte accessible
+
+Une carte est une image très riche, et par nature difficile d'accès pour une personne aveugle,
+ou qui navigue au clavier. Leaflet fait une partie du travail (la carte est focalisable et se
+déplace avec les flèches, `+` et `-` zooment ; les marqueurs sont atteignables avec Tab et ouvrent
+leur bulle avec Entrée), mais l'essentiel tient en une règle :
+
+<KeyConcept title="Toute information de la carte existe aussi en texte">
+  La carte est une **vue** des données, pas leur seule présentation. La distance, le dénivelé,
+  les étapes et les refuges figurent aussi dans la page, sous forme de texte et de liste ordonnée.
+  La carte aide ceux qui peuvent la voir ; la liste sert tout le monde, y compris les lecteurs
+  d'écran et les moteurs de recherche.
+</KeyConcept>
+
+En pratique :
+
+- un **nom accessible** au conteneur (`role="region"` et `aria-label`) et un **lien d'évitement**
+  avant la carte, pour ne pas avoir à traverser vingt marqueurs au clavier ;
+- un `alt` explicite sur chaque marqueur (par défaut, Leaflet annonce « Marker ») ;
+- `scrollWheelZoom: false` : sinon la molette, en faisant défiler la page, se retrouve « piégée »
+  par la carte et zoome au lieu de défiler ;
+- un tracé contrasté (au moins 3:1 avec le fond de carte, critère WCAG 1.4.11) et une information
+  jamais portée par la seule couleur (le refuge complet a une autre icône **et** la mention
+  « complet ») ;
+- pas d'animation de vol (`flyTo`) si l'utilisateur a demandé moins d'animations
+  (`prefers-reduced-motion`) : `setView` suffit.
+
+## Vie privée
+
+Une carte de randonnée manipule deux sortes de données personnelles, au sens du
+[RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/) :
+
+- **la position de l'utilisateur.** Elle ne quitte pas le navigateur si elle sert seulement à
+  centrer la carte et à trier les refuges : c'est le choix à faire par défaut. S'il faut l'envoyer
+  au serveur (signaler sa position à l'organisateur de la sortie), on le dit, on demande, on
+  n'envoie que la précision nécessaire (arrondir à 3 décimales donne de l'ordre de la centaine de
+  mètres) et on ne la conserve pas au-delà du besoin ;
+- **les requêtes de tuiles.** Chaque tuile est téléchargée depuis le serveur du fournisseur, qui
+  reçoit l'adresse IP du visiteur et, par les coordonnées des tuiles, la zone qu'il consulte.
+  C'est un transfert de données à un tiers, à mentionner dans la politique de confidentialité, et
+  un critère de choix du fournisseur (localisation des serveurs, conservation des journaux).
+  Héberger ses tuiles supprime ce transfert.
+
+Les traces des sorties passées posent la même question : une trace qui part chaque matin du même
+point révèle l'adresse d'un membre. Le club peut ne publier que les traces des sorties
+collectives, ou en masquer le premier et le dernier kilomètre.
+
+## Exercice
+
+<ExerciseBlock title="Annuler une analyse, et dire où sont les refuges" difficulty={3}>
+
+  1. Étendez le contrat des messages : le worker envoie une réponse `progression` (pourcentage)
+     tous les 10 % de la trace, puis `resultat` ou `erreur`. Il refuse une trace dont la longueur
+     n'est pas un multiple de 3.
+  2. Côté page, affichez la progression dans un `<progress>` et le résultat dans une zone
+     `role="status"`. Un bouton « Annuler » arrête le calcul en cours ; une nouvelle analyse doit
+     rester possible ensuite.
+  3. Écrivez `listeRefuges(refuges, position?)`, qui produit la liste ordonnée des refuges
+     (l'alternative textuelle de la carte), triée du plus proche au plus lointain quand la
+     position est connue, avec la distance.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // messages.ts
+  export type DemandeWorker = { type: 'analyser'; points: Float64Array };
+
+  export type ReponseWorker =
+    | { type: 'progression'; pourcentage: number }
+    | { type: 'resultat'; distanceKm: number; denivelePositif: number }
+    | { type: 'erreur'; message: string };
+  ```
+
+  ```ts
+  // analyse.worker.ts
+  /// <reference lib="webworker" />
+  import { haversine } from './analyse';
+  import type { DemandeWorker, ReponseWorker } from './messages';
+
+  declare const self: DedicatedWorkerGlobalScope;
+  const envoyer = (reponse: ReponseWorker): void => self.postMessage(reponse);
+
+  self.addEventListener('message', ({ data }: MessageEvent<DemandeWorker>) => {
+    const { points } = data;
+    if (points.length % 3 !== 0) {
+      envoyer({ type: 'erreur', message: 'La trace doit contenir des triplets lat, lon, altitude' });
+      return;
+    }
+    const n = points.length / 3;
+    const pas = Math.max(1, Math.floor(n / 10));
+    let distance = 0;
+    let denivele = 0;
+    for (let i = 1; i < n; i++) {
+      distance += haversine(points[i * 3 - 3], points[i * 3 - 2], points[i * 3], points[i * 3 + 1]);
+      const ecart = points[i * 3 + 2] - points[i * 3 - 1];
+      if (ecart > 0) denivele += ecart;
+      if (i % pas === 0) envoyer({ type: 'progression', pourcentage: Math.round((i / n) * 100) });
+    }
+    envoyer({ type: 'resultat', distanceKm: distance / 1000, denivelePositif: Math.round(denivele) });
+  });
+  ```
+
+  ```ts
+  // page.ts
+  import type { DemandeWorker, ReponseWorker } from './messages';
+
+  const barre = document.querySelector<HTMLProgressElement>('#progression')!;
+  const etat = document.querySelector<HTMLElement>('#etat')!; // role="status"
+  const annuler = document.querySelector<HTMLButtonElement>('#annuler')!;
+
+  let worker: Worker | null = null;
+
+  function creerWorker(): Worker {
+    const w = new Worker(new URL('./analyse.worker.ts', import.meta.url), { type: 'module' });
+    w.addEventListener('message', ({ data }: MessageEvent<ReponseWorker>) => {
+      switch (data.type) {
+        case 'progression':
+          barre.value = data.pourcentage; // pas d'annonce à chaque pas : trop bavard
+          break;
+        case 'resultat':
+          etat.textContent = `${data.distanceKm.toFixed(1)} km, ${data.denivelePositif} m de dénivelé positif.`;
+          annuler.hidden = true;
+          break;
+        case 'erreur':
+          etat.textContent = `Analyse impossible : ${data.message}`;
+          annuler.hidden = true;
+          break;
+      }
+    });
+    return w;
+  }
+
+  export function analyser(points: Float64Array): void {
+    worker ??= creerWorker();
+    barre.value = 0;
+    etat.textContent = 'Analyse en cours…';
+    annuler.hidden = false;
+    const demande: DemandeWorker = { type: 'analyser', points };
+    worker.postMessage(demande, [points.buffer]);
+  }
+
+  annuler.addEventListener('click', () => {
+    worker?.terminate(); // arrêt immédiat, sans attendre la fin de la boucle
+    worker = null;       // le prochain appel en créera un neuf
+    etat.textContent = 'Analyse annulée.';
+    annuler.hidden = true;
+  });
+  ```
+
+  ```ts
+  // refuges.ts : l'alternative textuelle de la carte
+  import { haversine } from './analyse';
+
+  interface Refuge {
+    nom: string;
+    lat: number;
+    lon: number;
+    places: number;
+  }
+
+  export function listeRefuges(refuges: Refuge[], position?: { lat: number; lon: number }): HTMLOListElement {
+    const tries = position
+      ? [...refuges].sort(
+          (a, b) => haversine(position.lat, position.lon, a.lat, a.lon) - haversine(position.lat, position.lon, b.lat, b.lon),
+        )
+      : refuges;
+    const liste = document.createElement('ol');
+    for (const r of tries) {
+      const item = document.createElement('li');
+      const distance = position ? `, à ${(haversine(position.lat, position.lon, r.lat, r.lon) / 1000).toFixed(1)} km` : '';
+      item.textContent = `${r.nom} : ${r.places} places${distance}`; // textContent : aucun HTML interprété
+      liste.append(item);
+    }
+    return liste;
+  }
+  ```
+
+  Points à vérifier : après `terminate()`, l'ancien worker ne peut plus rien envoyer, donc aucun
+  résultat périmé n'arrive ; la progression met à jour le `<progress>` sans être annoncée à chaque
+  pas (une annonce par seconde, ou seulement le résultat, suffit à un lecteur d'écran) ;
+  `[...refuges].sort` trie une **copie**, sans modifier le tableau reçu.
+  </details>
+
+</ExerciseBlock>
+
+## Prouver le gain avant de le déclarer
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Un worker proposé par l'IA : mesurer avant de l'adopter"
+>
+  <ol>
+    <li>
+      Choisissez dans votre projet un traitement que vous soupçonnez lent (filtrage d'une grande
+      liste, analyse d'un fichier importé, calcul de statistiques). Enregistrez-le dans l'onglet
+      Performance des DevTools, avec un ralentissement du processeur ×4 : relevez les tâches longues
+      et l'INP mesuré en interagissant pendant le traitement.
+    </li>
+    <li>
+      Demandez à un assistant de déporter ce traitement dans un worker. Exigez un contrat de
+      messages typé, la gestion des erreurs et l'annulation.
+    </li>
+    <li>
+      Refaites exactement la même mesure. Le gain est-il réel ? Combien coûtent la copie ou le
+      transfert des données, et le démarrage du worker ? Un découpage du calcul en morceaux sur le
+      fil principal aurait-il suffi ?
+    </li>
+  </ol>
+  <p>
+    Livrable : les deux enregistrements (captures), un tableau avant / après, et votre décision
+    argumentée : garder le worker, le simplifier, ou y renoncer.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Web Workers et cartographie — R5.DWeb-DI.05">
+
+**Visée :** item de R5.DWeb-DI.05 « API et services de haut niveau (géolocalisation, webworker, service de cartographie) » ; AC34.03 « Développer des dispositifs interactifs sophistiqués ». Prérequis : promesses et union discriminée (S2), Core Web Vitals (S4), géolocalisation (S4), RGPD (S5).
+
+**Déroulé suggéré (TP de 3 h) :**
+1. Le fil principal : playground, puis enregistrement Performance du calcul bloquant — 20 min
+2. Contrat de messages, fonction pure, worker dans un projet Vite ; quiz du transfert — 40 min
+3. Promesse autour de l'échange, erreurs, `terminate` — 20 min
+4. Tuiles raster et vectorielles, carte Leaflet avec la trace d'une sortie (une trace GPX ouverte, voir « Prévoir », convertie en GeoJSON) — 40 min
+5. Accessibilité de la carte : lien d'évitement, `alt`, liste des refuges ; test au clavier et au lecteur d'écran — 25 min
+6. Vie privée : position, requêtes de tuiles, traces publiées ; rédiger le paragraphe de la politique de confidentialité — 15 min
+7. Exercice (progression, annulation, liste) — 20 min
+
+**Prévoir :** pour les TP avec carte, un réseau qui autorise les tuiles OpenStreetMap ; pour un groupe nombreux qui recharge souvent, un serveur de tuiles du département ou un fournisseur avec clé, pour respecter la politique d'usage. Des traces GPX ouvertes sont publiées par de nombreuses collectivités et fédérations de randonnée ; en préparer une ou deux à l'avance.
+
+**Erreurs fréquentes :**
+- `document` ou `localStorage` dans le worker.
+- Worker recréé à chaque clic, jamais terminé.
+- Données encore utilisées par la page après un transfert (tableau vide).
+- Conteneur de carte sans hauteur : rien ne s'affiche, sans erreur.
+- Latitude et longitude inversées entre GeoJSON et Leaflet.
+- Bulles construites par concaténation de HTML avec des noms venus de la base.
+- Position demandée au chargement de la page ; position envoyée au serveur sans nécessité.
+- Attribution des tuiles retirée « parce qu'elle gêne ».
+
+</TeacherNote>

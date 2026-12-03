@@ -1,0 +1,503 @@
+---
+title: WordPress en local
+description: "Installer WordPress dans son labo (Apache, PHP, MariaDB), avec wp-env ou WordPress Playground, puis le découvrir par ses rôles : contenus, médias, thèmes, extensions, mises à jour et sauvegarde"
+sidebar:
+  order: 1
+  badge:
+    text: R2.11
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/08-gerer-des-contenus/01-wordpress-en-local';
+import Reactiver from '@/components/pedagogy/Reactiver.astro';
+
+Le club de randonnée « Les Sentiers » veut un site que ses bénévoles mettront à jour eux-mêmes :
+comptes rendus de sorties avec photos, calendrier, page d'adhésion. Personne au club ne code.
+Écrire ce site à la main, comme vous savez désormais le faire, laisserait le club dépendant de
+vous pour chaque virgule. C'est le cas d'usage d'un **CMS** (*Content Management System*,
+système de gestion de contenu) : une application déjà écrite, où l'on **saisit** des contenus
+dans une interface d'administration, et qui les **affiche** à travers un thème.
+
+Ce chapitre installe **WordPress**, le CMS le plus répandu, sur votre propre machine, puis le
+fait découvrir comme le vivront ses utilisateurs : par leurs **rôles**. Le
+[chapitre suivant](/02-integration-maitrisee/08-gerer-des-contenus/02-personnaliser-un-theme/)
+personnalise son apparence avec un thème enfant. L'installation chez un hébergeur, elle, est au
+S3, dans [Installer un service web](/03-front-moderne/07-heberger-un-service/01-installer-un-service/).
+
+<Reactiver groupe="2.8" />
+
+## Ce que fait un CMS
+
+Sous le capot, WordPress est une application **PHP** qui range tout (articles, pages, comptes,
+réglages) dans une base de données **MySQL ou MariaDB**. À chaque visite, le serveur web confie
+la requête à PHP, qui lit la base et produit la page HTML avec le thème actif : c'est le trajet
+client-serveur de [Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/),
+avec un autre langage.
+
+Quatre notions structurent tout CMS :
+
+- les **contenus**, saisis par des personnes, séparés de leur présentation ;
+- les **rôles**, qui décident qui peut écrire, publier, administrer ;
+- le **thème**, qui décide de l'apparence ;
+- les **extensions** (*plugins*), qui ajoutent des fonctions (formulaire, agenda, boutique).
+
+<KeyConcept title="Contenu, présentation, fonctions : trois couches séparées">
+  Dans un CMS, le texte d'un compte rendu vit dans la base, l'apparence dans le thème, et le
+  formulaire de contact dans une extension. On peut changer de thème sans réécrire un seul
+  article, désactiver une extension sans perdre les contenus, confier la rédaction à des
+  bénévoles sans leur donner accès au code. Toute personnalisation respecte cette séparation :
+  on ne modifie **jamais** les fichiers du cœur de WordPress ni ceux d'un thème ou d'une extension
+  installés, qu'une mise à jour écraserait.
+</KeyConcept>
+
+## Choisir son installation locale
+
+Trois façons d'avoir WordPress sur votre ordinateur, selon votre système et votre objectif :
+
+| | Voie A : votre labo Apache | Voie B : wp-env | Voie C : WordPress Playground |
+|---|---|---|---|
+| **Systèmes** | Linux, ou WSL sous Windows | Windows, macOS, Linux | Tout navigateur récent |
+| **À installer** | PHP et MariaDB, à côté de l'Apache du S1 | Node.js et un moteur Docker (Docker Desktop, par exemple) | Rien |
+| **Ce que vous apprenez** | Les briques d'un hébergement réel : PHP, base, hôte virtuel, droits | Un environnement de développement de thèmes, jetable | L'administration, sans rien installer |
+| **Les données** | Restent, sauvegardées par vous | Restent jusqu'à `wp-env destroy` | Temporaires par défaut |
+
+La voie A prolonge directement votre labo
+([Serveur local et déploiement](/01-fondations/05-heberger-son-site/03-serveur-local-et-deploiement/),
+puis [Exploiter un hébergement](/02-integration-maitrisee/07-heberger-et-reseaux/02-exploiter-un-hebergement/))
+et ressemble le plus à ce que vous trouverez chez un hébergeur : faites-la si vous avez suivi la
+voie Apache au S1. La voie B est la plus confortable pour développer un thème au chapitre suivant.
+La voie C suffit pour découvrir l'administration ou tester une extension en quelques minutes.
+
+## Voie A : dans votre labo Apache
+
+### Les briques : PHP et MariaDB
+
+Apache sait servir des fichiers ; pour exécuter WordPress, il lui faut PHP, et une base de
+données. Sous Ubuntu ou Debian (WSL compris) :
+
+```bash
+# PHP, son module pour Apache, et les extensions PHP dont WordPress a besoin
+sudo apt install php libapache2-mod-php php-mysql php-curl php-gd php-mbstring php-xml php-zip php-intl
+# Le serveur de base de données
+sudo apt install mariadb-server
+sudo systemctl restart apache2        # Apache charge le module PHP
+php -v                                # vérifier la version installée
+```
+
+Sous WSL sans `systemd`, remplacez `systemctl restart apache2` par `service apache2 restart`,
+et démarrez MariaDB avec `sudo service mariadb start`.
+
+### La base et son utilisateur
+
+MariaDB est une base **serveur** : un service qui gère des comptes et des droits
+([De la conception à la base](/02-integration-maitrisee/06-cote-serveur/03-de-la-conception-a-la-base/#une-interface-web-pour-les-bases-serveur)).
+Ouvrez sa console en administrateur (`sudo mariadb`), puis créez une base et un utilisateur
+**réservé à ce site** :
+
+```sql
+CREATE DATABASE sentiers CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'sentiers'@'localhost' IDENTIFIED BY 'un-mot-de-passe-long-et-unique';
+GRANT ALL PRIVILEGES ON sentiers.* TO 'sentiers'@'localhost';  -- cette base seulement
+EXIT;
+```
+
+`sentiers.*` limite les droits à cette base : c'est le principe du moindre privilège, détaillé
+au S3 pour un hébergement réel. `utf8mb4` accepte tous les caractères Unicode, émojis compris.
+
+### Les fichiers et l'hôte virtuel
+
+Téléchargez la version française depuis le site officiel et placez-la dans `/var/www` :
+
+```bash
+cd /tmp
+curl -LO https://fr.wordpress.org/latest-fr_FR.tar.gz
+tar -xzf latest-fr_FR.tar.gz              # crée un dossier wordpress/
+sudo mv wordpress /var/www/sentiers
+sudo chown -R www-data:www-data /var/www/sentiers
+```
+
+Le `chown` mérite une explication, car il contredit la règle de
+[Exploiter un hébergement](/02-integration-maitrisee/07-heberger-et-reseaux/02-exploiter-un-hebergement/)
+(« le serveur web lit, il n'écrit pas »). Un CMS **écrit** dans ses propres fichiers : les images
+envoyées dans la médiathèque, et surtout les extensions, les thèmes et les mises à jour installés
+depuis l'administration. Pour que tout fonctionne depuis le navigateur, le serveur web doit être
+propriétaire des fichiers. C'est acceptable dans un labo. Sur un serveur exposé, on préfère
+souvent l'inverse : fichiers au compte qui déploie, seul `wp-content/uploads` accessible en
+écriture au serveur web, et mises à jour faites en ligne de commande (avec l'outil WP-CLI) par ce
+compte. C'est un compromis entre commodité et sécurité, à décider consciemment.
+
+Déclarez ensuite l'hôte virtuel, sur le modèle de ceux du festival et de l'association :
+
+```apache
+# /etc/apache2/sites-available/sentiers.test.conf
+<VirtualHost *:80>
+    ServerName sentiers.test
+    DocumentRoot /var/www/sentiers
+    # WordPress écrit ses règles d'adresses dans un .htaccess : l'autoriser
+    # (Apache n'accepte pas de commentaire en fin de ligne)
+    <Directory /var/www/sentiers>
+        AllowOverride All
+    </Directory>
+    ErrorLog ${APACHE_LOG_DIR}/sentiers-error.log
+    CustomLog ${APACHE_LOG_DIR}/sentiers-access.log combined
+</VirtualHost>
+```
+
+```bash
+sudo a2enmod rewrite                  # réécriture d'adresses, pour les « jolis » permaliens
+sudo a2ensite sentiers.test
+sudo apache2ctl configtest
+sudo systemctl restart apache2
+```
+
+Ajoutez `127.0.0.1   sentiers.test` au fichier hosts (celui de Windows si vous travaillez sous
+WSL), comme au S1.
+
+### L'assistant d'installation
+
+Ouvrez `http://sentiers.test`. L'assistant demande :
+
+1. les informations de la base (nom `sentiers`, utilisateur `sentiers`, son mot de passe, hôte
+   `localhost`, préfixe des tables `wp_`) : il les écrit dans `wp-config.php`, le fichier de
+   configuration dont le S3 détaille chaque ligne ;
+2. le titre du site et le **compte administrateur** : évitez l'identifiant `admin`, et notez le
+   mot de passe dans un gestionnaire, même en local.
+
+Vous arrivez sur le **tableau de bord**, à l'adresse `http://sentiers.test/wp-admin/`. Si une
+erreur s'affiche à la place, lisez `sentiers-error.log` : c'est la méthode du S1, elle vaut pour
+PHP aussi.
+
+## Voie B : wp-env
+
+`wp-env`, un outil publié par l'équipe de WordPress, monte un WordPress complet dans des
+conteneurs Docker (Docker est étudié au S5 ; ici, il travaille pour vous). Démarrez votre moteur
+Docker, puis, dans un dossier vide :
+
+```bash
+npx @wordpress/env start     # premier lancement : téléchargements, quelques minutes
+```
+
+Le site répond sur `http://localhost:8888` ; l'administration sur
+`http://localhost:8888/wp-admin/`, avec l'identifiant `admin` et le mot de passe `password`
+indiqués par la documentation de l'outil. Ce compte n'existe que sur votre machine. L'interface
+est en anglais : passez-la en français dans **Réglages › Général › Langue du site**
+(*Settings › General › Site Language*).
+
+```bash
+npx @wordpress/env stop                         # arrêter (les données restent)
+npx @wordpress/env run cli wp plugin list       # lancer une commande WP-CLI dans le conteneur
+npx @wordpress/env destroy                      # tout supprimer, données comprises
+```
+
+Le chapitre suivant ajoute un fichier `.wp-env.json` pour monter votre thème enfant dans cet
+environnement.
+
+## Voie C : WordPress Playground
+
+**WordPress Playground** exécute WordPress entièrement dans votre navigateur : PHP y est compilé en
+WebAssembly, et la base est un fichier en mémoire. Ouvrez `playground.wordpress.net` : un site
+apparaît, déjà connecté en administrateur. Rien n'est installé, rien n'est envoyé à un serveur,
+mais par défaut **tout disparaît** quand vous fermez l'onglet (l'interface propose des options
+pour sauvegarder le site dans le navigateur ; vérifiez-les avant d'y passer du temps). C'est
+l'outil idéal pour essayer une extension ou un thème avant de l'installer pour de vrai, et pour
+suivre la suite de ce chapitre si vous n'avez pas de labo.
+
+## Découvrir WordPress par ses rôles
+
+Un CMS se comprend par ce que chacun peut y faire. WordPress fournit cinq rôles sur un site simple :
+
+| Rôle | Peut… | Pour qui, au club |
+|---|---|---|
+| **Abonné** | lire, gérer son profil | les membres qui commentent |
+| **Contributeur** | écrire et modifier ses **brouillons**, sans publier ni téléverser d'images | un nouveau bénévole, relu avant publication |
+| **Auteur** | publier **ses** articles, téléverser des médias | les encadrants de sortie |
+| **Éditeur** | publier et modifier **tous** les articles et pages, modérer les commentaires, gérer les catégories | la personne chargée de la communication |
+| **Administrateur** | tout, y compris thèmes, extensions, réglages et comptes | une ou deux personnes |
+
+Ce tableau est une simplification : un rôle n'est qu'une **liste de capacités** (`edit_posts`,
+`publish_posts`, `upload_files`…), et WordPress vérifie la capacité exigée par chaque action. Le
+playground le montre ; changez de rôle et comparez.
+
+<CodePlayground
+  client:load
+  title="Qui peut faire quoi ?"
+  template="static"
+  files={code.playgroundRoles}
+  activeFile="/script.ts"
+  difficulty={1}
+/>
+
+<PredictionQuiz
+  client:load
+  id="role-contributeur"
+  code={code.quizContributeur}
+  language="text"
+  question="Que se passe-t-il ?"
+  options={[
+    { text: "L'article est publié, avec ses photos", correct: false },
+    { text: "L'article est publié, mais sans les photos", correct: false },
+    { text: "Malik ne peut pas téléverser les photos, et le bouton principal soumet l'article pour relecture au lieu de le publier", correct: true },
+    { text: "Malik ne peut pas créer d'article : il doit demander un compte Auteur", correct: false }
+  ]}
+  explanation="Un Contributeur a la capacité edit_posts (écrire ses brouillons) mais ni upload_files (téléverser des médias) ni publish_posts (publier). Il peut donc rédiger, mais l'éditeur ne lui propose pas d'envoyer des fichiers, et son bouton principal est « Soumettre pour relecture » : l'article passe à l'état « En attente de relecture », et un Éditeur ou un Administrateur le publiera, après y avoir ajouté les photos. C'est exactement l'usage prévu pour un nouveau bénévole."
+/>
+
+Créez les comptes dans **Comptes › Ajouter**, un par personne, avec le rôle le plus faible qui
+suffit à sa mission. Pour tester, connectez-vous avec chaque compte dans une fenêtre de navigation
+privée : vous verrez le tableau de bord tel que chaque rôle le voit, menus compris.
+
+## Intégrer des contenus
+
+### Articles, pages, catégories
+
+WordPress distingue deux types de contenus :
+
+- les **articles**, datés, classés par **catégories** (« Sorties », « Vie du club ») et
+  **étiquettes** (« lac », « raquettes »), affichés du plus récent au plus ancien : les comptes
+  rendus ;
+- les **pages**, intemporelles, organisées en arborescence : « Adhésion », « Contact », « Le club ».
+
+Réglez tout de suite **Réglages › Permaliens** sur « Titre de la publication » : les adresses
+deviennent `/sortie-au-lac-de-paladru/` au lieu de `/?p=42`, plus lisibles et mieux référencées.
+C'est ce réglage qui utilise le module `rewrite` et le `.htaccess` de la voie A.
+
+### L'éditeur de blocs
+
+Un contenu se compose de **blocs** : paragraphe, titre, liste, image, galerie, citation, bouton,
+colonnes, intégration… Chaque bloc produit le HTML correspondant ; la barre latérale règle ses
+options. Les **compositions** (*patterns*) sont des assemblages de blocs prêts à l'emploi ; une
+composition **synchronisée** se modifie à un seul endroit et change partout (le bandeau
+« Prochaine sortie », par exemple).
+
+Ce que vous savez du HTML sémantique s'applique tel quel. Le titre de l'article est le `<h1>` de
+la page : dans le contenu, les intertitres commencent au niveau 2, sans sauter de niveau. La
+**vue en liste** de l'éditeur (bouton en haut à gauche) montre l'arbre des blocs et des titres :
+vérifiez-la avant de publier.
+
+<CommonError title="Des paragraphes en gras à la place des titres">
+  Coller un texte depuis un traitement de texte, ou mettre un paragraphe en gras et en grand pour
+  « faire un titre », produit une page sans structure : les lecteurs d'écran ne peuvent pas
+  naviguer de titre en titre, et les moteurs de recherche ne voient pas les sections. Utilisez le
+  bloc **Titre** avec le bon niveau. Après un collage, vérifiez la vue en liste et transformez les
+  faux titres (menu du bloc, « Transformer en » › Titre).
+</CommonError>
+
+### Images, vidéos, sons
+
+La **médiathèque** rassemble les fichiers envoyés. Pour chaque image :
+
+- renseignez le **texte alternatif** dans la médiathèque ou dans le bloc : ce que l'image apporte
+  au propos, pas son nom de fichier ; laissez-le vide seulement pour une image purement décorative ;
+- envoyez une image déjà **redimensionnée et compressée** (la largeur maximale d'affichage du thème
+  suffit) : WordPress en génère plusieurs tailles et écrit lui-même `srcset` et `loading="lazy"`
+  dans le HTML, mais il ne rattrape pas une photo de plusieurs mégaoctets ;
+- vérifiez les droits : une photo de membres demande leur accord.
+
+Pour une **vidéo**, deux voies. **L'intégrer** depuis une plateforme : collez son adresse seule sur
+une ligne de l'éditeur, WordPress crée un bloc d'intégration. C'est léger pour votre hébergement,
+mais le lecteur de la plateforme se charge avec ses propres traceurs, ce qui demande d'informer
+les visiteurs. **L'héberger** avec le bloc Vidéo : vous gardez la maîtrise, mais le fichier est
+lourd ; ajoutez alors des sous-titres (fichier WebVTT, option « Pistes de texte » du bloc). Les
+mêmes questions valent pour l'audio (bloc Audio, transcription en texte à côté).
+
+### Exporter et importer
+
+**Outils › Exporter** produit un fichier **XML** (au format WXR, propre à WordPress) qui contient
+les articles, les pages, les commentaires, les catégories et les références des médias : c'est
+le format d'échange vu dans
+[De la conception à la base](/02-integration-maitrisee/06-cote-serveur/03-de-la-conception-a-la-base/#échanger-des-données--csv-json-xml).
+**Outils › Importer › WordPress** le relit dans un autre site. Pratique pour passer d'une voie à
+l'autre, ou pour recharger des contenus de démonstration ; ce n'est **pas** une sauvegarde
+complète (ni réglages, ni comptes, ni thème).
+
+## Thèmes et extensions : installer, régler
+
+### Les thèmes
+
+**Apparence › Thèmes › Ajouter un thème** parcourt le répertoire officiel ; **Aperçu** montre votre
+site avec un thème avant de l'activer. Les thèmes récents, dont le thème par défaut, sont des
+**thèmes par blocs** : **Apparence › Éditeur** (l'éditeur de site) règle leurs styles (couleurs,
+typographie), leur navigation et leurs modèles de page, à la souris. Les thèmes plus anciens,
+dits classiques, se règlent dans **Apparence › Personnaliser**.
+
+Ces réglages faits à la souris sont enregistrés dans la **base**, pas dans les fichiers du thème.
+Pour aller plus loin, et garder la personnalisation dans des fichiers versionnés avec Git, on crée
+un **thème enfant** : c'est le chapitre suivant.
+
+### Les extensions
+
+**Extensions › Ajouter une extension** cherche dans le répertoire officiel. Avant d'installer,
+lisez la fiche : la date de dernière mise à jour, la version de WordPress avec laquelle elle a été
+testée, le nombre d'installations actives, les réponses au forum d'assistance. Les critères pour
+juger une extension, et la différence entre la désactiver et la supprimer, sont détaillés au S3
+([Installer un service web](/03-front-moderne/07-heberger-un-service/01-installer-un-service/#6-mises-à-jour-sauvegardes-extensions)).
+
+Installer n'est que la moitié du travail : une extension se **configure**. Pour un formulaire de
+contact, par exemple, il faut au minimum choisir les champs et ceux qui sont obligatoires,
+vérifier que chaque champ a une étiquette visible, écrire le message de confirmation, indiquer où
+partent les messages, et ajouter une mention sur l'usage des données personnelles collectées.
+Puis tester l'envoi, au clavier. En local, les courriels ne partent généralement pas : c'est
+normal, et c'est à vérifier une fois en ligne.
+
+## Mettre à jour et sauvegarder
+
+Le tableau de bord signale les mises à jour (**Tableau de bord › Mises à jour**) du cœur, des
+thèmes, des extensions et des traductions. Prenez l'habitude, même en local : **sauvegarder**,
+mettre à jour **un élément à la fois**, vérifier le site, puis passer au suivant. Si quelque chose
+casse, vous savez quoi.
+
+Une sauvegarde complète, c'est **la base et les fichiers** : `wp-content/` (médias, thèmes,
+extensions) et `wp-config.php`. Dans le labo de la voie A :
+
+```bash
+# Sauvegarder (le mot de passe de l'utilisateur sentiers est demandé)
+mkdir -p ~/sauvegardes
+mariadb-dump -u sentiers -p sentiers > ~/sauvegardes/sentiers-base.sql
+sudo tar -czf ~/sauvegardes/sentiers-fichiers.tar.gz -C /var/www sentiers/wp-content sentiers/wp-config.php
+
+# Restaurer la base (les tables existantes sont remplacées par celles du dump)
+mariadb -u sentiers -p sentiers < ~/sauvegardes/sentiers-base.sql
+```
+
+`mariadb-dump` produit un dump SQL, exactement comme `sqlite3 .dump` au chapitre sur les bases
+(`mysqldump` est l'ancien nom, encore accepté). Les sauvegardes vont dans votre dossier personnel,
+**jamais** dans `/var/www`. Testez une restauration au moins une fois : supprimez un article,
+restaurez la base, vérifiez qu'il est revenu.
+
+Avec wp-env, l'environnement est **jetable** : ce qui doit durer, c'est votre thème enfant (dans
+Git) et, si besoin, vos contenus (fichier d'export XML). La politique de sauvegarde d'un site en
+production, hors du serveur et testée, est celle du S3.
+
+## Exercice
+
+<ExerciseBlock title="Le site du club, prêt pour ses bénévoles" difficulty={2}>
+  Sur votre WordPress local (n'importe quelle voie) :
+
+  1. Créez les pages « Le club », « Adhésion » et « Contact », et les catégories « Sorties » et
+     « Vie du club ». Réglez les permaliens.
+  2. L'équipe du club : Inès coordonne la communication et relit tout ; Paul et Awa encadrent les
+     sorties et publient leurs comptes rendus ; Malik vient d'arriver et écrit son premier texte ;
+     Jeanne, la présidente, veut seulement commenter. Créez un compte par personne, avec le rôle
+     le plus faible qui suffit. Personne d'autre que vous n'est administrateur.
+  3. Connecté en Malik, rédigez un compte rendu avec un intertitre et une liste, et soumettez-le.
+     Connecté en Inès, ajoutez-lui deux photos avec leur texte alternatif, puis publiez-le.
+  4. Ajoutez une vidéo intégrée depuis une plateforme dans un article « Vie du club ».
+  5. Installez et configurez une extension de formulaire de contact sur la page « Contact »,
+     choisie d'après sa fiche. Justifiez votre choix en trois critères.
+  6. Sauvegardez (base et fichiers, ou export XML avec wp-env), supprimez un article, restaurez,
+     vérifiez.
+
+  <details>
+  <summary>Solution</summary>
+
+  2. Inès : **Éditeur** (elle modifie et publie les textes des autres). Paul et Awa : **Auteur**
+  (ils publient leurs propres articles et envoient des photos ; ils n'ont pas à modifier ceux des
+  autres). Malik : **Contributeur** (ses textes sont relus avant publication). Jeanne : **Abonné**.
+  Donner le rôle Administrateur à la présidente « parce qu'elle est présidente » est l'erreur
+  classique : son compte deviendrait le plus précieux du site, sans qu'elle en ait l'usage.
+
+  3. Malik ne voit pas de bouton d'envoi de fichier dans le bloc Image et son bouton principal est
+  « Soumettre pour relecture ». Inès retrouve l'article dans **Articles**, filtre « En attente »,
+  ajoute les photos et publie. Vérifiez dans la vue en liste que l'intertitre est un bloc Titre de
+  niveau 2.
+
+  4. Une adresse de vidéo collée seule sur sa ligne devient un bloc d'intégration. Si rien ne
+  s'affiche, vérifiez que l'adresse est celle de la page de la vidéo, et non un lien raccourci ou
+  une adresse de partage avec des paramètres.
+
+  5. Exemple de justification : « mise à jour il y a moins de trois mois ; testée avec notre
+  version de WordPress ; plusieurs milliers d'installations actives et des réponses récentes au
+  forum ». La configuration doit comporter des étiquettes visibles, les champs obligatoires
+  signalés autrement que par la couleur, un message de confirmation et une mention sur les données
+  personnelles. L'envoi réel du courriel ne fonctionne généralement pas en local : c'est attendu.
+
+  6. Voie A : les commandes `mariadb-dump`, `tar` puis `mariadb … < sentiers-base.sql` de la
+  section précédente ; l'article supprimé réapparaît (s'il avait été placé dans la corbeille, il y
+  était encore : videz-la avant le test pour qu'il soit probant). wp-env : **Outils › Exporter**,
+  supprimer l'article et vider la corbeille, puis **Outils › Importer** ; l'article revient, avec
+  ses catégories.
+  </details>
+</ExerciseBlock>
+
+## Faire générer une procédure, puis la vérifier
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="guided"
+  title="Une procédure d'installation générée, vérifiée commande par commande"
+>
+  <ol>
+    <li>
+      Demandez à une IA la procédure complète pour installer WordPress sur Ubuntu avec Apache,
+      PHP et MariaDB, pour un site local nommé comme vous voulez.
+    </li>
+    <li>
+      Avant d'exécuter quoi que ce soit, annotez chaque commande : que fait-elle, avec quels
+      droits, sur quels fichiers ? Comparez avec ce chapitre et repérez les différences :
+      paquets PHP, droits accordés à l'utilisateur de la base (une seule base, ou
+      <code>*.*</code> ?), propriétaire et permissions des fichiers, téléchargement depuis le site
+      officiel ou non, version de PHP supposée.
+    </li>
+    <li>
+      Exécutez la procédure dans votre labo (ou dans une machine virtuelle si vous préférez ne pas
+      toucher au labo), une commande à la fois, en lisant chaque sortie. Notez celles qui
+      échouent, qui sont inutiles, ou qui accordent plus de droits que nécessaire.
+    </li>
+    <li>
+      Livrable : la procédure corrigée, chaque modification justifiée en une ligne, et la preuve
+      que le site fonctionne (capture du tableau de bord et des permaliens réglés).
+    </li>
+  </ol>
+</LLMActivity>
+
+<TeacherNote title="WordPress en local — R2.11">
+
+**Visée :** AC14.06 « Déployer et personnaliser une application Web en utilisant un CMS ou un
+framework MVC » (niveau 1). Items de R2.11 traités ici : « découverte des fonctionnalités
+basiques d'un CMS via les différents rôles », « installation et personnalisation d'extensions
+existantes », « intégration de contenus (textes, vidéos, etc.) », et l'installation de thèmes
+existants ; leur personnalisation est au chapitre suivant. Prérequis déclaré : R2.14 (la base de
+données et ses sauvegardes, chapitre
+[De la conception à la base](/02-integration-maitrisee/06-cote-serveur/03-de-la-conception-a-la-base/)).
+La ressource se mobilise dans la SAÉ 2.02 (« Concevoir un produit ou un service et sa
+communication »).
+
+**Préparation :** décider de la voie pour le groupe. La voie A suppose le labo Apache du S1 et
+un accès `sudo` (WSL ou Linux) ; la voie B suppose un moteur Docker installable sur les postes ;
+la voie C ne demande qu'un navigateur et convient comme solution de repli. Tester la voie choisie
+sur un poste de la salle avant la séance (téléchargements, proxy éventuel).
+
+**Déroulé suggéré (TD 1 h puis TP 2 h) :**
+
+*TD :*
+1. Ce que fait un CMS, les trois couches, les trois voies d'installation — 15 min
+2. Rôles et capacités : playground, quiz, tableau des rôles appliqué à un exemple de la salle (association étudiante, club) — 20 min
+3. Démonstration de l'administration (Playground vidéoprojeté) : articles et pages, éditeur de blocs, vue en liste, médiathèque, thèmes, extensions — 25 min
+
+*TP :*
+1. Installation selon la voie choisie, jusqu'au tableau de bord — 40 min
+2. Exercice, questions 1 à 4 — 45 min
+3. Exercice, questions 5 et 6 (extension, sauvegarde et restauration) — 35 min
+
+L'activité IA se fait en autonomie.
+
+**Erreurs fréquentes :**
+- Page blanche ou « Erreur lors de la connexion à la base de données » : MariaDB non démarré,
+  mauvais mot de passe, ou paquet `php-mysql` absent ; le journal d'erreurs d'Apache le dit.
+- Permaliens en erreur 404 : module `rewrite` non activé ou `AllowOverride All` manquant.
+- WordPress qui demande des identifiants FTP pour installer une extension : le serveur web n'est
+  pas propriétaire des fichiers.
+- Tous les comptes en Administrateur ; compte `admin` avec un mot de passe faible.
+- Faux titres en gras, images sans texte alternatif ou de plusieurs mégaoctets.
+- Personnalisation faite en modifiant les fichiers du thème installé.
+- Export XML pris pour une sauvegarde complète ; sauvegarde jamais restaurée.
+
+</TeacherNote>

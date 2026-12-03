@@ -1,0 +1,165 @@
+---
+title: Les spirales du livre
+description: "Pour chaque grande notion, les chapitres qui la reprennent d'un semestre à l'autre et ce que chaque passage ajoute : de quoi réviser, et planifier les rappels"
+sidebar:
+  order: 9
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+
+Ce livre est organisé **en spirale** : une notion n'est pas traitée une fois pour toutes, elle
+revient d'un semestre à l'autre, chaque fois avec un peu plus de profondeur, et chaque passage
+commence par rafraîchir le précédent. L'état d'une interface, par exemple, est une classe CSS
+basculée au S1, une variable qui pilote le rendu au S2, l'état d'un composant au S3, un *store*
+partagé au S4 et une question de rendu serveur au S5.
+
+Cette annexe suit dix notions à travers les cycles. Pour chacune, le tableau indique les chapitres
+de chaque semestre et ce que ce passage ajoute aux précédents. Les numéros suivent ceux du site :
+semestre, groupe, page (2.6.1 est la première page du groupe 6 de la Partie 2).
+
+**Pour réviser** : avant d'aborder un chapitre, relisez la ligne du cycle précédent pour la même
+notion. La section « À revoir » de [Ma progression](/progression/) fait le même travail avec les
+quiz : elle vous repropose chaque semaine des quiz déjà rencontrés, ceux que vous avez ratés
+d'abord, puis ceux réussis il y a longtemps, en mêlant les semestres précédents.
+
+<TeacherNote>
+Ces tableaux servent à planifier les rappels : en tête de séance, cinq minutes sur la ligne du
+cycle précédent (un quiz du chapitre cité, une question orale, un extrait de code à prédire)
+réactivent ce que la séance va prolonger. Les lignes du S6 renvoient à la Partie 6, en cours
+d'écriture : elles seront précisées quand ses chapitres seront publiés.
+</TeacherNote>
+
+## État et rendu
+
+Ce que l'interface affiche dépend d'une donnée qui change : où la ranger, qui la modifie, quand l'affichage suit.
+
+| Cycle | Chapitres | Ce que ce cycle ajoute |
+|---|---|---|
+| **S1** | [1.4.6 Le DOM](/01-fondations/04-javascript-premiers-pas/06-le-dom/) · [1.4.7 Premiers événements](/01-fondations/04-javascript-premiers-pas/07-premiers-evenements/) | Modifier la page depuis le script (`textContent`, `classList`, créer des éléments) ; un événement bascule une classe, et le CSS fait le reste : l'état vit encore dans le DOM. |
+| **S2** | [2.3.1 Le modèle event → state → render](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/) · [2.3.2 Manipulation DOM avancée](/02-integration-maitrisee/03-js-evenementiel/02-dom-avance/) · [2.3.3 Tableaux et objets](/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets/) · [2.3.4 API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/) · [2.3.5 Stocker et attendre](/02-integration-maitrisee/03-js-evenementiel/05-stocker-et-attendre/) | Le modèle **événement → état → rendu** : une variable d'état est la source de vérité, une fonction `render()` reconstruit l'affichage ; listes rendues depuis des tableaux (`map`, `filter`) ; les trois états d'un chargement (en cours, erreur, succès). Garder l'état entre deux visites (stockage local) et attendre sans bloquer (promesses). |
+| **S3** | [3.1.2 Props, état, cycle de vie](/03-front-moderne/01-penser-en-composants/02-props-etat-cycle/) · [3.1.3 Communication entre composants](/03-front-moderne/01-penser-en-composants/03-communication/) · [3.2.2 Premiers pas framework](/03-front-moderne/02-du-vanilla-aux-frameworks/02-premiers-pas-framework/) · [3.2.4 État global](/03-front-moderne/02-du-vanilla-aux-frameworks/04-etat-global/) · [3.5.4 Patterns de comportement](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/) | Le même modèle dans des composants : props, état local, cycle de vie ; *props down, events up* et état remonté au parent ; React, Vue et Svelte côte à côte ; état global (contexte) ; le pattern State, machine à états. |
+| **S4** | [4.1.1 State management avancé](/04-specialisation/01-front-profondeur/01-state-management/) · [4.1.2 Performance front-end](/04-specialisation/01-front-profondeur/02-performance/) · [4.4.1 Un mini-jeu en Canvas](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/) | Ranger l'état au bon endroit, *stores* modernes (pattern Zustand, Pinia, stores Svelte) et immutabilité ; ne pas bloquer le fil principal ; une machine à états pour les écrans d'un jeu et une boucle de rendu en Canvas. |
+| **S5** | [5.1.1 SSR, SSG, ISR](/05-autonomie-professionnelle/01-front-avance/01-rendering-moderne/) · [5.1.2 PWA et fonctionnalités natives](/05-autonomie-professionnelle/01-front-avance/02-pwa/) · [5.2.1 WebSockets et temps réel](/05-autonomie-professionnelle/02-back-avance/01-websockets/) | Où le rendu a lieu : serveur, statique ou hybride (SSR, SSG, ISR) ; un état qui survit hors connexion (PWA, cache) ; un état partagé en temps réel entre clients (WebSockets). |
+
+## Données et modélisation
+
+Décrire les données avant de les manipuler : types, structures, schémas, puis stockage durable et données personnelles.
+
+| Cycle | Chapitres | Ce que ce cycle ajoute |
+|---|---|---|
+| **S1** | [1.2.4 Tableaux de données](/01-fondations/02-html-semantique/04-tableaux/) · [1.4.1 Variables et types](/01-fondations/04-javascript-premiers-pas/01-variables-types/) · [1.9.1 Les coups de cœur de la médiathèque](/01-fondations/09-projets-du-semestre/01-sae-1-05/) | Des données dans la page (tableau HTML de données) et dans le script (types de base, chaînes, nombres, booléens) ; la SAÉ génère des pages à partir d'un jeu de données à comprendre avant de coder. |
+| **S2** | [2.2.2 Objets et unions](/02-integration-maitrisee/02-typescript/02-objets-et-unions/) · [2.3.3 Tableaux et objets](/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets/) · [2.3.4 API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/) · [2.6.2 Modéliser et stocker](/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker/) · [2.6.3 De la conception à la base](/02-integration-maitrisee/06-cote-serveur/03-de-la-conception-a-la-base/) | Décrire la forme des données (`interface`, `type`, unions) ; tableaux d'objets, déstructuration, `Set` ; JSON reçu d'une API ; **modéliser** entités et relations, passer du schéma au type et aux tables SQL, requêtes préparées. Formaliser MCD, MLD et MPD, sauvegarder et restaurer. |
+| **S3** | [3.3.4 Bases de données et SQL](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/) · [3.4.1 Structures de données](/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees/) · [3.5.5 Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/) · [3.6.1 Des données aux indicateurs](/03-front-moderne/06-visualiser-des-donnees/01-des-donnees-aux-indicateurs/) | SQL plus loin (jointures, regroupements, index) ; choisir la structure (tableau, objet, `Map`, `Set`, pile, file, arbre, graphe) ; le pattern Repository ; charger, nettoyer et agréger un jeu de données ouvert. |
+| **S4** | [4.2.1 Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/) · [4.2.3 ORM et bases relationnelles](/04-specialisation/02-back-profondeur/03-orm-bdd/) · [4.2.5 Un framework serveur complet](/04-specialisation/02-back-profondeur/05-framework-serveur/) | Les données derrière une architecture en couches ; ORM (Prisma, Drizzle), relations, problème N+1, transactions et migrations du schéma. Un framework serveur complet qui structure modules et données. |
+| **S5** | [5.2.3 Tâches asynchrones](/05-autonomie-professionnelle/02-back-avance/03-taches-asynchrones/) · [5.3.3 RGPD et données personnelles](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/) | Des données traitées en différé (files d'attente, tâches idempotentes) ; les données personnelles : bases légales, droits des personnes côté code, durée de conservation et purge. |
+
+## HTTP et réseau
+
+De la requête observée dans les DevTools à l'API que l'on conçoit, puis aux en-têtes et protocoles de production.
+
+| Cycle | Chapitres | Ce que ce cycle ajoute |
+|---|---|---|
+| **S1** | [1.1.1 Le navigateur et les requêtes](/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes/) · [1.1.3 Premier contact avec les DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/) · [1.5.2 Internet et ses protocoles](/01-fondations/05-heberger-son-site/02-internet-et-protocoles/) | Une URL, le DNS, une requête et sa réponse ; l'onglet Network ; adresses IP, routage, ports, DNS et HTTP observés avec `ping`, `traceroute` et les DevTools. |
+| **S2** | [2.3.4 API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/) · [2.6.1 Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/) · [2.7.1 Réseaux : adresses et accès](/02-integration-maitrisee/07-heberger-et-reseaux/01-reseaux-et-acces/) · [2.7.3 Sécurité : chiffrement et clés](/02-integration-maitrisee/07-heberger-et-reseaux/03-securite-et-chiffrement/) | `fetch` et `async`/`await`, codes d'erreur ; écrire le serveur qui répond (routes Express, `POST` et validation) ; masque et sous-réseau, passerelle, DHCP, NAT, proxy et cache ; HTTPS et certificats. |
+| **S3** | [3.3.1 Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/) · [3.3.2 API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/) · [3.3.3 Au-delà de REST](/03-front-moderne/03-serveur-et-donnees/03-au-dela-rest/) · [3.3.5 Sessions, cookies et droits d'accès](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/) · [3.4.3 Mémoïsation et cache](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/) · [3.7.2 Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/) | Vocabulaire requête/réponse côté serveur ; concevoir une API REST (méthodes, codes, pagination) ; au-delà de REST (GraphQL, Server Actions) ; cookies et sessions sur un protocole sans mémoire ; mettre en cache un `fetch` ; zone DNS d'un vrai domaine. |
+| **S4** | [4.1.2 Performance front-end](/04-specialisation/01-front-profondeur/02-performance/) · [4.3.1 Configurer un serveur web](/04-specialisation/03-deploiement/01-serveur-web/) · [4.2.2 Authentification et sessions](/04-specialisation/02-back-profondeur/02-authentification/) · [4.1.5 SEO pour développeurs](/04-specialisation/01-front-profondeur/05-seo-pour-developpeurs/) | Mesurer le chargement (Lighthouse, chargement différé) ; le serveur web qui répond (hôtes virtuels, réécritures, redirections, TLS) ; jetons et sessions dans les en-têtes, OAuth2. Ce qu'un moteur de recherche lit d'une page. |
+| **S5** | [5.2.1 WebSockets et temps réel](/05-autonomie-professionnelle/02-back-avance/01-websockets/) · [5.2.2 Microservices et architecture](/05-autonomie-professionnelle/02-back-avance/02-microservices/) · [5.3.2 HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/) · [5.1.2 PWA et fonctionnalités natives](/05-autonomie-professionnelle/01-front-avance/02-pwa/) | Connexions bidirectionnelles (WebSockets) ; ce que coûte le réseau entre services ; en-têtes de sécurité (HSTS, CORS, CSP) ; stratégies de cache d'un service worker. |
+
+## Accessibilité
+
+Cinq réflexes au S1, puis le cadre WCAG, les interactions accessibles, et l'audit professionnel.
+
+| Cycle | Chapitres | Ce que ce cycle ajoute |
+|---|---|---|
+| **S1** | [1.2.1 Balises et sens](/01-fondations/02-html-semantique/01-balises-et-sens/) · [1.2.2 Accessibilité dès le départ](/01-fondations/02-html-semantique/02-accessibilite/) · [1.2.3 Formulaires](/01-fondations/02-html-semantique/03-formulaires/) · [1.2.4 Tableaux de données](/01-fondations/02-html-semantique/04-tableaux/) · [1.2.5 Images, audio et vidéo](/01-fondations/02-html-semantique/05-medias/) · [1.3.4 Premiers layouts](/01-fondations/03-css-les-bases/04-premiers-layouts/) | Le sens des balises et l'arbre d'accessibilité ; cinq réflexes et le test du clavier ; formulaires étiquetés ; en-têtes de tableau ; texte alternatif, sous-titres et transcription ; une navigation utilisable au clavier. |
+| **S2** | [2.1.2 Animations et transitions](/02-integration-maitrisee/01-css-avance/02-animations/) · [2.1.5 Positionner et superposer](/02-integration-maitrisee/01-css-avance/05-positionner/) · [2.3.2 Manipulation DOM avancée](/02-integration-maitrisee/03-js-evenementiel/02-dom-avance/) · [2.3.4 API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/) · [2.5.3 Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/) | `prefers-reduced-motion` ; un menu déroulant accessible ; interactions accessibles et `<dialog>` ; annoncer un chargement ; le cadre WCAG et RGAA, dix *quick wins* et une méthode d'audit. |
+| **S3** | [3.2.3 Routage côté client](/03-front-moderne/02-du-vanilla-aux-frameworks/03-routage/) · [3.6.2 Graphiques interactifs](/03-front-moderne/06-visualiser-des-donnees/02-graphiques-interactifs/) | Annoncer un changement de page dans une application monopage ; un graphique accessible (alternative textuelle, navigation au clavier dans les données). |
+| **S4** | [4.1.3 Tests front-end](/04-specialisation/01-front-profondeur/03-tests/) · [4.1.4 Design systems](/04-specialisation/01-front-profondeur/04-design-systems/) · [4.4.1 Un mini-jeu en Canvas](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/) · [4.4.2 Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/) | Tester un composant comme un utilisateur (requêtes par rôle et par nom accessible) ; l'accessibilité dans un design system ; un jeu accessible ; concevoir des entrées et capteurs pour l'utilisateur. |
+| **S5** | [5.1.3 Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/) · [5.1.5 Graphismes interactifs](/05-autonomie-professionnelle/01-front-avance/05-graphismes-interactifs/) · [5.4.4 Présenter et défendre son projet](/05-autonomie-professionnelle/04-projet-integrateur/04-soutenance/) | WCAG 2.2 AA, ARIA et nom accessible, composants ARIA (onglets), tests automatisés et protocole d'audit manuel ; confort et accessibilité en immersion ; des supports de soutenance accessibles. |
+
+## Sécurité
+
+Du « ce que l'on ne pousse jamais » du S1 à l'audit OWASP du S5 : chaque cycle ajoute une couche de défense.
+
+| Cycle | Chapitres | Ce que ce cycle ajoute |
+|---|---|---|
+| **S1** | [1.1.4 Git, premiers pas](/01-fondations/01-comment-fonctionne-le-web/04-git-premiers-pas/) · [1.4.6 Le DOM](/01-fondations/04-javascript-premiers-pas/06-le-dom/) · [1.5.1 Le terminal et le système](/01-fondations/05-heberger-son-site/01-terminal-et-systeme/) · [1.5.3 Serveur local et déploiement](/01-fondations/05-heberger-son-site/03-serveur-local-et-deploiement/) | Ce que l'on ne pousse jamais sur GitHub ; `textContent` plutôt qu'`innerHTML` (première mention du XSS) ; comptes et permissions ; SSH et SFTP pour un serveur distant. |
+| **S2** | [2.6.1 Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/) · [2.6.2 Modéliser et stocker](/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker/) · [2.7.2 Exploiter un hébergement](/02-integration-maitrisee/07-heberger-et-reseaux/02-exploiter-un-hebergement/) · [2.7.3 Sécurité : chiffrement et clés](/02-integration-maitrisee/07-heberger-et-reseaux/03-securite-et-chiffrement/) | Valider côté serveur ; requêtes préparées contre l'injection SQL ; droits d'accès d'un hébergement ; chiffrement symétrique et asymétrique, signatures, certificats, clés SSH. |
+| **S3** | [3.3.1 Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/) · [3.3.5 Sessions, cookies et droits d'accès](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/) · [3.3.6 Un back office](/03-front-moderne/03-serveur-et-donnees/06-back-office/) | Ne jamais faire confiance au client ; sessions, connexion et droits par rôle, prouvés sans navigateur ; un téléversement d'image attaqué pour vérifier qu'il tient. |
+| **S4** | [4.2.2 Authentification et sessions](/04-specialisation/02-back-profondeur/02-authentification/) · [4.2.4 Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/) · [4.3.1 Configurer un serveur web](/04-specialisation/03-deploiement/01-serveur-web/) | Hacher les mots de passe, sessions ou jetons, middleware d'authentification, OAuth2 ; penser comme un attaquant : cinq familles de failles (XSS, CSRF, injection…) ; droits Unix et certificats TLS du serveur web. |
+| **S5** | [5.3.1 OWASP Top 10 en profondeur](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/) · [5.3.2 HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/) · [5.3.3 RGPD et données personnelles](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/) · [5.3.4 Intégration et déploiement continus](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/) · [5.3.7 Cryptographie et authentification](/05-autonomie-professionnelle/03-cybersecurite/07-cryptographie-et-authentification/) | OWASP Top 10:2025 et défense en profondeur, mener un audit ; HTTPS, HSTS, CORS, CSP ; RGPD ; les secrets dans un pipeline d'intégration continue. Outils cryptographiques, MFA et passkeys. |
+
+## Déploiement et hébergement
+
+Publier dès le S1, puis comprendre et configurer ce qui se trouve derrière, jusqu'à l'automatisation et la surveillance.
+
+| Cycle | Chapitres | Ce que ce cycle ajoute |
+|---|---|---|
+| **Prologue** | [0.5 Installer son poste](/00-prologue/05-installer-son-poste/) | Installer et vérifier son poste, lancer un premier serveur local. |
+| **S1** | [1.1.4 Git, premiers pas](/01-fondations/01-comment-fonctionne-le-web/04-git-premiers-pas/) · [1.5.1 Le terminal et le système](/01-fondations/05-heberger-son-site/01-terminal-et-systeme/) · [1.5.3 Serveur local et déploiement](/01-fondations/05-heberger-son-site/03-serveur-local-et-deploiement/) | Publier un site statique sur GitHub Pages ; piloter la machine en ligne de commande ; un serveur web local (Caddy ou Apache), ses journaux, puis un dépôt par SFTP. |
+| **S2** | [2.5.1 Git au quotidien et mise en ligne](/02-integration-maitrisee/05-outils-workflow/01-git/) · [2.7.2 Exploiter un hébergement](/02-integration-maitrisee/07-heberger-et-reseaux/02-exploiter-un-hebergement/) · [2.8.1 WordPress en local](/02-integration-maitrisee/08-gerer-des-contenus/01-wordpress-en-local/) | Publier un projet Vite (étape de *build*) ; types d'hébergement, hôtes virtuels, droits, journaux et statistiques de fréquentation dans un labo local. Installer et sauvegarder un CMS en local. |
+| **S3** | [3.7.1 Installer un service web](/03-front-moderne/07-heberger-un-service/01-installer-un-service/) · [3.7.2 Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/) | Partir des besoins pour choisir l'hébergement ; installer et régler un service existant sur un mutualisé ; acheter un domaine, gérer la zone DNS, activer HTTPS. |
+| **S4** | [4.3.1 Configurer un serveur web](/04-specialisation/03-deploiement/01-serveur-web/) · [4.3.2 Déployer une application](/04-specialisation/03-deploiement/02-deploiement/) | Configurer Apache ou Nginx ; environnements de développement, préproduction et production ; un script de déploiement reproductible et un retour arrière prévu. |
+| **S5** | [5.3.4 Intégration et déploiement continus](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/) · [5.3.5 Conteneurs, cloud et mise à l'échelle](/05-autonomie-professionnelle/03-cybersecurite/05-docker/) · [5.3.6 Surveiller en production](/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production/) · [5.4.1 De l'idée au déploiement](/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement/) | Intégration et déploiement continus (GitHub Actions) ; conteneurs, Compose, mise à l'échelle ; journaux, métriques, alertes et post-mortem ; un squelette déployé de bout en bout dès le début du projet. |
+| **S6** | [6.3.1 Microservices et livraison](/06-vers-le-metier/03-livrer-en-pro/01-microservices-et-livraison/) · [6.3.2 Réussir le stage de fin de cursus](/06-vers-le-metier/03-livrer-en-pro/02-reussir-le-stage-final/) | Livrer en professionnel. |
+
+## Tests et qualité
+
+Vérifier plutôt que supposer : la trace à la main du S1 devient l'assertion, le test automatisé, puis la chaîne qui bloque une fusion.
+
+| Cycle | Chapitres | Ce que ce cycle ajoute |
+|---|---|---|
+| **S1** | [1.1.3 Premier contact avec les DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/) · [1.2.1 Balises et sens](/01-fondations/02-html-semantique/01-balises-et-sens/) · [1.4.5 Algorithmes pas à pas](/01-fondations/04-javascript-premiers-pas/05-algorithmes-pas-a-pas/) | Lighthouse et les DevTools ; vérifier le HTML au validateur et dans l'arbre d'accessibilité ; tracer un algorithme à la main, le tester et le déboguer. |
+| **S2** | [2.2.1 Pourquoi TypeScript](/02-integration-maitrisee/02-typescript/01-pourquoi-typescript/) · [2.4.4 Résoudre un problème](/02-integration-maitrisee/04-algorithmique/04-resoudre-un-probleme/) · [2.5.2 Travail collaboratif](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/) | Le compilateur TypeScript comme premier filet ; une méthode d'énoncé à code testé (`console.assert`) ; la revue de code dans une *pull request*. |
+| **S3** | [3.3.2 API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/) · [3.3.5 Sessions, cookies et droits d'accès](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/) · [3.4.2 Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/) | Tester une API sans interface ; prouver des droits d'accès par des requêtes ; mesurer pour de vrai plutôt qu'estimer. |
+| **S4** | [4.1.3 Tests front-end](/04-specialisation/01-front-profondeur/03-tests/) · [4.1.2 Performance front-end](/04-specialisation/01-front-profondeur/02-performance/) | Les trois niveaux de tests, Vitest, tester un composant comme un utilisateur ; mesurer avant d'optimiser. |
+| **S5** | [5.1.3 Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/) · [5.1.4 Optimisation bundle](/05-autonomie-professionnelle/01-front-avance/04-optimisation-bundle/) · [5.3.4 Intégration et déploiement continus](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/) · [5.4.1 De l'idée au déploiement](/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement/) · [5.4.2 Documentation et maintenabilité](/05-autonomie-professionnelle/04-projet-integrateur/02-documentation/) | Tests d'accessibilité automatisés ; un budget de poids dans la CI ; faire vraiment bloquer la fusion ; définition de « terminé » et revue de code ; documentation et journal de décisions. |
+| **S6** | [6.1.1 Tests de bout en bout avec Playwright](/06-vers-le-metier/01-qualite-et-tests/01-tests-de-bout-en-bout/) · [6.1.2 Stratégie de test](/06-vers-le-metier/01-qualite-et-tests/02-strategie-de-test/) | Qualité et tests de bout en bout. |
+
+## Algorithmique
+
+Des conditions et boucles du S1 aux structures et à la complexité du S3, réinvesties ensuite dans les performances.
+
+| Cycle | Chapitres | Ce que ce cycle ajoute |
+|---|---|---|
+| **S1** | [1.4.2 Conditions](/01-fondations/04-javascript-premiers-pas/02-conditions/) · [1.4.3 Boucles](/01-fondations/04-javascript-premiers-pas/03-boucles/) · [1.4.4 Fonctions](/01-fondations/04-javascript-premiers-pas/04-fonctions/) · [1.4.5 Algorithmes pas à pas](/01-fondations/04-javascript-premiers-pas/05-algorithmes-pas-a-pas/) | Conditions et clauses de garde, boucles et accumulateur, fonctions ; décomposer un problème, l'écrire en français, le tracer à la main. |
+| **S2** | [2.4.1 Parcourir, rechercher, compter](/02-integration-maitrisee/04-algorithmique/01-parcourir-rechercher-compter/) · [2.4.2 Trier](/02-integration-maitrisee/04-algorithmique/02-trier/) · [2.4.3 La récursivité](/02-integration-maitrisee/04-algorithmique/03-recursivite/) · [2.4.4 Résoudre un problème](/02-integration-maitrisee/04-algorithmique/04-resoudre-un-probleme/) | Patrons de boucle (compter, chercher, regrouper, recherche dichotomique) ; tris à la main puis `sort` et comparateurs ; récursivité sur des arbres ; katas tirés du web. |
+| **S3** | [3.4.1 Structures de données](/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees/) · [3.4.2 Complexité](/03-front-moderne/04-structures-et-complexite/02-complexite/) · [3.4.3 Mémoïsation et cache](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/) · [3.6.1 Des données aux indicateurs](/03-front-moderne/06-visualiser-des-donnees/01-des-donnees-aux-indicateurs/) | Structures de données ; complexité estimée puis mesurée ; mémoïsation, cache LRU, *debounce* et *throttle* ; calcul d'indicateurs sur un vrai jeu de données. |
+| **S4** | [4.4.1 Un mini-jeu en Canvas](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/) · [4.2.3 ORM et bases relationnelles](/04-specialisation/02-back-profondeur/03-orm-bdd/) · [4.1.2 Performance front-end](/04-specialisation/01-front-profondeur/02-performance/) | Boucle de jeu et collisions (test AABB) ; le problème N+1, une question de complexité côté base ; ne pas bloquer le fil principal. |
+| **S5** | [5.2.3 Tâches asynchrones](/05-autonomie-professionnelle/02-back-avance/03-taches-asynchrones/) | Réessayer sans traiter deux fois (idempotence) dans les tâches asynchrones. |
+
+## Composants
+
+Penser une interface en morceaux réutilisables, d'abord en CSS et en fonctions, puis dans les frameworks et les design systems.
+
+| Cycle | Chapitres | Ce que ce cycle ajoute |
+|---|---|---|
+| **S1** | [1.3.4 Premiers layouts](/01-fondations/03-css-les-bases/04-premiers-layouts/) | Des cartes répétées dans une mise en page : un même bloc HTML et CSS réutilisé. |
+| **S2** | [2.1.3 Responsive design](/02-integration-maitrisee/01-css-avance/03-responsive/) · [2.1.4 Variables CSS (custom properties)](/02-integration-maitrisee/01-css-avance/04-variables-css/) · [2.3.2 Manipulation DOM avancée](/02-integration-maitrisee/03-js-evenementiel/02-dom-avance/) | Un composant qui s'adapte à sa place (requêtes de conteneur) ; variables CSS et premiers *design tokens* ; construire des éléments du DOM depuis le script. |
+| **S3** | [3.1.1 Décomposer une interface](/03-front-moderne/01-penser-en-composants/01-decomposer/) · [3.1.2 Props, état, cycle de vie](/03-front-moderne/01-penser-en-composants/02-props-etat-cycle/) · [3.1.3 Communication entre composants](/03-front-moderne/01-penser-en-composants/03-communication/) · [3.2.1 Templates vanilla et Web Components](/03-front-moderne/02-du-vanilla-aux-frameworks/01-templates-vanilla/) · [3.2.2 Premiers pas framework](/03-front-moderne/02-du-vanilla-aux-frameworks/02-premiers-pas-framework/) · [3.5.3 Patterns de structure](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/) · [3.5.5 Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/) · [3.1.4 Objets et classes](/03-front-moderne/01-penser-en-composants/04-objets-et-classes/) | L'arbre de composants, props et état, communication ; `<template>` et Web Components ; le même composant en React, Vue et Svelte ; Composite, Container/Presentational et *hooks* personnalisés. Classes, encapsulation et composition. |
+| **S4** | [4.1.3 Tests front-end](/04-specialisation/01-front-profondeur/03-tests/) · [4.1.4 Design systems](/04-specialisation/01-front-profondeur/04-design-systems/) | Tester un composant ; design system en trois couches, anatomie d'un bon composant, documentation vivante. |
+| **S5** | [5.1.1 SSR, SSG, ISR](/05-autonomie-professionnelle/01-front-avance/01-rendering-moderne/) · [5.1.3 Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/) · [5.1.4 Optimisation bundle](/05-autonomie-professionnelle/01-front-avance/04-optimisation-bundle/) · [5.1.8 Publier un composant](/05-autonomie-professionnelle/01-front-avance/08-publier-un-composant/) | Composants rendus côté serveur ; composants ARIA (onglets, modale) ; découper le code par composant (*code splitting*, chargement différé). Publier un composant réutilisable. |
+
+## IA
+
+Les quatre gestes du prologue (prédire, prouver, spécifier, expliquer) reviennent à chaque semestre, avec un niveau de supervision qui monte.
+
+| Cycle | Chapitres | Ce que ce cycle ajoute |
+|---|---|---|
+| **Prologue** | [0.4 Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/) | Ce que les modèles savent faire et où ils se trompent ; les quatre gestes ; les cinq niveaux de supervision ; le journal de décisions. |
+| **S1** | [1.1.4 Git, premiers pas](/01-fondations/01-comment-fonctionne-le-web/04-git-premiers-pas/) · [1.2.2 Accessibilité dès le départ](/01-fondations/02-html-semantique/02-accessibilite/) · [1.2.5 Images, audio et vidéo](/01-fondations/02-html-semantique/05-medias/) · [1.9.1 Les coups de cœur de la médiathèque](/01-fondations/09-projets-du-semestre/01-sae-1-05/) | Niveau 1, comprendre avant de demander : faire expliquer une erreur, écrire un `alt` soi-même avant de comparer, faire intégrer une vidéo et vérifier le résultat. |
+| **S2** | [2.1.5 Positionner et superposer](/02-integration-maitrisee/01-css-avance/05-positionner/) · [2.3.4 API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/) · [2.5.3 Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/) · [2.6.1 Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/) | Niveau 2, vérifier en exécutant : faire générer un menu puis le prouver ; déboguer avec une hypothèse d'abord ; prouver l'accessibilité d'un code généré ; faire écrire une validation et la prouver soi-même. |
+| **S3** | [3.2.4 État global](/03-front-moderne/02-du-vanilla-aux-frameworks/04-etat-global/) · [3.3.6 Un back office](/03-front-moderne/03-serveur-et-donnees/06-back-office/) · [3.4.3 Mémoïsation et cache](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/) · [3.6.2 Graphiques interactifs](/03-front-moderne/06-visualiser-des-donnees/02-graphiques-interactifs/) · [3.7.1 Installer un service web](/03-front-moderne/07-heberger-un-service/01-installer-un-service/) | Niveau 3, prouver par les tests : brief technique avant le *prompt* ; attaquer un téléversement généré ; spécifier un cache avant de le faire écrire ; prouver qu'un graphique est juste ; spécifier une configuration. |
+| **S4** | [4.1.3 Tests front-end](/04-specialisation/01-front-profondeur/03-tests/) · [4.2.4 Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/) · [4.3.2 Déployer une application](/04-specialisation/03-deploiement/02-deploiement/) · [4.5.2 Arriver sur un projet](/04-specialisation/05-vers-le-stage/02-arriver-sur-un-projet/) | Niveau 4, spécifier et superviser : faire générer des tests et les relire ; attaquer le code généré ; vérifier un script de déploiement ; confidentialité et IA en entreprise. |
+| **S5** | [5.1.3 Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/) · [5.3.1 OWASP Top 10 en profondeur](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/) · [5.4.1 De l'idée au déploiement](/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement/) · [5.4.3 Veille technologique](/05-autonomie-professionnelle/04-projet-integrateur/03-veille/) | Niveau 5, décider et répondre du résultat : audit d'un modèle contre l'outil et les preuves ; des agents dans le projet, avec une charte et une supervision ; ce que l'IA change pour la veille. |
+
+## Comment lire ces tableaux
+
+- Un chapitre peut apparaître sous plusieurs notions : 2.3.4 API et fetch relève à la fois de
+  l'état (les trois états chargement, erreur, succès), de HTTP et de l'accessibilité.
+- « Ce que ce cycle ajoute » décrit l'apport du passage, pas tout le contenu du chapitre :
+  le sommaire de chaque page reste la référence.
+- Les projets de semestre (SAÉ, groupe 9 de chaque partie) réinvestissent ces notions sans
+  les introduire ; leur section « Chapitres du livre mobilisés » fait le lien inverse.
+- Pour le lien avec les apprentissages critiques du programme national, voir
+  [Mapping AC ↔ Chapitres](/annexes/mapping-ac-chapitres/).

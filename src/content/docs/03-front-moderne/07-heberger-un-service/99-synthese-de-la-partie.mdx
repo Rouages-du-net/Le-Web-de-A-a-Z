@@ -1,0 +1,197 @@
+---
+title: Synthèse de la Partie 3
+description: "Un exercice cumulatif qui remobilise les notions du S1, du S2 et du S3 : composants, API REST, SQL, sessions et droits, structures et complexité, patterns, indicateurs et graphique accessible, nom de domaine"
+sidebar:
+  order: 99
+  badge:
+    text: Synthèse
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+
+Cette page ferme la boucle de la Partie 3 par un exercice **cumulatif** : il ne suffit pas d'avoir
+suivi le S3 pour le réussir, il faut aussi ce que le S1 et le S2 ont installé. Chaque critère
+indique les chapitres qu'il remobilise ; l'annexe [Les spirales du livre](/annexes/spirales/)
+montre comment ces notions se répondent d'un semestre à l'autre.
+
+<KeyConcept title="Comment travailler cette synthèse">
+  Commencez sans relire. Chaque fois que vous ouvrez un chapitre pour avancer, notez son numéro :
+  la liste obtenue est votre plan de révision avant le S4. Un chapitre du S1 ou du S2 dans cette
+  liste n'est pas un échec : c'est exactement ce que la spirale est faite pour révéler.
+</KeyConcept>
+
+<ExerciseBlock title="Synthèse : la bourse aux boutures du jardin partagé" difficulty={3}>
+
+  Le jardin partagé « La Grelinette » organise une bourse aux boutures : les membres proposent des
+  boutures et des plants (espèce, quantité, date limite), d'autres les réservent, et les
+  coordinatrices modèrent les annonces. L'association voudrait aussi savoir, mois par mois, combien
+  d'échanges ont eu lieu, pour son rapport annuel. Elle a déjà acheté le domaine
+  `grelinette.example` et dispose d'un hébergement mutualisé.
+
+  **Énoncé.** Une application React en TSX (Vite) et une API Express en TypeScript, avec une base
+  SQLite.
+
+  1. **Décomposer** (1.3.4, 3.1.1 à 3.1.3). Dessinez l'arbre de composants des écrans « liste »,
+     « détail » et « proposer une bouture ». Pour chaque composant : ses props, son état éventuel,
+     les événements qu'il remonte. Où vit la liste des annonces, et pourquoi là ?
+  2. **Concevoir l'API** (1.1.1, 3.3.1, 3.3.2). Ressources, méthodes, codes de réponse, filtres et
+     pagination (par espèce, par page). Réserver une bouture : quelle méthode, quelle adresse, et
+     que se passe-t-il si deux membres réservent la dernière en même temps ?
+  3. **Stocker** (2.6.2, 2.6.3, 3.3.4). Tables `membres`, `annonces`, `reservations` avec leurs
+     contraintes ; une requête avec `JOIN` pour afficher le nom du membre sur chaque annonce ; une
+     requête avec `GROUP BY` pour le nombre de réservations par mois ; un index justifié. Toutes les
+     valeurs passent par des requêtes préparées.
+  4. **Protéger** (1.2.3, 2.6.1, 3.3.5). Connexion par session ; rôles `membre` et `coordinatrice`.
+     Un membre ne modifie ou ne supprime que ses annonces ; une coordinatrice modère toutes les
+     annonces. Écrivez la matrice des droits, puis **prouvez-la sans navigateur**, par des requêtes.
+  5. **Programmer le front** (2.2.2, 2.2.4, 2.3.4, 3.2.2 à 3.2.4). Les trois états de chargement ;
+     une recherche par espèce qui n'envoie pas une requête à chaque frappe ; une navigation entre
+     liste et détail qui annonce le changement de page ; aucune donnée reçue affirmée avec `as`.
+  6. **Choisir les structures** (1.4.3, 2.4.1, 3.4.1, 3.4.2). La liste des réservations référence
+     les membres par leur identifiant. Écrivez une première version qui retrouve chaque membre avec
+     `find` dans une boucle, estimez sa complexité, puis remplacez-la par un index et **mesurez**
+     la différence sur 5 000 réservations générées.
+  7. **Nommer les patterns** (3.5.1, 3.5.5). Isolez l'accès aux données derrière une interface
+     `AnnoncesRepository`, avec une implémentation SQLite et une implémentation en mémoire pour les
+     tests. Nommez un autre pattern que votre code utilise déjà, et dites ce qu'il vous apporte.
+  8. **Montrer les chiffres** (1.2.4, 2.3.3, 3.6.1, 3.6.2). Un diagramme en barres SVG des échanges
+     par mois, avec son alternative en tableau de données et une navigation au clavier.
+  9. **Rester accessible et lisible** (1.2.2, 2.1.3, 2.1.4, 2.5.3). Formulaires étiquetés, test du
+     clavier sur les trois écrans, mise en page fluide, thème par variables CSS.
+  10. **Livrer et publier** (1.1.4, 2.5.2, 3.7.2). Branches et pull requests relues ; puis la zone
+      DNS qui publie le site statique (construit) sur `grelinette.example` et `www.grelinette.example`,
+      avec la méthode pour changer de serveur plus tard sans interruption.
+
+  **Livrables.** Le dépôt, la matrice des droits avec les requêtes qui la prouvent, le relevé de
+  mesure (avant/après), la zone DNS commentée, et un `README.md` qui renvoie, critère par critère,
+  à l'endroit où il est rempli.
+
+  **Critères de réussite.**
+
+  | Critère | Notions remobilisées |
+  |---|---|
+  | Chaque composant a un rôle nommé ; l'état vit au plus bas niveau commun ; aucune donnée calculable n'est stockée dans un état | 1.3.4, 3.1.1, 3.1.2, 3.1.3 |
+  | Les adresses sont des noms, les méthodes disent l'action ; codes `201`, `204`, `400`, `401`, `403`, `404` à bon escient | 1.1.1, 3.3.2 |
+  | `JOIN`, `GROUP BY` et index justifiés ; aucune saisie dans le texte SQL | 2.6.2, 3.3.4 |
+  | Chaque case de la matrice des droits est prouvée par une requête, y compris les refus | 1.2.3, 2.6.1, 3.3.5 |
+  | Chargement, erreur et succès sont gérés et annoncés ; la recherche est limitée en fréquence ; le changement de page est annoncé | 2.3.4, 3.2.3, 3.4.3 |
+  | La complexité est estimée **et** mesurée, avant et après l'index | 1.4.3, 3.4.1, 3.4.2 |
+  | Le front et les tests ne connaissent que l'interface du repository | 3.5.1, 3.5.5 |
+  | Le graphique a un titre, une description, un nom par barre et un tableau de données équivalent | 1.2.4, 3.6.1, 3.6.2 |
+  | Tout se fait au clavier, de 320px à un grand écran | 1.2.2, 2.1.3, 2.5.3 |
+  | La zone DNS est juste (pas de CNAME sur le domaine nu) ; la méthode de bascule mentionne le TTL | 1.5.2, 3.7.2 |
+
+  <details>
+  <summary>Éléments de corrigé</summary>
+
+  **Composants.** `App` → `EnTete`, `Recherche`, `ListeAnnonces` → `CarteAnnonce`, et
+  `DetailAnnonce`, `FormulaireAnnonce`. La liste des annonces vit dans le parent commun de
+  `Recherche` et `ListeAnnonces` (*props down, events up*) : `Recherche` remonte le texte saisi par
+  un callback `onRecherche`, `ListeAnnonces` reçoit les annonces filtrées en props. Les annonces
+  filtrées sont **dérivées** pendant le rendu, pas stockées dans un second état. L'utilisateur
+  connecté, lu dans de nombreux composants et rarement modifié, peut passer par un contexte.
+
+  **API.**
+
+  | Requête | Effet | Réponses |
+  |---|---|---|
+  | `GET /api/annonces?espece=sauge&page=2&limite=20` | liste paginée | `200` |
+  | `POST /api/annonces` | proposer | `201`, `400`, `401` |
+  | `PATCH /api/annonces/42` | modifier la sienne | `200`, `400`, `401`, `403` (ou `404`) |
+  | `DELETE /api/annonces/42` | retirer la sienne, ou modérer | `204`, `401`, `403` (ou `404`) |
+  | `POST /api/annonces/42/reservations` | réserver | `201`, `401`, `404`, `409` si plus rien n'est disponible |
+
+  Une réservation est une **ressource créée** (`POST` sur une sous-ressource), pas une modification
+  de l'annonce. Deux réservations simultanées de la dernière bouture : la vérification « reste-t-il
+  une bouture ? » et l'insertion doivent former un tout, sinon les deux passent. Avec better-sqlite3,
+  dont les appels sont synchrones, une vérification suivie de l'insertion, sans `await` entre les
+  deux, ne peut pas être entrecoupée par une autre requête du même processus Node ; dès qu'un
+  `await` les sépare, ou que plusieurs instances tournent, il faut une transaction (S4). Répondre `404` plutôt que `403` pour
+  l'annonce d'un autre évite de confirmer qu'elle existe ; les deux sont défendables s'ils sont
+  justifiés.
+
+  **SQL.**
+
+  ```sql
+  SELECT a.id, a.espece, a.quantite, m.pseudo AS auteur
+  FROM annonces a
+  JOIN membres m ON m.id = a.membre_id
+  WHERE a.espece = ?
+  ORDER BY a.date_limite;
+
+  SELECT substr(r.cree_le, 1, 7) AS mois, COUNT(*) AS nb
+  FROM reservations r
+  GROUP BY mois
+  ORDER BY mois;
+
+  CREATE INDEX idx_annonces_espece ON annonces(espece);
+  ```
+
+  `cree_le` est une date ISO 8601 (`'2027-04-18T10:12:00'`) : ses sept premiers caractères donnent
+  le mois. Un mois sans réservation n'apparaît pas dans le résultat : c'est au calcul de
+  l'indicateur (3.6.1) de compléter les mois manquants par 0, sinon le graphique ment. L'index sur
+  `espece` sert le filtre ; un index sur la clé étrangère `membre_id` sert la jointure.
+
+  **Structures.** `find` dans une boucle sur r réservations et m membres fait jusqu'à r × m
+  comparaisons ; un index construit une fois, `new Map(membres.map((m) => [m.id, m]))`, ramène
+  chaque recherche à un `get`. La mesure se fait avec `performance.now()` autour du calcul, sur
+  plusieurs exécutions, et le relevé donne les deux temps et la taille des données.
+
+  **Patterns.** `interface AnnoncesRepository { lister(filtre): Annonce[]; trouver(id): Annonce | undefined; … }`,
+  avec `AnnoncesSqlite` et `AnnoncesEnMemoire` ; le service reçoit le repository en paramètre
+  (injection de dépendances). Autres patterns attendus : les middlewares d'Express (chaîne de
+  responsabilité), le comparateur passé à `sort` (Strategy), le contexte (injection de
+  dépendances), un *hook* personnalisé `useAnnonces` (Container/Presentational).
+
+  **Droits.** Une matrice lignes × colonnes (anonyme, membre auteur, autre membre, coordinatrice ×
+  lire, proposer, modifier, supprimer, modérer), puis une requête par case. Le cas oublié le plus
+  souvent : un membre qui modifie l'annonce d'un autre en changeant l'identifiant dans l'URL.
+
+  **Zone DNS.**
+
+  ```text
+  $ORIGIN grelinette.example.
+  @     3600  A      203.0.113.40
+  www   3600  CNAME  grelinette.example.
+  ```
+
+  Pas de CNAME sur `@` : le domaine nu porte déjà les enregistrements NS et SOA. Pour changer de
+  serveur plus tard : abaisser le TTL un jour avant, attendre l'expiration de l'ancien, changer
+  l'adresse, garder l'ancien serveur le temps que les caches se vident, remonter le TTL. Le site
+  publié sur le mutualisé est la version construite du front, avec la réécriture vers `index.html`
+  sans laquelle un rechargement sur `/annonces/42` répond 404 (3.2.3) ; l'API Node, elle, demande
+  un hébergement qui fait tourner un processus, traité au S4.
+
+  </details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Synthèse de la Partie 3 : organisation et barème">
+
+#### Déroulé (10 h encadrées, en trinôme)
+
+- **Séance 1 (2 h)** : points 1 et 2, restitués au tableau (arbre de composants, table des routes).
+- **Séance 2 (2 h)** : points 3 et 4 ; la matrice des droits est validée avant d'écrire les middlewares.
+- **Séance 3 (2 h)** : point 5.
+- **Séance 4 (2 h)** : points 6 à 8 ; la mesure est faite en séance, sur la même machine avant et après.
+- **Séance 5 (2 h)** : points 9 et 10, revue croisée des pull requests, démonstration de dix minutes.
+
+#### Barème indicatif (sur 20)
+
+Deux points par ligne du tableau des critères. Les preuves (requêtes des droits, relevé de mesure,
+zone DNS commentée) sont exigées : un critère affirmé sans preuve vaut la moitié. Pour le travail
+fait avec une IA, demandez à l'oral la justification d'une ligne de la matrice des droits et d'un
+choix de structure.
+
+#### Erreurs fréquentes
+
+- Annonces filtrées stockées dans un second état, synchronisé par un effet.
+- `COUNT(*)` avec un `LEFT JOIN` : les mois ou les membres sans réservation comptent 1.
+- Droits vérifiés dans le front seulement (bouton masqué), pas dans l'API.
+- Mesure faite une seule fois, ou sur le serveur de développement d'un côté et le build de l'autre.
+- CNAME sur le domaine nu, ou modification d'une zone qui n'est pas celle que servent les serveurs de noms.
+
+</TeacherNote>

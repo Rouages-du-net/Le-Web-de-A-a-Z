@@ -1,0 +1,601 @@
+---
+title: SEO pour développeurs
+description: "Rendre un site trouvable et compréhensible : title et meta, Open Graph, canonical, sitemap et robots générés, JSON-LD, SPA, Core Web Vitals et outils de vérification"
+sidebar:
+  order: 5
+  badge:
+    text: R4.DWeb-DI.06
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/01-front-profondeur/05-seo-pour-developpeurs';
+
+Le référencement naturel (SEO, *Search Engine Optimization*) a mauvaise réputation chez les
+développeurs : on l'associe à des recettes douteuses et à des mots-clés répétés. La partie qui
+vous revient est pourtant très concrète, et vérifiable. Un moteur de recherche ne peut classer
+une page que s'il l'a **trouvée**, **lue** et **comprise** ; ces trois étapes dépendent du HTML
+que votre application envoie, de ses adresses et de sa vitesse. La qualité du contenu, elle,
+reste l'affaire de ceux qui l'écrivent.
+
+Ce chapitre suit le site d'une épicerie coopérative qui publie des recettes de saison. Il
+reprend le [routage côté client](/03-front-moderne/02-du-vanilla-aux-frameworks/03-routage/) du
+S3 et la [performance front-end](/04-specialisation/01-front-profondeur/02-performance/) de ce
+semestre, et prépare le [rendu côté serveur](/05-autonomie-professionnelle/01-front-avance/01-rendering-moderne/)
+du S5.
+
+## Trouver, lire, comprendre, classer
+
+Un moteur de recherche travaille en quatre temps :
+
+1. **Exploration** (*crawl*) : un robot suit les liens qu'il connaît et les adresses listées dans
+   un plan de site, et télécharge les pages qu'on l'autorise à lire.
+2. **Rendu** : il lit le HTML ; certains robots exécutent aussi le JavaScript, souvent plus tard,
+   d'autres jamais.
+3. **Indexation** : il range la page sous une adresse, avec ce qu'il a compris de son contenu.
+4. **Classement** : à chaque recherche, il ordonne les pages indexées selon leur pertinence et
+   de nombreux autres signaux.
+
+<KeyConcept title="Le travail du développeur">
+  Vous ne décidez pas du classement. Vous décidez si chaque page est **trouvable** (des liens
+  `<a href>`, un plan de site, des adresses stables), **lisible** (le contenu dans le HTML, un
+  statut HTTP juste, un chargement rapide) et **comprise** (un titre et une description propres à
+  la page, une adresse canonique, des données structurées). Ce sont des propriétés du code, qui
+  se testent comme le reste.
+</KeyConcept>
+
+## Le `<head>` d'une page
+
+Voici l'en-tête de la page d'une recette, complet. Chaque ligne a une raison d'être, détaillée
+ensuite.
+
+```html
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Ce que les résultats de recherche affichent -->
+  <title>Tarte aux poireaux et au comté | La Coopérative du Marché</title>
+  <meta name="description" content="Une tarte de saison en 55 minutes : poireaux du maraîcher, comté de la coopérative, pâte brisée maison. Pour 6 personnes.">
+  <link rel="canonical" href="https://cooperative-du-marche.example/recettes/tarte-aux-poireaux/">
+
+  <!-- Ce que les réseaux sociaux et les messageries affichent -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="La Coopérative du Marché">
+  <meta property="og:title" content="Tarte aux poireaux et au comté">
+  <meta property="og:description" content="Une tarte de saison en 55 minutes, pour 6 personnes.">
+  <meta property="og:url" content="https://cooperative-du-marche.example/recettes/tarte-aux-poireaux/">
+  <meta property="og:image" content="https://cooperative-du-marche.example/images/tarte-poireaux-1200x630.jpg">
+  <meta property="og:image:alt" content="Une tarte dorée aux poireaux, une part découpée">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+```
+
+**Le `<title>`** est le texte cliquable du résultat et le nom de l'onglet. Il doit être **propre
+à chaque page**, et commencer par ce qui la distingue (le nom de la recette), le nom du site
+venant ensuite. Les moteurs tronquent l'affichage au-delà d'une certaine largeur, et peuvent
+réécrire un titre qu'ils jugent peu représentatif : visez un titre court et exact plutôt qu'un
+nombre de caractères précis.
+
+**La meta description** n'intervient pas dans le classement, mais elle sert souvent d'extrait
+sous le titre : c'est votre argument pour qu'on clique. Une phrase ou deux, propres à la page.
+Sans elle, le moteur choisit un passage du texte. La balise `meta keywords`, elle, n'est plus
+prise en compte par Google depuis longtemps : inutile de la remplir.
+
+**`lang="fr"`** indique la langue de la page aux moteurs comme aux lecteurs d'écran. Le reste du
+HTML compte autant que l'en-tête : un seul `<h1>` qui dit de quoi parle la page, des titres
+hiérarchisés, des liens dont le texte dit où ils mènent (« la recette de la soupe de potimarron »
+plutôt que « cliquez ici »), des images avec un `alt` pertinent. Ce sont les mêmes règles que
+pour l'[accessibilité](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/) : un robot
+lit la page à peu près comme un lecteur d'écran.
+
+### Open Graph : l'aperçu d'un lien partagé
+
+Quand quelqu'un colle l'adresse de la recette dans une messagerie ou sur un réseau social, le
+service télécharge la page et cherche les balises **Open Graph** (`og:*`), un format créé par
+Facebook et repris par la plupart des services. Sans elles, l'aperçu est vide ou prend une image
+au hasard. Trois règles :
+
+- `og:image` et `og:url` en **URL absolues** (avec `https://` et le domaine) : le service qui lit
+  la balise n'est pas sur votre site, une adresse relative ne mène nulle part ;
+- une image au format paysage assez grande ; 1200 × 630 pixels est une taille couramment
+  recommandée ;
+- ces balises doivent être dans le **HTML envoyé par le serveur** : les robots de prévisualisation
+  n'exécutent en général pas le JavaScript.
+
+`twitter:card` choisit la forme de la carte sur X et quelques autres services, qui lisent les
+balises `og:*` pour le reste.
+
+## Une seule adresse par contenu : l'URL canonique
+
+La même recette est souvent accessible sous plusieurs adresses :
+
+```text
+https://cooperative-du-marche.example/recettes/tarte-aux-poireaux/
+https://cooperative-du-marche.example/recettes/tarte-aux-poireaux
+https://cooperative-du-marche.example/recettes/tarte-aux-poireaux/?utm_source=lettre
+https://www.cooperative-du-marche.example/recettes/tarte-aux-poireaux/
+http://cooperative-du-marche.example/recettes/tarte-aux-poireaux/
+```
+
+Pour un moteur, ce sont cinq pages au contenu identique : il doit en choisir une, et les liens
+reçus se répartissent entre elles. Deux outils complémentaires règlent le problème :
+
+- la **redirection permanente** (301 ou 308) quand une adresse n'a aucune raison d'exister :
+  HTTP vers HTTPS, `www` vers le domaine nu, adresse sans barre finale vers l'adresse avec. Elle
+  se configure sur le serveur ([Configurer un serveur web](/04-specialisation/03-deploiement/01-serveur-web/)) ;
+- la balise **`<link rel="canonical">`**, en URL absolue, quand plusieurs adresses doivent rester
+  utilisables (paramètres de suivi, tri d'un catalogue `?tri=prix`) : elle désigne l'adresse à
+  indexer. Chaque page indexable porte sa propre canonique, qui pointe le plus souvent vers
+  elle-même.
+
+La canonique est une **indication** forte, pas un ordre : un moteur peut en choisir une autre si
+vos signaux se contredisent (une canonique vers une adresse redirigée, ou absente du plan du site).
+
+## Plan du site et robots.txt, générés
+
+Deux fichiers à la racine du site aident les robots : `sitemap.xml` liste les adresses à indexer,
+`robots.txt` dit ce qu'il est inutile d'explorer. Écrits à la main, ils se périment dès qu'une
+recette est ajoutée ; on les **génère** à partir des mêmes données que les pages, à chaque build.
+
+```ts
+// scripts/generer-seo.ts : lancé après le build (« node scripts/generer-seo.ts »)
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const SITE = 'https://cooperative-du-marche.example';
+
+interface Page {
+  chemin: string;          // '/recettes/tarte-aux-poireaux/'
+  modifieLe: string;       // date ISO de la dernière modification réelle du contenu
+  indexable: boolean;      // false pour le panier, le compte, les résultats de recherche
+}
+
+// Dans un vrai projet, cette liste vient de la base ou des fichiers de contenu
+const pages: Page[] = [
+  { chemin: '/', modifieLe: '2026-11-28', indexable: true },
+  { chemin: '/recettes/', modifieLe: '2026-11-28', indexable: true },
+  { chemin: '/recettes/tarte-aux-poireaux/', modifieLe: '2026-11-02', indexable: true },
+  { chemin: '/recettes/soupe-de-potimarron/', modifieLe: '2026-10-15', indexable: true },
+  { chemin: '/panier/', modifieLe: '2026-01-01', indexable: false },
+];
+
+// Les cinq caractères réservés de XML
+const echapperXml = (texte: string): string =>
+  texte.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
+
+function genererSitemap(liste: Page[]): string {
+  const urls = liste
+    .filter((p) => p.indexable)
+    .map((p) => `  <url>\n    <loc>${echapperXml(new URL(p.chemin, SITE).href)}</loc>\n    <lastmod>${p.modifieLe}</lastmod>\n  </url>`)
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+function genererRobots(production: boolean): string {
+  if (!production) return 'User-agent: *\nDisallow: /\n'; // préproduction : rien à explorer
+  return `User-agent: *\nDisallow: /panier/\nDisallow: /compte/\n\nSitemap: ${SITE}/sitemap.xml\n`;
+}
+
+const production = process.env.DEPLOY_ENV === 'production';
+mkdirSync('dist', { recursive: true });
+writeFileSync('dist/sitemap.xml', genererSitemap(pages));
+writeFileSync('dist/robots.txt', genererRobots(production));
+console.log(`sitemap.xml : ${pages.filter((p) => p.indexable).length} adresses ; robots.txt : ${production ? 'production' : 'préproduction'}`);
+```
+
+Avec `DEPLOY_ENV=production`, le script écrit ce `robots.txt` :
+
+```text
+User-agent: *
+Disallow: /panier/
+Disallow: /compte/
+
+Sitemap: https://cooperative-du-marche.example/sitemap.xml
+```
+
+Et un `sitemap.xml` de quatre adresses, dont voici la première :
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://cooperative-du-marche.example/</loc>
+    <lastmod>2026-11-28</lastmod>
+  </url>
+  <!-- … -->
+</urlset>
+```
+
+Quelques points du protocole (documenté sur sitemaps.org) et de son usage par Google :
+
+- les adresses sont **absolues** et **canoniques** : n'y mettez ni une adresse redirigée, ni une
+  page en `noindex` ;
+- un fichier contient au plus 50 000 adresses ; au-delà, on publie plusieurs plans reliés par un
+  index de plans ;
+- `<lastmod>` n'est utile que s'il reflète une vraie modification du contenu, pas la date du
+  build ; Google indique ignorer les champs `<priority>` et `<changefreq>`.
+
+La plupart des frameworks savent produire ces fichiers (une intégration Astro, une route de
+Next.js) ; l'essentiel est qu'ils soient générés à partir des données, et vérifiés.
+
+<CommonError title="Cacher une page avec robots.txt">
+  `Disallow` interdit l'**exploration**, pas l'**indexation** : une page bloquée mais citée par
+  d'autres sites peut apparaître dans les résultats, avec son adresse et sans description. Et
+  puisque le robot ne la lit pas, il ne voit pas non plus une éventuelle balise `noindex`. Pour
+  qu'une page reste hors des résultats, laissez-la explorable et ajoutez
+  `<meta name="robots" content="noindex">` (ou l'en-tête HTTP `X-Robots-Tag: noindex`, qui vaut
+  aussi pour un PDF). Pour une préproduction, la vraie protection est un **mot de passe** ;
+  `robots.txt` et `noindex` ne sont qu'un complément. Enfin, `robots.txt` est public : il ne
+  protège rien et indique même où chercher.
+</CommonError>
+
+## Données structurées : JSON-LD
+
+Le HTML dit à un moteur « voici un titre, une image, des paragraphes ». Les **données
+structurées** disent « ceci est une recette, préparée en 20 minutes, pour 6 personnes, avec ces
+ingrédients ». Le vocabulaire commun est **schema.org** (des types comme `Recipe`, `Event`,
+`Product`, `Organization`) et le format recommandé par Google est **JSON-LD** : un objet JSON
+dans une balise `<script type="application/ld+json">`, à côté du HTML visible. Avec elles, une
+page peut obtenir un **résultat enrichi** (temps de préparation, note, image), sans garantie : le
+moteur décide.
+
+On génère le JSON-LD à partir des mêmes données que la page, pour qu'il ne s'en écarte jamais :
+
+```ts
+interface RecetteSeo {
+  nom: string;
+  description: string;
+  image: string;            // URL absolue
+  auteur: string;
+  publieLe: string;         // date ISO 8601
+  dureePreparation: string; // durée ISO 8601 : PT20M = 20 minutes
+  dureeCuisson: string;
+  portions: number;
+  ingredients: string[];
+  etapes: string[];
+}
+
+function recetteJsonLd(r: RecetteSeo) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Recipe',
+    name: r.nom,
+    description: r.description,
+    image: [r.image],
+    author: { '@type': 'Organization', name: r.auteur },
+    datePublished: r.publieLe,
+    prepTime: r.dureePreparation,
+    cookTime: r.dureeCuisson,
+    recipeYield: `${r.portions} parts`,
+    recipeIngredient: r.ingredients,
+    recipeInstructions: r.etapes.map((texte) => ({ '@type': 'HowToStep', text: texte })),
+  };
+}
+```
+
+Reste à l'insérer dans le HTML rendu par le serveur. C'est ici que se cache un piège de sécurité :
+le contenu vient souvent d'un back office, donc de saisies humaines.
+
+<PredictionQuiz
+  client:load
+  id="json-ld-script"
+  code={code.quizJsonLd}
+  question="Que se passe-t-il quand le navigateur lit ce HTML ?"
+  options={[
+    { text: "Rien de particulier : le contenu d'un script JSON n'est jamais exécuté", correct: false },
+    { text: "JSON.stringify a échappé les chevrons : le nom s'affiche tel quel dans les résultats", correct: false },
+    { text: "La balise JSON-LD se ferme au premier </script>, puis le second script s'exécute et affiche « piégé »", correct: true },
+    { text: "Le navigateur refuse la page : un JSON invalide bloque l'analyse du <head>", correct: false }
+  ]}
+  explanation="JSON.stringify échappe les guillemets et les barres obliques inverses, pas les chevrons. Le HTML produit contient donc « </script> » au milieu du JSON. L'analyseur HTML ne connaît pas JSON : dans une balise script, il s'arrête à la première séquence </script>, quel que soit le type. Le JSON-LD est tronqué (et invalide), et la suite, <script>alert('piégé')</script>, forme une nouvelle balise, exécutée : c'est une faille XSS. Correction : remplacer < par sa séquence d'échappement JSON, JSON.stringify(donnees).replace(/</g, '\u003c'). Le JSON reste valide et décode la même valeur, mais la chaîne ne peut plus fermer la balise."
+/>
+
+```ts
+function baliseJsonLd(donnees: object): string {
+  // < au lieu de < : la chaîne ne peut plus contenir « </script> »
+  const json = JSON.stringify(donnees).replace(/</g, '\u003c');
+  return `<script type="application/ld+json">${json}</script>`;
+}
+```
+
+Deux règles complètent la technique. Les données structurées décrivent **ce qui est visible** sur
+la page : une note moyenne, un prix ou un avis qui n'y figurent pas sont considérés comme
+trompeurs. Et chaque type de résultat enrichi a ses **propriétés obligatoires** (pour une
+recette, au moins le nom et l'image), listées dans la documentation de Google Search Central et
+vérifiables avec ses outils.
+
+## Les SPA : rendu et indexation
+
+Une application à page unique (SPA) envoie une coquille HTML presque vide, puis construit la page
+en JavaScript. Pour le référencement, cela pose quatre questions.
+
+**Le contenu est-il dans le HTML ?** Google exécute le JavaScript des pages qu'il explore, avec un
+Chromium récent, mais dans un second temps, quand ses ressources le permettent. D'autres moteurs et
+la plupart des robots de prévisualisation (Open Graph) se contentent du HTML initial. Une page de
+contenu (recette, article, fiche produit) qui doit être trouvée gagne donc à être rendue côté
+serveur ou générée à l'avance : c'est l'objet de [SSR, SSG, ISR](/05-autonomie-professionnelle/01-front-avance/01-rendering-moderne/)
+au S5. Un tableau de bord derrière une connexion n'a, lui, rien à indexer.
+
+**Chaque vue a-t-elle une vraie adresse ?** Le routeur du S3 utilise l'API History
+(`/recettes/tarte-aux-poireaux/`), pas un fragment (`/#/recettes/…`) : Google ne considère pas
+deux fragments comme deux pages. Les liens sont de vrais `<a href>`, que le robot peut suivre ; un
+`<div onClick>` qui change de vue n'est pas un lien pour lui.
+
+**Le serveur répond-il juste ?** Au S3, le serveur renvoyait `index.html` pour toute adresse
+inconnue, afin que le [rechargement fonctionne](/03-front-moderne/02-du-vanilla-aux-frameworks/03-routage/#recharger-la-page--le-serveur-doit-suivre).
+Sans précaution, une adresse qui n'existe pas répond `200` avec la coquille : un moteur peut
+indexer une page vide (on parle de *soft 404*). Le serveur doit connaître les formes d'adresses
+valides et répondre `404` aux autres :
+
+```ts
+// serveur.ts (Express 5)
+import express from 'express';
+import path from 'node:path';
+
+const app = express();
+const racine = path.resolve('dist');
+
+// Les adresses que le routeur du front sait afficher
+const routesConnues: RegExp[] = [/^\/$/, /^\/recettes\/$/, /^\/recettes\/[a-z0-9-]+\/$/];
+
+app.use(express.static(racine)); // fichiers réels : JS, CSS, images, sitemap.xml, robots.txt
+
+app.get('/{*chemin}', (req, res) => {
+  const connue = routesConnues.some((motif) => motif.test(req.path));
+  // Même coquille HTML, mais un vrai 404 pour une adresse inconnue
+  res.status(connue ? 200 : 404).sendFile(path.join(racine, 'index.html'));
+});
+
+app.listen(3000);
+```
+
+Pour une recette supprimée (`/recettes/ancienne-recette/` a bien la forme d'une recette), c'est le
+front qui le découvre en appelant l'API : il affiche « recette introuvable » et ajoute
+`<meta name="robots" content="noindex">`, ou, mieux, le serveur vérifie l'existence avant de
+répondre, ce que fait naturellement un rendu côté serveur.
+
+**Le `<head>` suit-il la navigation ?** À chaque changement de vue, le titre de l'onglet et la
+description doivent changer, comme le focus et l'annonce vus en
+[accessibilité du routage](/03-front-moderne/02-du-vanilla-aux-frameworks/03-routage/#annoncer-le-changement-de-page).
+Les métaframeworks le font par page ; dans une SPA, une fonction appelée par le routeur suffit :
+
+```ts
+interface SeoVue {
+  titre: string;
+  description: string;
+  chemin: string;
+}
+
+function appliquerSeo({ titre, description, chemin }: SeoVue): void {
+  document.title = `${titre} | La Coopérative du Marché`;
+  document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+  document.querySelector('link[rel="canonical"]')
+    ?.setAttribute('href', new URL(chemin, 'https://cooperative-du-marche.example').href);
+}
+```
+
+Cette mise à jour profite à l'utilisateur (onglets, historique) et à Google après rendu ; elle ne
+change rien pour un robot qui ne lit que le HTML initial.
+
+## Vitesse et référencement : les Core Web Vitals
+
+Google intègre l'**expérience de page** à ses systèmes de classement, et les
+[Core Web Vitals](/04-specialisation/01-front-profondeur/02-performance/#les-core-web-vitals)
+(LCP, INP, CLS) en font partie. Leur poids est à relativiser : Google rappelle que la pertinence
+du contenu prime, et qu'une bonne expérience de page ne compense pas un contenu moins utile. Mais
+à pertinence comparable, et surtout pour les **visiteurs**, une page lente perd : l'utilisateur
+repart avant que le LCP n'arrive.
+
+Deux nuances de mesure comptent ici :
+
+- le classement s'appuie sur les **données de terrain** (les visites réelles de Chrome, agrégées
+  dans le rapport CrUX et affichées par PageSpeed Insights et la Search Console), au 75ᵉ
+  percentile ; le score Lighthouse de votre poste est une mesure **de laboratoire**, utile pour
+  diagnostiquer, pas pour juger ;
+- un site peu visité n'a pas assez de données de terrain : les outils l'indiquent, et il ne reste
+  que le laboratoire.
+
+Les leviers sont ceux du chapitre Performance. Pour une page de recette : l'image principale en
+`<img>` avec `srcset`, dimensions et `fetchpriority="high"`, jamais en `loading="lazy"` (LCP) ;
+des dimensions réservées pour les images et les encarts (CLS) ; pas de long script au chargement
+(INP).
+
+## Vérifier avec les outils
+
+Le référencement technique se vérifie, comme le reste. Le playground ci-dessous lit le `<head>`
+de sa propre page et liste ce qui manque, à la manière des outils d'audit. La page de départ a
+plusieurs défauts : corrigez le HTML jusqu'à obtenir huit vérifications réussies.
+
+<CodePlayground
+  client:load
+  title="Mini-audit SEO d'une page de recette"
+  template="static"
+  difficulty={2}
+  files={code.playgroundAudit}
+/>
+
+Les outils réels vont plus loin :
+
+| Outil | Ce qu'il vérifie | Quand |
+|---|---|---|
+| Lighthouse, catégorie SEO (DevTools) | Titre, description, statut HTTP, `lang`, liens explorables, `robots`, images sans `alt` | À chaque modification, en local |
+| `curl -s https://… \| head -40` ou « Afficher le code source » | Le HTML **reçu**, avant JavaScript : ce que lit un robot qui n'exécute rien | Pour toute page de SPA |
+| Test des résultats enrichis (Google) et Schema Markup Validator (schema.org) | JSON-LD valide, propriétés obligatoires d'un type de résultat | Après chaque changement des données structurées |
+| Google Search Console | Pages indexées ou exclues et pourquoi, inspection d'une adresse (HTML rendu par Google), envoi du sitemap, Core Web Vitals de terrain | En production, toutes les semaines |
+| Bing Webmaster Tools | Les mêmes informations pour Bing (et les moteurs qui s'appuient sur son index) | En production |
+| Outils de prévisualisation des réseaux sociaux | L'aperçu Open Graph, et son cache | Avant une campagne de partage |
+
+La Search Console demande de prouver que vous contrôlez le domaine (un enregistrement DNS `TXT`,
+comme au [S3](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/)) : c'est une tâche de
+mise en production à prévoir, pas un détail de dernière minute.
+
+## Exercice
+
+<ExerciseBlock title="La page d'un concert de l'école de musique" difficulty={2}>
+
+  L'école de musique d'une commune publie ses concerts sur une SPA. Voici le HTML que reçoit un
+  robot pour l'adresse `https://ecole-musique.example/concerts/printemps-2027/` :
+
+  ```html
+  <!doctype html>
+  <html>
+  <head>
+    <meta charset="utf-8">
+    <title>École de musique</title>
+    <meta name="keywords" content="concert, musique, école, gratuit">
+    <link rel="canonical" href="/concerts/">
+    <meta property="og:image" content="affiche.jpg">
+  </head>
+  <body><div id="app"></div><script type="module" src="/assets/app.js"></script></body>
+  </html>
+  ```
+
+  Le concert a lieu le 12 avril 2027 à 18 h à la salle des fêtes, 2 place de la Mairie, 38000
+  Grenoble, entrée libre.
+
+  1. Listez les défauts de cet en-tête (au moins six), en disant pour chacun qui en souffre :
+     moteur de recherche, aperçu de partage, utilisateur.
+  2. Écrivez le `<head>` corrigé.
+  3. Écrivez le JSON-LD de type `Event` (propriétés `name`, `startDate`, `location` avec une
+     adresse, `isAccessibleForFree`, `image`).
+  4. Le front ne s'affiche qu'après chargement du JavaScript. Que proposez-vous pour que le
+     contenu du concert soit lu par tous les robots ?
+
+  <details>
+  <summary>Solution</summary>
+
+  1. Défauts : pas de `lang` (moteur, lecteur d'écran) ; titre identique pour toutes les pages
+     (moteur, utilisateur qui a plusieurs onglets) ; pas de meta description (extrait choisi au
+     hasard) ; `meta keywords` inutile ; canonique **relative** et qui pointe vers la **liste** des
+     concerts : le moteur risque d'ignorer cette page au profit de la liste ; `og:image` relative,
+     inutilisable par un service de partage ; pas d'`og:title`, `og:description` ni `og:url`
+     (aperçu pauvre) ; pas de `viewport` (affichage mobile) ; aucun contenu dans le HTML initial
+     (robots qui n'exécutent pas le JavaScript, aperçus de partage).
+
+  2. En-tête corrigé :
+
+     ```html
+     <!doctype html>
+     <html lang="fr">
+     <head>
+       <meta charset="utf-8">
+       <meta name="viewport" content="width=device-width, initial-scale=1">
+       <title>Concert de printemps, 12 avril 2027 | École de musique de Grenoble</title>
+       <meta name="description" content="Les élèves et professeurs jouent à la salle des fêtes le samedi 12 avril 2027 à 18 h. Entrée libre.">
+       <link rel="canonical" href="https://ecole-musique.example/concerts/printemps-2027/">
+       <meta property="og:type" content="website">
+       <meta property="og:title" content="Concert de printemps de l'école de musique">
+       <meta property="og:description" content="Samedi 12 avril 2027, 18 h, salle des fêtes. Entrée libre.">
+       <meta property="og:url" content="https://ecole-musique.example/concerts/printemps-2027/">
+       <meta property="og:image" content="https://ecole-musique.example/images/concert-printemps-2027-1200x630.jpg">
+       <meta name="twitter:card" content="summary_large_image">
+     </head>
+     ```
+
+  3. JSON-LD :
+
+     ```json
+     {
+       "@context": "https://schema.org",
+       "@type": "Event",
+       "name": "Concert de printemps de l'école de musique",
+       "startDate": "2027-04-12T18:00:00+02:00",
+       "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+       "location": {
+         "@type": "Place",
+         "name": "Salle des fêtes",
+         "address": {
+           "@type": "PostalAddress",
+           "streetAddress": "2 place de la Mairie",
+           "postalCode": "38000",
+           "addressLocality": "Grenoble",
+           "addressCountry": "FR"
+         }
+       },
+       "isAccessibleForFree": true,
+       "image": ["https://ecole-musique.example/images/concert-printemps-2027-1200x630.jpg"]
+     }
+     ```
+
+     La date porte son fuseau (`+02:00`, heure d'été) : sans lui, l'heure est ambiguë.
+
+  4. Générer les pages de concerts à l'avance (SSG) ou les rendre côté serveur (SSR) : le HTML
+     reçu contient alors le titre, la date et le lieu, l'en-tête complet et le JSON-LD. À défaut,
+     le serveur peut au moins insérer l'en-tête propre à chaque concert dans la coquille HTML.
+     Le sitemap généré liste chaque concert à venir ; une fois le concert passé, la page reste
+     en ligne (archive) ou répond `410` si elle est retirée.
+  </details>
+
+</ExerciseBlock>
+
+## Vérifier des données structurées générées
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="professional"
+  title="Du JSON-LD généré, confronté à la page et aux outils"
+>
+  <ol>
+    <li>
+      Prenez une page réelle de votre projet (un produit, un événement, un article). Écrivez
+      d'abord, sans aide, la liste des informations **visibles** sur la page qu'un moteur devrait
+      comprendre.
+    </li>
+    <li>
+      Demandez à un assistant le JSON-LD de cette page, en lui donnant le HTML. Comparez avec
+      votre liste : chaque propriété correspond-elle à une information visible ? Une note, un
+      prix, une disponibilité ou un avis a-t-il été ajouté sans figurer sur la page ?
+    </li>
+    <li>
+      Passez le résultat dans le Test des résultats enrichis et dans le Schema Markup Validator.
+      Pour chaque avertissement ou erreur, retrouvez la règle dans la documentation de Google
+      Search Central ou de schema.org, et corrigez.
+    </li>
+    <li>
+      Écrivez la fonction TypeScript qui produit ce JSON-LD à partir des données de la page, avec
+      l'échappement de `<`, et un test qui vérifie qu'un nom contenant `</script>` ne ferme pas la
+      balise.
+    </li>
+  </ol>
+  <p>
+    Livrable : la liste du départ, le JSON-LD final, les captures des deux outils et le test.
+    Notez les propriétés retirées parce qu'elles ne correspondaient à rien de visible.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="SEO pour développeurs — R4.DWeb-DI.06, AC24.05">
+
+**Visée :** AC24.05 « Optimiser une application web en termes de référencement et de temps de chargement », dont la partie référencement n'était traitée que côté WordPress (S3) et SSR (S5). Côté R4.DWeb-DI.06 : modèles de contenus (en-tête généré par page), optimisation des temps de chargement reliée aux Core Web Vitals. Le chapitre peut aussi être avancé à la fin du S3 (R3.12, qui cible AC24.05) : il ne demande que le routage du S3 et un serveur Express.
+
+**Déroulé suggéré (TP de 2 h) :**
+1. Les quatre temps d'un moteur ; ce qui relève du développeur et ce qui n'en relève pas — 10 min
+2. L'en-tête d'une page et Open Graph : partager une page du projet dans une messagerie de test, avant et après — 20 min
+3. Canonique, redirections : lister les variantes d'adresses du projet de l'équipe — 10 min
+4. Sitemap et robots générés : écrire le script pour le projet, `noindex` contre `Disallow` — 20 min
+5. JSON-LD : quiz, fonction d'échappement, Test des résultats enrichis — 20 min
+6. SPA : `curl` sur une route, coquille vide, réponse 404 du serveur, `appliquerSeo` — 15 min
+7. Playground d'audit puis Lighthouse sur le projet ; lecture d'un rapport de Search Console projeté (compte de l'enseignant ou du site du département) — 10 min
+8. Exercice de l'école de musique, correction collective — 15 min
+
+**Erreurs fréquentes :**
+- Même `<title>` sur toutes les pages d'une SPA.
+- URL relatives dans `og:image` et `canonical`.
+- Canonique de toutes les pages vers l'accueil (copiée d'un gabarit).
+- `Disallow` pour « désindexer » une page, ou `noindex` laissé en production après la recette.
+- `lastmod` remplacé par la date du build à chaque déploiement.
+- Données structurées qui annoncent une note ou un prix absents de la page.
+- JSON-LD assemblé par concaténation de chaînes, sans échappement.
+- Conclusions tirées d'un score Lighthouse de laboratoire, sur un poste rapide.
+
+**Prudence :** les règles des moteurs évoluent ; s'appuyer sur la documentation de Google Search Central et de Bing plutôt que sur des listes de « facteurs de classement » non sourcées.
+
+</TeacherNote>

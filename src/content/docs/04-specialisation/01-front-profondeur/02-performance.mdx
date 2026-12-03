@@ -273,6 +273,38 @@ une `Map` à la place d'un `find` imbriqué (S3), une liste paginée plutôt que
   Un `// TODO: optimiser cette requête N+1` est de la dette consciente et remboursable. Un composant qui re-rend 200 fois par seconde sans que personne le sache est de la dette inconsciente, qui grossit sans bruit. La mesure (Lighthouse, Profiler) rend la dette visible.
 </CraftPrinciple>
 
+## Éco-conception : la performance par la sobriété
+
+Une page plus légère est plus rapide, mais elle demande aussi moins d'énergie et de matériel : moins
+de données transférées, moins de calcul sur le téléphone, des appareils qui restent utilisables plus
+longtemps. C'est l'objet de l'**éco-conception** de services numériques. En France, la référence est
+le **RGESN** (Référentiel général d'écoconception de services numériques), publié par les pouvoirs
+publics ; sa version actuelle est portée par l'Arcep et l'Arcom. Il propose des critères, chacun avec
+son objectif et sa méthode de vérification, qui couvrent tout le cycle du service : stratégie,
+interface, contenus, front-end, back-end, hébergement. Consultez sa version en vigueur sur le site de
+l'Arcep plutôt qu'un résumé de seconde main.
+
+Pour un développeur front, il se traduit en quatre réflexes, dont trois prolongent ce chapitre :
+
+- **Sobriété des fonctionnalités.** La requête la plus légère est celle qu'on n'envoie pas. Avant
+  d'ajouter un carrousel automatique, une vidéo en fond ou un suivi d'audience de plus, demandez à
+  quel besoin il répond. C'est la question la plus efficace, et elle se pose avant d'écrire du code.
+- **Sobriété des images et des médias.** Les leviers vus plus haut (format moderne, dimensions
+  adaptées avec `srcset`, `loading="lazy"` sous la ligne de flottaison) réduisent aussi le poids
+  transféré. Une vidéo ne se lance pas toute seule ; une illustration décorative peut souvent devenir
+  un dégradé CSS ou un SVG.
+- **Sobriété des requêtes.** Pas de rechargement de l'API à chaque frappe (debounce), des réponses
+  paginées, des en-têtes de cache sur les fichiers versionnés par Vite, des polices limitées aux
+  graisses réellement utilisées, des bibliothèques importées fonction par fonction.
+- **Mesurer.** Comme pour la performance, on ne réduit que ce que l'on mesure : poids total de la page
+  et nombre de requêtes dans l'onglet Network, taille du DOM. Des outils comme EcoIndex calculent un
+  indicateur à partir de ces trois grandeurs ; ce n'est qu'une estimation, utile surtout pour comparer
+  deux versions d'une même page.
+
+Les deux démarches se renforcent, mais ne se confondent pas : un site peut obtenir un bon score
+Lighthouse en chargeant beaucoup de choses après l'affichage, et rester lourd. L'éco-conception
+regarde aussi ce qui se passe après le premier écran, et ce qui aurait pu ne pas exister.
+
 ## Exercice
 
 <ExerciseBlock title="Trois actions, pas vingt" difficulty={2}>
@@ -326,6 +358,11 @@ une `Map` à la place d'un `find` imbriqué (S3), une liste paginée plutôt que
 4. Playground tâche longue, puis enregistrement dans l'onglet Performance — 15 min
 5. Exercice « trois actions » sur papier — 15 min
 6. Audit du projet étudiant, plan de 3 actions, première action appliquée et re-mesurée — 40 min
+
+**Éco-conception :** la section se lit en autonomie, ou s'intègre à l'étape 6 : exiger
+qu'au moins une des trois actions du plan soit une action de sobriété (fonctionnalité retirée,
+média allégé, requêtes réduites), mesurée avant et après (poids, nombre de requêtes). Renvoyer
+au RGESN en vigueur sur le site de l'Arcep pour le vocabulaire et les critères.
 
 **Erreurs fréquentes :**
 - Auditer le serveur de développement et conclure que « le site est lent ».
