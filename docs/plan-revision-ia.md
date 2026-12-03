@@ -89,7 +89,7 @@ prémisse ne tient plus :
 | **3. Priorités moyennes** ✅ fait le 1er décembre 2026 | 21 activités à reformuler partiellement, en général un `verify` ou un `audit` qui devient `prove` ou `specify` | ~1 jour |
 | **4. Niveaux** ✅ fait le 1er décembre 2026 | 6 activités dont le niveau ne correspond pas au semestre, listées dans le bilan de l'inventaire | ~1 h |
 | **5. Composants** ✅ fait le 1er décembre 2026 | `AICodeReview` : remplacer la « revue IA » figée par une revue lancée par l'étudiant avec un modèle actuel, ou la présenter comme « une revue humaine type ». `PromptLab` : passer de critères de formulation (« mentionne `<button>` ») à des critères d'acceptation vérifiables | ~½ jour |
-| **6. Évaluation** | Décliner la nouvelle pondération dans les barèmes des TeacherNote et des fiches TD et TP (hors site), y compris l'examen TD4 dans `docs/enseignant/` | à voir avec l'équipe |
+| **6. Évaluation** | Décliner la nouvelle pondération dans les barèmes des TeacherNote et des exercices du livre, y compris l'examen sur machine du S2 dans `docs/enseignant/` | à voir avec l'équipe |
 
 ## Également fait (1er décembre 2026)
 

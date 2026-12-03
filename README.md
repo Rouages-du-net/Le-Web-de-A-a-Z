@@ -225,7 +225,7 @@ docs/
 
 ### Fait
 
-- [x] Contenu de l'examen TD4 du S2 retiré des pages, déplacé dans `docs/enseignant/td4-examen-s2.md` (non publié)
+- [x] Contenu de l'examen sur machine du S2 retiré des pages, déplacé dans `docs/enseignant/td4-examen-s2.md` (non publié)
 - [x] Compilation, vérifications et déploiement automatique sur o2switch (https://web-a-z.rouages.net)
 - [x] Tests automatiques des playgrounds (exécution et mise en page) et audit d'accessibilité en CI
 - [x] R2.13 complet au S2 : groupe 2.6 « Côté serveur : modèles et données » (serveur Express, validation, MVC,
@@ -273,7 +273,7 @@ docs/
 - [ ] **Positionnement IA** : migrer les activités IA restantes vers les quatre gestes (prédire, prouver,
   spécifier, expliquer) selon `docs/plan-revision-ia.md` (prologue, activités modèles et 12 priorités hautes
   faits, ainsi que les passages datés, les niveaux et les 21 priorités moyennes ; reste à décliner la
-  pondération dans les barèmes des TD et TP).
+  pondération dans les barèmes des notes enseignant et des exercices).
 - [ ] AC35.03 (nom, identité, forme juridique d'une entreprise) : hors du champ du livre (R5.03, R6.01).
 
 ### Technique
@@ -281,7 +281,12 @@ docs/
 
 ## Contexte
 
-Développé pour l'IUT Clermont Auvergne (site de Vichy). La Partie 2 intègre le matériel réel du cours R2.12 (CM, TD1-TD4, TP1-TP5, mémos JavaScript).
+Le livre est né de cours donnés en BUT MMI à l'IUT de Vichy (IUT Clermont Auvergne), notamment de ceux de R2.12
+au S2. Ces supports ont servi de point de départ mais ne sont **pas nécessaires** : le livre est **autoporteur**.
+Chaque exercice, projet ou TP part d'un playground, d'un bloc de code complet ou d'une commande de création de
+projet donnés dans la page, et les notes enseignant proposent des plans de séances construits uniquement avec les
+chapitres, exercices et playgrounds du livre (par exemple le plan de R2.12 dans l'introduction de la Partie 2).
+Un étudiant peut l'utiliser en autonomie, et un enseignant de n'importe quel IUT peut s'en servir tel quel.
 
 ## Contribuer
 

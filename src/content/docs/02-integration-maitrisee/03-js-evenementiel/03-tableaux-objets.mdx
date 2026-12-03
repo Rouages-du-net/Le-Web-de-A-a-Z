@@ -259,19 +259,35 @@ carte.innerHTML = `
 `;
 ```
 
-<TeacherNote title="Tableaux et objets — TP3 (2h)">
+<TeacherNote title="Tableaux et objets — TP (2h)">
 
-**Amorce :** 🧩 Bug Hunt (10 min) — code cassé, 3 bugs de typo
-(querySeletorAll, addEventlistener, classlist). En `.ts`, l'éditeur
-les souligne tous les trois : faire constater la différence avec
-le même code en `.js`.
+Séance I7 du plan de séances de l'[introduction de la Partie 2](/02-integration-maitrisee/).
 
-**Progression TP3 :**
+**Amorce :** 🧩 Bug Hunt (10 min) — trois fautes de frappe à trouver. Projeter
+ou distribuer ce code, d'abord dans un fichier `.js`, puis dans un `.ts` du
+projet Vite : en `.ts`, l'éditeur les souligne toutes les trois.
+
+```ts
+const liste = document.querySelector<HTMLUListElement>('#projets')!;
+const filtres = document.querySeletorAll<HTMLButtonElement>('.filtre');
+const ajouter = document.querySelector<HTMLButtonElement>('#ajouter')!;
+
+ajouter.addEventlistener('click', () => {
+  liste.classlist.toggle('ouverte');
+});
+```
+
+(Corrections : `querySelectorAll`, `addEventListener`, `classList`.)
+
+**Progression :**
 1. Bug Hunt amorce — 10 min
-2. Données → affichage (`forEach` + `createElement`) — 30 min
-3. Filtrage interactif (`.filter()`) — 30 min
-4. Ajout via formulaire — 20 min
-5. localStorage (persistance) — 20 min
+2. Données → affichage : playground « Rendu dynamique — liste de projets » (`forEach` + `createElement`) — 30 min
+3. Filtrage interactif : les boutons de filtre du même playground (`.filter()`, `aria-pressed`) — 30 min
+4. Ajout via formulaire : playground « Ajouter un projet via formulaire » — 20 min
+5. Réinvestissement dans le projet « page d'accueil » ([CSS Grid](/02-integration-maitrisee/01-css-avance/01-grid/)) :
+   les cartes d'événements générées depuis un tableau `evenements`, avec un filtre.
+   Extension pour les plus rapides : persister les ajouts avec `localStorage`
+   ([documentation MDN](https://developer.mozilla.org/fr/docs/Web/API/Window/localStorage)) — 20 min
 6. Synthèse — 10 min
 
 **Concepts nouveaux introduits :**
@@ -285,7 +301,7 @@ le même code en `.js`.
 - Annoter partout (`(p: Projet) => …`) alors que l'inférence suffit ;
   l'annotation utile est sur les données (`Projet[]`) et sur `reduce`
 
-**Lien SAÉ 2.03 :** Ce TP prépare le projet « Concevoir un site web
+**Lien SAÉ 2.03 :** Cette séance prépare le projet « Concevoir un site web
 avec une source de données ».
 
 </TeacherNote>

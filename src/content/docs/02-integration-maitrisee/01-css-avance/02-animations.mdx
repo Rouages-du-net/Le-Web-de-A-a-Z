@@ -105,7 +105,8 @@ déplacement, mais convient à une rotation continue.
   Préférez toujours `transform: translateX()` à `left: 50px`.
 </KeyConcept>
 
-Rappel du pipeline de rendu vu au CM :
+Le pipeline de rendu, déjà rencontré dans
+[Le navigateur et les requêtes](/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes/#le-pipeline-de-rendu), en résumé :
 
 ```
 HTML → DOM ┐
@@ -252,7 +253,7 @@ Servez-vous-en pour vérifier une courbe d'accélération, voir l'effet d'un
 
 ## CSS vs JavaScript pour les animations
 
-C'est la question posée au CM (Wooclap) : « Pourquoi une animation
+Une question revient souvent : « Pourquoi une animation
 CSS est-elle généralement plus fluide qu'une animation JavaScript ? »
 
 La réponse tient au pipeline de rendu :
@@ -397,11 +398,17 @@ serait visible pendant le délai, puis disparaîtrait d'un coup.
   </p>
 </LLMActivity>
 
-<TeacherNote title="Animations CSS — CM + TD2 + TP1">
+<TeacherNote title="Animations CSS — cours, TD et TP">
 
-**Durée au CM :** ~15 min (slides interactions CSS + question Wooclap performance).
+Les séances citées (I1, I3, I4…) sont celles du plan de séances de
+l'[introduction de la Partie 2](/02-integration-maitrisee/).
 
-**Déroulé suggéré en TD2 (partie animations, ~40 min après Grid) :**
+**Durée en cours (I1) :** ~15 min : pipeline de rendu (schéma ci-dessus),
+démonstration `margin-left` vs `transform`, puis la question « Pourquoi une
+animation CSS est-elle généralement plus fluide qu'une animation JavaScript ? »
+à faire voter (Wooclap ou tout outil de vote) avant d'expliquer.
+
+**Déroulé suggéré en TD (I3, partie animations, ~40 min après Grid) :**
 1. Playground transitions : déplacer la ligne `transition` sur `:hover`
    et faire prédire le comportement à la sortie, puis quiz (10 min).
 2. Démonstration live DevTools, `margin-left` vs `transform` (5 min).
@@ -409,15 +416,16 @@ serait visible pendant le délai, puis disparaîtrait d'un coup.
    corrigé par `animation-fill-mode` (10 min).
 4. `prefers-reduced-motion` : émulation dans le panneau Rendering, chaque
    binôme ajoute le bloc à son code (5 min).
-5. Exercice « Ajouter au panier », à terminer en TP1 si besoin (10 min).
+5. Exercice « Ajouter au panier », à terminer en TP (I4) si besoin (10 min).
 
-**En TP1 :** les animations sont réinvesties dans le layout complet ;
+**En TP (I4) :** les animations sont réinvesties dans le layout complet du
+projet « page d'accueil » ([CSS Grid](/02-integration-maitrisee/01-css-avance/01-grid/), étape 2) ;
 exiger un bloc `prefers-reduced-motion` dans le rendu. L'activité IA
 « Prouver » (Paint flashing, onglet Performance, émulation) trouve sa place
-en TP1, sur une animation du projet ; elle suppose d'avoir vu la
+en TP, sur une animation du projet ; elle suppose d'avoir vu la
 démonstration de l'onglet Performance ci-dessous.
 
-**Question Wooclap existante :** « CSS ou JS pour animer un élément
+**Seconde question à faire voter :** « CSS ou JS pour animer un élément
 en réponse à un scroll ? » → CSS pour les transitions simples,
 JS (IntersectionObserver) pour le déclenchement conditionnel.
 
@@ -425,14 +433,14 @@ JS (IntersectionObserver) pour le déclenchement conditionnel.
 enregistrer pendant une animation `margin-left` vs `transform`,
 montrer les étapes Layout et Paint qui disparaissent avec `transform`.
 
-**Erreurs fréquentes TD2 :**
+**Erreurs fréquentes :**
 - `transition: all` trop large : montrer pourquoi cibler les propriétés.
 - Transition déclarée sur `:hover` seulement (retour instantané).
 - Animer `height` pour un accordéon ou `left` pour un menu latéral.
 - Effet de survol sans équivalent `:focus-visible` : inaccessible au clavier.
 - Aucune variante `prefers-reduced-motion`.
 
-**Examen TD4 :** la question de diagnostic liée à ce chapitre et sa réponse attendue
+**Examen sur machine (I10) :** la question de diagnostic liée à ce chapitre et sa réponse attendue
 sont dans `docs/enseignant/td4-examen-s2.md` (dans le dépôt, non publié sur le site).
 
 </TeacherNote>
