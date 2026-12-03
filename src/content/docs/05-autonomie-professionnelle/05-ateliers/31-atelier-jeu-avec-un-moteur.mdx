@@ -1,0 +1,590 @@
+---
+title: "Atelier : un jeu avec un moteur"
+description: "Huit heures pour construire un jeu 2D complet avec Phaser : choix argumenté du moteur, scènes, physique, ressources, un plugin d'entrées réutilisable, tests, accessibilité et publication"
+sidebar:
+  order: 31
+  badge:
+    text: R5.DWeb-DI.07
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/31-atelier-jeu-avec-un-moteur';
+
+Au S4, vous avez écrit un mini-jeu « à la main » : boucle, machine à états, collisions, tout venait
+de vous. C'est la meilleure façon de comprendre un jeu, et la pire façon d'en produire un. Dans cet
+atelier, vous confiez ces briques à un **moteur de jeu** (*game framework*) et vous vous concentrez
+sur ce qui fait le jeu : ses règles, ses entrées, son accessibilité. Vous y écrivez aussi un
+**plugin**, c'est-à-dire un composant qui s'insère dans le moteur et que vous réutiliserez d'un jeu
+à l'autre.
+
+Le jeu fil rouge : au *Festival zéro déchet*, un bac de collecte récupère les gobelets réutilisables
+qui tombent. Trois gobelets perdus, et la partie s'arrête. Le sujet est volontairement simple : la
+difficulté de l'atelier est dans la **qualité** (entrées multiples, pause, accessibilité, tests),
+pas dans la quantité de contenu.
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | Un jeu 2D complet et publié, construit avec Phaser, jouable au clavier, à la manette et au doigt |
+| **Durée** | 8 h : séance 1 (3 h), séance 2 (3 h), séance 3 (2 h) |
+| **Matériel** | Un ordinateur avec Node ; si possible une manette compatible avec la Gamepad API et un téléphone pour tester le tactile |
+| **Sans matériel** | Tout se fait au clavier et à la souris ; le mode « appareil mobile » des DevTools simule le toucher ; le code de la manette est relu, et testé dès qu'une manette est disponible |
+| **Livrable** | Le dépôt du jeu, l'URL publique, et un README qui justifie le choix du moteur |
+
+## Ce que vous savez déjà
+
+- La boucle avec le temps écoulé `dt`, la machine à états, les collisions AABB, la pause quand
+  l'onglet est caché : [Un mini-jeu en Canvas](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/).
+- Les Pointer Events, la Gamepad API, la zone morte et la traduction des entrées en **actions** :
+  [Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/).
+- Le tableau de choix d'un moteur et le principe « le plus petit outil qui fait le travail » :
+  [Graphismes interactifs](/05-autonomie-professionnelle/01-front-avance/05-graphismes-interactifs/).
+
+## Choisir le moteur, et le justifier
+
+Le tableau de 5.1.5 compare des outils très différents. Pour un jeu **2D** qui vit **dans une page
+web**, développé en **TypeScript** par une petite équipe, cet atelier retient **Phaser** :
+
+- c'est une bibliothèque JavaScript, installée avec npm : pas d'éditeur à apprendre, pas d'export à
+  configurer, et votre outillage habituel (Vite, TypeScript, Vitest, la CI) reste le même ;
+- ses définitions de types sont fournies avec le paquet ;
+- elle apporte les briques qui vous ont coûté du temps au S4 : **scènes** (les écrans du jeu),
+  **physique** simple, **chargeur** de ressources, **sons**, **animations** (*tweens*), entrées
+  clavier, pointeur et manette, mise à l'échelle de l'affichage ;
+- elle dispose d'un **système de plugins** pour ajouter vos propres composants ;
+- sa licence est MIT ; elle s'intègre à une page dont l'interface reste en HTML accessible.
+
+Ce choix n'est pas universel. Un jeu 3D appellerait Babylon.js ou PlayCanvas ; un jeu avec de
+nombreux niveaux dessinés par des graphistes gagnerait à un éditeur comme Godot. C'est exactement ce
+que vous écrirez dans votre README : **pourquoi ce moteur, pour ce jeu, avec cette équipe**, et ce
+que vous perdez en le choisissant.
+
+L'atelier utilise **Phaser 4** (version 4.2.1, figée). Beaucoup de tutoriels en ligne concernent
+encore Phaser 3 : la plupart des notions sont les mêmes, mais vérifiez chaque appel dans la
+documentation de la version installée et dans ses types, que l'éditeur vous montre au survol.
+
+## Séance 1 (3 h) : le projet, les scènes, les entrées
+
+### Étape 1 : créer le projet
+
+```bash
+npm create vite@latest festival -- --template vanilla-ts
+cd festival
+npm install --save-exact phaser@4.2.1
+npm install --save-dev vitest
+```
+
+`--save-exact` inscrit `4.2.1` sans `^` dans `package.json` : toute l'équipe, la CI et le serveur
+de production installent la même version. Rangez le code ainsi :
+
+```text
+src/
+  main.ts            configuration et création du jeu
+  actions.ts         le plugin d'entrées (étape 3)
+  actions-pures.ts   ses fonctions sans Phaser, testables (séance 3)
+  interface.ts       score et annonces dans le HTML
+  scenes/            une scène par fichier : chargement, accueil, jeu, pause, fin
+public/
+  images/  sons/     ressources servies telles quelles par Vite
+```
+
+### Étape 2 : la configuration et les scènes
+
+Un jeu Phaser est un objet `Phaser.Game` construit à partir d'une **configuration** : taille,
+moteur de rendu, physique, plugins et liste des scènes.
+
+```ts
+// src/main.ts
+import * as Phaser from 'phaser';
+
+const jeu = new Phaser.Game({
+  type: Phaser.AUTO, // WebGL si possible, sinon Canvas 2D
+  parent: 'zone-jeu', // l'élément HTML qui recevra le canvas
+  width: 480,
+  height: 320,
+  backgroundColor: '#e2e8f0',
+  physics: { default: 'arcade', arcade: { debug: false } },
+  scale: { mode: Phaser.Scale.FIT }, // garde les proportions dans #zone-jeu
+  plugins: { global: [{ key: 'actions', plugin: ActionsPlugin, start: true, mapping: 'actions' }] },
+  scene: [Chargement, Accueil, Jeu, Pause, Fin], // la première démarre seule
+});
+```
+
+Chaque **scène** est une classe qui hérite de `Phaser.Scene`. Phaser appelle ses méthodes dans un
+ordre fixe : `init(donnees)` reçoit les données transmises au lancement, `preload()` déclare les
+fichiers à charger, `create()` construit la scène une fois les fichiers prêts, puis `update()` est
+appelée à chaque image. On passe d'une scène à l'autre par le gestionnaire de scènes :
+
+| Appel | Effet |
+|---|---|
+| `this.scene.start('fin', { score })` | Arrête la scène courante et lance `fin` (qui reçoit `{ score }` dans `init`) |
+| `this.scene.launch('pause')` | Lance `pause` **en plus** de la scène courante, affichée par-dessus |
+| `this.scene.pause()` / `this.scene.resume('jeu')` | Gèle une scène (plus d'`update`, plus de physique) puis la relance |
+| `this.scene.stop()` | Arrête la scène courante |
+
+<KeyConcept title="La scène est l'état du jeu">
+  La machine à états du S4 (accueil, partie, pause, fin) devient une liste de scènes : chaque état est une classe, et chaque transition un appel au gestionnaire de scènes. Une scène possède ses objets, sa physique, ses minuteries et ses animations ; quand elle s'arrête, Phaser les détruit pour vous. Une scène lancée par-dessus une autre (`launch`), comme la pause, permet de geler le jeu sans le perdre.
+</KeyConcept>
+
+Phaser construit **une seule instance** de chaque scène, au démarrage du jeu, et la réutilise à
+chaque lancement. Prédisez ce qu'affiche la console :
+
+<PredictionQuiz
+  client:load
+  code={code.quizScene}
+  language="typescript"
+  question="Qu'affiche la console à la fin de la première partie, puis au début de la deuxième ?"
+  options={[
+    { text: "« constructeur », « create, score = 0 », puis « constructeur », « create, score = 0 »", correct: false },
+    { text: "« constructeur », « create, score = 0 », puis « create, score = 7 »", correct: true },
+    { text: "« constructeur », « create, score = 0 », puis « create, score = 0 »", correct: false },
+    { text: "« create, score = 0 », puis « create, score = 7 » : le constructeur n'est jamais appelé", correct: false }
+  ]}
+  explanation="Le constructeur s'exécute une fois, quand Phaser crée les scènes de la configuration : l'initialisation du champ score à 0 n'a lieu qu'à ce moment-là. À chaque this.scene.start('jeu'), Phaser réutilise la même instance et rappelle init, preload et create. Le score de la première partie (7) est donc toujours là au début de la deuxième. Réinitialisez l'état d'une partie dans init ou create, jamais seulement dans la déclaration des champs."
+/>
+
+### Étape 3 : un plugin d'entrées réutilisable
+
+Les scènes ne devraient pas savoir si le joueur utilise un clavier AZERTY, une manette ou son doigt.
+Au S4, vous traduisiez les entrées en **actions** dans une fonction ; ici, vous en faites un
+**plugin global** de Phaser : une classe qui hérite de `Phaser.Plugins.BasePlugin`, démarrée avec le
+jeu, et injectée dans chaque scène sous le nom `this.actions` grâce à l'option `mapping` de la
+configuration. Ce plugin est votre composant : il ne dépend pas du jeu des gobelets et servira tel
+quel dans le prochain.
+
+Son contrat tient en trois méthodes :
+
+- `estEnfoncee(action)` : l'action est-elle maintenue en ce moment ?
+- `vientDEtreAppuyee(action)` : l'action a-t-elle été appuyée **à cette image** ? (vrai une seule
+  fois par appui, même si la touche reste enfoncée) ;
+- `axeX(xActuel)` : une direction entre -1 et 1, qui combine clavier, croix, stick et pointeur.
+
+La partie délicate est le **front** : passer de « enfoncée » à « vient d'être appuyée ». Elle tient
+dans une fonction pure, sans Phaser, qu'on peut tester :
+
+```ts
+// src/actions-pures.ts
+export type Action = 'gauche' | 'droite' | 'valider' | 'pause';
+
+/** Les actions enfoncées maintenant qui ne l'étaient pas à l'image précédente. */
+export function fronts(avant: ReadonlySet<Action>, maintenant: ReadonlySet<Action>): Set<Action> {
+  return new Set([...maintenant].filter((a) => !avant.has(a)));
+}
+
+/** Zone morte d'un stick, remise à l'échelle pour rester continue : 0,2 → 0, 1 → 1. */
+export function zoneMorte(x: number, seuil = 0.2): number {
+  return Math.abs(x) < seuil ? 0 : (Math.sign(x) * (Math.abs(x) - seuil)) / (1 - seuil);
+}
+```
+
+Le plugin lit toutes les entrées **une fois par image**, sur l'événement `PRE_STEP` du jeu, avant
+la mise à jour des scènes. Toutes les scènes voient donc le même état pendant toute l'image :
+
+```ts
+// src/actions.ts (extrait : le playground plus bas contient la classe complète)
+export class ActionsPlugin extends Phaser.Plugins.BasePlugin {
+  private touches = new Set<string>(); // touches enfoncées en ce moment
+  private tapees = new Set<string>(); // touches appuyées depuis la dernière lecture
+  private demandes = new Set<Action>(); // boutons HTML
+  private enfoncees = new Set<Action>();
+  private appuyees = new Set<Action>();
+
+  start(): void {
+    addEventListener('keydown', this.surTouche);
+    addEventListener('keyup', this.surTouche);
+    addEventListener('blur', this.toutRelacher);
+    this.game.events.on(Phaser.Core.Events.PRE_STEP, this.lire, this);
+  }
+
+  private surTouche = (e: KeyboardEvent): void => {
+    // Espace et Entrée sur un bouton HTML gardent leur rôle : ne pas les détourner
+    if (e.target instanceof HTMLElement && e.target.closest('button, input, select, textarea, a')) return;
+    if (!ACTIONS.some((a) => TOUCHES[a].includes(e.code))) return;
+    e.preventDefault(); // pas de défilement de la page avec les flèches ou l'espace
+    if (e.type === 'keyup') {
+      this.touches.delete(e.code);
+    } else if (!e.repeat) {
+      this.touches.add(e.code);
+      this.tapees.add(e.code); // une frappe plus brève qu'une image compte quand même
+    }
+  };
+
+  private lire(): void {
+    const maintenant = new Set<Action>(this.demandes);
+    this.demandes.clear();
+    for (const a of ACTIONS) if (TOUCHES[a].some((t) => this.touches.has(t) || this.tapees.has(t))) maintenant.add(a);
+    this.tapees.clear();
+    // … manette (boutons et stick avec zone morte) et pointeur : voir le playground
+    this.appuyees = fronts(this.enfoncees, maintenant);
+    this.enfoncees = maintenant;
+  }
+}
+```
+
+Quatre décisions de ce code méritent d'être comprises, car chacune corrige un défaut réel :
+
+1. **`e.code` plutôt que `e.key`** : `code` désigne la position physique de la touche. `'KeyA'` est
+   la touche Q d'un clavier AZERTY et la touche A d'un clavier QWERTY : la main gauche reste au même
+   endroit quelle que soit la disposition. L'inconvénient : pour **afficher** le nom de la touche,
+   il faut une autre information (voir l'exercice).
+2. **`tapees`** : une frappe très brève (appui et relâchement entre deux images) disparaîtrait de
+   `touches` avant la lecture. On mémorise donc aussi les appuis survenus depuis la dernière
+   lecture.
+3. **`blur`** : si la fenêtre perd le focus pendant qu'une touche est enfoncée, le `keyup` n'arrive
+   jamais et le bac part indéfiniment à gauche. On relâche tout.
+4. **Les contrôles HTML** : la barre d'espace sur un bouton « Pause » doit cliquer ce bouton, pas
+   faire jouer le jeu.
+
+Et parce que la lecture est **globale**, la pause fonctionne : quand la scène de jeu voit le front
+de « pause » et lance la scène de pause, celle-ci ne verra pas de nouveau front à l'image suivante,
+même si la touche est encore enfoncée. Avec un état d'entrées propre à chaque scène, la pause
+risquerait de se refermer aussitôt ouverte.
+
+## Séance 2 (3 h) : physique, ressources et partie complète
+
+### Étape 4 : la physique Arcade
+
+Phaser propose deux moteurs physiques : **Arcade**, fait de rectangles et de cercles alignés sur
+les axes (le test AABB du S4, en mieux), et **Matter**, pour des formes quelconques, des rotations et
+des empilements. Arcade suffit à la plupart des jeux de plateforme et d'adresse.
+
+```ts
+// Extrait de la scène de jeu
+create(): void {
+  this.score = 0; // la même instance sert à chaque partie (voir le quiz)
+  this.rates = 0;
+  this.bac = this.physics.add.image(LARGEUR / 2, HAUTEUR - 20, 'bac');
+  this.bac.setCollideWorldBounds(true); // le bac ne sort pas de l'écran
+  this.gobelets = this.physics.add.group();
+  this.time.addEvent({ delay: 900, loop: true, callback: () => this.lacher() });
+  this.physics.add.overlap(this.bac, this.gobelets, (_bac, gobelet) => this.attraper(gobelet as Corps));
+}
+
+update(): void {
+  this.bac.setVelocityX(this.actions.axeX(this.bac.x) * VITESSE_BAC); // pixels par seconde
+  // … gobelets sortis par le bas, pause : voir le playground
+}
+```
+
+Les vitesses s'expriment en **pixels par seconde** : le moteur applique lui-même le temps écoulé
+entre deux images, comme votre `dt` du S4. `overlap` appelle la fonction quand deux corps se
+chevauchent, sans les faire rebondir ; `collider` les ferait se repousser. La minuterie
+`this.time.addEvent` appartient à la scène : elle se fige avec la pause et disparaît avec la scène,
+contrairement à un `setInterval`.
+
+### Étape 5 : de vraies ressources
+
+Le playground dessine ses textures par code pour tenir en un fichier. Dans votre projet, chargez des
+images et des sons dans la scène de chargement :
+
+```ts
+// src/scenes/chargement.ts
+preload(): void {
+  // Fichiers placés dans public/ (Vite les sert à la racine du site)
+  this.load.image('bac', 'images/bac.png');
+  this.load.image('gobelet', 'images/gobelet.png');
+  // Deux formats : le navigateur prend le premier qu'il sait lire
+  this.load.audio('ramasse', ['sons/ramasse.ogg', 'sons/ramasse.mp3']);
+  this.load.on(Phaser.Loader.Events.PROGRESS, (avancement: number) => {
+    zoneEtat.textContent = 'Chargement : ' + Math.round(avancement * 100) + ' %';
+  });
+}
+```
+
+Puis, dans la scène de jeu, `this.sound.play('ramasse', { volume: 0.6 })`. La plupart des navigateurs
+bloquent le son tant que l'utilisateur n'a pas interagi avec la page : l'écran d'accueil, qui
+attend un appui, résout ce problème naturellement. Pour chaque ressource, notez dans un fichier
+`CREDITS.md` sa source, son auteur et sa licence : une image « trouvée sur Internet » n'est pas
+une image libre.
+
+### Étape 6 : pause, onglet caché et record
+
+Phaser suspend sa boucle quand l'onglet est caché. Au retour, le joueur doit retrouver le jeu **en
+pause**, pas en pleine chute :
+
+```ts
+jeu.events.on(Phaser.Core.Events.HIDDEN, () => {
+  if (jeu.scene.isActive('jeu')) (jeu.plugins.get('actions') as ActionsPlugin).declencher('pause');
+});
+```
+
+Le record est gardé dans `localStorage`, dans un `try … catch` : en navigation privée ou dans une
+iframe, le stockage peut être indisponible, et le jeu doit continuer sans lui.
+
+### Le jeu complet
+
+Le playground réunit tout : cinq scènes, la physique Arcade, le plugin d'actions et l'interface
+HTML (aide, score, annonces, bouton de pause). Cliquez sur le titre du jeu pour donner le focus à
+l'aperçu, puis jouez au clavier ; à la souris, maintenez le bouton enfoncé sur le jeu pour guider le
+bac. Le plein écran du playground donne plus de place.
+
+<CodePlayground
+  client:load
+  title="Festival zéro déchet avec Phaser"
+  template="static"
+  files={code.playgroundJeu}
+  activeFile="/script.ts"
+  difficulty={3}
+/>
+
+Testez la pause au clavier, au bouton, puis en changeant d'onglet pendant une partie. Relancez une
+deuxième partie et vérifiez que le score repart de zéro.
+
+## Séance 3 (2 h) : tests, publication, réglages
+
+### Étape 7 : tester ce qui peut l'être
+
+Un jeu se teste mal de bout en bout : le hasard, le temps réel et le rendu compliquent tout. On teste
+donc ce qui a été **isolé** du moteur, comme au S4
+([Tests](/04-specialisation/01-front-profondeur/03-tests/)) :
+
+```ts
+// src/actions-pures.spec.ts
+import { describe, it, expect } from 'vitest';
+import { fronts, zoneMorte, type Action } from './actions-pures';
+
+const ens = (...a: Action[]) => new Set<Action>(a);
+
+describe('fronts', () => {
+  it('ne compte qu’une fois une action maintenue', () => {
+    expect(fronts(ens(), ens('pause'))).toEqual(ens('pause'));
+    expect(fronts(ens('pause'), ens('pause'))).toEqual(ens());
+  });
+  it('redonne un front après un relâchement', () => {
+    expect(fronts(ens('valider'), ens())).toEqual(ens());
+    expect(fronts(ens(), ens('valider'))).toEqual(ens('valider'));
+  });
+});
+
+describe('zoneMorte', () => {
+  it('ignore le centre, reste continue au seuil, vaut 1 en butée', () => {
+    expect(zoneMorte(0.1)).toBe(0);
+    expect(zoneMorte(-0.19)).toBe(0);
+    expect(zoneMorte(0.2)).toBeCloseTo(0);
+    expect(zoneMorte(0.6)).toBeCloseTo(0.5);
+    expect(zoneMorte(-1)).toBe(-1);
+  });
+});
+```
+
+Le reste se vérifie par une **liste de recettes manuelles**, écrite dans le README et rejouée avant
+chaque publication : « pause au clavier, au bouton, à la manette ; changement d'onglet en partie ;
+deuxième partie à zéro ; partie complète au doigt sur téléphone ».
+
+### Étape 8 : publier
+
+`npm run build` produit le dossier `dist/`, à publier comme au S4
+([Déployer une application](/04-specialisation/03-deploiement/02-deploiement/)). Phaser est une
+bibliothèque volumineuse : mesurez le poids du paquet produit avec les outils de
+[Optimiser le bundle](/05-autonomie-professionnelle/01-front-avance/04-optimisation-bundle/),
+compressez images et sons, et notez ces poids dans le README. Puis testez l'URL publique sur un
+téléphone, avec la connexion mobile : c'est là que le chargement se juge.
+
+## Exercice
+
+<ExerciseBlock title="Des touches réglables" difficulty={3}>
+  Les touches imposées excluent des joueurs : une personne qui joue d'une seule main, avec un
+  clavier adapté ou un contacteur, a besoin de choisir ses touches. Ajoutez au plugin une méthode
+  `remapper(action, code)` : la touche devient la touche principale de l'action et quitte toute
+  autre action. Ajoutez sous le jeu une liste de boutons « Gauche : … (changer) » : un clic attend
+  la touche suivante (Échap annule), le choix est annoncé, et les réglages sont mémorisés d'une
+  visite à l'autre. La pause reste sur Échap.
+
+  <details>
+  <summary>Solution</summary>
+
+  Dans le plugin, remplacez la constante `TOUCHES` par une copie modifiable (dans `surTouche` et
+  `lire`) :
+
+  ```ts
+  // Copie modifiable des touches par défaut
+  correspondances: Record<Action, string[]> = structuredClone(TOUCHES);
+
+  /** Attribue `code` à `action` : la touche quitte toute autre action et devient la touche principale. */
+  remapper(action: Action, code: string): void {
+    for (const a of ACTIONS) this.correspondances[a] = this.correspondances[a].filter((c) => c !== code);
+    this.correspondances[action] = [code, ...this.correspondances[action].slice(1)];
+    this.touches.clear(); // éviter une touche « coincée » sous son ancien rôle
+  }
+  ```
+
+  Dans le HTML, ajoutez `<h2>Touches</h2><ul id="reglages"></ul>` après le bouton de pause, puis :
+
+  ```ts
+  const reglages = document.querySelector<HTMLUListElement>('#reglages')!;
+  const NOMS: Record<Action, string> = { gauche: 'Gauche', droite: 'Droite', valider: 'Valider', pause: 'Pause' };
+  const actions = () => jeu.plugins.get('actions') as ActionsPlugin;
+
+  try {
+    const sauve = JSON.parse(localStorage.getItem('festival-touches') ?? 'null') as Record<Action, string[]> | null;
+    if (sauve) jeu.events.once(Phaser.Core.Events.READY, () => Object.assign(actions().correspondances, sauve));
+  } catch {
+    // réglages illisibles ou stockage indisponible : touches par défaut
+  }
+
+  for (const action of ACTIONS.filter((a) => a !== 'pause')) {
+    const item = document.createElement('li');
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    const etiqueter = () => {
+      bouton.textContent = NOMS[action] + ' : ' + (actions()?.correspondances[action][0] ?? TOUCHES[action][0]) + ' (changer)';
+    };
+    etiqueter();
+    bouton.addEventListener('click', () => {
+      bouton.textContent = NOMS[action] + ' : appuyez sur une touche…';
+      annoncer('Appuyez sur la nouvelle touche pour ' + NOMS[action] + ', ou Échap pour annuler.');
+      addEventListener('keydown', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation(); // le plugin ne doit pas recevoir cette frappe
+        if (e.code !== 'Escape') {
+          actions().remapper(action, e.code);
+          try {
+            localStorage.setItem('festival-touches', JSON.stringify(actions().correspondances));
+          } catch {
+            // non mémorisé, mais actif pour cette session
+          }
+          annoncer(NOMS[action] + ' : touche ' + e.code + '.');
+        }
+        for (const b of reglages.querySelectorAll('button')) b.dispatchEvent(new Event('etiqueter'));
+      }, { once: true, capture: true });
+    });
+    bouton.addEventListener('etiqueter', etiqueter);
+    item.append(bouton);
+    reglages.append(item);
+  }
+  ```
+
+  L'écouteur est posé **en phase de capture** sur la fenêtre, avec `once` : il reçoit la frappe
+  avant tout le monde, une seule fois, et `stopImmediatePropagation` empêche le plugin de la
+  traiter. L'appel `actions()?.` protège le premier affichage, quand le jeu n'a peut-être pas encore
+  démarré ses plugins. Les boutons affichent le code (`KeyK`, `ArrowLeft`) : pour afficher le
+  caractère de la disposition de l'utilisateur, l'API `navigator.keyboard.getLayoutMap()` existe,
+  mais seulement dans certains navigateurs (voir MDN) ; prévoyez alors le code comme solution de
+  repli. Vérifiez enfin qu'une touche réattribuée fonctionne dans le jeu après avoir cliqué sur
+  celui-ci, et qu'un rechargement conserve le réglage.
+  </details>
+</ExerciseBlock>
+
+## Livrable et critère « terminé »
+
+Le livrable est le dépôt, l'URL publique et le README. L'atelier est **terminé** quand :
+
+- une partie complète se joue au clavier seul, à la souris seule, au doigt sur un téléphone, et à
+  la manette si vous en avez une (sinon, le README le dit) ;
+- la pause fonctionne au clavier, au bouton HTML et au changement d'onglet, et une deuxième partie
+  repart de zéro ;
+- `npm test` passe, avec au moins les tests de `fronts` et `zoneMorte` ;
+- le README justifie le choix du moteur en trois critères au moins, donne le poids mesuré du
+  paquet, la liste des recettes manuelles et les touches ; `CREDITS.md` liste chaque ressource et
+  sa licence ;
+- le plugin d'actions ne contient aucune référence au jeu des gobelets (il est réutilisable tel
+  quel).
+
+## Pièges
+
+<CommonError title="Initialiser l'état d'une partie dans le constructeur de la scène">
+  Phaser crée chaque scène une fois et la réutilise : un score, un compteur de vies ou un tableau d'ennemis initialisé dans la déclaration des champs survit d'une partie à l'autre (le quiz l'a montré). Réinitialisez tout ce qui appartient à une partie dans `init` ou `create`. Le même raisonnement vaut pour les écouteurs posés sur `window` ou sur `this.game.events` depuis une scène : retirez-les à l'arrêt de la scène (`this.events.once(Phaser.Scenes.Events.SHUTDOWN, …)`), sinon ils s'accumulent à chaque partie.
+</CommonError>
+
+- **Copier un tutoriel d'une autre version** : un exemple écrit pour Phaser 3, ou pour une version
+  antérieure, peut appeler une API renommée. L'éditeur, avec les types du paquet, vous le signale :
+  ne le faites pas taire avec `any`.
+- **`setInterval` dans une scène** : il ne se fige pas avec la pause et survit à la scène. Utilisez
+  `this.time`.
+- **Lire les entrées dans chaque scène** sans état commun : la pause se rouvre ou se referme dans la
+  même image.
+- **Tout dessiner dans le canvas** : menus, réglages et score dans le canvas sont invisibles aux
+  lecteurs d'écran et ne se zooment pas avec la page.
+- **Ressources trop lourdes** : une image de fond de plusieurs mégaoctets pour un écran de 480 pixels
+  de large ; un son non compressé.
+
+## Accessibilité
+
+Un jeu ne peut pas toujours être accessible à tous, mais beaucoup d'obstacles s'évitent pour un coût
+faible. Les *Game Accessibility Guidelines*, rédigées par des studios et des spécialistes, classent
+les recommandations par coût : commencez par les « basiques ». Dans cet atelier :
+
+- **Entrées** : toutes les actions au clavier, à la souris, au doigt et à la manette ; touches
+  réglables (l'exercice) ; aucune combinaison de touches simultanées.
+- **Interface en HTML** : aide, score, état et pause hors du canvas ; les changements importants
+  annoncés dans une zone `role="status"`, sans annoncer chaque point (trop bavard).
+- **Temps** : une pause toujours disponible ; une option « vitesse réduite » est une amélioration
+  simple (divisez la vitesse de chute).
+- **Mouvement** : l'animation de rebond du bac est désactivée si `prefers-reduced-motion` est
+  actif ; aucun clignotement.
+- **Perception** : couleurs contrastées sur le fond (3:1 au moins pour les objets du jeu), et
+  aucune information portée seulement par la couleur ou seulement par le son.
+
+## Spécifier le plugin, puis prouver
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="expert"
+  title="Spécifier un plugin d'entrées pour un autre jeu, puis prouver qu'il tient son contrat"
+>
+  <p>
+    Votre plugin doit maintenant servir à un jeu de plateforme, qui ajoute une action « sauter »
+    avec un saut plus haut quand la touche est maintenue. Avant toute génération, écrivez la
+    <strong>spécification</strong> du plugin : la liste des actions, la sémantique exacte de
+    <code>estEnfoncee</code> et de <code>vientDEtreAppuyee</code> (combien d'images est-elle vraie ?
+    que se passe-t-il pour une frappe plus brève qu'une image, une touche maintenue pendant le
+    changement de scène, une perte de focus, une frappe sur un bouton HTML ?), les entrées couvertes,
+    le réglage des touches, et ce que le plugin ne doit <strong>pas</strong> connaître du jeu.
+  </p>
+  <p>
+    Confiez cette spécification à un assistant de code pour qu'il adapte le plugin. Puis
+    <strong>prouvez</strong> que le résultat la respecte : un test Vitest par règle de la
+    spécification sur les fonctions pures, et une recette manuelle écrite pour ce qui dépend du
+    navigateur (perte de focus, bouton HTML, manette). Une règle sans test ni recette n'est pas
+    prouvée.
+  </p>
+  <p>
+    Livrable : la spécification, le tableau « règle, preuve (test ou recette), résultat », et les
+    écarts trouvés dans le code généré avec leur correction. Vous devez pouvoir défendre chaque
+    ligne du plugin final, y compris celles que vous n'avez pas écrites.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Atelier jeu avec un moteur — R5.DWeb-DI.07">
+
+**Place dans la ressource :** premier des ateliers de la séance DI10 du plan du semestre (8 h sur
+les 26 h à construire). Prérequis : 4.4.1, 4.4.2 et le tableau des moteurs de 5.1.5 (séance DI2).
+
+**Déroulé suggéré :**
+- **Séance 1 (3 h)** : choix du moteur, discussion des alternatives et rédaction du paragraphe du
+  README — 30 min ; création du projet, version figée — 20 min ; configuration et scènes, quiz,
+  squelette des cinq scènes avec transitions — 60 min ; plugin d'actions (lecture du code, quatre
+  décisions, écriture dans le projet) — 70 min.
+- **Séance 2 (3 h)** : physique Arcade et scène de jeu — 60 min ; ressources réelles, crédits,
+  son — 45 min ; pause, onglet caché, record — 30 min ; lecture comparée avec le playground et
+  recettes croisées entre binômes — 45 min.
+- **Séance 3 (2 h)** : tests Vitest — 25 min ; build, poids, publication, test sur téléphone —
+  35 min ; exercice des touches réglables — 50 min ; vérification des critères « terminé » — 10 min.
+  L'activité IA se fait en autonomie après l'atelier.
+
+**Matériel :** prévoir quelques manettes à prêter (une par groupe de quatre suffit pour vérifier),
+et des téléphones pour le tactile. Sans manette, le critère correspondant est remplacé par une
+relecture du code de la manette.
+
+**Erreurs fréquentes :**
+- État de partie initialisé dans les champs de la scène ; écouteurs accumulés à chaque partie.
+- Appels de Phaser 3 copiés d'un tutoriel, masqués par `any`.
+- `setInterval` au lieu de `this.time` ; pause qui se rouvre aussitôt (entrées lues par scène).
+- Menus et score dessinés dans le canvas ; pas de bouton de pause en HTML.
+- Ressources sans licence vérifiée ; images non redimensionnées.
+
+**PN visé :** AC34.03 (dispositifs interactifs sophistiqués) et AC34.04 (concevoir et développer
+des composants logiciels, plugins ou extensions : le plugin d'actions) ; ressource R5.DWeb-DI.07,
+items « jeu vidéo » et « approfondissement d'un framework de développement dédié ». Mobilisable
+dans la SAÉ 5.DWeb-DI.01, variante « Concevoir un dispositif interactif ».
+
+</TeacherNote>
