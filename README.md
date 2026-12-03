@@ -24,6 +24,7 @@ Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du 
 | React 19 | Composants interactifs (playgrounds, quiz) |
 | [CodeMirror 6](https://codemirror.net/) | Éditeur des playgrounds (aperçu dans une iframe isolée, `src/components/interactive/playground/`) |
 | [sucrase](https://github.com/alangpierce/sucrase) + [esm.sh](https://esm.sh) | Playgrounds React : TSX/JSX compilé dans le navigateur, React chargé depuis esm.sh |
+| `@vue/compiler-sfc` et `svelte/compiler` (esm.sh) | Playgrounds Vue et Svelte : composants compilés dans l'aperçu, compilateur téléchargé à la demande |
 | Tailwind 4 (via `@tailwindcss/vite`) | Utilitaires CSS |
 
 ## Démarrage
@@ -103,8 +104,27 @@ Ces fonctions passent par des surcharges de composants Starlight dans `src/compo
 - **React** (`template="react"`) : un fichier `App.js`, `App.jsx` ou `App.tsx` avec `export default`. Le JSX est compilé par sucrase
   dans la page ; seul React est téléchargé depuis esm.sh (version fixée dans `playground/preview.ts`).
   Le livre n'utilise que `App.tsx` (React uniquement en TSX).
+- **Vue** (`template="vue"`) : `App.vue` (composant monopage, `<script setup lang="ts">` accepté), avec
+  d'autres `.vue`, `.ts`/`.js` et `styles.css` importables par chemin relatif (`./Header.vue`, `./theme`).
+  **Svelte** (`template="svelte"`) : `App.svelte` (Svelte 5, runes), avec d'autres `.svelte`, des modules
+  `.svelte.ts` (runes hors composant), `.ts`/`.js` et `styles.css`.
+  La compilation a lieu **dans l'iframe** (`playground/sfc-runtime.js`, jamais dans la page du livre) avec
+  le compilateur officiel (`@vue/compiler-sfc`, `svelte/compiler`) ; les versions sont figées dans
+  `playground/preview.ts` (importmap vers esm.sh). Le compilateur n'est téléchargé que pour ces playgrounds :
+  le premier aperçu prend une à deux secondes de plus, puis le cache du navigateur prend le relais.
+  - TypeScript : types retirés sans vérification (sucrase pour Vue et les `.ts`, Svelte 5 pour
+    `<script lang="ts">`, qui n'accepte que les annotations : pas d'`enum` ni de `namespace` dans un `.svelte`).
+  - `<style scoped>` (Vue) et le CSS de composant (Svelte) fonctionnent ; pas de préprocesseur (`lang="scss"`)
+    ni de `<style module>`.
+  - Erreurs de compilation dans la console du playground et dans l'aperçu (fichier, ligne, extrait) ;
+    avertissements du compilateur (accessibilité en Svelte, par exemple) en jaune. Les numéros de ligne
+    d'une erreur **d'exécution** désignent le code compilé (`App.vue.js`), pas le fichier source.
+  - Le runtime est en mode développement (avertissements de Vue et de Svelte dans la console).
 - La console capture `console.*` et les erreurs (avec fichier et ligne).
 - « Ouvrir dans CodeSandbox » envoie une copie à codesandbox.io uniquement si l'étudiant clique.
+  Pour Vue et Svelte, la copie est une page statique (modèle `static`) : vos fichiers tels quels, plus
+  `index.html` et `loader.js` (le même compilateur que l'aperçu) ; modifier un fichier puis recharger
+  l'aperçu suffit, sans installation.
 
 ## Écrire un exemple interactif
 
@@ -127,6 +147,30 @@ import * as code from '@/code/02-integration-maitrisee/01-css-avance/01-grid';
 
 <CodePlayground client:load title="Grid" template="static" files={code.playground1} />
 ```
+
+Pour Vue ou Svelte, même principe, avec `template="vue"` (fichier d'entrée `/App.vue`) ou
+`template="svelte"` (`/App.svelte`). Les autres fichiers deviennent des onglets :
+
+```ts
+export const playgroundVue: Record<string, string> = {
+  '/App.vue': `<script setup lang="ts">
+import { ref } from 'vue';
+const compteur = ref<number>(0);
+</script>
+
+<template>
+  <button type="button" @click="compteur++">Compteur : {{ compteur }}</button>
+</template>`,
+};
+```
+
+```mdx
+<CodePlayground client:load title="Compteur Vue" template="vue" files={code.playgroundVue} />
+```
+
+Pensez à échapper `` ` `` et `${` dans ces chaînes (fréquent en Svelte : `` {`texte ${x}`} ``).
+Garder un lien vers le REPL officiel (Vue SFC Playground, playground Svelte) reste utile pour montrer
+le code compilé ou partager un exemple.
 
 ## Structure
 
@@ -228,7 +272,6 @@ docs/
 - [ ] AC34.03 : WebXR et moteurs introduits au S5 (5.1.5) ; un TP complet de réalité virtuelle reste à
   écrire (R5.DWeb-DI.07, 20 h de TP).
 - [ ] AC35.03 (nom, identité, forme juridique d'une entreprise) : hors du champ du livre (R5.03, R6.01).
-- [ ] Playgrounds Vue et Svelte (aujourd'hui : liens vers les REPL officiels).
 
 ### Technique
 
