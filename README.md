@@ -2,7 +2,7 @@
 
 **Parcours interactif du développement web — BUT MMI, parcours DWeb-DI**
 
-Un livre-site couvrant les 5 semestres du développement web en BUT Métiers du Multimédia et de l'Internet : du premier `<h1>` au déploiement en production. Aligné avec le programme national (PN 2022) du parcours DWeb-DI, à double lecture étudiant/enseignant, avec une intégration progressive et raisonnée des LLM.
+Un livre-site couvrant les 6 semestres du développement web en BUT Métiers du Multimédia et de l'Internet : du premier `<h1>` au déploiement en production. Aligné avec le programme national (PN 2022) du parcours DWeb-DI, à double lecture étudiant/enseignant, avec une intégration progressive et raisonnée des LLM.
 
 ## Chiffres clés
 
