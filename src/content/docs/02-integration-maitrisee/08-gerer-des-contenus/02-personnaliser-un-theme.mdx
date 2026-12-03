@@ -1,0 +1,539 @@
+---
+title: Personnaliser un thème
+description: "Thème enfant WordPress : style.css, functions.php, actions et filtres, theme.json d'un thème par blocs, modèle de page en HTML de blocs ou en PHP, accessibilité et performance"
+sidebar:
+  order: 2
+  badge:
+    text: R2.11
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/08-gerer-des-contenus/02-personnaliser-un-theme';
+
+Le site des Sentiers tourne en local avec le thème par défaut
+([WordPress en local](/02-integration-maitrisee/08-gerer-des-contenus/01-wordpress-en-local/)).
+Le club veut ses couleurs, une typographie très lisible, un filet vert sous le titre des comptes
+rendus et une page « Sorties » qui liste les derniers récits. Une partie se règle à la souris dans
+l'éditeur de site ; mais ces réglages vivent dans la base, se perdent d'un site à l'autre et ne se
+versionnent pas. Pour une personnalisation durable, on écrit un **thème enfant** : un petit thème
+qui hérite de tout le thème choisi (le **parent**) et ne contient que les différences.
+
+Ce chapitre montre le strict nécessaire en PHP, chaque ligne expliquée : vous n'avez pas besoin
+de connaître ce langage pour le suivre, seulement de lire attentivement.
+
+## Pourquoi un thème enfant
+
+Modifier directement les fichiers du thème installé semble plus simple. Mais à sa prochaine mise à
+jour, WordPress remplace tout son dossier : vos modifications disparaissent. Et ne pas le mettre à
+jour pour les garder, c'est garder aussi ses failles.
+
+<KeyConcept title="Le parent fournit, l'enfant remplace">
+  WordPress cherche chaque fichier d'abord dans le thème **enfant**, puis dans le **parent**. Un
+  modèle de page présent dans l'enfant remplace celui du parent ; un modèle absent est pris chez le
+  parent. Les réglages du `theme.json` de l'enfant s'appliquent par-dessus ceux du parent. Le
+  `functions.php` de l'enfant, lui, ne remplace pas celui du parent : les deux s'exécutent
+  (l'enfant d'abord). Le parent peut ainsi être mis à jour sans toucher à votre travail.
+</KeyConcept>
+
+On part ici de **Twenty Twenty-Five**, un **thème par blocs** : ses modèles de page sont des
+fichiers HTML de blocs et ses réglages sont dans un fichier `theme.json`. Le cas d'un thème
+**classique**, aux modèles écrits en PHP, est traité plus bas.
+
+## Le minimum : un dossier et un fichier style.css
+
+Un thème enfant est un dossier dans `wp-content/themes/`. Voici celui des Sentiers, une fois
+terminé :
+
+```text
+sentiers/
+├── style.css                 en-tête obligatoire, puis votre CSS
+├── functions.php             code PHP du thème (facultatif)
+├── theme.json                réglages et styles (facultatif)
+└── templates/
+    └── page-sorties.html     modèle de la page « Sorties » (facultatif)
+```
+
+Seul `style.css` est obligatoire, et seulement pour son **en-tête**, un commentaire que WordPress
+lit pour reconnaître le thème :
+
+```css
+/*
+Theme Name: Les Sentiers
+Template: twentytwentyfive
+Description: Thème enfant de Twenty Twenty-Five pour le club de randonnée Les Sentiers.
+Version: 1.0.0
+Requires at least: 6.6
+Text Domain: sentiers
+*/
+
+/* Les comptes rendus de sortie : un filet vert sous le titre */
+.sortie-terrain h1 {
+	border-bottom: 4px solid var(--wp--preset--color--foret);
+	padding-bottom: 0.25em;
+}
+```
+
+La ligne décisive est `Template` : le **nom du dossier** du parent (`twentytwentyfive`), pas son
+nom affiché. Une faute de frappe, et WordPress signale un thème « cassé » dans **Apparence ›
+Thèmes**.
+
+Où créer ce dossier ? Dans la voie A, directement dans `/var/www/sentiers/wp-content/themes/`.
+Avec wp-env, gardez-le dans un dossier de projet (versionné avec Git) et déclarez-le dans un
+fichier `.wp-env.json` placé à côté :
+
+```json
+{
+	"core": null,
+	"themes": [ "./sentiers" ]
+}
+```
+
+Relancez `npx @wordpress/env start` : le thème apparaît dans **Apparence › Thèmes**, où vous
+l'activez. Toute modification de vos fichiers est visible au rechargement de la page.
+
+## functions.php et les hooks
+
+### Charger la feuille de style
+
+WordPress ne charge pas tout seul le `style.css` du thème enfant : le parent charge sa propre
+feuille, et c'est à l'enfant de déclarer la sienne. Cela se fait dans `functions.php` :
+
+```php
+<?php
+/**
+ * Fonctions du thème enfant Les Sentiers.
+ */
+
+// Action : charger la feuille du thème enfant, après celle du parent (priorité 20 > 10).
+function sentiers_styles(): void {
+	wp_enqueue_style(
+		'sentiers-style',                    // identifiant unique de la feuille
+		get_stylesheet_uri(),                // l'adresse du style.css du thème ENFANT
+		array(),                             // dépendances : aucune
+		wp_get_theme()->get( 'Version' )     // version : change l'adresse à chaque mise à jour
+	);
+}
+add_action( 'wp_enqueue_scripts', 'sentiers_styles', 20 );
+```
+
+Ligne à ligne :
+
+- `<?php` ouvre le code PHP ; un fichier qui ne contient que du PHP ne le referme pas.
+- `function sentiers_styles(): void { … }` déclare une fonction, comme en TypeScript ; `: void`
+  dit qu'elle ne renvoie rien. Son nom commence par `sentiers_` : toutes les fonctions du parent,
+  du cœur et des extensions partagent le même espace de noms, et un nom déjà pris provoque une
+  erreur fatale. Préfixez **toujours**.
+- `wp_enqueue_style(…)` met la feuille dans la file des styles à charger ; WordPress écrira la
+  balise `<link>` dans le `<head>`. La version est ajoutée à l'adresse (`style.css?ver=1.0.0`) :
+  changer la version dans l'en-tête force les navigateurs à recharger la feuille.
+- `get_stylesheet_uri()` désigne le `style.css` du thème **actif**, donc de l'enfant. (Les
+  fonctions dont le nom contient `template` ou `parent_theme`, elles, désignent le parent.)
+- `add_action( 'wp_enqueue_scripts', 'sentiers_styles', 20 )` demande à WordPress d'appeler
+  `sentiers_styles` au moment où il prépare les styles et scripts de la page. Le parent s'y
+  inscrit avec la priorité par défaut, 10 ; 20 passe après, et votre CSS l'emporte à
+  spécificité égale.
+
+### Actions et filtres
+
+`add_action` est la porte d'entrée de toute personnalisation par le code. WordPress émet, pendant
+la construction de chaque page, des centaines de **points d'accroche** (*hooks*) nommés ; votre
+code s'y inscrit. C'est le même principe qu'`addEventListener` : vous ne dites pas *quand*
+exécuter votre fonction, vous dites *à quel événement* la rattacher. Il en existe deux sortes :
+
+| | Action | Filtre |
+|---|---|---|
+| **Sert à** | **faire** quelque chose à un moment donné | **modifier** une valeur avant que WordPress l'utilise |
+| **S'inscrit avec** | `add_action( 'nom', 'fonction', priorité )` | `add_filter( 'nom', 'fonction', priorité )` |
+| **La fonction** | ne renvoie rien | reçoit la valeur et **doit la renvoyer** |
+| **Exemples** | `wp_enqueue_scripts` (charger styles et scripts), `after_setup_theme` (déclarer des fonctions du thème), `wp_footer` (écrire en bas de page) | `body_class` (les classes de `<body>`), `the_content` (le contenu d'un article), `excerpt_length` (la longueur des extraits) |
+
+Le filtre `body_class` permet d'ajouter une classe au `<body>` des comptes rendus de sortie, que
+le CSS de `style.css` utilise pour le filet vert :
+
+```php
+// Filtre : ajouter une classe au <body> des articles de la catégorie « Sorties ».
+function sentiers_classe_sortie( array $classes ): array {
+	if ( is_single() && has_category( 'sorties' ) ) {
+		$classes[] = 'sortie-terrain';   // $tableau[] = valeur : ajoute à la fin (push)
+	}
+	return $classes; // un filtre renvoie TOUJOURS la valeur, modifiée ou non
+}
+add_filter( 'body_class', 'sentiers_classe_sortie' );
+```
+
+Les variables PHP commencent par `$`. `is_single()` est vrai sur la page d'un article,
+`has_category( 'sorties' )` si cet article est dans la catégorie dont le slug est `sorties`. Ce
+sont des **marqueurs conditionnels** (*conditional tags*) ; la documentation de WordPress en donne
+la liste.
+
+<PredictionQuiz
+  client:load
+  id="filtre-sans-return"
+  code={code.quizFiltre}
+  language="php"
+  question="Un visiteur ouvre la page d'accueil du site. Que se passe-t-il ?"
+  options={[
+    { text: "La page s'affiche normalement : la classe n'est ajoutée que sur les articles de sorties", correct: false },
+    { text: "La page s'affiche, mais <body> n'a plus aucune classe", correct: false },
+    { text: "PHP lève une TypeError : la fonction promet un tableau et ne renvoie rien. La page affiche une erreur au lieu du site", correct: true },
+    { text: "WordPress ignore le filtre, puisqu'il ne renvoie rien", correct: false }
+  ]}
+  explanation="La fonction déclare : array, mais n'a aucun return : elle se termine sans valeur, dans tous les cas, et pas seulement sur les sorties. PHP refuse ce mensonge sur le type de retour et lève une TypeError (« Return value must be of type array, none returned »), qui arrête la construction de la page. Selon la configuration, WordPress affiche alors le message détaillé (WP_DEBUG activé, comme avec wp-env) ou « Il y a eu une erreur critique sur ce site ». Sans le type de retour, la fonction renverrait null et l'erreur surviendrait plus loin, dans WordPress, plus difficile à relier à sa cause. Un filtre renvoie toujours la valeur qu'il a reçue, modifiée ou non."
+/>
+
+<CommonError title="Tester son PHP sur le site en ligne">
+  Une erreur dans `functions.php` rend **tout le site** inaccessible, administration comprise,
+  puisque ce fichier est chargé à chaque page. Écrivez et testez le code du thème en local, avec
+  l'affichage des erreurs activé (`WP_DEBUG`, déjà activé par wp-env), et ne déployez qu'un thème
+  qui fonctionne. Si cela arrive quand même, l'écran d'erreur ne vous laisse pas d'autre choix que
+  de corriger ou renommer le fichier fautif par SFTP : d'où l'intérêt d'y avoir accès.
+</CommonError>
+
+## theme.json : les réglages d'un thème par blocs
+
+Dans un thème par blocs, les couleurs, typographies, espacements et styles par défaut des blocs ne
+s'écrivent pas d'abord en CSS, mais dans `theme.json`. WordPress en tire le CSS, **et** les choix
+proposés aux rédacteurs dans l'éditeur (la palette du sélecteur de couleur, par exemple).
+
+```json
+{
+	"$schema": "https://schemas.wp.org/wp/6.6/theme.json",
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{ "slug": "base", "name": "Papier", "color": "#fbfaf7" },
+				{ "slug": "contrast", "name": "Encre", "color": "#1b1b1b" },
+				{ "slug": "accent-1", "name": "Accent 1", "color": "#FFEE58" },
+				{ "slug": "accent-2", "name": "Accent 2", "color": "#F6CFF4" },
+				{ "slug": "accent-3", "name": "Accent 3", "color": "#503AA8" },
+				{ "slug": "accent-4", "name": "Accent 4", "color": "#686868" },
+				{ "slug": "accent-5", "name": "Accent 5", "color": "#FBFAF3" },
+				{ "slug": "accent-6", "name": "Accent 6", "color": "color-mix(in srgb, currentColor 20%, transparent)" },
+				{ "slug": "foret", "name": "Forêt", "color": "#1f5130" },
+				{ "slug": "mousse", "name": "Mousse", "color": "#dfe9d8" }
+			]
+		}
+	},
+	"styles": {
+		"color": {
+			"background": "var:preset|color|base",
+			"text": "var:preset|color|contrast"
+		},
+		"elements": {
+			"link": { "color": { "text": "var:preset|color|foret" } },
+			"button": {
+				"color": { "background": "var:preset|color|foret", "text": "var:preset|color|base" }
+			}
+		}
+	}
+}
+```
+
+- `$schema` permet à VS Code de compléter et de vérifier le fichier.
+- `settings` décrit ce qui est **disponible** : ici la palette. Chaque couleur devient une
+  variable CSS `--wp--preset--color--<slug>` et deux classes, `.has-<slug>-color` et
+  `.has-<slug>-background-color`, que l'éditeur applique quand un rédacteur choisit cette couleur.
+- `styles` décrit ce qui est **appliqué** : le fond et le texte de la page, les liens, les
+  boutons. `var:preset|color|foret` est l'écriture abrégée de `var(--wp--preset--color--foret)`.
+
+Ce sont exactement les **jetons de design** du chapitre
+[Variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/#du-css-aux-design-tokens) :
+des décisions centralisées, exposées en variables CSS. Votre `style.css` peut d'ailleurs s'en
+servir, comme le filet vert.
+
+<CommonError title="Une palette d'enfant remplace celle du parent">
+  Les réglages de l'enfant s'ajoutent à ceux du parent, **sauf les listes** : une `palette` déclarée
+  dans l'enfant remplace entièrement celle du parent. Si vous ne déclarez que vos deux couleurs, les
+  variables `--wp--preset--color--accent-1` à `accent-6` du parent disparaissent, alors que ses
+  modèles et ses compositions s'en servent (vérifié avec Twenty Twenty-Five : la couleur des dates
+  d'articles, par exemple, utilise `accent-4`). D'où la palette ci-dessus : celle du parent recopiée,
+  avec vos valeurs pour `base` et `contrast` et vos couleurs ajoutées. Pour retrouver les slugs du
+  parent, ouvrez son `theme.json`.
+</CommonError>
+
+Le playground reproduit ce que WordPress fait d'un `theme.json` (en version réduite), et vérifie
+les contrastes. Un couple de couleurs est insuffisant au départ : trouvez-le, puis corrigez la
+palette ou le style concerné.
+
+<CodePlayground
+  client:load
+  title="Du theme.json au CSS"
+  template="static"
+  files={code.playgroundThemeJson}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+Deux remarques pour la suite. D'abord, une **police** se déclare aussi dans `theme.json`
+(`settings.typography.fontFamilies`, avec des fichiers `woff2` rangés dans le thème) : elle est
+alors servie par votre site, sans requête vers un service tiers, et proposée dans l'éditeur. Ensuite,
+`theme.json` n'est pas le dernier mot.
+
+<CommonError title="« J'ai modifié theme.json et rien ne change »">
+  Les styles se superposent dans cet ordre : valeurs par défaut de WordPress, `theme.json` du
+  parent, `theme.json` de l'enfant, puis les réglages faits à la souris dans **Apparence › Éditeur ›
+  Styles**, enregistrés dans la base. Ces derniers l'emportent sur vos fichiers. Si quelqu'un a déjà
+  changé la couleur des liens dans l'éditeur, votre `theme.json` n'y peut rien : réinitialisez ces
+  styles dans l'éditeur (menu des styles, « Réinitialiser »), ou reportez-les dans le fichier. Même
+  logique pour les modèles : un modèle modifié dans l'éditeur de site est enregistré en base et
+  masque le fichier, jusqu'à ce que vous rétablissiez la version du thème.
+</CommonError>
+
+## Un modèle de page
+
+### Dans un thème par blocs : du HTML de blocs
+
+Un modèle est un fichier HTML rangé dans `templates/`. WordPress choisit le modèle d'une page selon
+une **hiérarchie** : pour une page dont le slug est `sorties`, il cherche d'abord `page-sorties.html`,
+puis des modèles de plus en plus généraux (dont `page.html`, et en dernier `index.html`), à chaque
+fois dans l'enfant avant le parent. Il suffit donc de créer
+`templates/page-sorties.html` dans l'enfant :
+
+```html
+<!-- wp:template-part {"slug":"header"} /-->
+
+<!-- wp:group {"tagName":"main","layout":{"type":"constrained"}} -->
+<main class="wp-block-group">
+	<!-- wp:post-title {"level":1} /-->
+	<!-- wp:post-content {"layout":{"type":"constrained"}} /-->
+
+	<!-- wp:heading -->
+	<h2 class="wp-block-heading">Derniers comptes rendus</h2>
+	<!-- /wp:heading -->
+
+	<!-- wp:query {"queryId":1,"query":{"perPage":5,"postType":"post","order":"desc","orderBy":"date","inherit":false}} -->
+	<div class="wp-block-query">
+		<!-- wp:post-template -->
+			<!-- wp:post-title {"level":3,"isLink":true} /-->
+			<!-- wp:post-date /-->
+			<!-- wp:post-excerpt /-->
+		<!-- /wp:post-template -->
+
+		<!-- wp:query-no-results -->
+			<!-- wp:paragraph -->
+			<p>Aucun compte rendu pour le moment.</p>
+			<!-- /wp:paragraph -->
+		<!-- /wp:query-no-results -->
+	</div>
+	<!-- /wp:query -->
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer"} /-->
+```
+
+Chaque bloc est délimité par des commentaires `<!-- wp:nom {réglages} -->`, qui portent ses
+réglages en JSON ; le HTML entre eux est ce que le bloc affiche. On y reconnaît : l'en-tête et le
+pied de page du parent (`template-part`), un `<main>` (WordPress y attache le lien d'évitement
+« Aller au contenu »), le titre et le contenu de la page, puis une **boucle de requête** (`query`)
+qui affiche les cinq derniers articles avec leur titre en `<h3>`, leur date et leur extrait.
+
+Écrire ce balisage à la main est délicat : un réglage mal formé et l'éditeur déclare le bloc
+invalide. La méthode sûre consiste à **composer le modèle dans l'éditeur de site** (Apparence ›
+Éditeur › Modèles), à l'afficher en mode **Éditeur de code** (menu à trois points), puis à copier le
+balisage dans votre fichier, et enfin à rétablir le modèle d'origine dans l'éditeur, pour que votre
+fichier soit bien celui qui s'applique. Pour qu'un modèle soit proposé au choix sur **n'importe
+quelle** page, et non sur la seule page `sorties`, on le déclare en plus dans `theme.json`, rubrique
+`customTemplates`.
+
+### Dans un thème classique : un fichier PHP
+
+Les thèmes classiques, encore très nombreux, écrivent leurs modèles en PHP. Un modèle de page
+proposé au choix dans l'éditeur se reconnaît à son commentaire `Template Name` :
+
+```php
+<?php
+/**
+ * Template Name: Sorties du club
+ */
+
+get_header(); // l'en-tête du thème parent (son fichier header.php)
+?>
+
+<article class="sorties">
+	<?php while ( have_posts() ) : the_post(); ?>
+		<h1><?php the_title(); ?></h1>
+		<?php the_content(); ?>
+	<?php endwhile; ?>
+
+	<p class="sorties-club">
+		Sorties organisées par <?php echo esc_html( get_bloginfo( 'name' ) ); ?>.
+	</p>
+</article>
+
+<?php
+get_footer(); // le pied de page du thème parent (footer.php)
+```
+
+- PHP alterne avec le HTML : ce qui est entre `<?php` et `?>` est exécuté, le reste est envoyé tel
+  quel.
+- `get_header()` et `get_footer()` insèrent l'en-tête et le pied de page du thème (de l'enfant s'il
+  en a, sinon du parent).
+- `while ( have_posts() ) : the_post();` est **la boucle** de WordPress : pour chaque contenu de la
+  requête (ici, la page elle-même), elle prépare ses données ; `the_title()` et `the_content()` les
+  affichent.
+- `esc_html( … )` **échappe** une valeur avant de l'écrire dans le HTML : `<` devient `&lt;`, etc.
+  Toute donnée que vous affichez vous-même passe par une fonction d'échappement (`esc_html`,
+  `esc_attr` pour un attribut, `esc_url` pour une adresse) : c'est la protection contre l'injection
+  de script, vue au S4 dans [Sécurité web](/04-specialisation/02-back-profondeur/04-securite/).
+
+Nommez ce fichier, par exemple, `modele-sorties.php` : la documentation des thèmes déconseille le
+préfixe `page-` pour un modèle au choix, que WordPress interpréterait comme un modèle lié au slug
+d'une page. Et lisez le `header.php` du parent avant d'écrire votre modèle : beaucoup de thèmes
+classiques y **ouvrent** déjà le `<main>` (c'est le cas de Twenty Twenty-One), et un second `<main>`
+dans votre modèle casserait la structure de la page.
+
+## Accessibilité et performance du thème
+
+Le thème décide de l'apparence de **tous** les contenus : ses défauts se répètent sur chaque page.
+
+**Accessibilité.**
+
+- Vérifiez le contraste de chaque couple de la palette qui sera utilisé ensemble (texte, liens,
+  boutons, encadrés), comme dans le playground ; ne proposez pas aux rédacteurs une couleur de texte
+  illisible sur le fond.
+- Gardez un **focus visible** sur les liens et les boutons ; ne le supprimez pas dans `style.css`.
+- Respectez la hiérarchie des titres dans les modèles : un seul `<h1>` (le titre du contenu), des
+  niveaux sans saut, comme le `<h3>` des articles listés sous le `<h2>` du modèle.
+- Gardez le `<main>` et les parties d'en-tête et de pied de page : ce sont les repères de
+  navigation des lecteurs d'écran.
+- Les liens « Lire la suite » tous identiques sont ambigus hors contexte : préférez le titre de
+  l'article en lien, comme dans le modèle.
+- Le répertoire officiel signale par l'étiquette *accessibility-ready* les thèmes qui ont passé une
+  revue d'accessibilité : un bon point de départ pour choisir un parent, qui ne dispense pas de
+  vérifier le vôtre.
+
+**Performance.**
+
+- Ne chargez une feuille ou un script que là où il sert (une condition comme `is_page( 'sorties' )`
+  autour du `wp_enqueue_…`).
+- Servez les polices depuis le thème, en `woff2`, une ou deux graisses ; `"fontDisplay": "swap"`
+  affiche le texte avant que la police soit arrivée.
+- Préférez les réglages de `theme.json` au CSS ajouté : WordPress ne produit que le CSS des blocs
+  présents sur la page.
+- Chaque extension ajoute souvent ses propres styles et scripts à toutes les pages : comptez-les
+  dans l'onglet Network, et retirez celles qui ne servent pas.
+
+## Exercice
+
+<ExerciseBlock title="Le thème des Sentiers" difficulty={2}>
+  Créez le thème enfant `sentiers` de Twenty Twenty-Five, sur votre WordPress local.
+
+  1. Écrivez `style.css` et activez le thème. Vérifiez dans **Apparence › Thèmes** qu'il est bien
+     reconnu comme enfant.
+  2. Écrivez `functions.php` : chargement de la feuille de l'enfant, et filtre `body_class` qui
+     ajoute `sortie-terrain` aux articles de la catégorie « Sorties ». Vérifiez dans l'inspecteur
+     que la classe est présente sur un compte rendu, et absente sur un autre article.
+  3. Écrivez `theme.json` avec la palette du club (en gardant les slugs du parent) et les styles du
+     texte, des liens et des boutons. Vérifiez chaque contraste avec le playground ou l'outil de
+     contraste des DevTools.
+  4. Créez `templates/page-sorties.html` et une page dont le slug est `sorties` ; vérifiez qu'elle
+     liste les cinq derniers articles.
+  5. Ajoutez une composition de votre choix dans l'éditeur, puis passez la page « Sorties » au
+     clavier et à un outil d'audit d'accessibilité. Notez et corrigez ce qui relève du thème.
+
+  <details>
+  <summary>Solution</summary>
+
+  Les fichiers sont ceux de ce chapitre ; ils ont été vérifiés sur WordPress avec Twenty Twenty-Five
+  comme parent. Points de contrôle :
+
+  1. Si le thème apparaît comme « cassé » avec le message « Le thème parent est manquant », la ligne
+  `Template` ne correspond pas au nom du dossier du parent.
+  2. Le code de `sentiers_styles` et `sentiers_classe_sortie` ci-dessus. Le `<body>` d'un compte
+  rendu contient `wp-child-theme-sentiers` (ajouté par WordPress) et `sortie-terrain` (ajouté par
+  vous). Si la classe manque : le slug de la catégorie n'est pas `sorties` (voyez **Articles ›
+  Catégories**), ou la page n'est pas celle d'un article seul.
+  3. La palette du chapitre. Avec le fond `#fbfaf7`, le texte `#1b1b1b` donne environ 16,5:1, les
+  liens en `#1f5130` environ 8,8:1 ; le texte `#fbfaf7` sur un bouton `#1f5130`, de même. Une
+  couleur intermédiaire comme `#6f8f5f` (3,5:1 sur le fond) ne convient qu'à des éléments décoratifs,
+  pas à du texte ni à des liens.
+  4. Le fichier du chapitre. Si la page « Sorties » n'utilise pas ce modèle : son slug n'est pas
+  exactement `sorties`, ou un modèle du même nom a été modifié dans l'éditeur de site (rétablissez-le).
+  Pour ne lister que les comptes rendus, réglez le filtre de catégorie de la boucle de requête dans
+  l'éditeur, puis recopiez le balisage obtenu dans le fichier : c'est plus sûr que de l'écrire à la
+  main.
+  5. Les écarts typiques relevant du thème : contraste d'une couleur de la palette, focus peu visible
+  sur les boutons, niveaux de titres dans le modèle. Les écarts relevant du contenu (texte
+  alternatif, faux titres) se corrigent dans l'éditeur, pas dans le thème.
+  </details>
+</ExerciseBlock>
+
+## Faire générer un thème enfant, puis l'expliquer
+
+<LLMActivity
+  client:load
+  type="explain"
+  level="guided"
+  title="Expliquer, sans IA, chaque ligne d'un thème enfant généré"
+>
+  <ol>
+    <li>
+      Demandez à une IA un thème enfant de Twenty Twenty-Five pour un domaine de votre choix
+      (médiathèque, festival, boulangerie) : <code>style.css</code>, <code>functions.php</code> avec
+      un filtre, <code>theme.json</code> avec une palette.
+    </li>
+    <li>
+      Fermez la conversation. Pour chaque ligne de <code>functions.php</code> et chaque clé de
+      <code>theme.json</code>, écrivez <strong>vous-même</strong> ce qu'elle fait, en vous aidant
+      uniquement de ce chapitre et de la documentation officielle de WordPress (developer.wordpress.org).
+      Une ligne que vous ne savez pas expliquer est une ligne que vous ne gardez pas.
+    </li>
+    <li>
+      Installez le thème en local et vérifiez en particulier : la ligne <code>Template</code>
+      correspond-elle au dossier du parent ? Comment la feuille de style est-elle chargée, et est-ce
+      la méthode que décrit la documentation actuelle ? Les fonctions sont-elles préfixées ? Chaque
+      filtre renvoie-t-il sa valeur ? Les slugs de la palette du parent sont-ils conservés ? Les
+      valeurs affichées sont-elles échappées ?
+    </li>
+    <li>
+      Livrable : le thème corrigé, et un tableau « ligne, explication, vérification faite ».
+    </li>
+  </ol>
+</LLMActivity>
+
+<TeacherNote title="Personnaliser un thème — R2.11">
+
+**Visée :** AC14.06 « Déployer et personnaliser une application Web en utilisant un CMS ou un
+framework MVC » (niveau 1). Item de R2.11 traité : « installation et personnalisation de thèmes
+existants » ; le chapitre précédent couvre les rôles, les extensions et l'intégration de contenus.
+Les deux chapitres totalisent 6 h sur les 10 h de R2.11 ; le reste peut servir à un projet de site
+pour la SAÉ 2.02 (« Concevoir un produit ou un service et sa communication »).
+
+**Prérequis :** un WordPress local opérationnel (voie A ou B du chapitre précédent ; la voie C,
+Playground, ne permet pas d'ajouter facilement des fichiers de thème) ;
+[Variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/) pour `theme.json`.
+Aucun prérequis en PHP : le chapitre n'en montre que le nécessaire, commenté. Les fichiers du
+chapitre ont été testés avec Twenty Twenty-Five comme parent ; si la version de WordPress installée
+en salle propose un thème par défaut plus récent, garder Twenty Twenty-Five comme parent (il est
+téléchargeable depuis le répertoire officiel) ou adapter les slugs de la palette.
+
+**Déroulé suggéré (TP 3 h) :**
+1. Pourquoi un thème enfant, structure du dossier, `style.css`, activation — 20 min
+2. `functions.php` : chargement de la feuille, lecture ligne à ligne, actions et filtres, quiz — 30 min
+3. `theme.json` : palette et styles, erreur de la palette remplacée (la provoquer, puis la corriger), playground des contrastes — 35 min
+4. Modèle de page par blocs : composition dans l'éditeur de site, copie du balisage, rétablissement ; lecture du modèle PHP classique — 30 min
+5. Accessibilité et performance du thème — 10 min
+6. Exercice, questions 1 à 5 — 55 min
+
+L'activité IA se fait en autonomie.
+
+**Erreurs fréquentes :**
+- `Template:` qui reprend le nom affiché du parent (« Twenty Twenty-Five ») au lieu du nom de
+  son dossier.
+- Feuille de l'enfant jamais chargée (pas de `wp_enqueue_style`), ou chargée avant celle du parent.
+- Fonctions non préfixées ; filtre sans `return` ; point-virgule oublié en PHP (page d'erreur).
+- Palette de l'enfant réduite à ses propres couleurs : les variables `accent-*` du parent disparaissent.
+- Styles ou modèles modifiés dans l'éditeur de site qui masquent les fichiers du thème.
+- Balisage de blocs écrit à la main et déclaré invalide par l'éditeur.
+- Modèle PHP qui ouvre un second `<main>`, ou affiche une donnée sans `esc_html`.
+
+</TeacherNote>
