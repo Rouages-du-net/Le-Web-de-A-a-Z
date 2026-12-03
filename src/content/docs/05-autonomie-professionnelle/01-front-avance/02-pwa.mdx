@@ -242,6 +242,38 @@ Si un service worker défectueux est déjà en production, la sortie de secours 
 la même URL un `sw.js` qui supprime les caches et se désenregistre (`self.registration.unregister()`)
 dans `activate`. Sachez-le avant d'en avoir besoin.
 
+## Et une application mobile ?
+
+Quand le client demande « une app », trois voies s'offrent à un développeur web, de la plus proche
+à la plus éloignée de ce que vous savez déjà faire :
+
+- **La PWA** : votre site, installable depuis le navigateur, avec le hors-ligne de ce chapitre. Une
+  seule base de code, mise à jour à chaque déploiement, sans magasin d'applications ni validation
+  par un tiers.
+- **Capacitor** (de l'équipe Ionic) : la **même** application web (Vite, React, Vue ou TypeScript
+  sans framework), embarquée dans une coquille native iOS et Android. Le rendu reste du HTML et du
+  CSS affichés par une *webview* ; des extensions donnent accès aux fonctions du téléphone (caméra,
+  notifications, stockage, capteurs). L'application se publie dans les magasins.
+- **React Native** (de Meta) : on écrit des composants React en TypeScript, mais ils produisent des
+  **vues natives** du système, pas du DOM : pas de `<div>` ni de CSS au sens du navigateur, des
+  composants comme `<View>` et `<Text>` et des styles en objets. Vos acquis React (props, état,
+  hooks) servent ; votre HTML et votre CSS beaucoup moins. Le cadre Expo simplifie le démarrage et
+  la compilation.
+
+| Situation | Plutôt |
+|---|---|
+| Le hors-ligne et l'installation suffisent, pas d'exigence de magasin | PWA |
+| Présence dans les magasins exigée, application web déjà écrite à réutiliser | Capacitor |
+| Accès à une fonction du téléphone mal couverte par le web sur la plateforme visée | Capacitor (avec une extension), ou React Native |
+| Interface très riche en gestes et animations, qui doit se comporter exactement comme une app native | React Native (ou un développement natif) |
+
+Publier dans un magasin change le métier autant que le code : compte développeur (payant), règles et
+délais de validation propres à chaque magasin, et pour iOS une compilation qui demande en général un
+Mac avec Xcode ou un service de compilation en ligne. Une correction ne parvient plus à tous les
+utilisateurs au prochain déploiement, mais quand ils mettent à jour l'application. Avant de choisir,
+vérifiez dans la documentation officielle de Capacitor ou de React Native que la fonction dont vous
+avez besoin est bien couverte, sur les deux plateformes.
+
 ## Vérifier une PWA
 
 - **DevTools → Application** : état du service worker (activé, en attente), contenu des caches,
@@ -307,7 +339,7 @@ tests manuels hors-ligne sont désormais vos outils principaux.
 3. Cycle de vie : modifier `sw.ts` en direct, observer *waiting* dans l'onglet Application, quiz 2 — 25 min
 4. Tableau des stratégies, quiz 1 — 15 min
 5. Exercice réseau d'abord sur `/api/`, test en mode Offline — 35 min
-6. Discussion « PWA ou pas » sur les projets intégrateurs — 15 min
+6. Discussion « PWA ou pas » sur les projets intégrateurs, puis, pour ceux qui visent les magasins, Capacitor ou React Native (section « Et une application mobile ? », sans installation) — 15 min
 
 **Erreurs fréquentes :**
 - `sw.js` servi depuis un sous-dossier : le scope ne couvre pas l'application.
