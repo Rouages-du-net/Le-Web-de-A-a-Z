@@ -1,0 +1,588 @@
+---
+title: Tableaux de données
+description: "Baliser, rendre accessible et mettre en forme un tableau de données"
+sidebar:
+  order: 7
+  badge:
+    text: R1.11
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/01-fondations/02-html-semantique/04-tableaux';
+
+Horaires d'une salle, tarifs d'une adhésion, budget d'une soirée :
+certaines informations se lisent **en lignes et en colonnes**. HTML a
+un élément fait pour elles, `<table>`, et quelques balises qui
+permettent à un lecteur d'écran de dire, pour chaque valeur, à quoi
+elle correspond.
+
+## Quand utiliser un tableau
+
+Posez-vous une question : **chaque valeur se lit-elle au croisement
+d'une ligne et d'une colonne ?** Dans un budget, « 247,50 » n'a de sens
+que si l'on sait qu'il s'agit du montant **réel** (la colonne) des
+**pizzas** (la ligne). Les données ont deux dimensions : c'est un
+tableau.
+
+Une simple énumération (les jeux disponibles, les membres du bureau)
+n'a qu'une dimension : c'est une liste, `<ul>` ou `<ol>`. Et une suite
+de paires « nom : valeur » (« Lieu : salle B12 ») tient dans des
+paragraphes ou une liste.
+
+<CommonError title="Un tableau pour la mise en page">
+  Avant le CSS moderne, on plaçait les colonnes d'une page dans un
+  `<table>`. C'est à proscrire : le lecteur d'écran annonce « tableau,
+  3 colonnes » et invite à naviguer de cellule en cellule dans ce qui
+  n'est qu'un menu et un article côte à côte. La mise en page se fait en
+  CSS, avec [Flexbox](/01-fondations/03-css-les-bases/03-flexbox/) et,
+  au S2, [Grid](/02-integration-maitrisee/01-css-avance/01-grid/). Vous
+  croiserez encore des tableaux de mise en page dans les courriels HTML :
+  ils y portent alors `role="presentation"`, qui retire leur sens de
+  tableau.
+</CommonError>
+
+## La structure d'un tableau
+
+```html
+<table>
+  <caption>Tarifs de l'adhésion 2026-2027</caption>
+  <thead>
+    <tr>
+      <th scope="col">Formule</th>
+      <th scope="col">Prix</th>
+      <th scope="col">Soirées comprises</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Étudiant</th>
+      <td>10 €</td>
+      <td>4</td>
+    </tr>
+    <tr>
+      <th scope="row">Bienfaiteur</th>
+      <td>25 €</td>
+      <td>illimitées</td>
+    </tr>
+  </tbody>
+</table>
+```
+
+| Élément | Rôle |
+|---|---|
+| `<table>` | le tableau |
+| `<caption>` | son **titre**, premier enfant de `<table>` ; il devient le nom du tableau pour les technologies d'assistance |
+| `<thead>` | le groupe des lignes d'en-tête |
+| `<tbody>` | le corps : les lignes de données |
+| `<tfoot>` | le pied : une ligne de totaux, par exemple. Il se place **après** le `<tbody>` |
+| `<tr>` | une ligne (*table row*) |
+| `<th>` | une cellule d'**en-tête** (*table header*) |
+| `<td>` | une cellule de **données** (*table data*) |
+
+Un tableau se décrit **ligne par ligne** : chaque `<tr>` contient ses
+cellules, de gauche à droite. Il n'y a pas d'élément « colonne » : une
+colonne, ce sont les cellules qui occupent la même position dans
+chaque ligne. Toutes les lignes doivent donc avoir le même nombre de
+cellules (vous verrez juste après comment une cellule peut en occuper
+plusieurs).
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Vous ouvrez ce tableau dans l'onglet Elements des DevTools. Quel élément apparaît juste après <caption>, comme enfant de <table> ?"
+  options={[
+    { text: "Le premier <tr>, comme dans le code", correct: false },
+    { text: "Un <thead>, puisque la première ligne ne contient que des <th>", correct: false },
+    { text: "Un <tbody>, ajouté par le navigateur, qui contient les deux lignes", correct: true },
+    { text: "Rien : le navigateur signale une erreur et n'affiche pas le tableau", correct: false }
+  ]}
+  explanation="Quand un <tr> est écrit directement dans <table>, l'analyseur HTML crée un <tbody> pour l'envelopper. Les DevTools montrent donc table > caption, puis tbody > tr, tr. Le navigateur ne devine pas un <thead> : il ne regarde pas si la ligne contient des <th>. Conséquence pratique : une règle CSS comme table > tr ne s'applique jamais. Écrivez vous-même thead et tbody, le code dit alors ce que le navigateur construit."
+/>
+
+## En-têtes et accessibilité
+
+Un œil balaie le tableau et trouve tout seul l'en-tête d'une colonne.
+Un lecteur d'écran, lui, lit **une cellule à la fois**. Pour qu'il
+puisse dire à quoi correspond « 25 € », il doit savoir quelles
+cellules sont des en-têtes et ce qu'elles couvrent.
+
+- **`<th>`** marque une cellule d'en-tête. Un `<td>` mis en gras par le
+  CSS reste une cellule de données.
+- **`scope="col"`** indique que l'en-tête porte sur **la colonne**
+  située en dessous, **`scope="row"`** sur **la ligne** située à
+  droite. Dans un tableau simple, le navigateur devine souvent tout
+  seul ; écrire `scope` lève toute ambiguïté et ne coûte rien.
+- **`<caption>`** donne son nom au tableau. Quand une page en contient
+  plusieurs, c'est lui qui permet de les distinguer. Un titre placé
+  au-dessus du tableau (`<h2>Tarifs</h2>`) aide à naviguer dans la page,
+  mais il n'est pas relié au tableau : gardez le `<caption>`, quitte à
+  avoir les deux.
+
+### Ce qu'un lecteur d'écran annonce
+
+En arrivant sur un tableau, un lecteur d'écran annonce en général son
+nom (le `<caption>`) et ses dimensions. Avec NVDA ou JAWS, la touche
+`T` passe au tableau suivant, puis `Ctrl` + `Alt` + les flèches
+déplacent de cellule en cellule ; avec VoiceOver, ce sont les touches
+VoiceOver (`Ctrl` + `Option`) et les flèches. À chaque déplacement,
+il lit l'en-tête **qui change**, puis le contenu de la cellule. Dans le
+tableau des tarifs, en passant de « 10 € » à la cellule de droite, on
+entend à peu près « Soirées comprises, 4 » ; en descendant, « Bienfaiteur,
+25 € ». Le texte exact varie selon le logiciel et ses réglages.
+
+Le même tableau écrit uniquement avec des `<td>` donnerait « 4 », puis
+« 25 € », avec au mieux la position de la cellule (« ligne 3, colonne
+2 ») : à l'utilisateur de remonter la colonne pour retrouver de quoi il
+s'agit.
+
+<KeyConcept title="Une valeur n'a de sens qu'avec ses en-têtes">
+  Dans un tableau de données, chaque `<td>` doit pouvoir être relié à
+  au moins un `<th>` : celui de sa colonne, celui de sa ligne, ou les
+  deux. Si vous lisez une cellule seule et que vous ne savez pas ce
+  qu'elle représente, il manque un en-tête. Le `<caption>` dit de quoi
+  parle le tableau entier.
+</KeyConcept>
+
+**Manipulation.** Copiez le tableau des tarifs dans un fichier, ouvrez
+le volet *Accessibility* des DevTools (vu au chapitre
+[Accessibilité dès le départ](/01-fondations/02-html-semantique/02-accessibilite/))
+et sélectionnez le `<table>` : son nom est le texte du `<caption>`.
+Sélectionnez ensuite un `<th scope="col">` : rôle *columnheader* ; un
+`<th scope="row">` : rôle *rowheader*. Enfin, lancez le lecteur
+d'écran de votre système et parcourez le tableau avec les raccourcis
+ci-dessus.
+
+### En-têtes à deux niveaux
+
+Une cellule peut s'étendre sur plusieurs colonnes avec **`colspan`**,
+ou sur plusieurs lignes avec **`rowspan`**. Voici les horaires d'un
+week-end de tournoi, où « Samedi » coiffe deux colonnes :
+
+```html
+<table>
+  <caption>Horaires du tournoi</caption>
+  <colgroup><col></colgroup>
+  <colgroup span="2"></colgroup>
+  <colgroup span="2"></colgroup>
+  <thead>
+    <tr>
+      <td rowspan="2"></td>
+      <th colspan="2" scope="colgroup">Samedi</th>
+      <th colspan="2" scope="colgroup">Dimanche</th>
+    </tr>
+    <tr>
+      <th scope="col">Début</th>
+      <th scope="col">Fin</th>
+      <th scope="col">Début</th>
+      <th scope="col">Fin</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Belote</th>
+      <td>14 h</td><td>18 h</td><td>10 h</td><td>12 h</td>
+    </tr>
+  </tbody>
+</table>
+```
+
+La cellule vide en haut à gauche occupe deux lignes (`rowspan="2"`) ;
+chaque jour occupe deux colonnes (`colspan="2"`). Les éléments
+`<colgroup>` déclarent les groupes de colonnes, et `scope="colgroup"`
+indique que « Samedi » porte sur tout son groupe. Pour la cellule
+« 18 h », le lecteur d'écran peut alors annoncer « Samedi, Fin ».
+
+Quand la structure devient vraiment irrégulière, il reste une solution
+manuelle : donner un `id` à chaque `<th>` et lister, dans l'attribut
+`headers` de chaque cellule, les `id` de **tous** ses en-têtes :
+
+```html
+<th id="samedi" colspan="2">Samedi</th>
+<!-- … -->
+<th id="sam-fin">Fin</th>
+<!-- … -->
+<td headers="belote samedi sam-fin">18 h</td>
+```
+
+C'est fastidieux et fragile : une cellule oubliée, un `id` mal recopié,
+et l'annonce devient fausse. Avant d'y recourir, demandez-vous si
+**deux tableaux simples** (un par jour) ne seraient pas plus clairs
+pour tout le monde. C'est presque toujours le cas.
+
+## Mettre en forme en CSS
+
+Cette partie utilise du CSS. Si vous suivez le livre dans l'ordre,
+lisez-la maintenant pour savoir ce qui est possible, puis revenez faire
+le playground après [Sélecteurs et cascade](/01-fondations/03-css-les-bases/01-selecteurs-cascade/)
+et [Le modèle de boîte](/01-fondations/03-css-les-bases/02-modele-de-boite/).
+
+Sans CSS, un tableau a des cellules serrées, sans bordures, et des
+`<th>` centrés en gras. Quelques règles suffisent à le rendre lisible :
+
+```css
+table {
+  border-collapse: collapse; /* une seule bordure entre deux cellules */
+  width: 100%;
+}
+th, td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #cbd5e1;
+  text-align: left;
+}
+td {
+  text-align: right;                 /* les nombres s'alignent à droite… */
+  font-variant-numeric: tabular-nums; /* …et chaque chiffre a la même largeur */
+}
+tbody tr:nth-child(even) {
+  background: #f1f5f9;               /* zébrage : une ligne sur deux */
+}
+caption {
+  caption-side: bottom;              /* le titre sous le tableau (top par défaut) */
+  padding: 0.5rem;
+  text-align: left;
+}
+```
+
+- **`border-collapse: collapse`** fusionne les bordures voisines. Par
+  défaut, chaque cellule a sa propre bordure, séparée de la voisine par
+  un petit espace : on obtient des doubles traits.
+- **Les nombres à droite** : les unités se retrouvent sous les unités,
+  les dizaines sous les dizaines, et l'on compare les montants d'un
+  coup d'œil. **`font-variant-numeric: tabular-nums`** donne à tous les
+  chiffres la même largeur : un « 1 » occupe autant de place qu'un
+  « 8 », et les colonnes restent alignées. Le texte, lui, reste aligné
+  à gauche.
+- **Le zébrage** colore une ligne sur deux pour que l'œil ne saute pas
+  de ligne. La pseudo-classe `:nth-child(even)` cible les éléments de
+  rang pair **parmi les enfants de leur parent**.
+- **`caption-side`** place le `<caption>` en haut (`top`, la valeur par
+  défaut) ou en bas (`bottom`). Ne le cachez pas : le titre sert aussi
+  aux voyants.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Avec la règle tr:nth-child(even), quelles lignes sont colorées ?"
+  options={[
+    { text: "Vendredi et Dimanche", correct: true },
+    { text: "Jeudi et Samedi, car la ligne d'en-tête compte comme la première", correct: false },
+    { text: "La ligne d'en-tête, Vendredi et Dimanche", correct: false },
+    { text: "Aucune : nth-child ne fonctionne pas sur les lignes d'un tableau", correct: false }
+  ]}
+  explanation=":nth-child compte la position d'un élément parmi les enfants de SON parent. La ligne d'en-tête est le premier (et seul) enfant du <thead> : rang 1, impair, non colorée. Dans le <tbody>, Jeudi est l'enfant 1, Vendredi le 2, Samedi le 3, Dimanche le 4 : Vendredi et Dimanche sont colorés. Écrire tbody tr:nth-child(even) rend cette intention explicite et évite de colorer un jour une ligne de thead ou de tfoot."
+/>
+
+### Un en-tête qui reste visible
+
+Dans un long tableau, l'en-tête disparaît quand on fait défiler. Avec
+`position: sticky`, il reste collé en haut de la zone qui défile :
+
+```css
+thead th {
+  position: sticky;
+  top: 0;               /* collé au bord haut de la zone de défilement */
+  background: #1e3a8a;  /* un fond opaque, sinon les lignes passent dessous en transparence */
+  color: #ffffff;
+}
+```
+
+L'élément « collant » reste à sa place normale jusqu'à ce que le
+défilement l'amène au bord indiqué (`top: 0`), puis il s'y arrête tant
+que son tableau est visible.
+
+## Un tableau large sur un petit écran
+
+Un tableau de six colonnes ne tient pas sur un téléphone. Le réduire
+rendrait le texte illisible ; la solution la plus simple est de
+**le faire défiler horizontalement dans un conteneur**, sans que la
+page entière déborde :
+
+```html
+<div class="defilement" role="region" aria-labelledby="titre-budget" tabindex="0">
+  <table>
+    <caption id="titre-budget">Budget de la soirée jeux (en euros)</caption>
+    <!-- … -->
+  </table>
+</div>
+```
+
+```css
+.defilement {
+  overflow-x: auto; /* une barre de défilement seulement si nécessaire */
+}
+.defilement:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+```
+
+Les trois attributs du conteneur ont chacun leur raison :
+
+- **`tabindex="0"`** rend le conteneur **focusable** : une personne qui
+  n'utilise que le clavier peut l'atteindre avec `Tab`, puis le faire
+  défiler avec les flèches. Sans lui, la partie cachée du tableau lui
+  serait inaccessible.
+- **`role="region"`** et **`aria-labelledby`** donnent au conteneur un
+  **nom** : quand il reçoit le focus, le lecteur d'écran annonce une
+  région nommée « Budget de la soirée jeux (en euros) » au lieu d'un
+  élément sans nom.
+  `aria-labelledby` reprend le texte de l'élément dont l'`id` est
+  indiqué, ici le `<caption>`. C'est votre première rencontre avec
+  ARIA, ces attributs qui complètent le HTML quand il ne suffit pas ;
+  vous les étudierez au S2 dans [Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/).
+- le **contour de focus** montre où se trouve le clavier.
+
+<CommonError title="L'en-tête collant qui ne colle plus">
+  `overflow-x: auto` sur le conteneur entraîne aussi `overflow-y: auto` :
+  le conteneur devient la zone de défilement de référence pour
+  `position: sticky`. S'il n'a pas de hauteur limitée, il ne défile
+  jamais verticalement, et l'en-tête ne colle plus quand on fait
+  défiler la **page**. Donnez au conteneur une hauteur maximale
+  (`max-height: 70vh`, par exemple) : le tableau défile alors dans les
+  deux sens à l'intérieur, et l'en-tête reste visible.
+</CommonError>
+
+## À vous : mettre en forme le budget
+
+Le HTML ci-dessous est complet et accessible ; seul le CSS manque. Les
+étapes sont dans `styles.css`. Faites-les une par une et observez
+l'aperçu après chacune. Testez ensuite au clavier : `Tab` doit amener
+le focus sur le conteneur, et les flèches le faire défiler.
+
+<CodePlayground
+  client:load
+  title="Mettre en forme le budget de la soirée jeux"
+  template="static"
+  difficulty={2}
+  files={code.playground1}
+/>
+
+<details>
+<summary>Une solution pour le CSS</summary>
+
+```css
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th, td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #cbd5e1;
+  text-align: left;
+}
+td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+tbody tr:nth-child(even) {
+  background: #f1f5f9;
+}
+tfoot {
+  font-weight: bold;
+}
+tfoot th, tfoot td {
+  border-top: 2px solid #1f2937;
+}
+caption {
+  padding: 0.5rem;
+  font-weight: bold;
+  text-align: left;
+}
+.defilement {
+  overflow: auto;
+  max-height: 15rem;
+  border: 1px solid #cbd5e1;
+}
+.defilement:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+thead th {
+  position: sticky;
+  top: 0;
+  background: #1e3a8a;
+  color: #ffffff;
+}
+```
+
+Faites défiler le conteneur : l'en-tête reste en place, tandis que le
+`<caption>` part avec le contenu. Réduisez la largeur de l'aperçu :
+c'est le conteneur qui défile horizontalement, pas la page.
+
+</details>
+
+<ExerciseBlock title="Exercice : les créneaux de la salle de musique" difficulty={2}>
+
+L'association gère une salle de répétition. Voici ses réservations de
+la semaine, notées en vrac :
+
+- de 18 h à 20 h : lundi, les Rats d'Égout ; mardi, libre ; mercredi, Chorale MMI ; jeudi, libre ; vendredi, les Rats d'Égout ;
+- de 20 h à 22 h : lundi, libre ; mardi, Jazz Band ; mercredi, libre ; jeudi, Jazz Band ; vendredi, soirée scène ouverte.
+
+1. Écrivez le tableau HTML : un `<caption>`, les jours en en-têtes de
+   colonne, les créneaux en en-têtes de ligne, avec les `scope`
+   adaptés.
+2. Placez-le dans un conteneur qui défile horizontalement sur un petit
+   écran, focusable et nommé.
+3. Mettez-le en forme : bordures fusionnées, espacement, zébrage des
+   lignes, en-tête collant.
+4. Vérifiez dans le volet *Accessibility* des DevTools que le tableau a
+   pour nom son titre. Au lecteur d'écran, placez-vous sur « Libre » du
+   mardi puis descendez d'une cellule : vous devez entendre
+   « 20 h - 22 h » avant « Jazz Band ». Réduisez la fenêtre à 360 pixels de
+   large : la page ne doit pas défiler horizontalement.
+
+<details>
+<summary>Solution</summary>
+
+```html
+<div class="defilement" role="region" aria-labelledby="titre-salle" tabindex="0">
+  <table>
+    <caption id="titre-salle">Réservations de la salle de musique, semaine du 9 mars</caption>
+    <thead>
+      <tr>
+        <th scope="col">Créneau</th>
+        <th scope="col">Lundi</th>
+        <th scope="col">Mardi</th>
+        <th scope="col">Mercredi</th>
+        <th scope="col">Jeudi</th>
+        <th scope="col">Vendredi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">18 h - 20 h</th>
+        <td>Les Rats d'Égout</td>
+        <td>Libre</td>
+        <td>Chorale MMI</td>
+        <td>Libre</td>
+        <td>Les Rats d'Égout</td>
+      </tr>
+      <tr>
+        <th scope="row">20 h - 22 h</th>
+        <td>Libre</td>
+        <td>Jazz Band</td>
+        <td>Libre</td>
+        <td>Jazz Band</td>
+        <td>Soirée scène ouverte</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+```css
+.defilement {
+  overflow: auto;
+  max-height: 70vh;
+}
+.defilement:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+table {
+  border-collapse: collapse;
+  min-width: 36rem; /* en dessous, le conteneur défile au lieu d'écraser les colonnes */
+}
+th, td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  text-align: left;
+}
+tbody tr:nth-child(even) {
+  background: #f1f5f9;
+}
+thead th {
+  position: sticky;
+  top: 0;
+  background: #1e3a8a;
+  color: #ffffff;
+}
+```
+
+Points de contrôle : la cellule d'angle « Créneau » est un vrai en-tête
+(une cellule vide conviendrait aussi, en `<td>`) ; les créneaux sont des
+`<th scope="row">`, pas des `<td>` en gras ; « Libre » est écrit en
+toutes lettres plutôt que laissé vide, pour qu'une cellule vide ne
+soit pas prise pour un oubli. Ici, pas de nombres : tout reste aligné à
+gauche.
+
+</details>
+
+</ExerciseBlock>
+
+## Vérifier un tableau généré
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="discovery"
+  title="Prouver qu'un tableau généré est accessible"
+>
+  <p>
+    <strong>Avant de demander quoi que ce soit</strong>, écrivez la liste des vérifications qui
+    prouvent qu'un tableau de données est correct : une ligne par vérification, chacune avec
+    l'outil ou le geste qui la confirme (lire le code, volet <em>Accessibility</em> des DevTools,
+    lecteur d'écran, fenêtre réduite à 360 pixels, touche <code>Tab</code>).
+  </p>
+  <p>
+    Demandez ensuite à un LLM le tableau HTML et CSS des tarifs de votre association préférée
+    (trois formules, trois colonnes). Le code sera très probablement correct. Appliquez-lui
+    <strong>chacune</strong> de vos vérifications et notez le résultat :
+  </p>
+  <ul>
+    <li>Pour chaque point, qu'est-ce qui le prouve : une ligne de code, une capture du volet
+      <em>Accessibility</em>, une annonce entendue au lecteur d'écran ?</li>
+    <li>Le LLM a-t-il fait un choix que votre liste ne vérifiait pas (un <code>role</code>, un
+      <code>aria-label</code>, un <code>&lt;th&gt;</code> vide) ? Est-il utile ? Cherchez sur MDN.</li>
+    <li>Fermez la conversation et expliquez à voix haute pourquoi chaque <code>&lt;th&gt;</code>
+      porte le <code>scope</code> qu'il porte.</li>
+  </ul>
+</LLMActivity>
+
+## Et ensuite ?
+
+Les tableaux présentent des données ; les images, le son et la vidéo
+apportent ce que le texte ne dit pas. C'est l'objet du chapitre
+suivant, [Images, audio et vidéo](/01-fondations/02-html-semantique/05-medias/).
+
+<TeacherNote title="Tableaux de données — TP S1">
+
+**Positionnement :** R1.11 (structuration du contenu, accessibilité),
+AC14.02 (balisage sémantique efficace). Réinvesti en SAÉ 1.05 (une page
+de tarifs ou d'horaires est un classique des sites demandés).
+
+**Déroulé (environ 1 h 30) :** « tableau ou liste ? » sur cinq exemples
+projetés (horaires, menu de navigation, membres du bureau, tarifs, mise
+en page en colonnes) (10 min) → structure, `caption`, `thead`/`tbody`/`tfoot`
+et quiz du `tbody` implicite, vérifié dans l'onglet Elements (15 min) →
+`th` et `scope`, démonstration au lecteur d'écran d'un tableau avec puis
+sans `<th>`, idéalement projetée avec le son (20 min) → en-têtes à deux
+niveaux, montrés sans exercice (5 min) → playground du budget en
+binômes, quiz du zébrage au moment de l'étape 5 (20 min) → conteneur de
+défilement, test au clavier et en largeur 360 px (5 min) → lancement de
+l'exercice de la salle de musique (15 min, à terminer hors séance).
+L'activité IA se fait hors séance.
+
+**Si le CSS n'a pas encore été vu**, faire le chapitre en deux temps :
+HTML et accessibilité d'abord (45 min), playground et exercice après
+Sélecteurs et cascade.
+
+**Erreurs fréquentes :**
+- Des `<td>` en gras à la place des `<th>`, surtout pour les en-têtes de ligne.
+- Un `<h2>` au-dessus du tableau à la place du `<caption>`.
+- Des cellules manquantes dans une ligne (le tableau se décale) ou un `colspan` mal compté.
+- `tr:nth-child(even)` sans `tbody` dans le sélecteur, puis surprise quand la ligne de `tfoot` change de couleur.
+- L'en-tête collant sans fond : les lignes apparaissent à travers.
+- Le conteneur de défilement sans `tabindex` : inaccessible au clavier (axe le signale, règle *scrollable-region-focusable*).
+- Des `id` dupliqués quand on copie-colle deux tableaux avec `aria-labelledby`.
+- Les nombres centrés, ou alignés à gauche : impossible de comparer les montants.
+
+</TeacherNote>

@@ -1,0 +1,524 @@
+---
+title: Images, audio et vidéo
+description: "Intégrer des images, du son et de la vidéo : performance, accessibilité et droits"
+sidebar:
+  order: 8
+  badge:
+    text: R1.11
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/01-fondations/02-html-semantique/05-medias';
+
+Une affiche, un extrait de concert, un épisode de podcast : les médias
+attirent l'œil et l'oreille, mais ils pèsent lourd, ils peuvent faire
+sauter la mise en page, et ils excluent toute personne qui ne peut pas
+les voir ou les entendre si rien ne les remplace. Ce chapitre montre
+comment les intégrer proprement.
+
+Vous connaissez déjà l'attribut `alt` et la différence entre image
+informative et décorative (voir [Accessibilité dès le départ](/01-fondations/02-html-semantique/02-accessibilite/)).
+On part de là.
+
+## Les images
+
+### Les attributs essentiels
+
+```html
+<img src="images/affiche-concert.webp"
+     alt="Affiche : concert de rentrée le 18 septembre à 20 h, amphi A"
+     width="640" height="360"
+     loading="lazy">
+```
+
+- **`src`** : l'adresse du fichier. Rangez vos images dans un dossier
+  dédié (`images/`) et donnez-leur des noms en minuscules, sans espaces
+  ni accents : `affiche-concert.webp`.
+- **`alt`** : le texte de remplacement. Si l'image contient du texte
+  (une affiche, une infographie), ce texte doit se retrouver dans
+  l'`alt` ou dans la page.
+- **`width` et `height`** : les dimensions **réelles** du fichier, en
+  pixels, sans unité. Elles ne fixent pas la taille d'affichage (le CSS
+  s'en charge) : elles donnent au navigateur les **proportions** de
+  l'image avant qu'elle soit téléchargée.
+- **`loading="lazy"`** : le chargement est différé jusqu'à ce que
+  l'image approche de la zone visible. Une page qui contient trente
+  photos ne les télécharge pas toutes d'un coup.
+
+### Réserver la place : width et height
+
+Sans `width` ni `height`, le navigateur ne sait pas quelle hauteur
+prendra l'image tant qu'il ne l'a pas reçue : il affiche le texte, puis
+le **pousse vers le bas** quand l'image arrive. Vous avez sûrement déjà
+cliqué sur un lien qui s'est dérobé au dernier moment : c'est ce
+décalage. Avec les deux attributs, le navigateur calcule la hauteur à
+partir de la largeur disponible et réserve la place dès le départ.
+
+<CodePlayground
+  client:load
+  title="Réserver la place des images"
+  template="static"
+  difficulty={1}
+  files={code.playground1}
+/>
+
+Pour que le playground fonctionne sans fichier, l'affiche est un dessin
+SVG écrit directement dans l'attribut `src` (on parle de *data URI*).
+Dans un vrai site, `src` pointe vers un fichier.
+
+**Manipulation.** Cliquez sur « Simuler un réseau lent » et observez
+les deux paragraphes surlignés. Dans le code, ajoutez ensuite
+`width="640" height="360"` à la seconde image et recommencez.
+
+La règle CSS `img { max-width: 100%; height: auto; }` du playground est
+à mettre dans toutes vos feuilles de style : l'image ne dépasse jamais
+de son conteneur, et sa hauteur suit sa largeur.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="L'affiche fait 400 × 300 pixels. Quelle taille a-t-elle à l'écran ?"
+  options={[
+    { text: "200 × 150 : la largeur s'adapte et les proportions sont conservées", correct: false },
+    { text: "200 × 300 : l'image est écrasée en largeur, donc déformée", correct: true },
+    { text: "400 × 300 : les attributs HTML l'emportent sur le CSS", correct: false },
+    { text: "200 × 150, mais seulement une fois l'image chargée", correct: false }
+  ]}
+  explanation="Les attributs width et height servent aussi de taille par défaut : ils valent width: 400px et height: 300px, mais avec la priorité la plus faible. La règle CSS width: 100% remplace la largeur (200 px, celle de la colonne). Rien ne remplace la hauteur : elle reste à 300 px, et l'image est déformée. Il manque height: auto, qui calcule la hauteur à partir de la largeur et des proportions données par les attributs."
+/>
+
+<CommonError title={'loading="lazy" sur l\'image du haut de page'}>
+  Une image différée n'est demandée qu'une fois que le navigateur a
+  calculé la mise en page et constaté qu'elle est visible. Pour la grande
+  image d'en-tête, visible dès l'ouverture, c'est un retard inutile.
+  Réservez `loading="lazy"` aux images situées plus bas dans la page.
+  Vous mesurerez cet effet au S4 dans [Performance](/04-specialisation/01-front-profondeur/02-performance/).
+</CommonError>
+
+### Choisir un format
+
+| Format | Pour quoi | À savoir |
+|---|---|---|
+| **JPEG** | photos | universel ; pas de transparence |
+| **PNG** | captures d'écran, images avec transparence | sans perte, souvent lourd pour une photo |
+| **WebP** | photos et illustrations | en général plus léger que JPEG et PNG à qualité égale ; pris en charge par les navigateurs actuels |
+| **AVIF** | photos | souvent plus léger encore que WebP ; plus récent, encodage plus lent |
+| **SVG** | logos, icônes, schémas | **vectoriel** : décrit des formes, net à toutes les tailles, très léger pour un dessin simple ; inadapté aux photos |
+
+Avant de publier, redimensionnez : une photo de 4 000 pixels de large
+affichée sur 800 transfère des données que personne ne voit. Un outil
+comme [Squoosh](https://squoosh.app/) (gratuit, dans le navigateur)
+convertit et compresse en comparant l'avant et l'après.
+
+### Une légende : figure et figcaption
+
+Pour une **légende visible**, placez l'image dans un `<figure>` et
+ajoutez un `<figcaption>` :
+
+```html
+<figure>
+  <img src="images/repetition.webp" width="1200" height="800"
+       alt="Quatre musiciens répètent dans la salle B12, guitares branchées">
+  <figcaption>
+    Dernière répétition avant le concert.
+    Photo : Léa Martin, licence CC BY 4.0.
+  </figcaption>
+</figure>
+```
+
+Le `<figcaption>` ne remplace pas l'`alt`. L'`alt` dit **ce que montre**
+l'image, pour qui ne la voit pas ; la légende ajoute ce que la page
+veut **en dire** : le contexte, le crédit. Évitez d'y écrire deux fois
+le même texte, le lecteur d'écran le lirait deux fois.
+
+### Plusieurs versions d'une image : picture et srcset
+
+Un même visuel peut exister en plusieurs formats ou plusieurs tailles.
+L'élément `<picture>` propose des formats par ordre de préférence ; le
+navigateur prend la première `<source>` qu'il sait lire, et sinon
+l'`<img>`, qui reste obligatoire et porte l'`alt` :
+
+```html
+<picture>
+  <source srcset="images/affiche.avif" type="image/avif">
+  <source srcset="images/affiche.webp" type="image/webp">
+  <img src="images/affiche.jpg" width="640" height="360"
+       alt="Affiche : concert de rentrée le 18 septembre à 20 h, amphi A">
+</picture>
+```
+
+L'attribut `srcset` permet aussi d'envoyer une image plus petite à un
+téléphone qu'à un grand écran. Ce choix dépend de la largeur
+d'affichage : il sera traité au S2 dans [Responsive design](/02-integration-maitrisee/01-css-avance/03-responsive/).
+
+## Audio et vidéo
+
+### Les éléments audio et video
+
+```html
+<video controls width="640" height="360"
+       poster="images/teaser-concert.webp" preload="metadata">
+  <source src="videos/teaser-concert.webm" type="video/webm">
+  <source src="videos/teaser-concert.mp4" type="video/mp4">
+  <track kind="captions" src="videos/teaser-concert.fr.vtt"
+         srclang="fr" label="Français" default>
+  <p>
+    Votre navigateur ne lit pas cette vidéo.
+    <a href="videos/teaser-concert.mp4">Télécharger le teaser (MP4, 12 Mo)</a>.
+  </p>
+</video>
+```
+
+- **`controls`** affiche les boutons du lecteur (lecture, volume,
+  plein écran, sous-titres). Ils sont accessibles au clavier sans un
+  mot de JavaScript. Sans cet attribut, il n'y a **aucun** moyen de
+  lancer la vidéo.
+- **Plusieurs `<source>`** : comme pour `<picture>`, le navigateur lit
+  la première qu'il sait décoder. L'attribut `type` lui évite de
+  télécharger un fichier pour rien. MP4 (codec H.264) est lu partout ;
+  WebM est souvent plus léger.
+- **`poster`** : l'image affichée avant la lecture. Sans elle, le
+  lecteur montre la première image de la vidéo, souvent noire.
+- **`preload`** : une indication sur ce qu'il faut charger avant le
+  clic. `none` (rien), `metadata` (la durée et les dimensions) ou
+  `auto` (le navigateur décide, éventuellement toute la vidéo). Pour
+  épargner le forfait de vos visiteurs, préférez `metadata` ou `none`.
+- **Le contenu entre les balises** (ici le paragraphe et le lien) ne
+  s'affiche que dans un navigateur qui ne connaît pas `<video>`.
+
+L'élément `<audio>` fonctionne de la même façon, sans `poster` ni
+dimensions :
+
+```html
+<audio controls preload="none">
+  <source src="audio/episode-12.mp3" type="audio/mpeg">
+  <source src="audio/episode-12.ogg" type="audio/ogg">
+</audio>
+<p><a href="transcriptions/episode-12.html">Lire la transcription de l'épisode 12</a></p>
+```
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Un visiteur ouvre cette page pour la première fois dans un navigateur de bureau récent. Que se passe-t-il, le plus souvent ?"
+  options={[
+    { text: "La vidéo démarre avec le son dès l'ouverture", correct: false },
+    { text: "La vidéo démarre sans le son, et le visiteur l'active avec les contrôles", correct: false },
+    { text: "La vidéo reste figée et, sans controls, rien ne permet de la lancer", correct: true },
+    { text: "Le navigateur affiche une fenêtre pour demander l'autorisation de jouer le son", correct: false }
+  ]}
+  explanation="Les navigateurs bloquent la lecture automatique avec le son tant que l'utilisateur n'a pas interagi avec le site (les règles précises varient : Chrome tient compte, par exemple, des visites précédentes). La vidéo ne démarre donc pas. Comme il n'y a pas d'attribut controls, aucun bouton ne s'affiche : la vidéo est inutilisable. Les navigateurs ne demandent pas d'autorisation, et ne coupent pas le son d'eux-mêmes : c'est à vous d'écrire muted."
+/>
+
+### Pas de son imposé
+
+Une page qui se met à parler sans prévenir est désagréable pour tout
+le monde. Pour une personne qui utilise un lecteur d'écran, elle couvre
+la voix de synthèse qui lui lit la page. Les WCAG l'encadrent (critère
+« Contrôle du son ») : un son lancé automatiquement pendant plus de
+trois secondes doit pouvoir être arrêté.
+
+Règle simple : **pas d'`autoplay` avec le son**. Le seul cas courant de
+lecture automatique est la petite vidéo d'ambiance **muette** :
+
+```html
+<video autoplay muted loop playsinline width="1280" height="720"
+       poster="images/ambiance.webp">
+  <source src="videos/ambiance.webm" type="video/webm">
+  <source src="videos/ambiance.mp4" type="video/mp4">
+</video>
+```
+
+`muted` coupe le son, ce que les navigateurs exigent pour l'autoplay ;
+`playsinline` demande à l'iPhone de lire la vidéo dans la page plutôt
+qu'en plein écran. Une animation qui dure plus de cinq secondes doit
+aussi pouvoir être mise en pause (critère « Mettre en pause, arrêter,
+masquer ») : ajoutez `controls`, ou un bouton pause quand vous saurez
+l'écrire en JavaScript.
+
+## Sous-titres et transcription
+
+Une vidéo sans sous-titres exclut les personnes sourdes ou
+malentendantes, mais aussi quiconque la regarde dans un train sans
+écouteurs. Un podcast sans transcription est muet pour un moteur de
+recherche et inaccessible à une personne sourde.
+
+L'élément **`<track>`** associe à une vidéo un fichier de texte
+synchronisé, au format **WebVTT** (extension `.vtt`). C'est un simple
+fichier texte :
+
+```text
+WEBVTT
+
+00:00:00.000 --> 00:00:03.500
+Bienvenue au concert de rentrée de l'Asso MMI !
+
+00:00:03.500 --> 00:00:06.000
+[Applaudissements]
+
+00:00:06.000 --> 00:00:09.500
+Rendez-vous le 18 septembre à 20 h, dans l'amphi A.
+```
+
+Le fichier commence par `WEBVTT`, puis chaque bloc donne un intervalle
+de temps (heures, minutes, secondes et millièmes) et le texte à
+afficher pendant cet intervalle. Une ligne vide sépare les blocs.
+
+Les attributs de `<track>` :
+
+- **`kind`** : `captions` pour des sous-titres destinés aux personnes
+  sourdes ou malentendantes, qui transcrivent aussi les sons utiles
+  (« [Applaudissements] », « [Musique douce] ») ; `subtitles` pour une
+  traduction des dialogues ; `descriptions` pour une description des
+  images destinée aux personnes aveugles ;
+- **`src`** : le fichier `.vtt`, de préférence sur le même site que la
+  page (un fichier venant d'un autre domaine demande une configuration
+  supplémentaire du serveur) ;
+- **`srclang`** et **`label`** : la langue, et le nom affiché dans le
+  menu du lecteur ;
+- **`default`** : la piste activée par défaut.
+
+La **transcription** est la version texte complète : paroles,
+indications sonores et, pour une vidéo, ce qui se passe à l'image.
+Placez-la sur la page ou à un lien de distance. Pour un contenu
+uniquement audio (un podcast), c'est l'alternative attendue par les
+WCAG ; pour une vidéo, elle complète les sous-titres et rend le contenu
+lisible en diagonale.
+
+<KeyConcept title="Chaque média a son équivalent texte">
+  Une image a son `alt`, une vidéo ses sous-titres, un enregistrement
+  audio sa transcription. La question à se poser est toujours la même :
+  **que perd une personne qui ne peut ni voir ni entendre ce média ?**
+  Tout ce qu'elle perd doit exister quelque part sous forme de texte.
+</KeyConcept>
+
+## Intégrer une vidéo hébergée ailleurs
+
+Une vidéo pèse lourd, et la servir depuis votre hébergement coûte de
+la bande passante. On la publie donc souvent sur une plateforme
+(YouTube, Vimeo, PeerTube) et on l'**intègre** dans la page avec une
+`<iframe>`, une fenêtre qui affiche une autre page dans la vôtre. La
+plateforme fournit le code ; il reste à le compléter :
+
+```html
+<iframe
+  src="https://www.youtube-nocookie.com/embed/IDENTIFIANT_DE_LA_VIDEO"
+  title="Teaser du concert de rentrée (vidéo YouTube)"
+  width="560" height="315"
+  loading="lazy"
+  allow="encrypted-media; picture-in-picture"
+  allowfullscreen></iframe>
+```
+
+- **`title`** est **obligatoire** pour l'accessibilité : c'est le nom
+  de l'iframe. Sans lui, le lecteur d'écran annonce un « cadre » sans
+  dire ce qu'il contient.
+- **`youtube-nocookie.com`** est le mode de confidentialité renforcée
+  de YouTube : selon YouTube, aucune information sur le visiteur n'est
+  enregistrée tant qu'il ne lance pas la vidéo. Le lecteur se charge
+  quand même depuis les serveurs de Google. Pour un site soumis au
+  RGPD, la solution la plus sûre est une **façade** : une image et un
+  bouton « Lire la vidéo (YouTube) », qui ne chargent l'iframe qu'après
+  le clic. Vous saurez l'écrire après les chapitres JavaScript.
+- **`loading="lazy"`** diffère le chargement de l'iframe, comme pour
+  une image. Un lecteur vidéo intégré charge beaucoup de code : ne le
+  faites pas payer à ceux qui ne descendent pas jusqu'à lui.
+
+Pour que l'iframe s'adapte à la largeur en gardant ses proportions :
+`iframe { width: 100%; height: auto; aspect-ratio: 16 / 9; }`.
+
+<CommonError title="Une iframe sans title">
+  Le code copié depuis une plateforme n'a pas toujours un `title`
+  utile : parfois aucun, parfois « YouTube video player », identique
+  pour toutes les vidéos de la page. Remplacez-le par le sujet de la
+  vidéo. Lighthouse et axe signalent l'absence de `title`, pas un titre
+  qui ne veut rien dire.
+</CommonError>
+
+## Droits d'auteur et licences
+
+Une image trouvée sur un moteur de recherche **n'est pas libre de
+droits** parce qu'elle est en ligne. En France, une œuvre (photo,
+illustration, musique, vidéo) est protégée par le droit d'auteur dès sa
+création, sans aucune formalité, jusqu'à 70 ans après la mort de son
+auteur. L'utiliser sans autorisation, même sur un site d'association,
+c'est s'exposer à une demande de retrait, voire de dédommagement.
+
+Pour vos projets :
+
+- **produisez vos propres médias**, ou utilisez ceux fournis par le
+  commanditaire, avec son accord écrit ;
+- **cherchez des œuvres sous licence libre**, par exemple sur
+  Wikimedia Commons. Les licences **Creative Commons** combinent
+  quelques conditions : **BY** (citer l'auteur), **SA** (partager
+  sous la même licence), **NC** (pas d'usage commercial), **ND** (pas
+  de modification). **CC0** place l'œuvre dans le domaine public ;
+- **créditez** comme la licence le demande : auteur, licence et lien,
+  par exemple dans le `<figcaption>` ;
+- **demandez l'accord des personnes reconnaissables** sur une photo ou
+  une vidéo : c'est leur droit à l'image, distinct du droit d'auteur.
+
+## À vous : la page du concert
+
+<ExerciseBlock title="Exercice : intégrer les médias du concert" difficulty={2}>
+
+L'association prépare la page de son concert de rentrée. Vous disposez
+de ces fichiers (créez des fichiers de test du même nom si besoin) :
+
+- `images/affiche.webp`, 1200 × 1700 pixels, l'affiche du concert, avec
+  la date (18 septembre, 20 h) et le lieu (amphi A) écrits dessus ;
+- `videos/teaser.webm` et `videos/teaser.mp4`, 1280 × 720, un teaser
+  de 30 secondes avec un dialogue, et son image d'attente
+  `images/teaser.webp` ;
+- `videos/teaser.fr.vtt`, les sous-titres en français ;
+- `audio/interview.mp3`, une interview du groupe, et sa transcription
+  `interview.html` ;
+- une captation de l'an dernier, publiée sur YouTube.
+
+Écrivez le contenu du `<main>` :
+
+1. l'affiche en haut de page, avec une légende qui crédite
+   « Illustration : Asso MMI, CC BY 4.0 » ;
+2. le teaser, avec contrôles, image d'attente, deux formats, sous-titres
+   activés par défaut, sans rien télécharger d'autre que ses
+   informations avant le clic ;
+3. l'interview, avec contrôles et un lien vers sa transcription ;
+4. la captation YouTube, en mode de confidentialité renforcée,
+   chargée seulement à l'approche ;
+5. sans oublier : aucun son automatique, des `alt` et des `title`
+   utiles.
+
+Vérifiez au clavier que chaque lecteur est utilisable, puis passez la
+page au [validateur du W3C](https://validator.w3.org/nu/).
+
+<details>
+<summary>Solution</summary>
+
+```html
+<main>
+  <h1>Concert de rentrée</h1>
+
+  <figure>
+    <img src="images/affiche.webp" width="1200" height="1700"
+         alt="Affiche : concert de rentrée de l'Asso MMI, le 18 septembre à 20 h, amphi A">
+    <figcaption>Illustration : Asso MMI, CC BY 4.0.</figcaption>
+  </figure>
+
+  <h2>Le teaser</h2>
+  <video controls preload="metadata" width="1280" height="720"
+         poster="images/teaser.webp">
+    <source src="videos/teaser.webm" type="video/webm">
+    <source src="videos/teaser.mp4" type="video/mp4">
+    <track kind="captions" src="videos/teaser.fr.vtt"
+           srclang="fr" label="Français" default>
+    <p><a href="videos/teaser.mp4">Télécharger le teaser (MP4)</a></p>
+  </video>
+
+  <h2>Le groupe en interview</h2>
+  <audio controls preload="none">
+    <source src="audio/interview.mp3" type="audio/mpeg">
+  </audio>
+  <p><a href="interview.html">Lire la transcription de l'interview</a></p>
+
+  <h2>Le concert de l'an dernier</h2>
+  <iframe
+    src="https://www.youtube-nocookie.com/embed/IDENTIFIANT_DE_LA_VIDEO"
+    title="Captation du concert de rentrée de l'an dernier (vidéo YouTube)"
+    width="560" height="315"
+    loading="lazy"
+    allow="encrypted-media; picture-in-picture"
+    allowfullscreen></iframe>
+</main>
+```
+
+Points de contrôle : l'affiche n'a **pas** `loading="lazy"`, puisqu'elle
+est visible dès l'ouverture ; son `alt` reprend les informations écrites
+dessus. Le teaser contient un dialogue : la piste est en `captions` et
+`default`. `preload="metadata"` ne charge que la durée et les
+dimensions. L'`<iframe>` a un `title` qui distingue cette vidéo du
+teaser. Dans votre CSS, n'oubliez pas
+`img, video { max-width: 100%; height: auto; }`.
+
+</details>
+
+</ExerciseBlock>
+
+## Faire intégrer une vidéo par une IA
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="discovery"
+  title="Écrire le besoin, puis juger le code"
+>
+  <p>
+    <strong>Avant toute demande</strong>, écrivez la liste de ce qu'une intégration de vidéo
+    doit respecter sur le site de votre association : au moins six critères vérifiables
+    (par exemple « des sous-titres en français, activés par défaut »,
+    « aucun son au chargement de la page »).
+  </p>
+  <p>
+    Demandez ensuite à un LLM, <em>sans lui donner votre liste</em>, le code HTML pour intégrer
+    le teaser du concert sur la page. Puis jugez sa réponse critère par critère : respecté,
+    absent ou contraire.
+  </p>
+  <ul>
+    <li>Quels critères manquent dans son code ? Ce n'est pas forcément une erreur : il ne
+      pouvait pas les deviner. C'est tout l'intérêt d'avoir écrit le besoin.</li>
+    <li>Recommencez en lui donnant votre liste. Le résultat respecte-t-il maintenant chaque
+      critère ? Vérifiez chacun dans le code, au clavier et au validateur.</li>
+    <li>A-t-il ajouté un attribut que vous ne connaissez pas ? Cherchez-le sur MDN et
+      expliquez-le en une phrase, ou retirez-le.</li>
+  </ul>
+</LLMActivity>
+
+## Et ensuite ?
+
+Vous savez structurer une page, la rendre accessible, recueillir des
+données, présenter un tableau et intégrer des médias. Place à la
+présentation avec [Sélecteurs et cascade](/01-fondations/03-css-les-bases/01-selecteurs-cascade/).
+
+<TeacherNote title="Images, audio et vidéo — TP S1">
+
+**Positionnement :** R1.11, item « intégration de contenus multimédia
+(image, audio, vidéo…) » et bases de l'accessibilité ; AC14.02. Réinvesti
+en SAÉ 1.05, où les étudiants intègrent leurs propres productions : c'est
+le bon moment pour poser la question des droits.
+
+**Déroulé (environ 1 h 30) :** attributs de `<img>`, rappel sur `alt`
+(10 min) → playground du réseau lent, puis quiz de la déformation en vote
+à main levée (15 min) → formats, démonstration de Squoosh sur une photo
+de téléphone (10 min) → `figure`, `picture` présenté sans exercice
+(5 min) → `<video>` et `<audio>`, quiz de l'autoplay (15 min) →
+sous-titres : faire écrire à chaque binôme un fichier `.vtt` de trois
+blocs pour une vidéo de leur téléphone, l'ouvrir dans le navigateur
+avec un serveur local (15 min) → iframe, `title`, mode de
+confidentialité renforcée (5 min) → droits d'auteur et licences, en
+partant d'une image trouvée sur un moteur de recherche (5 min) →
+lancement de l'exercice du concert (10 min, à terminer hors séance).
+L'activité IA se fait hors séance.
+
+**Matériel :** quelques fichiers de test (une photo, une courte vidéo
+MP4) à distribuer, pour ne pas dépendre du réseau de la salle. Le fichier
+`.vtt` ouvert directement depuis le disque (`file://`) n'est pas chargé
+par tous les navigateurs : faire passer par l'extension Live Server de
+VS Code ou équivalent.
+
+**Erreurs fréquentes :**
+- `width` et `height` omis, ou remplis avec la taille d'affichage voulue au lieu de la taille du fichier.
+- `width: 100%` sans `height: auto` : images déformées.
+- `loading="lazy"` sur toutes les images, y compris celle d'en-tête.
+- Une photo de 5 Mo directement sortie du téléphone.
+- `<video>` sans `controls`, ou `autoplay` sans `muted`.
+- Le texte de l'`alt` recopié mot pour mot dans le `<figcaption>`.
+- Une iframe sans `title`, ou avec le titre générique de la plateforme.
+- Des images trouvées sur un moteur de recherche, sans auteur ni licence.
+
+</TeacherNote>
