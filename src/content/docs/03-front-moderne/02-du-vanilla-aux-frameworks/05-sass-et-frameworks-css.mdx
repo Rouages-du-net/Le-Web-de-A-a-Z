@@ -273,27 +273,12 @@ l'on assemble dans le HTML. Ce chapitre pratique Tailwind CSS 4, parce que l'app
 s'accorde bien avec un projet à composants : la répétition des classes, son principal défaut,
 disparaît quand chaque élément d'interface est un composant écrit une seule fois.
 
-### Installer et déclarer ses jetons
+### Les jetons du projet
 
-Dans un projet Vite, Tailwind s'installe comme un plugin :
-
-```bash
-npm install --save-dev tailwindcss @tailwindcss/vite
-```
-
-```ts
-// vite.config.ts
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import tailwindcss from '@tailwindcss/vite';
-
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-});
-```
-
-La configuration se fait **en CSS**. Chaque variable déclarée dans `@theme` devient un jeton du
-design system **et** crée les classes correspondantes :
+L'installation de Tailwind dans un projet Vite (`npm install tailwindcss @tailwindcss/vite`, le
+module ajouté à `vite.config.ts`, puis `@import "tailwindcss"`) a été faite au S2. Dans un projet
+React, rien ne change, si ce n'est que le module de Tailwind s'ajoute à côté de celui de React
+dans `plugins`. Le festival déclare ses jetons dans `@theme` :
 
 ```css
 /* src/index.css, importé par main.tsx */
@@ -307,10 +292,10 @@ design system **et** crée les classes correspondantes :
 }
 ```
 
-`--color-marque-600` fait exister `bg-marque-600`, `text-marque-600`, `ring-marque-600`,
-`outline-marque-600`… et la variable CSS `--color-marque-600` reste disponible dans le
-navigateur. Ce sont les [design tokens](/02-integration-maitrisee/01-css-avance/04-variables-css/#du-css-aux-design-tokens)
-du S2, dans le vocabulaire de l'outil.
+Chaque variable déclarée crée les classes correspondantes (`bg-marque-600`, `text-marque-800`,
+`ring-marque-600`, `outline-marque-600`…) et reste disponible comme variable CSS. Si le projet
+avait déjà des jetons Sass (section précédente), c'est ici qu'ils se retrouvent : un seul endroit
+pour les décisions de design, quel que soit l'outil.
 
 ### Lire et écrire des classes utilitaires
 
@@ -322,7 +307,6 @@ queries), un état (`hover:`, `focus-visible:`, `disabled:`) ou une préférence
 | Classe | CSS produit |
 |---|---|
 | `p-4` | `padding: calc(var(--spacing) * 4)`, soit 1rem avec le réglage par défaut |
-| `rounded-xl` | `border-radius: var(--radius-xl)` |
 | `md:grid-cols-[10rem_1fr]` | `@media (width >= 48rem) { grid-template-columns: 10rem 1fr }` |
 | `focus-visible:outline-marque-600` | `:focus-visible { outline-color: var(--color-marque-600) }` |
 | `dark:text-marque-50` | `@media (prefers-color-scheme: dark) { color: var(--color-marque-50) }` |
@@ -698,7 +682,7 @@ régler les points de rupture. Il ne remplace pas trois vérifications :
 1. Sass : installation dans le projet Vite du groupe, variables et maps, imbrication, quiz `&` — 30 min
 2. Mixins et modules : construire `abstracts/` en direct, provoquer l'`@error` du point de rupture inconnu — 25 min
 3. Exercice des cartes de l'association (étapes 1 à 4) — 35 min
-4. Tailwind : installation, `@theme`, lecture des classes avec l'onglet Éléments, quiz de la classe dynamique — 30 min
+4. Tailwind dans le projet React : jetons dans `@theme`, composants `Bouton` et `CarteEvenement`, lecture des classes avec l'onglet Éléments, quiz de la classe dynamique — 30 min
 5. Navigation adaptative et images : playground, puis le même menu dans le projet de l'équipe — 30 min
 6. Tests sur téléphone réel (`--host`), zoom 200 %, 320 px : chaque binôme note trois défauts — 20 min
 7. Bonus de l'exercice ou activité IA, selon l'avancement — 10 min

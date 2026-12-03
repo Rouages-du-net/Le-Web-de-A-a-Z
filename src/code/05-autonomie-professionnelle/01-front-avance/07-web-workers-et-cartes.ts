@@ -21,9 +21,9 @@ export const playgroundWorker: Record<string, string> = {
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h1>Analyse d'une trace de randonnée</h1>
-  <p>Une trace GPS de <strong id="nb-points">…</strong> points : on lisse l'altitude puis on calcule
-    la distance et le dénivelé positif.</p>
+  <h1>Analyse des traces de la saison</h1>
+  <p>Toutes les sorties du club mises bout à bout : <strong id="nb-points">…</strong> points GPS.
+    On lisse l'altitude, puis on calcule la distance et le dénivelé positif.</p>
 
   <div class="animation" aria-hidden="true"><div id="balle" class="balle"></div></div>
   <button type="button" id="pause" class="secondaire" aria-pressed="false">Mettre l'animation en pause</button>
@@ -82,12 +82,12 @@ function analyserTrace(points: Float64Array): { distanceKm: number; denivele: nu
   const R = 6371000;
   const rad = (d: number) => (d * Math.PI) / 180;
   const n = points.length / 3;
-  // Lisser l'altitude (moyenne sur 51 points) : le GPS est bruité
+  // Lisser l'altitude (moyenne sur 401 points) : le GPS est bruité
   const lissee = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     let somme = 0;
     let compte = 0;
-    for (let j = Math.max(0, i - 25); j <= Math.min(n - 1, i + 25); j++) {
+    for (let j = Math.max(0, i - 200); j <= Math.min(n - 1, i + 200); j++) {
       somme += points[j * 3 + 2];
       compte++;
     }
@@ -106,7 +106,7 @@ function analyserTrace(points: Float64Array): { distanceKm: number; denivele: nu
 }
 
 // --- 2. Une trace factice : une marche aléatoire autour de Chamonix ----------
-const NB_POINTS = 400_000;
+const NB_POINTS = 600_000;
 function genererTrace(): Float64Array {
   const t = new Float64Array(NB_POINTS * 3);
   let lat = 45.92, lon = 6.87, alt = 1035;

@@ -110,47 +110,38 @@ Tout le reste en découle.
 
 ## Le DOM : votre interface avec la page
 
-Le **DOM** (Document Object Model) = la page Web vue par JavaScript.
-Quand le navigateur charge votre HTML, il construit un **arbre** en
-mémoire. Chaque balise devient un **nœud**. JavaScript peut lire,
-modifier, ajouter ou supprimer ces nœuds.
+**Rappel du S1** ([Le DOM](/01-fondations/04-javascript-premiers-pas/06-le-dom/)) : le navigateur
+transforme le HTML en un **arbre** de nœuds que le script lit et modifie. Quatre gestes suffisent
+pour ce chapitre : **sélectionner** (`querySelector`, avec les sélecteurs du CSS), **écouter**
+(`addEventListener`, vu dans [Premiers événements](/01-fondations/04-javascript-premiers-pas/07-premiers-evenements/)),
+**modifier le contenu** (`textContent`) et **modifier les classes** (`classList`). Si l'un d'eux
+vous échappe, relisez la page du S1 avant de continuer.
 
-```
-document
-└── html
-    ├── head
-    │   └── title
-    └── body
-        ├── header
-        │   └── nav → ul → li, li, li
-        └── main
-            └── section → h1 → "Bienvenue"
-```
+### Les 4 briques fondamentales, en TypeScript
 
-### Les 4 briques fondamentales
+Ce qui change au S2, c'est le typage. `querySelector` peut ne rien trouver : TypeScript le sait
+et vous oblige à traiter le cas `null`. Le type entre chevrons dit quel élément vous attendez :
 
 ```ts
-// 1. SÉLECTIONNER (le type entre chevrons dit ce qu'on attend)
-const titre = document.querySelector<HTMLHeadingElement>('h1');
-const liens = document.querySelectorAll<HTMLAnchorElement>('nav a');
+// 1. SÉLECTIONNER : le type entre chevrons dit ce qu'on attend
+const titre = document.querySelector<HTMLHeadingElement>('h1');   // HTMLHeadingElement | null
+const bouton = document.querySelector<HTMLButtonElement>('#menu-bouton');
+const menu = document.querySelector<HTMLElement>('#menu');
 
-// 2. ÉCOUTER
-bouton.addEventListener('click', () => { /* ... */ });
-
-// 3. MODIFIER LE CONTENU
-// querySelector renvoie HTMLHeadingElement | null : on vérifie d'abord
-if (titre) {
-  titre.textContent = 'Nouveau titre';
+if (titre && bouton && menu) {          // on vérifie d'abord : sinon, erreur dans l'éditeur
+  // 2. ÉCOUTER
+  bouton.addEventListener('click', () => {
+    // 3. MODIFIER LE CONTENU
+    titre.textContent = 'Menu ouvert';
+    // 4. MODIFIER LES CLASSES
+    menu.classList.toggle('ouvert');
+  });
 }
-
-// 4. MODIFIER LES CLASSES
-menu.classList.add('ouvert');
-menu.classList.toggle('visible');
 ```
 
-> Les sélecteurs sont **identiques au CSS** : `'h1'`, `'.classe'`,
-> `'#id'`, `'nav ul li'`... Si vous savez cibler un élément en CSS,
-> vous savez le cibler en JS/TS.
+Au S1, oublier le `if` produisait une erreur seulement à l'exécution, quand l'élément
+manquait (« Cannot read properties of null »). En TypeScript, l'éditeur la signale avant
+même d'ouvrir le navigateur.
 
 ## Premier exemple : le menu burger
 
@@ -237,21 +228,10 @@ Pour chaque extrait, identifiez : l'événement, l'état, le rendu.
 
 ## Variables : const et let
 
-```ts
-// const = ne change jamais (réflexe par défaut)
-const PI = 3.14159;
-const button = document.querySelector<HTMLButtonElement>('button');
-
-// let = peut changer (uniquement quand nécessaire)
-let compteur = 0;
-compteur++; // ✅
-
-// var = ancien, à éviter
-// var ancienne = 'Ne plus utiliser';
-```
-
-Règle simple : **toujours `const`** par défaut. Si vous devez
-vraiment modifier la valeur, utilisez `let`. Jamais `var`.
+**Rappel du S1** ([const et let](/01-fondations/04-javascript-premiers-pas/01-variables-types/#const-et-let--oubliez-var)) :
+`const` par défaut, `let` seulement si la valeur doit changer, jamais `var`. Et `const` protège
+l'étiquette, pas le contenu : un objet déclaré en `const` peut voir ses propriétés modifiées.
+C'est exactement ce qui va servir pour l'état, dans la section suivante.
 
 ## État : la mémoire de votre application
 
@@ -511,9 +491,9 @@ sera fluide.
 **Déroulé recommandé (TD, I5) :**
 1. Phase 1 — Démonstration CSS seul vs CSS+JS (note en début de chapitre, section « JavaScript ne sert pas à faire joli ») — 15 min
 2. Phase 2 — Le modèle avec son schéma (section « Le modèle mental ») — 20 min
-3. Phase 3 — DOM et sélecteurs en direct dans la console (section « Le DOM : votre interface avec la page ») — 15 min
+3. Phase 3 — Rappel du DOM du S1 en direct dans la console, puis le typage de `querySelector` et le cas `null` (section « Le DOM : votre interface avec la page ») — 15 min
 4. Phase 4 — Quiz prédiction, en vote à main levée ou avec un outil de vote (section « Quiz prédiction ») — 15 min
-5. Phase 5 — Les 4 briques fondamentales, puis les playgrounds menu burger et compteur — 25 min
+5. Phase 5 — Les 4 briques en TypeScript, puis les playgrounds menu burger et compteur (le rappel `const`/`let` se fait en passant, sur le compteur) — 25 min
 
 L'exercice « Le sélecteur de places d'un ciné-club » se fait en autonomie
 après la séance (30 min environ) ; sa dernière question (pourquoi désactiver

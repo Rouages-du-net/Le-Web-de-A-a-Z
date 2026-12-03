@@ -62,27 +62,22 @@ sont satisfaits.
 
 ## Un serveur en dix lignes
 
-Avec Node.js et la bibliothèque Express, voici un serveur complet, en TypeScript :
+**Rappel du S2.** Un serveur Express tient en quelques lignes : `express()` crée
+l'application, `app.get('/api/produits', fonction)` associe une méthode et un chemin à une
+fonction, `res.json(...)` répond en JSON, `app.listen(3000)` écoute le port, et `tsx watch`
+relance le tout à chaque enregistrement. Si l'un de ces gestes vous échappe, reprenez
+[Installer et lancer](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/#installer-et-lancer)
+et [Une première route](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/#une-première-route)
+avant de continuer.
 
-```ts
-// server.ts
-import express, { type Request, type Response } from 'express';
-
-const app = express();
-
-app.get('/api/produits', (req: Request, res: Response) => {
-  res.json([{ id: 1, nom: 'Casque', prix: 80 }]);
-});
-
-app.listen(3000, () => console.log('Serveur sur http://localhost:3000'));
-```
-
-Lancez-le (avec `tsx`, comme au S2), ouvrez `http://localhost:3000/api/produits` : le navigateur affiche
-le JSON. Depuis une page, c'est le `fetch` que vous connaissez depuis le
-[chapitre sur fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/) du S2.
-Une seule différence : si la page est servie par une autre origine (un autre
-port, par exemple), le navigateur exige que le serveur l'autorise par des
-en-têtes CORS ([HTTPS, CORS et CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/)).
+**Ce qui s'ajoute au S3 : le front vit ailleurs.** Au S2, la page et l'API étaient servies au
+même endroit. Désormais, votre front (Vite, React, Vue) tourne souvent sur un port et l'API sur
+un autre : ce sont deux **origines** différentes. Le `fetch` reste le même, mais le navigateur
+exige alors que le serveur autorise explicitement cette origine par des en-têtes CORS
+([HTTPS, CORS et CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/)).
+Pendant le développement, le plus simple est de faire passer les appels par le serveur de Vite
+(option `server.proxy` de `vite.config.ts`) : pour le navigateur, tout vient alors de la même
+origine.
 
 ## Requête et réponse : le vocabulaire
 
@@ -109,10 +104,10 @@ en-têtes CORS ([HTTPS, CORS et CSP](/05-autonomie-professionnelle/03-cybersecur
 
 ## Ne jamais faire confiance au client
 
-Un formulaire HTML peut porter `required`, `min` ou `maxlength`, et votre
-TypeScript peut tout vérifier avant l'envoi. C'est utile pour le confort de
-l'utilisateur, mais cela ne protège rien : n'importe qui peut envoyer une
-requête au serveur sans passer par votre page.
+**Rappel du S2** ([Pourquoi la validation du formulaire ne suffit pas](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/#pourquoi-la-validation-du-formulaire-ne-suffit-pas)) :
+`required`, `min` ou `maxlength` servent le confort de l'utilisateur, pas la sécurité, car
+n'importe qui peut envoyer une requête sans passer par votre page. Vérifiez que le réflexe est
+acquis :
 
 <PredictionQuiz
   client:load
@@ -144,23 +139,17 @@ l'application avec un framework organisé en MVC, ou installer un CMS déjà pr�
 
 ### Le modèle MVC côté serveur
 
-MVC (Modèle-Vue-Contrôleur) range le code en trois rôles. Au S2, vous avez
-centré ce découpage sur le modèle
-([Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/#ranger-le-code--mvc-le-modèle-dabord)),
-avec une vue écrite à la main en TypeScript. Le chapitre
-[Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/)
-raconte son histoire ; voici son trajet complet dans un serveur, avec un vrai moteur de templates :
+**Rappel du S2** ([Ranger le code : MVC, le modèle d'abord](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/#ranger-le-code--mvc-le-modèle-dabord)) :
+le **routeur** associe une adresse à une fonction du **contrôleur** ; le contrôleur lit la
+requête, demande les données au **modèle** (seule porte vers les données et leurs règles) et
+choisit la **vue**. Au S2, la vue était une fonction TypeScript qui assemblait du HTML et
+échappait chaque valeur à la main ; [Objets et classes](/03-front-moderne/01-penser-en-composants/04-objets-et-classes/#aperçu--le-mvc-du-carnet-en-classes)
+a réécrit le modèle et le contrôleur en classes.
 
-```
-requête GET /produits/2
-  → ROUTEUR      quelle fonction gère cette adresse ?
-  → CONTRÔLEUR   lit les paramètres, demande les données, choisit la réponse
-  → MODÈLE       accède aux données et applique les règles (stock > 0 ?)
-  → VUE          un gabarit HTML rempli avec les données
-réponse : une page HTML complète
-```
-
-Dans un projet Express, cela donne une arborescence comme celle-ci :
+**Ce qui s'ajoute ici : un vrai moteur de templates.** La vue devient un fichier HTML à trous,
+rangé dans `views/`, que le contrôleur remplit avec `res.render`. Le modèle de la boutique
+(`listerProduits`, `trouverProduit`, `estDisponible`) s'écrit comme celui du carnet au S2 ;
+seuls le contrôleur et la vue changent :
 
 ```
 boutique/
@@ -168,24 +157,10 @@ boutique/
 │   ├── server.ts                # démarre l'application
 │   ├── routes/produits.ts       # ROUTEUR : adresse → contrôleur
 │   ├── controllers/produits.ts  # CONTRÔLEUR
-│   └── models/produit.ts        # MODÈLE
+│   └── models/produit.ts        # MODÈLE (comme au S2)
 └── views/produits/
     ├── liste.ejs                # VUE (gabarit)
     └── detail.ejs
-```
-
-```ts
-// src/models/produit.ts : les données et leurs règles
-export interface Produit { id: number; nom: string; prix: number; stock: number }
-
-const produits: Produit[] = [
-  { id: 1, nom: 'Casque', prix: 80, stock: 4 },
-  { id: 2, nom: 'Micro', prix: 60, stock: 0 },
-]; // comme au S2 (« Modéliser et stocker »), ce tableau peut devenir une table
-
-export const listerProduits = (): Produit[] => produits;
-export const trouverProduit = (id: number): Produit | undefined => produits.find((p) => p.id === id);
-export const estDisponible = (p: Produit): boolean => p.stock > 0;
 ```
 
 ```ts
@@ -348,10 +323,11 @@ Le déploiement d'une application est traité au S4
 découpage MVC centré sur le modèle sont traités en R2.13, groupe 2.6
 ([Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/),
 [Modéliser et stocker](/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker/)).
-Ici, les parties « serveur en dix lignes » et « ne jamais faire confiance au
-client » sont des rappels (réduire la démonstration live à 10 min si le
-groupe 2.6 a été fait) ; l'apport du S3 est le moteur de templates (EJS) et la
-comparaison MVC / CMS. La partie CMS sert AC14.06, que le PN rattache à R2.11
+Ici, les parties « serveur en dix lignes », « ne jamais faire confiance au
+client » et le début de « MVC côté serveur » sont des rappels courts qui renvoient
+au S2 ; l'apport du S3 est l'origine distincte du front (CORS, proxy de Vite), le
+moteur de templates (EJS) et la comparaison MVC / CMS. Si le groupe 2.6 n'a pas
+été fait, il faut le traiter avant ce chapitre : celui-ci ne réenseigne plus Express. La partie CMS sert AC14.06, que le PN rattache à R2.11
 (Gestion de contenus) ; elle peut être avancée au S2 dans ce cadre.
 Au S3, le chapitre sert d'entrée à R3.DWeb-DI.13 (AC24.02, AC24.04).
 
@@ -361,11 +337,13 @@ une carte : framework MVC ou CMS.
 
 **Déroulé proposé (1 h 30) :**
 - 10 min : pourquoi un serveur (partager, garder un secret, faire respecter une règle).
-- 20 min : démonstration live. Créer le serveur, le lancer, faire un `fetch`
-  depuis la console du navigateur ; puis rejouer le quiz 2 avec un vrai
-  `fetch` qui contourne le formulaire.
+- 10 min : rappel live du S2. Relancer le serveur du carnet, rejouer le quiz 2
+  avec un vrai `fetch` qui contourne le formulaire.
+- 10 min : front et API sur deux ports. Montrer l'erreur CORS dans la console,
+  puis la résoudre par le proxy de Vite.
 - 25 min : MVC. Partir de la route « qui fait tout » de l'exercice, la découper
-  en direct en routeur / contrôleur / modèle / vue EJS.
+  en direct en routeur / contrôleur / modèle / vue EJS (l'apport : `res.render`
+  et l'échappement automatique de `<%= %>`).
 - 20 min : CMS. Installer WordPress en local (outil d'installation locale ou
   conteneur), parcourir le back-office, créer un thème enfant minimal
   (`style.css` avec l'en-tête `Template:` et un `functions.php`).

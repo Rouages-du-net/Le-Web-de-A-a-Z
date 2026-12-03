@@ -172,19 +172,20 @@ function affiche(largeur: number): string {
     <circle cx="50%" cy="45%" r="\${hauteur / 5}" fill="#a78bfa"/>
     <text x="50%" y="85%" font-size="\${hauteur / 9}" fill="#ffffff" text-anchor="middle"
       font-family="sans-serif">affiche-\${largeur}.svg</text></svg>\`;
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  // Une adresse blob: joue le rôle d'un fichier sur le serveur
+  return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
 }
 
-const largeurs = [400, 800, 1600];
+const fichiers = new Map<string, number>(); // adresse → largeur réelle du fichier
+for (const largeur of [400, 800, 1600]) fichiers.set(affiche(largeur), largeur);
+
 const image = document.querySelector<HTMLImageElement>('#affiche')!;
 const choix = document.querySelector<HTMLElement>('#choix')!;
 
 image.addEventListener('load', () => {
-  const indice = largeurs.findIndex((l) => image.currentSrc === affiche(l));
   const largeurAffichee = Math.round(image.getBoundingClientRect().width);
-  choix.textContent = \`affiche-\${largeurs[indice]}.svg (affichée sur \${largeurAffichee} px, densité \${window.devicePixelRatio})\`;
+  choix.textContent = \`affiche-\${fichiers.get(image.currentSrc)}.svg (affichée sur \${largeurAffichee} px, densité \${window.devicePixelRatio})\`;
 });
 
-image.srcset = largeurs.map((l) => \`\${affiche(l)} \${l}w\`).join(', ');
-image.src = affiche(800);`,
+image.srcset = [...fichiers].map(([adresse, largeur]) => \`\${adresse} \${largeur}w\`).join(', ');`,
 };
