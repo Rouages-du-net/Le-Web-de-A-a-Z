@@ -12,6 +12,7 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
@@ -334,6 +335,140 @@ votre TP :
 Le récapitulatif des outils de diagnostic se trouve dans la
 [Boîte à outils du développeur](/annexes/boite-a-outils/).
 
+## Exercice : le menu du restaurant universitaire
+
+<ExerciseBlock title="Charger et filtrer le menu du jour" difficulty={2}>
+
+Le restaurant universitaire publie son menu dans un fichier JSON. Dans un projet
+Vite `vanilla-ts`, créez `public/menu.json` :
+
+```json
+{
+  "date": "2027-03-15",
+  "plats": [
+    { "nom": "Lasagnes aux légumes", "categorie": "plat", "vegetarien": true },
+    { "nom": "Poulet basquaise", "categorie": "plat", "vegetarien": false },
+    { "nom": "Curry de pois chiches", "categorie": "plat", "vegetarien": true },
+    { "nom": "Salade de lentilles", "categorie": "entree", "vegetarien": true },
+    { "nom": "Crème au chocolat", "categorie": "dessert", "vegetarien": true }
+  ]
+}
+```
+
+et, dans `index.html` (à la place du contenu du `<body>`) :
+
+```html
+<main>
+  <h1>Menu du jour</h1>
+  <label><input type="checkbox" id="vege"> Plats végétariens seulement</label>
+  <div id="menu" aria-live="polite"></div>
+</main>
+<script type="module" src="/src/main.ts"></script>
+```
+
+Dans `src/main.ts` :
+
+1. Décrivez les données avec une `interface Plat` et une `interface Menu`.
+   `categorie` ne peut valoir que `"entree"`, `"plat"` ou `"dessert"`.
+2. Écrivez `async function chargerMenu(): Promise<Menu>`, qui **lève une
+   erreur** si la réponse n'est pas `ok`.
+3. Gérez les **trois états** dans `#menu` : « Chargement… » (avec
+   `aria-busy="true"` sur la zone), la liste des plats en cas de succès, un
+   message clair en cas d'erreur.
+4. La case « végétariens seulement » filtre la liste **sans recharger** le
+   fichier.
+5. Testez les trois états : rechargez avec le réseau ralenti dans l'onglet
+   Réseau ; renommez `menu.json` en `menu2.json` et observez le 404 ; remettez
+   le bon nom.
+
+<details>
+<summary>Solution</summary>
+
+```ts
+// TYPES
+type Categorie = 'entree' | 'plat' | 'dessert';
+
+interface Plat {
+  nom: string;
+  categorie: Categorie;
+  vegetarien: boolean;
+}
+
+interface Menu {
+  date: string;
+  plats: Plat[];
+}
+
+// ÉTAT : où en est le chargement, les données brutes (chargées une seule fois)
+// et le filtre
+let etat: 'chargement' | 'succes' | 'erreur' = 'chargement';
+let plats: Plat[] = [];
+let vegeSeulement = false;
+
+const zone = document.querySelector<HTMLDivElement>('#menu')!;
+const caseVege = document.querySelector<HTMLInputElement>('#vege')!;
+
+async function chargerMenu(): Promise<Menu> {
+  const reponse = await fetch('/menu.json');
+  if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+  return reponse.json();
+}
+
+// RENDU du succès : filtre en mémoire, puis affichage
+function afficherPlats(): void {
+  const visibles = vegeSeulement ? plats.filter((p) => p.vegetarien) : plats;
+  const ul = document.createElement('ul');
+  visibles.forEach((plat) => {
+    const li = document.createElement('li');
+    li.textContent = `${plat.nom} (${plat.categorie})`;
+    ul.append(li);
+  });
+  zone.replaceChildren(ul);
+}
+
+async function demarrer(): Promise<void> {
+  // 1. CHARGEMENT
+  zone.setAttribute('aria-busy', 'true');
+  zone.textContent = 'Chargement…';
+  try {
+    const menu = await chargerMenu();
+    plats = menu.plats;
+    etat = 'succes';
+    // 2. SUCCÈS
+    afficherPlats();
+  } catch (erreur) {
+    // 3. ERREUR (erreur est unknown : on vérifie avant de lire message)
+    etat = 'erreur';
+    const detail = erreur instanceof Error ? erreur.message : 'erreur inconnue';
+    zone.textContent = `Le menu n'a pas pu être chargé (${detail}). Réessayez dans un instant.`;
+  } finally {
+    zone.setAttribute('aria-busy', 'false');
+  }
+}
+
+// ÉVÉNEMENT : la case change le filtre, pas les données
+caseVege.addEventListener('change', () => {
+  vegeSeulement = caseVege.checked;
+  if (etat === 'succes') afficherPlats(); // pendant le chargement, on garde le message
+});
+
+demarrer();
+```
+
+Avec Vite, un fichier de `public/` est servi à la racine : `/menu.json`.
+Le `return reponse.json()` d'une fonction `async` donne bien une
+`Promise<Menu>`, mais c'est une **promesse que vous faites** : pour vérifier
+vraiment la forme des données, il faudrait une fonction de garde (voir
+[TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/)).
+Le bloc `finally` s'exécute après le succès comme après l'erreur : `aria-busy`
+ne reste jamais bloqué à `true`. Si la case est cochée avant la fin du
+chargement, « Chargement… » reste affiché, puis le filtre s'applique dès
+l'arrivée des données, puisque `afficherPlats()` lit l'état.
+
+</details>
+
+</ExerciseBlock>
+
 ## 🤖 Déboguer avec l'IA : votre hypothèse d'abord
 
 <LLMActivity
@@ -385,7 +520,7 @@ navigateur n'exécute pas directement les fichiers `.ts`. Avec Vite,
    [CSS Grid](/02-integration-maitrisee/01-css-avance/01-grid/))
 2. API publique distante (REST Countries) — 30 min
 3. Recherche interactive + fetch dynamique — 20 min
-4. Extensions (tri/filtre sur données en mémoire, liste→détail Pokémon, debounce) — 40 min+
+4. Exercice « Charger et filtrer le menu du jour » (trois états, filtre en mémoire), puis extensions (liste→détail Pokémon, debounce) — 40 min+
 
 **API recommandées :**
 - [REST Countries](https://restcountries.com) — simple, bien structurée

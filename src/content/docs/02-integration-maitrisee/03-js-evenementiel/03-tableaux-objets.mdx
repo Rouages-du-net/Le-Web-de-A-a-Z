@@ -12,6 +12,7 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets';
@@ -70,6 +71,27 @@ const nomsJS = projets
 // → ["Blog tech", "App météo", "Mini-jeu"]
 ```
 
+### find — le premier qui convient
+
+`filter` rend **tous** les éléments qui passent le test, dans un tableau.
+Quand vous n'en cherchez **qu'un**, `find` s'arrête au premier trouvé et le
+rend tel quel, ou `undefined` si aucun ne convient :
+
+```ts
+const meteo = projets.find(p => p.titre === "App météo");
+// → {titre: "App météo", ...}   (type inféré : Projet | undefined)
+
+if (meteo) {
+  console.log(meteo.tags); // TypeScript exige ce test : le projet peut manquer
+}
+```
+
+| Méthode | Rend | Longueur du résultat |
+|---|---|---|
+| `map` | un **nouveau tableau**, chaque élément transformé | la même |
+| `filter` | un **nouveau tableau**, les éléments qui passent le test | inférieure ou égale |
+| `find` | **un élément**, le premier qui passe le test, ou `undefined` | (pas un tableau) |
+
 Aucune annotation dans ces lignes : TypeScript sait que `projets`
 est un `Projet[]`, donc que `p` est un `Projet` et que `p.titre`
 est une `string`. Inutile d'écrire `(p: Projet) => …`.
@@ -111,7 +133,8 @@ const copieModifiee = { ...projet, titre: "Nouveau titre" };
 
 ## Exercice : ajouter via un formulaire
 
-Le pattern complet données → rendu → ajout → re-rendu :
+Le pattern complet données → rendu → ajout → re-rendu. Lisez d'abord ce
+playground : il est le point de départ de l'exercice qui le suit.
 
 <CodePlayground
   client:load
@@ -120,6 +143,147 @@ Le pattern complet données → rendu → ajout → re-rendu :
   difficulty={2}
   files={code.playground2}
 />
+
+<ExerciseBlock title="Compléter le carnet de projets" difficulty={2}>
+
+Travaillez directement dans le fichier `script.ts` du playground ci-dessus (et
+dans `index.html` quand un champ manque). Le bouton de réinitialisation du
+playground vous ramène au code de départ.
+
+1. **Une année par projet.** Ajoutez un champ `annee: number` à l'interface
+   `Projet`, aux deux projets de départ (2025 et 2026) et au formulaire (un
+   `<input type="number">` avec son étiquette). Affichez l'année à côté du
+   titre. Indice : `champ.valueAsNumber` lit un champ numérique ; il vaut
+   `NaN` si le champ est vide.
+2. **Pas de doublon.** Si un projet porte déjà le même titre (sans tenir
+   compte des majuscules), n'ajoutez rien et affichez « Ce projet existe déjà »
+   dans un `<p id="message" aria-live="polite">`. Utilisez `find`.
+3. **Supprimer.** Chaque projet reçoit un bouton « Supprimer » qui le retire de
+   la liste, **sans muter** le tableau. Utilisez `filter`.
+4. **Le cas limite.** Supprimez tous les projets : que devient la ligne de
+   statistiques ? Expliquez pourquoi, puis corrigez pour afficher
+   « Aucun projet pour l'instant ».
+
+<details>
+<summary>Solution</summary>
+
+Dans `index.html`, le formulaire et la zone de message deviennent :
+
+```html
+<form id="form-ajout">
+  <input type="text" id="titre" aria-label="Titre du projet" placeholder="Titre du projet" required>
+  <input type="text" id="desc" aria-label="Description" placeholder="Description">
+  <input type="number" id="annee" aria-label="Année" placeholder="Année" min="2000" max="2100" required>
+  <button type="submit">Ajouter</button>
+</form>
+<p id="message" aria-live="polite"></p>
+<p id="stats"></p>
+<div id="liste"></div>
+```
+
+Et `script.ts` :
+
+```ts
+// TYPES
+interface Projet {
+  titre: string;
+  description: string;
+  annee: number;
+}
+
+// ÉTAT
+let projets: Projet[] = [
+  { titre: "Portfolio", description: "Site personnel responsive", annee: 2025 },
+  { titre: "Blog", description: "Articles dev web", annee: 2026 },
+];
+let message = '';
+
+// SÉLECTION
+const liste = document.querySelector<HTMLDivElement>('#liste')!;
+const stats = document.querySelector<HTMLParagraphElement>('#stats')!;
+const zoneMessage = document.querySelector<HTMLParagraphElement>('#message')!;
+const form = document.querySelector<HTMLFormElement>('#form-ajout')!;
+const champTitre = document.querySelector<HTMLInputElement>('#titre')!;
+const champDesc = document.querySelector<HTMLInputElement>('#desc')!;
+const champAnnee = document.querySelector<HTMLInputElement>('#annee')!;
+
+// RENDU
+function render(): void {
+  zoneMessage.textContent = message;
+  liste.innerHTML = '';
+
+  projets.forEach((p) => {
+    const div = document.createElement('div');
+    div.classList.add('projet');
+
+    // textContent : le texte saisi n'est jamais interprété comme du HTML
+    const titre = document.createElement('h2');
+    titre.textContent = `${p.titre} (${p.annee})`;
+    const description = document.createElement('p');
+    description.textContent = p.description;
+
+    const supprimer = document.createElement('button');
+    supprimer.type = 'button';
+    supprimer.textContent = 'Supprimer';
+    supprimer.setAttribute('aria-label', `Supprimer ${p.titre}`);
+    supprimer.addEventListener('click', () => {
+      // filter rend un nouveau tableau : aucune mutation
+      projets = projets.filter((autre) => autre !== p);
+      message = '';
+      render();
+    });
+
+    div.append(titre, description, supprimer);
+    liste.append(div);
+  });
+
+  const total = projets.length;
+  if (total === 0) {
+    stats.textContent = 'Aucun projet pour l\'instant';
+    return;
+  }
+  const longueurMoyenne = projets
+    .map((p) => p.description.length)
+    .reduce((somme, longueur) => somme + longueur, 0) / total;
+  stats.textContent =
+    `${total} projets · description moyenne : ${Math.round(longueurMoyenne)} caractères`;
+}
+
+// ÉVÉNEMENT — ajout
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const titre = champTitre.value.trim();
+  const desc = champDesc.value.trim();
+  const annee = champAnnee.valueAsNumber;
+  if (!titre || Number.isNaN(annee)) return;
+
+  const doublon = projets.find((p) => p.titre.toLowerCase() === titre.toLowerCase());
+  if (doublon) {
+    message = 'Ce projet existe déjà';
+  } else {
+    projets = [...projets, { titre, description: desc || 'Pas de description', annee }];
+    message = '';
+    form.reset();
+  }
+  render();
+});
+
+render();
+```
+
+Question 4 : avec zéro projet, `reduce` rend `0` et la moyenne vaut `0 / 0`,
+c'est-à-dire `NaN` ; la ligne affichait « 0 projets · description moyenne :
+NaN caractères ». Un tableau vide est le premier cas limite à tester pour
+toute statistique (voir
+[Parcourir, rechercher, compter](/02-integration-maitrisee/04-algorithmique/01-parcourir-rechercher-compter/)).
+
+Le message d'erreur fait partie de l'état : `render()` reste le seul endroit
+qui écrit dans la page. Supprimer avec `autre !== p` compare les
+**références** : c'est bien l'objet affiché dans cette carte qui est retiré.
+
+</details>
+
+</ExerciseBlock>
 
 ## Méthodes de tableau avancées
 
@@ -283,7 +447,7 @@ ajouter.addEventlistener('click', () => {
 1. Bug Hunt amorce — 10 min
 2. Données → affichage : playground « Rendu dynamique — liste de projets » (`forEach` + `createElement`) — 30 min
 3. Filtrage interactif : les boutons de filtre du même playground (`.filter()`, `aria-pressed`) — 30 min
-4. Ajout via formulaire : playground « Ajouter un projet via formulaire » — 20 min
+4. Ajout via formulaire : playground « Ajouter un projet via formulaire », puis les questions 1 et 2 de l'exercice « Compléter le carnet de projets » (les questions 3 et 4 en autonomie) — 20 min
 5. Réinvestissement dans le projet « page d'accueil » ([CSS Grid](/02-integration-maitrisee/01-css-avance/01-grid/)) :
    les cartes d'événements générées depuis un tableau `evenements`, avec un filtre.
    Extension pour les plus rapides : persister les ajouts avec `localStorage`

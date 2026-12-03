@@ -199,6 +199,86 @@ zones nommées, existe dans les deux. La
 [Boîte à outils du développeur](/annexes/boite-a-outils/) récapitule les
 autres outils d'inspection.
 
+## Entraînement : placer à la main
+
+Le projet de fin de chapitre laisse Grid placer les éléments tout seul. Cet
+exercice court vous fait placer **à la main**, avec les numéros de lignes.
+
+<ExerciseBlock title="Le programme d'un festival" difficulty={1}>
+
+Un festival de quartier affiche son programme du samedi en grille : une colonne
+par scène, une ligne par créneau d'une heure. Partez de ce HTML (placez-le dans
+un fichier `programme.html` relié à une feuille `programme.css`) :
+
+```html
+<section class="programme" aria-labelledby="titre-samedi">
+  <h2 id="titre-samedi" class="jour">Samedi 14 juin</h2>
+  <p class="scene">Grande scène</p>
+  <p class="scene">Chapiteau</p>
+  <p class="scene">Kiosque</p>
+  <p class="concert long">Fanfare des Quais, 18 h – 20 h</p>
+  <p class="concert">Duo Lune, 18 h – 19 h</p>
+  <p class="concert">Atelier percussions, 18 h – 19 h</p>
+  <p class="concert">Les Ondes, 19 h – 20 h</p>
+  <p class="concert">Conte musical, 19 h – 20 h</p>
+</section>
+```
+
+1. Faites de `.programme` une grille de **trois colonnes égales**, avec un
+   espace de `0.5rem` entre les cellules.
+2. Le titre `.jour` occupe **toute la largeur** de la grille. Indice : dans
+   `grid-column`, le numéro `-1` désigne la **dernière** ligne de grille.
+3. La fanfare (`.long`) dure deux heures : elle occupe **deux créneaux** en
+   hauteur. Indice : `span 2` signifie « sur deux pistes à partir de là où
+   l'élément tombe ».
+4. Sans regarder le navigateur, prédisez dans quelle colonne et sur quelle
+   ligne tombent « Les Ondes » et « Conte musical ». Vérifiez ensuite avec
+   l'inspecteur Grid, numéros de lignes affichés.
+5. Combien la grille a-t-elle de **lignes de grille verticales** ? Pourquoi
+   `grid-column: 1 / -1` est-il plus robuste que `grid-column: 1 / 4` ?
+
+<details>
+<summary>Solution</summary>
+
+```css
+.programme {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.jour {
+  grid-column: 1 / -1; /* de la première à la dernière ligne de grille */
+  margin: 0;
+}
+
+.long {
+  grid-row: span 2;    /* deux créneaux en hauteur */
+}
+
+.scene,
+.concert {
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid currentColor;
+}
+```
+
+Question 4 : la grille se remplit ligne par ligne. Ligne 1 : le titre. Ligne 2 :
+les trois scènes. Ligne 3 : la fanfare (colonne 1), Duo Lune (colonne 2),
+l'atelier (colonne 3). Ligne 4 : la colonne 1 est encore occupée par la
+fanfare, donc « Les Ondes » tombe en colonne 2 et « Conte musical » en
+colonne 3. Les deux concerts de 19 h sont bien sous leur scène.
+
+Question 5 : trois colonnes, donc **quatre** lignes de grille verticales (les
+poteaux de la clôture). `1 / 4` donne le même résultat aujourd'hui, mais si le
+festival ajoute une quatrième scène, il faudra penser à écrire `1 / 5` ;
+`1 / -1` va toujours jusqu'au bout, quel que soit le nombre de colonnes.
+
+</details>
+
+</ExerciseBlock>
+
 ## Flexbox ou Grid — quand utiliser quoi ?
 
 C'est la question la plus fréquente. La réponse : **ça dépend

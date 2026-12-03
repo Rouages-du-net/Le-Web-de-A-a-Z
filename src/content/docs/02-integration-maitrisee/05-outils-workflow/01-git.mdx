@@ -12,6 +12,7 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/02-integration-maitrisee/05-outils-workflow/01-git';
 
@@ -318,6 +319,83 @@ documentation de Vite. Au S4, le chapitre
 [Déploiement](/04-specialisation/03-deploiement/02-deploiement/) passe aux
 applications avec serveur, secrets et nom de domaine.
 
+## Exercice : un dépôt d'entraînement
+
+<ExerciseBlock title="Le carnet de recettes : commiter, réparer, annuler" difficulty={2}>
+
+Entraînez-vous dans un dépôt jetable, pas dans votre portfolio. Ouvrez un
+terminal dans un dossier de travail et tapez `mkdir atelier-git`, `cd
+atelier-git`, puis `git init`. Pour chaque étape, écrivez les commandes avant
+de les lancer, et lancez `git status` après chacune.
+
+1. **Ignorer avant de commiter.** Créez trois fichiers : `index.html`
+   (contenant `<h1>Carnet de recettes</h1>`), `.env` (contenant
+   `CLE_API=essai-123`, une fausse clé) et un `.gitignore` qui ignore `.env` et
+   `node_modules/`. Vérifiez que `git status` ne liste **pas** `.env`, puis
+   faites un premier commit avec un message typé.
+2. **Le fichier oublié.** Créez `recettes.html` et `style.css`. Ajoutez et
+   commitez **seulement** `recettes.html` (« feat: ajoute la page des
+   recettes »). `git status` vous rappelle `style.css` : faites-le entrer dans
+   **ce même commit**, avec un message qui mentionne la feuille de style. Le
+   dépôt n'a jamais été poussé.
+3. **La fausse manœuvre.** Videz `index.html` par erreur et enregistrez. Rien
+   n'est commité : retrouvez la version du dernier commit.
+4. **Le commit poussé.** Changez le titre de `index.html` en
+   `<h1>Carnet de recttes</h1>` (faute de frappe comprise) et commitez
+   (« fix: corrige le titre de l'accueil »). Imaginez que ce commit est déjà
+   poussé et récupéré par un camarade : annulez-le **sans réécrire
+   l'historique**.
+5. Prédisez ce qu'affichera `git log --oneline` (combien de lignes, quels
+   messages, dans quel ordre), puis vérifiez.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# 1. Ignorer avant de commiter
+# (index.html et .env créés dans l'éditeur)
+printf '.env\nnode_modules/\n' > .gitignore   # ou dans l'éditeur, une règle par ligne
+git status            # ?? .gitignore et ?? index.html, pas de .env
+git add .
+git commit -m "feat: page d'accueil du carnet de recettes"
+
+# 2. Le fichier oublié : --amend, possible car rien n'est poussé
+git add recettes.html
+git commit -m "feat: ajoute la page des recettes"
+git status            # ?? style.css
+git add style.css
+git commit --amend -m "feat: ajoute la page des recettes et sa feuille de style"
+
+# 3. La fausse manœuvre : non commitée, donc restore
+git restore index.html
+
+# 4. Le commit « poussé » : revert crée un commit inverse
+git commit -am "fix: corrige le titre de l'accueil"
+git revert HEAD       # l'éditeur s'ouvre sur le message proposé : enregistrez et fermez
+```
+
+`git log --oneline` affiche **quatre** lignes, de la plus récente à la plus
+ancienne (les identifiants changent d'une machine à l'autre) :
+
+```
+0150647 Revert "fix: corrige le titre de l'accueil"
+5b73d9f fix: corrige le titre de l'accueil
+7eaa832 feat: ajoute la page des recettes et sa feuille de style
+6515d2c feat: page d'accueil du carnet de recettes
+```
+
+Le commit de l'étape 2 n'apparaît qu'une fois : `--amend` l'a **remplacé**.
+Le commit fautif de l'étape 4, lui, reste visible, suivi de son annulation :
+c'est voulu, l'historique partagé n'est jamais réécrit. `git commit -am` ajoute
+et commite d'un coup les fichiers **déjà suivis** ; il n'aurait pas pris un
+nouveau fichier. Après l'étape 4, `index.html` contient de nouveau
+`<h1>Carnet de recettes</h1>` : `git show HEAD` le confirme. Une fois
+l'exercice fini, supprimez le dossier `atelier-git`.
+
+</details>
+
+</ExerciseBlock>
+
 <TeacherNote title="Git au S2 — reprise et mise en ligne avec build">
 
 **Positionnement :** Git n'est plus introduit au S2 : il est **repris**
@@ -335,6 +413,8 @@ les livrables ; les nouveautés du S2 se glissent au fil des TD :
   commit ; faire constater `node_modules/` dans `git status` sans lui.
 - Dès la première erreur réelle (15 min) : `git restore`, `--amend`
   avant push, `git revert` après push ; quiz « annuler un commit poussé ».
+  L'exercice « Le carnet de recettes » rejoue ces trois cas dans un dépôt
+  jetable : à faire en autonomie juste après (20 min environ).
 
 **NE PAS aborder en S2 :** rebase, cherry-pick, stash, submodules,
 `git reset --hard`. Focus sur add/commit/push/pull, `.gitignore` et les

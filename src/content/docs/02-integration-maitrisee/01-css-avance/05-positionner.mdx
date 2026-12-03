@@ -1,0 +1,599 @@
+---
+title: Positionner et superposer
+description: "position (relative, absolute, fixed, sticky), contexte de positionnement, z-index et contextes d'empilement, centrage, et un menu déroulant accessible"
+sidebar:
+  order: 5
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/01-css-avance/05-positionner';
+
+Grid et Flexbox rangent les éléments **les uns à côté des autres**. Certaines
+interfaces demandent au contraire de les **superposer** : une pastille « Complet »
+posée sur l'angle d'une affiche, une légende sur le bas d'une photo, un en-tête
+qui reste visible pendant le défilement, un sous-menu qui s'ouvre **par-dessus**
+le contenu. C'est le rôle de la propriété `position`, et de son inséparable
+`z-index`.
+
+À la fin de ce chapitre, vous saurez choisir la bonne valeur de `position`,
+prévoir par rapport à quoi un élément se place, expliquer pourquoi un
+`z-index: 9999` ne passe parfois pas devant, centrer un élément superposé, et
+construire un menu déroulant utilisable à la souris, au clavier et avec un
+lecteur d'écran.
+
+## Le flux normal, et `position: static`
+
+Sans aucune règle de mise en page, le navigateur place les éléments dans le
+**flux normal** : les blocs s'empilent de haut en bas, les éléments en ligne se
+suivent comme des mots. Grid et Flexbox modifient la façon dont un conteneur
+range ses enfants, mais ceux-ci restent **dans le flux** : ils occupent de la
+place et poussent leurs voisins.
+
+`position: static` est la valeur par défaut : l'élément est dans le flux, et
+`top`, `right`, `bottom`, `left` et `z-index` n'ont **aucun effet** sur lui.
+On ne l'écrit presque jamais, sauf pour annuler un positionnement hérité d'une
+autre règle.
+
+Les quatre autres valeurs rendent l'élément **positionné** :
+
+| Valeur | Garde sa place dans le flux ? | Se place par rapport à… | Usage type |
+|---|---|---|---|
+| `relative` | Oui | sa propre position normale | servir de **contexte** à des enfants absolus |
+| `absolute` | Non | l'ancêtre positionné le plus proche | pastille, légende, sous-menu |
+| `fixed` | Non | la fenêtre (le *viewport*) | bouton « retour en haut », bandeau |
+| `sticky` | Oui | la zone qui défile, entre deux seuils | en-tête collant, titres de tableau |
+
+## `relative` : décaler sans quitter le flux
+
+```css
+.decale {
+  position: relative;
+  top: 0.5rem;   /* descend de 0,5rem… */
+  left: 1rem;    /* …et part de 1rem vers la droite */
+}
+```
+
+L'élément est dessiné plus loin, mais **sa place d'origine reste réservée** :
+les voisins ne bougent pas, et il peut chevaucher le texte qui suit. On décale
+rarement un élément de cette façon (`transform: translate()` fait la même chose
+sans toucher à la mise en page, voir
+[Animations](/02-integration-maitrisee/01-css-avance/02-animations/)). Le vrai
+rôle de `position: relative`, c'est d'être écrit **sans aucun décalage**, pour
+qu'un parent devienne le repère de ses enfants absolus.
+
+## `absolute` : sortir du flux
+
+Un élément en `position: absolute` **quitte le flux** : il ne prend plus de place,
+ses voisins se comportent comme s'il n'existait pas. On le place ensuite avec
+`top`, `right`, `bottom` et `left`, mesurés depuis les bords de son **bloc
+conteneur**.
+
+<KeyConcept title="Le contexte de positionnement">
+  Un élément absolu se place par rapport à son **ancêtre positionné le plus
+  proche**, c'est-à-dire le premier parent, grand-parent… dont la `position`
+  n'est pas `static`. S'il n'en trouve aucun, il se place par rapport au **bloc
+  conteneur initial** : un rectangle de la taille de la fenêtre, ancré en haut
+  de la page.
+
+  D'où le duo que vous écrirez des centaines de fois : `position: relative` sur
+  le parent (le repère), `position: absolute` sur l'enfant (l'élément posé).
+</KeyConcept>
+
+```css
+.visuel {
+  position: relative;   /* le repère */
+}
+
+.badge {
+  position: absolute;   /* posé dans le repère */
+  top: 0.5rem;
+  right: 0.5rem;
+}
+```
+
+### `inset` : quatre côtés en une propriété
+
+`inset` est le raccourci de `top`, `right`, `bottom` et `left`, dans cet ordre
+(le même que pour `margin`) :
+
+```css
+.voile   { position: absolute; inset: 0; }           /* couvre tout le parent */
+.legende { position: absolute; inset: auto 0 0 0; }  /* collée en bas, toute la largeur */
+```
+
+`inset: 0` est la façon la plus courte de dire « recouvre exactement ton
+repère » : un voile sombre sur une image, une zone cliquable qui couvre toute
+une carte. Une valeur `auto` laisse ce côté libre : la légende ci-dessus a une
+hauteur fixée par son contenu, et c'est son bord bas qui est accroché.
+Il existe aussi des versions logiques, `inset-inline` (gauche et droite en
+français) et `inset-block` (haut et bas).
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Où s'affiche le badge « Nouveau » ?"
+  options={[
+    { text: "Dans l'angle supérieur droit de la carte", correct: false },
+    { text: "Dans l'angle supérieur droit de la page, en dehors de la carte", correct: true },
+    { text: "À sa place normale, avant le titre : top et right sont ignorés", correct: false },
+    { text: "Nulle part : un élément absolu sans parent positionné n'est pas affiché", correct: false }
+  ]}
+  explanation="La carte n'a pas de position, elle est static ; body et html non plus. Le badge ne trouve donc aucun ancêtre positionné et se place par rapport au bloc conteneur initial : collé à l'angle supérieur droit de la page, hors de la carte. Il est bien affiché, simplement pas là où on l'attendait. Ajouter position: relative à .carte le ramène dans l'angle de la carte."
+/>
+
+<CodePlayground
+  client:load
+  title="Programme d'un théâtre : badge, légende, en-tête collant"
+  template="static"
+  difficulty={1}
+  files={code.playground1}
+/>
+
+Essayez, dans `styles.css` :
+
+1. Supprimez `position: relative` de `.visuel`. Les badges et les légendes
+   partent tous vers les bords de la page : ils ont perdu leur repère.
+2. Remettez-le, puis remplacez `inset: auto 0 0 0` par `inset: 0`. La légende
+   recouvre tout le visuel : c'est un voile.
+3. Supprimez `z-index: 10` de `.entete` et faites défiler : les badges passent
+   **devant** l'en-tête. La section sur `z-index` explique pourquoi.
+
+<CommonError title="Un élément absolu qui « s'envole »">
+  Une pastille qui apparaît en haut de la page au lieu de l'angle de sa carte,
+  une légende collée au bas de l'écran : il manque presque toujours
+  `position: relative` sur le parent. Dans les DevTools, sélectionnez l'élément
+  et remontez l'arbre jusqu'au premier ancêtre dont la `position` n'est pas
+  `static` : c'est lui, le repère. Ne cherchez pas à corriger avec des valeurs
+  de `top` négatives calculées à la main : elles casseront au premier
+  changement de contenu.
+</CommonError>
+
+## `fixed` et `sticky` : rester visible
+
+### `fixed` : accroché à la fenêtre
+
+Un élément en `position: fixed` quitte le flux, comme un absolu, mais son repère
+est **la fenêtre** : il ne bouge pas quand la page défile.
+
+```css
+.retour-haut {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+}
+```
+
+Deux précautions. D'abord, un élément fixe **masque** ce qui passe dessous : un
+bandeau fixe en bas de l'écran peut cacher le dernier bouton d'un formulaire,
+surtout sur un petit écran ou avec un zoom à 200 %. Ensuite, si un ancêtre
+porte un `transform` ou un `filter`, c'est cet ancêtre, et non plus la fenêtre,
+qui devient le repère de l'élément fixe : un bouton « fixe » placé dans une
+carte animée défile alors avec elle.
+
+### `sticky` : collé, mais seulement entre deux limites
+
+`position: sticky` est un hybride. L'élément reste **dans le flux** et défile
+normalement, jusqu'à atteindre le seuil donné par `top` ; il reste alors collé à
+ce seuil, **tant que son parent est visible**. Quand le parent sort de l'écran,
+l'élément part avec lui.
+
+```css
+.entete {
+  position: sticky;
+  top: 0;            /* sans seuil, sticky ne fait rien */
+  background: #ffffff; /* sinon le contenu se voit à travers */
+}
+```
+
+C'est l'outil des en-têtes de page, des titres de colonnes d'un long tableau,
+ou d'un encart de réservation qui accompagne la lecture. Trois causes
+expliquent presque tous les `sticky` qui ne collent pas : pas de `top` ; un
+ancêtre en `overflow: hidden` ou `auto`, qui devient la zone de défilement de
+référence ; un élément qui remplit déjà toute la hauteur de son parent, et n'a
+donc aucune place pour glisser.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Au défilement du long texte, l'encart de réservation reste-t-il collé en haut ?"
+  options={[
+    { text: "Oui : top: 1rem suffit", correct: false },
+    { text: "Non : sticky ne fonctionne pas dans une grille", correct: false },
+    { text: "Non : l'encart est étiré sur toute la hauteur de la ligne de grille, il n'a aucune place pour glisser", correct: true },
+    { text: "Non : il faudrait position: fixed", correct: false }
+  ]}
+  explanation="Dans une grille, un élément est étiré par défaut sur toute la hauteur de sa ligne (align-self: stretch). L'encart est donc aussi haut que l'article : il colle bien, mais il n'a nulle part où aller. Avec align-self: start, il retrouve sa hauteur naturelle et glisse le long de la ligne pendant le défilement. position: fixed le sortirait du flux et de la grille : il ne s'arrêterait plus en bas de la page."
+/>
+
+<CommonError title="Un en-tête collant qui cache le focus">
+  Quand on parcourt la page au clavier, l'élément qui reçoit le focus peut se
+  retrouver **sous** un en-tête collant ou fixe, donc invisible. Le critère
+  2.4.11 des WCAG 2.2 l'interdit (voir
+  [Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/)).
+  Réservez la place de l'en-tête au défilement :
+  `html { scroll-padding-top: 4rem; }` (sa hauteur, avec une marge).
+</CommonError>
+
+## `z-index` et contextes d'empilement
+
+Quand deux éléments se chevauchent, lequel est devant ? Sans indication, le
+navigateur peint les éléments positionnés **après** les autres, et entre deux
+éléments positionnés, **le dernier dans le HTML** passe devant. C'est ce qui
+faisait passer les badges devant l'en-tête du playground : ils viennent plus
+loin dans le document.
+
+`z-index` change cet ordre : plus la valeur est grande, plus l'élément est
+devant. Il ne s'applique qu'aux éléments **positionnés** (toute valeur sauf
+`static`) et aux enfants d'un conteneur Grid ou Flexbox.
+
+<KeyConcept title="Un z-index ne se compare qu'à ses voisins de contexte">
+  Certains éléments créent un **contexte d'empilement** : un calque fermé, qui
+  est empilé d'un bloc avec tout son contenu. Les `z-index` des enfants ne
+  sont comparés **qu'à l'intérieur** de ce calque ; ils ne peuvent jamais en
+  sortir. Un enfant en `z-index: 9999` dans un parent en `z-index: 1` reste
+  derrière un voisin du parent en `z-index: 2`.
+
+  Créent notamment un contexte : la racine `html` ; un élément positionné avec
+  un `z-index` autre que `auto` ; tout élément `fixed` ou `sticky` ; un enfant
+  de grille ou de flex avec un `z-index` ; un élément avec `opacity` inférieure
+  à 1, un `transform` ou un `filter` ; `isolation: isolate`, qui ne sert qu'à
+  cela.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Le sous-menu s'ouvre et chevauche le bandeau. Lequel est devant ?"
+  options={[
+    { text: "Le sous-menu : 9999 est plus grand que 2", correct: false },
+    { text: "Le bandeau : le sous-menu est enfermé dans le contexte de l'en-tête, et 1 est plus petit que 2", correct: true },
+    { text: "Le sous-menu, parce qu'il est absolu et le bandeau seulement relatif", correct: false },
+    { text: "Le bandeau, parce qu'il vient après dans le HTML, quels que soient les z-index", correct: false }
+  ]}
+  explanation="L'en-tête est positionné avec z-index: 1 : il crée un contexte d'empilement. Le 9999 du sous-menu n'est comparé qu'aux autres éléments de l'en-tête. Au niveau de la page, on compare l'en-tête (1) et le bandeau (2) : le bandeau passe devant, et le sous-menu avec lui derrière. Corrections possibles : retirer le z-index de l'en-tête (le sous-menu est alors comparé directement au bandeau), ou donner à l'en-tête un z-index supérieur à celui du bandeau."
+/>
+
+Pour éviter la course aux `z-index` (10, puis 100, puis 9999…), fixez une
+petite échelle pour tout le projet, en
+[variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/) :
+
+```css
+:root {
+  --z-contenu: 1;
+  --z-entete: 10;
+  --z-menu: 20;
+  --z-modale: 30;
+}
+```
+
+Et quand un `z-index` ne fonctionne pas, cherchez **le contexte** avant de
+monter la valeur : dans les DevTools, remontez les ancêtres de l'élément et
+repérez le premier qui a un `z-index`, une `opacity`, un `transform` ou un
+`filter`. Pour les fenêtres modales, `<dialog>` ouvert avec `showModal()` règle
+la question autrement : il s'affiche dans une couche supérieure, au-dessus de
+tous les contextes (voir [DOM avancé](/02-integration-maitrisee/03-js-evenementiel/02-dom-avance/)).
+
+## Centrer un élément
+
+Centrer est une question de mise en page **avant** d'être une question de
+positionnement. Choisissez dans cet ordre :
+
+```css
+/* 1. Dans le flux : Grid (ou Flexbox) sur le parent */
+.parent {
+  display: grid;
+  place-items: center;   /* centre horizontalement et verticalement */
+}
+
+/* 2. Superposé : absolu, puis décalé de la moitié de sa propre taille */
+.repere { position: relative; }
+.bouton-lecture {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* 3. Superposé, taille connue : inset: 0 et marges automatiques */
+.icone {
+  position: absolute;
+  inset: 0;
+  width: 3rem;
+  height: 3rem;
+  margin: auto;
+}
+```
+
+Dans la deuxième méthode, `top: 50%` et `left: 50%` placent **l'angle supérieur
+gauche** de l'élément au centre du repère ; le `translate(-50%, -50%)` (en
+pourcentage de la taille de l'élément lui-même) le ramène d'une demi-largeur et
+d'une demi-hauteur. Elle fonctionne quelle que soit la taille du contenu.
+
+## Un menu déroulant accessible
+
+Le PN demande des « menus déroulants » : c'est le cas d'école qui réunit tout ce
+chapitre. Un menu de navigation avec des sous-menus doit fonctionner :
+
+- **à la souris et au doigt**, par un clic ou un appui, pas seulement au
+  survol (un écran tactile n'a pas de survol) ;
+- **au clavier** : Tab atteint le bouton, Entrée ou Espace ouvre, Tab parcourt
+  les liens, **Échap** ferme et rend le focus au bouton ;
+- **avec un lecteur d'écran** : le bouton annonce s'il est ouvert ou fermé.
+
+La structure recommandée pour une navigation de site est le **bouton de
+divulgation** (*disclosure*) décrit par le guide des pratiques ARIA du W3C
+([exemple de navigation avec divulgation](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/)) :
+un vrai `<button>` avec `aria-expanded` et `aria-controls`, suivi d'une liste de
+liens masquée par l'attribut `hidden`. Le rôle ARIA `menu` existe aussi, mais il
+est fait pour les menus d'application (comme le menu « Fichier » d'un logiciel)
+et impose une navigation aux flèches : ne l'ajoutez pas à une navigation de site.
+
+Côté CSS, le sous-menu est un absolu dans son `<li>` :
+
+```css
+.a-sous-menu { position: relative; }   /* le repère */
+
+.sous-menu {
+  position: absolute;
+  top: 100%;     /* juste sous le bouton */
+  left: 0;
+  z-index: 10;   /* devant le contenu de la page */
+}
+```
+
+Côté TypeScript, on applique le modèle
+[événement → état → rendu](/02-integration-maitrisee/03-js-evenementiel/01-event-state-render/) :
+l'état dit quel sous-menu est ouvert, `render()` met à jour `aria-expanded` et
+`hidden`, et trois événements modifient l'état (clic sur un bouton, touche Échap,
+clic en dehors de la navigation).
+
+<CodePlayground
+  client:load
+  title="Menu déroulant accessible"
+  template="static"
+  difficulty={2}
+  files={code.playground2}
+/>
+
+Testez-le **sans la souris** : Tab jusqu'à « Collections », Entrée, Tab sur les
+liens, Échap. Puis, dans `styles.css`, ajoutez `position: relative; z-index: 0;`
+à `.entete` et rouvrez un sous-menu : il passe **sous** l'encadré
+jaune « Bienvenue à la médiathèque ». L'en-tête est devenu un contexte d'empilement de niveau
+0, et l'encadré, de niveau 1, le recouvre avec tout ce qu'il contient.
+
+Quelques choix du code méritent d'être relevés :
+
+- `nav.contains(event.target as Node)` répond à la question « le clic a-t-il eu
+  lieu dans la navigation ? ». Le clic sur un bouton du menu remonte aussi
+  jusqu'au `document`, mais `contains` renvoie `true` : il ne referme rien.
+- Après Échap, `bouton?.focus()` rend le focus au bouton. Sans cela, il
+  resterait sur un lien devenu caché, et l'utilisateur du clavier serait perdu.
+- Un seul sous-menu est ouvert à la fois : l'état ne contient qu'un identifiant.
+
+<CommonError title="Un sous-menu qui ne se ferme plus, ou qui est coupé">
+  Deux causes fréquentes. **`display` écrase `hidden`** : une règle
+  `.sous-menu { display: flex; }` l'emporte sur le style par défaut de
+  l'attribut `hidden`, et le sous-menu reste visible. Ajoutez
+  `.sous-menu[hidden] { display: none; }`, ou ne donnez pas de `display` à
+  l'élément masqué. **`overflow: hidden` coupe** : si un ancêtre de l'élément
+  absolu (entre lui et son repère) masque ce qui dépasse, le sous-menu est
+  tronqué au bord de l'en-tête. Retirez cet `overflow`, ou placez le repère
+  au bon niveau.
+</CommonError>
+
+Un menu qui ne s'ouvre qu'au survol (`:hover`) est inutilisable au clavier et
+sur un écran tactile. `:focus-within` permet d'ouvrir un sous-menu en CSS seul
+quand le focus est à l'intérieur, mais sans `aria-expanded` ni fermeture par
+Échap : c'est un complément, pas un remplaçant du bouton.
+
+## Exercice
+
+<ExerciseBlock title="La fiche d'un gîte" difficulty={2}>
+
+Une plateforme de location de gîtes vous confie l'intégration de sa fiche
+d'annonce. Le HTML est fourni ; écrivez seulement le CSS, dans `style.css`.
+Placez à côté une photo de votre choix (paysage, au moins 800 pixels de large)
+nommée `gite.jpg`.
+
+```html
+<main class="fiche">
+  <article class="annonce">
+    <div class="photo">
+      <img src="gite.jpg" alt="Façade en pierre du gîte, aux volets bleus"
+           width="800" height="500">
+      <p class="pastille">Coup de cœur</p>
+      <a class="voir-photos" href="#galerie">Voir les 12 photos</a>
+      <p class="legende">Vue depuis le jardin</p>
+    </div>
+    <h1>Gîte des Volets bleus</h1>
+    <p>Une longue description (copiez-y plusieurs paragraphes de texte pour pouvoir
+       faire défiler la page)…</p>
+  </article>
+  <aside class="reservation" aria-labelledby="titre-resa">
+    <h2 id="titre-resa">Réserver</h2>
+    <p>À partir de 85 € la nuit.</p>
+    <a href="#disponibilites">Vérifier les disponibilités</a>
+  </aside>
+</main>
+```
+
+1. L'image occupe toute la largeur de `.photo`, sans espace en dessous.
+2. La pastille « Coup de cœur » est posée dans l'angle **supérieur gauche** de
+   la photo, à `0.75rem` des bords.
+3. La légende forme un bandeau sur **tout le bas** de la photo, texte blanc sur
+   fond sombre semi-transparent. Utilisez `inset`.
+4. Le lien « Voir les 12 photos » est **centré** dans la photo, quelle que soit
+   la longueur de son texte.
+5. Sur un écran étroit, la pastille et la légende peuvent se chevaucher : la
+   pastille doit rester **devant**. Expliquez en une phrase pourquoi, sans
+   `z-index`, ce serait la légende.
+6. À partir de `50rem` de large, la fiche passe sur deux colonnes
+   (`1fr 18rem`) et l'encart de réservation **reste visible** à `1rem` du haut
+   de l'écran pendant qu'on lit la description.
+
+<details>
+<summary>Solution</summary>
+
+```css
+.photo {
+  position: relative;          /* le repère de la pastille, du lien et de la légende */
+}
+
+.photo img {
+  display: block;              /* supprime l'espace sous l'image (élément en ligne) */
+  width: 100%;
+  height: auto;
+}
+
+.pastille {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;                  /* devant la légende, qui vient après dans le HTML */
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.legende {
+  position: absolute;
+  inset: auto 0 0 0;           /* collée en bas, sur toute la largeur */
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background: rgb(0 0 0 / 0.65);
+  color: #ffffff;
+}
+
+.voir-photos {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1f2937;
+}
+
+@media (min-width: 50rem) {
+  .fiche {
+    display: grid;
+    grid-template-columns: 1fr 18rem;
+    gap: 2rem;
+  }
+
+  .reservation {
+    position: sticky;
+    top: 1rem;
+    align-self: start;         /* sinon l'encart est étiré et ne glisse pas */
+  }
+}
+```
+
+Question 5 : la pastille et la légende sont deux éléments positionnés sans
+`z-index` ; entre eux, c'est l'ordre du HTML qui décide, et la légende vient
+après. Comme `.photo` n'a pas de `z-index`, elle ne crée pas de contexte : les
+deux éléments sont comparés dans le même contexte, et `z-index: 1` sur la
+pastille suffit à la faire passer devant.
+
+Pour la question 4, `inset: 0; margin: auto;` centrerait aussi le lien, mais il
+faudrait lui donner une largeur et une hauteur : la méthode `translate` s'adapte
+à la longueur du texte. Vérifiez enfin au clavier : le lien « Voir les 12
+photos » reçoit le focus, et rien ne le masque.
+
+</details>
+
+</ExerciseBlock>
+
+## Faire générer un menu, puis le prouver
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="guided"
+  title="Un menu déroulant généré, testé au clavier"
+>
+  <ol>
+    <li>
+      <strong>Écrivez d'abord vos critères d'acceptation</strong>, sans regarder le playground :
+      ce qu'un utilisateur au clavier, au doigt et avec un lecteur d'écran doit pouvoir faire.
+      Visez cinq à huit lignes vérifiables (« Échap ferme le sous-menu et le focus revient sur
+      son bouton », par exemple).
+    </li>
+    <li>
+      Demandez à une IA un menu de navigation à deux sous-menus pour un site de votre choix (un
+      club de sport, une mairie, un festival), en HTML, CSS et TypeScript, sans bibliothèque.
+    </li>
+    <li>
+      <strong>Prouvez chaque critère en l'exécutant</strong>, pas en lisant le code : parcours
+      complet au clavier ; clic en dehors ; mode responsive des DevTools en tactile ;
+      arbre d'accessibilité des DevTools (onglet Accessibility, ou Accessibilité dans Firefox)
+      pour lire l'état annoncé du bouton avant et après ouverture.
+    </li>
+    <li>
+      Pour chaque écart, notez le critère, ce que vous avez observé et la correction. Vérifiez
+      aussi ce que vous n'aviez pas prévu : rôles ARIA ajoutés, <code>z-index</code> démesurés,
+      sous-menu qui ne s'ouvre qu'au survol.
+    </li>
+  </ol>
+  <p>
+    Gardez la liste de critères dans votre journal de décisions : elle resservira pour chaque
+    composant interactif du semestre (modale, accordéon, onglets).
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Positionner et superposer — R2.12">
+
+**Visée :** AC14.02 « Produire des pages Web fluides incluant un balisage
+sémantique efficace et des interactions simples ». Items de R2.12 traités :
+« mise en page avancée (positionnement…) » et « menus déroulants » ; le menu
+réinvestit aussi « accessibilité : une partie de la norme WCAG » (2.1.1 clavier,
+4.1.2 nom, rôle, valeur, 2.4.11 focus non masqué) et « découverte de la
+programmation événementielle ».
+
+**Placement :** après [CSS Grid](/02-integration-maitrisee/01-css-avance/01-grid/)
+et [Animations](/02-integration-maitrisee/01-css-avance/02-animations/), dont
+l'exercice « Ajouter au panier » utilise déjà une pastille absolue. La partie
+menu demande le modèle événement → état → rendu : si le chapitre 2.3.1 n'a pas
+encore été vu, traiter le CSS en TD (1 h) et le menu déroulant en début de la
+séance consacrée au DOM avancé.
+
+**Déroulé suggéré (TP 2 h) :**
+1. Flux normal, `relative` et `absolute`, quiz « Où s'affiche le badge ? », playground du théâtre (manipulations 1 et 2) — 25 min
+2. `fixed` et `sticky`, quiz de l'encart de réservation, `scroll-padding-top` — 15 min
+3. `z-index` et contextes d'empilement : manipulation 3 du playground, quiz du sous-menu, échelle de variables — 20 min
+4. Centrage : les trois méthodes, essayées dans le playground du théâtre — 10 min
+5. Menu déroulant : CSS, puis lecture du TypeScript, test complet au clavier, expérience du `z-index: 0` sur l'en-tête — 30 min
+6. Exercice « La fiche d'un gîte », correction collective des questions 5 et 6 — 20 min
+
+L'activité IA se fait en autonomie, après la séance.
+
+**Erreurs fréquentes :**
+- `position: absolute` sans repère : l'élément « s'envole » vers le haut de la page.
+- `position: relative` mis sur l'enfant au lieu du parent.
+- `top` ou `left` sur un élément `static` : aucun effet, et on croit la propriété cassée.
+- `sticky` sans `top`, dans un parent en `overflow: hidden`, ou étiré dans une grille.
+- Monter un `z-index` à 9999 sans chercher le contexte d'empilement qui l'enferme
+  (souvent un `transform` ou une `opacity` sur un ancêtre).
+- Menu ouvert au seul `:hover` ; `<div>` cliquable au lieu de `<button>` ;
+  `aria-expanded` jamais mis à jour ; Échap qui ferme sans rendre le focus.
+- `display: flex` sur le sous-menu, qui écrase `hidden`.
+
+**Prolongement :** le menu burger de
+[DOM avancé](/02-integration-maitrisee/03-js-evenementiel/02-dom-avance/) suit le
+même modèle ; faire comparer les deux (un bouton qui montre une liste, dans les
+deux cas).
+
+</TeacherNote>

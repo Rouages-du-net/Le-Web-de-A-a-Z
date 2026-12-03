@@ -278,7 +278,12 @@ La réponse tient au pipeline de rendu :
 <ExerciseBlock title="Un bouton « Ajouter au panier » soigné" difficulty={2}>
 
 Partez d'un `<button class="bouton-panier">` contenant un
-`<span class="pastille">3</span>` (le nombre d'articles).
+`<span class="pastille">3</span>` (le nombre d'articles). La pastille est
+posée sur l'angle supérieur droit du bouton : la solution le fait avec
+`position: relative` sur le bouton et `position: absolute` sur la pastille,
+qui sort ainsi du flux et se place par rapport au bouton. Ce duo est expliqué
+dans [Positionner et superposer](/02-integration-maitrisee/01-css-avance/05-positionner/) ;
+ici, recopiez-le tel quel et concentrez-vous sur l'animation.
 
 1. Au survol **et** au focus clavier, le bouton s'élève de 2 px avec une
    ombre portée, en 150 ms, sans recalcul de mise en page.
@@ -352,7 +357,9 @@ Partez d'un `<button class="bouton-panier">` contenant un
 }
 ```
 
-Aucune propriété de mise en page n'est animée. Sans `both`, la pastille
+`position: relative` sur le bouton en fait le repère de la pastille ;
+`top` et `right` négatifs la font déborder sur l'angle. Aucune propriété de
+mise en page n'est animée. Sans `both`, la pastille
 serait visible pendant le délai, puis disparaîtrait d'un coup.
 
 </details>
