@@ -1,0 +1,198 @@
+---
+title: Synthèse de la Partie 4
+description: "Un exercice cumulatif qui remobilise les notions du S1 au S4 : état et performance, tests, design system, architecture en couches, authentification, ORM, sécurité, serveur web et déploiement, entrées tactiles, méthode agile"
+sidebar:
+  order: 99
+  badge:
+    text: Synthèse
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+
+Avant le stage, cette page vous demande de **tout** remettre en jeu sur un seul projet : les
+réflexes du S1 (sémantique, clavier, Git), les fondations du S2 (types, état et rendu, validation
+côté serveur, hébergement), les structures du S3 (composants, REST, sessions, patterns) et la
+profondeur du S4. Chaque critère cite les chapitres qu'il remobilise, et l'annexe
+[Les spirales du livre](/annexes/spirales/) montre le chemin parcouru par chaque notion.
+
+<KeyConcept title="Comment travailler cette synthèse">
+  Travaillez comme en stage : récits utilisateur d'abord, une branche et une pull request par
+  récit, une définition de « terminé » commune. Notez chaque chapitre que vous rouvrez : c'est la
+  liste de ce que vous emporterez en stage sous forme de fiches.
+</KeyConcept>
+
+<ExerciseBlock title="Synthèse : les créneaux du fablab" difficulty={3}>
+
+  Le fablab de la médiathèque prête deux imprimantes 3D et une découpeuse laser. Les usagers
+  inscrits réservent des créneaux en ligne ; les animateurs valident les premières utilisations et
+  peuvent bloquer une machine en panne. À l'entrée, une **borne tactile** affiche les créneaux du
+  jour et permet de signaler son arrivée. Le fablab veut aussi que sa page publique « Machines et
+  tarifs » soit bien référencée.
+
+  **Énoncé.** Une application React en TSX, une API Express en couches avec Prisma, déployées sur un
+  VPS derrière un serveur web. Le code de départ est le vôtre : réutilisez ce que vous avez écrit dans
+  les exercices du livre.
+
+  1. **Planifier** (2.5.2, 4.5.1). Écrivez quatre récits utilisateur avec leurs critères d'acceptation
+     (« Étant donné… Quand… Alors… »), découpés verticalement, et la définition de « terminé » de
+     l'équipe.
+  2. **Poser la règle métier et la tester d'abord** (1.4.2, 1.4.5, 2.4.4, 4.1.3). Deux créneaux
+     d'une même machine ne se chevauchent pas ; un créneau finit après avoir commencé. Écrivez les
+     cas (y compris deux créneaux qui se touchent), puis les tests Vitest, puis la fonction.
+  3. **Ranger le serveur** (2.6.1, 3.5.5, 4.2.1). Routes, contrôleurs, services, repositories ; la
+     règle du point 2 vit dans le service, qui ne connaît ni `req` ni Prisma.
+  4. **Stocker sans perdre de réservation** (2.6.2, 3.3.4, 4.2.3). Schéma Prisma (usagers, machines,
+     créneaux), une migration, la liste du jour sans problème N+1, et une réservation qui reste juste
+     quand deux usagers visent le même créneau en même temps.
+  5. **Authentifier et autoriser** (1.2.3, 3.3.5, 4.2.2). Mots de passe hachés ; session ; un
+     middleware qui exige la connexion ; un usager n'annule que ses créneaux ; seul un animateur
+     bloque une machine.
+  6. **Auditer la sécurité** (1.1.4, 1.4.6, 2.6.2, 4.2.4). Passez les cinq familles de failles du
+     chapitre de sécurité sur votre propre code et consignez, pour chacune, l'attaque tentée et son
+     résultat.
+  7. **Ranger l'état du front** (2.3.1, 3.1.2, 3.2.4, 4.1.1). Pour chaque donnée (usager connecté,
+     créneaux du jour, filtre par machine, formulaire en cours), choisissez état local, contexte ou
+     store, et justifiez. Les mises à jour sont immuables.
+  8. **Construire avec un design system** (2.1.4, 1.2.2, 4.1.4). Trois jetons de couleur et deux
+     d'espacement nommés par leur rôle ; un composant `Bouton` qui se comporte comme un `<button>`
+     (clavier, focus, état désactivé) ; un composant testé comme un utilisateur (par rôle et nom
+     accessible).
+  9. **Mesurer et référencer** (1.1.3, 3.4.2, 4.1.2, 4.1.5). Audit Lighthouse du build de production
+     de la page publique, une amélioration mesurée avant et après ; titre, description et URL
+     canonique de cette page, et le HTML qu'elle envoie sans JavaScript.
+  10. **Concevoir la borne** (2.1.2, 4.4.1, 4.4.2). Pointer Events, cibles larges, aucune action qui
+      dépende du survol, un retour visible et annoncé à chaque appui, animations réduites si demandé.
+  11. **Servir et déployer** (1.5.1, 2.7.2, 3.7.2, 4.3.1, 4.3.2). Hôte virtuel avec HTTPS, proxy inverse
+      vers l'API, réécriture pour le routeur du front, droits Unix du dossier publié ; un script de
+      déploiement en quatre temps, des variables d'environnement pour les secrets, et un retour
+      arrière **essayé**.
+
+  **Livrables.** Le dépôt (avec ses pull requests), les récits et la définition de « terminé », le
+  rapport d'audit de sécurité, le relevé Lighthouse avant/après, la configuration du serveur web
+  commentée, et un `README.md` qui renvoie, critère par critère, à la preuve.
+
+  **Critères de réussite.**
+
+  | Critère | Notions remobilisées |
+  |---|---|
+  | Chaque récit a des critères d'acceptation vérifiables, et chacun est devenu un test | 2.5.2, 4.1.3, 4.5.1 |
+  | Les tests de la règle couvrent chevauchement, créneaux qui se touchent, créneau inversé | 1.4.5, 2.4.4, 4.1.3 |
+  | Le service n'importe ni Express ni Prisma ; il se teste sans base | 3.5.5, 4.2.1 |
+  | Aucune requête dans une boucle ; deux réservations simultanées du même créneau : une seule réussit | 3.4.2, 4.2.3 |
+  | Mots de passe hachés ; chaque droit est prouvé par une requête, refus compris | 3.3.5, 4.2.2 |
+  | Les cinq familles sont testées sur le code réel, avec le résultat de chaque attaque | 1.4.6, 2.6.2, 4.2.4 |
+  | Chaque donnée d'état a sa place justifiée ; aucune mutation directe | 2.3.1, 3.2.4, 4.1.1 |
+  | Le `Bouton` passe le test du clavier ; les jetons portent des noms de rôle | 1.2.2, 2.1.4, 4.1.4 |
+  | Une amélioration Lighthouse mesurée sur le build ; la page publique a un sens sans JavaScript | 1.1.3, 4.1.2, 4.1.5 |
+  | La borne s'utilise au doigt, à la souris et au clavier | 1.2.2, 4.4.2 |
+  | Le déploiement s'arrête à la première erreur ; le retour arrière a été joué au moins une fois | 1.5.1, 4.3.1, 4.3.2 |
+
+  <details>
+  <summary>Éléments de corrigé</summary>
+
+  **Règle métier et tests.** Deux créneaux `[debut, fin)` se chevauchent si et seulement si chacun
+  commence avant la fin de l'autre. Les dates sont comparées en millisecondes, jamais en chaînes
+  saisies.
+
+  ```ts
+  export interface Creneau {
+    machineId: number;
+    debut: Date;
+    fin: Date;
+  }
+
+  export function chevauche(a: Creneau, b: Creneau): boolean {
+    return a.machineId === b.machineId
+      && a.debut.getTime() < b.fin.getTime()
+      && b.debut.getTime() < a.fin.getTime();
+  }
+  ```
+
+  ```ts
+  import { describe, expect, it } from 'vitest';
+  import { chevauche } from './creneaux';
+
+  const c = (machineId: number, debut: string, fin: string) =>
+    ({ machineId, debut: new Date(debut), fin: new Date(fin) });
+
+  describe('chevauche', () => {
+    it('détecte un recouvrement partiel', () => {
+      expect(chevauche(c(1, '2027-05-04T10:00', '2027-05-04T12:00'), c(1, '2027-05-04T11:00', '2027-05-04T13:00'))).toBe(true);
+    });
+    it('accepte deux créneaux qui se touchent', () => {
+      expect(chevauche(c(1, '2027-05-04T10:00', '2027-05-04T11:00'), c(1, '2027-05-04T11:00', '2027-05-04T12:00'))).toBe(false);
+    });
+    it('ignore une autre machine', () => {
+      expect(chevauche(c(1, '2027-05-04T10:00', '2027-05-04T12:00'), c(2, '2027-05-04T10:00', '2027-05-04T12:00'))).toBe(false);
+    });
+  });
+  ```
+
+  Le créneau inversé (`fin` avant `debut`) est refusé par la validation du contrôleur (`400`), avant
+  d'arriver au service.
+
+  **Réservation simultanée.** Vérifier puis créer dans deux requêtes séparées laisse passer deux
+  réservations : les deux vérifications voient le créneau libre. La vérification et l'écriture vont
+  dans une **transaction** (`prisma.$transaction(async (tx) => { … })`), complétée par une contrainte
+  d'unicité en base quand les créneaux sont fixes (machine + heure de début) ; la seconde
+  réservation reçoit alors une erreur que le contrôleur traduit en `409`.
+
+  **N+1.** La liste du jour se charge en une requête avec `include` (machine et usager de chaque
+  créneau), pas avec une requête par créneau dans une boucle.
+
+  **État du front.** Usager connecté : contexte (lu partout, rarement modifié). Créneaux du jour :
+  store (partagés entre la liste, la borne et le formulaire, modifiés souvent).
+  Filtre par machine : état local de la page, ou paramètre d'URL pour qu'il survive à un
+  rechargement. Formulaire en cours : état local du formulaire. Chaque mise à jour crée un nouveau
+  tableau ou objet (`[...creneaux, nouveau]`, `creneaux.filter(…)`), jamais `push` sur l'état.
+
+  **Sécurité.** XSS : un nom d'usager contenant une balise s'affiche comme du texte (React échappe ;
+  aucun `dangerouslySetInnerHTML`). Injection : Prisma paramètre les requêtes ; une requête brute
+  éventuelle passe par sa forme paramétrée. CSRF : cookie `SameSite=Lax` et aucune modification
+  en `GET`. Contrôle d'accès : un usager qui change l'identifiant dans `DELETE /api/creneaux/:id`
+  reçoit `404`. Secrets : `.env` dans le `.gitignore`, messages d'erreur génériques côté client.
+
+  **Serveur et déploiement.** L'hôte virtuel sert le `dist/` du front, renvoie `index.html` pour les
+  adresses du routeur, transmet `/api/` à l'API Node par un proxy inverse, et redirige HTTP vers
+  HTTPS. Le dossier publié appartient au compte qui déploie, lisible par le compte du serveur web.
+  Le script part d'un état connu (tout est commité), installe avec `npm ci`, lance les tests et le
+  build, envoie, vérifie la version en ligne, et s'arrête à la première erreur. Le retour arrière
+  joué : redéployer l'étiquette précédente ou `git revert`, en sachant qu'une migration ne se défait
+  pas ainsi.
+
+  **Borne.** Pointer Events pour la souris, le doigt et le stylet ; des cibles larges et espacées ;
+  rien qui n'existe qu'au survol ; chaque appui donne un retour visible et un message dans une zone
+  `aria-live` ; les mêmes actions au clavier.
+
+  </details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Synthèse de la Partie 4 : organisation et barème">
+
+#### Déroulé (12 h encadrées, en équipe de trois ou quatre, deux itérations)
+
+- **Séance 1 (2 h)** : point 1, puis lancement de la première itération ; tableau Kanban partagé.
+- **Séances 2 et 3 (4 h)** : points 2 à 6, première démonstration en fin de séance 3, rétrospective de dix minutes.
+- **Séances 4 et 5 (4 h)** : points 7 à 10.
+- **Séance 6 (2 h)** : point 11, retour arrière joué devant l'enseignant, démonstration finale.
+
+#### Barème indicatif (sur 22, ramené à 20)
+
+Deux points par ligne du tableau des critères. Les preuves sont exigées (tests verts, requêtes des
+droits, relevé Lighthouse, retour arrière joué). Le travail avec une IA est attendu au niveau 4 du
+livre (spécifier, superviser) : chaque équipe montre un échange où elle a fourni une spécification
+et refusé ou corrigé une partie de la réponse, avec la preuve qui justifie ce refus.
+
+#### Erreurs fréquentes
+
+- Règle de chevauchement écrite avec `<=` : deux créneaux qui se touchent sont refusés.
+- Vérification de disponibilité hors transaction : la double réservation passe en test de charge.
+- Store global pour tout, y compris l'état d'un champ de formulaire.
+- Audit Lighthouse lancé sur le serveur de développement.
+- Script de déploiement sans arrêt sur erreur : un build raté envoie l'ancien `dist/`.
+
+</TeacherNote>

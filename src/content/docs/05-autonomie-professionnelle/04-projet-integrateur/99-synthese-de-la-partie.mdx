@@ -1,0 +1,175 @@
+---
+title: Synthèse de la Partie 5
+description: "Un exercice cumulatif qui remobilise les notions du S1 au S5 : stratégies de rendu, temps réel, hors connexion, tâches asynchrones, architecture, RGPD, sécurité, accessibilité, performance, livraison continue et surveillance"
+sidebar:
+  order: 99
+  badge:
+    text: Synthèse
+    variant: tip
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+
+Le projet intégrateur vous a fait construire une application de bout en bout. Cette synthèse vous
+demande l'autre moitié du métier : **décider, justifier et prouver**, sur un cas que vous n'avez
+pas choisi, en mobilisant les cinq semestres. Elle produit surtout un **dossier de conception**,
+avec un squelette de code là où une affirmation demande une preuve. Chaque critère cite les
+chapitres qu'il remobilise ; l'annexe [Les spirales du livre](/annexes/spirales/) les relie.
+
+<KeyConcept title="Comment travailler cette synthèse">
+  Chaque décision du dossier prend la forme d'un ADR court : contexte, décision, alternatives
+  écartées, conséquences. Une décision sans alternative écartée n'est pas une décision. Quand une
+  décision repose sur une notion d'un semestre précédent, citez le chapitre : c'est l'habitude
+  qu'on attend de vous en stage, où personne ne vous redonnera le cours.
+</KeyConcept>
+
+<ExerciseBlock title="Synthèse : les navettes du festival" difficulty={3}>
+
+  Un festival de musique de trois jours, à la campagne, organise des navettes gratuites entre la
+  gare, trois parkings et le site. Il veut une application web pour les festivaliers : horaires,
+  position des navettes en direct, temps d'attente estimé à chaque arrêt, alerte en cas de retard.
+  Les chauffeurs, eux, partagent leur position depuis un téléphone. Le réseau mobile est faible
+  sur le site, et des dizaines de milliers de personnes ouvriront l'application aux mêmes heures.
+
+  **Énoncé.** Rédigez le dossier de conception, et réalisez le squelette déployé qui prouve les
+  points marqués d'une étoile (★).
+
+  1. **Découper le travail** (4.5.1, 5.4.1). Les récits utilisateur prioritaires, la balle traçante
+     du premier jour (★ : un arrêt, une navette simulée, une position affichée, en production).
+  2. **Choisir le rendu, page par page** (3.2.3, 4.1.5, 5.1.1). Page publique des horaires, page
+     d'un arrêt, carte en direct : SSG, ISR, SSR ou rendu client, et pourquoi.
+  3. **Choisir le canal temps réel** (1.1.1, 2.2.2, 5.2.1). Polling, SSE ou WebSocket pour les
+     positions ; le format des messages, typé ; ce qui se passe à la reconnexion (★).
+  4. **Fonctionner hors connexion** (2.3.4, 5.1.2). Ce que l'application affiche sans réseau ; la
+     stratégie de cache de chaque type de ressource ; comment l'interface signale une donnée datée.
+  5. **Traiter en différé** (3.3.2, 5.2.3). Les alertes de retard partent par notification et par
+     courriel à des milliers d'abonnés : la file, les reprises, et ce qui empêche un double envoi.
+  6. **Organiser le serveur** (4.2.1, 5.2.2). Monolithe modulaire ou services ? Les modules, leurs
+     frontières, et ce qui justifierait un jour d'en extraire un.
+  7. **Protéger les personnes** (1.1.4, 2.7.2, 5.3.3). La position d'un chauffeur est une donnée
+     personnelle : finalité, base légale, minimisation, durée de conservation, purge (★ : la tâche
+     de purge et son test). Et les journaux du serveur ?
+  8. **Sécuriser** (3.3.5, 4.2.2, 4.2.4, 5.3.1, 5.3.2). Qui peut publier une position ? Audit selon
+     l'OWASP Top 10:2025 des trois catégories les plus exposées ici ; en-têtes HTTPS, HSTS, CORS et
+     CSP (★ : en-têtes vérifiés sur le squelette).
+  9. **Rendre accessible** (1.2.2, 3.6.2, 5.1.3, 5.1.7). La carte en direct pour qui ne la voit pas ;
+     des mises à jour annoncées sans submerger un lecteur d'écran ; le test du clavier.
+  10. **Tenir la charge et rester léger** (3.4.3, 4.1.2, 5.1.4, 5.3.5). Budget de poids du
+      JavaScript vérifié en CI ; ce qui est mis en cache, où, et combien de temps ; une API sans
+      état, pour pouvoir lancer plusieurs instances.
+  11. **Livrer et surveiller** (2.5.2, 4.3.2, 5.3.4, 5.3.6). Pipeline qui bloque la fusion (★),
+      environnements, retour arrière ; les trois alertes du week-end du festival, et le modèle de
+      post-mortem.
+
+  **Livrables.** Le dossier (un ADR par décision, avec ses alternatives écartées), le dépôt du
+  squelette et son adresse de production, les preuves des points ★, et un tableau qui relie chaque
+  décision aux chapitres du livre mobilisés, semestre par semestre.
+
+  **Critères de réussite.**
+
+  | Critère | Notions remobilisées |
+  |---|---|
+  | La balle traçante est en production dès le début ; les récits sont découpés verticalement | 4.5.1, 5.4.1 |
+  | Chaque page a sa stratégie de rendu, justifiée par la fraîcheur des données et l'indexation | 3.2.3, 4.1.5, 5.1.1 |
+  | Le canal choisi est le plus simple qui suffit ; les messages sont une union discriminée ; la reprise après coupure est prouvée | 2.2.2, 5.2.1 |
+  | Hors connexion, l'application affiche les horaires et la dernière position, datée | 2.3.4, 5.1.2 |
+  | Un envoi d'alerte rejoué ne produit pas de second courriel | 3.3.2, 5.2.3 |
+  | Le découpage en modules est justifié ; l'extraction d'un service a un critère explicite | 4.2.1, 5.2.2 |
+  | Finalité, base légale, durée et purge des positions sont écrites et testées ; les journaux sont couverts | 1.1.4, 2.7.2, 5.3.3 |
+  | Seul un chauffeur authentifié publie la position de **sa** navette ; les en-têtes de sécurité sont vérifiés | 3.3.5, 4.2.4, 5.3.1, 5.3.2 |
+  | L'information de la carte existe aussi en texte ; les annonces sont regroupées | 1.2.2, 3.6.2, 5.1.3, 5.1.7 |
+  | Le budget de poids fait échouer la CI quand il est dépassé ; l'API tourne sur deux instances | 4.1.2, 5.1.4, 5.3.5 |
+  | La fusion est bloquée par une CI rouge ; les alertes portent sur des symptômes | 2.5.2, 5.3.4, 5.3.6 |
+
+  <details>
+  <summary>Éléments de corrigé</summary>
+
+  **Rendu.** Les horaires changent rarement et doivent être trouvés par un moteur de recherche :
+  génération statique (SSG), ou ISR si l'organisation les modifie pendant le festival. La page d'un
+  arrêt peut être statique, avec le temps d'attente chargé côté client. La carte en direct n'a
+  aucun intérêt pour l'indexation et change chaque seconde : rendu client. Une seule stratégie pour
+  tout le site serait le signe d'une décision non prise.
+
+  **Temps réel.** Les positions vont du serveur vers les festivaliers : **SSE** suffit, avec la
+  reconnexion automatique d'`EventSource` et `Last-Event-ID`. Les chauffeurs envoient leur position
+  par une requête HTTP ordinaire (`POST`), authentifiée. Un WebSocket ne se justifierait que pour
+  des échanges fréquents dans les deux sens. Les messages :
+
+  ```ts
+  type MessageNavette =
+    | { type: 'position'; navetteId: string; lat: number; lng: number; a: string }
+    | { type: 'retard'; arretId: string; minutes: number }
+    | { type: 'fin-de-service'; navetteId: string };
+  ```
+
+  **Hors connexion.** Fichiers versionnés (JS, CSS avec empreinte) : cache d'abord. Pages : réseau
+  d'abord, cache en secours. Horaires et dernière position connue : réseau d'abord, dernière réponse
+  en secours, **affichée avec son heure** (« position de 22 h 14 »). Les trois états du S2 deviennent
+  quatre : chargement, erreur, succès, et donnée datée.
+
+  **Tâches.** L'alerte est un job par abonné, avec une clé d'idempotence liée à l'intention
+  (`retard-gare-2027-07-14T22:10-abonne-812`) et une contrainte d'unicité en base sur cette clé : un
+  job rejoué après un plantage ne renvoie pas le courriel. Une file garantit « au moins une fois »,
+  jamais « exactement une fois ».
+
+  **Architecture.** Monolithe modulaire : `horaires`, `positions`, `alertes`, `comptes`, chacun
+  avec ses données et une interface publique. Critère d'extraction écrit d'avance, par exemple :
+  « si les positions demandent dix fois plus d'instances que le reste ». Un appel réseau ajoute
+  latence et pannes partielles : on ne le paie pas sans raison.
+
+  **Données personnelles.** Finalité : informer les festivaliers de la position des navettes.
+  Minimisation : la position n'est enregistrée que pendant le service, avec l'identifiant de la
+  navette plutôt que celui du chauffeur quand c'est possible. Conservation : quelques heures pour
+  le direct, puis suppression ou agrégation anonyme (fréquentation par arrêt) ; la purge est une
+  tâche planifiée, testée. Les journaux du serveur contiennent des adresses IP : durée de
+  conservation définie, extraits anonymisés avant tout partage. La base légale se discute avec le
+  responsable du traitement ; le dossier présente l'option retenue et ce qui la justifie.
+
+  **Sécurité.** A01 (contrôle d'accès) : un chauffeur ne publie que pour la navette qui lui est
+  affectée ce jour-là, vérifié côté serveur. A03 (chaîne d'approvisionnement) : dépendances figées,
+  `npm audit` en CI. Une troisième catégorie au choix, justifiée. En-têtes : HTTPS partout, HSTS,
+  CORS limité à l'origine de l'application, CSP sans script inline non autorisé ; vérifiés sur le
+  squelette en ligne.
+
+  **Accessibilité.** La carte n'est pas la seule source : une liste par arrêt (« Navette 2 :
+  arrive dans 4 minutes ») porte la même information en texte, triable et navigable au clavier. La
+  zone `aria-live="polite"` n'annonce pas chaque position : elle annonce un changement utile (un
+  retard, une arrivée imminente à l'arrêt suivi), sinon le lecteur d'écran devient inutilisable.
+
+  **Charge et livraison.** Horaires servis depuis un CDN ou le cache HTTP ; positions sans état
+  dans l'API (la dernière position vit dans un stockage partagé, pas dans la mémoire d'une
+  instance), d'où deux instances possibles. Le budget de poids est une étape de la CI. Les trois
+  alertes du week-end portent sur des symptômes : disponibilité de la page des horaires, taux
+  d'erreur 5xx de l'API, latence au 95ᵉ centile de la publication des positions.
+
+  </details>
+
+</ExerciseBlock>
+
+<TeacherNote title="Synthèse de la Partie 5 : organisation et barème">
+
+#### Déroulé (12 h encadrées, en équipe de trois ou quatre)
+
+- **Séance 1 (2 h)** : points 1 et 2 ; la balle traçante est déployée avant la fin de la séance 2.
+- **Séances 2 et 3 (4 h)** : points 3 à 6, revue croisée des ADR entre équipes.
+- **Séances 4 et 5 (4 h)** : points 7 à 10, preuves ★ sur le squelette.
+- **Séance 6 (2 h)** : point 11 et soutenance de quinze minutes : trois décisions défendues, une
+  question de l'enseignant sur une notion d'un semestre antérieur cité dans le tableau.
+
+#### Barème indicatif (sur 22, ramené à 20)
+
+Deux points par ligne du tableau des critères ; la moitié seulement pour un critère sans ADR ou
+sans preuve. Au niveau 5 du livre, l'équipe répond du résultat : un ADR rédigé avec une IA est
+accepté si l'équipe défend à l'oral ses alternatives écartées.
+
+#### Erreurs fréquentes
+
+- WebSocket choisi par défaut alors que le flux ne va que du serveur vers le client.
+- Cache d'abord sur les données d'API : la position affichée a trois heures de retard, sans le dire.
+- Une alerte par position reçue, annoncée au lecteur d'écran à chaque seconde.
+- Positions conservées sans limite « pour des statistiques plus tard ».
+- Alertes sur le processeur et la mémoire seulement.
+
+</TeacherNote>

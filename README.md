@@ -6,15 +6,15 @@ Un livre-site couvrant les 6 semestres du développement web en BUT Métiers du 
 
 ## Chiffres clés
 
-- **134 pages** de contenu (~50 000 lignes MDX)
-- 🎮 **142 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **235 quiz prédictifs**
-- 🤖 **76 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+- **156 pages** de contenu (~61 000 lignes MDX)
+- 🎮 **159 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **257 quiz prédictifs**
+- 🤖 **92 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **9 annexes** : glossaire (153 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur, spirales du livre
+- 📎 **9 annexes** : glossaire (181 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur, spirales du livre
 
 ## Stack technique
 
@@ -335,18 +335,15 @@ docs/
   faits, ainsi que les passages datés, les niveaux et les 21 priorités moyennes ; reste à décliner la
   pondération dans les barèmes des notes enseignant et des exercices).
 - [ ] AC35.03 (nom, identité, forme juridique d'une entreprise) : hors du champ du livre (R5.03, R6.01).
-- [ ] **Suite de l'audit de complétude** (`docs/audit-completude.md`, § 7). Faits le 03/12/2026 :
-  installer son poste, R1.13, R2.15, POO, sessions et back office, exercices et positionnement au S2,
-  sujets de SAÉ, évaluations (`docs/enseignant/`), projets de départ et corrigés. Restent :
-  - plans de séances par ressource pour S1, S3, S4 et S5 (le S2 en a un) ;
-  - **Partie 6 courte** (R6.DWeb-DI.02) : tests de bout en bout, réalité augmentée WebXR, synthèse avant le stage ;
-  - importants : CMS WordPress au S2 (R2.11), framework CSS et Sass, stockage local et promesses,
-    R2.14 (MCD/MLD, dump), framework serveur complet et Template Method, publier un composant (AC34.04),
-    Web Worker et cartographie (R5.05), SEO pour développeurs ;
-  - confort : exercices gradués, mobile, portfolio, documentation en anglais, éco-conception ;
-  - dédoublonner les trois serveurs Express (2.6.1, 3.3.1, 3.3.2) et nuancer le mapping (AC34.02, AC34.04).
-- [ ] **Spirale** (proposée le 03/12/2026, à valider) : encadrés « Réactiver » en tête de groupe, révision
-  espacée dans « Ma progression », annexe « Les spirales du livre », synthèses cumulatives de fin de partie.
+- [x] **Audit de complétude** (`docs/audit-completude.md`) traité les 3 et 4/12/2026 : poste, R1.13, R2.15,
+  R2.11 (CMS), R2.14, POO, sessions et back office, positionnement et frameworks CSS, stockage et promesses,
+  SEO, Template Method, NestJS, Web Workers et cartes, publier un composant, cryptographie, Partie 6,
+  sujets de SAÉ, évaluations internes, projets téléchargeables, plans de séances par ressource, dédoublonnage.
+- [ ] **Volumes du PN au S5** : R5.DWeb-DI.05, .06 et .07 (50 h chacune) laissent des ateliers à construire
+  localement (voir les paragraphes « Écart » des plans de séances du S5).
+- [ ] Non traités : XML dans les services web (R4.07), audio et vidéo au niveau S3 (R3.12).
+- [x] **Spirale** : encadrés « Réactiver » en tête de groupe (90 questions qui remontent jusqu'à quatre semestres),
+  révision espacée dans « Ma progression », annexe « Les spirales du livre », synthèses cumulatives des Parties 2 à 5.
 
 ### Technique
 
