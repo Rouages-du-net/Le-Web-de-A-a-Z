@@ -1,0 +1,646 @@
+---
+title: Audio et vidéo sur mesure
+description: "L'API des médias (événements, play() et sa promesse, lecture automatique), un lecteur personnalisé accessible avec sous-titres et chapitres WebVTT pilotés par TextTrack, formats et streaming adaptatif, visualisation avec Web Audio, composant réutilisable"
+sidebar:
+  order: 9
+  badge:
+    text: R3.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/02-du-vanilla-aux-frameworks/06-medias-riches';
+
+Un musée veut un audioguide aux couleurs de son exposition, avec les chapitres de chaque salle. Une
+radio associative veut que ses épisodes se lisent avec la transcription qui défile. Un festival veut
+une bande-annonce dont les sous-titres respectent sa charte. Les contrôles natifs de `<video>` ne
+savent rien faire de tout cela : il faut **piloter le média en TypeScript**.
+
+Le programme de R3.12 demande d'« intégrer des éléments multimédia : vidéos, sons… » avec des
+bibliothèques front, en les configurant et en les adaptant. Ce chapitre vous donne ce qu'il faut pour
+le faire en sachant ce qui se passe dessous :
+
+- l'**API des médias** : propriétés, méthodes, événements, et la promesse de `play()` ;
+- un **lecteur personnalisé accessible** : clavier, état, sous-titres et chapitres WebVTT lus en
+  JavaScript ;
+- un **aperçu** des formats, du streaming adaptatif et de Web Audio ;
+- un **composant réutilisable** dans un framework.
+
+## Ce que vous savez déjà
+
+Au S1, [Images, audio et vidéo](/01-fondations/02-html-semantique/05-medias/#audio-et-vidéo) a posé
+les bases en HTML : `<video>` et `<audio>` avec `controls`, plusieurs `<source>`, `poster` et
+`preload`, la règle « pas d'`autoplay` avec le son », les sous-titres WebVTT associés par `<track>`
+et la transcription. Ce chapitre suppose tout cela acquis. Si la différence entre `captions` et
+`subtitles` ne vous dit plus rien, relisez la section
+[Sous-titres et transcription](/01-fondations/02-html-semantique/05-medias/#sous-titres-et-transcription).
+
+## L'élément média est un objet
+
+`<audio>` et `<video>` partagent la même interface, `HTMLMediaElement`. Tout ce que font les
+contrôles natifs passe par elle, et vous y avez accès :
+
+| | Membre | Ce qu'il donne |
+|---|---|---|
+| **État** | `paused`, `ended` | En pause ? Arrivé à la fin ? |
+| | `currentTime` | La position, en secondes (modifiable : c'est ainsi qu'on se déplace) |
+| | `duration` | La durée, `NaN` tant qu'elle est inconnue, `Infinity` pour un direct |
+| | `volume` (0 à 1), `muted`, `playbackRate` | Le son et la vitesse |
+| | `readyState` | Ce qui est chargé : rien, les métadonnées, assez pour jouer… |
+| **Actions** | `play()`, `pause()` | Lancer, arrêter ; `play()` renvoie une promesse |
+| | `load()` | Recharger après un changement de source |
+| | `canPlayType(type)` | Le navigateur sait-il décoder ce format ? |
+
+Le média vous **prévient** de chaque changement par un événement :
+
+| Événement | Quand |
+|---|---|
+| `loadedmetadata`, `durationchange` | La durée et les dimensions sont connues |
+| `canplay` | Assez de données pour commencer |
+| `play` | La lecture est **demandée** |
+| `playing` | La lecture **a réellement commencé** (ou reprend après une attente) |
+| `waiting` | Lecture interrompue, faute de données (connexion lente) |
+| `timeupdate` | La position a avancé (plusieurs fois par seconde pendant la lecture) |
+| `pause`, `ended` | Mise en pause, fin du média |
+| `seeking`, `seeked` | Début et fin d'un déplacement dans le temps |
+| `volumechange`, `ratechange` | Volume, muet, vitesse modifiés |
+| `error` | Le média n'a pas pu être chargé ou décodé |
+
+Le playground ne dépend d'aucun fichier : la vidéo est **fabriquée** par un `<canvas>` animé, dont
+`captureStream()` fait un flux vidéo confié à l'élément par `srcObject` (et non `src`). Observez le
+journal, puis essayez les boutons.
+
+<CodePlayground
+  client:load
+  title="Une vidéo sans fichier : les événements d'un média"
+  template="static"
+  files={code.playgroundVideo}
+  activeFile="/script.ts"
+  difficulty={1}
+/>
+
+Trois observations à faire, que vous retrouverez avec de vrais fichiers :
+
+- `play` arrive **avant** `loadedmetadata` et `playing` : la lecture est demandée, puis elle commence
+  quand les données sont là. Un indicateur « en cours de chargement » s'affiche sur `waiting` et
+  disparaît sur `playing`, jamais sur `play`.
+- `duration` vaut `NaN` avant les métadonnées, puis `Infinity` : un flux en direct n'a pas de fin.
+- « currentTime = 0 » ne fait rien : on ne revient pas en arrière dans un direct. Avec un fichier,
+  la même ligne ramène au début.
+
+<PredictionQuiz
+  client:load
+  id="media-duree"
+  code={code.quizDuree}
+  language="typescript"
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "25:00 puis 25:00", correct: false },
+    { text: "0:00 puis 25:00", correct: false },
+    { text: "NaN:NaN puis 25:00", correct: true },
+    { text: "Une erreur, puis 25:00 : duration n'existe pas avant le chargement", correct: false }
+  ]}
+  explanation="new Audio() lance le chargement, qui prend du temps : à la ligne suivante, la durée est inconnue et duration vaut NaN (pas 0, pas undefined). Math.floor(NaN) vaut NaN, et String(NaN).padStart(2, '0') reste « NaN » : la première ligne affiche NaN:NaN, sans erreur. Quand les métadonnées arrivent, loadedmetadata se déclenche et duration vaut 1500 : 25:00. D'où, dans un lecteur, un affichage « --:-- » tant que Number.isFinite(duration) est faux."
+/>
+
+### play() renvoie une promesse
+
+Les navigateurs bloquent la lecture automatique avec le son tant que la personne n'a pas interagi
+avec le site, vous l'avez vu au S1. En JavaScript, ce refus prend la forme d'une **promesse
+rejetée** :
+
+```ts
+async function lire(media: HTMLMediaElement): Promise<void> {
+  try {
+    await media.play();
+  } catch (erreur) {
+    if (erreur instanceof DOMException && erreur.name === 'NotAllowedError') {
+      // Lecture automatique refusée : montrer le bouton Lecture, sans insister
+      afficherMessage('Cliquez sur Lecture pour démarrer.');
+    } else if (erreur instanceof DOMException && erreur.name === 'AbortError') {
+      // La lecture a été interrompue avant de commencer (pause(), nouvelle source) : rien à faire
+    } else {
+      afficherMessage('Ce média ne peut pas être lu.');
+    }
+  }
+}
+```
+
+- `NotAllowedError` : la politique de lecture automatique du navigateur a refusé. Un appel
+  déclenché **dans un écouteur de clic** est autorisé ; un appel au chargement de la page, avec le
+  son, ne l'est en général pas. Une vidéo `muted` peut démarrer seule.
+- `AbortError` : la lecture demandée a été annulée avant de commencer, par un `pause()` ou un
+  changement de source pendant le chargement.
+- Une promesse rejetée et jamais attrapée remonte en erreur dans la console : attrapez-la, même
+  pour ne rien faire.
+- Dans une `<iframe>` d'un autre site, la lecture automatique demande en plus la permission
+  `allow="autoplay"` sur l'iframe.
+
+<KeyConcept title="L'élément média est la seule source de vérité">
+  La lecture peut s'arrêter sans votre bouton : fin du fichier, connexion perdue, touche « pause »
+  d'un clavier ou d'un casque Bluetooth, contrôles du système sur un téléphone. Votre interface ne
+  doit donc jamais tenir son propre état « en lecture » : elle **lit** `media.paused`,
+  `media.currentTime`, `media.muted`, et se met à jour **sur les événements** du média. Les boutons
+  envoient des ordres (`play()`, `pause()`, `currentTime = …`) ; les événements disent ce qui s'est
+  réellement passé. C'est le modèle `événement → état → rendu` du S2, avec le média comme état.
+</KeyConcept>
+
+<CommonError title="Un booléen « enLecture » à côté du média">
+  ```ts
+  let enLecture = false;
+  bouton.addEventListener('click', () => {
+    enLecture ? media.pause() : media.play();
+    enLecture = !enLecture;
+    bouton.textContent = enLecture ? 'Pause' : 'Lecture';
+  });
+  ```
+  Tout marche en démonstration. Puis l'épisode se termine : le bouton affiche toujours « Pause »,
+  et il faut cliquer deux fois pour relancer. Ou `play()` est refusé : le bouton dit « Pause »
+  alors que rien ne joue. Supprimez la variable : `if (media.paused) media.play(); else
+  media.pause();` dans le clic, et le libellé du bouton mis à jour dans les écouteurs `play` et
+  `pause`.
+</CommonError>
+
+## Un lecteur personnalisé accessible
+
+Remplacer les contrôles natifs, c'est perdre tout ce qu'ils offraient gratuitement : boutons
+accessibles au clavier et aux lecteurs d'écran, menu des sous-titres, plein écran. Un lecteur
+personnalisé doit tout reconstruire. La liste de contrôle :
+
+1. **Amélioration progressive.** Le HTML garde `controls` ; le script le retire
+   (`media.controls = false`) seulement après avoir construit les siens. Si le script ne se charge
+   pas, le lecteur natif reste utilisable.
+2. **De vrais `<button type="button">`**, jamais des `<div>` cliquables. Un bouton bascule
+   (muet, sous-titres) porte `aria-pressed` ; le bouton Lecture change de libellé, ce que le lecteur
+   d'écran annonce.
+3. **La barre de progression** est un `<input type="range">` avec un libellé, et un
+   `aria-valuetext` lisible (« 12 secondes sur 45 ») plutôt qu'un nombre brut.
+4. **Le clavier.** Les flèches déplacent déjà la barre quand elle a le focus. Des raccourcis d'une
+   seule lettre (K, M, C) ne doivent être actifs **que quand le focus est dans le lecteur** : sinon
+   ils gênent les personnes qui pilotent leur ordinateur à la voix ou au clavier (WCAG, critère
+   2.1.4 « Raccourcis clavier utilisant des caractères »). Écoutez donc `keydown` sur le lecteur,
+   pas sur `document`.
+5. **Le focus visible** sur chaque commande, et des contrastes suffisants, y compris pour les
+   sous-titres affichés sur l'image.
+6. **Les messages d'état** (« Lecture refusée ») dans une zone `role="status"`.
+7. **Le plein écran** s'appelle sur le **conteneur** (`lecteur.requestFullscreen()`), pas sur la
+   vidéo : sinon vos contrôles et vos sous-titres restent dehors.
+
+### Sous-titres et chapitres en JavaScript : TextTrack
+
+Chaque `<track>` devient un objet `TextTrack`, accessible par `media.textTracks`. Son `mode` décide
+de tout :
+
+| `mode` | Repères chargés | Événement `cuechange` | Affichage par le navigateur |
+|---|---|---|---|
+| `disabled` | Non (`cues` vaut `null`) | Non | Non |
+| `hidden` | Oui | Oui | Non |
+| `showing` | Oui | Oui | Oui |
+
+Pour afficher les sous-titres **vous-même** (à votre charte, sous la vidéo, avec la transcription),
+passez la piste en `hidden` : elle se charge, signale chaque changement par `cuechange`, et le
+navigateur ne dessine rien. Les repères (`VTTCue`) ont un `startTime`, un `endTime` et un `text` ;
+`activeCues` donne ceux de l'instant présent.
+
+<PredictionQuiz
+  client:load
+  id="media-piste-disabled"
+  code={code.quizPiste}
+  language="typescript"
+  question="La personne lance la vidéo sans toucher au menu des sous-titres. Qu'affiche la console, et que contient #sous-titres pendant la lecture ?"
+  options={[
+    { text: "showing ; la zone suit les sous-titres", correct: false },
+    { text: "hidden ; la zone suit les sous-titres, et le lecteur natif ne les dessine pas", correct: false },
+    { text: "disabled ; la zone reste vide : la piste n'est pas chargée et cuechange ne se déclenche jamais", correct: true },
+    { text: "disabled ; mais la lecture active la piste, et la zone se remplit au premier sous-titre", correct: false }
+  ]}
+  explanation="Une piste <track> sans l'attribut default démarre en mode disabled (sauf si les préférences de la personne demandent des sous-titres) : le navigateur ne télécharge même pas le fichier .vtt, cues vaut null, et cuechange ne se déclenche pas. Lancer la vidéo n'y change rien. Si la personne active les sous-titres dans le menu des contrôles natifs, la piste passe en showing et la zone se remplit, en double avec l'affichage natif. Pour un affichage personnalisé, écrivez piste.mode = 'hidden' dans votre script."
+/>
+
+Le même mécanisme sert aux **chapitres** : une piste `kind="chapters"`, dont chaque repère est un
+chapitre. Vous en faites une liste de boutons qui déplacent `currentTime` ; `cuechange` indique le
+chapitre courant.
+
+```text
+WEBVTT
+
+00:00.000 --> 00:06.000
+Accueil
+
+00:06.000 --> 00:12.000
+La vièle
+```
+
+Les repères peuvent aussi être créés sans fichier, par `media.addTextTrack(kind, label, langue)`
+puis `piste.addCue(new VTTCue(debut, fin, texte))` : c'est ce que fait le playground suivant, qui
+lit des textes WebVTT écrits dans le script.
+
+### Le lecteur complet : l'audioguide
+
+Le son est **généré** : Web Audio joue quelques notes dans un contexte hors ligne
+(`OfflineAudioContext`), le résultat est encodé en WAV, et une adresse `blob:` le donne à
+l'élément `<audio>`. Tout le reste est un vrai lecteur : commandes, barre, sous-titres et chapitres
+par `TextTrack`, raccourcis clavier, spectre du son.
+
+<CodePlayground
+  client:load
+  title="Audioguide : un lecteur personnalisé et accessible"
+  template="static"
+  files={code.playgroundAudioguide}
+  activeFile="/script.ts"
+  difficulty={3}
+/>
+
+À essayer :
+
+- naviguez **uniquement au clavier** (Tab, Espace, flèches, K, M, C) ; puis activez un lecteur
+  d'écran et écoutez ce qu'il annonce pour la barre et les boutons bascule ;
+- modifiez `SOUS_TITRES` et `CHAPITRES` (ajoutez un chapitre « Les trois notes » à 9,5 s) ;
+- retirez `piste.mode = 'hidden'` : rien ne change, `addTextTrack` crée une piste déjà en
+  `hidden` ; passez-la à `'disabled'` : les sous-titres disparaissent ;
+- lisez la fonction `reperesActifs` : elle revérifie les bornes de chaque repère. En préparant ce
+  chapitre, nous avons observé dans Chromium qu'après un saut pile sur la fin d'un repère (6 s, ici),
+  ce repère restait dans `activeCues`. Ne vous fiez pas aveuglément à une API : testez les cas
+  limites.
+
+## Formats et streaming adaptatif (aperçu)
+
+Un fichier vidéo est un **conteneur** (MP4, WebM, Ogg) qui range des pistes encodées chacune par un
+**codec** : H.264, VP9 ou AV1 pour l'image, AAC ou Opus pour le son. Le navigateur doit connaître
+les deux. `canPlayType` le lui demande, et répond avec une prudence assumée :
+
+```ts
+const video = document.createElement('video');
+video.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"'); // "probably", "maybe" ou ""
+video.canPlayType('video/webm; codecs="av01.0.05M.08, opus"');
+```
+
+`""` veut dire non ; `"maybe"` et `"probably"` veulent dire « essayez ». C'est pour cela que le S1
+proposait plusieurs `<source>` : le navigateur choisit la première qu'il sait lire. Avant de
+choisir un codec récent pour gagner en poids, vérifiez sa prise en charge sur caniuse.com, Safari
+compris.
+
+Un fichier unique a deux défauts pour une longue vidéo : tout le monde reçoit la même qualité, et
+une connexion qui faiblit provoque des coupures. Le **streaming adaptatif** découpe la vidéo en
+segments de quelques secondes, encodés à plusieurs débits, et le lecteur choisit le débit segment
+par segment. Deux formats dominent, **HLS** (listes `.m3u8`) et **DASH** (manifeste `.mpd`). Le
+côté serveur (encodage, hébergement, direct) est traité au S4 dans
+[Servir des médias lourds](/04-specialisation/03-deploiement/01-serveur-web/#servir-des-médias-lourds) ;
+côté front, une bibliothèque s'en charge, en s'appuyant sur l'API Media Source Extensions du
+navigateur :
+
+```ts
+import Hls from 'hls.js';
+
+const video = document.querySelector<HTMLVideoElement>('#concert')!;
+const source = '/videos/concert/master.m3u8'; // la liste maîtresse : un débit par ligne
+
+if (Hls.isSupported()) {
+  const hls = new Hls();      // segments téléchargés par hls.js et confiés à Media Source Extensions
+  hls.loadSource(source);
+  hls.attachMedia(video);
+} else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+  video.src = source;         // lecture native (Safari, notamment)
+}
+```
+
+Votre lecteur personnalisé n'a rien à changer : il parle toujours à l'élément `<video>`, quelle que
+soit la façon dont les données y arrivent.
+
+## Web Audio pour visualiser (aperçu)
+
+Web Audio, l'API du navigateur pour produire et traiter du son (vous l'utiliserez au S4 pour les
+sons d'un [mini-jeu Canvas](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/)),
+sait aussi **analyser** le son d'un élément média. On construit un graphe de nœuds : la source (l'élément),
+un analyseur, puis la sortie.
+
+```ts
+const contexte = new AudioContext(); // à créer dans un écouteur de clic : sinon il reste suspendu
+const source = contexte.createMediaElementSource(media);
+const analyseur = new AnalyserNode(contexte, { fftSize: 64 });
+source.connect(analyseur).connect(contexte.destination);
+
+const valeurs = new Uint8Array(analyseur.frequencyBinCount); // 32 bandes de fréquence
+function dessiner(): void {
+  analyseur.getByteFrequencyData(valeurs); // 0 à 255 par bande, à l'instant présent
+  // … une barre par valeur sur un canvas
+  requestAnimationFrame(dessiner);
+}
+dessiner();
+```
+
+Trois règles évitent les surprises :
+
+- **Une seule source par élément** : un second `createMediaElementSource` sur le même média lève
+  une erreur. Gardez le nœud, ou créez-le une fois (comme `demarrerVisualisation` dans le
+  playground).
+- **Le son passe désormais par le graphe** : oubliez `connect(contexte.destination)` et le média
+  devient muet.
+- **Un média d'un autre site** doit être servi avec des en-têtes CORS et chargé avec l'attribut
+  `crossorigin="anonymous"` ; sinon, pour protéger son contenu, le navigateur fournit du silence à
+  l'analyseur, et votre visualisation reste plate.
+
+Une visualisation est décorative : `aria-hidden="true"` sur le canvas. Si elle s'agite beaucoup,
+envisagez de la figer quand la personne a demandé à réduire les animations (`prefers-reduced-motion`).
+
+## Des bibliothèques pour aller plus vite
+
+Dans un vrai projet, on part souvent d'une bibliothèque : **Video.js** ou **Plyr** pour un lecteur
+complet et personnalisable, **hls.js** ou **dash.js** pour le streaming, **Howler.js** pour les sons
+d'une interface ou d'un jeu, **wavesurfer.js** pour afficher la forme d'onde d'un épisode. Ce
+chapitre vous donne de quoi les **évaluer** avant de les adopter :
+
+- ses contrôles passent-ils la liste de contrôle d'accessibilité ci-dessus, **testée** au clavier et
+  au lecteur d'écran, et pas seulement annoncée dans la documentation ?
+- gère-t-elle les pistes WebVTT, les chapitres, le plein écran sur le conteneur ?
+- quel poids ajoute-t-elle à la page, est-elle maintenue, sous quelle licence ?
+- se configure-t-elle (langue des libellés, couleurs, commandes affichées) sans la modifier ?
+
+## Un composant réutilisable dans un framework
+
+Dans une application à composants, le lecteur devient un composant que l'on réutilise pour chaque
+épisode et chaque vidéo. Le principe du chapitre ne change pas : l'état du framework n'est qu'une
+**copie** de l'état du média, mise à jour par ses événements.
+
+```tsx
+// src/components/LecteurMedia.tsx
+import { useEffect, useRef, useState, type KeyboardEvent as EvenementClavier } from 'react';
+
+interface Piste { src: string; langue: string; libelle: string }
+
+interface Props {
+  src: string;
+  type: 'audio' | 'video';
+  titre: string;
+  sousTitres?: Piste;
+  poster?: string;
+}
+
+function formater(s: number): string {
+  if (!Number.isFinite(s)) return '--:--';
+  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+}
+
+export function LecteurMedia({ src, type, titre, sousTitres, poster }: Props) {
+  const media = useRef<HTMLVideoElement & HTMLAudioElement>(null);
+  // L'état React n'est qu'une copie, mise à jour par les événements du média
+  const [enPause, setEnPause] = useState(true);
+  const [position, setPosition] = useState(0);
+  const [duree, setDuree] = useState(Number.NaN);
+  const [texte, setTexte] = useState('');
+  const [afficherSousTitres, setAfficherSousTitres] = useState(true);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    const el = media.current;
+    if (!el) return;
+    const synchroniser = () => {
+      setEnPause(el.paused);
+      setPosition(el.currentTime);
+      setDuree(el.duration);
+    };
+    const evenements = ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'durationchange'];
+    evenements.forEach((nom) => el.addEventListener(nom, synchroniser));
+
+    // La piste <track> est passée en « hidden » : cuechange se déclenche, rien n'est dessiné
+    const piste = el.textTracks[0];
+    const majTexte = () => {
+      const t = el.currentTime; // bornes revérifiées, comme dans le playground
+      const actifs = ([...(piste?.activeCues ?? [])] as VTTCue[]).filter((r) => r.startTime <= t && t < r.endTime);
+      setTexte(actifs.map((r) => r.text).join('\n'));
+    };
+    if (piste) {
+      piste.mode = 'hidden';
+      piste.addEventListener('cuechange', majTexte);
+    }
+    return () => { // nettoyage : sinon les écouteurs s'accumulent à chaque changement de src
+      evenements.forEach((nom) => el.removeEventListener(nom, synchroniser));
+      piste?.removeEventListener('cuechange', majTexte);
+    };
+  }, [src]);
+
+  async function basculer() {
+    const el = media.current!;
+    if (!el.paused) { el.pause(); return; }
+    try {
+      await el.play();
+      setMessage('');
+    } catch (e) {
+      setMessage(`Lecture impossible (${e instanceof DOMException ? e.name : 'erreur'}).`);
+    }
+  }
+
+  function surTouche(e: EvenementClavier) {
+    if ((e.target as HTMLElement).matches('input, select')) return;
+    const el = media.current!;
+    if (e.key === 'k') basculer();
+    if (e.key === 'ArrowLeft') el.currentTime = Math.max(0, el.currentTime - 5);
+    if (e.key === 'ArrowRight') el.currentTime = Math.min(el.duration || 0, el.currentTime + 5);
+  }
+
+  const Balise = type; // « audio » ou « video » : même API, même lecteur
+  return (
+    <section className="lecteur" aria-label={`Lecteur : ${titre}`} onKeyDown={surTouche}>
+      <Balise ref={media} src={src} preload="metadata" poster={type === 'video' ? poster : undefined} playsInline>
+        {sousTitres && (
+          <track kind="captions" src={sousTitres.src} srcLang={sousTitres.langue} label={sousTitres.libelle} />
+        )}
+      </Balise>
+      {afficherSousTitres && texte && <p className="sous-titres">{texte}</p>}
+      <div className="commandes">
+        <button type="button" onClick={basculer}>{enPause ? 'Lecture' : 'Pause'}</button>
+        <input
+          type="range" min={0} max={Number.isFinite(duree) ? duree : 0} step={0.1} value={position}
+          aria-label="Position" aria-valuetext={`${formater(position)} sur ${formater(duree)}`}
+          onChange={(e) => { media.current!.currentTime = Number(e.target.value); }}
+        />
+        <span>{formater(position)} / {formater(duree)}</span>
+        {sousTitres && (
+          <button type="button" aria-pressed={afficherSousTitres} onClick={() => setAfficherSousTitres(!afficherSousTitres)}>
+            Sous-titres
+          </button>
+        )}
+      </div>
+      <p role="status">{message}</p>
+    </section>
+  );
+}
+```
+
+```tsx
+import { LecteurMedia } from './LecteurMedia';
+export function PageEpisode() {
+  return (
+    <>
+      <LecteurMedia type="audio" titre="Épisode 12 : la radio associative" src="/audio/episode-12.mp3"
+        sousTitres={{ src: '/audio/episode-12.fr.vtt', langue: 'fr', libelle: 'Français' }} />
+      <LecteurMedia type="video" titre="Teaser du festival" src="/videos/teaser.mp4" poster="/images/teaser.webp" />
+    </>
+  );
+}
+```
+
+Les points à reconnaître :
+
+- **`useRef`** donne accès à l'élément réel, comme `querySelector` en vanilla ;
+- **`useEffect`** branche les écouteurs après l'affichage et les **retire** dans sa fonction de
+  nettoyage ; la dépendance `[src]` refait le branchement si la source change ;
+- les `setState` ne sont appelés que depuis les événements du média : jamais de `setEnPause(false)`
+  dans le clic, c'est l'événement `play` qui s'en charge ;
+- `audio` et `video` partagent la même API : un seul composant pour les deux.
+
+En Vue, la référence s'obtient par `ref` dans le gabarit et les écouteurs se posent dans
+`onMounted` (retirés dans `onUnmounted`). Svelte va plus loin : `bind:paused`,
+`bind:currentTime` et `bind:duration` sur un `<audio>` ou un `<video>` font exactement cette
+synchronisation pour vous.
+
+## Exercice
+
+<ExerciseBlock title="La transcription interactive de l'audioguide" difficulty={2}>
+  Sous le lecteur de l'audioguide, ajoutez la **transcription complète**, construite à partir de la
+  piste de sous-titres :
+
+  1. une liste ordonnée (`<ol id="transcription">`) avec une réplique par repère, précédée de son
+     horodatage (« 0:06 Voici la vièle… ») ;
+  2. chaque réplique est un bouton : un clic place la lecture au début de la réplique, et lance la
+     lecture si elle était en pause ;
+  3. la réplique en cours est mise en évidence **et** porte `aria-current="true"` ; une seule à la
+     fois, y compris après un clic sur une réplique ;
+  4. au clavier, toute la transcription est accessible par Tab.
+
+  Travaillez dans le playground de l'audioguide : ajoutez le HTML avant le paragraphe `#etat`, et le
+  script à la fin de `script.ts`.
+
+  <details>
+  <summary>Solution</summary>
+
+  Dans `index.html`, avant `<p id="etat">` :
+
+  ```html
+  <h2>Transcription</h2>
+  <ol id="transcription" class="transcription"></ol>
+  ```
+
+  À la fin de `script.ts` :
+
+  ```ts
+  // Exercice : la transcription interactive
+  const transcription = document.querySelector<HTMLOListElement>('#transcription')!;
+  const reperes = [...(piste.cues ?? [])] as VTTCue[];
+  const boutons = reperes.map((repere) => {
+    const li = document.createElement('li');
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.className = 'replique';
+    bouton.textContent = `${formater(repere.startTime)} ${repere.text}`;
+    bouton.addEventListener('click', () => {
+      media.currentTime = repere.startTime;
+      if (media.paused) basculerLecture();
+    });
+    li.append(bouton);
+    transcription.append(li);
+    return bouton;
+  });
+  piste.addEventListener('cuechange', () => {
+    const actifs = reperesActifs(piste);
+    boutons.forEach((bouton, i) => {
+      if (actifs.includes(reperes[i])) bouton.setAttribute('aria-current', 'true');
+      else bouton.removeAttribute('aria-current');
+    });
+  });
+  ```
+
+  Dans `styles.css` :
+
+  ```css
+  .transcription { list-style: none; padding: 0; display: grid; gap: 0.25rem; }
+  .replique { width: 100%; text-align: left; background: #ffffff; color: #1f2937; border-color: #6b7280; }
+  .replique[aria-current="true"] { background: #fef3c7; color: #1f2937; border-color: #b45309; font-weight: 600; }
+  ```
+
+  Ce qui compte : la transcription est **construite depuis la piste** (une seule source pour les
+  sous-titres et la transcription) ; la réplique courante vient de `cuechange`, pas du clic, ce qui
+  garde l'affichage juste quand la lecture avance seule ; `reperesActifs` garantit une seule
+  réplique courante après un clic sur une réplique qui commence là où la précédente finit ; la mise
+  en évidence ne repose pas que sur la couleur (graisse, bordure). Testé dans Chromium : un clic
+  sur « Voici la vièle » place la lecture à 0:06 et seule cette réplique porte `aria-current`.
+  </details>
+</ExerciseBlock>
+
+## Faire générer un lecteur, puis le vérifier
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="guided"
+  title="Passer un lecteur vidéo généré à la liste de contrôle"
+>
+  <ol>
+    <li>
+      Demandez à une IA un composant React en TSX : « un lecteur vidéo personnalisé avec bouton
+      lecture/pause, barre de progression, bouton muet, sous-titres affichés sous la vidéo à partir
+      d'un fichier WebVTT, et plein écran ».
+    </li>
+    <li>
+      <strong>Avant de lire le code</strong>, testez-le dans votre projet avec une courte vidéo et
+      un fichier <code>.vtt</code> de trois répliques : au clavier seul (Tab, Espace, flèches),
+      puis avec un lecteur d'écran (NVDA, VoiceOver ou Narrateur). Laissez la vidéo aller jusqu'au
+      bout, puis relancez-la.
+    </li>
+    <li>
+      Reprenez ensuite chaque point de la liste de contrôle du chapitre (amélioration progressive,
+      vrais boutons, <code>aria-pressed</code>, <code>aria-valuetext</code>, raccourcis limités au
+      lecteur, plein écran sur le conteneur, promesse de <code>play()</code> attrapée, état lu
+      depuis le média, écouteurs retirés au démontage) et notez pour chacun : respecté, absent, ou
+      fait autrement (et alors, est-ce équivalent ?).
+    </li>
+    <li>
+      Corrigez vous-même un point absent, puis demandez à l'IA d'en corriger un autre en citant le
+      critère. Vérifiez les deux corrections avec le même test qu'à l'étape 2.
+    </li>
+  </ol>
+</LLMActivity>
+
+<TeacherNote title="Audio et vidéo sur mesure — R3.12">
+
+**Visée :** R3.12, item « Utilisation, configuration et adaptation de librairies front pour
+l'intégration d'éléments multimédia : vidéos, sons… », avec les items « Programmation
+événementielle » et « Accessibilité : une part importante de la norme WCAG ». AC24.03 « Intégrer,
+produire ou développer des interactions riches ou des dispositifs interactifs ». Mobilisable en
+SAÉ 3.DWeb-DI.03 (application interactive) et dans tout projet qui intègre les productions
+audiovisuelles des étudiants.
+
+**Prérequis :** 1.2.5 (médias en HTML, WebVTT), événements et DOM en TypeScript (2.3), un premier
+composant React (3.2.2).
+
+**Déroulé suggéré (TP 3 h) :**
+1. Rappel de 1.2.5 ; tableau de l'API ; playground « vidéo sans fichier » et ses trois observations — 20 min
+2. Quiz de la durée ; promesse de `play()` et lecture automatique ; le concept « seule source de vérité » et l'erreur du booléen — 20 min
+3. Liste de contrôle d'accessibilité, commentée sur les contrôles natifs puis sur le playground de l'audioguide — 20 min
+4. `TextTrack` : modes, quiz de la piste `disabled`, chapitres ; manipulations proposées dans le playground — 25 min
+5. Exercice de la transcription interactive — 35 min
+6. Formats, `canPlayType`, streaming adaptatif ; Web Audio et ses trois règles — 20 min
+7. Le composant React : lecture guidée, puis intégration dans le projet de l'équipe — 25 min
+8. Activité IA : génération et vérification d'un lecteur (à terminer en autonomie) — 15 min
+
+**Matériel :** une courte vidéo libre de droits et son fichier `.vtt` pour l'étape 7 et l'activité
+IA (servis par le serveur de développement : un `.vtt` ouvert depuis `file://` n'est pas chargé) ;
+un lecteur d'écran installé ou activable sur les postes ; des écouteurs.
+
+**Erreurs fréquentes :**
+- État « en lecture » tenu à côté du média, désynchronisé à la fin du fichier ou après un refus de `play()`.
+- Promesse de `play()` non attrapée : erreur dans la console à chaque chargement.
+- Piste `<track>` sans `default` ni `mode = 'hidden'` : `cuechange` ne se déclenche jamais.
+- `keydown` écouté sur `document` : la barre d'espace ne fait plus défiler la page, et les raccourcis se déclenchent pendant la saisie dans un formulaire.
+- Affichage de `duration` avant `loadedmetadata` (« NaN:NaN »).
+- `createMediaElementSource` appelé à chaque clic sur Lecture : erreur au deuxième clic.
+- Plein écran demandé sur `<video>` : les contrôles personnalisés disparaissent.
+- Écouteurs jamais retirés dans le composant : ils s'accumulent à chaque changement d'épisode.
+
+</TeacherNote>
