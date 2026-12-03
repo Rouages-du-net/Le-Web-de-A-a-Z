@@ -1,0 +1,561 @@
+---
+title: Stocker et attendre
+description: "localStorage et sessionStorage (JSON, limites, erreurs, données sensibles), IndexedDB en aperçu, et les promesses : états, then et catch, async et await, Promise.all, allSettled et race, boucle d'événements"
+sidebar:
+  order: 9
+  badge:
+    text: R2.12
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/03-js-evenementiel/05-stocker-et-attendre';
+
+Rechargez la page d'une boutique en ligne : votre panier est toujours là, alors que vous n'avez
+pas de compte. Ouvrez un tableau de bord : la météo, les horaires et les actualités arrivent
+chacun à leur rythme, sans bloquer la page. Deux mécanismes du navigateur sont à l'œuvre. Le
+**stockage local** garde des données dans le navigateur, d'une visite à l'autre. Les
+**promesses** représentent un résultat qui n'est pas encore là. Vous avez déjà utilisé les
+secondes sans les nommer : `fetch` en renvoie une
+([API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/)).
+
+À la fin de ce chapitre, vous saurez choisir entre `localStorage` et `sessionStorage`, y ranger
+des données structurées sans perdre leur type, résister à un stockage plein, refusé ou corrompu,
+savoir ce qui ne doit jamais y être rangé, et orchestrer plusieurs opérations asynchrones en
+prévoyant l'ordre dans lequel le code s'exécute.
+
+## Le stockage Web : localStorage et sessionStorage
+
+Le navigateur offre à chaque site deux espaces clé-valeur, avec la même interface (`Storage`) :
+
+| | `localStorage` | `sessionStorage` |
+|---|---|---|
+| **Durée de vie** | Jusqu'à ce que le site ou l'utilisateur l'efface | Tant que l'onglet reste ouvert (un rechargement ne l'efface pas) |
+| **Partagé entre** | Tous les onglets du même site | Rien : chaque onglet a le sien |
+| **Usage typique** | Préférences (thème, langue), panier d'un visiteur anonyme | Brouillon de formulaire, étape d'un parcours en cours |
+
+« Même site » veut dire ici même **origine** : même protocole, même nom de domaine et même port.
+`http://localhost:5173` et `http://localhost:4173` ont deux stockages distincts, de même que
+`https://asso.fr` et `https://boutique.asso.fr`.
+
+L'interface tient en cinq méthodes :
+
+```ts
+localStorage.setItem('theme', 'sombre');      // écrire (remplace la valeur précédente)
+localStorage.getItem('theme');                // lire : 'sombre', ou null si la clé n'existe pas
+localStorage.removeItem('theme');             // supprimer une clé
+localStorage.clear();                         // tout supprimer pour cette origine
+localStorage.length;                          // nombre de clés ; localStorage.key(0) : la première
+```
+
+Dans les DevTools, l'onglet **Application** (Chrome, Edge) ou **Stockage** (Firefox) affiche
+ces paires et permet de les modifier ou de les supprimer à la main : c'est là que vous vérifiez
+ce que votre code a réellement écrit.
+
+### Uniquement des chaînes : passer par JSON
+
+`setItem` ne range que des **chaînes**. Pour un objet ou un tableau, on le convertit en texte
+JSON à l'écriture et on le reconvertit à la lecture, comme pour une réponse d'API :
+
+```ts
+interface LignePanier {
+  produit: string;
+  quantite: number;
+}
+
+const panier: LignePanier[] = [{ produit: 'Miel de châtaignier', quantite: 2 }];
+localStorage.setItem('marche.panier', JSON.stringify(panier));
+
+const brut = localStorage.getItem('marche.panier'); // string | null
+const relu: unknown = brut === null ? [] : JSON.parse(brut);
+```
+
+Le type de `relu` est `unknown`, et c'est voulu : ce qui sort du stockage vient de l'extérieur
+de votre programme. Une ancienne version du site a pu y écrire autre chose, l'utilisateur a pu
+le modifier dans les DevTools, une extension a pu y toucher. Comme pour une réponse d'API, on
+**valide** avec une fonction de garde avant de s'en servir
+([TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/#valider-avec-une-fonction-de-garde)).
+
+JSON ne connaît que les chaînes, les nombres, les booléens, `null`, les tableaux et les objets.
+Tout le reste se transforme en chemin :
+
+<PredictionQuiz
+  client:load
+  id="date-json"
+  code={code.quizDate}
+  language="typescript"
+  question="TypeScript accepte ce code. Qu'affiche la console ?"
+  options={[
+    { text: "2027", correct: false },
+    { text: "« 2027-06-12 »", correct: false },
+    { text: "Une erreur : TypeError: relu.date.getFullYear is not a function", correct: true },
+    { text: "undefined", correct: false }
+  ]}
+  explanation="JSON n'a pas de type date. JSON.stringify convertit la date en chaîne ISO (2027-06-12T00:00:00.000Z), et JSON.parse rend cette chaîne telle quelle : relu.date est une string, qui n'a pas de méthode getFullYear. TypeScript ne proteste pas parce que JSON.parse renvoie any. Il faut recréer la date à la lecture (new Date(relu.date)), après avoir vérifié qu'il s'agit bien d'une chaîne. Même sort pour une Map ou un Set (qui deviennent {}), et pour undefined, qui disparaît des objets."
+/>
+
+### Trois raisons d'échouer
+
+Le stockage paraît simple ; il échoue pourtant de trois façons, qu'un code robuste prévoit.
+
+1. **Le stockage est refusé.** Certains réglages de confidentialité, des navigateurs en
+   navigation privée, ou une page placée dans un cadre isolé interdisent l'accès : la simple
+   lecture de `localStorage` lève alors une `SecurityError`. C'est le cas de l'aperçu des
+   playgrounds de ce livre, qui s'exécute dans un cadre isolé, sans origine.
+2. **Le stockage est plein.** Chaque origine dispose d'un quota limité ; MDN l'indique de l'ordre
+   de 5 Mio pour `localStorage` dans les navigateurs actuels (page « Storage quotas and eviction
+   criteria »). Au-delà, `setItem` lève une `QuotaExceededError`.
+3. **La donnée est illisible.** Une valeur tronquée ou écrite par une ancienne version fait
+   lever une `SyntaxError` à `JSON.parse`, ou passe le `parse` mais pas la validation.
+
+<KeyConcept title="Lire et écrire le stockage comme une frontière">
+  Tout accès au stockage peut lever une exception ; toute donnée relue peut être fausse. On
+  regroupe donc les accès dans **deux fonctions** (lire, écrire) qui entourent l'appel de
+  `try...catch`, valident ce qui est relu, et renvoient une valeur par défaut sûre (panier vide,
+  thème clair) en cas de problème. Le reste de l'application ne touche jamais `localStorage`
+  directement : c'est le même principe que le modèle qui encapsule la base de données côté
+  serveur.
+</KeyConcept>
+
+Le playground applique ce principe. Il détecte d'abord si le stockage est utilisable ; sinon,
+il le remplace par un stockage en mémoire de même interface. Dans l'aperçu, vous verrez donc le
+message de repli : c'est la démonstration en direct de la première raison. Ajoutez des
+produits, tapez un message, puis cliquez sur « Simuler une donnée corrompue ».
+
+<CodePlayground
+  client:load
+  title="Le panier du marché"
+  template="static"
+  files={code.playgroundStockage}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+Copiez ensuite les trois fichiers dans un projet Vite `vanilla-ts` (le `<script>` devient
+`<script type="module" src="/src/main.ts">`, voir
+[Pourquoi TypeScript](/02-integration-maitrisee/02-typescript/01-pourquoi-typescript/)) :
+le stockage est cette fois accepté. Rechargez la page, le panier reste ; fermez l'onglet et
+rouvrez l'adresse, le panier reste, mais le message a disparu. Ouvrez l'onglet Application des
+DevTools pour lire les deux clés.
+
+### Ce qui n'a rien à faire dans le stockage local
+
+Tout script qui s'exécute sur votre origine lit `localStorage` : le vôtre, celui d'une
+bibliothèque, d'un outil de statistiques, et celui d'un attaquant qui aurait réussi une
+injection de script (faille XSS, au S4 dans
+[Sécurité web](/04-specialisation/02-back-profondeur/04-securite/)). Le stockage n'est pas
+chiffré, et il reste sur l'ordinateur, parfois partagé (poste de bibliothèque, ordinateur
+familial).
+
+<CommonError title="Ranger un secret ou une donnée personnelle dans localStorage">
+  Un mot de passe, un jeton de connexion, un numéro de carte, des données de santé ou une adresse
+  postale n'ont rien à faire dans `localStorage` ni dans `sessionStorage`. Pour rester connecté,
+  le serveur envoie un **cookie de session** marqué `HttpOnly`, que le JavaScript de la page ne
+  peut pas lire (S3, [Sessions et droits](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/)).
+  Le stockage local est fait pour ce dont la fuite serait sans gravité : un thème, une langue,
+  un panier anonyme, un brouillon. Et même pour un panier, effacez-le quand la commande est
+  passée.
+</CommonError>
+
+Deux détails pour finir. Les méthodes de `Storage` sont **synchrones** : chaque écriture se fait
+sur le moment et bloque le script pendant ce temps. C'est imperceptible pour quelques kilooctets,
+mais n'y écrivez pas à chaque mouvement de la souris. Et quand un onglet modifie
+`localStorage`, les **autres** onglets du même site reçoivent un événement `storage` : de quoi
+mettre à jour le panier partout.
+
+```ts
+window.addEventListener('storage', (evenement: StorageEvent) => {
+  if (evenement.key === 'marche.panier') {
+    panier = lirePanier(); // la fonction de lecture validée
+    rendre();
+  }
+});
+```
+
+## IndexedDB : une base de données dans le navigateur
+
+Pour des volumes plus grands ou des données plus structurées (un catalogue consultable hors
+ligne, des brouillons avec photos, des milliers de mesures), le navigateur propose **IndexedDB** :
+
+- elle range des **objets**, pas seulement des chaînes (dates, tableaux, fichiers compris), dans
+  des **magasins d'objets** (*object stores*), l'équivalent des tables ;
+- elle permet des **index** pour chercher sans tout parcourir ;
+- elle travaille par **transactions** : un groupe d'écritures réussit ou échoue en entier ;
+- son API est **asynchrone** : elle ne bloque jamais la page.
+
+Son API d'origine, antérieure aux promesses, fonctionne par événements (`onsuccess`,
+`onerror`). On l'enveloppe donc presque toujours dans des promesses, à la main ou avec une petite
+bibliothèque comme `idb` :
+
+```ts
+interface Produit {
+  id: number;
+  nom: string;
+  prix: number;
+}
+
+// Ouvrir (ou créer) la base « marche », version 1
+function ouvrirBase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const requete = indexedDB.open('marche', 1);
+    requete.onupgradeneeded = () => {
+      // première ouverture, ou changement de version : on crée la structure
+      requete.result.createObjectStore('produits', { keyPath: 'id' });
+    };
+    requete.onsuccess = () => resolve(requete.result);
+    requete.onerror = () => reject(requete.error);
+  });
+}
+
+async function enregistrer(produit: Produit): Promise<void> {
+  const base = await ouvrirBase();
+  return new Promise((resolve, reject) => {
+    const transaction = base.transaction('produits', 'readwrite');
+    transaction.objectStore('produits').put(produit); // ajoute ou remplace selon l'id
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+  });
+}
+```
+
+Ce chapitre s'en tient à cet aperçu : retenez quand choisir IndexedDB (volume, objets, recherche,
+hors ligne) et le fait que tout y passe par des promesses. Les mêmes règles que pour
+`localStorage` s'appliquent : accès refusé possible, données à valider, rien de secret. Le
+mécanisme qui fait fonctionner tout cela, la promesse, mérite maintenant d'être regardé de près.
+
+## Les promesses
+
+Une **promesse** (`Promise`) est un objet qui représente un résultat **à venir** : une réponse
+réseau, une base ouverte, une minuterie écoulée. Le code qui la reçoit ne bloque pas ; il
+indique ce qu'il fera quand le résultat sera là.
+
+### Trois états
+
+Une promesse est toujours dans l'un de ces trois états :
+
+- **en attente** (*pending*) : le résultat n'est pas encore connu ;
+- **tenue** (*fulfilled*) : l'opération a réussi, la promesse porte une **valeur** ;
+- **rompue** (*rejected*) : l'opération a échoué, la promesse porte une **raison**, en général
+  un objet `Error`.
+
+Une promesse tenue ou rompue est dite **réglée** (*settled*), et elle le reste : son état ne
+change plus jamais. C'est ce qui la rend fiable : on peut s'y abonner avant ou après son
+règlement, on obtient le même résultat.
+
+On fabrique rarement une promesse soi-même : les API du navigateur (`fetch`, `IndexedDB`
+enveloppée, `navigator.clipboard`…) en renvoient. Quand il le faut, par exemple pour faire d'une
+minuterie une promesse, le constructeur reçoit une fonction qui décide de l'issue :
+
+```ts
+function attendre(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms); // tenue au bout de ms millisecondes
+  });
+}
+
+function lancerDe(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const tirage = Math.ceil(Math.random() * 6);
+    if (tirage === 1) reject(new Error('Le dé est tombé de la table'));
+    else resolve(tirage);
+  });
+}
+```
+
+`Promise<number>` se lit « promesse d'un nombre » : c'est le type de la **valeur** quand elle
+sera tenue. Le type de la raison d'un rejet, lui, n'est pas suivi par TypeScript : dans un
+`catch`, l'erreur est `unknown` (en mode strict, celui des projets Vite).
+
+### then, catch, finally
+
+Avant `async` et `await`, on enchaînait des fonctions sur la promesse :
+
+```ts
+lancerDe()
+  .then((valeur) => valeur * 2)            // reçoit la valeur, renvoie une nouvelle promesse
+  .then((double) => console.log(double))   // reçoit le résultat de l'étape précédente
+  .catch((erreur: unknown) => console.error(erreur)) // un rejet à n'importe quelle étape
+  .finally(() => console.log('Tirage terminé'));     // dans tous les cas
+```
+
+Chaque `then` renvoie une **nouvelle** promesse, ce qui permet la chaîne. Un rejet saute les
+`then` suivants jusqu'au premier `catch`. Vous lirez cette forme dans beaucoup de code existant
+et de documentation.
+
+### async et await, le rappel
+
+`async` et `await`, vus avec `fetch`, sont une autre écriture des mêmes promesses :
+
+```ts
+async function jouer(): Promise<void> {
+  try {
+    const valeur = await lancerDe(); // suspend la fonction jusqu'au règlement
+    console.log(valeur * 2);
+  } catch (erreur) {
+    console.error(erreur);           // la promesse a été rompue
+  } finally {
+    console.log('Tirage terminé');
+  }
+}
+```
+
+- `await` ne s'utilise que dans une fonction `async` (ou au premier niveau d'un module).
+- Une fonction `async` renvoie **toujours** une promesse, même si elle fait `return 5` : son
+  type de retour est `Promise<number>`.
+- `await` **suspend la fonction**, pas la page : pendant l'attente, les clics, les animations
+  et les autres scripts continuent.
+
+<CommonError title="Oublier await, ou oublier le catch">
+  Sans `await`, `const valeur = lancerDe()` contient une promesse, pas un nombre : TypeScript le
+  signale dès que vous l'utilisez comme un nombre, lisez son message. Plus sournois : une promesse
+  rompue que personne n'attend ni n'attrape. La console affiche alors `Uncaught (in promise)`, et
+  l'interface reste figée dans l'état « chargement ». Toute chaîne de promesses se termine par un
+  `catch`, ou tout `await` est entouré d'un `try...catch`, à l'endroit où l'on sait quoi dire à
+  l'utilisateur.
+</CommonError>
+
+### Attendre plusieurs promesses
+
+Un tableau de bord interroge trois services indépendants. Les attendre l'un après l'autre
+additionne les durées ; les lancer ensemble et attendre l'ensemble ne coûte que la durée du plus
+lent. Quatre fonctions de `Promise` combinent plusieurs promesses :
+
+| Fonction | Tenue quand… | Rompue quand… | Pour |
+|---|---|---|---|
+| `Promise.all([…])` | toutes sont tenues ; valeur : le tableau des valeurs, **dans l'ordre du tableau** | la **première** est rompue | des données toutes indispensables |
+| `Promise.allSettled([…])` | toutes sont réglées, quelle que soit leur issue | jamais | afficher ce qui a marché, signaler le reste |
+| `Promise.race([…])` | la première réglée est tenue | la première réglée est rompue | un délai maximum |
+| `Promise.any([…])` | la première est tenue | toutes sont rompues | plusieurs sources équivalentes |
+
+Le playground simule trois services de durées différentes. Lancez chaque mode deux fois, avec
+puis sans la panne de la météo, et comparez les temps du journal.
+
+<CodePlayground
+  client:load
+  title="Tableau de bord du marché"
+  template="static"
+  files={code.playgroundPromesses}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+Ce que montre le journal :
+
+- **L'un après l'autre** : environ 2,8 s (0,9 + 0,4 + 1,5). Chaque `await` dans la boucle attend
+  la réponse précédente avant de lancer la suivante. À réserver aux opérations qui dépendent
+  l'une de l'autre.
+- **`Promise.all`** : environ 1,5 s, la durée du plus lent, et les valeurs arrivent dans l'ordre
+  du tableau, pas dans l'ordre d'arrivée. Avec la panne, tout est perdu au bout de 0,9 s, alors
+  que les deux autres services ont répondu ou vont répondre.
+- **`Promise.allSettled`** : la panne n'empêche pas d'afficher le bus et les producteurs ; chaque
+  résultat porte un `status` (`'fulfilled'` ou `'rejected'`) et une `value` ou une `reason`.
+- **Délai maximum** : `Promise.race` oppose chaque requête à une minuterie rompue au bout d'une
+  seconde ; le service des producteurs, trop lent, est abandonné.
+
+<KeyConcept title="Lancer d'abord, attendre ensuite">
+  Une promesse démarre son travail dès sa création, pas au moment de l'`await`. Pour paralléliser,
+  créez toutes les promesses (`SERVICES.map(interroger)`), puis attendez-les ensemble
+  (`Promise.all` ou `allSettled`). Un `await` dans une boucle `for` les sérialise : c'est correct
+  quand chaque étape a besoin du résultat de la précédente, et un gaspillage sinon.
+</KeyConcept>
+
+## La boucle d'événements, simplement
+
+JavaScript exécute votre code sur **un seul fil** : une seule instruction à la fois. Comment la
+page peut-elle alors attendre un serveur sans se figer ? Parce que l'attente n'est pas faite par
+JavaScript, mais par le navigateur. Quatre pièces suffisent à comprendre l'ordre d'exécution :
+
+1. La **pile d'appels** : le code en cours d'exécution, fonction après fonction. Tant qu'elle
+   n'est pas vide, rien d'autre ne s'exécute.
+2. Les **API du navigateur** : minuteries, réseau, événements. Elles attendent en dehors de
+   JavaScript et, le moment venu, déposent une fonction à exécuter dans une file.
+3. La **file des tâches** : les fonctions des minuteries (`setTimeout`), des événements (clics,
+   frappes) et du réseau.
+4. La **file des microtâches** : les suites de promesses (`then`, `catch`, la reprise après un
+   `await`).
+
+La règle : quand la pile est vide, le moteur **vide entièrement** la file des microtâches, puis
+le navigateur peut redessiner la page, puis le moteur prend **une** tâche, et recommence. Les
+microtâches passent donc toujours avant la tâche suivante, même si cette tâche attend depuis
+plus longtemps.
+
+<PredictionQuiz
+  client:load
+  id="ordre-boucle"
+  code={code.quizBoucle}
+  language="typescript"
+  question="Dans quel ordre la console affiche-t-elle les quatre nombres ?"
+  options={[
+    { text: "1, 2, 3, 4", correct: false },
+    { text: "1, 4, 2, 3", correct: false },
+    { text: "1, 4, 3, 2", correct: true },
+    { text: "1, 3, 4, 2", correct: false }
+  ]}
+  explanation="Le code synchrone s'exécute d'abord, d'un bloc : 1, puis 4. setTimeout(…, 0) ne lance pas sa fonction tout de suite : il la dépose dans la file des tâches, après l'écoulement d'un délai d'au moins 0 ms. Le then de la promesse déjà tenue est déposé dans la file des microtâches. Quand la pile est vide, le moteur vide d'abord les microtâches (3), puis prend la tâche suivante (2). Un délai de 0 ms veut dire « dès que possible, après tout le reste », pas « immédiatement »."
+/>
+
+La conséquence pratique est la suivante : un calcul synchrone long (une boucle sur un million
+d'éléments, un tri énorme) occupe la pile et **gèle la page** : plus de clic, plus d'animation,
+plus de rendu, jusqu'à ce qu'il se termine. Les promesses n'y changent rien, car le calcul lui-même
+reste synchrone. Les solutions (découper le travail, le confier à un *Web Worker*) viendront plus tard ;
+retenez pour l'instant que l'asynchrone sert à **attendre** sans bloquer, pas à calculer plus vite.
+
+## Exercice
+
+<ExerciseBlock title="Les horaires de la médiathèque, même hors ligne" difficulty={2}>
+  La médiathèque publie ses horaires dans un fichier JSON. Vous voulez les afficher, même quand le
+  réseau est lent ou coupé, en gardant la dernière version reçue.
+
+  ```ts
+  interface Horaires {
+    misAJour: string;   // date ISO de la dernière modification
+    jours: { jour: string; ouverture: string; fermeture: string }[];
+  }
+  ```
+
+  1. Écrivez `lireJSON<T>(cle: string, garde: (x: unknown) => x is T): T | null`, qui lit une clé de
+     `localStorage`, la convertit et la valide, et renvoie `null` si la clé manque, si le stockage
+     est refusé, si le JSON est illisible ou si la garde échoue. Elle ne doit **jamais** lever
+     d'exception.
+  2. Écrivez `ecrireJSON(cle: string, valeur: unknown): boolean`, qui renvoie `false` si
+     l'écriture échoue.
+  3. Écrivez la garde `estHoraires(x: unknown): x is Horaires`.
+  4. Écrivez `async function chargerHoraires(): Promise<Horaires | null>` : elle tente de charger
+     `/horaires.json` avec un délai maximum de 3 secondes (réutilisez `avecDelaiMax` du playground).
+     En cas de succès, elle enregistre les horaires puis les renvoie ; en cas d'échec (réseau, délai,
+     réponse invalide), elle renvoie la version stockée, ou `null`.
+  5. Prédisez : la page affiche-t-elle quelque chose si le premier chargement échoue, avant toute
+     visite réussie ? Que doit-elle afficher alors ?
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  function lireJSON<T>(cle: string, garde: (x: unknown) => x is T): T | null {
+    try {
+      const brut = localStorage.getItem(cle); // peut lever une SecurityError
+      if (brut === null) return null;
+      const donnee: unknown = JSON.parse(brut); // peut lever une SyntaxError
+      return garde(donnee) ? donnee : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function ecrireJSON(cle: string, valeur: unknown): boolean {
+    try {
+      localStorage.setItem(cle, JSON.stringify(valeur)); // SecurityError ou QuotaExceededError
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function estHoraires(x: unknown): x is Horaires {
+    return (
+      typeof x === 'object' && x !== null &&
+      'misAJour' in x && typeof x.misAJour === 'string' &&
+      'jours' in x && Array.isArray(x.jours) &&
+      x.jours.every(
+        (j: unknown) =>
+          typeof j === 'object' && j !== null &&
+          'jour' in j && typeof j.jour === 'string' &&
+          'ouverture' in j && typeof j.ouverture === 'string' &&
+          'fermeture' in j && typeof j.fermeture === 'string',
+      )
+    );
+  }
+
+  const CLE = 'mediatheque.horaires';
+
+  async function chargerHoraires(): Promise<Horaires | null> {
+    try {
+      const reponse = await avecDelaiMax(fetch('/horaires.json'), 3000);
+      if (!reponse.ok) throw new Error('HTTP ' + reponse.status);
+      const donnees: unknown = await reponse.json();
+      if (!estHoraires(donnees)) throw new Error('Horaires invalides');
+      ecrireJSON(CLE, donnees); // un échec d'écriture n'empêche pas l'affichage
+      return donnees;
+    } catch {
+      return lireJSON(CLE, estHoraires); // la dernière version connue, ou null
+    }
+  }
+  ```
+
+  5. Non : sans visite réussie, rien n'est stocké et la fonction renvoie `null`. La page doit
+  alors l'**afficher** clairement (« Horaires indisponibles pour le moment, réessayez plus tard »)
+  au lieu de rester vide. Quand elle affiche la version stockée, elle doit aussi indiquer sa date
+  (`misAJour`) : des horaires périmés présentés comme actuels sont une information fausse.
+  </details>
+</ExerciseBlock>
+
+## Prédire, puis faire expliquer
+
+<LLMActivity
+  client:load
+  type="predict"
+  level="guided"
+  title="L'ordre d'exécution d'un code asynchrone"
+>
+  <ol>
+    <li>
+      Écrivez un court script TypeScript qui mélange au moins un <code>console.log</code>
+      synchrone, un <code>setTimeout</code>, une promesse avec <code>then</code> et une fonction
+      <code>async</code> contenant un <code>await</code>. Notez sur papier l'ordre d'affichage que
+      vous prévoyez, avec une phrase de justification par ligne (pile, microtâche ou tâche).
+    </li>
+    <li>
+      Exécutez-le dans la console du navigateur ou dans un projet Vite. Pour chaque écart avec
+      votre prédiction, corrigez votre justification avant d'aller plus loin.
+    </li>
+    <li>
+      Seulement ensuite, demandez à une IA d'expliquer l'ordre d'affichage. Comparez son
+      explication à la vôtre et au résultat réel : quand elles divergent, c'est l'exécution qui
+      tranche. Notez les points où l'explication de l'IA vous a appris quelque chose, et ceux où
+      elle était incomplète ou contredite par l'exécution.
+    </li>
+  </ol>
+</LLMActivity>
+
+<TeacherNote title="Stocker et attendre — R2.12">
+
+**Visée :** AC14.02 (interactions simples), item de R2.12 « découverte de la programmation
+événementielle : gestion des interactions simples ». Le chapitre prépare aussi trois items de
+R4.DWeb-DI.06 au S4 (« programmation événementielle : promesses et exécution asynchrone de
+traitements », « stockage local des données : accès et enregistrement de données », requêtes
+asynchrones et gestion des erreurs), qui pourront s'appuyer dessus sans le refaire.
+
+**Prérequis :** [API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/)
+(`async`, `await`, `response.ok`) et les fonctions de garde de
+[TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/).
+
+**Déroulé suggéré (TP 2 h) :**
+1. Le stockage Web : tableau des deux stockages, origine, démonstration dans l'onglet Application des DevTools — 10 min
+2. JSON et validation, quiz de la date — 10 min
+3. Les trois échecs, playground du panier (repli en mémoire, donnée corrompue), puis copie dans un projet Vite et vérification de la persistance — 25 min
+4. Données sensibles : discussion à partir de la CommonError (que mettriez-vous, que refuseriez-vous ?) — 5 min
+5. IndexedDB : lecture commentée de l'aperçu, sans manipulation — 5 min
+6. Promesses : états, `then`/`catch`, rappel `async`/`await`, puis le playground du tableau de bord (les quatre modes, avec et sans panne) — 25 min
+7. Boucle d'événements : schéma au tableau (pile, deux files), quiz — 10 min
+8. Exercice des horaires — 30 min
+
+L'activité IA se fait en autonomie, après la séance.
+
+**Erreurs fréquentes :**
+- `setItem('panier', panier)` avec un tableau : en JavaScript, la valeur devient
+  `"[object Object]"` ; en TypeScript, le compilateur refuse, ce qui mérite d'être montré.
+- `JSON.parse` sans `try...catch`, ou résultat utilisé sans validation (`as Panier`).
+- Dates relues comme des chaînes ; `undefined` qui disparaît d'un objet sérialisé.
+- Jeton de connexion rangé dans `localStorage` « parce que c'est pratique ».
+- `await` dans une boucle `for` pour des requêtes indépendantes ; `Promise.all` utilisé alors
+  qu'une seule panne ne doit pas tout bloquer.
+- Promesse sans `catch` : interface bloquée sur « chargement… » et `Uncaught (in promise)` en console.
+- Croire que `setTimeout(f, 0)` exécute `f` immédiatement.
+
+</TeacherNote>

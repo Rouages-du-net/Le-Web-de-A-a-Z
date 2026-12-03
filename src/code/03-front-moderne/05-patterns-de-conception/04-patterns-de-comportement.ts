@@ -398,3 +398,28 @@ for (const page of pages()) {
   console.log(\`affichage page \${page}\`);
   if (page === 2) break;
 }`;
+
+/** Template Method : une étape appelée depuis le constructeur du parent */
+export const quizTemplateMethod = `abstract class Rapport {
+  readonly texte: string;
+
+  constructor() {
+    this.texte = \`\${this.titre()} : \${this.corps()}\`;
+  }
+
+  protected abstract titre(): string;
+  protected abstract corps(): string;
+}
+
+class RapportAdherents extends Rapport {
+  private adherents = ['Inès', 'Marc'];
+
+  protected titre(): string {
+    return 'Adhérents';
+  }
+  protected corps(): string {
+    return this.adherents.join(', ');
+  }
+}
+
+console.log(new RapportAdherents().texte);`;
