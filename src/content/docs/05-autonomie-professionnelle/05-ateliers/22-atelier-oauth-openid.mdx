@@ -1,0 +1,1152 @@
+---
+title: "Atelier : fédération d'identité avec OAuth 2 et OpenID Connect"
+description: "Neuf heures pour mettre en œuvre une authentification partagée avec un fournisseur d'identité local : flux « code d'autorisation » avec PKCE, state et nonce, jetons d'identité et d'accès, API protégée par portées, connexion unique entre deux services, déconnexion, tests de bout en bout"
+sidebar:
+  order: 22
+  badge:
+    text: R5.DWeb-DI.06
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import ProjetTelechargeable from '@/components/layout/ProjetTelechargeable.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/22-atelier-oauth-openid';
+
+Une communauté de communes propose une dizaine de services en ligne : réserver un créneau à la
+piscine, emprunter à la médiathèque, inscrire un enfant à la cantine. Plutôt qu'un compte et un
+mot de passe par service, elle offre un **compte citoyen** unique. Chaque service délègue la
+connexion à ce compte : c'est une **fédération d'identité**. Le jour où Inès change son mot de
+passe ou active un second facteur, elle le fait à un seul endroit, et aucun service ne voit jamais
+ce mot de passe.
+
+Au S4, le chapitre [Authentification et sessions](/04-specialisation/02-back-profondeur/02-authentification/#oauth2---se-connecter-avec-google-)
+a présenté le principe d'OAuth 2 et d'OpenID Connect en quatre temps. Cet atelier le **met en
+œuvre**, sans compte chez un fournisseur extérieur : un fournisseur d'identité de test tourne sur
+votre machine, et vous écrivez le service cliente « Piscine » puis l'API qu'il appelle. Vous
+verrez passer chaque redirection, chaque paramètre et chaque jeton.
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | Connecter la Piscine au compte citoyen, protéger l'API des créneaux, prouver le tout par des tests |
+| **Durée** | 9 h : trois séances de 3 h |
+| **Matériel** | Node 22 ou plus récent, un navigateur avec les outils de développement, `curl` |
+| **Travail** | Seul ou en binôme ; chacun sait dessiner le flux de mémoire |
+| **Livrable** | Le projet complété, `npm test` vert, et le schéma du flux annoté avec ce que vous avez observé |
+
+| Séance | Thème | Critère « terminé » |
+|---|---|---|
+| 1 | Le fournisseur et le flux à la main | Vous avez obtenu des jetons avec `curl` et lu leur contenu ; un code rejoué est refusé |
+| 2 | Le client : la Piscine | Inès se connecte depuis la Piscine, son nom s'affiche, la déconnexion passe par le fournisseur |
+| 3 | L'API, la connexion unique, les tests | L'API refuse un jeton absent, falsifié, d'identité ou sans la bonne portée ; `npm test` passe |
+
+## Ce que vous savez déjà
+
+<Prerequisite items={[
+  "Cookies, sessions côté serveur, express-session, 401 et 403 (3.3.5 Sessions, cookies et droits d'accès)",
+  "Jeton signé (JWT), session ou jeton, principe d'OAuth 2 (4.2.2 Authentification et sessions)",
+  "Hachage, signature, clé publique et clé privée (5.3.7 Cryptographie et authentification)",
+  "Cookies Secure, HttpOnly, SameSite, HTTPS (5.3.2 HTTPS, CORS, CSP)"
+]} />
+
+## Les rôles et les jetons
+
+OAuth 2 répond à la question « **ce client a-t-il le droit** d'appeler cette API au nom de cet
+utilisateur ? ». OpenID Connect (OIDC) est une couche au-dessus, qui répond à « **qui est**
+l'utilisateur ? ». Quatre rôles, que vous allez faire tourner tous les quatre :
+
+| Rôle | Dans l'atelier | Ce qu'il sait |
+|---|---|---|
+| **Utilisateur** (*resource owner*) | Inès, dans son navigateur | son mot de passe |
+| **Fournisseur d'identité** (*OpenID Provider*, aussi serveur d'autorisation) | le compte citoyen, `localhost:4000` | les comptes, les clés de signature |
+| **Client** (*Relying Party*) | la Piscine, `localhost:3000` | son identifiant et son secret de client |
+| **Serveur de ressources** | l'API des créneaux, `localhost:3500` | la clé **publique** du fournisseur |
+
+Trois objets circulent :
+
+- le **code d'autorisation** : à usage unique, valable deux minutes ici, transmis par le
+  navigateur ; seul, il ne vaut rien ;
+- le **jeton d'identité** (*ID token*) : un JWT destiné **au client**, qui dit qui s'est connecté,
+  quand, et pour quel client (`aud`) ;
+- le **jeton d'accès** (*access token*) : destiné **à l'API**, qui dit ce que le client peut faire
+  (`scope`) et pour quelle API (`aud`).
+
+Le flux de l'atelier, celui qu'on recommande pour toute application, est le flux **« code
+d'autorisation » avec PKCE** :
+
+```text
+Navigateur          Piscine (client)              Compte citoyen (fournisseur)       API
+    │ GET /connexion        │                                │                        │
+    │──────────────────────>│ crée verifier, state, nonce    │                        │
+    │<── 302 vers /auth?…code_challenge=…&state=…&nonce=…    │                        │
+    │───────────────────────────────────────────────────────>│ page de connexion      │
+    │── POST identifiants ──────────────────────────────────>│                        │
+    │<── 303 vers piscine/retour?code=…&state=… ─────────────│                        │
+    │ GET /retour?code=…    │                                │                        │
+    │──────────────────────>│── POST /token (code, verifier, secret) ───────────────>│ (fournisseur)
+    │                       │<── id_token + access_token ────│                        │
+    │                       │ vérifie state, nonce, signature│                        │
+    │<── 302 vers / (session ouverte)                        │                        │
+    │ GET /creneaux         │── GET /creneaux, Authorization: Bearer access_token ───>│
+    │                       │                                │   vérifie signature,   │
+    │                       │<───────────────────── créneaux ───── aud, scope ────────│
+```
+
+## Le projet
+
+<ProjetTelechargeable projet="compte-citoyen-oidc" />
+
+Le fournisseur d'identité est **fourni et complet** : il repose sur `oidc-provider`, une
+bibliothèque de fournisseur OpenID Connect certifiée par l'OpenID Foundation, configurée pour le
+test (comptes fictifs, clés en mémoire). Vous ne l'écrivez pas, vous le **lisez** : en production,
+on n'écrit pas non plus son fournisseur, on en choisit un (Keycloak, celui de l'établissement, un
+service comme FranceConnect pour les services publics). Le départ contient aussi les vues HTML de
+la Piscine et une API des créneaux encore ouverte à tous. Le corrigé est l'état final de l'atelier ;
+gardez-le pour la fin de chaque séance.
+
+## Séance 1 (3 h) : le fournisseur et le flux à la main
+
+### Étape 1 : lancer et interroger le fournisseur
+
+```bash
+npm ci
+npm run dev
+# Fournisseur http://localhost:4000, API http://localhost:3500, Piscine http://localhost:3000
+```
+
+Un client ne code pas les adresses du fournisseur en dur : il les **découvre** dans un document
+publié à une adresse normalisée.
+
+```bash
+curl -s http://localhost:4000/.well-known/openid-configuration
+```
+
+```json
+{
+  "issuer": "http://localhost:4000",
+  "authorization_endpoint": "http://localhost:4000/auth",
+  "token_endpoint": "http://localhost:4000/token",
+  "jwks_uri": "http://localhost:4000/jwks",
+  "end_session_endpoint": "http://localhost:4000/session/end",
+  "code_challenge_methods_supported": ["S256"],
+  "scopes_supported": ["openid", "offline_access", "email", "profile"],
+  "…": "…"
+}
+```
+
+Ouvrez ensuite `http://localhost:4000/jwks` : la clé **publique** de signature, au format JWK
+(`kty`, `n`, `e`, `kid`). Toute API qui veut vérifier un jeton la télécharge ici. La clé privée
+ne quitte jamais le fournisseur.
+
+### Étape 2 : lire la configuration du fournisseur
+
+```ts
+// src/config.ts : les adresses des trois serveurs et l'enregistrement du client « piscine ».
+// En production, ces valeurs viennent de variables d'environnement et le secret n'est pas commité.
+export const ADRESSES = {
+  fournisseur: process.env.FOURNISSEUR_URL ?? 'http://localhost:4000', // le fournisseur d'identité
+  piscine: process.env.PISCINE_URL ?? 'http://localhost:3000',         // l'application cliente
+  api: process.env.API_URL ?? 'http://localhost:3500',                 // l'API des créneaux
+};
+
+export const CLIENT_PISCINE = {
+  id: 'piscine',
+  secret: process.env.PISCINE_SECRET ?? 'secret-de-developpement-piscine',
+};
+
+// Les droits que l'API des créneaux sait vérifier
+export const PORTEES_API = ['creneaux:lecture', 'creneaux:reservation'] as const;
+```
+
+```ts
+// src/fournisseur/fournisseur.ts (extrait) : la configuration
+  const configuration: Configuration = {
+    clients: [
+      {
+        client_id: CLIENT_PISCINE.id,
+        client_secret: CLIENT_PISCINE.secret,
+        redirect_uris: [`${ADRESSES.piscine}/retour`],
+        post_logout_redirect_uris: [`${ADRESSES.piscine}/`],
+        grant_types: ['authorization_code'],
+        response_types: ['code'],
+      },
+    ],
+    jwks: { keys: [cleDeSignature] },
+    cookies: { keys: ['cle-cookies-de-developpement'] },
+    pkce: { required: () => true },                     // PKCE exigé pour tous les clients
+    claims: { openid: ['sub'], email: ['email'], profile: ['name'] },
+    conformIdTokenClaims: false,                        // nom et adresse dans le jeton d'identité
+    features: {
+      devInteractions: { enabled: false },              // on fournit notre propre page de connexion
+      resourceIndicators: {
+        enabled: true,
+        // L'API des créneaux est la seule ressource connue : jetons JWT, 10 minutes
+        getResourceServerInfo(_ctx, ressource) {
+          if (ressource !== ADRESSES.api) throw new errors.InvalidTarget();
+          return {
+            scope: PORTEES_API.join(' '),
+            audience: ADRESSES.api,
+            accessTokenFormat: 'jwt',
+            accessTokenTTL: 600,
+            jwt: { sign: { alg: 'RS256' } },
+          };
+        },
+      },
+    },
+    async findAccount(_ctx, sub) {
+      const compte = trouverCompte(sub);
+      if (!compte) return undefined;
+      return {
+        accountId: sub,
+        async claims() {
+          return { sub, email: compte.email, name: compte.nom };
+        },
+      };
+    },
+    // Services de la collectivité : consentement donné une fois pour toutes (pas d'écran d'accord)
+    async loadExistingGrant(ctx) {
+      const { client, session, provider } = ctx.oidc;
+      if (!client || !session?.accountId) return undefined;
+      const existant = session.grantIdFor(client.clientId);
+      if (existant) return provider.Grant.find(existant);
+      const accord = new provider.Grant({ clientId: client.clientId, accountId: session.accountId });
+      accord.addOIDCScope('openid email profile');
+      accord.addResourceScope(ADRESSES.api, PORTEES_API.join(' '));
+      await accord.save();
+      return accord;
+    },
+    ttl: {
+      AuthorizationCode: 120, // laisse le temps de l'échange à la main (séance 1) ; plus court en production
+      Session: 8 * 3600, Interaction: 3600, Grant: 14 * 86400, IdToken: 3600, AccessToken: 600,
+    },
+    interactions: { url: (_ctx, interaction) => `/interaction/${interaction.uid}` },
+  };
+```
+
+Lisez-la avec le tableau des rôles sous les yeux. Le client `piscine` est **enregistré** : son
+secret, et surtout ses adresses de retour exactes. Un fournisseur ne renvoie jamais un code vers une
+adresse qu'on ne lui a pas déclarée, sinon un attaquant n'aurait qu'à fournir la sienne. PKCE est
+exigé de tous les clients. L'API est une **ressource** connue, pour laquelle le fournisseur émet des
+jetons d'accès au format JWT, valables dix minutes. Enfin, pour ces services de la collectivité,
+l'accord de l'utilisateur est réputé donné : pas d'écran « La Piscine souhaite accéder à… ».
+Un client tiers, lui, aurait cet écran.
+
+La page de connexion est servie par deux routes Express placées **avant** le fournisseur :
+
+```ts
+// src/fournisseur/fournisseur.ts (extrait) : la page de connexion
+  app.get('/interaction/:uid', async (req, res) => {
+    const details = await fournisseur.interactionDetails(req, res);
+    res.type('html').send(pageConnexion(details.uid, String(details.params.client_id)));
+  });
+
+  app.post('/interaction/:uid/connexion', express.urlencoded({ extended: false }), async (req, res) => {
+    const details = await fournisseur.interactionDetails(req, res);
+    const compte = verifierIdentifiants(String(req.body.email ?? ''), String(req.body.motDePasse ?? ''));
+    if (!compte) {
+      res.status(401).type('html').send(pageConnexion(details.uid, String(details.params.client_id), true));
+      return;
+    }
+    await fournisseur.interactionFinished(req, res, { login: { accountId: compte.sub } }, {
+      mergeWithLastSubmission: false,
+    });
+  });
+
+  app.use(fournisseur.callback()); // toutes les autres adresses : /auth, /token, /jwks…
+```
+
+### Étape 3 : le flux à la main
+
+Faites vous-même ce que la Piscine fera en séance 2.
+
+```ts
+// src/outils/pkce.ts : prépare une demande d'autorisation « à la main » (séance 1).
+// Lancement : npm run pkce
+import { createHash, randomBytes } from 'node:crypto';
+import { ADRESSES, CLIENT_PISCINE } from '../config.ts';
+
+const base64url = (octets: Buffer) => octets.toString('base64url');
+
+// 1. Le vérificateur : 32 octets aléatoires, gardés secrets par le client
+const verificateur = base64url(randomBytes(32));
+// 2. Le défi : l'empreinte SHA-256 du vérificateur, envoyée au fournisseur
+const defi = base64url(createHash('sha256').update(verificateur).digest());
+
+const adresse = new URL('/auth', ADRESSES.fournisseur);
+adresse.search = new URLSearchParams({
+  response_type: 'code',
+  client_id: CLIENT_PISCINE.id,
+  redirect_uri: `${ADRESSES.piscine}/retour`,
+  scope: 'openid email profile creneaux:lecture',
+  resource: ADRESSES.api,
+  code_challenge: defi,
+  code_challenge_method: 'S256',
+  state: base64url(randomBytes(16)),
+  nonce: base64url(randomBytes(16)),
+}).toString();
+
+console.log(`code_verifier : ${verificateur}`);
+console.log(`code_challenge : ${defi}`);
+console.log(`\nOuvrez cette adresse dans le navigateur :\n${adresse.href}`);
+```
+
+1. `npm run pkce` affiche un `code_verifier`, son `code_challenge` et une adresse. Gardez le
+   vérificateur sous la main.
+2. Ouvrez l'adresse dans le navigateur, connectez-vous avec `ines.morel@exemple.fr` /
+   `piscine-2027`. L'onglet Réseau des outils de développement montre les redirections.
+3. Le navigateur arrive sur `http://localhost:3000/retour?code=…&state=…&iss=…`. La Piscine du
+   départ ne connaît pas encore cette adresse (« Cannot GET /retour ») : peu importe, le **code**
+   est dans la barre d'adresse.
+4. Dans les deux minutes, échangez-le, comme le ferait un serveur :
+
+```bash
+curl -s -u piscine:secret-de-developpement-piscine \
+  -d grant_type=authorization_code \
+  -d code=<CODE> \
+  --data-urlencode redirect_uri=http://localhost:3000/retour \
+  -d code_verifier=<VERIFIER> \
+  --data-urlencode resource=http://localhost:3500 \
+  http://localhost:4000/token
+```
+
+Réponse obtenue (jetons abrégés) :
+
+```json
+{"access_token":"eyJhbGciOiJSUzI1NiIsInR5cCI6Im…","expires_in":600,
+ "id_token":"eyJhbGciOiJSUzI1NiIsImtpZCI6Im…","scope":"creneaux:lecture","token_type":"Bearer"}
+```
+
+Décodés (avec le playground ci-dessous), les deux jetons n'ont ni le même destinataire, ni le même
+rôle :
+
+```text
+id_token      en-tête  {"alg":"RS256","kid":"cle-1"}
+              contenu  {"sub":"c-7f3a","email":"ines.morel@exemple.fr","name":"Inès Morel",
+                        "nonce":"qdA_P4QVYJ1N55Ux3jvanA","aud":"piscine",
+                        "iss":"http://localhost:4000","iat":1796340010,"exp":1796343610}
+
+access_token  en-tête  {"alg":"RS256","typ":"at+jwt","kid":"cle-1"}
+              contenu  {"sub":"c-7f3a","scope":"creneaux:lecture","client_id":"piscine",
+                        "aud":"http://localhost:3500","iss":"http://localhost:4000",
+                        "iat":1796340010,"exp":1796340610,"jti":"a4Wo8KYKPF…"}
+```
+
+5. Relancez exactement la même commande `curl` :
+
+```json
+{"error":"invalid_grant","error_description":"grant request is invalid"}
+```
+
+Le code a déjà servi : le fournisseur le refuse. Recommencez le tout en changeant **une lettre** du
+`code_verifier` : même réponse. Le code seul, intercepté, ne permet rien.
+
+<CodePlayground
+  client:load
+  title="PKCE et lecture d'un jeton"
+  template="static"
+  files={code.playgroundPkce}
+/>
+
+<KeyConcept title="Ce que PKCE empêche">
+  Le code d'autorisation passe par le navigateur : il apparaît dans l'adresse, dans l'historique,
+  parfois dans les journaux d'un proxy, et une application malveillante sur un téléphone peut
+  l'intercepter. Avec PKCE, le client envoie au départ l'**empreinte** d'un secret aléatoire
+  (`code_challenge`), puis, au moment d'échanger le code, le **secret lui-même**
+  (`code_verifier`). Le fournisseur vérifie que l'un est l'empreinte de l'autre. Celui qui a
+  intercepté le code n'a pas le vérificateur, qui n'a jamais quitté le serveur du client : il ne
+  peut rien en faire. C'est pourquoi PKCE est recommandé pour **tous** les clients, même ceux qui
+  ont un secret.
+</KeyConcept>
+
+**Critère « terminé » de la séance 1 :** des jetons obtenus avec `curl`, leur contenu lu et
+expliqué champ par champ ; le refus du code rejoué et du mauvais vérificateur constaté.
+
+## Séance 2 (3 h) : le client, la Piscine
+
+On n'écrit pas le protocole soi-même : `openid-client` fait les vérifications sur lesquelles on se
+trompe (signature, émetteur, audience, expiration, `state`, `nonce`, PKCE). Votre travail est de
+l'**appeler correctement** et de gérer la session. Complétez `src/piscine/application.ts`.
+
+### Étape 4 : la découverte et la session
+
+```ts
+// src/piscine/application.ts : l'application « Piscine », cliente OpenID Connect du compte citoyen.
+// Flux « code d'autorisation » avec PKCE ; les jetons restent sur le serveur, dans la session.
+import express from 'express';
+import session from 'express-session';
+import * as oidc from 'openid-client';
+import { ADRESSES, CLIENT_PISCINE } from '../config.ts';
+import { pageAccueil, pageCreneaux, pageErreur, type Creneau } from './pages.ts';
+
+declare module 'express-session' {
+  interface SessionData {
+    connexion?: { verificateur: string; etat: string; nonce: string };
+    utilisateur?: { sub: string; nom: string; email: string };
+    jetons?: { acces: string; identite: string };
+  }
+}
+
+const PORTEES = 'openid email profile creneaux:lecture creneaux:reservation';
+
+export async function creerApplicationPiscine() {
+  // 1. Découverte : le client lit /.well-known/openid-configuration du fournisseur
+  const configuration = await oidc.discovery(
+    new URL(ADRESSES.fournisseur),
+    CLIENT_PISCINE.id,
+    CLIENT_PISCINE.secret,
+    undefined,
+    { execute: [oidc.allowInsecureRequests] }, // http autorisé en local SEULEMENT
+  );
+
+  const app = express();
+  app.use(
+    session({
+      name: 'piscine.sid',
+      secret: process.env.SESSION_SECRET ?? 'secret-de-session-de-developpement',
+      resave: false,
+      saveUninitialized: false,
+      // lax : le cookie accompagne le retour depuis le fournisseur (navigation de haut niveau)
+      cookie: { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' },
+    }),
+  );
+
+  app.get('/', (req, res) => {
+    res.type('html').send(pageAccueil(req.session.utilisateur));
+  });
+  // … les routes des étapes suivantes …
+```
+
+`allowInsecureRequests` autorise `http://` pour parler au fournisseur **local** ; en production,
+tout passe en HTTPS et cette ligne disparaît. Le cookie de session est `HttpOnly` (le JavaScript de
+la page ne le lit pas) et `SameSite=Lax`.
+
+### Étape 5 : partir chez le fournisseur
+
+```ts
+  // 2. Départ : on prépare les preuves (PKCE, state, nonce) et on redirige vers le fournisseur
+  app.get('/connexion', async (req, res) => {
+    const verificateur = oidc.randomPKCECodeVerifier();
+    const etat = oidc.randomState();
+    const nonce = oidc.randomNonce();
+    req.session.connexion = { verificateur, etat, nonce };
+
+    const adresse = oidc.buildAuthorizationUrl(configuration, {
+      redirect_uri: `${ADRESSES.piscine}/retour`,
+      scope: PORTEES,
+      resource: ADRESSES.api,                     // le jeton d'accès sera destiné à l'API
+      code_challenge: await oidc.calculatePKCECodeChallenge(verificateur),
+      code_challenge_method: 'S256',
+      state: etat,
+      nonce,
+    });
+    res.redirect(adresse.href);
+  });
+```
+
+Trois valeurs aléatoires, trois rôles :
+
+| Valeur | Envoyée | Vérifiée au retour | Empêche |
+|---|---|---|---|
+| `code_verifier` (son empreinte au départ) | au guichet des jetons | par le fournisseur | l'usage d'un code intercepté |
+| `state` | dans l'adresse, renvoyée telle quelle | par le client | qu'un attaquant fasse aboutir **sa** connexion dans votre navigateur (CSRF de connexion) |
+| `nonce` | dans l'adresse, recopiée dans le jeton d'identité | par le client | le rejeu d'un jeton d'identité volé |
+
+Les trois sont rangées dans la **session**, côté serveur : jamais dans un cookie lisible, jamais
+dans le stockage du navigateur.
+
+### Étape 6 : revenir et ouvrir la session
+
+```ts
+  // 3. Retour : on échange le code contre les jetons, en vérifiant state, nonce et PKCE
+  app.get('/retour', async (req, res) => {
+    const attendu = req.session.connexion;
+    if (!attendu) {
+      res.status(400).type('html').send(pageErreur('Aucune connexion en cours : recommencez.'));
+      return;
+    }
+    try {
+      const jetons = await oidc.authorizationCodeGrant(
+        configuration,
+        new URL(req.originalUrl, ADRESSES.piscine),
+        {
+          pkceCodeVerifier: attendu.verificateur,
+          expectedState: attendu.etat,
+          expectedNonce: attendu.nonce,
+          idTokenExpected: true,
+        },
+        { resource: ADRESSES.api }, // redemandé au guichet des jetons (RFC 8707)
+      );
+      const identite = jetons.claims();
+      if (!identite || !jetons.id_token) throw new Error('jeton d’identité absent');
+
+      // Nouvel identifiant de session à la connexion (contre la fixation de session)
+      await new Promise<void>((ok, ko) => req.session.regenerate((e) => (e ? ko(e) : ok())));
+      req.session.utilisateur = {
+        sub: identite.sub,
+        nom: String(identite.name ?? ''),
+        email: String(identite.email ?? ''),
+      };
+      req.session.jetons = { acces: jetons.access_token, identite: jetons.id_token };
+      res.redirect('/');
+    } catch (erreur) {
+      console.error('Retour refusé :', erreur instanceof Error ? erreur.message : erreur);
+      res.status(400).type('html').send(pageErreur('La connexion a échoué : recommencez.'));
+    }
+  });
+```
+
+`authorizationCodeGrant` échange le code **et** vérifie tout : la présence et l'égalité du `state`,
+la signature du jeton d'identité avec les clés publiées, l'émetteur, l'audience (`piscine`),
+l'expiration, le `nonce`. Si une seule vérification échoue, il lève une erreur et la session ne
+s'ouvre pas. `regenerate` donne un nouvel identifiant de session au moment où l'utilisateur
+devient connecté, contre la fixation de session vue au
+[chapitre Cryptographie et authentification](/05-autonomie-professionnelle/03-cybersecurite/07-cryptographie-et-authentification/).
+
+Les jetons restent **dans la session, sur le serveur** : le navigateur n'a qu'un cookie de session.
+C'est le modèle recommandé pour une application web qui a un serveur (on parle parfois de
+*backend for frontend*) : aucun jeton n'est exposé au JavaScript de la page, donc aucun ne peut
+être volé par une faille XSS.
+
+### Étape 7 : appeler l'API avec le jeton d'accès
+
+```ts
+  // 4. Utiliser le jeton d'accès : la page appelle l'API au nom de l'utilisateur
+  app.get('/creneaux', async (req, res) => {
+    if (!req.session.jetons) {
+      res.redirect('/connexion');
+      return;
+    }
+    const reponse = await fetch(`${ADRESSES.api}/creneaux`, {
+      headers: { authorization: `Bearer ${req.session.jetons.acces}` },
+    });
+    if (reponse.status === 401) {
+      res.redirect('/connexion'); // jeton expiré : on refait le tour, la session du fournisseur évite le mot de passe
+      return;
+    }
+    const creneaux = (await reponse.json()) as Creneau[];
+    res.type('html').send(pageCreneaux(creneaux));
+  });
+
+  app.post('/creneaux/:id/reservation', async (req, res) => {
+    if (!req.session.jetons) {
+      res.redirect('/connexion');
+      return;
+    }
+    const reponse = await fetch(`${ADRESSES.api}/creneaux/${encodeURIComponent(req.params.id)}/reservations`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${req.session.jetons.acces}` },
+    });
+    if (!reponse.ok) {
+      res.status(reponse.status).type('html').send(pageErreur('Réservation impossible (créneau complet ou déjà réservé).'));
+      return;
+    }
+    res.redirect(303, '/creneaux');
+  });
+```
+
+### Étape 8 : se déconnecter, des deux côtés
+
+```ts
+  // 5. Déconnexion : session locale détruite, puis déconnexion chez le fournisseur
+  app.post('/deconnexion', (req, res) => {
+    const identite = req.session.jetons?.identite;
+    req.session.destroy(() => {
+      res.clearCookie('piscine.sid');
+      const sortie = oidc.buildEndSessionUrl(configuration, {
+        post_logout_redirect_uri: `${ADRESSES.piscine}/`,
+        ...(identite ? { id_token_hint: identite } : {}),
+      });
+      res.redirect(303, sortie.href);
+    });
+  });
+
+  return app;
+}
+```
+
+Détruire la session de la Piscine ne suffit pas : Inès est encore connectée **chez le
+fournisseur**, et un clic sur « Se connecter » la reconnecterait sans mot de passe. La redirection
+vers `end_session_endpoint`, avec `id_token_hint`, ferme aussi la session du fournisseur, qui
+renvoie ensuite vers l'accueil de la Piscine (adresse déclarée à l'enregistrement du client). Le
+formulaire de déconnexion est en `POST` : un lien en `GET` pourrait être déclenché par une image
+sur un autre site.
+
+Essayez dans le navigateur : connexion, nom affiché, réservation, déconnexion. Puis, dans les
+outils de développement, onglet Application : un seul cookie `piscine.sid`, aucun jeton.
+
+<PredictionQuiz
+  client:load
+  id="samesite-strict"
+  code={code.quizSameSite}
+  question="Que voit Inès en arrivant sur /retour, en production ?"
+  options={[
+    { text: "L'accueil avec « Bonjour Inès Morel » : rien ne change", correct: false },
+    { text: "La page « Aucune connexion en cours : recommencez. » (400)", correct: true },
+    { text: "Une erreur du fournisseur : redirect_uri invalide", correct: false },
+    { text: "Une boucle infinie de redirections", correct: false }
+  ]}
+  explanation="Le navigateur arrive sur /retour par une redirection lancée depuis le site du fournisseur : pour la Piscine, c'est une navigation venue d'un autre site. Un cookie SameSite=Strict n'est pas envoyé dans ce cas. La Piscine reçoit la requête sans cookie de session, ne retrouve ni le verifier ni le state rangés à l'étape 5, et répond 400 « Aucune connexion en cours ». Avec Lax, le cookie accompagne une navigation de haut niveau en GET, ce qui est exactement le retour depuis le fournisseur. En local, le piège ne se voit pas : localhost:4000 et localhost:3000 sont le même site, car le port ne compte pas. D'où l'importance de tester avec des noms de domaine distincts avant la mise en production."
+/>
+
+**Critère « terminé » de la séance 2 :** le parcours complet dans le navigateur ; après la
+déconnexion, un nouveau clic sur « Se connecter » redemande le mot de passe.
+
+## Séance 3 (3 h) : l'API, la connexion unique, les tests
+
+### Étape 9 : protéger l'API
+
+L'API est un **serveur de ressources** : elle ne voit ni mot de passe, ni session, ni cookie. Elle
+reçoit un jeton d'accès et doit décider seule s'il est valable.
+
+```ts
+// src/api/api.ts : l'API des créneaux, « serveur de ressources » OAuth 2.
+// Elle ne connaît aucun mot de passe : elle vérifie la signature, l'émetteur, l'audience,
+// l'expiration et la portée du jeton d'accès que le client lui présente.
+import express, { type NextFunction, type Request, type Response } from 'express';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { ADRESSES } from '../config.ts';
+
+interface Creneau {
+  id: number;
+  debut: string;
+  bassin: string;
+  places: number;
+  inscrits: string[]; // identifiants « sub » des usagers
+}
+
+export function creerApi() {
+  const creneaux: Creneau[] = [
+    { id: 1, debut: 'lundi 12 h', bassin: 'Bassin sportif', places: 2, inscrits: [] },
+    { id: 2, debut: 'mercredi 18 h', bassin: 'Bassin ludique', places: 1, inscrits: [] },
+  ];
+
+  // Les clés publiques du fournisseur, téléchargées puis gardées en cache par jose
+  const cles = createRemoteJWKSet(new URL('/jwks', ADRESSES.fournisseur));
+
+  function exigerPortee(portee: string) {
+    return async (req: Request, res: Response, next: NextFunction) => {
+      const [type, jeton] = (req.headers.authorization ?? '').split(' ');
+      if (type !== 'Bearer' || !jeton) {
+        res.status(401).set('WWW-Authenticate', 'Bearer').json({ erreur: 'Jeton absent' });
+        return;
+      }
+      try {
+        const { payload } = await jwtVerify(jeton, cles, {
+          issuer: ADRESSES.fournisseur,
+          audience: ADRESSES.api,          // un jeton émis pour une autre API est refusé
+          typ: 'at+jwt',                   // un jeton d'accès, pas un jeton d'identité (RFC 9068)
+        });
+        const portees = String(payload.scope ?? '').split(' ');
+        if (!portees.includes(portee)) {
+          res.status(403)
+            .set('WWW-Authenticate', `Bearer error="insufficient_scope", scope="${portee}"`)
+            .json({ erreur: `Portée ${portee} requise` });
+          return;
+        }
+        res.locals.sub = payload.sub;
+        next();
+      } catch {
+        res.status(401).set('WWW-Authenticate', 'Bearer error="invalid_token"').json({ erreur: 'Jeton invalide' });
+      }
+    };
+  }
+
+  const app = express();
+
+  app.get('/creneaux', exigerPortee('creneaux:lecture'), (_req, res) => {
+    const sub = res.locals.sub as string;
+    res.json(creneaux.map((c) => ({
+      id: c.id,
+      debut: c.debut,
+      bassin: c.bassin,
+      placesRestantes: c.places - c.inscrits.length,
+      reserveParMoi: c.inscrits.includes(sub),
+    })));
+  });
+
+  app.post('/creneaux/:id/reservations', exigerPortee('creneaux:reservation'), (req, res) => {
+    const sub = res.locals.sub as string;
+    const creneau = creneaux.find((c) => c.id === Number(req.params.id));
+    if (!creneau) {
+      res.status(404).json({ erreur: 'Créneau introuvable' });
+      return;
+    }
+    if (creneau.inscrits.includes(sub) || creneau.inscrits.length >= creneau.places) {
+      res.status(409).json({ erreur: 'Créneau complet ou déjà réservé' });
+      return;
+    }
+    creneau.inscrits.push(sub); // l'identité vient du jeton, jamais du corps de la requête
+    res.status(201).json({ creneau: creneau.id });
+  });
+
+  return app;
+}
+```
+
+`jwtVerify` vérifie la signature avec les clés publiques du fournisseur (téléchargées une fois,
+puis gardées en cache et rafraîchies si un nouvel identifiant de clé apparaît), puis l'émetteur,
+l'audience, le type et l'expiration. La portée, elle, est une règle de **votre** API : c'est vous
+qui la vérifiez, route par route. Les réponses d'échec suivent la RFC 6750 : l'en-tête
+`WWW-Authenticate` dit au client si le jeton est invalide (`401`) ou s'il lui manque une portée
+(`403`).
+
+Avec le jeton obtenu à la main en séance 1 (portée `creneaux:lecture` seulement) :
+
+```text
+GET  /creneaux                (Bearer <jeton>) → 200 [{"id":1,…,"placesRestantes":2,…}, …]
+POST /creneaux/1/reservations (Bearer <jeton>) → 403
+     WWW-Authenticate: Bearer error="insufficient_scope", scope="creneaux:reservation"
+     {"erreur":"Portée creneaux:reservation requise"}
+```
+
+<PredictionQuiz
+  client:load
+  id="decoder-verifier"
+  code={code.quizDecoder}
+  question="Que répond l'API ?"
+  options={[
+    { text: "401 : le jeton n'a pas de signature", correct: false },
+    { text: "201 : la réservation est enregistrée au nom de c-91bd", correct: true },
+    { text: "403 : le jeton ne vient pas du fournisseur", correct: false },
+    { text: "500 : decodeJwt lève une erreur sur alg « none »", correct: false }
+  ]}
+  explanation="decodeJwt lit l'en-tête et le contenu d'un JWT sans rien vérifier : ni signature, ni émetteur, ni audience, ni expiration. Le jeton fabriqué à la main est bien formé, son contenu annonce la portée creneaux:reservation, et l'API le croit : elle réserve au nom de c-91bd, c'est-à-dire de Yanis, qui n'a rien demandé. N'importe qui peut ainsi agir au nom de n'importe qui. Décoder sert à afficher ou à déboguer ; pour décider, il faut jwtVerify avec les clés du fournisseur, qui refuse ce jeton (aucune signature valide)."
+/>
+
+### Étape 10 : prouver le flux par des tests
+
+Un test de bout en bout doit faire ce que fait un navigateur : suivre les redirections, garder les
+cookies **par site**, remplir le formulaire de connexion. La classe `Navigateur` du test le fait en
+une quarantaine de lignes, avec `fetch` et `redirect: 'manual'`. Les trois serveurs sont lancés sur d'autres
+ports que ceux du développement.
+
+```ts
+// Tests de bout en bout du flux « code d'autorisation + PKCE » : un navigateur simulé
+// (fetch et un pot de cookies) parcourt les trois serveurs, lancés sur des ports de test.
+// Lancement : npm test (les ports 4100, 3100 et 3600 doivent être libres).
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Server } from 'node:http';
+
+process.env.FOURNISSEUR_URL = 'http://localhost:4100';
+process.env.PISCINE_URL = 'http://localhost:3100';
+process.env.API_URL = 'http://localhost:3600';
+// Import après la configuration : config.ts lit ces variables au chargement
+const { demarrer } = await import('../src/demarrer.ts');
+const { ADRESSES } = await import('../src/config.ts');
+
+let serveurs: Server[] = [];
+before(async () => { serveurs = await demarrer(); });
+after(() => { for (const s of serveurs) s.close(); });
+
+/** Un navigateur minimal : suit les redirections à la main et garde les cookies par hôte. */
+class Navigateur {
+  cookies = new Map<string, Map<string, string>>();
+
+  async aller(adresse: string, init: RequestInit = {}): Promise<Response> {
+    const url = new URL(adresse);
+    const pot = this.cookies.get(url.host) ?? new Map<string, string>();
+    const entetes = new Headers(init.headers);
+    if (pot.size) entetes.set('cookie', [...pot].map(([n, v]) => `${n}=${v}`).join('; '));
+    const reponse = await fetch(url, { ...init, headers: entetes, redirect: 'manual' });
+    for (const ligne of reponse.headers.getSetCookie()) {
+      const [paire] = ligne.split(';');
+      const [nom, ...valeur] = paire.split('=');
+      if (/expires=Thu, 01 Jan 1970/i.test(ligne)) pot.delete(nom.trim());
+      else pot.set(nom.trim(), valeur.join('='));
+    }
+    this.cookies.set(url.host, pot);
+    return reponse;
+  }
+
+  /** Suit les redirections jusqu'à une réponse finale, et renvoie aussi les adresses traversées. */
+  async suivre(adresse: string, init: RequestInit = {}) {
+    const etapes: string[] = [];
+    let reponse = await this.aller(adresse, init);
+    while (reponse.status >= 300 && reponse.status < 400) {
+      const suivante = new URL(reponse.headers.get('location')!, reponse.url || adresse).href;
+      etapes.push(suivante);
+      reponse = await this.aller(suivante);
+      adresse = suivante;
+    }
+    return { reponse, etapes, adresse };
+  }
+}
+
+async function seConnecter(nav: Navigateur, email = 'ines.morel@exemple.fr', motDePasse = 'piscine-2027') {
+  const { reponse, adresse } = await nav.suivre(`${ADRESSES.piscine}/connexion`);
+  const page = await reponse.text();
+  const action = page.match(/action="([^"]+)"/)?.[1];
+  assert.ok(action, `formulaire de connexion attendu sur ${adresse}`);
+  return nav.suivre(new URL(action, ADRESSES.fournisseur).href, {
+    method: 'POST',
+    body: new URLSearchParams({ email, motDePasse }),
+  });
+}
+
+test('le fournisseur publie sa configuration et ses clés publiques', async () => {
+  const conf = await (await fetch(`${ADRESSES.fournisseur}/.well-known/openid-configuration`)).json();
+  assert.equal(conf.issuer, ADRESSES.fournisseur);
+  assert.deepEqual(conf.code_challenge_methods_supported, ['S256']);
+  const jwks = await (await fetch(conf.jwks_uri)).json();
+  assert.equal(jwks.keys[0].kty, 'RSA');
+  assert.equal(jwks.keys[0].d, undefined, 'la clé privée ne doit jamais être publiée');
+});
+
+test('la demande d’autorisation contient PKCE (S256), state et nonce', async () => {
+  const reponse = await new Navigateur().aller(`${ADRESSES.piscine}/connexion`);
+  const vers = new URL(reponse.headers.get('location')!);
+  assert.equal(vers.origin, ADRESSES.fournisseur);
+  assert.equal(vers.searchParams.get('response_type'), 'code');
+  assert.equal(vers.searchParams.get('code_challenge_method'), 'S256');
+  assert.match(vers.searchParams.get('code_challenge') ?? '', /^[\w-]{43}$/);
+  assert.ok(vers.searchParams.get('state'));
+  assert.ok(vers.searchParams.get('nonce'));
+});
+
+test('flux complet : connexion, nom affiché, créneaux lus puis réservés via l’API', async () => {
+  const nav = new Navigateur();
+  const { reponse, etapes } = await seConnecter(nav);
+  assert.ok(etapes.some((e) => e.startsWith(`${ADRESSES.piscine}/retour?code=`)), 'retour avec un code');
+  assert.match(await reponse.text(), /Bonjour Inès Morel/);
+
+  const creneaux = await nav.suivre(`${ADRESSES.piscine}/creneaux`);
+  assert.match(await creneaux.reponse.text(), /Bassin sportif : 2 place/);
+
+  const reservation = await nav.suivre(`${ADRESSES.piscine}/creneaux/1/reservation`, { method: 'POST' });
+  assert.match(await reservation.reponse.text(), /Bassin sportif : 1 place\(s\)\s+\(réservé\)/);
+});
+
+test('mauvais mot de passe : 401 chez le fournisseur, aucun code émis', async () => {
+  const { reponse, etapes } = await seConnecter(new Navigateur(), 'ines.morel@exemple.fr', 'faux');
+  assert.equal(reponse.status, 401);
+  assert.ok(!etapes.some((e) => e.includes('code=')));
+});
+
+test('un state falsifié au retour est refusé', async () => {
+  const nav = new Navigateur();
+  const { etapes } = await seConnecter(nav);
+  const retour = new URL(etapes.find((e) => e.includes('/retour?code='))!);
+  // Rejouer le retour avec un autre state, dans une nouvelle tentative de connexion
+  await nav.aller(`${ADRESSES.piscine}/connexion`);
+  retour.searchParams.set('state', 'state-falsifie');
+  const reponse = await nav.aller(retour.href);
+  assert.equal(reponse.status, 400);
+});
+
+test('le fournisseur refuse d’échanger un code sans le bon code_verifier', async () => {
+  const nav = new Navigateur();
+  let code = '';
+  // On intercepte le code au lieu de laisser la Piscine l'échanger
+  const { reponse } = await nav.suivre(`${ADRESSES.piscine}/connexion`);
+  const action = (await reponse.text()).match(/action="([^"]+)"/)![1];
+  let etape = await nav.aller(new URL(action, ADRESSES.fournisseur).href, {
+    method: 'POST', body: new URLSearchParams({ email: 'ines.morel@exemple.fr', motDePasse: 'piscine-2027' }),
+  });
+  while (!code) {
+    const suivante = etape.headers.get('location')!;
+    if (suivante.includes('/retour?')) code = new URL(suivante).searchParams.get('code')!;
+    else etape = await nav.aller(new URL(suivante, ADRESSES.fournisseur).href);
+  }
+  const jetons = await fetch(`${ADRESSES.fournisseur}/token`, {
+    method: 'POST',
+    headers: { authorization: `Basic ${Buffer.from('piscine:secret-de-developpement-piscine').toString('base64')}` },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code', code, redirect_uri: `${ADRESSES.piscine}/retour`,
+      code_verifier: 'un-verificateur-qui-ne-correspond-pas-au-challenge-envoye-1234',
+    }),
+  });
+  assert.equal(jetons.status, 400);
+  assert.equal((await jetons.json()).error, 'invalid_grant');
+});
+
+test('l’API refuse un appel sans jeton, avec un jeton invalide ou avec un jeton d’identité', async () => {
+  const sans = await fetch(`${ADRESSES.api}/creneaux`);
+  assert.equal(sans.status, 401);
+  assert.match(sans.headers.get('www-authenticate') ?? '', /^Bearer/);
+  const invalide = await fetch(`${ADRESSES.api}/creneaux`, { headers: { authorization: 'Bearer abc.def.ghi' } });
+  assert.equal(invalide.status, 401);
+
+  // Un vrai jeton d'identité, signé par le fournisseur, récupéré dans l'adresse de déconnexion
+  const nav = new Navigateur();
+  await seConnecter(nav);
+  const sortie = await nav.aller(`${ADRESSES.piscine}/deconnexion`, { method: 'POST' });
+  const jetonIdentite = new URL(sortie.headers.get('location')!).searchParams.get('id_token_hint')!;
+  const identite = await fetch(`${ADRESSES.api}/creneaux`, { headers: { authorization: `Bearer ${jetonIdentite}` } });
+  assert.equal(identite.status, 401, 'audience « piscine » et type JWT : ce n’est pas un jeton d’accès');
+});
+
+test('connexion unique : une seconde visite ne redemande pas le mot de passe', async () => {
+  const nav = new Navigateur();
+  await seConnecter(nav);
+  // La Piscine oublie l'utilisateur (cookie de session supprimé) ; le fournisseur, lui, s'en souvient
+  nav.cookies.delete(new URL(ADRESSES.piscine).host);
+  const { reponse, etapes } = await nav.suivre(`${ADRESSES.piscine}/connexion`);
+  assert.ok(!etapes.some((e) => e.includes('/interaction/')), 'aucune page de connexion');
+  assert.match(await reponse.text(), /Bonjour Inès Morel/);
+});
+
+test('déconnexion : session locale détruite, puis passage par le fournisseur', async () => {
+  const nav = new Navigateur();
+  await seConnecter(nav);
+  const sortie = await nav.aller(`${ADRESSES.piscine}/deconnexion`, { method: 'POST' });
+  assert.equal(sortie.status, 303);
+  const vers = new URL(sortie.headers.get('location')!);
+  assert.equal(vers.origin + vers.pathname, `${ADRESSES.fournisseur}/session/end`);
+  assert.ok(vers.searchParams.get('id_token_hint'));
+  const accueil = await nav.aller(`${ADRESSES.piscine}/`);
+  assert.match(await accueil.text(), /Se connecter avec mon compte citoyen/);
+});
+```
+
+```text
+$ npm test
+ok 1 - le fournisseur publie sa configuration et ses clés publiques
+ok 2 - la demande d’autorisation contient PKCE (S256), state et nonce
+ok 3 - flux complet : connexion, nom affiché, créneaux lus puis réservés via l’API
+ok 4 - mauvais mot de passe : 401 chez le fournisseur, aucun code émis
+ok 5 - un state falsifié au retour est refusé
+ok 6 - le fournisseur refuse d’échanger un code sans le bon code_verifier
+ok 7 - l’API refuse un appel sans jeton, avec un jeton invalide ou avec un jeton d’identité
+ok 8 - connexion unique : une seconde visite ne redemande pas le mot de passe
+ok 9 - déconnexion : session locale détruite, puis passage par le fournisseur
+# pass 9
+```
+
+Le test 7 présente à l'API un **vrai** jeton d'identité, signé par le bon fournisseur : il est
+refusé, car son audience est `piscine` et son type n'est pas `at+jwt`. Le test 8 montre la
+**connexion unique** (*single sign-on*) : le fournisseur garde sa propre session, et une nouvelle
+demande d'autorisation aboutit sans page de connexion. C'est ce qui rend la fédération agréable
+pour Inès, et c'est aussi pourquoi la déconnexion doit passer chez le fournisseur.
+
+**Critère « terminé » de la séance 3 :** les neuf tests passent ; en retirant `audience` de
+`jwtVerify`, puis la vérification de `state` (en passant `expectedState: undefined`), vous voyez
+quels tests échouent, et vous savez dire pourquoi.
+
+## Exercice
+
+<ExerciseBlock title="La médiathèque rejoint le compte citoyen" difficulty={3}>
+
+  La médiathèque veut, elle aussi, déléguer la connexion au compte citoyen. Elle tourne sur
+  `http://localhost:3001`, avec le même code que la Piscine (seuls changent l'identifiant de client,
+  le secret et l'adresse).
+
+  1. Enregistrez le client `mediatheque` chez le fournisseur.
+  2. Faites de `creerApplicationPiscine` une fabrique paramétrée par le client, et lancez une
+     seconde instance dans `demarrer.ts`.
+  3. Écrivez le test qui prouve la **connexion unique entre les deux services** : connectée à la
+     Piscine, Inès arrive sur la médiathèque sans repasser par la page de connexion.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // src/config.ts : une adresse et un client de plus
+  mediatheque: process.env.MEDIATHEQUE_URL ?? 'http://localhost:3001', // dans ADRESSES
+
+  export const CLIENT_MEDIATHEQUE = {
+    id: 'mediatheque',
+    secret: process.env.MEDIATHEQUE_SECRET ?? 'secret-de-developpement-mediatheque',
+  };
+  ```
+
+  ```ts
+  // src/fournisseur/fournisseur.ts : un second client enregistré, dans clients
+  {
+    client_id: CLIENT_MEDIATHEQUE.id,
+    client_secret: CLIENT_MEDIATHEQUE.secret,
+    redirect_uris: [`${ADRESSES.mediatheque}/retour`],
+    post_logout_redirect_uris: [`${ADRESSES.mediatheque}/`],
+    grant_types: ['authorization_code'],
+    response_types: ['code'],
+  },
+  ```
+
+  ```ts
+  // src/piscine/application.ts : la fabrique reçoit le client
+  export interface ClientEnregistre {
+    id: string;
+    secret: string;
+    adresse: string; // l'origine de l'application, sans barre finale
+  }
+
+  export async function creerApplicationPiscine(
+    client: ClientEnregistre = { ...CLIENT_PISCINE, adresse: ADRESSES.piscine },
+  ) {
+    const configuration = await oidc.discovery(
+      new URL(ADRESSES.fournisseur),
+      client.id,
+      client.secret,
+      undefined,
+      { execute: [oidc.allowInsecureRequests] },
+    );
+    // … puis, dans tout le fichier : `${client.adresse}` à la place de `${ADRESSES.piscine}`,
+    // new URL(req.originalUrl, client.adresse), et le cookie nommé `${client.id}.sid`
+  ```
+
+  ```ts
+  // src/demarrer.ts
+  serveurs.push(await ecouter(
+    await creerApplicationPiscine({ ...CLIENT_MEDIATHEQUE, adresse: ADRESSES.mediatheque }),
+    ADRESSES.mediatheque,
+  ));
+  ```
+
+  ```ts
+  // tests/flux.test.ts (avec process.env.MEDIATHEQUE_URL = 'http://localhost:3101' en tête)
+  test('connexion unique entre deux services : la médiathèque ne redemande rien', async () => {
+    const nav = new Navigateur();
+    await seConnecter(nav); // connexion à la Piscine
+    const { reponse, etapes } = await nav.suivre(`${ADRESSES.mediatheque}/connexion`);
+    assert.ok(!etapes.some((e) => e.includes('/interaction/')), 'aucune page de connexion');
+    assert.ok(etapes.some((e) => e.startsWith(`${ADRESSES.mediatheque}/retour?code=`)));
+    assert.match(await reponse.text(), /Bonjour Inès Morel/);
+  });
+  ```
+
+  Les deux applications ont chacune leur session et leur cookie (nommés différemment : sur
+  `localhost`, les cookies ne distinguent pas les ports, et deux cookies `piscine.sid`
+  s'écraseraient). Ce qu'elles partagent, c'est la session **du fournisseur**. Chaque client reçoit
+  son propre jeton d'identité, avec sa propre audience : la médiathèque ne pourrait pas utiliser
+  celui de la Piscine.
+  </details>
+
+</ExerciseBlock>
+
+## Livrable et critère « terminé »
+
+- Le projet complété, dont `npm run check` et `npm test` passent (avec le test de l'exercice).
+- Le schéma du flux (celui de cette page, ou le vôtre), annoté de ce que vous avez **observé** :
+  pour chaque flèche, l'adresse réelle, les paramètres, et où est rangée chaque valeur secrète.
+- Un paragraphe : ce qu'il faudrait changer pour passer en production (HTTPS partout, secrets dans
+  l'environnement, cookie `Secure`, clés et sessions du fournisseur persistantes, durée du code).
+
+L'atelier est **terminé** quand vous savez répondre, sans notes, à « que se passe-t-il si un
+attaquant récupère le code ? le jeton d'identité ? le jeton d'accès ? le cookie de session ? ».
+
+## Pièges
+
+<CommonError title="Mettre les jetons dans le navigateur">
+  Ranger le jeton d'accès dans `localStorage` « pour que le front appelle l'API directement » le
+  rend lisible par tout script de la page : une seule faille XSS, et il est volé. Quand
+  l'application a un serveur, les jetons restent dans la session côté serveur ; le navigateur n'a
+  qu'un cookie `HttpOnly`. Une application sans serveur (une SPA pure) a des contraintes à part :
+  suivez alors les recommandations actuelles de l'IETF pour les applications de navigateur, et
+  préférez si possible ajouter un petit serveur.
+</CommonError>
+
+<CommonError title="Se servir du jeton d'identité comme jeton d'accès">
+  Le jeton d'identité est adressé **au client** (`aud: "piscine"`) : il prouve à la Piscine qui
+  s'est connecté. Il n'autorise rien auprès d'une API. Une API qui l'accepte, parce que la signature
+  est bonne, oublie de vérifier l'audience et le type : le test 7 le prouve.
+</CommonError>
+
+- **Une adresse de retour qui diffère d'un caractère** (`/retour/` au lieu de `/retour`,
+  `127.0.0.1` au lieu de `localhost`) : le fournisseur refuse, c'est voulu. Copiez l'adresse
+  enregistrée, ne la retapez pas.
+- **`allowInsecureRequests` laissé en production** : il autorise `http://` vers le fournisseur.
+- **Redémarrer le fournisseur pendant un essai** : ses clés et ses sessions sont en mémoire ; les
+  jetons émis avant deviennent invalides (l'API répond `401`), et il faut se reconnecter.
+- **Le code expiré** : deux minutes ici, souvent moins ailleurs. À la main, préparez la commande
+  `curl` avant de vous connecter.
+
+## Prouver qu'une intégration OIDC générée est sûre
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Une connexion « Se connecter avec… » générée, prouvée ou refusée"
+>
+  <p>
+    Demandez à un assistant d'écrire la connexion OpenID Connect d'une autre application de la
+    collectivité (la cantine), avec le même fournisseur. Ne relisez pas le code pour « trouver
+    l'erreur » : <strong>prouvez</strong> ce qu'il fait, avec les outils de l'atelier.
+  </p>
+  <ol>
+    <li>
+      Avant de lire le code, écrivez la liste des propriétés qu'une intégration sûre doit avoir :
+      PKCE en S256, <code>state</code> et <code>nonce</code> vérifiés, jetons gardés côté serveur,
+      session régénérée, cookie <code>HttpOnly</code> et <code>SameSite=Lax</code>, déconnexion chez
+      le fournisseur, aucun secret dans le code.
+    </li>
+    <li>
+      Pour chaque propriété, écrivez le test qui la prouve, en réutilisant la classe
+      <code>Navigateur</code> : un <code>state</code> falsifié doit donner un refus, un code rejoué
+      aussi, la page ne doit contenir aucun jeton, etc.
+    </li>
+    <li>
+      Lancez ces tests sur le code généré. Une propriété sans test qui passe n'est pas acquise,
+      même si le code « a l'air » de la respecter.
+    </li>
+  </ol>
+  <p>
+    Livrable : le tableau « propriété → test → résultat », et votre décision argumentée : fusionner,
+    corriger (avec le correctif et le test qui échouait avant), ou refuser. C'est vous qui signez
+    la mise en production de cette connexion.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Atelier OAuth 2 et OpenID Connect — R5.DWeb-DI.06 (9 h)">
+
+**Visée :** l'item de R5.DWeb-DI.06 « Utilisation d'un système d'authentification partagée ou de
+fédération d'identité (oAuth, openId) », en pratique et non plus en principe (le plan de séances
+du S5 signalait cet écart) ; « Contrôleur d'application : authentification, autorisation » côté
+serveur de ressources ; AC34.02. Lien avec R5.DWeb-DI.08 (HC5, sessions) : la fixation de session,
+les cookies et la déconnexion sont repris, pas réexpliqués.
+
+**Matériel :** aucun compte extérieur, aucun conteneur : le fournisseur tourne dans le même
+processus Node que le reste. Faire installer le projet (`npm ci`) avant la première séance, ou
+prévoir un miroir npm si le réseau de la salle est lent. Les ports 3000, 3500 et 4000 doivent être
+libres (un autre serveur de développement les occupe souvent).
+
+**Déroulé suggéré (séance 1, 3 h) :**
+1. Le besoin de la collectivité, les rôles, les trois objets, le schéma du flux — 30 min
+2. Installation, document de découverte, clés publiques — 20 min
+3. Lecture guidée de la configuration du fournisseur — 30 min
+4. Le flux à la main, en binôme (un au navigateur, un au terminal), onglet Réseau ouvert — 50 min
+5. Décodage des jetons (playground), comparaison champ par champ — 20 min
+6. Code rejoué, vérificateur modifié ; concept PKCE — 20 min
+7. Synthèse : chacun redessine le flux sans regarder — 10 min
+
+**Déroulé suggéré (séance 2, 3 h) :**
+1. Rappel du flux, rôle d'`openid-client` — 10 min
+2. Découverte et session — 20 min
+3. `/connexion`, tableau des trois valeurs aléatoires — 30 min
+4. `/retour` : ce que vérifie `authorizationCodeGrant`, `regenerate` — 40 min
+5. Appel de l'API avec le jeton — 25 min
+6. Déconnexion des deux côtés, vérification dans l'onglet Application — 25 min
+7. Quiz SameSite, puis essai réel avec `sameSite: 'strict'` et deux noms d'hôte (voir ci-dessous) — 30 min
+
+**Déroulé suggéré (séance 3, 3 h) :**
+1. Serveur de ressources : `jwtVerify`, audience, type, portée — 40 min
+2. Quiz « décoder n'est pas vérifier », essai avec un jeton fabriqué à la main — 20 min
+3. Lecture de la classe `Navigateur` et des tests ; casser `audience`, puis `state` — 45 min
+4. Exercice de la médiathèque — 55 min
+5. Lancement de l'activité IA — 20 min
+
+**Pour l'essai SameSite :** en local, `localhost:3000` et `localhost:4000` sont le même site, et
+`Strict` ne change rien. Pour voir son effet, il faut servir le fournisseur et la Piscine sous deux
+sites différents (deux noms de domaine enregistrables distincts, déclarés par exemple dans le
+fichier `hosts`) et adapter `FOURNISSEUR_URL` et `PISCINE_URL`. Si ce n'est pas faisable en salle,
+s'en tenir au quiz et le remplacer, dans le déroulé, par une lecture commentée des cookies dans
+l'onglet Application.
+
+**Erreurs fréquentes :**
+- Ports occupés ; adresse de retour retapée avec une différence.
+- Code échangé trop tard (plus de deux minutes) lors du flux à la main.
+- Confusion entre jeton d'identité et jeton d'accès ; `decodeJwt` utilisé pour décider.
+- Oubli de `resource` à l'échange du code : le jeton d'accès reçu n'est pas un JWT pour l'API
+  (l'API répond `401` et la Piscine renvoie vers `/connexion`).
+- Session non régénérée ; déconnexion seulement locale.
+- Jetons envoyés au navigateur « pour simplifier ».
+
+</TeacherNote>
