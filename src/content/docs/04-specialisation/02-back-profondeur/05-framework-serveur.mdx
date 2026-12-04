@@ -58,16 +58,33 @@ validation), sous d'autres noms. Si votre stage se fait en PHP, Laravel et Symfo
 ## Créer le projet
 
 ```bash
-npx @nestjs/cli new resa-salles      # projet TypeScript, Jest, Prettier, ESLint
+npx @nestjs/cli@12 new resa-salles --package-manager npm --strict   # TypeScript, Vitest, Prettier, Oxlint
 cd resa-salles
+rm src/app.controller.ts src/app.service.ts src/app.controller.spec.ts test/app.e2e-spec.ts
 npm install class-validator class-transformer
-npm install @prisma/client @prisma/adapter-better-sqlite3
-npm install --save-dev prisma dotenv
-npx prisma init --datasource-provider sqlite
+npm install @prisma/client@7 @prisma/adapter-better-sqlite3@7
+npm install --save-dev prisma@7 dotenv
+```
+
+La commande `rm` retire l'exemple « Hello World » que la CLI crée dans chaque projet neuf.
+La version 12 de la CLI génère un projet **en modules ES** (`"type": "module"` dans
+`package.json`, `"module": "nodenext"` dans `tsconfig.json`), testé avec **Vitest**. Deux
+conséquences dans tout le code de ce chapitre : les imports relatifs se terminent par `.js`, même
+si le fichier source est en `.ts` (`import { AppModule } from './app.module.js'`), car c'est le
+nom du fichier **compilé** que Node chargera ; et les tests utilisent `vi.fn()` de Vitest. Un
+import sans extension est refusé à la compilation (`Cannot find module './app.module'`). Si vous
+travaillez sur un projet Nest plus ancien, en CommonJS avec Jest, les idées sont les mêmes ; seuls
+ces détails changent (`jest.fn()`, imports sans extension).
+
+Créez enfin le fichier `.env`, qui contient l'adresse de la base, et ajoutez-le tout de suite à
+`.gitignore` :
+
+```bash
+DATABASE_URL="file:./dev.db"
 ```
 
 La CLI de Nest génère aussi les pièces d'une ressource : `npx nest generate resource reservations`
-crée le module, le contrôleur, le service, les DTO et les fichiers de test vides. Utilisez-la une
+crée le module, le contrôleur, le service, les DTO et des squelettes de tests. Utilisez-la une
 fois pour voir la forme attendue, puis écrivez vous-même ce qui compte, comme ci-dessous.
 
 L'arborescence finale :
@@ -87,6 +104,7 @@ src/
     ├── reservations.service.spec.ts   tests unitaires
     └── reservations.module.ts
 prisma/schema.prisma
+prisma.config.ts                       configuration de Prisma (adresse de la base)
 test/reservations.e2e-spec.ts          tests de bout en bout de l'API
 ```
 
@@ -101,9 +119,8 @@ projet** (`output`) et se connecte à la base par un **adaptateur** (ici `better
 ```prisma
 // prisma/schema.prisma
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "cjs"            // Nest compile en CommonJS par défaut
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -139,14 +156,20 @@ export default defineConfig({
 });
 ```
 
-`npx prisma migrate dev --name init` crée la base et la migration ; avec Prisma 7, générez ensuite le client explicitement avec `npx prisma generate` (les versions précédentes le faisaient automatiquement).
+```bash
+npx prisma migrate dev --name init   # crée dev.db et prisma/migrations/…/migration.sql
+npx prisma generate                  # génère le client dans src/generated/prisma
+```
+
+Avec Prisma 7, `migrate dev` ne génère plus le client (les versions précédentes le faisaient
+automatiquement) : relancez `npx prisma generate` après chaque modification du schéma.
 Côté Nest, l'accès à la base devient un **fournisseur** (*provider*) injectable :
 
 ```ts
 // src/prisma/prisma.service.ts
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
-import { PrismaClient } from '../generated/prisma/client';
+import { PrismaClient } from '../generated/prisma/client.js';
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
@@ -163,7 +186,7 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
 ```ts
 // src/prisma/prisma.module.ts
 import { Global, Module } from '@nestjs/common';
-import { PrismaService } from './prisma.service';
+import { PrismaService } from './prisma.service.js';
 
 @Global() // disponible dans tous les modules sans réimport
 @Module({
@@ -185,8 +208,8 @@ appliqué à tout un framework.
 ```ts
 // src/reservations/reservations.service.ts
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreerReservationDto } from './dto/creer-reservation.dto';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreerReservationDto } from './dto/creer-reservation.dto.js';
 
 @Injectable()
 export class ReservationsService {
@@ -235,8 +258,8 @@ technique pour le client. Le service connaît donc les **catégories** d'erreurs
 ```ts
 // src/reservations/reservations.controller.ts
 import { Body, Controller, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
-import { CreerReservationDto } from './dto/creer-reservation.dto';
-import { ReservationsService } from './reservations.service';
+import { CreerReservationDto } from './dto/creer-reservation.dto.js';
+import { ReservationsService } from './reservations.service.js';
 
 @Controller('salles/:salleId/reservations')
 export class ReservationsController {
@@ -264,8 +287,8 @@ sérialisé en JSON.
 ```ts
 // src/reservations/reservations.module.ts
 import { Module } from '@nestjs/common';
-import { ReservationsController } from './reservations.controller';
-import { ReservationsService } from './reservations.service';
+import { ReservationsController } from './reservations.controller.js';
+import { ReservationsService } from './reservations.service.js';
 
 @Module({
   controllers: [ReservationsController],
@@ -277,8 +300,8 @@ export class ReservationsModule {}
 ```ts
 // src/app.module.ts
 import { Module } from '@nestjs/common';
-import { PrismaModule } from './prisma/prisma.module';
-import { ReservationsModule } from './reservations/reservations.module';
+import { PrismaModule } from './prisma/prisma.module.js';
+import { ReservationsModule } from './reservations/reservations.module.js';
 
 @Module({
   imports: [PrismaModule, ReservationsModule],
@@ -326,10 +349,9 @@ Un **pipe** global applique ces règles à chaque `@Body()`, avant que le contr�
 
 ```ts
 // src/main.ts
-import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
+import { AppModule } from './app.module.js';
 
 async function demarrer(): Promise<void> {
   const app = await NestFactory.create(AppModule);
@@ -343,7 +365,7 @@ async function demarrer(): Promise<void> {
   app.enableShutdownHooks();      // appelle onModuleDestroy à l'arrêt (Ctrl+C, redéploiement)
   await app.listen(process.env.PORT ?? 3000);
 }
-demarrer();
+await demarrer(); // un module ES accepte await au niveau principal
 ```
 
 Voici les réponses réelles de l'API à quatre requêtes successives sur la salle 3 :
@@ -395,19 +417,19 @@ demander de fournir une **fausse** base de données à la place de la vraie.
 // src/reservations/reservations.service.spec.ts
 import { ConflictException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { PrismaService } from '../prisma/prisma.service';
-import { ReservationsService } from './reservations.service';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ReservationsService } from './reservations.service.js';
 
 describe('ReservationsService', () => {
   // Une fausse base : seulement les méthodes dont le service a besoin
   const prisma = {
-    salle: { findUnique: jest.fn() },
-    reservation: { findFirst: jest.fn(), create: jest.fn() },
+    salle: { findUnique: vi.fn() },
+    reservation: { findFirst: vi.fn(), create: vi.fn() },
   };
   let service: ReservationsService;
 
   beforeEach(async () => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     const module = await Test.createTestingModule({
       providers: [ReservationsService, { provide: PrismaService, useValue: prisma }],
     }).compile();
@@ -443,8 +465,8 @@ et l'interroge en HTTP avec `supertest`, sans ouvrir de port. On remplace seulem
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/prisma/prisma.service';
+import { AppModule } from '../src/app.module.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 
 describe('POST /salles/:salleId/reservations', () => {
   let app: INestApplication;
@@ -483,8 +505,10 @@ describe('POST /salles/:salleId/reservations', () => {
 });
 ```
 
-`npm test` lance les tests unitaires, `npm run test:e2e` ceux de bout en bout (scripts créés par
-la CLI). Remarquez que le test de bout en bout **répète** la configuration du `ValidationPipe` :
+`npm test` lance les tests unitaires (`vitest run`, avec `vitest.config.ts`), `npm run test:e2e`
+ceux de bout en bout (avec `vitest.config.e2e.ts`) : scripts et configurations sont créés par la
+CLI. Ces configurations activent l'option `globals` de Vitest, c'est pourquoi `describe`, `it`,
+`expect` et `vi` s'utilisent sans import. Remarquez que le test de bout en bout **répète** la configuration du `ValidationPipe` :
 elle est écrite dans `main.ts`, que le test ne lance pas. Dans un vrai projet, on la place dans
 une fonction partagée par `main.ts` et les tests, pour ne pas tester une autre configuration que
 celle de la production.
@@ -599,9 +623,9 @@ transposent en un *guard* ; les règles de [sécurité](/04-specialisation/02-ba
   ```ts
   // src/salles/salles.service.ts
   import { ConflictException, Injectable } from '@nestjs/common';
-  import { Prisma } from '../generated/prisma/client';
-  import { PrismaService } from '../prisma/prisma.service';
-  import { CreerSalleDto } from './dto/creer-salle.dto';
+  import { Prisma } from '../generated/prisma/client.js';
+  import { PrismaService } from '../prisma/prisma.service.js';
+  import { CreerSalleDto } from './dto/creer-salle.dto.js';
 
   @Injectable()
   export class SallesService {
@@ -628,8 +652,8 @@ transposent en un *guard* ; les règles de [sécurité](/04-specialisation/02-ba
   ```ts
   // src/salles/salles.controller.ts
   import { Body, Controller, Get, Post } from '@nestjs/common';
-  import { CreerSalleDto } from './dto/creer-salle.dto';
-  import { SallesService } from './salles.service';
+  import { CreerSalleDto } from './dto/creer-salle.dto.js';
+  import { SallesService } from './salles.service.js';
 
   @Controller('salles')
   export class SallesController {
@@ -650,8 +674,8 @@ transposent en un *guard* ; les règles de [sécurité](/04-specialisation/02-ba
   ```ts
   // src/salles/salles.module.ts
   import { Module } from '@nestjs/common';
-  import { SallesController } from './salles.controller';
-  import { SallesService } from './salles.service';
+  import { SallesController } from './salles.controller.js';
+  import { SallesService } from './salles.service.js';
 
   @Module({
     controllers: [SallesController],
@@ -716,17 +740,19 @@ transposent en un *guard* ; les règles de [sécurité](/04-specialisation/02-ba
 
 **Déroulé suggéré (TP de 3 h) :**
 1. Inversion du contrôle : relire le serveur Express du chapitre Architecture et lister ce que le développeur décide — 15 min
-2. Création du projet, `generate resource` pour voir la forme, schéma Prisma et migration — 30 min
+2. Création du projet (modules ES, Vitest), `generate resource` pour voir la forme, schéma Prisma, migration et `prisma generate` — 30 min
 3. Service et contrôleur des réservations, injection ; provoquer l'erreur « can't resolve dependencies » en retirant un fournisseur — 35 min
 4. DTO et ValidationPipe, quiz du `salleId`, essais avec `curl` (201, 400, 404, 409) — 30 min
 5. Tests unitaires et de bout en bout ; casser une règle pour voir un test échouer — 30 min
 6. Exercice du module des salles — 30 min
 7. Tableau Express nu ou Nest, discussion — 10 min
 
-**Points de vigilance :** Prisma 7 génère le client dans le projet et demande un adaptateur ; beaucoup de tutoriels montrent encore l'ancienne configuration (`prisma-client-js`, `new PrismaClient()` sans adaptateur). Vérifier les versions en début d'année. Sous Windows, `better-sqlite3` s'installe en binaire précompilé pour les versions courantes de Node ; en cas d'échec, vérifier la version de Node.
+**Points de vigilance :** le chapitre a été rejoué avec la CLI `@nestjs/cli` 12.0.13, `@nestjs/core` 12.5.1, Vitest 4.1.12, Prisma 7.10.1 et TypeScript 6.0.3. La CLI 12 génère un projet en modules ES testé avec Vitest ; beaucoup de tutoriels montrent encore un projet CommonJS testé avec Jest (`jest.fn()`, imports sans `.js`). Prisma 7 génère le client dans le projet, seulement sur `prisma generate`, et demande un adaptateur ; beaucoup de tutoriels montrent encore l'ancienne configuration (`prisma-client-js`, `new PrismaClient()` sans adaptateur). Avec npm 10 (celui de Node 22), l'installation du projet généré peut s'interrompre sur `Cannot read properties of null (reading 'edgesOut')` : npm 11 l'installe sans erreur (`npm install -g npm@11`). Vérifier les versions en début d'année. Sous Windows, `better-sqlite3` s'installe en binaire précompilé pour les versions courantes de Node ; en cas d'échec, vérifier la version de Node.
 
 **Erreurs fréquentes :**
 - Fournisseur oublié dans `providers`, ou non exporté par son module.
+- Import relatif sans `.js` (`Cannot find module './salles/salles.module'`), souvent recopié d'un tutoriel en CommonJS.
+- Client Prisma non régénéré après une modification du schéma : erreurs de type sur un champ pourtant présent dans `schema.prisma`.
 - DTO déclaré comme `interface` ou `type` : les décorateurs ne s'y appliquent pas et rien n'est validé.
 - `ValidationPipe` sans `whitelist` : les champs en trop passent jusqu'à Prisma.
 - Données de l'URL ou de la session placées dans le DTO (quiz).
