@@ -83,6 +83,8 @@ sidebar:
 
 **Composant** — Morceau d'interface autonome et réutilisable. A ses propres données (état), sa propre vue (rendu), et une frontière claire (props). Concept central des frameworks modernes. → Partie 3 (ch. 3.1.1)
 
+**Concurrence optimiste** — Contrôle d'écriture par numéro de version : l'écriture ne réussit que si la ligne n'a pas changé depuis la lecture ; sinon on relit et on recommence. → Partie 5 (atelier ORM avancé)
+
 **Condition** — Expression qui vaut `true` ou `false` et décide quel bloc s'exécute (`if`, `else if`, `else`, ternaire). → Partie 1 (ch. 1.4.2)
 
 **Cookie** — Petite valeur confiée au navigateur par l'en-tête `Set-Cookie` et renvoyée automatiquement à chaque requête vers le même site. Donnée cliente : modifiable par l'utilisateur. → Partie 3 (ch. 3.3.5)
@@ -127,9 +129,15 @@ sidebar:
 
 **Encapsulation** — Cacher l'état interne d'un objet (champs `#`, `private`) et n'offrir que des méthodes qui respectent ses règles (invariants). → Partie 3 (ch. 3.1.4)
 
+**Espace de noms (XML)** — Couple préfixe et URI (`xmlns:atom="…"`) qui distingue deux vocabulaires dans un même document ; le vrai nom d'un élément est (URI, nom local). → Partie 4 (ch. 4.2.6)
+
+**ETag** — Empreinte d'une réponse HTTP. Le client la renvoie dans `If-None-Match` et reçoit `304` sans corps si rien n'a changé. → Partie 5 (atelier API REST complète)
+
 **Event → State → Render** — Le modèle mental central du livre. Un événement modifie un état, qui déclenche un rendu. C'est le cœur de React, Vue et Svelte — appris d'abord sans framework (« vanilla »). → Partie 2 (ch. 2.3.1)
 
 ## F
+
+**Fédération d'identité** — Plusieurs services délèguent la connexion à un même fournisseur d'identité ; l'utilisateur n'a qu'un compte, et les services ne voient jamais son mot de passe. → Partie 5 (atelier OAuth 2 et OpenID Connect)
 
 **Fetch** — API native du navigateur pour faire des requêtes HTTP. Successeur moderne de XMLHttpRequest. Renvoie une promesse (`Promise`). Toujours vérifier `response.ok` avant `.json()`. → Partie 2 (ch. 2.3.4)
 
@@ -191,6 +199,8 @@ sidebar:
 
 **ISR (Incremental Static Regeneration)** — Stratégie de rendu hybride : pages pré-générées au build, puis régénérées en arrière-plan une fois leur délai de validité écoulé (ou à la demande). Idéal pour les contenus qui changent quotidiennement (e-commerce, actualités). → Partie 5 (ch. 5.1.1)
 
+**Jeton d'accès, jeton d'identité** — Le jeton d'identité (OpenID Connect) dit au client qui s'est connecté ; le jeton d'accès (OAuth 2) autorise un client à appeler une API. L'un ne remplace pas l'autre. → Partie 5 (atelier OAuth 2 et OpenID Connect)
+
 **JSON-LD** — Données structurées au format JSON (vocabulaire schema.org) dans une balise script, pour qu'un moteur comprenne la nature d'une page (recette, événement…). → Partie 4 (ch. 4.1.5)
 
 **JSX** — Extension de syntaxe JavaScript utilisée par React. Permet d'écrire une syntaxe proche du HTML dans du JavaScript : `return <h1>{title}</h1>`. Compilé en appels de fonction par le bundler. Dans ce livre, React s'écrit uniquement en TSX (voir ce terme).
@@ -243,6 +253,8 @@ sidebar:
 
 **Off-by-one** — Erreur de borne qui fait un tour de trop ou de moins dans une boucle (`i <= liste.length` au lieu de `i < liste.length`). → Partie 1 (ch. 1.4.3)
 
+**OpenID Connect (OIDC)** — Couche d'identité au-dessus d'OAuth 2 : jeton d'identité, découverte (`/.well-known/openid-configuration`) et déconnexion. → Parties 4 (ch. 4.2.2) et 5 (atelier OAuth 2 et OpenID Connect)
+
 **ORM (Object-Relational Mapping)** — Couche d'abstraction au-dessus de la BDD. Traduit les opérations en SQL. Prisma et Drizzle sont deux ORM modernes pour Node.js. Ne remplace pas la compréhension du SQL. → Partie 4 (ch. 4.2.3)
 
 **OWASP Top 10** — Liste des 10 failles de sécurité web les plus critiques, maintenue par l'OWASP Foundation. Ce livre suit l'édition 2025, dont le n° 1 reste Broken Access Control (déjà en tête en 2021) ; elle ajoute notamment les défaillances de la chaîne d'approvisionnement logicielle (A03) et la mauvaise gestion des conditions exceptionnelles (A10). Citez toujours un code avec son année : A03:2021 et A03:2025 ne désignent pas la même catégorie. → Parties 4 (ch. 4.2.4) et 5 (ch. 5.3.1)
@@ -257,11 +269,15 @@ sidebar:
 
 **Pile d'appels** — Structure où le moteur JavaScript range les appels de fonction en cours ; chaque appel s'empile et se dépile à son `return`. Une récursivité sans fin la fait déborder (*Maximum call stack size exceeded*). → Partie 2 (ch. 2.4.3)
 
+**PKCE** — Protection du flux « code d'autorisation » : le client envoie l'empreinte d'un secret au départ et le secret à l'échange du code ; un code intercepté devient inutilisable. → Partie 5 (atelier OAuth 2 et OpenID Connect)
+
 **Port** — Numéro (0 à 65535) qui désigne le programme destinataire sur une machine (443 pour HTTPS, 22 pour SSH). → Partie 1 (ch. 1.5.2)
 
 **Post-mortem sans reproche** — Analyse écrite après un incident : chronologie, causes, actions correctives, sans chercher de coupable. → Partie 5 (ch. 5.3.6)
 
 **Post/Redirect/Get** — Après un formulaire POST réussi, rediriger (303) vers une page GET, pour qu'une actualisation ne renvoie pas le formulaire. → Partie 3 (ch. 3.3.6)
+
+**Problem Details (RFC 9457)** — Format standard des erreurs d'API (`application/problem+json` : type, title, status, detail, instance). → Partie 5 (atelier API REST complète)
 
 **Problème N+1** — Une requête pour obtenir une liste, puis une requête par élément de la liste : 1 + N allers-retours au lieu d'un ou deux. → Parties 3 (ch. 3.4.2) et 4 (ch. 4.2.3)
 
@@ -301,6 +317,8 @@ sidebar:
 
 **RSC (React Server Components)** — Composants React qui s'exécutent sur le serveur. Accèdent directement à la BDD ; leur code n'est pas envoyé au navigateur, qui ne reçoit que le résultat du rendu. → Partie 3 (ch. 3.3.3)
 
+**RSS, Atom** — Formats XML de flux d'actualités lus par les agrégateurs et les applications de podcasts. → Partie 4 (ch. 4.2.6)
+
 ## S
 
 **Sass** — Préprocesseur CSS : variables de compilation, imbrication, mixins, modules (`@use`), compilés en CSS ordinaire. → Partie 3 (ch. 3.2.5)
@@ -313,6 +331,10 @@ sidebar:
 
 **SFTP** — Transfert de fichiers par SSH, chiffré ; à préférer au FTP, qui circule en clair. → Parties 1 (ch. 1.5.3) et 2 (ch. 2.7.3)
 
+**SOAP** — Protocole de services web : chaque appel est un POST dont le corps est une enveloppe XML, décrit par un contrat WSDL ; encore présent dans des systèmes anciens ou normés. → Partie 4 (ch. 4.2.6)
+
+**Sonde (liveness, readiness)** — Requête de santé interrogée par la plateforme : « vivant ? » (sinon redémarrage) et « prêt ? » (sinon pas de trafic). → Partie 5 (ch. 5.3.5, atelier déploiement)
+
 **Sonde de disponibilité** — Service externe qui interroge régulièrement une adresse (souvent `/api/health`) et alerte si elle ne répond plus correctement. → Partie 5 (ch. 5.3.6)
 
 **SPA (Single Page Application)** — Application web qui ne recharge jamais la page. Le JavaScript remplace le contenu en modifiant le DOM. Navigation rapide mais SEO limité sans SSR. → Partie 3 (ch. 3.2.3)
@@ -324,6 +346,8 @@ sidebar:
 **State (état)** — Donnée qui appartient à un composant et qui peut changer au cours du temps. Quand l'état change, le composant se re-rend. `useState` (React), `ref` (Vue), `$state` (Svelte). → Partie 3 (ch. 3.1.2)
 
 **Store** — État partagé entre plusieurs composants éloignés dans l'arbre. Zustand (React), Pinia (Vue), Svelte stores. Utilise le pattern Observer (ch. 3.5.4) : quand l'état change, les composants abonnés se re-rendent. → Parties 3 (ch. 3.2.4) et 4 (ch. 4.1.1)
+
+**Streaming adaptatif (HLS, DASH)** — Vidéo découpée en segments encodés à plusieurs débits ; le lecteur choisit le débit selon la connexion. → Parties 3 (ch. 3.2.6) et 4 (ch. 4.3.1)
 
 **Sur-ingénierie** — Structure (couche, pattern, abstraction) ajoutée sans variation réelle à absorber. Elle coûte en lecture et en maintenance sans rien rapporter. → Partie 3 (ch. 3.5.1)
 
@@ -346,6 +370,8 @@ sidebar:
 **Test de contrat** — Test qui vérifie qu'une API fournit bien ce que ses consommateurs lisent (schéma partagé, Pact, OpenAPI), dans la CI du fournisseur. → Partie 6 (ch. 6.1.2, 6.3.1)
 
 **Test de mutation** — Introduction volontaire de petits défauts (mutants) dans le code pour vérifier que les tests échouent ; mesure ce que la couverture ne dit pas. → Partie 6 (ch. 6.1.2)
+
+**TextTrack** — Objet JavaScript d'une piste de texte d'un média (sous-titres, chapitres) ; en mode `hidden`, il signale chaque repère par `cuechange` sans l'afficher. → Partie 3 (ch. 3.2.6)
 
 **Thème enfant** — Thème qui hérite d'un thème parent et ne contient que les différences (style.css, functions.php, theme.json, modèles) ; survit aux mises à jour du parent. → Partie 2 (ch. 2.8.2)
 
@@ -387,14 +413,20 @@ sidebar:
 
 **Web Component** — Standard du navigateur pour créer des balises HTML custom (`<carte-membre>`). Fonctionne sans framework ni dépendance. Lit (Google) les rend plus ergonomiques. → Partie 3 (ch. 3.2.1)
 
+**Web Serial, Web MIDI** — API qui permettent à une page de dialoguer avec un microcontrôleur par port série ou avec des instruments MIDI, après autorisation de l'utilisateur. → Partie 5 (atelier capteurs et matériels)
+
 **Web Worker** — Script exécuté dans un fil séparé, sans accès au DOM, qui communique par messages ; rend un calcul lourd non bloquant. → Partie 5 (ch. 5.1.7)
 
 **WebSocket** — Protocole de communication bidirectionnelle entre navigateur et serveur. Canal ouvert en permanence, contrairement à HTTP (requête/réponse). Utilisé pour le chat, les notifications temps réel, les jeux. → Partie 5 (ch. 5.2.1)
 
-**WebVTT** — Format texte (`.vtt`) des sous-titres et transcriptions synchronisés, associé à une vidéo par l'élément `<track>`. → Partie 1 (ch. 1.2.5)
+**WebVTT** — Format texte (`.vtt`) des sous-titres et transcriptions synchronisés, associé à une vidéo par l'élément `<track>`. → Parties 1 (ch. 1.2.5) et 3 (ch. 3.2.6)
 
 ## X–Z
 
+**XSD (XML Schema)** — Langage de schéma du W3C qui décrit les éléments, leur ordre et leurs types ; un document conforme est dit valide. → Partie 4 (ch. 4.2.6)
+
 **XSS (Cross-Site Scripting)** — Faille de sécurité où un attaquant injecte du JavaScript malveillant dans votre page. Prévention : `textContent` au lieu de `innerHTML`, ou un framework qui échappe automatiquement. → Parties 2 (ch. 2.3.2) et 4 (ch. 4.2.4)
+
+**XXE (XML External Entity)** — Attaque par une entité externe déclarée dans un DOCTYPE : lecture de fichiers du serveur, SSRF ; parade : refuser les DTD dans les documents reçus. → Partie 4 (ch. 4.2.6)
 
 **Zone DNS** — Liste des enregistrements d'un domaine (A, AAAA, CNAME, MX, TXT…), servie par ses serveurs de noms faisant autorité. → Partie 3 (ch. 3.7.2)
