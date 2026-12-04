@@ -343,7 +343,6 @@ docs/
   sujets de SAÉ, évaluations internes, projets téléchargeables, plans de séances par ressource, dédoublonnage.
 - [x] **Volumes du PN au S5** couverts par 11 ateliers guidés (groupe 5.5) pour R5.DWeb-DI.05, .06 et .07.
 - [x] XML dans les services web (4.2.6) et audio et vidéo sur mesure au S3 (3.2.6).
-- [ ] Mettre 4.2.5 (NestJS) à jour de Nest 12 (modules ES, Vitest) ; R3.12 dépasse de 3 h avec 3.2.6 (voir le plan).
 - [x] **Spirale** : encadrés « Réactiver » en tête de groupe (90 questions qui remontent jusqu'à quatre semestres),
   révision espacée dans « Ma progression », annexe « Les spirales du livre », synthèses cumulatives des Parties 2 à 5.
 
