@@ -1,0 +1,817 @@
+---
+title: XML et services web
+description: "Structure, espaces de noms et schémas ; produire un flux RSS, consommer un service tiers qui parle XML, DOMParser, entités externes (XXE), SOAP, et le choix entre JSON et XML"
+sidebar:
+  order: 10
+  badge:
+    text: R4.DWeb-DI.07
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/02-back-profondeur/06-xml-et-services-web';
+
+Vos API parlent JSON depuis le [S3](/03-front-moderne/03-serveur-et-donnees/02-api-rest/). Pourtant,
+dès que votre application sort de son propre périmètre, le XML revient : le flux RSS que lisent les
+agrégateurs et les applications de podcasts, le [plan du site](/04-specialisation/01-front-profondeur/05-seo-pour-developpeurs/#plan-du-site-et-robotstxt-générés)
+que lisent les moteurs, les taux de change publiés par la Banque centrale européenne, le service
+d'un transporteur, d'une banque ou d'une administration, un fichier SVG, un document bureautique.
+Le programme de R4.DWeb-DI.07 le dit en une ligne : les formats d'échange des services web sont
+« JSON, XML… ».
+
+Ce chapitre fait de vous quelqu'un qui **produit** et **consomme** du XML côté serveur, en
+TypeScript, sans se faire piéger : par la structure (un élément ou plusieurs ?), par les espaces de
+noms, et par une faille propre à ce format, l'injection d'entités externes.
+
+## Ce que vous savez déjà
+
+Au S2, [Échanger des données : CSV, JSON, XML](/02-integration-maitrisee/06-cote-serveur/03-de-la-conception-a-la-base/#échanger-des-données--csv-json-xml)
+a présenté la syntaxe (des balises imbriquées dont vous choisissez les noms) et l'échappement
+(`&` devient `&amp;`, `<` devient `&lt;`) en exportant le programme d'un festival. Ce chapitre ne
+les reprend pas : relisez cette section si l'un de ces deux points vous semble flou.
+
+## Bien formé, valide : deux niveaux d'exigence
+
+Un document XML est **bien formé** quand il respecte les règles de la syntaxe, les mêmes pour tous
+les documents XML du monde :
+
+- un seul élément racine, qui contient tous les autres ;
+- chaque balise ouverte est fermée (`<item>…</item>`, ou `<vide/>`), et les balises s'emboîtent
+  sans se chevaucher ;
+- la casse compte : `<Cube>` et `<cube>` sont deux éléments différents ;
+- les valeurs d'attributs sont entre guillemets ;
+- `&` et `<` n'apparaissent jamais bruts dans le texte.
+
+La première ligne, `<?xml version="1.0" encoding="UTF-8"?>`, est le **prologue** : facultative en
+UTF-8, elle est d'usage.
+
+Un document est **valide** quand, en plus, il respecte le **vocabulaire** convenu entre les deux
+parties : quels éléments, dans quel ordre, avec quels types. Un document peut être parfaitement
+bien formé et invalide : une date au format `17/04/1990` là où le schéma attend `1990-04-17`.
+
+<KeyConcept title="Bien formé, puis valide, puis vraisemblable">
+  Un analyseur XML refuse un document **mal formé** : c'est la syntaxe. Un **schéma** refuse un
+  document **invalide** : c'est le contrat entre deux systèmes. Reste votre code, qui vérifie ce
+  qu'aucun schéma ne voit : un taux de change négatif, un numéro de colis inconnu. Les trois
+  contrôles sont nécessaires ; aucun ne remplace les autres.
+</KeyConcept>
+
+## Les espaces de noms
+
+Un flux RSS contient un élément `<link>` : l'adresse du site. Le validateur de flux du W3C
+recommande d'y ajouter l'adresse du flux lui-même, avec un élément `link` venu d'un **autre**
+vocabulaire, celui d'Atom. Deux `link` dans le même document, qui ne veulent pas dire la même chose : les
+**espaces de noms** (*namespaces*) lèvent l'ambiguïté.
+
+```xml
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <link>https://ressourcerie.example/</link>
+    <atom:link href="https://ressourcerie.example/rss.xml" rel="self" type="application/rss+xml"/>
+  </channel>
+</rss>
+```
+
+- `xmlns:atom="…"` déclare un **préfixe** (`atom`) et l'associe à une **URI**. Cette URI est un
+  identifiant unique, pas une adresse que l'analyseur irait télécharger.
+- `xmlns="…"`, sans préfixe, déclare l'espace de noms **par défaut** : celui des éléments sans
+  préfixe, dans tout le sous-arbre.
+- Le vrai nom d'un élément est le couple (URI, nom local). Le préfixe n'est qu'un raccourci local
+  au document : un autre fournisseur peut écrire `a:link` ou `feed:link`, c'est le même élément.
+
+Voici la forme du fichier quotidien des taux de change de la BCE (adresse
+`https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml`), avec des valeurs d'exemple. Deux
+vocabulaires s'y mêlent : l'enveloppe (préfixe `gesmes`) et les taux (espace par défaut).
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01"
+                 xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref">
+  <gesmes:subject>Reference rates</gesmes:subject>
+  <gesmes:Sender>
+    <gesmes:name>European Central Bank</gesmes:name>
+  </gesmes:Sender>
+  <Cube>
+    <Cube time="2026-12-02">
+      <Cube currency="USD" rate="1.0812"/>
+      <Cube currency="JPY" rate="161.20"/>
+      <Cube currency="CHF" rate="0.9375"/>
+    </Cube>
+  </Cube>
+</gesmes:Envelope>
+```
+
+Remarquez les trois niveaux de `Cube`, et l'information portée par des **attributs** (`time`,
+`currency`, `rate`) plutôt que par du texte : c'est un choix du fournisseur, et votre code doit
+s'y plier.
+
+## Valider avec un schéma (aperçu)
+
+Deux parties qui échangent du XML écrivent leur contrat dans un **schéma**. Trois langages existent :
+la **DTD** (le plus ancien, déclaré par un `<!DOCTYPE …>` en tête de document, et lié à la faille
+de la fin du chapitre), **XSD** (*XML Schema*, du W3C, le plus répandu) et **RELAX NG**.
+
+Une fédération sportive fictive demande à ses clubs d'envoyer leurs licenciés dans ce format :
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:exemple:federation:licences"
+           xmlns="urn:exemple:federation:licences"
+           elementFormDefault="qualified">
+  <xs:element name="licences">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="licence" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="nom" type="xs:string"/>
+              <xs:element name="naissance" type="xs:date"/>
+              <xs:element name="categorie">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:enumeration value="jeune"/>
+                    <xs:enumeration value="adulte"/>
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="numero" type="xs:positiveInteger" use="required"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="club" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
+```
+
+Un schéma XSD est lui-même un document XML, dans l'espace de noms du W3C (préfixe `xs`). On y lit :
+une racine `licences` avec un attribut `club` obligatoire ; une ou plusieurs `licence`, chacune avec
+un `numero` entier positif ; dans l'ordre, un `nom`, une `naissance` au format date ISO, une
+`categorie` parmi deux valeurs. L'outil en ligne de commande `xmllint` (fourni avec la bibliothèque
+libxml2, présent sur la plupart des systèmes Linux et sur macOS) vérifie un envoi :
+
+```bash
+xmllint --noout --schema licences.xsd licences.xml
+```
+
+```text
+licences.xml:10: element naissance: Schemas validity error : Element '{urn:exemple:federation:licences}naissance': '17/04/1990' is not a valid value of the atomic type 'xs:date'.
+licences.xml:11: element categorie: Schemas validity error : Element '{urn:exemple:federation:licences}categorie': [facet 'enumeration'] The value 'senior' is not an element of the set {'jeune', 'adulte'}.
+licences.xml fails to validate
+```
+
+Le message nomme l'élément par son nom complet, `{URI}nom` : c'est bien le couple (espace de noms,
+nom local) qui compte. Node ne valide pas de schéma XSD sans bibliothèque supplémentaire ; dans un
+projet, on lance souvent `xmllint` depuis un script npm ou la CI pour vérifier ce que l'on
+**produit**, et l'on vérifie dans le code, champ par champ, ce que l'on **reçoit**.
+
+## Produire du XML côté serveur
+
+### Un flux RSS pour le site
+
+Une ressourcerie de quartier publie ses ateliers de réparation sur son site. Un flux RSS permet de
+les suivre dans un agrégateur, sans revenir sur le site. Côté serveur, la route se contente de
+construire un document à partir des derniers articles. On peut l'écrire avec un gabarit et une
+fonction d'échappement, comme le [sitemap de 4.1.5](/04-specialisation/01-front-profondeur/05-seo-pour-developpeurs/#plan-du-site-et-robotstxt-générés) ;
+dès que le document grossit, une bibliothèque qui échappe tout d'elle-même est plus sûre. Ce
+chapitre utilise `fast-xml-parser` (version 5.12), qui sait lire et écrire :
+
+```bash
+npm install fast-xml-parser
+```
+
+```ts
+// src/routes/flux.ts : le flux RSS des ateliers de la ressourcerie
+import express from 'express';
+import { XMLBuilder } from 'fast-xml-parser';
+
+interface Article {
+  slug: string;
+  titre: string;
+  resume: string;
+  publieLe: Date;
+}
+
+const SITE = 'https://ressourcerie.example';
+
+const constructeur = new XMLBuilder({
+  ignoreAttributes: false,
+  attributeNamePrefix: '@', // une clé « @version » devient l'attribut version
+  format: true,             // indentation : plus lisible, sans effet sur le sens
+});
+
+export function genererRss(articles: Article[]): string {
+  return constructeur.build({
+    '?xml': { '@version': '1.0', '@encoding': 'UTF-8' },
+    rss: {
+      '@version': '2.0',
+      '@xmlns:atom': 'http://www.w3.org/2005/Atom',
+      channel: {
+        title: 'Ressourcerie du quartier : ateliers et actualités',
+        link: `${SITE}/`,
+        description: 'Les prochains ateliers de réparation et la vie de la ressourcerie',
+        language: 'fr',
+        'atom:link': { '@href': `${SITE}/rss.xml`, '@rel': 'self', '@type': 'application/rss+xml' },
+        item: articles.map((a) => ({
+          title: a.titre,               // échappé par le constructeur : & devient &amp;
+          link: `${SITE}/actualites/${a.slug}/`,
+          guid: `${SITE}/actualites/${a.slug}/`,
+          pubDate: a.publieLe.toUTCString(), // format de date attendu par RSS 2.0
+          description: a.resume,
+        })),
+      },
+    },
+  });
+}
+
+export const routeurFlux = express.Router();
+
+routeurFlux.get('/rss.xml', async (_req, res) => {
+  const xml = genererRss(await derniersArticles(20)); // la requête à la base, écrite ailleurs
+  res.type('application/rss+xml; charset=utf-8').set('Cache-Control', 'public, max-age=600').send(xml);
+});
+```
+
+Avec un article intitulé « Atelier vélo : freins & dérailleurs », la route renvoie :
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Ressourcerie du quartier : ateliers et actualités</title>
+    <link>https://ressourcerie.example/</link>
+    <description>Les prochains ateliers de réparation et la vie de la ressourcerie</description>
+    <language>fr</language>
+    <atom:link href="https://ressourcerie.example/rss.xml" rel="self" type="application/rss+xml"></atom:link>
+    <item>
+      <title>Atelier vélo : freins &amp; dérailleurs</title>
+      <link>https://ressourcerie.example/actualites/atelier-velo/</link>
+      <guid>https://ressourcerie.example/actualites/atelier-velo/</guid>
+      <pubDate>Wed, 02 Dec 2026 18:00:00 GMT</pubDate>
+      <description>Samedi, on règle les &lt;freins&gt;.</description>
+    </item>
+  </channel>
+</rss>
+```
+
+Trois détails font un flux utilisable :
+
+- **Le type de contenu** : `application/rss+xml` (ou `application/xml`), en UTF-8, comme le
+  prologue l'annonce.
+- **Les dates** : RSS 2.0 attend le format des courriels (`Wed, 02 Dec 2026 18:00:00 GMT`), que
+  donne `toUTCString()`. Atom attend le format ISO de `toISOString()`. Une date au mauvais format
+  donne, selon le lecteur, un article sans date ou un article ignoré.
+- **La découverte** : une balise dans le `<head>` de chaque page permet aux navigateurs et aux
+  agrégateurs de trouver le flux à partir de l'adresse du site.
+
+```html
+<link rel="alternate" type="application/rss+xml" title="Ateliers de la ressourcerie" href="/rss.xml">
+```
+
+**Atom** (RFC 4287) est l'autre format de flux, plus strict : chaque entrée a un identifiant
+(`id`) et une date de mise à jour (`updated`) obligatoires, et tout le document est dans un seul
+espace de noms. Les lecteurs de flux acceptent les deux.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Ressourcerie du quartier</title>
+  <link href="https://ressourcerie.example/"/>
+  <link rel="self" href="https://ressourcerie.example/atom.xml"/>
+  <id>https://ressourcerie.example/</id>
+  <updated>2026-12-02T18:00:00Z</updated>
+  <author><name>L'équipe de la ressourcerie</name></author>
+  <entry>
+    <title>Atelier vélo : freins &amp; dérailleurs</title>
+    <link href="https://ressourcerie.example/actualites/atelier-velo/"/>
+    <id>https://ressourcerie.example/actualites/atelier-velo/</id>
+    <updated>2026-12-02T18:00:00Z</updated>
+    <summary>Samedi, on règle les &lt;freins&gt;.</summary>
+  </entry>
+</feed>
+```
+
+### Le plan du site
+
+Le `sitemap.xml` est l'autre document XML que presque tout site produit. Sa génération, son
+espace de noms (`http://www.sitemaps.org/schemas/sitemap/0.9`) et ses règles sont traités dans
+[SEO pour développeurs](/04-specialisation/01-front-profondeur/05-seo-pour-developpeurs/#plan-du-site-et-robotstxt-générés) :
+la méthode est celle de ce chapitre, un document construit depuis les données et servi avec le bon
+type.
+
+### Essayer : produire, puis relire comme un agrégateur
+
+Le playground fait le travail des deux côtés. Il **produit** le flux avec un gabarit et une
+fonction d'échappement, puis le **relit** comme un lecteur de flux, avec `DOMParser`, l'analyseur
+XML du navigateur. Ajoutez l'article proposé, puis cochez « Génération naïve » : le `&` et le
+`<freins>` non échappés rendent le document mal formé, et le lecteur le rejette en entier, pas
+seulement l'article fautif.
+
+<CodePlayground
+  client:load
+  title="Le flux RSS de la ressourcerie"
+  template="static"
+  files={code.playgroundFlux}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+## Consommer du XML
+
+### Un service tiers : les taux de change de la BCE
+
+Une boutique d'artisans affiche ses prix en euros et, pour ses clients étrangers, une estimation
+en dollars ou en francs suisses. Le service de la BCE est gratuit, public, mis à jour une fois par
+jour ouvré, et ne parle que XML. Votre application, elle, veut une `Map` de taux : c'est
+exactement le rôle d'un **adaptateur**, le patron vu dans
+[Patterns de structure](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/#adapter--traduire-une-api-externe) :
+traduire l'interface qu'on reçoit en celle dont on a besoin, à un seul endroit.
+
+```ts
+// src/services/taux-bce.ts : les taux de change du jour, pour afficher les prix en devises
+import { XMLParser } from 'fast-xml-parser';
+
+export interface TauxDuJour {
+  date: string;                      // « 2026-12-02 »
+  parDevise: Map<string, number>;    // « USD » → 1.0812 (pour 1 euro)
+}
+
+const URL_BCE = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml';
+
+const analyseur = new XMLParser({
+  ignoreAttributes: false,     // les taux sont dans des attributs
+  attributeNamePrefix: '',     // « currency » plutôt que « @_currency »
+  removeNSPrefix: true,        // « gesmes:Envelope » devient « Envelope »
+  isArray: (nom) => nom === 'Cube', // toujours un tableau, même s'il n'y a qu'une devise
+});
+
+interface CubeBrut { time?: string; currency?: string; rate?: string; Cube?: CubeBrut[] }
+
+/** Adaptateur : du XML de la BCE vers le type dont l'application a besoin. */
+export function lireTauxBce(xml: string): TauxDuJour {
+  if (/<!DOCTYPE/i.test(xml)) throw new Error('DOCTYPE refusé dans un document reçu');
+  const racine = analyseur.parse(xml, true) as { Envelope?: { Cube?: CubeBrut[] } };
+  const jour = racine.Envelope?.Cube?.[0]?.Cube?.[0];
+  if (!jour?.time || !jour.Cube) throw new Error('Format inattendu : pas de cube daté');
+
+  const parDevise = new Map<string, number>();
+  for (const { currency, rate } of jour.Cube) {
+    const valeur = Number(rate);           // les attributs sont lus comme des chaînes
+    if (currency && Number.isFinite(valeur) && valeur > 0) parDevise.set(currency, valeur);
+  }
+  return { date: jour.time, parDevise };
+}
+
+export async function chargerTaux(): Promise<TauxDuJour> {
+  const reponse = await fetch(URL_BCE, { signal: AbortSignal.timeout(5000) });
+  if (!reponse.ok) throw new Error(`BCE : HTTP ${reponse.status}`);
+  return lireTauxBce(await reponse.text());
+}
+```
+
+Chaque option répond à un piège du format :
+
+- **`parse(xml, true)`** : le second argument demande de vérifier que le document est bien formé.
+  Sans lui, `fast-xml-parser` construit un objet même à partir de balises mal fermées, et l'erreur
+  se manifeste plus loin, sous une forme bien moins lisible.
+- **`removeNSPrefix`** retire les préfixes. C'est acceptable ici parce qu'aucun nom local n'existe
+  dans les deux vocabulaires du document ; dans le cas contraire (`link` et `atom:link`), gardez
+  les préfixes et lisez la déclaration `xmlns` pour savoir lequel est lequel.
+- **`isArray`** règle le piège le plus courant de la conversion XML vers objet. Le quiz le montre.
+- **Le test du `DOCTYPE`** vient de la section sur la sécurité, plus bas.
+
+La conversion en nombre et le contrôle de vraisemblance (`valeur > 0`) restent à votre charge,
+comme pour une réponse JSON : un service tiers est une **entrée**, au même titre qu'un
+formulaire. Enfin, des taux publiés une fois par jour n'ont pas à être téléchargés à chaque
+affichage d'une page produit : gardez-les en mémoire quelques heures (le
+[cache vu au S3](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/)), et
+prévoyez quoi afficher si le service ne répond pas.
+
+<PredictionQuiz
+  client:load
+  id="xml-un-ou-plusieurs"
+  code={code.quizTableau}
+  language="typescript"
+  question="Qu'affichent les deux console.log ?"
+  options={[
+    { text: "2 puis 1", correct: false },
+    { text: "2 puis undefined", correct: true },
+    { text: "2 puis une erreur : Cannot read properties of undefined", correct: false },
+    { text: "undefined puis undefined : il faut toujours l'option isArray pour obtenir un tableau", correct: false }
+  ]}
+  explanation="Sans isArray, l'analyseur ne peut pas deviner qu'un élément est répétable : il crée un tableau quand il rencontre plusieurs devise (lundi), un simple objet quand il n'en voit qu'une (mardi). mardi.taux.devise vaut donc { code: 'USD', valeur: '1.09' }, un objet sans propriété length : undefined, sans erreur. Le code fonctionne avec les données de test et casse le jour où le fournisseur n'envoie qu'une ligne. D'où isArray: (nom) => nom === 'devise' dès qu'un élément peut se répéter."
+/>
+
+### Recevoir du XML
+
+Quand c'est un partenaire qui vous **envoie** du XML (des commandes, des inscriptions), la route lit
+le corps brut, en borne la taille, puis applique les mêmes contrôles :
+
+```ts
+// src/routes/commandes-xml.ts : un partenaire nous envoie ses commandes en XML
+import express from 'express';
+import { XMLParser } from 'fast-xml-parser';
+
+export const routeurCommandes = express.Router();
+const analyseur = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '', isArray: (nom) => nom === 'ligne' });
+
+routeurCommandes.post(
+  '/api/partenaires/commandes',
+  express.text({ type: ['application/xml', 'text/xml'], limit: '100kb' }), // le corps brut, taille bornée
+  (req, res) => {
+    const xml = typeof req.body === 'string' ? req.body : '';
+    if (!xml) return res.status(415).json({ erreur: 'Envoyez du XML (Content-Type application/xml)' });
+    if (/<!DOCTYPE/i.test(xml)) return res.status(400).json({ erreur: 'DOCTYPE refusé' });
+    try {
+      const doc = analyseur.parse(xml, true); // true : vérifier que le document est bien formé
+      // … valider la forme (adaptateur, comme pour la BCE), puis enregistrer
+      return res.status(202).json({ lignes: doc.commande?.ligne?.length ?? 0 });
+    } catch {
+      return res.status(400).json({ erreur: 'XML mal formé' });
+    }
+  },
+);
+```
+
+`415 Unsupported Media Type` répond à un client qui n'envoie pas de XML ; `400` à un document
+refusé. `express.text` ne lit le corps que si le `Content-Type` correspond : un envoi JSON arrive
+avec un `req.body` vide, d'où le premier test.
+
+### Côté navigateur : DOMParser
+
+Le navigateur a son propre analyseur XML, sans bibliothèque. Il produit un document DOM, que vous
+parcourez avec les méthodes que vous connaissez depuis le S1 :
+
+```ts
+const reponse = await fetch('/rss.xml');
+const doc = new DOMParser().parseFromString(await reponse.text(), 'application/xml');
+
+if (doc.querySelector('parsererror')) throw new Error('Flux mal formé');
+
+const titres = [...doc.querySelectorAll('channel > item > title')].map((t) => t.textContent);
+
+// Espaces de noms : chercher par (URI, nom local), quel que soit le préfixe choisi par l'auteur
+const ATOM = 'http://www.w3.org/2005/Atom';
+const adresseDuFlux = doc.getElementsByTagNameNS(ATOM, 'link')[0]?.getAttribute('href');
+```
+
+Trois remarques :
+
+- Dans un document XML, `querySelector('Cube')` respecte la casse et trouve les éléments `Cube`
+  **quel que soit leur espace de noms**. Pour distinguer deux vocabulaires, utilisez
+  `getElementsByTagNameNS`.
+- L'opération inverse existe : `new XMLSerializer().serializeToString(doc)` produit le texte XML
+  d'un document que vous avez modifié.
+- Un service tiers est rarement appelable depuis le navigateur : sans en-têtes CORS de sa part, la
+  requête est bloquée. Le chemin habituel passe par **votre** serveur, qui appelle le service, met
+  le résultat en cache et renvoie du JSON à votre front.
+
+<PredictionQuiz
+  client:load
+  id="xml-domparser-erreur"
+  code={code.quizDomParser}
+  language="typescript"
+  question="Le XML reçu est mal formé (la balise b n'est jamais fermée). Que se passe-t-il ?"
+  options={[
+    { text: "parseFromString lève une exception : la console affiche « Flux illisible »", correct: false },
+    { text: "Aucune exception : la console affiche un nombre d'éléments, et le document contient un élément parsererror", correct: true },
+    { text: "parseFromString renvoie null : la ligne suivante lève une TypeError", correct: false },
+    { text: "Le navigateur corrige la balise comme en HTML, et le document est complet", correct: false }
+  ]}
+  explanation="DOMParser ne lève jamais d'exception pour un XML mal formé : il renvoie un document qui contient un élément parsererror avec le message d'erreur. Le catch ne sert donc à rien. Selon le navigateur, ce parsererror est ajouté à ce qui a pu être lu (Chromium : la racine reste a) ou devient lui-même la racine (Firefox). La seule vérification fiable est doc.querySelector('parsererror'). La correction automatique des balises est un comportement de l'analyseur HTML (type text/html), pas de l'analyseur XML."
+/>
+
+## Sécurité : les entités externes (XXE)
+
+Une DTD peut déclarer des **entités**, des raccourcis que l'analyseur remplace par leur valeur.
+Certaines sont **externes** : leur valeur est le contenu d'un fichier ou d'une adresse. Voici ce
+qu'un attaquant envoie à la route de commandes, si elle accepte tout :
+
+```xml
+<?xml version="1.0"?>
+<!DOCTYPE commande [
+  <!ENTITY xxe SYSTEM "file:///etc/hostname">
+]>
+<commande><reference>&xxe;</reference></commande>
+```
+
+`xmllint` permet de voir ce qui se passe selon le réglage de l'analyseur. Par défaut, l'entité
+n'est pas remplacée ; avec l'option `--noent` (substituer les entités), elle l'est :
+
+```bash
+xmllint --noent xxe.xml
+```
+
+```text
+<?xml version="1.0"?>
+<!DOCTYPE commande [
+<!ENTITY xxe SYSTEM "file:///etc/hostname">
+]>
+<commande><reference>vm
+</reference></commande>
+```
+
+Le nom de la machine (ici `vm`) a été lu sur le disque du serveur et inséré dans le document. Si
+votre route renvoie la référence de commande dans sa réponse, ou dans un message d'erreur,
+l'attaquant lit le fichier de son choix. C'est l'attaque **XXE** (*XML External Entity*). Elle
+permet aussi :
+
+- de faire appeler par votre serveur une adresse interne (`SYSTEM "http://10.0.0.5/admin"`),
+  inaccessible depuis l'extérieur : une SSRF ;
+- de saturer la mémoire avec des entités imbriquées qui se multiplient les unes les autres : un
+  fichier de quelques lignes devient des gigaoctets (l'attaque dite *billion laughs*).
+
+Depuis 2021, l'OWASP classe cette faille avec les erreurs de configuration (A02 dans l'édition 2025,
+voir [L'OWASP Top 10](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/)) : le code est
+correct, c'est **le réglage de l'analyseur** qui ouvre la porte. La parade, recommandée par l'aide-
+mémoire *XML External Entity Prevention* de l'OWASP :
+
+1. **Désactiver les DTD** dans tout document reçu, ou à défaut la résolution des entités externes.
+   Pour un échange de données, rien ne justifie un `<!DOCTYPE>` : le refuser d'emblée, comme
+   `lireTauxBce`, est la règle la plus simple et elle ne dépend d'aucune bibliothèque.
+2. **Lire la documentation de l'analyseur** pour connaître son comportement par défaut, qui varie
+   d'un langage et d'une version à l'autre (libxml2 et ses liaisons, Java, PHP, Python). La
+   version de `fast-xml-parser` utilisée ici refuse les entités externes (« External entities are
+   not supported ») mais remplace les entités internes : le refus du `DOCTYPE` couvre les deux.
+3. **Ne jamais activer** une option de substitution d'entités pour « faire apparaître le texte ».
+
+Dans le navigateur, `DOMParser` ne charge pas les entités externes : l'élément reste vide. Le
+risque est côté serveur.
+
+<CommonError title="Activer la substitution d'entités pour que « ça marche »">
+  Un partenaire envoie des documents qui utilisent des entités (`&nbsp;`, `&eacute;`, déclarées
+  dans une DTD), et votre analyseur les laisse telles quelles. La solution trouvée en ligne :
+  activer l'option qui substitue les entités (`noent` dans libxml2 et ses liaisons, par exemple).
+  Le texte s'affiche bien, et la route accepte désormais **toute** entité externe. Demandez plutôt
+  au partenaire d'écrire directement les caractères en UTF-8, ou remplacez la liste fermée des
+  entités attendues avant l'analyse.
+</CommonError>
+
+## SOAP, en culture générale
+
+Avant que REST et JSON ne s'imposent, beaucoup de services web suivaient le protocole **SOAP** :
+chaque appel est une requête `POST` dont le corps est une **enveloppe** XML, et la réponse en est
+une autre.
+
+```ts
+// Appeler une opération SOAP 1.1 avec fetch : une requête POST dont le corps est une enveloppe XML
+const enveloppe = `<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"
+               xmlns:cv="urn:exemple:colivelo">
+  <soap:Body>
+    <cv:SuivreColis>
+      <cv:numero>CV123456</cv:numero>
+    </cv:SuivreColis>
+  </soap:Body>
+</soap:Envelope>`;
+
+export async function suivreColisSoap(): Promise<string> {
+  const reponse = await fetch('https://api.colivelo.example/soap', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'text/xml; charset=utf-8',
+      SOAPAction: '"urn:exemple:colivelo#SuivreColis"', // l'opération visée
+    },
+    body: enveloppe,
+    signal: AbortSignal.timeout(5000),
+  });
+  return reponse.text(); // une autre enveloppe : <soap:Body> ou <soap:Fault> en cas d'erreur
+}
+```
+
+Ce qu'il faut en retenir :
+
+- **Une seule adresse, des opérations** : SOAP ressemble au [RPC](/03-front-moderne/03-serveur-et-donnees/03-au-dela-rest/#rpc--appeler-des-fonctions-plutôt-que-des-ressources)
+  plus qu'à REST. Le verbe HTTP est toujours `POST`, l'opération est nommée dans l'enveloppe.
+- **Un contrat formel, le WSDL** : un document XML (avec des schémas XSD) qui décrit chaque
+  opération, ses paramètres et ses types. Des outils en génèrent le code client.
+- **Les erreurs** arrivent dans un élément `soap:Fault`, souvent avec un statut HTTP 500.
+- **Où le rencontrer** : dans des systèmes d'information installés depuis longtemps ou très
+  normés, chez des partenaires (transport, paiement, administrations, éditeurs de logiciels de
+  gestion) qui n'ont pas de raison de changer une interface qui fonctionne. Vous n'écrirez sans
+  doute pas de service SOAP ; vous en appellerez peut-être un, en stage. Dans ce cas, l'adaptateur
+  isole ce format du reste de votre code.
+
+## JSON ou XML ?
+
+| Critère | JSON | XML |
+|---|---|---|
+| Types | Nombres, chaînes, booléens, `null`, tableaux, objets | Tout est texte ; les types viennent du schéma |
+| Lecture en TypeScript | `JSON.parse`, natif | Une bibliothèque côté serveur, `DOMParser` dans le navigateur |
+| Tableaux | Explicites (`[ ]`) | Implicites : un élément répété, ou une seule fois |
+| Contrat | JSON Schema, OpenAPI (facultatifs) | XSD, DTD, WSDL, très répandus dans les échanges normés |
+| Texte mêlé de balises | Mal adapté | Natif : c'est le principe de XHTML, de SVG, des documents bureautiques |
+| Vocabulaires mélangés | Pas de mécanisme | Espaces de noms |
+| Sécurité propre au format | Peu (attention à `eval`, jamais pour lire du JSON) | Entités externes (XXE), à désactiver |
+
+En pratique : **JSON pour vos propres API**, entre votre front et votre serveur, et partout où vous
+choisissez. **XML quand le format est imposé** (RSS, sitemap, SVG, service d'un partenaire, norme
+d'un secteur) ou quand le contenu est un **document** plutôt qu'une donnée : du texte balisé,
+avec des liens, des emphases, des notes. Ce n'est pas une question de modernité : un flux RSS en
+JSON n'est lu par aucun agrégateur courant.
+
+## Exercice
+
+<ExerciseBlock title="Le suivi de colis de Colivélo" difficulty={2}>
+  Colivélo, une coopérative de livraison à vélo (fictive), fournit le suivi d'un colis en XML. Une
+  boutique veut afficher ce suivi dans l'espace client. Voici une réponse :
+
+  ```xml
+  <?xml version="1.0" encoding="UTF-8"?>
+  <cv:suivi xmlns:cv="urn:exemple:colivelo:suivi" numero="CV123456">
+    <cv:evenement date="2026-12-01T15:40:00+01:00" code="LIVRE">Livré en main propre</cv:evenement>
+    <cv:evenement date="2026-12-01T09:12:00+01:00" code="PRIS_EN_CHARGE">Colis pris en charge</cv:evenement>
+  </cv:suivi>
+  ```
+
+  Écrivez `lireSuivi(xml: string): Suivi` avec `fast-xml-parser` :
+
+  ```ts
+  type CodeEtape = 'PRIS_EN_CHARGE' | 'EN_TRANSIT' | 'EN_LIVRAISON' | 'LIVRE' | 'ECHEC';
+  interface Etape { date: Date; code: CodeEtape; libelle: string }
+  interface Suivi { numero: string; etapes: Etape[]; livre: boolean }
+  ```
+
+  1. Les étapes sont triées par date croissante (le transporteur ne garantit pas l'ordre) ;
+     `livre` vaut `true` si la dernière étape est `LIVRE`.
+  2. Un colis avec **un seul** événement, ou **aucun**, donne un tableau de un ou zéro élément.
+  3. Un document qui contient un `DOCTYPE`, un document mal formé, une date invalide ou un code
+     inconnu lèvent une erreur.
+  4. Écrivez d'abord les tests (`node:test`), un par règle, puis la fonction.
+
+  Indice : quand un élément a des attributs **et** du texte, `fast-xml-parser` range le texte dans
+  une propriété `#text`.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // src/services/suivi-colis.ts
+  import { XMLParser } from 'fast-xml-parser';
+
+  const CODES = ['PRIS_EN_CHARGE', 'EN_TRANSIT', 'EN_LIVRAISON', 'LIVRE', 'ECHEC'] as const;
+  type CodeEtape = (typeof CODES)[number];
+
+  export interface Etape { date: Date; code: CodeEtape; libelle: string }
+  export interface Suivi { numero: string; etapes: Etape[]; livre: boolean }
+
+  interface EvenementBrut { date?: string; code?: string; '#text'?: string | number }
+
+  const analyseur = new XMLParser({
+    ignoreAttributes: false,
+    attributeNamePrefix: '',
+    removeNSPrefix: true,
+    parseTagValue: false, // le texte reste une chaîne, même « 12 »
+    isArray: (nom) => nom === 'evenement',
+  });
+
+  function estCode(valeur: string | undefined): valeur is CodeEtape {
+    return CODES.includes(valeur as CodeEtape);
+  }
+
+  export function lireSuivi(xml: string): Suivi {
+    if (/<!DOCTYPE/i.test(xml)) throw new Error('DOCTYPE refusé');
+    const doc = analyseur.parse(xml, true) as { suivi?: { numero?: string; evenement?: EvenementBrut[] } };
+    if (!doc.suivi?.numero) throw new Error('Réponse sans numéro de suivi');
+
+    const etapes = (doc.suivi.evenement ?? []).map((e): Etape => {
+      const date = new Date(e.date ?? '');
+      if (Number.isNaN(date.getTime())) throw new Error(`Date invalide : ${e.date}`);
+      if (!estCode(e.code)) throw new Error(`Code inconnu : ${e.code}`);
+      return { date, code: e.code, libelle: String(e['#text'] ?? '').trim() };
+    });
+    etapes.sort((a, b) => a.date.getTime() - b.date.getTime());
+
+    return { numero: doc.suivi.numero, etapes, livre: etapes.at(-1)?.code === 'LIVRE' };
+  }
+  ```
+
+  ```ts
+  // src/services/suivi-colis.test.ts (lancer avec npx tsx --test)
+  import { test } from 'node:test';
+  import assert from 'node:assert/strict';
+  import { lireSuivi } from './suivi-colis.js';
+
+  const deux = `<?xml version="1.0" encoding="UTF-8"?>
+  <cv:suivi xmlns:cv="urn:exemple:colivelo:suivi" numero="CV123456">
+    <cv:evenement date="2026-12-01T15:40:00+01:00" code="LIVRE">Livré en main propre</cv:evenement>
+    <cv:evenement date="2026-12-01T09:12:00+01:00" code="PRIS_EN_CHARGE">Colis pris en charge</cv:evenement>
+  </cv:suivi>`;
+
+  test("deux événements, remis dans l'ordre chronologique", () => {
+    const s = lireSuivi(deux);
+    assert.equal(s.numero, 'CV123456');
+    assert.deepEqual(s.etapes.map((e) => e.code), ['PRIS_EN_CHARGE', 'LIVRE']);
+    assert.equal(s.livre, true);
+  });
+
+  test('un seul événement donne quand même un tableau', () => {
+    const un = deux.replace(/\s*<cv:evenement[^>]*code="LIVRE">[^<]*<\/cv:evenement>/, '');
+    const s = lireSuivi(un);
+    assert.equal(s.etapes.length, 1);
+    assert.equal(s.livre, false);
+  });
+
+  test('aucun événement : tableau vide', () => {
+    assert.deepEqual(lireSuivi('<suivi numero="CV1"/>').etapes, []);
+  });
+
+  test('un DOCTYPE est refusé', () => {
+    const piege = '<!DOCTYPE s [<!ENTITY x SYSTEM "file:///etc/passwd">]>' + deux.replace(/^<\?xml[^>]*>\s*/, '');
+    assert.throws(() => lireSuivi(piege), /DOCTYPE/);
+  });
+
+  test('un document mal formé est refusé', () => {
+    assert.throws(() => lireSuivi('<suivi numero="CV1"><evenement></suivi>'));
+  });
+
+  test('un code inconnu est refusé', () => {
+    assert.throws(() => lireSuivi(deux.replace('"LIVRE"', '"PERDU"')), /Code inconnu/);
+  });
+  ```
+
+  Les points qui comptent : `isArray` pour les règles 1 et 2 (sans lui, le test « un seul
+  événement » échoue) ; `parse(xml, true)` pour le document mal formé ; le garde de type `estCode`,
+  qui transforme une chaîne quelconque en `CodeEtape` seulement après vérification. Le préfixe
+  `cv:` est retiré par `removeNSPrefix` : sans risque ici, le document n'a qu'un vocabulaire.
+  </details>
+</ExerciseBlock>
+
+## Prouver que le code reçu résiste
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="collaborative"
+  title="Une route qui reçoit du XML, prouvée par les tests"
+>
+  <ol>
+    <li>
+      <strong>Écrivez les tests avant de demander le code.</strong> Pour une route
+      <code>POST /api/partenaires/inscriptions</code> qui reçoit des inscriptions en XML, au
+      moins : un envoi correct (202 et le nombre d'inscriptions) ; un envoi d'une seule
+      inscription ; un document mal formé (400) ; un <code>Content-Type</code> JSON (415) ; un
+      document avec une entité externe qui pointe vers un fichier présent sur votre machine (400,
+      et le contenu du fichier n'apparaît nulle part dans la réponse) ; un corps de plus de 100 ko
+      (413).
+    </li>
+    <li>
+      Demandez ensuite la route à une IA, avec la bibliothèque de votre choix, sans lui donner vos
+      tests. Notez la bibliothèque et les options qu'elle a choisies.
+    </li>
+    <li>
+      <strong>Lancez vos tests sur son code.</strong> Pour chaque test qui échoue, retrouvez la
+      ligne en cause. Pour chaque test qui passe, vérifiez dans la documentation de la
+      bibliothèque <em>pourquoi</em> il passe : un comportement par défaut peut changer d'une
+      version à l'autre, une ligne explicite (refus du <code>DOCTYPE</code>) ne change pas.
+    </li>
+    <li>
+      Ajoutez à votre suite le test qui vous a appris le plus, et gardez-le : il protège la route
+      contre la prochaine modification, quelle qu'en soit l'origine.
+    </li>
+  </ol>
+</LLMActivity>
+
+<TeacherNote title="XML et services web — R4.DWeb-DI.07">
+
+**Visée :** R4.DWeb-DI.07, item « Découverte des services web : objectifs, normes, API (REST...),
+formats d'échange (JSON, XML...) », pour sa partie XML (REST et JSON sont en 3.3.2 et dans les
+chapitres précédents du groupe). Le patron adaptateur, cité par la même fiche, est réinvesti sur un
+cas serveur réel. AC24.04 « Modéliser les traitements d'une application Web » ; AC24.02 pour la
+route qui reçoit des données d'un partenaire. Mobilisable en SAÉ 4.DWeb-DI.01 (flux RSS du projet,
+appel d'un service tiers).
+
+**Prérequis :** 2.6.3 (syntaxe et échappement), 3.5.3 (Adapter), une route Express.
+
+**Déroulé suggéré (TD/TP 2 h) :**
+1. Rappel de 2.6.3 ; bien formé, valide ; lecture commentée du fichier de la BCE (espaces de noms, attributs) — 15 min
+2. Schéma XSD et `xmllint` sur le fichier de licences, corriger les deux erreurs — 15 min
+3. Produire : la route RSS, le playground (version naïve puis échappée), la balise de découverte — 25 min
+4. Consommer : l'adaptateur BCE, quiz « un ou plusieurs », options de l'analyseur — 20 min
+5. DOMParser et son quiz ; pourquoi passer par le serveur (CORS, cache) — 10 min
+6. XXE : démonstration `xmllint` avec et sans `--noent`, règle du refus du `DOCTYPE` — 15 min
+7. SOAP en culture générale, tableau JSON ou XML — 10 min
+8. Lancement de l'exercice Colivélo (tests d'abord), suite en autonomie — 10 min
+
+**Matériel :** `xmllint` est fourni avec libxml2 (paquet `libxml2-utils` sous Debian et Ubuntu,
+présent par défaut sur macOS) ; sous Windows, WSL ou Git Bash selon l'installation. Le service de
+la BCE est public et ne demande pas de clé : vérifier en début d'année que l'adresse n'a pas changé.
+
+**Erreurs fréquentes :**
+- Code qui marche avec les données de test et casse avec un seul élément (pas d'`isArray`).
+- `parse` sans validation : un document mal formé donne un objet partiel, l'erreur surgit plus loin.
+- Taux lus comme des chaînes : `prix * taux` fonctionne par conversion implicite, `prix + taux` concatène.
+- Préfixes d'espaces de noms codés en dur (`gesmes:Envelope`) : le code casse si le fournisseur change de préfixe, ce qui ne change pourtant rien au sens du document.
+- `DOMParser` entouré d'un `try`/`catch` qui ne détecte rien.
+- Flux RSS avec des dates `toISOString()` ou `toLocaleDateString()` au lieu de `toUTCString()`.
+- Appel direct du service tiers depuis le front, bloqué par CORS.
+
+</TeacherNote>

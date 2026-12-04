@@ -1,0 +1,800 @@
+---
+title: "Atelier : déployer une API sur le cloud"
+description: "Six heures pour mettre l'API de l'outilthèque en production sur un service de conteneurs managé : PostgreSQL partout, configuration vérifiée au démarrage, sondes, journaux JSON, arrêt propre, tâches ponctuelles, image à trois cibles, répétition générale avec Compose, mise en ligne, vérification et retour arrière"
+sidebar:
+  order: 24
+  badge:
+    text: R5.DWeb-DI.06
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/24-atelier-deploiement-cloud';
+
+L'API de l'outilthèque, construite dans l'[atelier API](/05-autonomie-professionnelle/05-ateliers/21-atelier-api-complete/),
+tourne sur votre machine. L'association veut maintenant qu'elle tourne **sans vous** : sur une
+plateforme qui la relance si elle s'arrête, qui en démarre une deuxième instance un samedi matin de
+grande affluence, et qui la met à jour sans coupure. C'est le **déploiement sur le cloud**.
+
+Les chapitres du S5 vous ont donné les outils : [Docker](/05-autonomie-professionnelle/03-cybersecurite/05-docker/)
+(image multi-étapes, Compose, panorama des offres de cloud), [intégration et déploiement
+continus](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/), [surveillance en
+production](/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production/). Cet
+atelier les applique de bout en bout à une API avec base de données, et traite ce que l'image seule
+ne règle pas : la base de production, la configuration, les migrations, les sondes, l'arrêt
+propre, et la première connexion d'un gestionnaire.
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | L'outilthèque en ligne sur un service de conteneurs managé, avec sa base PostgreSQL |
+| **Durée** | 6 h : deux séances de 3 h |
+| **Matériel** | Docker et Docker Compose ; un compte sur une plateforme de conteneurs (celle de l'établissement, ou une offre d'essai) pour l'étape 10 |
+| **Travail** | En binôme : l'un déploie, l'autre vérifie, puis on échange |
+| **Livrable** | L'URL publique, le dépôt, le journal de déploiement et la preuve d'un retour arrière |
+
+| Séance | Thème | Critère « terminé » |
+|---|---|---|
+| 1 | Une application prête pour le cloud | L'API tourne sur PostgreSQL, refuse de démarrer sans configuration valide, expose ses sondes, s'arrête proprement ; les tests passent sur PostgreSQL |
+| 2 | L'image et la mise en ligne | La répétition générale avec Compose passe ; l'API répond en HTTPS sur la plateforme ; un retour à la version précédente a été fait et vérifié |
+
+## Ce que vous savez déjà
+
+<Prerequisite items={[
+  "Environnements, variables, secrets, script de déploiement, retour arrière (4.3.2 Déployer une application)",
+  "Dockerfile multi-étapes, .dockerignore, Compose, IaaS / CaaS / PaaS, régions (5.3.5 Conteneurs, cloud et mise à l'échelle)",
+  "Pipeline, secrets d'un workflow, déploiement continu (5.3.4 Intégration et déploiement continus)",
+  "L'API de l'outilthèque : modules, configurer.ts, tests de bout en bout (atelier API REST complète)"
+]} />
+
+## Le contrat d'une application prête pour le cloud
+
+Une plateforme de conteneurs lance votre image autant de fois qu'elle veut, l'arrête quand elle
+veut, et ne vous laisse pas de disque. Le manifeste *The Twelve-Factor App*
+([12factor.net](https://12factor.net/fr/)) a formulé ce contrat ; en voici ce qui concerne
+l'outilthèque :
+
+| Exigence | Pourquoi | Dans l'atelier |
+|---|---|---|
+| Configuration par l'**environnement** | la même image sert en préproduction et en production | étape 2 |
+| Processus **sans état** | n'importe quelle instance peut répondre | déjà fait : jetons signés, rien en mémoire |
+| Services **attachés** par une adresse | la base est une ressource externe, changeable sans recompiler | `DATABASE_URL` |
+| **Parité** développement / production | un défaut de PostgreSQL se voit avant la mise en ligne | étape 1 |
+| **Démarrage rapide, arrêt propre** | la plateforme arrête et remplace les instances à tout moment | étapes 3 et 4 |
+| **Journaux** sur la sortie standard | la plateforme les collecte, vous ne gérez aucun fichier | étape 4 |
+| **Tâches ponctuelles** avec la même image | migrations, création d'un compte | étapes 5 et 7 |
+
+## Séance 1 (3 h) : une application prête pour le cloud
+
+### Étape 1 : PostgreSQL, en développement comme en production
+
+SQLite est un fichier : sur une plateforme de conteneurs, le disque de l'instance disparaît à chaque
+redéploiement, et deux instances auraient chacune le leur. La production aura donc une base
+PostgreSQL **managée**. Pour que les surprises arrivent sur votre machine et pas en ligne, le
+développement passe aussi à PostgreSQL, lancé par Compose (le fichier complet est à l'étape 7) :
+
+```bash
+cp .env.example .env
+docker compose up -d base          # PostgreSQL 16, port 5432
+```
+
+```bash
+# Copier en .env pour le développement ; en production, ces valeurs sont des secrets de la plateforme
+DATABASE_URL="postgresql://outiltheque:outiltheque@localhost:5432/outiltheque"
+JWT_SECRET="remplacez-moi-par-32-caracteres-aleatoires-au-moins"
+PORT=3000
+```
+
+Dans le schéma, le fournisseur change :
+
+```prisma
+datasource db {
+  provider = "postgresql"
+}
+```
+
+L'historique de migrations de SQLite ne s'applique pas à PostgreSQL : chaque historique est écrit
+pour un seul fournisseur. Supprimez le dossier `prisma/migrations` (le projet n'est pas encore en
+production, aucune base n'en dépend), puis :
+
+```bash
+npm uninstall @prisma/adapter-better-sqlite3
+npm install @prisma/adapter-pg@7
+npx prisma migrate dev --name init && npx prisma generate && npx prisma db seed
+```
+
+```ts
+// src/prisma/prisma.service.ts : PostgreSQL, en développement comme en production
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../generated/prisma/client.js';
+import { lireConfig } from '../config.js';
+
+@Injectable()
+export class PrismaService extends PrismaClient implements OnModuleDestroy {
+  constructor() {
+    super({ adapter: new PrismaPg({ connectionString: lireConfig().DATABASE_URL }) });
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.$disconnect(); // à l'arrêt (SIGTERM), on rend les connexions à la base
+  }
+}
+```
+
+Dans `prisma/seed.ts`, remplacez de même `PrismaBetterSqlite3` par
+`new PrismaPg({ connectionString: process.env.DATABASE_URL! })`.
+
+### Étape 2 : une configuration vérifiée au démarrage
+
+```ts
+// src/config.ts : toute la configuration vient de l'environnement, vérifiée une fois au démarrage
+export interface Config {
+  PORT: number;
+  DATABASE_URL: string;
+  JWT_SECRET: string;
+  NODE_ENV: 'development' | 'production' | 'test';
+}
+
+let config: Config | undefined;
+
+export function lireConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  if (config) return config;
+  const erreurs: string[] = [];
+  if (!/^postgres(ql)?:\/\//.test(env.DATABASE_URL ?? '')) erreurs.push('DATABASE_URL doit être une adresse postgresql://');
+  if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) erreurs.push('JWT_SECRET doit faire au moins 32 caractères');
+  const port = Number(env.PORT ?? 3000);
+  if (!Number.isInteger(port) || port <= 0) erreurs.push('PORT doit être un entier positif');
+  // On nomme les variables fautives, jamais leur valeur (elle peut contenir un mot de passe)
+  if (erreurs.length) throw new Error(`Configuration invalide :\n- ${erreurs.join('\n- ')}`);
+
+  config = {
+    PORT: port,
+    DATABASE_URL: env.DATABASE_URL!,
+    JWT_SECRET: env.JWT_SECRET!,
+    NODE_ENV: env.NODE_ENV === 'production' || env.NODE_ENV === 'test' ? env.NODE_ENV : 'development',
+  };
+  return config;
+}
+```
+
+Le module d'authentification lit désormais le secret par cette fonction
+(`useFactory: () => new TextEncoder().encode(lireConfig().JWT_SECRET)`). Une variable manquante
+arrête l'API **au démarrage**, avec un message qui nomme la variable sans afficher sa valeur :
+
+```text
+$ JWT_SECRET=court DATABASE_URL=mysql://x node dist/main.js
+Error: Configuration invalide :
+- DATABASE_URL doit être une adresse postgresql://
+- JWT_SECRET doit faire au moins 32 caractères
+```
+
+Sur une plateforme, une instance qui ne démarre pas n'est jamais mise en service : l'ancienne
+version continue de répondre, et le journal dit pourquoi. C'est infiniment préférable à une API qui
+démarre puis échoue à la première connexion.
+
+<CodePlayground
+  client:load
+  title="Démarrer, ou refuser de démarrer"
+  template="static"
+  files={code.playgroundConfig}
+/>
+
+### Étape 3 : les sondes
+
+```ts
+// src/sante/sante.controller.ts : les sondes que la plateforme interroge
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { Public } from '../auth/acces.decorators.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+@Controller('sante')
+export class SanteController {
+  constructor(private readonly prisma: PrismaService) {}
+
+  // Vivant ? Le processus répond. Ne touche à rien d'autre : une base lente ne doit pas
+  // faire redémarrer toutes les instances.
+  @Public()
+  @Get()
+  vivant() {
+    return { statut: 'ok' };
+  }
+
+  // Prêt ? Il peut servir des requêtes : la base répond.
+  @Public()
+  @Get('pret')
+  async pret() {
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+      return { statut: 'pret' };
+    } catch {
+      throw new ServiceUnavailableException('Base de données injoignable');
+    }
+  }
+}
+```
+
+```ts
+// src/sante/sante.module.ts
+import { Module } from '@nestjs/common';
+import { SanteController } from './sante.controller.js';
+
+@Module({ controllers: [SanteController] })
+export class SanteModule {}
+```
+
+Ajoutez `SanteModule` aux `imports` d'`AppModule`. Deux sondes, deux questions :
+
+- **`/sante`** (vivant ?) ne dépend de rien. Si elle échoue, la plateforme redémarre l'instance.
+  Si elle testait la base, une panne de la base ferait redémarrer en boucle toutes les instances,
+  ce qui ne répare rien.
+- **`/sante/pret`** (prêt ?) vérifie la base. Tant qu'elle échoue, la plateforme n'envoie pas de
+  trafic à cette instance ; au démarrage d'une nouvelle version, elle attend qu'elle réponde avant
+  de basculer.
+
+### Étape 4 : des journaux JSON et un arrêt propre
+
+```ts
+// src/main.ts : démarrage, prêt pour une plateforme de conteneurs
+import 'reflect-metadata';
+import { ConsoleLogger } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { AppModule } from './app.module.js';
+import { lireConfig } from './config.js';
+import { configurer } from './configurer.js';
+
+const config = lireConfig(); // échoue tout de suite, avec un message clair, si une variable manque
+
+const app = configurer(
+  await NestFactory.create(AppModule, {
+    // En production : une ligne JSON par événement, sur la sortie standard
+    logger: new ConsoleLogger({ json: config.NODE_ENV === 'production' }),
+  }),
+);
+
+const description = new DocumentBuilder().setTitle('Outilthèque').setVersion('1').addBearerAuth().build();
+SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, description));
+
+// 0.0.0.0 : écouter sur toutes les interfaces du conteneur, pas seulement sur lui-même
+await app.listen(config.PORT, '0.0.0.0');
+```
+
+En production, chaque ligne de journal devient un objet JSON, que la plateforme sait indexer et
+filtrer (par niveau, par contexte) :
+
+```text
+{"level":"log","pid":1,"timestamp":1796341449498,"message":"Nest application successfully started","context":"NestApplication"}
+```
+
+L'**arrêt propre** était déjà en place : `enableShutdownHooks()` dans `configurer.ts` fait écouter
+`SIGTERM`, le signal qu'envoie la plateforme avant d'arrêter une instance ; Nest cesse alors
+d'accepter des connexions, appelle `onModuleDestroy` (qui ferme les connexions à la base), puis
+quitte. Nous l'avons mesuré dans un conteneur : `docker compose stop api` rend la main en un quart
+de seconde, sans attendre le délai au bout duquel Docker tue le processus.
+
+### Étape 5 : une tâche d'administration
+
+En production, la base est vide : pas de seed, qui créerait des comptes de démonstration. Comment
+créer le premier gestionnaire ? Par une **tâche ponctuelle**, lancée avec la même image que l'API :
+
+```ts
+// src/cli/creer-gestionnaire.ts : tâche d'administration ponctuelle, lancée avec l'image de l'API
+// node dist/cli/creer-gestionnaire.js <email> <nom>   (mot de passe dans MOT_DE_PASSE_INITIAL)
+import { PrismaPg } from '@prisma/adapter-pg';
+import { hacher } from '../auth/mot-de-passe.js';
+import { lireConfig } from '../config.js';
+import { PrismaClient } from '../generated/prisma/client.js';
+
+const [email, nom] = process.argv.slice(2);
+const motDePasse = process.env.MOT_DE_PASSE_INITIAL; // pas en argument : il finirait dans l'historique
+if (!email || !nom || !motDePasse || motDePasse.length < 12) {
+  console.error('Usage : MOT_DE_PASSE_INITIAL=… node dist/cli/creer-gestionnaire.js <email> <nom> (12 caractères minimum)');
+  process.exit(1);
+}
+
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: lireConfig().DATABASE_URL }) });
+const compte = await prisma.adherent.upsert({ // relancer la tâche ne crée pas de doublon
+  where: { email },
+  create: { email, nom, role: 'GESTIONNAIRE', empreinte: await hacher(motDePasse) },
+  update: { role: 'GESTIONNAIRE' },
+});
+console.log(JSON.stringify({ message: 'gestionnaire prêt', id: compte.id }));
+await prisma.$disconnect();
+```
+
+Le mot de passe passe par une variable d'environnement, pas par un argument : les arguments
+apparaissent dans la liste des processus et dans l'historique du terminal. `upsert` rend la tâche
+**rejouable** : la relancer ne crée pas de doublon.
+
+### Étape 6 : les tests, sur PostgreSQL aussi
+
+Les tests de bout en bout de l'atelier API utilisaient une base SQLite jetable. Ils passent
+maintenant sur une base PostgreSQL de test, vidée à chaque lancement. Le début du fichier change :
+
+```ts
+// test/outiltheque.e2e-spec.ts : l'application entière, sur une base PostgreSQL de test
+import { execSync } from 'node:child_process';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { PrismaPg } from '@prisma/adapter-pg';
+import request from 'supertest';
+import { PrismaClient } from '../src/generated/prisma/client.js';
+
+// Base et secret de test, fixés AVANT de charger l'application. Jamais la base de développement :
+// le test efface tout. Créez-la une fois : docker compose exec base createdb -U outiltheque outiltheque_test
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
+  ?? 'postgresql://outiltheque:outiltheque@localhost:5432/outiltheque_test';
+process.env.JWT_SECRET = 'secret-de-test-secret-de-test-secret-de-test';
+
+const { AppModule } = await import('../src/app.module.js');
+const { configurer } = await import('../src/configurer.js');
+const { HORLOGE } = await import('../src/commun/horloge.js');
+
+// Une horloge que le test avance à volonté
+const horloge = { instant: new Date('2027-03-01T10:00:00Z'), maintenant() { return this.instant; } };
+
+describe('Outilthèque (e2e)', () => {
+  let app: INestApplication;
+  let http: ReturnType<INestApplication['getHttpServer']>;
+  const jetons: Record<string, string> = {};
+
+  beforeAll(async () => {
+    // Repartir d'une base vide : identifiants à 1, aucune donnée d'un lancement précédent
+    const admin = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+    await admin.$executeRawUnsafe('DROP SCHEMA IF EXISTS public CASCADE');
+    await admin.$executeRawUnsafe('CREATE SCHEMA public');
+    await admin.$disconnect();
+    execSync('npx prisma migrate deploy && npx prisma db seed', { stdio: 'ignore', env: process.env });
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(HORLOGE).useValue(horloge)
+      .compile();
+    app = configurer(module.createNestApplication()); // la même configuration que main.ts
+    await app.init();
+    http = app.getHttpServer();
+    for (const [nom, mdp] of [['gestion', 'gestion-2027'], ['lucie', 'lucie-2027'], ['karim', 'karim-2027']]) {
+      const r = await request(http).post('/v1/auth/connexion')
+        .send({ email: `${nom}@outiltheque.test`, motDePasse: mdp }).expect(200);
+      jetons[nom] = r.body.jeton;
+    }
+  });
+
+  afterAll(() => app.close());
+```
+
+```bash
+docker compose exec base createdb -U outiltheque outiltheque_test   # une fois
+npm run test:e2e
+#  Test Files  1 passed (1)
+#       Tests  10 passed (10)
+```
+
+Les dix tests passent sans autre modification : c'est le bénéfice de la parité. Une requête qui
+n'aurait fonctionné que sous SQLite (une comparaison de texte sensible à la casse, un tri, une
+fonction de date) aurait échoué ici, et non en production.
+
+**Critère « terminé » de la séance 1 :** l'API tourne sur PostgreSQL en développement ; elle refuse
+de démarrer avec une configuration invalide ; `/sante` et `/sante/pret` répondent ; les tests de
+bout en bout passent sur PostgreSQL.
+
+## Séance 2 (3 h) : l'image et la mise en ligne
+
+### Étape 7 : une image, trois cibles
+
+```dockerfile
+# --- Construire : dépendances complètes, client Prisma, compilation ---
+FROM node:26-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npx prisma generate && npm run build
+
+# --- Migrer : une image à part, lancée UNE fois par déploiement (tâche de mise en production) ---
+FROM build AS migrations
+CMD ["npx", "prisma", "migrate", "deploy"]
+
+# --- Exécuter : seulement le JavaScript compilé et les dépendances de production ---
+FROM node:26-alpine AS execution
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=build /app/dist ./dist
+USER node
+EXPOSE 8080
+ENV PORT=8080
+CMD ["node", "dist/main.js"]
+```
+
+```text
+node_modules
+dist
+.env
+*.db
+src/generated
+test
+*.tsbuildinfo
+```
+
+Par rapport au Dockerfile du chapitre Docker, trois différences :
+
+- `npx prisma generate` pendant la construction : le client Prisma est **généré**, il n'est pas
+  dans le dépôt (`src/generated` est ignoré).
+- Une cible **`migrations`**, qui garde le CLI Prisma (une dépendance de développement) pour
+  appliquer les migrations ; l'image d'exécution, elle, n'en a pas besoin.
+- `PORT=8080`, la valeur qu'attendent par défaut plusieurs plateformes de conteneurs ; beaucoup
+  fournissent aussi leur propre variable `PORT`, que `lireConfig` lit et qui l'emporte.
+
+`prisma generate` n'a pas besoin de base de données, mais `prisma.config.ts` lisait
+`DATABASE_URL` avec `env()`, qui échoue si la variable manque. Pendant la construction de l'image,
+il n'y a pas (et il ne doit pas y avoir) d'adresse de base :
+
+```ts
+// prisma.config.ts : l'adresse de la base vient de l'environnement (.env en développement)
+import 'dotenv/config';
+import { defineConfig } from 'prisma/config';
+
+export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  migrations: { path: 'prisma/migrations', seed: 'tsx prisma/seed.ts' },
+  // generate n'a pas besoin de base (construction de l'image) ; migrate, si
+  datasource: { url: process.env.DATABASE_URL ?? '' },
+});
+```
+
+### Étape 8 : la répétition générale
+
+Avant de payer une plateforme, rejouez le déploiement sur votre machine, dans les mêmes conditions :
+image construite une fois, configuration par l'environnement, base séparée, migrations en tâche
+ponctuelle, disque en lecture seule.
+
+```yaml
+# compose.yaml : la « répétition générale » du déploiement, sur votre machine
+services:
+  base:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: outiltheque
+      POSTGRES_PASSWORD: outiltheque
+      POSTGRES_DB: outiltheque
+    ports: ["5432:5432"]       # pour le développement : npm run start:dev depuis l'hôte
+    volumes: [donnees:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U outiltheque"]
+      interval: 2s
+      retries: 15
+
+  migrations:                  # tâche ponctuelle : docker compose run --rm migrations
+    build: { context: ., target: migrations }
+    environment:
+      DATABASE_URL: postgresql://outiltheque:outiltheque@base:5432/outiltheque
+    depends_on: { base: { condition: service_healthy } }
+    profiles: [outils]         # ne démarre pas avec « up »
+
+  api:
+    build: { context: ., target: execution }
+    environment:
+      DATABASE_URL: postgresql://outiltheque:outiltheque@base:5432/outiltheque
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET doit être défini}
+    ports: ["8080:8080"]
+    read_only: true            # comme sur beaucoup de plateformes : pas d'écriture sur le disque
+    depends_on: { base: { condition: service_healthy } }
+
+volumes:
+  donnees:
+```
+
+```bash
+export JWT_SECRET="$(openssl rand -base64 32)"
+docker compose build
+docker compose up -d base
+docker compose run --rm migrations            # « All migrations have been successfully applied. »
+docker compose up -d api
+curl -s localhost:8080/sante/pret             # {"statut":"pret"}
+curl -s localhost:8080/v1/outils              # {"donnees":[],"page":1,"parPage":10,"total":0}
+read -rs MOT_DE_PASSE_INITIAL && export MOT_DE_PASSE_INITIAL   # saisi sans écho, absent de l'historique
+docker compose run --rm -e MOT_DE_PASSE_INITIAL api node dist/cli/creer-gestionnaire.js awa@outiltheque.fr "Awa Diallo"
+# {"message":"gestionnaire prêt","id":1}
+```
+
+Nous avons rejoué cette séquence ; quelques constats qui valent d'être refaits :
+
+- `docker exec` dans l'API, puis `touch /app/x` : `Read-only file system`. L'application n'écrit
+  rien sur le disque, elle survivra donc à une plateforme qui n'en fournit pas.
+- `docker compose stop base`, puis `curl localhost:8080/sante/pret` : `503` « Base de données
+  injoignable », pendant que `/sante` répond toujours `200`. On redémarre la base : `200` de nouveau,
+  sans redémarrer l'API.
+- `docker compose logs api` : une ligne JSON par événement.
+
+<PredictionQuiz
+  client:load
+  id="pret-sans-migration"
+  code={code.quizMigration}
+  question="Que répondent les deux requêtes ?"
+  options={[
+    { text: "503 puis 503 : la base n'est pas prête", correct: false },
+    { text: "200 {\"statut\":\"pret\"} puis une erreur 500", correct: true },
+    { text: "200 puis 200 avec une liste vide", correct: false },
+    { text: "L'API ne démarre pas : Prisma vérifie le schéma au démarrage", correct: false }
+  ]}
+  explanation="La sonde /sante/pret exécute SELECT 1 : la base répond, la sonde dit « prêt ». Mais la table Outil n'existe pas encore : la requête du catalogue échoue (erreur Prisma P2021, « The table public.Outil does not exist »), et le filtre d'erreurs renvoie un 500 générique, le détail partant dans le journal. Nous l'avons observé tel quel. Deux leçons : la migration est une étape explicite du déploiement, à lancer AVANT de démarrer la nouvelle version ; et une sonde ne prouve que ce qu'elle teste. On pourrait lui faire vérifier que la dernière migration est appliquée, au prix d'une sonde plus lente."
+/>
+
+<PredictionQuiz
+  client:load
+  id="ecoute-localhost"
+  code={code.quizEcoute}
+  question="Que se passe-t-il depuis l'hôte ?"
+  options={[
+    { text: "La réponse {\"statut\":\"ok\"} : le port est publié", correct: false },
+    { text: "La connexion est coupée sans réponse : le processus n'écoute que sur l'interface interne du conteneur", correct: true },
+    { text: "Une erreur 403 : 127.0.0.1 refuse les connexions extérieures", correct: false },
+    { text: "Docker refuse de lancer le conteneur", correct: false }
+  ]}
+  explanation="Dans un conteneur, 127.0.0.1 désigne le conteneur lui-même. Le trafic publié par -p arrive par son interface réseau, sur laquelle personne n'écoute : nous avons obtenu une connexion coupée (curl s'arrête avec le code 56) alors que la même requête, lancée à l'intérieur du conteneur, répondait. Sur une plateforme, c'est la sonde qui échoue, et la nouvelle version n'est jamais mise en service. D'où le '0.0.0.0' de main.ts : écouter sur toutes les interfaces du conteneur, qui n'est lui-même joignable que par ce que la plateforme expose."
+/>
+
+### Étape 9 : mettre en ligne
+
+Toutes les plateformes de conteneurs managées demandent les mêmes six choses ; seuls les noms
+changent. Faites ce tableau pour la vôtre **avant** de commencer :
+
+| Ce que vous avez répété en local | Sur la plateforme |
+|---|---|
+| `docker compose build` | construire l'image et la pousser dans le **registre** de la plateforme, étiquetée par version |
+| le service `base` | une **base PostgreSQL managée**, sauvegardée, dans la même région |
+| `JWT_SECRET` exporté, `DATABASE_URL` dans `compose.yaml` | des **secrets** de la plateforme, jamais des variables en clair |
+| `docker compose run --rm migrations` | une **tâche** (*job*) lancée avec l'image `migrations`, avant chaque nouvelle version |
+| `curl /sante` et `/sante/pret` | les **sondes** de vie et de démarrage déclarées à la plateforme |
+| `docker compose logs api` | la console de **journaux** de la plateforme |
+
+Voici le déroulé sur **Google Cloud Run**, service de conteneurs managé, en région Paris
+(`europe-west9`). Les options ont été vérifiées contre l'aide de la version 570 de `gcloud`, pas
+sur un projet réel : consultez la documentation à jour, les tarifs, et posez une **alerte de
+budget** avant tout. Une plateforme européenne (OVHcloud, Scaleway, Clever Cloud…) suit les mêmes
+six étapes ; le chapitre Docker rappelle ce qui peut guider ce choix (RGPD, souveraineté).
+
+```bash
+# 0. Variables du déploiement (adaptez PROJET)
+PROJET=mon-projet; REGION=europe-west9; VERSION=$(git rev-parse --short HEAD)
+DEPOT=$REGION-docker.pkg.dev/$PROJET/outiltheque
+
+# 1. Registre, puis les deux images de cette version
+gcloud artifacts repositories create outiltheque --repository-format=docker --location=$REGION
+gcloud auth configure-docker $REGION-docker.pkg.dev
+docker build --target execution -t $DEPOT/api:$VERSION .
+docker build --target migrations -t $DEPOT/migrations:$VERSION .
+docker push $DEPOT/api:$VERSION && docker push $DEPOT/migrations:$VERSION
+
+# 2. Secrets (la base PostgreSQL managée est créée dans la console, même région)
+printf '%s' "$(openssl rand -base64 32)" | gcloud secrets create jwt-secret --data-file=-
+printf '%s' "postgresql://api:<mot-de-passe>@localhost/outiltheque?host=/cloudsql/$PROJET:$REGION:outiltheque-bdd" \
+  | gcloud secrets create database-url --data-file=-
+
+# 3. Migrations, en tâche ponctuelle
+gcloud run jobs create migrer --image=$DEPOT/migrations:$VERSION --region=$REGION \
+  --set-secrets=DATABASE_URL=database-url:latest --set-cloudsql-instances=$PROJET:$REGION:outiltheque-bdd
+gcloud run jobs execute migrer --region=$REGION --wait
+
+# 4. Le service, avec ses secrets et ses sondes
+gcloud run deploy outiltheque --image=$DEPOT/api:$VERSION --region=$REGION --port=8080 \
+  --set-env-vars=NODE_ENV=production \
+  --set-secrets=DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest \
+  --add-cloudsql-instances=$PROJET:$REGION:outiltheque-bdd \
+  --startup-probe=httpGet.path=/sante/pret,httpGet.port=8080 \
+  --liveness-probe=httpGet.path=/sante,httpGet.port=8080 \
+  --allow-unauthenticated
+```
+
+Quelques points propres à cette plateforme : la base managée de Google (Cloud SQL) est jointe par
+un connecteur qui expose un **socket** dans le conteneur, d'où le paramètre `host=/cloudsql/…` de
+l'adresse (nous avons vérifié que le pilote `pg` accepte cette forme, avec un socket local) ; le
+compte de service qui exécute l'API doit recevoir les rôles d'accès aux secrets
+(`roles/secretmanager.secretAccessor`) et de client Cloud SQL (`roles/cloudsql.client`) ; enfin,
+`--allow-unauthenticated` rend l'API publique, ce qui est voulu ici, puisque l'authentification est
+faite par l'API elle-même.
+
+La plateforme fournit l'URL en HTTPS. Créez le gestionnaire avec une seconde tâche ponctuelle,
+lancée avec l'image `api`, la commande `node dist/cli/creer-gestionnaire.js` et le mot de passe en
+secret.
+
+### Étape 10 : vérifier en ligne, puis revenir en arrière
+
+Un déploiement n'est fini que lorsqu'il est **vérifié** :
+
+```bash
+URL=$(gcloud run services describe outiltheque --region=$REGION --format='value(status.url)')
+curl -s $URL/sante/pret && curl -s "$URL/v1/outils?parPage=1"
+gcloud run services logs read outiltheque --region=$REGION --limit=20
+```
+
+Puis faites ce qu'on ne fait jamais assez : **revenir en arrière** volontairement. Déployez une
+version qui change visiblement une réponse, vérifiez-la, puis renvoyez tout le trafic sur la
+révision précédente, que la plateforme a gardée :
+
+```bash
+gcloud run revisions list --service=outiltheque --region=$REGION
+gcloud run services update-traffic outiltheque --region=$REGION --to-revisions=<révision-précédente>=100
+```
+
+Le retour arrière ne défait pas les **migrations** : si la nouvelle version a supprimé une colonne,
+l'ancienne ne la retrouvera pas. C'est l'objet de l'exercice.
+
+<KeyConcept title="Le déploiement se joue en dehors de l'image">
+  L'image est la partie facile : elle est identique partout. Ce qui fait réussir ou échouer une mise
+  en ligne se passe autour d'elle : la configuration (vérifiée au démarrage), la base (migrée
+  **avant** la nouvelle version, et compatible avec l'ancienne), les sondes (qui empêchent une
+  instance cassée de recevoir du trafic) et le retour arrière (essayé avant d'en avoir besoin).
+  La répétition générale avec Compose sert à rater tout cela sur votre machine plutôt qu'en ligne.
+</KeyConcept>
+
+**Critère « terminé » de la séance 2 :** l'URL publique répond en HTTPS ; un gestionnaire créé par
+tâche ponctuelle se connecte ; une version a été déployée puis annulée par un retour arrière, avec
+les commandes et les réponses notées dans le journal de déploiement.
+
+## Exercice
+
+<ExerciseBlock title="Renommer une colonne sans coupure" difficulty={3}>
+
+  L'association veut renommer `cautionCentimes` en `depotCentimes` (le mot « caution » prête à
+  confusion). Pendant un déploiement, l'ancienne et la nouvelle version de l'API tournent **en
+  même temps** quelques instants, et la plateforme doit pouvoir revenir à l'ancienne.
+
+  1. Expliquez pourquoi une seule migration `ALTER TABLE … RENAME COLUMN`, déployée avec la nouvelle
+     version, casse le service.
+  2. Proposez un plan en plusieurs déploiements, chacun compatible avec la version précédente.
+
+  <details>
+  <summary>Solution</summary>
+
+  1. La migration s'exécute **avant** le démarrage de la nouvelle version. Dès qu'elle est
+     appliquée, les instances de l'ancienne version, qui servent encore le trafic, cherchent
+     `cautionCentimes` et échouent (erreur `500` sur tout le catalogue). Et un retour arrière
+     relancerait cette ancienne version sur une base qui n'a plus sa colonne.
+
+  2. Le plan « étendre, puis contracter » (*expand and contract*), en trois versions :
+
+     - **Version A (étendre).** Migration : ajouter `depotCentimes`, facultative, et la remplir
+       (`UPDATE "Outil" SET "depotCentimes" = "cautionCentimes"`). Le code **écrit les deux**
+       colonnes et lit encore l'ancienne. L'ancienne version fonctionne toujours : elle ignore la
+       nouvelle colonne.
+     - **Version B (basculer).** Le code lit et écrit `depotCentimes` seulement ; une migration rend
+       la colonne obligatoire. Retour arrière possible vers A, qui écrit les deux.
+     - **Version C (contracter).** Une fois B stable, migration qui supprime `cautionCentimes`.
+       Retour arrière possible vers B, qui ne l'utilise plus.
+
+     Côté API, `cautionCentimes` est un champ du contrat `/v1` : on le garde dans les réponses de
+     `/v1` (calculé depuis `depotCentimes`), et le nouveau nom n'apparaît qu'en `/v2`. Renommer une
+     colonne et renommer un champ d'API sont deux décisions distinctes.
+  </details>
+
+</ExerciseBlock>
+
+## Livrable et critère « terminé »
+
+- L'URL publique de l'API, et `/docs` accessible.
+- Le dépôt, avec `Dockerfile`, `.dockerignore`, `compose.yaml`, `.env.example` (sans aucun secret)
+  et les tests de bout en bout sur PostgreSQL.
+- Le **journal de déploiement** : chaque commande lancée, sa sortie utile, la vérification en ligne,
+  le retour arrière, et ce qui a échoué en route avec la correction.
+- Le tableau « répétition locale → plateforme » rempli pour la plateforme utilisée.
+
+L'atelier est **terminé** quand votre binôme redéploie une nouvelle version en suivant seulement
+votre journal, et que vous savez dire combien coûte le service s'il reste allumé un mois.
+
+## Pièges
+
+<CommonError title="Lancer les migrations au démarrage de chaque instance">
+  `CMD npx prisma migrate deploy && node dist/main.js` paraît pratique. Mais avec deux instances,
+  deux migrations démarrent en même temps ; l'image d'exécution doit alors contenir le CLI Prisma ;
+  et une migration longue retarde le démarrage au point que la sonde échoue. Une migration est une
+  **tâche** du déploiement, lancée une fois, avant la nouvelle version.
+</CommonError>
+
+<CommonError title="Mettre les secrets dans l'image ou dans des variables en clair">
+  Un `COPY .env` dans le Dockerfile (ou un `.env` oublié dans `.dockerignore`) publie vos secrets à
+  quiconque peut tirer l'image. Une variable d'environnement en clair dans la configuration du
+  service est visible de tous ceux qui ont accès à la console. Les secrets vont dans le gestionnaire
+  de secrets de la plateforme, et ne sont injectés qu'à l'exécution.
+</CommonError>
+
+- **Écouter sur `127.0.0.1`** dans le conteneur (quiz).
+- **Fichiers téléversés sur le disque** de l'instance : perdus au prochain déploiement ; utilisez
+  un stockage objet.
+- **Base dans une autre région** que l'API : chaque requête traverse l'Europe, et la latence
+  s'additionne à chaque aller-retour.
+- **Pas d'alerte de budget** : une instance minimale maintenue allumée, une base surdimensionnée,
+  et la facture arrive à la fin du mois.
+- **Le tag `latest`** pour déployer : impossible de savoir quelle version tourne, ni de revenir à la
+  précédente. Une étiquette par commit.
+
+## Spécifier un déploiement confié à un agent
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="expert"
+  title="Le déploiement continu de l'outilthèque, spécifié puis prouvé"
+>
+  <p>
+    L'étape suivante est d'automatiser ce que vous avez fait à la main : à chaque fusion sur la
+    branche principale, construire, migrer, déployer, vérifier. Un assistant peut écrire le workflow ;
+    la spécification et la décision de la mettre en service sont les vôtres.
+  </p>
+  <ol>
+    <li>
+      <strong>Spécifiez</strong> le workflow sous forme d'exigences vérifiables : déclencheur ;
+      tests de bout en bout sur PostgreSQL avant tout ; images étiquetées par commit ; migrations en
+      tâche, avant le service ; secrets de la plateforme seulement (aucun dans le dépôt ni dans les
+      journaux) ; vérification de <code>/sante/pret</code> sur l'URL publique ; arrêt et alerte si
+      elle échoue ; procédure de retour arrière écrite.
+    </li>
+    <li>
+      Faites écrire le workflow. Si un agent le met au point, il travaille sur un projet de
+      préproduction, avec un compte de service aux droits limités au déploiement : jamais vos
+      identifiants personnels, jamais la production.
+    </li>
+    <li>
+      <strong>Prouvez</strong> chaque exigence par un essai : un test qui échoue doit bloquer le
+      déploiement ; une migration volontairement fausse doit empêcher la nouvelle version de
+      démarrer ; un secret absent doit arrêter l'API au démarrage, l'ancienne version continuant de
+      répondre.
+    </li>
+  </ol>
+  <p>
+    Livrable : la spécification, le workflow, et pour chaque exigence l'essai qui la prouve, avec le
+    lien vers l'exécution du workflow. C'est vous qui activez le déploiement automatique en
+    production, et vous qui en répondez.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Atelier déploiement sur le cloud — R5.DWeb-DI.06 (6 h)">
+
+**Visée :** item de R5.DWeb-DI.06 « Déploiement sur le cloud » ; AC34.05 « Maîtriser l'hébergement
+et le déploiement d'applications ». S'appuie sur 5.3.4 et 5.3.5 (R5.DWeb-DI.08, séances HC6 à HC9),
+qui doivent précéder : l'atelier n'y revient pas, il les applique à une API avec base de données.
+
+**Matériel :** Docker et Compose sur les postes (ou une machine de TP partagée). Pour l'étape 9,
+trois possibilités, à choisir en début d'année : un projet sur une plateforme de conteneurs avec
+crédits éducation ; une plateforme européenne dont l'établissement a un compte ; à défaut, la
+répétition générale tient lieu de déploiement, sur une machine virtuelle de l'établissement
+(Compose y tourne tel quel) et l'étape 9 se fait en lecture commentée. Vérifier les conditions et
+les tarifs du moment ; ne jamais faire saisir de carte bancaire personnelle aux étudiants.
+
+**Déroulé suggéré (séance 1, 3 h) :**
+1. Le contrat des douze facteurs appliqué à l'outilthèque — 20 min
+2. PostgreSQL en développement, nouvel historique de migrations, adaptateur — 35 min
+3. Configuration vérifiée au démarrage, playground — 25 min
+4. Sondes : vie et disponibilité, pourquoi deux — 25 min
+5. Journaux JSON, arrêt propre, mesure de `SIGTERM` — 20 min
+6. Tâche d'administration — 20 min
+7. Tests de bout en bout sur PostgreSQL — 25 min
+8. Bilan : chaque binôme coche le tableau du contrat — 10 min
+
+**Déroulé suggéré (séance 2, 3 h) :**
+1. Dockerfile à trois cibles, `prisma generate` sans base — 25 min
+2. Répétition générale avec Compose, constats (lecture seule, base arrêtée) ; quiz — 45 min
+3. Tableau « local → plateforme » pour la plateforme retenue — 15 min
+4. Mise en ligne : registre, secrets, migrations, service — 50 min
+5. Vérification en ligne, puis retour arrière volontaire — 25 min
+6. Exercice du renommage, mise en commun — 20 min
+
+**Erreurs fréquentes :**
+- Ancien historique de migrations SQLite appliqué à PostgreSQL.
+- `env('DATABASE_URL')` qui fait échouer la construction de l'image.
+- API qui écoute sur `127.0.0.1` ; port différent de celui que la plateforme attend.
+- Migrations oubliées : sonde verte, catalogue en `500` (quiz).
+- Secrets passés en variables en clair, ou dans l'image.
+- Sonde de vie qui teste la base.
+- Aucune alerte de budget ; service laissé allumé après la séance.
+
+</TeacherNote>

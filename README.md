@@ -6,15 +6,15 @@ Un livre-site couvrant les 6 semestres du développement web en BUT Métiers du 
 
 ## Chiffres clés
 
-- **156 pages** de contenu (~61 000 lignes MDX)
-- 🎮 **159 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **257 quiz prédictifs**
-- 🤖 **92 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+- **169 pages** de contenu (~72 000 lignes MDX)
+- 🎮 **177 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **280 quiz prédictifs**
+- 🤖 **105 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **9 annexes** : glossaire (181 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur, spirales du livre
+- 📎 **9 annexes** : glossaire (197 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur, spirales du livre
 
 ## Stack technique
 
@@ -57,6 +57,8 @@ de départ et, sauf exception, un corrigé. Ils sont téléchargeables depuis le
 | `asso-mmi` | 2.1.1 CSS Grid à 2.1.4 Variables CSS | HTML fourni, `style.css` vide | CSS complet (étape 2, thème sombre), `rapport.md` |
 | `carnet-projets-api` | 2.6.1 Un premier serveur, 2.6.2 Modéliser et stocker | section « Installer et lancer » | Express 5 + better-sqlite3, MVC, exercice `POST /api/projets`, tests |
 | `visite-xr` | 5.1.6 TP réalité virtuelle | séance 1 : Vite, TypeScript, Three.js, HTTPS local | aucun (projet d'équipe) |
+| `tableau-collaboratif` | Atelier 12 (R5.05) : application collaborative | serveur `ws` fourni, protocole, `src/main.ts` à écrire | client complet (état optimiste, reconnexion, conflits), tests unitaires et d'intégration |
+| `compte-citoyen-oidc` | Atelier 22 (R5.06) : OAuth 2 et OpenID Connect | fournisseur d'identité local complet, application et API à compléter, 3 tests | flux code + PKCE, session côté serveur, API protégée par JWT, 9 tests de bout en bout |
 
 ```
 projets/<nom>/
@@ -339,9 +341,9 @@ docs/
   R2.11 (CMS), R2.14, POO, sessions et back office, positionnement et frameworks CSS, stockage et promesses,
   SEO, Template Method, NestJS, Web Workers et cartes, publier un composant, cryptographie, Partie 6,
   sujets de SAÉ, évaluations internes, projets téléchargeables, plans de séances par ressource, dédoublonnage.
-- [ ] **Volumes du PN au S5** : R5.DWeb-DI.05, .06 et .07 (50 h chacune) laissent des ateliers à construire
-  localement (voir les paragraphes « Écart » des plans de séances du S5).
-- [ ] Non traités : XML dans les services web (R4.07), audio et vidéo au niveau S3 (R3.12).
+- [x] **Volumes du PN au S5** couverts par 11 ateliers guidés (groupe 5.5) pour R5.DWeb-DI.05, .06 et .07.
+- [x] XML dans les services web (4.2.6) et audio et vidéo sur mesure au S3 (3.2.6).
+- [ ] Mettre 4.2.5 (NestJS) à jour de Nest 12 (modules ES, Vitest) ; R3.12 dépasse de 3 h avec 3.2.6 (voir le plan).
 - [x] **Spirale** : encadrés « Réactiver » en tête de groupe (90 questions qui remontent jusqu'à quatre semestres),
   révision espacée dans « Ma progression », annexe « Les spirales du livre », synthèses cumulatives des Parties 2 à 5.
 

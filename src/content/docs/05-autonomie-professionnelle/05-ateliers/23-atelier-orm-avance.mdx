@@ -1,0 +1,928 @@
+---
+title: "Atelier : ORM avancé, relations et requêtes complexes"
+description: "Six heures sur l'abstraction des données avec Prisma, autour d'une AMAP : toutes les formes de relations, suppressions en cascade, écritures imbriquées, concurrence optimiste, filtres relationnels, agrégats, pagination par curseur, SQL brut paramétré, lecture du SQL généré et des plans d'exécution"
+sidebar:
+  order: 23
+  badge:
+    text: R5.DWeb-DI.06
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/23-atelier-orm-avance';
+
+Une AMAP (association pour le maintien d'une agriculture paysanne) relie des familles à des
+producteurs de la région : chaque saison, un adhérent **souscrit** des paniers à un contrat
+(légumes, œufs), et le producteur les apporte à une **distribution** hebdomadaire. Le trésorier veut
+savoir qui n'a pris que des légumes, quel producteur a le plus de paniers, combien il reste de
+places au contrat « Œufs ». Et le soir de l'ouverture des souscriptions, quarante familles cliquent
+en même temps sur un contrat de trente paniers.
+
+Le chapitre [ORM et bases relationnelles](/04-specialisation/02-back-profondeur/03-orm-bdd/) du S4
+a posé les bases : modèles, relation 1-N et N-N, `include`, N+1, transactions, migrations. Cet atelier
+va au bout de l'**abstraction des données** : toutes les formes de relations et ce que devient une
+ligne quand on supprime sa voisine, des écritures sûres quand deux requêtes se croisent, et des
+requêtes complexes dont vous lirez le SQL généré.
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | Le modèle de l'AMAP, ses écritures concurrentes et ses requêtes de gestion, prouvés par des tests |
+| **Durée** | 6 h : deux séances de 3 h |
+| **Matériel** | Node 22 ou plus récent ; `sqlite3` en ligne de commande (facultatif, pour les plans d'exécution) |
+| **Travail** | Seul ou en binôme |
+| **Livrable** | Le projet, `npm test` vert, et une fiche « requête → SQL généré → plan d'exécution » pour trois requêtes |
+
+| Séance | Thème | Critère « terminé » |
+|---|---|---|
+| 1 | Relations et écritures | Le schéma couvre cinq formes de relations ; la course entre deux souscriptions est reproduite puis corrigée |
+| 2 | Requêtes complexes | Les huit requêtes donnent les résultats attendus, chacune en une seule instruction ; un index est justifié par un plan d'exécution |
+
+## Ce que vous savez déjà
+
+<Prerequisite items={[
+  "SELECT, JOIN, GROUP BY, clés primaires et étrangères (3.3.4 Bases de données)",
+  "Schéma Prisma, relation 1-N, N-N avec table de liaison, include et select, N+1, $transaction (4.2.3 ORM et bases relationnelles)",
+  "Promise.all et l’entrelacement des await (2.3.5 Stocker et attendre)"
+]} />
+
+## Séance 1 (3 h) : relations et écritures
+
+### Étape 1 : le projet
+
+Un projet TypeScript sans framework : l'atelier porte sur la couche de données, qu'on branchera
+ensuite dans n'importe quel contrôleur (celui de l'[atelier API](/05-autonomie-professionnelle/05-ateliers/21-atelier-api-complete/),
+par exemple).
+
+```bash
+mkdir amap && cd amap && npm init -y
+npm pkg set type=module
+npm install @prisma/client@7 @prisma/adapter-better-sqlite3@7
+npm install --save-dev prisma@7 dotenv tsx typescript @types/node
+echo 'DATABASE_URL="file:./amap.db"' > .env
+```
+
+```json
+{
+  "scripts": {
+    "db:migrer": "prisma migrate dev",
+    "db:generer": "prisma generate",
+    "db:remplir": "prisma db seed",
+    "requetes": "tsx src/requetes.ts",
+    "check": "tsc",
+    "test": "tsx --test tests/*.test.ts"
+  }
+}
+```
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["src", "prisma", "tests"]
+}
+```
+
+```ts
+// prisma.config.ts
+import 'dotenv/config';
+import { defineConfig, env } from 'prisma/config';
+
+export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  migrations: { path: 'prisma/migrations', seed: 'tsx prisma/seed.ts' },
+  datasource: { url: env('DATABASE_URL') }, // .env : DATABASE_URL="file:./amap.db"
+});
+```
+
+```ts
+// src/prisma.ts : un client partagé ; JOURNAL_SQL=1 affiche chaque requête envoyée
+import 'dotenv/config';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import { PrismaClient } from './generated/prisma/client.ts';
+
+export const prisma = new PrismaClient({
+  adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? 'file:./amap.db' }),
+  log: process.env.JOURNAL_SQL ? ['query'] : [],
+});
+```
+
+### Étape 2 : cinq formes de relations
+
+```prisma
+// prisma/schema.prisma : une AMAP (association pour le maintien d'une agriculture paysanne)
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Adherent {
+  id            Int            @id @default(autoincrement())
+  nom           String
+  email         String         @unique
+  // Auto-relation 1-N : un adhérent peut en parrainer d'autres
+  parrain       Adherent?      @relation("Parrainage", fields: [parrainId], references: [id], onDelete: SetNull)
+  parrainId     Int?
+  filleuls      Adherent[]     @relation("Parrainage")
+  souscriptions Souscription[]
+}
+
+model Producteur {
+  id            Int            @id @default(autoincrement())
+  nom           String
+  commune       String
+  contrats      Contrat[]
+  distributions Distribution[] // N-N implicite : Prisma crée la table de liaison
+}
+
+model Contrat {
+  id                 Int            @id @default(autoincrement())
+  intitule           String
+  saison             Int
+  prixPanierCentimes Int
+  paniersMax         Int
+  version            Int            @default(0) // pour la concurrence optimiste
+  producteur         Producteur     @relation(fields: [producteurId], references: [id], onDelete: Restrict)
+  producteurId       Int
+  souscriptions      Souscription[]
+
+  @@unique([producteurId, intitule, saison])
+  @@index([saison])
+}
+
+// N-N explicite : la liaison porte ses propres données (nombre de paniers, date)
+model Souscription {
+  adherent   Adherent @relation(fields: [adherentId], references: [id], onDelete: Cascade)
+  adherentId Int
+  contrat    Contrat  @relation(fields: [contratId], references: [id], onDelete: Restrict)
+  contratId  Int
+  nbPaniers  Int
+  creeLe     DateTime @default(now())
+
+  @@id([adherentId, contratId])
+  @@index([contratId])
+}
+
+model Distribution {
+  id          Int          @id @default(autoincrement())
+  date        DateTime     @unique
+  lieu        String
+  producteurs Producteur[]
+}
+```
+
+| Relation | Dans le schéma | En base |
+|---|---|---|
+| **1-N** | un producteur, ses contrats | `Contrat.producteurId`, clé étrangère |
+| **N-N explicite** | adhérents et contrats, **avec** des données (`nbPaniers`, `creeLe`) | la table `Souscription`, clé primaire composée |
+| **N-N implicite** | distributions et producteurs présents, **sans** donnée | une table `_DistributionToProducteur` créée par Prisma |
+| **Auto-relation** | un adhérent parraine d'autres adhérents | `Adherent.parrainId` pointe vers `Adherent` ; le nom `"Parrainage"` relie les deux côtés |
+| **Unicité composée** | un producteur n'a qu'un contrat « Légumes » par saison | `@@unique([producteurId, intitule, saison])` |
+
+Chaque clé étrangère dit aussi ce qui arrive **à la suppression** de la ligne visée (`onDelete`) :
+
+| Si l'on supprime… | Règle | Effet |
+|---|---|---|
+| un adhérent | `Cascade` sur `Souscription` | ses souscriptions disparaissent avec lui |
+| un adhérent | `SetNull` sur `parrainId` | ses filleuls restent, sans parrain |
+| un contrat | `Restrict` sur `Souscription` | refusé tant qu'il a des souscriptions |
+| un producteur | `Restrict` sur `Contrat` | refusé tant qu'il a des contrats |
+
+Ces règles sont des **décisions métier** écrites dans le schéma, donc appliquées par la base
+elle-même, quel que soit le code qui supprime. Un trésorier ne doit pas pouvoir effacer un
+producteur et, avec lui, l'historique de ce qui a été payé.
+
+```bash
+npm run db:migrer -- --name init
+npm run db:generer
+```
+
+Ouvrez `prisma/migrations/…_init/migration.sql`. La relation implicite y est devenue une vraie
+table :
+
+```sql
+CREATE TABLE "_DistributionToProducteur" (
+    "A" INTEGER NOT NULL,
+    "B" INTEGER NOT NULL,
+    CONSTRAINT "_DistributionToProducteur_A_fkey" FOREIGN KEY ("A") REFERENCES "Distribution" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "_DistributionToProducteur_B_fkey" FOREIGN KEY ("B") REFERENCES "Producteur" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+```
+
+Une relation implicite est commode tant que la liaison ne porte aucune information. Le jour où
+l'AMAP voudra noter « Paul apporte 30 boîtes à cette distribution », il faudra la rendre explicite,
+avec une migration qui recopie les données : choisissez explicite dès qu'un doute existe.
+
+<KeyConcept title="Une ligne n'est pas un objet">
+  Un ORM fait correspondre des **lignes** et des **objets**, mais les deux mondes ne pensent pas
+  pareil : un objet pointe vers d'autres objets, une ligne contient une clé. Certains ORM (Active
+  Record, comme Lucid ou Eloquent) donnent à chaque objet ses méthodes `save()` et chargent les
+  relations « à la demande », au premier accès : pratique, mais chaque accès peut déclencher une
+  requête cachée, d'où le N+1. Prisma fait le choix inverse : il renvoie des **objets simples**,
+  sans méthode, et une relation n'est chargée que si vous la demandez (`include`, `select`). Ce que
+  vous lisez dans l'appel est exactement ce qui part en base.
+</KeyConcept>
+
+### Étape 3 : des écritures imbriquées
+
+Le seed remplit l'AMAP en peu d'appels : `create` imbriqué (un producteur et ses contrats),
+`connect` pour relier des lignes existantes (la relation implicite), `createMany` pour un lot.
+
+```ts
+// prisma/seed.ts : une AMAP de démonstration (npm run db:remplir)
+import { prisma } from '../src/prisma.ts';
+
+await prisma.souscription.deleteMany();
+await prisma.distribution.deleteMany();
+await prisma.contrat.deleteMany();
+await prisma.producteur.deleteMany();
+await prisma.adherent.deleteMany();
+
+// Écriture imbriquée : un producteur et ses contrats en un seul appel
+const lena = await prisma.producteur.create({
+  data: {
+    nom: 'Léna Garnier', commune: 'Saint-Herblain',
+    contrats: { create: [
+      { intitule: 'Légumes', saison: 2027, prixPanierCentimes: 1500, paniersMax: 40 },
+      { intitule: 'Légumes', saison: 2026, prixPanierCentimes: 1400, paniersMax: 35 },
+    ] },
+  },
+});
+const paul = await prisma.producteur.create({
+  data: {
+    nom: 'Paul Leroy', commune: 'Bouguenais',
+    contrats: { create: [{ intitule: 'Œufs', saison: 2027, prixPanierCentimes: 450, paniersMax: 3 }] },
+  },
+});
+await prisma.producteur.create({ data: { nom: 'Sami Haddad', commune: 'Rezé' } }); // pas encore de contrat
+
+const [legumes, oeufs] = await Promise.all([
+  prisma.contrat.findFirstOrThrow({ where: { producteurId: lena.id, saison: 2027 } }),
+  prisma.contrat.findFirstOrThrow({ where: { producteurId: paul.id } }),
+]);
+
+// Auto-relation : Chloé parraine Malik et Jeanne
+const chloe = await prisma.adherent.create({
+  data: {
+    nom: 'Chloé Petit', email: 'chloe@amap.test',
+    filleuls: { create: [
+      { nom: 'Malik Saïdi', email: 'malik@amap.test' },
+      { nom: 'Jeanne Robin', email: 'jeanne@amap.test' },
+    ] },
+  },
+});
+const malik = await prisma.adherent.findUniqueOrThrow({ where: { email: 'malik@amap.test' } });
+const jeanne = await prisma.adherent.findUniqueOrThrow({ where: { email: 'jeanne@amap.test' } });
+await prisma.adherent.create({ data: { nom: 'Théo Blanc', email: 'theo@amap.test' } }); // aucune souscription
+
+await prisma.souscription.createMany({
+  data: [
+    { adherentId: chloe.id, contratId: legumes.id, nbPaniers: 2 },
+    { adherentId: chloe.id, contratId: oeufs.id, nbPaniers: 1 },
+    { adherentId: malik.id, contratId: legumes.id, nbPaniers: 1 },
+    { adherentId: jeanne.id, contratId: oeufs.id, nbPaniers: 1 },
+  ],
+});
+
+// N-N implicite : connect relie des lignes existantes
+await prisma.distribution.create({
+  data: {
+    date: new Date('2027-05-06T17:30:00Z'), lieu: 'Préau de l’école Jules-Verne',
+    producteurs: { connect: [{ id: lena.id }, { id: paul.id }] },
+  },
+});
+console.log('AMAP remplie : 3 producteurs, 3 contrats, 4 adhérents, 4 souscriptions');
+```
+
+`npm run db:remplir`. Une écriture imbriquée part dans **une seule transaction** : si un contrat
+viole la contrainte d'unicité, le producteur n'est pas créé non plus.
+
+### Étape 4 : quand deux souscriptions se croisent
+
+Le contrat « Œufs » propose trois paniers ; Chloé et Jeanne en ont un chacune. Il en reste **un**.
+Théo et Malik cliquent au même moment.
+
+```ts
+// src/souscrire.ts : souscrire des paniers sans dépasser le nombre de paniers du contrat
+import { setTimeout as pause } from 'node:timers/promises';
+import { prisma } from './prisma.ts';
+
+// Délai artificiel entre lecture et écriture, pour rendre la course visible (0 en temps normal)
+const LATENCE_MS = Number(process.env.LATENCE_MS ?? 0);
+
+export class ContratComplet extends Error {}
+class ConflitDeVersion extends Error {}
+
+/** Version naïve : lire, décider, écrire. Correcte… tant qu'une seule requête arrive à la fois. */
+export async function souscrireNaif(adherentId: number, contratId: number, nbPaniers: number) {
+  const contrat = await prisma.contrat.findUniqueOrThrow({ where: { id: contratId } });
+  const { _sum } = await prisma.souscription.aggregate({ where: { contratId }, _sum: { nbPaniers: true } });
+  if ((_sum.nbPaniers ?? 0) + nbPaniers > contrat.paniersMax) throw new ContratComplet();
+  await pause(LATENCE_MS);
+  return prisma.souscription.create({ data: { adherentId, contratId, nbPaniers } });
+}
+
+/** Concurrence optimiste : l'écriture échoue si le contrat a changé depuis la lecture. */
+export async function souscrire(adherentId: number, contratId: number, nbPaniers: number, essais = 3) {
+  for (let essai = 1; essai <= essais; essai++) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const contrat = await tx.contrat.findUniqueOrThrow({ where: { id: contratId } });
+        const { _sum } = await tx.souscription.aggregate({ where: { contratId }, _sum: { nbPaniers: true } });
+        if ((_sum.nbPaniers ?? 0) + nbPaniers > contrat.paniersMax) throw new ContratComplet();
+        await pause(LATENCE_MS);
+
+        // « Je réserve, si personne n'est passé avant moi » : version lue = version en base
+        const { count } = await tx.contrat.updateMany({
+          where: { id: contratId, version: contrat.version },
+          data: { version: { increment: 1 } },
+        });
+        if (count === 0) throw new ConflitDeVersion(); // annule la transaction
+        return tx.souscription.create({ data: { adherentId, contratId, nbPaniers } });
+      });
+    } catch (erreur) {
+      if (!(erreur instanceof ConflitDeVersion) || essai === essais) throw erreur;
+      // quelqu'un a souscrit entre-temps : on relit et on recommence
+    }
+  }
+  throw new Error('inaccessible');
+}
+```
+
+`LATENCE_MS` simule le temps de traitement entre la lecture et l'écriture (un appel à un service de
+paiement, une base lointaine) : sans lui, la course existe, mais on ne la voit qu'en charge. Un
+petit script lance les deux souscriptions en même temps :
+
+```ts
+// src/course.ts : npx tsx src/course.ts naif   (ou : sur)
+import { prisma } from './prisma.ts';
+import { souscrire, souscrireNaif } from './souscrire.ts';
+
+const oeufs = await prisma.contrat.findFirstOrThrow({ where: { intitule: 'Œufs' } });
+const theo = await prisma.adherent.findUniqueOrThrow({ where: { email: 'theo@amap.test' } });
+const malik = await prisma.adherent.findUniqueOrThrow({ where: { email: 'malik@amap.test' } });
+const f = process.argv[2] === 'naif' ? souscrireNaif : souscrire;
+
+const r = await Promise.allSettled([f(theo.id, oeufs.id, 1), f(malik.id, oeufs.id, 1)]);
+console.log(r.map((x) => x.status));
+const { _sum } = await prisma.souscription.aggregate({ where: { contratId: oeufs.id }, _sum: { nbPaniers: true } });
+console.log('paniers souscrits', _sum.nbPaniers, '/', oeufs.paniersMax);
+```
+
+```text
+$ LATENCE_MS=50 npx tsx src/course.ts naif
+[ 'fulfilled', 'fulfilled' ]
+paniers souscrits 4 / 3
+
+$ npm run db:remplir && LATENCE_MS=50 npx tsx src/course.ts sur
+[ 'fulfilled', 'rejected' ]
+paniers souscrits 3 / 3
+```
+
+La version naïve lit « 2 paniers » deux fois, décide deux fois « il reste de la place », écrit deux
+fois : quatre paniers pour trois places, sans aucune erreur. C'est une **condition de course**
+(*race condition*), le défaut le plus courant des écritures « lire, décider, écrire ».
+
+La version sûre combine deux protections, et il faut comprendre ce que fait chacune :
+
+- **La transaction.** SQLite n'accepte qu'une écriture à la fois : une transaction interactive y
+  attend que l'autre soit finie, et la seconde relit donc « 3 paniers ». Sur SQLite, cela suffit.
+- **Le numéro de version** (concurrence **optimiste**). PostgreSQL, lui, laisse deux transactions
+  avancer en parallèle (niveau d'isolation `READ COMMITTED` par défaut) : les deux lisent « 2
+  paniers ». L'`updateMany` conditionné par la version lue départage : la première incrémente la
+  version, la seconde ne trouve plus de ligne avec l'ancienne version (`count === 0`), annule sa
+  transaction, relit, et refuse. C'est ce que nous avons observé en rejouant le même script sur
+  PostgreSQL, avec l'adaptateur `@prisma/adapter-pg`.
+
+<PredictionQuiz
+  client:load
+  id="pg-sans-version"
+  code={code.quizVersion}
+  question="Combien de paniers d'œufs sont souscrits après les deux appels ?"
+  options={[
+    { text: "3 : la transaction empêche le dépassement", correct: false },
+    { text: "4 : les deux transactions ont lu « 2 » avant que l'une n'écrive", correct: true },
+    { text: "3 : la seconde transaction échoue sur un verrou", correct: false },
+    { text: "2 : PostgreSQL annule les deux transactions en conflit", correct: false }
+  ]}
+  explanation="Au niveau d'isolation par défaut de PostgreSQL (READ COMMITTED), chaque requête voit les données validées au moment où elle s'exécute. Les deux transactions font leur aggregate avant que l'autre n'ait validé son insertion : toutes deux lisent 2, décident qu'il reste une place, et insèrent. Aucune contrainte n'interdit deux souscriptions de plus : le résultat est 4 paniers pour 3 places, sans erreur. Nous l'avons constaté en exécutant ce code sur PostgreSQL 16. Une transaction garantit le « tout ou rien », pas l'absence de course. Il faut un contrôle en plus : numéro de version, verrou explicite, niveau SERIALIZABLE (avec reprise en cas d'échec) ou contrainte en base. Sur SQLite, qui sérialise les écritures, le même code aurait donné 3."
+/>
+
+**Critère « terminé » de la séance 1 :** le schéma migré, la base remplie, la course reproduite
+(4 / 3) puis corrigée (3 / 3), et vous savez dire ce que chacune des deux protections apporte.
+
+## Séance 2 (3 h) : requêtes complexes
+
+### Étape 5 : voir le SQL
+
+Avant d'écrire des requêtes complexes, rendez visible ce que Prisma envoie. `JOURNAL_SQL=1` active
+le journal de `src/prisma.ts` :
+
+```text
+$ JOURNAL_SQL=1 npm run requetes
+prisma:query SELECT `main`.`Adherent`.`id`, `main`.`Adherent`.`nom` FROM `main`.`Adherent`
+  WHERE (EXISTS(SELECT `t0`.`adherentId` FROM `main`.`Souscription` AS `t0`
+    LEFT JOIN `main`.`Contrat` AS `j1` ON (`j1`.`id`) = (`t0`.`contratId`)
+    WHERE (`j1`.`intitule` = ? AND `j1`.`saison` = ? AND … (`main`.`Adherent`.`id`) = (`t0`.`adherentId`) …))
+  AND (NOT EXISTS(SELECT `t2`.`adherentId` FROM `main`.`Souscription` AS `t2` … )))
+  ORDER BY `main`.`Adherent`.`nom` ASC LIMIT ? OFFSET ?
+```
+
+Ce n'est pas le SQL que vous auriez écrit, mais vous devez savoir le **lire** : `some` devient
+`EXISTS`, `NOT` devient `NOT EXISTS`, et les valeurs sont des paramètres (`?`), jamais du texte
+collé dans la requête.
+
+### Étape 6 : huit requêtes de gestion
+
+```ts
+// src/requetes.ts : les requêtes de l'atelier (npm run requetes ; JOURNAL_SQL=1 pour voir le SQL)
+import { Prisma } from './generated/prisma/client.ts';
+import { prisma } from './prisma.ts';
+
+// 1. Filtre sur une relation : légumes 2027 souscrits, mais pas d'œufs
+export function legumesSansOeufs(saison: number) {
+  return prisma.adherent.findMany({
+    where: {
+      souscriptions: { some: { contrat: { intitule: 'Légumes', saison } } },
+      NOT: { souscriptions: { some: { contrat: { intitule: 'Œufs', saison } } } },
+    },
+    select: { nom: true },
+    orderBy: { nom: 'asc' },
+  });
+}
+
+// 2. « Tous ses contrats coûtent moins de 10 € » : attention, every est vrai pour un ensemble vide
+export function producteursPetitsPrix() {
+  return prisma.producteur.findMany({
+    where: { contrats: { every: { prixPanierCentimes: { lt: 1000 } } } },
+    select: { nom: true },
+    orderBy: { nom: 'asc' },
+  });
+}
+
+// 3. Compter une relation sans la charger, et trier sur ce compte
+export function producteursParNombreDeContrats() {
+  return prisma.producteur.findMany({
+    select: { nom: true, _count: { select: { contrats: true } } },
+    orderBy: [{ contrats: { _count: 'desc' } }, { nom: 'asc' }],
+  });
+}
+
+// 4. Regrouper et filtrer les groupes (GROUP BY … HAVING)
+export function contratsAuMoinsNPaniers(n: number) {
+  return prisma.souscription.groupBy({
+    by: ['contratId'],
+    _sum: { nbPaniers: true },
+    _count: { adherentId: true },
+    having: { nbPaniers: { _sum: { gte: n } } },
+    orderBy: { contratId: 'asc' },
+  });
+}
+
+// 5. Lecture imbriquée : un adhérent, son parrain, ses filleuls et ses contrats, en une instruction
+export function fiche(email: string) {
+  return prisma.adherent.findUnique({
+    where: { email },
+    select: {
+      nom: true,
+      parrain: { select: { nom: true } },
+      filleuls: { select: { nom: true }, orderBy: { nom: 'asc' } },
+      souscriptions: {
+        select: { nbPaniers: true, contrat: { select: { intitule: true, saison: true } } },
+        orderBy: { contrat: { intitule: 'asc' } },
+      },
+    },
+  });
+}
+
+// 6. Pagination par curseur : « les 2 suivants après l'identifiant reçu »
+export function adherentsApres(curseur?: number, taille = 2) {
+  return prisma.adherent.findMany({
+    take: taille,
+    ...(curseur ? { skip: 1, cursor: { id: curseur } } : {}), // skip: 1 saute le curseur lui-même
+    orderBy: { id: 'asc' },
+    select: { id: true, nom: true },
+  });
+}
+
+// 7. Ce que l'API de Prisma n'exprime pas : un calcul entre colonnes et un classement (SQL brut)
+export interface RecetteProducteur {
+  nom: string;
+  recetteCentimes: number;
+  rang: number;
+}
+
+export async function recettesParProducteur(saison: number): Promise<RecetteProducteur[]> {
+  // Gabarit étiqueté : ${saison} devient un paramètre lié (?), jamais du texte collé dans le SQL
+  const lignes = await prisma.$queryRaw<{ nom: string; recette: bigint | number; rang: bigint | number }[]>`
+    SELECT p.nom,
+           SUM(s.nbPaniers * c.prixPanierCentimes) AS recette,
+           RANK() OVER (ORDER BY SUM(s.nbPaniers * c.prixPanierCentimes) DESC) AS rang
+    FROM Producteur p
+    JOIN Contrat c ON c.producteurId = p.id
+    JOIN Souscription s ON s.contratId = c.id
+    WHERE c.saison = ${saison}
+    GROUP BY p.id, p.nom
+    ORDER BY rang, p.nom`;
+  // Les entiers de SQL peuvent arriver en bigint : on convertit explicitement
+  return lignes.map((l) => ({ nom: l.nom, recetteCentimes: Number(l.recette), rang: Number(l.rang) }));
+}
+
+// 8. Écriture en masse, en SQL paramétré : augmenter de 5 % les paniers d'une saison
+export async function revaloriser(saison: number) {
+  return prisma.$executeRaw(Prisma.sql`
+    UPDATE Contrat SET prixPanierCentimes = ROUND(prixPanierCentimes * 1.05)
+    WHERE saison = ${saison}`);
+}
+
+if (process.argv[1]?.endsWith('requetes.ts')) {
+  console.log('1.', await legumesSansOeufs(2027));
+  console.log('2.', await producteursPetitsPrix());
+  console.log('3.', await producteursParNombreDeContrats());
+  console.log('4.', await contratsAuMoinsNPaniers(3));
+  console.log('5.', JSON.stringify(await fiche('chloe@amap.test')));
+  const page1 = await adherentsApres();
+  console.log('6.', page1, await adherentsApres(page1.at(-1)?.id));
+  console.log('7.', await recettesParProducteur(2027));
+  await prisma.$disconnect();
+}
+```
+
+```text
+$ npm run requetes
+1. [ { nom: 'Malik Saïdi' } ]
+2. [ { nom: 'Paul Leroy' }, { nom: 'Sami Haddad' } ]
+3. [
+  { nom: 'Léna Garnier', _count: { contrats: 2 } },
+  { nom: 'Paul Leroy', _count: { contrats: 1 } },
+  { nom: 'Sami Haddad', _count: { contrats: 0 } }
+]
+4. [ { _sum: { nbPaniers: 3 }, _count: { adherentId: 2 }, contratId: 1 } ]
+5. {"nom":"Chloé Petit","parrain":null,"filleuls":[{"nom":"Jeanne Robin"},{"nom":"Malik Saïdi"}],
+    "souscriptions":[{"nbPaniers":2,"contrat":{"intitule":"Légumes","saison":2027}},
+                     {"nbPaniers":1,"contrat":{"intitule":"Œufs","saison":2027}}]}
+6. [ { id: 1, nom: 'Chloé Petit' }, { id: 2, nom: 'Malik Saïdi' } ] [ { id: 3, nom: 'Jeanne Robin' }, { id: 4, nom: 'Théo Blanc' } ]
+7. [
+  { nom: 'Léna Garnier', recetteCentimes: 4500, rang: 1 },
+  { nom: 'Paul Leroy', recetteCentimes: 900, rang: 2 }
+]
+```
+
+(Sur une base remplie plusieurs fois, les identifiants continuent de croître : supprimez `amap.db`,
+puis `npx prisma migrate deploy` et `npm run db:remplir`, pour retrouver ces valeurs.)
+
+Quelques points à retenir, requête par requête :
+
+1. **Filtres sur relation** : `some`, `every`, `none` sur une liste, `is`, `isNot` sur une relation
+   simple ; combinables avec `AND`, `OR`, `NOT`.
+2. **`every` et l'ensemble vide** : voir le quiz.
+3. **`_count`** compte une relation sans la charger ; on peut **trier** sur ce compte.
+4. **`groupBy` et `having`** : le `GROUP BY … HAVING` du SQL. `having` filtre les **groupes**,
+   `where` les lignes avant regroupement.
+5. **Une lecture imbriquée** charge en une instruction l'auto-relation dans les deux sens (parrain,
+   filleuls) et la relation N-N explicite.
+6. **Pagination par curseur** : « les suivants après tel identifiant ». Contrairement à `skip`
+   seul (page 1, 2, 3…), une insertion pendant qu'on pagine ne fait ni sauter ni répéter de ligne,
+   et la base n'a pas à parcourir toutes les lignes des pages précédentes.
+7. **SQL brut paramétré** : ni l'API de Prisma ni `aggregate` ne savent multiplier deux colonnes
+   puis classer ; une fonction de fenêtre (`RANK() OVER`) le fait. Voir l'étape 7.
+8. **Écriture en masse** : `$executeRaw` renvoie le nombre de lignes modifiées.
+
+<PredictionQuiz
+  client:load
+  id="every-ensemble-vide"
+  code={code.quizEvery}
+  question="Qu'affiche ce code ?"
+  options={[
+    { text: "[ 'Paul Leroy' ]", correct: false },
+    { text: "[ 'Paul Leroy', 'Sami Haddad' ]", correct: true },
+    { text: "[ 'Léna Garnier', 'Paul Leroy' ]", correct: false },
+    { text: "[] : every exige que tous les producteurs vérifient la condition", correct: false }
+  ]}
+  explanation="every porte sur les contrats de CHAQUE producteur : « aucun de ses contrats ne coûte 10 € ou plus ». Léna a deux contrats à 15 € et 14 € : exclue. Paul a un contrat à 4,50 € : retenu. Sami n'a aucun contrat : « tous ses contrats coûtent moins de 10 € » est vrai pour un ensemble vide, exactement comme [].every(…) vaut true en JavaScript, et comme NOT EXISTS (aucun contrat qui ne vérifie pas la condition) en SQL. Pour « tous ses contrats, et au moins un », combinez every et some."
+/>
+
+<CodePlayground
+  client:load
+  title="some, every, none sur des tableaux"
+  template="static"
+  files={code.playgroundRelations}
+/>
+
+### Étape 7 : du SQL brut, sans injection
+
+`$queryRaw` s'écrit avec un **gabarit étiqueté** : chaque `${valeur}` devient un paramètre lié,
+envoyé à part du texte SQL, exactement comme les `?` du journal. Une valeur malveillante ne peut
+donc pas changer la requête. Sa cousine `$queryRawUnsafe(texte)` prend une chaîne déjà assemblée :
+si cette chaîne contient une donnée reçue de l'utilisateur, c'est l'[injection SQL](/04-specialisation/02-back-profondeur/04-securite/)
+du S4, intacte. N'utilisez `Unsafe` qu'avec un texte entièrement écrit par vous, et des paramètres
+passés à part.
+
+Deux détails de la requête 7 : le SQL brut ne connaît que les **noms des tables et des colonnes**,
+pas ceux du schéma Prisma s'ils diffèrent (`@map`) ; et les entiers calculés par SQLite arrivent en
+`bigint` en JavaScript (nous l'avons vérifié : `typeof` donne `"bigint"` pour la recette et le
+rang). `JSON.stringify` refuse un `bigint` : on convertit avec `Number()`, après s'être assuré que
+la valeur reste dans les entiers sûrs, ce qui est le cas pour des centimes d'AMAP.
+
+### Étape 8 : un index, prouvé par un plan d'exécution
+
+La base dit elle-même comment elle compte exécuter une requête. Avec l'outil `sqlite3` :
+
+```text
+$ sqlite3 amap.db "EXPLAIN QUERY PLAN SELECT * FROM Contrat WHERE saison = 2027 AND intitule = 'Légumes';"
+QUERY PLAN
+`--SEARCH Contrat USING INDEX Contrat_saison_idx (saison=?)
+
+$ sqlite3 amap.db "EXPLAIN QUERY PLAN SELECT * FROM Contrat WHERE intitule = 'Légumes';"
+QUERY PLAN
+`--SCAN Contrat
+
+$ sqlite3 amap.db "EXPLAIN QUERY PLAN SELECT * FROM Souscription WHERE contratId = 1;"
+QUERY PLAN
+`--SEARCH Souscription USING INDEX Souscription_contratId_idx (contratId=?)
+```
+
+`SEARCH … USING INDEX` : la base va droit aux lignes concernées. `SCAN` : elle lit toute la table.
+Sur trois contrats, la différence est invisible ; sur cent mille souscriptions, c'est elle qui fait
+qu'une page répond ou non. L'index sur `Souscription.contratId` n'est pas décoratif : la clé
+primaire composée commence par `adherentId`, elle ne sert donc pas une recherche par contrat seul.
+Sous PostgreSQL, l'équivalent est `EXPLAIN` (ou `EXPLAIN ANALYZE`, qui exécute réellement).
+
+### Étape 9 : des tests sur une base neuve
+
+```ts
+// tests/amap.test.ts : une base neuve, remplie par le seed, pour chaque lancement de npm test
+import { before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
+
+process.env.DATABASE_URL = 'file:./test.db';
+process.env.LATENCE_MS = '30'; // rend la course entre deux souscriptions reproductible
+
+const { prisma } = await import('../src/prisma.ts');
+const r = await import('../src/requetes.ts');
+const { souscrire, souscrireNaif, ContratComplet } = await import('../src/souscrire.ts');
+
+async function baseNeuve() {
+  await prisma.$disconnect();
+  rmSync('test.db', { force: true });
+  execSync('npx prisma migrate deploy && npx prisma db seed', { stdio: 'ignore', env: process.env });
+}
+
+before(baseNeuve);
+
+test('filtre relationnel : légumes sans œufs', async () => {
+  assert.deepEqual(await r.legumesSansOeufs(2027), [{ nom: 'Malik Saïdi' }]);
+});
+
+test('every est vrai pour un producteur sans contrat', async () => {
+  assert.deepEqual((await r.producteursPetitsPrix()).map((p) => p.nom), ['Paul Leroy', 'Sami Haddad']);
+});
+
+test('groupBy avec having', async () => {
+  const groupes = await r.contratsAuMoinsNPaniers(3);
+  assert.equal(groupes.length, 1);
+  assert.equal(groupes[0]._sum.nbPaniers, 3);
+});
+
+test('pagination par curseur : chaque adhérent une fois, dans l’ordre', async () => {
+  const vus: number[] = [];
+  let page = await r.adherentsApres();
+  while (page.length) {
+    vus.push(...page.map((a) => a.id));
+    page = await r.adherentsApres(page.at(-1)!.id);
+  }
+  assert.equal(vus.length, 4);
+  assert.deepEqual(vus, [...vus].sort((a, b) => a - b));
+});
+
+test('SQL brut paramétré : recettes et rang', async () => {
+  assert.deepEqual(await r.recettesParProducteur(2027), [
+    { nom: 'Léna Garnier', recetteCentimes: 4500, rang: 1 },
+    { nom: 'Paul Leroy', recetteCentimes: 900, rang: 2 },
+  ]);
+});
+
+test('la version naïve dépasse le nombre de paniers quand deux souscriptions se croisent', async () => {
+  await baseNeuve();
+  const oeufs = await prisma.contrat.findFirstOrThrow({ where: { intitule: 'Œufs' } });
+  const [theo, malik] = await Promise.all(['theo', 'malik'].map((n) =>
+    prisma.adherent.findUniqueOrThrow({ where: { email: `${n}@amap.test` } })));
+  await Promise.all([souscrireNaif(theo.id, oeufs.id, 1), souscrireNaif(malik.id, oeufs.id, 1)]);
+  const { _sum } = await prisma.souscription.aggregate({ where: { contratId: oeufs.id }, _sum: { nbPaniers: true } });
+  assert.equal(_sum.nbPaniers, 4); // 4 paniers pour 3 places : le bug est réel
+});
+
+test('la version transactionnelle refuse la souscription de trop', async () => {
+  await baseNeuve();
+  const oeufs = await prisma.contrat.findFirstOrThrow({ where: { intitule: 'Œufs' } });
+  const [theo, malik] = await Promise.all(['theo', 'malik'].map((n) =>
+    prisma.adherent.findUniqueOrThrow({ where: { email: `${n}@amap.test` } })));
+  const resultats = await Promise.allSettled([souscrire(theo.id, oeufs.id, 1), souscrire(malik.id, oeufs.id, 1)]);
+  assert.deepEqual(resultats.map((x) => x.status).sort(), ['fulfilled', 'rejected']);
+  const echec = resultats.find((x) => x.status === 'rejected') as PromiseRejectedResult;
+  assert.ok(echec.reason instanceof ContratComplet);
+  const { _sum } = await prisma.souscription.aggregate({ where: { contratId: oeufs.id }, _sum: { nbPaniers: true } });
+  assert.equal(_sum.nbPaniers, 3);
+  await prisma.$disconnect();
+  rmSync('test.db', { force: true });
+});
+```
+
+```text
+$ npm test
+ok 1 - filtre relationnel : légumes sans œufs
+ok 2 - every est vrai pour un producteur sans contrat
+ok 3 - groupBy avec having
+ok 4 - pagination par curseur : chaque adhérent une fois, dans l’ordre
+ok 5 - SQL brut paramétré : recettes et rang
+ok 6 - la version naïve dépasse le nombre de paniers quand deux souscriptions se croisent
+ok 7 - la version transactionnelle refuse la souscription de trop
+# pass 7
+```
+
+Le test 6 vérifie que le **défaut** existe : c'est la preuve que le test 7 corrige quelque chose.
+Si un jour le test 6 échoue, c'est que la course n'est plus reproduite, et le test 7 ne prouve
+alors plus rien.
+
+**Critère « terminé » de la séance 2 :** les sept tests passent ; votre fiche contient trois
+requêtes avec leur SQL généré et leur plan d'exécution commenté.
+
+## Exercice
+
+<ExerciseBlock title="Parrains actifs et suppressions" difficulty={2}>
+
+  1. Écrivez `parrainsActifs(saison)` : les adhérents qui ont **au moins un filleul ayant souscrit**
+     un contrat de cette saison, avec leur nombre total de filleuls et le nom des filleuls actifs.
+     Une seule instruction Prisma.
+  2. **Prédisez**, puis vérifiez : que deviennent les souscriptions de Chloé, et ses filleuls,
+     quand on la supprime ? Que se passe-t-il si l'on supprime Léna, qui a des contrats ?
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  export function parrainsActifs(saison: number) {
+    return prisma.adherent.findMany({
+      where: { filleuls: { some: { souscriptions: { some: { contrat: { saison } } } } } },
+      select: {
+        nom: true,
+        _count: { select: { filleuls: true } },
+        filleuls: {
+          where: { souscriptions: { some: { contrat: { saison } } } },
+          select: { nom: true },
+          orderBy: { nom: 'asc' },
+        },
+      },
+    });
+  }
+  ```
+
+  ```text
+  [{"nom":"Chloé Petit","_count":{"filleuls":2},"filleuls":[{"nom":"Jeanne Robin"},{"nom":"Malik Saïdi"}]}]
+  ```
+
+  Le même filtre apparaît deux fois : dans le `where` racine (quels parrains) et dans le `where` de
+  la relation (quels filleuls afficher). `_count` compte tous les filleuls, actifs ou non.
+
+  Suppression de Chloé : le nombre de souscriptions passe de 4 à 2 (`Cascade` : ses deux
+  souscriptions disparaissent), et Malik et Jeanne ont désormais `parrainId: null` (`SetNull`).
+  Suppression de Léna : refusée, erreur Prisma de code `P2003` (contrainte de clé étrangère,
+  `Restrict`). Dans une API, on la traduit en `409` avec un message clair, comme le service des
+  outils de l'[atelier API](/05-autonomie-professionnelle/05-ateliers/21-atelier-api-complete/).
+  </details>
+
+</ExerciseBlock>
+
+## Livrable et critère « terminé »
+
+- Le projet, avec `npm run check` et `npm test` verts et la fonction de l'exercice testée.
+- La fiche : pour trois requêtes de votre choix (dont une avec filtre relationnel et une avec
+  `groupBy`), l'appel Prisma, le SQL journalisé, le plan d'exécution et une phrase sur l'index
+  utilisé ou manquant.
+- Un paragraphe sur la course : ce qui la provoque, et pourquoi la transaction seule ne suffit pas
+  sur PostgreSQL.
+
+L'atelier est **terminé** quand vous pouvez expliquer, devant le schéma, ce que deviennent les
+données liées à chaque suppression possible.
+
+## Pièges
+
+<CommonError title="Croire qu'une transaction empêche les courses">
+  Une transaction garantit que ses écritures sont faites toutes ou aucune. Elle ne garantit pas, au
+  niveau d'isolation par défaut de PostgreSQL, que ce qu'elle a lu n'a pas changé avant qu'elle
+  écrive. Dès qu'une décision dépend d'une lecture (« il reste de la place »), il faut un contrôle
+  de plus : version, verrou, isolation plus stricte, ou contrainte en base.
+</CommonError>
+
+<CommonError title="Tester ses requêtes sur une base qui ne ressemble pas à la production">
+  Une base de trois producteurs ne montre ni l'absence d'index, ni le N+1, ni la course. Ajoutez
+  au seed un mode « volume » (quelques milliers de souscriptions générées) et regardez les plans
+  d'exécution avec ces données-là.
+</CommonError>
+
+- **`every` sans `some`** : retient aussi les lignes sans relation (quiz).
+- **Oublier `prisma generate`** après une migration : les nouveaux champs n'existent pas pour
+  TypeScript.
+- **`$queryRawUnsafe` avec une donnée reçue** : injection SQL.
+- **Un `bigint` dans une réponse JSON** : `TypeError: Do not know how to serialize a BigInt`.
+- **Changer de fournisseur de base** (SQLite vers PostgreSQL) en gardant les migrations : chaque
+  historique de migrations est écrit pour un seul fournisseur. Partez d'un historique neuf, ou
+  développez dès le début avec la base de production (voir l'[atelier déploiement](/05-autonomie-professionnelle/05-ateliers/24-atelier-deploiement-cloud/)).
+
+## Prouver qu'une requête générée est la bonne
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Une requête de gestion écrite par l'IA, prouvée par les données"
+>
+  <p>
+    Le trésorier demande : « les adhérents qui ont souscrit aux légumes en 2026 mais **pas** en
+    2027, avec le nombre de paniers qu'ils avaient pris ». Faites écrire la requête Prisma par un
+    assistant, puis prouvez qu'elle est juste, ou qu'elle ne l'est pas.
+  </p>
+  <ol>
+    <li>
+      Avant de lancer quoi que ce soit, construisez <strong>à la main</strong> le jeu de données qui
+      départage : un adhérent dans chaque cas (2026 seulement, 2027 seulement, les deux, aucun, et
+      un qui a souscrit des œufs en 2026). Écrivez le résultat attendu.
+    </li>
+    <li>
+      Écrivez le test avec ce jeu de données, puis lancez la requête générée. Journalisez son SQL :
+      contient-elle un <code>NOT EXISTS</code> au bon endroit ? Un <code>every</code> qui
+      retiendrait les adhérents sans souscription ?
+    </li>
+    <li>
+      Regardez son plan d'exécution avec quelques milliers de lignes générées. Faut-il un index ?
+    </li>
+  </ol>
+  <p>
+    Livrable : le jeu de données, le test, le SQL, le plan, et votre décision. Si la requête était
+    fausse, gardez le test qui l'a montré : c'est lui qui protégera la version corrigée.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Atelier ORM avancé — R5.DWeb-DI.06 (6 h)">
+
+**Visée :** item de R5.DWeb-DI.06 « Abstraction des données : liens entre entité et objet, gestion
+des relations, requêtage avancé (ORM) » ; AC34.02. Approfondit 4.2.3 (BA3 du plan de semestre),
+sans le répéter : N+1 et transactions simples sont supposés acquis.
+
+**Matériel :** SQLite suffit pour tout l'atelier. Pour montrer la course sur PostgreSQL en
+démonstration, il suffit de changer le `provider` du schéma, de repartir d'un dossier de migrations
+vide et d'utiliser `@prisma/adapter-pg` (même code par ailleurs) ; une base PostgreSQL locale ou en
+conteneur fait l'affaire. Ce n'est pas nécessaire pour les étudiants.
+
+**Déroulé suggéré (séance 1, 3 h) :**
+1. Le domaine de l'AMAP ; dessiner au tableau les entités et leurs liens avant le schéma — 20 min
+2. Projet, configuration, client — 15 min
+3. Schéma : les cinq formes de relations, les règles `onDelete` — 40 min
+4. Migration, lecture de `migration.sql` ; concept « une ligne n'est pas un objet » — 20 min
+5. Seed et écritures imbriquées — 20 min
+6. La course : version naïve, constat 4 / 3 — 25 min
+7. Transaction et version ; quiz PostgreSQL ; constat 3 / 3 — 30 min
+8. Bilan : chacun explique les deux protections à son voisin — 10 min
+
+**Déroulé suggéré (séance 2, 3 h) :**
+1. Journal SQL : lire `EXISTS`, `NOT EXISTS`, paramètres — 20 min
+2. Requêtes 1 à 4, quiz `every`, playground — 45 min
+3. Requêtes 5 et 6 : lecture imbriquée, curseur contre `skip` — 25 min
+4. SQL brut, `Unsafe`, `bigint` — 20 min
+5. Plans d'exécution, justification des index — 20 min
+6. Tests ; exercice des parrains et des suppressions — 40 min
+7. Lancement de l'activité IA — 10 min
+
+**Erreurs fréquentes :**
+- Relation N-N implicite choisie alors que la liaison porte une donnée.
+- Auto-relation sans nom de relation : Prisma refuse le schéma.
+- `onDelete: Cascade` mis partout « pour que ça marche » : un producteur supprimé emporterait
+  l'historique.
+- `every` utilisé pour « au moins un » ; `having` confondu avec `where`.
+- Pagination par `skip` seul sur une liste qui bouge.
+- `Number()` sur un `bigint` sans se demander s'il peut dépasser les entiers sûrs.
+
+</TeacherNote>

@@ -1,0 +1,770 @@
+---
+title: "Atelier : une installation multi-écrans"
+description: "Six heures pour diffuser un média sur plusieurs écrans ou projecteurs : contraintes de projection, plein écran et mode kiosque, fenêtres par écran, Presentation API, horloge commune et synchronisation, supervision"
+sidebar:
+  order: 32
+  badge:
+    text: R5.DWeb-DI.07
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/32-atelier-installation-multi-ecrans';
+
+Une frise animée qui court sur trois écrans dans le hall d'une médiathèque, un mur d'images dans
+un salon professionnel, une projection derrière la scène d'un festival commandée depuis une
+tablette : ces **installations** sont des pages web comme les autres, mais elles tournent seules
+pendant des heures, sur des écrans qu'on ne touche pas, et souvent sur plusieurs machines qui
+doivent rester **synchronisées**. Cet atelier vous apprend à les construire et à les rendre
+robustes.
+
+Le projet fil rouge : la **frise de la médiathèque**. Une vidéo panoramique est découpée en deux
+moitiés, chacune lue par un écran (ou un vidéoprojecteur) ; une **régie**, sur une tablette, lance,
+met en pause et ramène la frise au début. Les deux moitiés doivent se raccorder sans décalage
+visible, même après des heures.
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | Une installation à deux écrans synchronisés, pilotée par une régie, qui se remet d'une coupure seule |
+| **Durée** | 6 h : séance 1 (3 h), séance 2 (3 h) |
+| **Matériel** | Idéalement deux écrans ou un vidéoprojecteur en plus de l'écran du poste, et un second ordinateur (ou un mini-PC) pour le cas « une machine par écran » |
+| **Sans matériel** | Le playground simule deux écrans et leur dérive ; sur un seul poste, deux fenêtres de navigateur côte à côte jouent les deux écrans, et un téléphone sur le même réseau joue la régie |
+| **Livrable** | Le dépôt (serveur, écrans, régie), une vidéo courte de l'installation en marche, et la fiche d'exploitation |
+
+## Ce que vous savez déjà
+
+- L'API Fullscreen et le verrouillage d'orientation :
+  [Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/).
+- Les WebSockets, le serveur `ws` et la reconnexion :
+  [WebSockets](/05-autonomie-professionnelle/02-back-avance/01-websockets/).
+- Les tests avec Vitest : [Tests](/04-specialisation/01-front-profondeur/03-tests/).
+
+## Séance 1 (3 h) : afficher sur des dispositifs particuliers
+
+### Étape 1 : les contraintes de la projection
+
+Avant d'écrire du code, allez voir le lieu, ou demandez des photos et les références du matériel.
+Une projection n'est pas un grand écran d'ordinateur :
+
+- **Le contraste s'effondre** dès que la salle est éclairée : le noir projeté n'est jamais plus
+  sombre que le mur. Préférez des contrastes forts, des aplats, des traits épais ; testez dans la
+  lumière réelle.
+- **Les bords sont incertains.** Un projecteur mal aligné déforme l'image en trapèze ; un
+  téléviseur peut rogner les bords (*overscan*). Gardez texte et éléments importants loin des
+  bords, et prévoyez une **mire** : une page qui affiche une grille, les bords et la résolution
+  reçue, pour régler le matériel le jour de l'installation.
+- **La distance fixe la taille.** Un texte lisible à 50 cm d'un écran ne l'est pas à 5 m :
+  validez la taille des textes à la distance réelle du public.
+- **La résolution et les proportions** ne sont pas celles de votre écran : un mur de deux écrans
+  16:9 côte à côte fait du 32:9. Lisez `screen.width`, `screen.height` et
+  `devicePixelRatio` sur place, ou affichez-les sur la mire.
+- **Pas de flashs.** Un contenu qui clignote plus de trois fois par seconde peut déclencher des
+  crises chez les personnes épileptiques photosensibles (critère 2.3.1 des WCAG) ; sur une grande
+  surface, le risque augmente.
+
+### Étape 2 : plein écran, mode kiosque, écran allumé
+
+Une installation démarre seule, sans clavier ni souris. Trois mécanismes y contribuent :
+
+1. **Le mode kiosque du navigateur.** Lancés avec l'option `--kiosk` suivie de l'URL, Chrome et
+   Chromium ouvrent la page en plein écran, sans barre d'adresse ni moyen évident d'en
+   sortir ; Firefox a aussi un mode `--kiosk`. Le système d'exploitation se charge de lancer le
+   navigateur au démarrage de la machine. Consultez la documentation de votre navigateur et de
+   votre système : les options évoluent.
+2. **La lecture automatique.** Une vidéo **muette** (`muted`) peut en général démarrer sans geste
+   de l'utilisateur ; une vidéo avec du son, non. Pour une installation sonore, le son passe
+   souvent par une autre machine, ou par une option du navigateur réservée au mode kiosque.
+3. **L'écran qui ne s'éteint pas.** L'API Screen Wake Lock demande au système de ne pas mettre
+   l'écran en veille tant que la page est visible. Le système peut retirer ce verrou (page cachée,
+   batterie faible) : il faut le redemander au retour. Son support varie selon les navigateurs :
+   vérifiez-le sur MDN, et réglez aussi la mise en veille du système.
+
+Hors mode kiosque, `document.documentElement.requestFullscreen()` exige un geste de
+l'utilisateur : un clic sur chaque écran au démarrage, que la fiche d'exploitation mentionne.
+
+### Étape 3 : choisir une architecture
+
+| Architecture | Quand | Communication | Points de vigilance |
+|---|---|---|---|
+| **Une machine, une fenêtre par écran** | Deux ou trois écrans branchés sur un même ordinateur | `BroadcastChannel` entre fenêtres de la même origine | Placer chaque fenêtre sur son écran, plein écran dans chaque fenêtre |
+| **Une page qui « présente » sur un autre écran** | Un écran secondaire ou un appareil de diffusion, piloté depuis une page | Presentation API | Support limité à certains navigateurs et appareils |
+| **Une machine par écran** | Écrans éloignés, nombreux, ou matériel modeste (mini-PC par écran) | WebSocket vers un serveur commun | Horloges différentes : il faut les synchroniser |
+
+La troisième est la plus robuste et passe à l'échelle : c'est celle de l'étape 6. Les deux
+premières suffisent pour une installation compacte.
+
+### Étape 4 : une machine, plusieurs fenêtres
+
+`BroadcastChannel` relie toutes les pages de la **même origine** ouvertes dans le même navigateur :
+fenêtres, onglets, iframes. Chaque page crée un canal du même nom ; un message posté par l'une est
+reçu par toutes les autres.
+
+```ts
+const canal = new BroadcastChannel('frise');
+canal.postMessage({ type: 'etat', etat }); // envoyé à toutes les autres pages
+canal.addEventListener('message', (e) => console.log(e.data)); // reçu des autres pages
+```
+
+Reste à ouvrir une fenêtre **sur chaque écran**. La *Window Management API* donne la liste des
+écrans et leur position ; elle demande une autorisation et n'existe que dans certains navigateurs.
+Le code la détecte et prévoit un repli :
+
+```ts
+// src/fenetres.ts — une seule machine, plusieurs écrans : une fenêtre par écran
+// Window Management API : seulement dans certains navigateurs, après autorisation (voir MDN).
+// Ses types ne sont pas fournis par TypeScript : on déclare ce qu'on utilise.
+interface EcranDetaille extends Screen {
+  readonly availLeft: number;
+  readonly availTop: number;
+  readonly isPrimary: boolean;
+  readonly label: string;
+}
+interface DetailsEcrans {
+  readonly screens: readonly EcranDetaille[];
+}
+type FenetreMultiEcrans = Window & { getScreenDetails(): Promise<DetailsEcrans> };
+
+export async function ouvrirEcrans(nombre: number): Promise<void> {
+  if ('getScreenDetails' in window) {
+    try {
+      // Demande l'autorisation « gestion des fenêtres » à la première utilisation
+      const { screens } = await (window as FenetreMultiEcrans).getScreenDetails();
+      const secondaires = screens.filter((s) => !s.isPrimary).slice(0, nombre);
+      secondaires.forEach((s, i) => {
+        const position = 'left=' + s.availLeft + ',top=' + s.availTop + ',width=' + s.availWidth + ',height=' + s.availHeight;
+        window.open('ecran.html?ecran=' + i, 'ecran-' + i, 'popup,' + position);
+      });
+      if (secondaires.length === nombre) return;
+    } catch {
+      // autorisation refusée : on continue sans placement automatique
+    }
+  }
+  // Repli : des fenêtres que l'on glisse à la main sur chaque écran
+  for (let i = 0; i < nombre; i++) window.open('ecran.html?ecran=' + i, 'ecran-' + i, 'popup');
+}
+```
+
+Chaque fenêtre ouverte passe ensuite en plein écran au premier clic. La Window Management API
+permet aussi de passer **la fenêtre courante** en plein écran sur un écran choisi, avec
+`element.requestFullscreen({ screen })` : consultez MDN pour l'état de son support.
+
+### Étape 5 : la Presentation API
+
+La *Presentation API* est pensée pour un cas précis : une page « contrôleur » (un ordinateur, un
+téléphone) envoie une autre page vers un écran de présentation (un second écran, un appareil de
+diffusion), puis dialogue avec elle. Le navigateur affiche la liste des écrans disponibles au
+moment de `start()`, qui doit suivre un geste de l'utilisateur.
+
+```ts
+// src/presentation.ts — envoyer une page vers un écran de présentation (Presentation API).
+// Support limité à certains navigateurs et appareils (voir MDN) : toujours prévoir un repli.
+interface ConnexionPresentation extends EventTarget {
+  readonly state: 'connecting' | 'connected' | 'closed' | 'terminated';
+  send(message: string): void;
+  terminate(): void;
+}
+interface RequetePresentation {
+  start(): Promise<ConnexionPresentation>;
+}
+type ConstructeurRequete = new (urls: string[]) => RequetePresentation;
+
+export async function presenter(bouton: HTMLButtonElement, statut: HTMLElement): Promise<ConnexionPresentation | null> {
+  const Requete = (window as unknown as { PresentationRequest?: ConstructeurRequete }).PresentationRequest;
+  if (!Requete) {
+    statut.textContent = 'Présentation indisponible dans ce navigateur : ouvrez ecran.html sur l’autre écran.';
+    return null;
+  }
+  try {
+    // start() doit suivre un geste de l'utilisateur : le navigateur affiche la liste des écrans
+    const connexion = await new Requete(['ecran.html?ecran=0']).start();
+    connexion.addEventListener('connect', () => {
+      statut.textContent = 'Écran connecté.';
+      connexion.send(JSON.stringify({ type: 'bonjour' }));
+    });
+    connexion.addEventListener('terminate', () => {
+      statut.textContent = 'Présentation terminée.';
+      bouton.disabled = false;
+    });
+    bouton.disabled = true;
+    return connexion;
+  } catch {
+    statut.textContent = 'Aucun écran choisi, ou aucun écran disponible.';
+    return null;
+  }
+}
+```
+
+Côté écran, la page reçoit les connexions par `navigator.presentation.receiver`. Le support de
+cette API est **limité** (essentiellement des navigateurs basés sur Chromium, et pas sur tous les
+systèmes) : lisez la page MDN de la Presentation API avant de la choisir, et gardez le repli
+« ouvrez l'URL de l'écran à la main ». TypeScript ne fournit pas ses types : comme pour la Window
+Management API, déclarez seulement ce que vous utilisez.
+
+### La simulation
+
+Le playground simule le mur : deux « écrans » qui sont deux lecteurs indépendants, avec chacun
+leur position de lecture, et une régie qui leur parle par un `BroadcastChannel`. L'écran 2 tourne
+volontairement 2 % trop vite, une dérive exagérée pour qu'elle se voie en quelques secondes. La
+ligne rouge, fixe dans la frise, doit passer d'un écran à l'autre sans saut. Décochez « Corriger la
+dérive » et regardez l'écart grandir et la ligne se casser au raccord ; recochez, et l'écart se
+résorbe.
+
+<CodePlayground
+  client:load
+  title="Deux écrans, une régie, une horloge"
+  template="static"
+  files={code.playgroundMur}
+  activeFile="/script.ts"
+  difficulty={3}
+/>
+
+<KeyConcept title="Ne jamais synchroniser des écrans par « à vous, maintenant »">
+  Envoyer « lecture » à deux écrans et les laisser lire chacun de leur côté ne tient pas : les messages n'arrivent pas en même temps, les vidéos ne démarrent pas à la même vitesse, et deux appareils ne comptent jamais le temps exactement pareil. La régie envoie plutôt un **état** : « en lecture depuis tel instant de l'horloge commune, à partir de telle position ». Chaque écran en déduit, à tout moment, la position qu'il **devrait** afficher, la compare à la sienne et corrige : un petit écart par une légère variation de vitesse, invisible ; un grand écart par un saut. Un écran qui redémarre ou se reconnecte se recale seul, puisque l'état suffit.
+</KeyConcept>
+
+## Séance 2 (3 h) : synchroniser plusieurs machines
+
+### Étape 6 : une horloge commune
+
+Sur plusieurs machines, « l'horloge commune » est celle du **serveur**. Chaque écran estime le
+décalage entre son horloge et celle du serveur par un aller-retour, sur le principe du protocole
+NTP : il note l'heure d'envoi `t0`, le serveur répond avec son heure `tServeur`, l'écran note
+l'heure de réception `t1`. Si l'aller et le retour durent autant, le serveur a répondu au milieu
+de l'aller-retour.
+
+<PredictionQuiz
+  client:load
+  code={code.quizDecalage}
+  language="typescript"
+  question="Que vaut decalage ?"
+  options={[
+    { text: "4060", correct: false },
+    { text: "4010", correct: true },
+    { text: "3960", correct: false },
+    { text: "4110", correct: false }
+  ]}
+  explanation="L'aller-retour a duré t1 − t0 = 100 ms. Si l'aller et le retour durent autant, le serveur a lu son horloge au milieu, soit à l'instant local (1000 + 1100) / 2 = 1050. À cet instant, le serveur indiquait 5060 : son horloge a 5060 − 1050 = 4010 ms d'avance sur celle de l'écran. 4060 oublie le trajet (5060 − 1000), 3960 le compte en entier (5060 − 1100). L'hypothèse de symétrie est la limite de la méthode : on garde donc la mesure dont l'aller-retour est le plus court, la moins perturbée."
+/>
+
+Les fonctions de synchronisation sont **pures** : elles ne lisent ni le réseau ni la vidéo, et se
+testent avec Vitest. Ce sont les mêmes dans le playground et sur le vrai mur :
+
+```ts
+// src/synchro.ts — fonctions pures, partagées par la régie et les écrans
+export type Etat = { lecture: boolean; positionDepart: number; depuisMs: number };
+
+/** Position (s) que tous les écrans doivent afficher à l'instant `maintenantMs` de l'horloge commune. */
+export function positionCible(maintenantMs: number, etat: Etat, duree: number): number {
+  const ecoule = etat.lecture ? (maintenantMs - etat.depuisMs) / 1000 : 0;
+  return (((etat.positionDepart + ecoule) % duree) + duree) % duree;
+}
+
+/** Écart ramené dans [-duree/2, duree/2] : en boucle, 19,9 s contre 0,1 s font 0,2 s d'écart. */
+export function ecartBoucle(locale: number, cible: number, duree: number): number {
+  const brut = locale - cible;
+  return brut - duree * Math.round(brut / duree);
+}
+
+/** Petit écart : on ajuste la vitesse (invisible). Grand écart : on saute. */
+export function corriger(ecart: number): { saut: boolean; vitesse: number } {
+  if (Math.abs(ecart) > 0.5) return { saut: true, vitesse: 1 };
+  if (Math.abs(ecart) < 0.02) return { saut: false, vitesse: 1 };
+  return { saut: false, vitesse: 1 - Math.max(-0.05, Math.min(0.05, ecart)) };
+}
+
+/**
+ * Décalage entre l'horloge du serveur et la nôtre, d'après un aller-retour :
+ * envoi à t0 (notre horloge), réponse horodatée tServeur, réception à t1 (notre horloge).
+ * On suppose l'aller aussi long que le retour.
+ */
+export function decalage(t0: number, tServeur: number, t1: number): number {
+  return tServeur - (t0 + t1) / 2;
+}
+```
+
+L'écran estime l'heure du serveur. L'horloge locale est `performance.timeOrigin + performance.now()`
+plutôt que `Date.now()` : cette dernière peut faire un bond quand le système corrige son heure, ce
+qui fausserait toutes les mesures.
+
+```ts
+// src/horloge.ts — l'heure du serveur, estimée depuis chaque écran
+import { decalage } from './synchro.ts';
+
+const locale = (): number => performance.timeOrigin + performance.now();
+
+export class HorlogeServeur {
+  private mesures: { allerRetour: number; decalage: number }[] = [];
+
+  /** Message à envoyer au serveur pour une mesure. */
+  demande(): { type: 'heure'; t0: number } {
+    return { type: 'heure', t0: locale() };
+  }
+
+  /** À appeler à la réception de la réponse du serveur. */
+  reponse(t0: number, tServeur: number): void {
+    const t1 = locale();
+    this.mesures.push({ allerRetour: t1 - t0, decalage: decalage(t0, tServeur, t1) });
+    this.mesures = this.mesures.slice(-8); // les 8 dernières mesures
+  }
+
+  /** Heure du serveur : on retient la mesure à l'aller-retour le plus court, la moins perturbée. */
+  maintenant(): number {
+    if (this.mesures.length === 0) return locale();
+    const meilleure = this.mesures.reduce((a, b) => (b.allerRetour < a.allerRetour ? b : a));
+    return locale() + meilleure.decalage;
+  }
+}
+```
+
+### Étape 7 : le serveur, les écrans, la régie
+
+Les messages sont typés une fois, pour le serveur et pour les pages :
+
+```ts
+// src/protocole.ts — les messages échangés, typés une fois pour le serveur et les pages
+import type { Etat } from './synchro.ts';
+
+export type VersServeur =
+  | { type: 'heure'; t0: number }
+  | { type: 'ordre'; action: 'lecture' | 'pause' | 'debut' };
+
+export type VersClient =
+  | { type: 'heure'; t0: number; tServeur: number }
+  | { type: 'etat'; etat: Etat };
+```
+
+Le serveur fait **autorité** : il garde l'état, répond aux demandes d'heure, et calcule chaque
+nouvel état avec sa propre horloge. Il se lance avec une version de Node qui exécute TypeScript en
+retirant les types (`node serveur.ts`, sans option depuis Node 22.18), ou avec `npx tsx serveur.ts`.
+
+```ts
+// serveur.ts — à lancer avec Node sur la machine de régie (ou un mini-PC dédié)
+import { WebSocketServer, WebSocket } from 'ws';
+import type { Etat } from './synchro.ts';
+import { positionCible } from './synchro.ts';
+import type { VersClient, VersServeur } from './protocole.ts';
+
+const DUREE = Number(process.env.DUREE ?? 20); // durée de la frise, en secondes
+const PORT = Number(process.env.PORT ?? 8080);
+const serveur = new WebSocketServer({ port: PORT });
+const maintenant = (): number => performance.timeOrigin + performance.now(); // ne recule jamais
+let etat: Etat = { lecture: true, positionDepart: 0, depuisMs: maintenant() };
+
+function envoyer(client: WebSocket, message: VersClient): void {
+  if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(message));
+}
+
+serveur.on('connection', (client) => {
+  envoyer(client, { type: 'etat', etat }); // un écran qui (re)démarre se cale tout de suite
+  client.on('message', (brut) => {
+    let message: VersServeur;
+    try {
+      message = JSON.parse(String(brut)) as VersServeur;
+    } catch {
+      return; // message illisible : ignoré
+    }
+    if (message.type === 'heure') {
+      envoyer(client, { type: 'heure', t0: message.t0, tServeur: maintenant() });
+      return;
+    }
+    // Le serveur fait autorité : il calcule le nouvel état avec sa propre horloge
+    const t = maintenant();
+    const position = positionCible(t, etat, DUREE);
+    if (message.action === 'lecture') etat = { lecture: true, positionDepart: position, depuisMs: t };
+    if (message.action === 'pause') etat = { lecture: false, positionDepart: position, depuisMs: t };
+    if (message.action === 'debut') etat = { ...etat, positionDepart: 0, depuisMs: t };
+    for (const c of serveur.clients) envoyer(c, { type: 'etat', etat });
+  });
+});
+
+console.log('Synchronisation sur le port ' + PORT);
+```
+
+Chaque écran ouvre `ecran.html?ecran=0` (ou `1`), dont le HTML se réduit à
+`<video id="frise" muted playsinline loop preload="auto"></video>` et au script :
+
+```ts
+// src/ecran.ts — page ecran.html?ecran=0, ouverte en plein écran sur chaque écran du mur
+import { corriger, ecartBoucle, positionCible } from './synchro.ts';
+import type { Etat } from './synchro.ts';
+import { HorlogeServeur } from './horloge.ts';
+import type { VersClient } from './protocole.ts';
+
+const indice = Number(new URLSearchParams(location.search).get('ecran') ?? '0');
+const video = document.querySelector<HTMLVideoElement>('#frise')!;
+video.src = '/medias/frise-' + indice + '.mp4'; // chaque écran lit sa partie de la frise
+const horloge = new HorlogeServeur();
+let etat: Etat | null = null;
+
+// ---------- Recevoir l'heure et les ordres du serveur, et se reconnecter ----------
+function connecter(delai = 1000): void {
+  const ws = new WebSocket('ws://' + location.hostname + ':8080');
+  let mesure = 0;
+  ws.addEventListener('open', () => {
+    delai = 1000;
+    ws.send(JSON.stringify(horloge.demande()));
+    mesure = window.setInterval(() => ws.send(JSON.stringify(horloge.demande())), 10_000);
+  });
+  ws.addEventListener('message', (e: MessageEvent<string>) => {
+    const message = JSON.parse(e.data) as VersClient;
+    if (message.type === 'heure') horloge.reponse(message.t0, message.tServeur);
+    if (message.type === 'etat') etat = message.etat;
+  });
+  ws.addEventListener('close', () => {
+    clearInterval(mesure);
+    // le serveur a redémarré ou le réseau a coupé : on réessaie, de plus en plus lentement
+    setTimeout(() => connecter(Math.min(delai * 2, 30_000)), delai);
+  });
+}
+connecter();
+
+// ---------- Rester calé : quatre fois par seconde ----------
+setInterval(() => {
+  if (!etat || !Number.isFinite(video.duration)) return; // pas encore d'ordre ou de métadonnées
+  const cible = positionCible(horloge.maintenant(), etat, video.duration);
+  if (!etat.lecture) {
+    if (!video.paused) video.pause();
+    if (Math.abs(video.currentTime - cible) > 0.04) video.currentTime = cible;
+    return;
+  }
+  if (video.paused) video.play().catch(() => {}); // muted : la lecture automatique est permise
+  const { saut, vitesse } = corriger(ecartBoucle(video.currentTime, cible, video.duration));
+  if (saut) video.currentTime = cible;
+  video.playbackRate = vitesse;
+}, 250);
+
+// ---------- Une installation ne doit pas s'éteindre ----------
+let verrou: WakeLockSentinel | null = null;
+async function garderAllume(): Promise<void> {
+  if (!('wakeLock' in navigator) || verrou) return;
+  try {
+    verrou = await navigator.wakeLock.request('screen');
+    verrou.addEventListener('release', () => (verrou = null));
+  } catch (erreur) {
+    console.warn('Verrou d’écran refusé', erreur); // page cachée, batterie faible, politique…
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') void garderAllume();
+});
+void garderAllume();
+
+// Hors mode kiosque : un premier clic passe en plein écran
+document.addEventListener('click', () => {
+  if (!document.fullscreenElement) void document.documentElement.requestFullscreen().catch(() => {});
+}, { once: true });
+```
+
+La régie se contente d'envoyer des ordres :
+
+```ts
+// src/regie.ts — page regie.html, sur une tablette ou le poste de l'accueil
+import type { VersServeur } from './protocole.ts';
+
+const ws = new WebSocket('ws://' + location.hostname + ':8080');
+const envoyer = (message: VersServeur): void => ws.send(JSON.stringify(message));
+
+document.querySelector('#lecture')!.addEventListener('click', () => envoyer({ type: 'ordre', action: 'lecture' }));
+document.querySelector('#pause')!.addEventListener('click', () => envoyer({ type: 'ordre', action: 'pause' }));
+document.querySelector('#debut')!.addEventListener('click', () => envoyer({ type: 'ordre', action: 'debut' }));
+```
+
+Préparez les deux moitiés de la frise avec FFmpeg, à partir d'une vidéo deux fois plus large qu'un
+écran (`crop=largeur:hauteur:x:y`) :
+
+```bash
+ffmpeg -i frise.mp4 -filter:v "crop=iw/2:ih:0:0" -an public/medias/frise-0.mp4
+ffmpeg -i frise.mp4 -filter:v "crop=iw/2:ih:iw/2:0" -an public/medias/frise-1.mp4
+```
+
+Pour l'essai sur un seul poste, ouvrez `ecran.html?ecran=0` et `ecran.html?ecran=1` dans deux
+fenêtres côte à côte, et `regie.html` sur votre téléphone (même réseau, adresse du poste). Puis
+**coupez** : arrêtez le serveur, relancez-le ; rechargez un écran pendant la lecture ; mettez la
+régie en pause pendant qu'un écran est déconnecté. Dans chaque cas, l'installation doit revenir
+d'elle-même dans un état cohérent.
+
+<CommonError title="Un serveur de fichiers qui ignore les requêtes partielles">
+  Pour qu'une vidéo puisse sauter à une position (`video.currentTime = cible`), le navigateur demande au serveur un morceau du fichier : une requête HTTP avec un en-tête `Range`, à laquelle le serveur répond `206 Partial Content`. Un petit serveur écrit à la main qui renvoie toujours le fichier entier (`200`) rend la vidéo non navigable : `video.seekable` est vide, chaque saut ramène au début, et la synchronisation semble « ne pas marcher ». Le serveur de développement de Vite et les serveurs web courants gèrent `Range` ; vérifiez-le dans l'onglet Réseau (statut 206) avant de soupçonner votre code.
+</CommonError>
+
+### Étape 8 : exploiter l'installation
+
+Une installation est réussie quand **quelqu'un d'autre** peut l'allumer, l'éteindre et la dépanner.
+Rédigez une **fiche d'exploitation** d'une page : ordre d'allumage (serveur, puis écrans), URL de
+chaque écran et de la régie, comment afficher la mire, que faire si un écran est noir, si la frise
+est décalée, si la régie ne répond plus ; et qui appeler. Prévoyez aussi un redémarrage
+quotidien des machines, programmé dans le système : une page qui tourne des semaines finit
+souvent par accumuler des fuites de mémoire.
+
+## Exercice
+
+<ExerciseBlock title="Superviser les écrans depuis la régie" difficulty={3}>
+  La régie ne sait pas si les écrans vont bien. Chaque écran envoie toutes les deux secondes un
+  « battement de cœur » avec son écart de synchronisation ; le serveur le relaie, horodaté. La
+  régie affiche, pour chaque écran, « en ligne » avec l'écart en millisecondes, « muet » s'il n'a
+  rien envoyé depuis cinq secondes, ou « jamais vu ». Elle **annonce** dans une zone
+  `role="status"` les changements seulement (pas chaque seconde). Testez en fermant un écran.
+
+  <details>
+  <summary>Solution</summary>
+
+  Le protocole gagne un message dans chaque sens, et `synchro.ts` une fonction pure, facile à
+  tester :
+
+  ```diff
+  --- src/protocole.ts (avant)
+  +++ src/protocole.ts (après)
+  @@ -4,7 +4,9 @@
+   export type VersServeur =
+     | { type: 'heure'; t0: number }
+  -  | { type: 'ordre'; action: 'lecture' | 'pause' | 'debut' };
+  +  | { type: 'ordre'; action: 'lecture' | 'pause' | 'debut' }
+  +  | { type: 'vivant'; ecran: number; ecart: number };
+   
+   export type VersClient =
+     | { type: 'heure'; t0: number; tServeur: number }
+  -  | { type: 'etat'; etat: Etat };
+  +  | { type: 'etat'; etat: Etat }
+  +  | { type: 'vivant'; ecran: number; ecart: number; recuMs: number };
+  ```
+
+  ```ts
+  /** Un écran qui ne s'est pas manifesté depuis `delaiMs` est considéré comme muet. */
+  export function etatEcran(dernierMs: number | undefined, maintenantMs: number, delaiMs = 5000): 'en ligne' | 'muet' | 'jamais vu' {
+    if (dernierMs === undefined) return 'jamais vu';
+    return maintenantMs - dernierMs > delaiMs ? 'muet' : 'en ligne';
+  }
+  ```
+
+  Le serveur relaie le battement en ajoutant son heure, pour que la régie compare des instants de
+  la même horloge :
+
+  ```diff
+  --- src/serveur.ts (avant)
+  +++ src/serveur.ts (après)
+  @@ -28,4 +28,9 @@
+         return;
+       }
+  +    if (message.type === 'vivant') {
+  +      // Relayé à tous, horodaté par le serveur : la régie compare avec la même horloge
+  +      for (const c of serveur.clients) envoyer(c, { ...message, recuMs: maintenant() });
+  +      return;
+  +    }
+       // Le serveur fait autorité : il calcule le nouvel état avec sa propre horloge
+       const t = maintenant();
+  ```
+
+  L'écran retient son dernier écart et l'envoie toutes les deux secondes, en arrêtant l'envoi à la
+  déconnexion :
+
+  ```diff
+  --- src/ecran.ts (avant)
+  +++ src/ecran.ts (après)
+  @@ -3,5 +3,5 @@
+   import type { Etat } from './synchro.ts';
+   import { HorlogeServeur } from './horloge.ts';
+  -import type { VersClient } from './protocole.ts';
+  +import type { VersClient, VersServeur } from './protocole.ts';
+   
+   const indice = Number(new URLSearchParams(location.search).get('ecran') ?? '0');
+  @@ -10,4 +10,5 @@
+   const horloge = new HorlogeServeur();
+   let etat: Etat | null = null;
+  +let dernierEcart = 0;
+   
+   // ---------- Recevoir l'heure et les ordres du serveur, et se reconnecter ----------
+  @@ -15,8 +16,12 @@
+     const ws = new WebSocket('ws://' + location.hostname + ':8080');
+     let mesure = 0;
+  +  let battement = 0;
+     ws.addEventListener('open', () => {
+       delai = 1000;
+       ws.send(JSON.stringify(horloge.demande()));
+       mesure = window.setInterval(() => ws.send(JSON.stringify(horloge.demande())), 10_000);
+  +    battement = window.setInterval(() => {
+  +      ws.send(JSON.stringify({ type: 'vivant', ecran: indice, ecart: dernierEcart } satisfies VersServeur));
+  +    }, 2000);
+     });
+     ws.addEventListener('message', (e: MessageEvent<string>) => {
+  @@ -27,4 +32,5 @@
+     ws.addEventListener('close', () => {
+       clearInterval(mesure);
+  +    clearInterval(battement);
+       // le serveur a redémarré ou le réseau a coupé : on réessaie, de plus en plus lentement
+       setTimeout(() => connecter(Math.min(delai * 2, 30_000)), delai);
+  @@ -43,5 +49,6 @@
+     }
+     if (video.paused) video.play().catch(() => {}); // muted : la lecture automatique est permise
+  -  const { saut, vitesse } = corriger(ecartBoucle(video.currentTime, cible, video.duration));
+  +  dernierEcart = ecartBoucle(video.currentTime, cible, video.duration);
+  +  const { saut, vitesse } = corriger(dernierEcart);
+     if (saut) video.currentTime = cible;
+     video.playbackRate = vitesse;
+  ```
+
+  La régie (HTML : `<ul id="ecrans"></ul><p id="alerte" role="status"></p>`) :
+
+  ```ts
+  // src/regie.ts : imports à compléter
+  import type { VersClient, VersServeur } from './protocole.ts';
+  import { etatEcran } from './synchro.ts';
+
+  // … boutons inchangés …
+
+  // ---------- Supervision : qui est en ligne ? ----------
+  const NOMBRE_ECRANS = 2;
+  const liste = document.querySelector<HTMLUListElement>('#ecrans')!;
+  const alerte = document.querySelector<HTMLParagraphElement>('#alerte')!; // role="status"
+  const derniers = new Map<number, { recuMs: number; ecart: number }>();
+  let decalageServeur = 0; // heure du serveur - heure locale, approximatif : suffit à la seconde près
+  let muetsAvant = '';
+
+  ws.addEventListener('message', (e: MessageEvent<string>) => {
+    const message = JSON.parse(e.data) as VersClient;
+    if (message.type !== 'vivant') return;
+    decalageServeur = message.recuMs - Date.now();
+    derniers.set(message.ecran, { recuMs: message.recuMs, ecart: message.ecart });
+  });
+
+  setInterval(() => {
+    const maintenant = Date.now() + decalageServeur;
+    const lignes: string[] = [];
+    const muets: number[] = [];
+    for (let i = 0; i < NOMBRE_ECRANS; i++) {
+      const dernier = derniers.get(i);
+      const etat = etatEcran(dernier?.recuMs, maintenant);
+      if (etat !== 'en ligne') muets.push(i + 1);
+      lignes.push('Écran ' + (i + 1) + ' : ' + etat + (dernier && etat === 'en ligne' ? ', écart ' + Math.round(dernier.ecart * 1000) + ' ms' : ''));
+    }
+    liste.replaceChildren(...lignes.map((texte) => Object.assign(document.createElement('li'), { textContent: texte })));
+    // N'annoncer qu'un changement, pas chaque seconde
+    const muetsMaintenant = muets.join(', ');
+    if (muetsMaintenant !== muetsAvant) {
+      alerte.textContent = muets.length ? 'Attention : écran(s) ' + muetsMaintenant + ' sans nouvelles.' : 'Tous les écrans sont en ligne.';
+      muetsAvant = muetsMaintenant;
+    }
+  }, 1000);
+  ```
+
+  La régie estime l'heure du serveur à partir du dernier battement reçu, ce qui suffit pour un
+  délai de cinq secondes. Le texte de l'alerte ne change que lorsque la liste des écrans muets
+  change : un lecteur d'écran n'est pas inondé d'annonces identiques.
+  </details>
+</ExerciseBlock>
+
+## Livrable et critère « terminé »
+
+Le livrable est le dépôt, une vidéo courte (filmée au téléphone) des deux écrans en marche, et la
+fiche d'exploitation. L'atelier est **terminé** quand :
+
+- la frise passe d'un écran à l'autre sans décalage visible pendant au moins dix minutes, sur deux
+  fenêtres ou deux machines ;
+- la régie, ouverte sur un téléphone, lance, met en pause et ramène au début ;
+- après un redémarrage du serveur, un rechargement d'écran ou une coupure du réseau, tout revient
+  seul dans un état cohérent ;
+- `npm test` passe, avec des tests de `positionCible`, `ecartBoucle`, `corriger` et `decalage` ;
+- la mire existe, et la fiche d'exploitation permet à une autre équipe d'allumer et de dépanner
+  l'installation sans vous (testez-la sur une autre équipe).
+
+## Pièges
+
+- **Synchroniser par des ordres instantanés** (« lecture ! ») au lieu d'un état daté : les écrans
+  divergent dès le premier message en retard.
+- **`Date.now()` comme horloge de mesure** : elle peut reculer ou bondir quand le système corrige
+  son heure.
+- **Sauter à chaque petit écart** : un `currentTime` modifié quatre fois par seconde fait
+  saccader la vidéo. Ajustez la vitesse pour les petits écarts, ne sautez qu'au-delà d'un seuil.
+- **Oublier la boucle** : à la fin de la frise, 19,9 s contre 0,1 s n'est pas un écart de
+  19,8 s (`ecartBoucle`).
+- **Un essai de cinq minutes** : les dérives, les fuites de mémoire et les veilles d'écran
+  n'apparaissent qu'au bout de plusieurs heures. Laissez tourner une nuit avant l'inauguration.
+- **Des secrets dans les URL** des écrans, ou une régie accessible à tout le réseau du lieu :
+  limitez la régie au réseau de l'installation, ou protégez-la.
+
+## Accessibilité
+
+- **Pas de flashs** au-delà de trois par seconde ; attention aux grandes surfaces très contrastées
+  qui alternent.
+- **Une alternative au contenu projeté** : un cartel lisible à hauteur de personne assise, ou un
+  code QR vers une page accessible qui décrit l'œuvre (texte, transcription, audiodescription si
+  la vidéo porte une information).
+- **Des sous-titres** si la vidéo contient de la parole ; le son d'une installation ne doit pas
+  être le seul canal d'une information.
+- **Une régie utilisable par tous** : boutons en HTML, grands et contrastés, annonces dans une zone
+  `role="status"`, utilisable assis et d'une main.
+
+## Spécifier pour l'IA, et prouver
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Prouver qu'une synchronisation générée tient pendant des heures"
+>
+  <p>
+    Demandez à un assistant de code d'ajouter à l'installation un troisième écran et un mode
+    « attente » : sans ordre de la régie pendant dix minutes, les écrans jouent en boucle une
+    séquence d'accueil, puis reprennent la frise au prochain ordre. Avant de lui confier le
+    travail, écrivez les <strong>invariants</strong> que le code devra respecter : « le serveur
+    fait autorité sur l'état », « un écran ne saute jamais pour un écart inférieur au seuil »,
+    « un écran qui se reconnecte se recale sans intervention », « aucune horloge de mesure n'est
+    <code>Date.now()</code> ».
+  </p>
+  <p>
+    Puis <strong>prouvez</strong> le résultat, sans vous fier à sa lecture : des tests Vitest des
+    nouvelles fonctions pures (passage en attente, reprise), un essai de coupure (serveur arrêté
+    puis relancé, écran rechargé) filmé ou journalisé, et un essai d'au moins une heure où chaque
+    écran journalise son écart toutes les dix secondes. Tracez l'écart dans le temps : une dérive
+    qui grandit, même lentement, est un défaut.
+  </p>
+  <p>
+    Livrable : les invariants, le tableau « invariant, preuve, résultat », le graphique d'écart et
+    les défauts trouvés dans le code généré, avec leur correction. Vous répondez de
+    l'installation devant le lieu qui l'accueille : chaque ligne doit pouvoir être expliquée.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Atelier installation multi-écrans — R5.DWeb-DI.07">
+
+**Place dans la ressource :** deuxième atelier de la séance DI10 du plan du semestre (6 h sur les
+26 h à construire). Prérequis : WebSockets (5.2.1), Vitest (4.1.3).
+
+**Déroulé suggéré :**
+- **Séance 1 (3 h)** : contraintes de projection, visite ou photos du lieu, conception de la mire
+  — 30 min ; plein écran, mode kiosque, verrou d'écran — 30 min ; choix d'architecture — 20 min ;
+  `BroadcastChannel`, Window Management API, Presentation API (démonstration si le matériel le
+  permet) — 50 min ; playground, KeyConcept, discussion de la dérive — 30 min ; premier essai sur un
+  vidéoprojecteur de la salle, mire comprise — 20 min.
+- **Séance 2 (3 h)** : horloge commune, quiz, fonctions pures et tests — 40 min ; serveur, écrans
+  et régie — 60 min ; essais de coupure, requêtes partielles — 20 min ; exercice de supervision —
+  45 min ; démonstration, échange des fiches d'exploitation entre équipes — 15 min.
+  L'essai d'une heure de l'activité IA se fait hors séance.
+
+**Matériel :** un vidéoprojecteur ou un second écran par groupe de quatre au moins le temps des
+essais ; les téléphones des étudiants servent de régie. Vérifier que le réseau de la salle laisse
+les appareils se joindre (sinon, un point d'accès dédié). Sans matériel, les deux fenêtres
+côte à côte suffisent pour tous les critères sauf l'essai de projection, à remplacer par l'analyse
+de photos du lieu.
+
+**Erreurs fréquentes :**
+- Ordres « lecture » diffusés sans état daté ; écrans qui divergent après quelques minutes.
+- `Date.now()` pour mesurer ; décalage calculé sans tenir compte du trajet.
+- Saut à chaque écart ; boucle oubliée dans le calcul de l'écart.
+- Petit serveur de fichiers maison sans `Range` : vidéo impossible à positionner.
+- Aucune reconnexion ; fiche d'exploitation absente ou incompréhensible pour une autre équipe.
+- Textes trop petits ou collés aux bords une fois projetés.
+
+**PN visé :** AC34.03 (dispositifs interactifs sophistiqués) ; ressource R5.DWeb-DI.07, item
+« exploitation de médias (images, son, vidéo, 3D…) sur des dispositifs de rendu ou d'affichage
+spécifiques (projection, installation, immersion…) ». Mobilisable dans la SAÉ 5.DWeb-DI.01,
+variante « Concevoir un dispositif interactif ».
+
+</TeacherNote>

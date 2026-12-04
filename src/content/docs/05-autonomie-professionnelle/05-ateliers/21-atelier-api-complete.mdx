@@ -1,0 +1,1582 @@
+---
+title: "Atelier : une API REST complète avec NestJS"
+description: "Neuf heures pour construire l'API d'une outilthèque de quartier : MVC, routage HTTP avancé (versions, ressources imbriquées, pagination, ETag, erreurs normalisées), injection par jeton et par fabrique, validation, authentification et autorisation par gardes, documentation OpenAPI, tests de bout en bout sur une vraie base"
+sidebar:
+  order: 21
+  badge:
+    text: R5.DWeb-DI.06
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/21-atelier-api-complete';
+
+Dans un quartier, une association prête des outils qu'on n'utilise que deux fois par an : une
+perceuse à percussion, une échelle, un taille-haie, un déshydrateur. Les adhérents consultent le
+catalogue, empruntent pour quatorze jours, rendent ; deux bénévoles gèrent le stock. L'association
+veut une **API** que son site, une application mobile et un écran posé à l'accueil pourront tous
+utiliser.
+
+Au S4, le chapitre [Un framework serveur complet](/04-specialisation/02-back-profondeur/05-framework-serveur/)
+vous a fait découvrir NestJS sur une seule ressource. Cet atelier construit une API **entière**, avec
+ce qu'on attend d'une API professionnelle : un découpage MVC tenu, un routage HTTP soigné
+(versions, ressources imbriquées, filtres, pagination, en-têtes `Location` et `ETag`, erreurs au
+format standard), des contrôleurs qui reçoivent leurs dépendances par injection, une validation
+partout, une authentification et une autorisation déclarées route par route, une documentation
+OpenAPI générée et des tests de bout en bout sur une vraie base.
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | L'API de l'outilthèque : catalogue, prêts, comptes, documentation et tests |
+| **Durée** | 9 h : trois séances de 3 h |
+| **Matériel** | Node 22 ou plus récent, npm 11 de préférence, un éditeur, `curl` ou l'extension REST de l'éditeur |
+| **Travail** | Seul ou en binôme ; chacun sait expliquer chaque fichier |
+| **Livrable** | Un dépôt dont `npm run test:e2e` passe, une collection de requêtes commentée et la documentation OpenAPI |
+
+| Séance | Thème | Critère « terminé » |
+|---|---|---|
+| 1 | Modèle, routes, vues | Le catalogue se filtre, se trie et se pagine ; une création répond `201` avec `Location` ; un `GET` répété répond `304` ; une page HTML affiche le même modèle |
+| 2 | Authentification et autorisation | Sans jeton : `401` ; adhérent sur une route de gestion : `403` ; le secret absent empêche l'API de démarrer |
+| 3 | Prêts, documentation, tests | Les règles de prêt sont prouvées par des tests de bout en bout qui passent, et `/docs` décrit toutes les routes |
+
+## Ce que vous savez déjà
+
+<Prerequisite items={[
+  "Conventions REST, codes de statut, filtres et pagination par paramètres d'URL (3.3.2 API REST)",
+  "Couches route, service, accès aux données, et où placer la validation (4.2.1 Architecture serveur)",
+  "Hacher un mot de passe, signer et vérifier un jeton, 401 ou 403 (4.2.2 Authentification et sessions)",
+  "Schéma Prisma, relations, transactions, migrations (4.2.3 ORM et bases relationnelles)",
+  "Modules, contrôleurs, services, DTO et ValidationPipe de NestJS (4.2.5 Un framework serveur complet)"
+]} />
+
+Le projet utilise la version 12 de la CLI de Nest. Elle génère un projet **en modules ES**
+(`"type": "module"`) testé avec **Vitest** : les imports relatifs se terminent par `.js`, même si
+le fichier source est en `.ts`, et les tests utilisent `vi.fn()` au lieu de `jest.fn()`. Si votre
+projet du S4 est en CommonJS avec Jest, les idées sont les mêmes ; seuls ces détails changent.
+
+## Séance 1 (3 h) : le modèle, les routes, les vues
+
+### Étape 1 : créer le projet
+
+```bash
+npx @nestjs/cli@12 new outiltheque --package-manager npm --skip-git --strict
+cd outiltheque
+rm src/app.controller.ts src/app.service.ts src/app.controller.spec.ts test/app.e2e-spec.ts
+npm install class-validator class-transformer @nestjs/swagger jose
+npm install @prisma/client@7 @prisma/adapter-better-sqlite3@7
+npm install --save-dev prisma@7 dotenv tsx
+```
+
+Créez un fichier `.env`, et ajoutez-le tout de suite à `.gitignore` :
+
+```bash
+DATABASE_URL="file:./dev.db"
+JWT_SECRET="un-secret-de-developpement-d-au-moins-32-caracteres"
+```
+
+### Étape 2 : le modèle de données
+
+Trois entités : l'**adhérent** (avec son rôle), l'**outil**, et le **prêt** qui relie un adhérent à
+un outil sur une période. Un outil est disponible quand il n'a aucun prêt dont `rendLe` est vide.
+
+```prisma
+// prisma/schema.prisma : l'outilthèque de quartier
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Adherent {
+  id        Int    @id @default(autoincrement())
+  email     String @unique
+  nom       String
+  role      String @default("ADHERENT") // ADHERENT ou GESTIONNAIRE
+  empreinte String                      // scrypt du mot de passe, jamais renvoyée
+  prets     Pret[]
+}
+
+model Outil {
+  id              Int    @id @default(autoincrement())
+  nom             String
+  categorie       String
+  cautionCentimes Int
+  prets           Pret[]
+
+  @@index([categorie])
+}
+
+model Pret {
+  id          Int       @id @default(autoincrement())
+  outil       Outil     @relation(fields: [outilId], references: [id])
+  outilId     Int
+  adherent    Adherent  @relation(fields: [adherentId], references: [id])
+  adherentId  Int
+  debut       DateTime  @default(now())
+  retourPrevu DateTime
+  rendLe      DateTime? // null tant que l'outil n'est pas rendu
+
+  @@index([outilId, rendLe])
+}
+```
+
+```ts
+// prisma.config.ts : l'adresse de la base, lue dans .env
+import 'dotenv/config';
+import { defineConfig, env } from 'prisma/config';
+
+export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  migrations: { path: 'prisma/migrations', seed: 'tsx prisma/seed.ts' },
+  datasource: { url: env('DATABASE_URL') }, // .env : DATABASE_URL="file:./dev.db"
+});
+```
+
+```bash
+npx prisma migrate dev --name init   # crée dev.db et prisma/migrations/…/migration.sql
+npx prisma generate                  # génère le client dans src/generated/prisma
+```
+
+Avec Prisma 7, `migrate dev` ne génère plus le client : lancez `prisma generate` après chaque
+changement de schéma. Les deux index ne sont pas décoratifs : `@@index([categorie])` sert le filtre
+par catégorie, `@@index([outilId, rendLe])` la question la plus fréquente de l'application, « cet
+outil a-t-il un prêt en cours ? ».
+
+Un **seed** remplit la base de développement. Il range les mots de passe par empreinte, avec le
+module `mot-de-passe.ts` que la séance 2 détaille ; créez-le dès maintenant :
+
+```ts
+// src/auth/mot-de-passe.ts : empreinte scrypt avec un sel aléatoire, au format « sel:empreinte »
+import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+
+const scryptAsync = promisify(scrypt) as (mdp: string, sel: string, longueur: number) => Promise<Buffer>;
+
+export async function hacher(motDePasse: string): Promise<string> {
+  const sel = randomBytes(16).toString('hex');
+  return `${sel}:${(await scryptAsync(motDePasse, sel, 32)).toString('hex')}`;
+}
+
+export async function verifier(motDePasse: string, stockee: string): Promise<boolean> {
+  const [sel, empreinte] = stockee.split(':');
+  const calculee = await scryptAsync(motDePasse, sel, 32);
+  return timingSafeEqual(calculee, Buffer.from(empreinte, 'hex'));
+}
+```
+
+```ts
+// prisma/seed.ts : des données de démonstration (npx prisma db seed)
+import 'dotenv/config';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import { PrismaClient } from '../src/generated/prisma/client.js';
+import { hacher } from '../src/auth/mot-de-passe.js';
+
+const prisma = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL! }) });
+
+await prisma.pret.deleteMany();
+await prisma.outil.deleteMany();
+await prisma.adherent.deleteMany();
+
+await prisma.adherent.createMany({
+  data: [
+    { email: 'gestion@outiltheque.test', nom: 'Awa Diallo', role: 'GESTIONNAIRE', empreinte: await hacher('gestion-2027') },
+    { email: 'lucie@outiltheque.test', nom: 'Lucie Martin', empreinte: await hacher('lucie-2027') },
+    { email: 'karim@outiltheque.test', nom: 'Karim Benali', empreinte: await hacher('karim-2027') },
+  ],
+});
+await prisma.outil.createMany({
+  data: [
+    { nom: 'Perceuse à percussion', categorie: 'bricolage', cautionCentimes: 5000 },
+    { nom: 'Échelle 3 plans', categorie: 'bricolage', cautionCentimes: 8000 },
+    { nom: 'Taille-haie', categorie: 'jardin', cautionCentimes: 6000 },
+    { nom: 'Grelinette', categorie: 'jardin', cautionCentimes: 3000 },
+    { nom: 'Déshydrateur', categorie: 'cuisine', cautionCentimes: 4000 },
+    { nom: 'Nettoyeur vapeur', categorie: 'menage', cautionCentimes: 7000 },
+  ],
+});
+console.log('Base remplie : 3 adhérents, 6 outils');
+await prisma.$disconnect();
+```
+
+`npx prisma db seed` lance ce script (déclaré dans `prisma.config.ts`).
+
+### Étape 3 : le modèle côté code
+
+Le client Prisma devient un fournisseur injectable, partagé par tous les modules :
+
+```ts
+// src/prisma/prisma.service.ts : le client Prisma, fournisseur injectable partagé
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+import { PrismaClient } from '../generated/prisma/client.js';
+
+@Injectable()
+export class PrismaService extends PrismaClient implements OnModuleDestroy {
+  constructor() {
+    super({ adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? 'file:./dev.db' }) });
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.$disconnect();
+  }
+}
+```
+
+```ts
+// src/prisma/prisma.module.ts
+import { Global, Module } from '@nestjs/common';
+import { PrismaService } from './prisma.service.js';
+
+@Global()
+@Module({ providers: [PrismaService], exports: [PrismaService] })
+export class PrismaModule {}
+```
+
+Le service du catalogue porte les **règles** et la **représentation** des données, sans rien
+savoir de HTTP. Remarquez trois choses : la sélection explicite des colonnes (jamais d'objet brut
+de la base dans une réponse), le champ calculé `disponible`, et le **filtre sur une relation**
+(`none`, `some`) qui traduit « disponible » en SQL sans boucle côté JavaScript.
+
+```ts
+// src/commun/pagination.dto.ts : les paramètres de requête communs à toutes les listes
+import { Type } from 'class-transformer';
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
+
+export class PaginationDto {
+  @IsOptional()
+  @Type(() => Number)   // la chaîne de l'URL (« 2 ») devient un nombre avant validation
+  @IsInt()
+  @Min(1)
+  page: number = 1;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)              // une borne haute : personne ne demande 10 000 lignes d'un coup
+  parPage: number = 10;
+}
+
+export interface Page<T> {
+  donnees: T[];
+  page: number;
+  parPage: number;
+  total: number;
+}
+```
+
+```ts
+// src/outils/dto/creer-outil.dto.ts
+import { IsIn, IsInt, IsString, Length, Max, Min } from 'class-validator';
+
+export const CATEGORIES = ['jardin', 'bricolage', 'cuisine', 'menage'] as const;
+
+export class CreerOutilDto {
+  @IsString()
+  @Length(2, 80)
+  nom: string;
+
+  @IsIn(CATEGORIES)
+  categorie: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(100_000) // 1 000 € au plus
+  cautionCentimes: number;
+}
+```
+
+```ts
+// src/outils/dto/modifier-outil.dto.ts : tous les champs de la création, chacun facultatif
+import { PartialType } from '@nestjs/swagger';
+import { CreerOutilDto } from './creer-outil.dto.js';
+
+export class ModifierOutilDto extends PartialType(CreerOutilDto) {}
+```
+
+```ts
+// src/outils/dto/filtre-outils.dto.ts : GET /v1/outils?categorie=jardin&disponible=true&tri=-caution&page=2
+import { Transform } from 'class-transformer';
+import { IsBoolean, IsIn, IsOptional } from 'class-validator';
+import { PaginationDto } from '../../commun/pagination.dto.js';
+import { CATEGORIES } from './creer-outil.dto.js';
+
+export const TRIS = ['nom', '-nom', 'caution', '-caution'] as const;
+
+export class FiltreOutilsDto extends PaginationDto {
+  @IsOptional()
+  @IsIn(CATEGORIES)
+  categorie?: string;
+
+  @IsOptional()
+  // « false » est une chaîne non vide : Boolean('false') vaudrait true. On convertit à la main.
+  @Transform(({ value }) => (value === 'true' ? true : value === 'false' ? false : value))
+  @IsBoolean()
+  disponible?: boolean;
+
+  @IsOptional()
+  @IsIn(TRIS)
+  tri: (typeof TRIS)[number] = 'nom';
+}
+```
+
+```ts
+// src/outils/outils.service.ts : les règles du catalogue, sans rien savoir de HTTP
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
+import type { Page } from '../commun/pagination.dto.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreerOutilDto } from './dto/creer-outil.dto.js';
+import { FiltreOutilsDto } from './dto/filtre-outils.dto.js';
+import { ModifierOutilDto } from './dto/modifier-outil.dto.js';
+
+export interface OutilVue {
+  id: number;
+  nom: string;
+  categorie: string;
+  cautionCentimes: number;
+  disponible: boolean;
+}
+
+// Ce que l'API renvoie : les colonnes utiles, plus un champ calculé
+const selection = {
+  id: true,
+  nom: true,
+  categorie: true,
+  cautionCentimes: true,
+  prets: { where: { rendLe: null }, select: { id: true } }, // le prêt en cours, s'il existe
+} satisfies Prisma.OutilSelect;
+
+type OutilLu = Prisma.OutilGetPayload<{ select: typeof selection }>;
+
+const enVue = ({ prets, ...outil }: OutilLu): OutilVue => ({ ...outil, disponible: prets.length === 0 });
+
+@Injectable()
+export class OutilsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async lister(filtre: FiltreOutilsDto): Promise<Page<OutilVue>> {
+    const where: Prisma.OutilWhereInput = {
+      categorie: filtre.categorie,
+      // filtre sur une relation : aucun prêt non rendu (disponible) ou au moins un (emprunté)
+      prets: filtre.disponible === undefined ? undefined
+        : filtre.disponible ? { none: { rendLe: null } } : { some: { rendLe: null } },
+    };
+    const sens: Prisma.SortOrder = filtre.tri.startsWith('-') ? 'desc' : 'asc';
+    const orderBy: Prisma.OutilOrderByWithRelationInput =
+      filtre.tri.endsWith('caution') ? { cautionCentimes: sens } : { nom: sens };
+
+    const [total, outils] = await this.prisma.$transaction([
+      this.prisma.outil.count({ where }),
+      this.prisma.outil.findMany({
+        where,
+        orderBy: [orderBy, { id: 'asc' }], // un second critère rend l'ordre stable d'une page à l'autre
+        skip: (filtre.page - 1) * filtre.parPage,
+        take: filtre.parPage,
+        select: selection,
+      }),
+    ]);
+    return { donnees: outils.map(enVue), page: filtre.page, parPage: filtre.parPage, total };
+  }
+
+  async trouver(id: number): Promise<OutilVue> {
+    const outil = await this.prisma.outil.findUnique({ where: { id }, select: selection });
+    if (!outil) throw new NotFoundException(`Outil ${id} introuvable`);
+    return enVue(outil);
+  }
+
+  async creer(dto: CreerOutilDto): Promise<OutilVue> {
+    return enVue(await this.prisma.outil.create({ data: dto, select: selection }));
+  }
+
+  async modifier(id: number, dto: ModifierOutilDto): Promise<OutilVue> {
+    try {
+      return enVue(await this.prisma.outil.update({ where: { id }, data: dto, select: selection }));
+    } catch (erreur) {
+      if (erreur instanceof Prisma.PrismaClientKnownRequestError && erreur.code === 'P2025') {
+        throw new NotFoundException(`Outil ${id} introuvable`);
+      }
+      throw erreur;
+    }
+  }
+
+  async supprimer(id: number): Promise<void> {
+    try {
+      await this.prisma.outil.delete({ where: { id } });
+    } catch (erreur) {
+      if (erreur instanceof Prisma.PrismaClientKnownRequestError) {
+        if (erreur.code === 'P2025') throw new NotFoundException(`Outil ${id} introuvable`);
+        // P2003 : des prêts font référence à cet outil (clé étrangère)
+        if (erreur.code === 'P2003') throw new ConflictException('Cet outil a un historique de prêts : il ne peut pas être supprimé');
+      }
+      throw erreur;
+    }
+  }
+}
+```
+
+`count` et `findMany` partent dans la **même transaction** : le total et la page sont lus sur le
+même état de la base. Le second critère de tri (`id`) n'est pas un détail : sans lui, deux outils
+de même nom peuvent changer de place d'une requête à l'autre, et un client qui pagine en verrait un
+deux fois et l'autre jamais.
+
+<PredictionQuiz
+  client:load
+  id="booleen-url"
+  code={code.quizBooleen}
+  question="Que renvoie l'API à cette requête ?"
+  options={[
+    { text: "Les outils empruntés : disponible vaut false", correct: false },
+    { text: "Les outils disponibles : la chaîne « false » devient true", correct: true },
+    { text: "Une erreur 400 : « false » n'est pas un booléen", correct: false },
+    { text: "Tous les outils : le filtre est ignoré", correct: false }
+  ]}
+  explanation="Un paramètre d'URL est toujours une chaîne. @Type(() => Boolean) appelle Boolean('false'), et toute chaîne non vide est vraie en JavaScript : disponible vaut true, @IsBoolean() est satisfait, et le service renvoie exactement l'inverse de ce qui était demandé, sans aucune erreur. C'est pourquoi le DTO de l'atelier convertit à la main avec @Transform : « true » devient true, « false » devient false, et toute autre valeur reste une chaîne que @IsBoolean() refuse (400). Seule la chaîne vide donnerait false avec Boolean()."
+/>
+
+### Étape 4 : le routage HTTP
+
+Le contrôleur traduit HTTP en appels au service, et rien d'autre. Version de séance 1 (la séance 2
+y ajoutera les décorateurs d'accès) :
+
+```ts
+// src/outils/outils.controller.ts : la porte HTTP du catalogue (version 1, séance 1)
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { CreerOutilDto } from './dto/creer-outil.dto.js';
+import { FiltreOutilsDto } from './dto/filtre-outils.dto.js';
+import { ModifierOutilDto } from './dto/modifier-outil.dto.js';
+import { OutilsService } from './outils.service.js';
+
+@Controller({ path: 'outils', version: '1' })
+export class OutilsController {
+  constructor(private readonly outils: OutilsService) {}
+
+  @Get() // GET /v1/outils?categorie=jardin&page=2
+  lister(@Query() filtre: FiltreOutilsDto) {
+    return this.outils.lister(filtre);
+  }
+
+  @Get(':id')
+  trouver(@Param('id', ParseIntPipe) id: number) {
+    return this.outils.trouver(id);
+  }
+
+  @Post() // 201 par défaut
+  async creer(@Body() dto: CreerOutilDto, @Res({ passthrough: true }) res: Response) {
+    const outil = await this.outils.creer(dto);
+    res.location(`/v1/outils/${outil.id}`); // où trouver la ressource créée
+    return outil;
+  }
+
+  @Patch(':id')
+  modifier(@Param('id', ParseIntPipe) id: number, @Body() dto: ModifierOutilDto) {
+    return this.outils.modifier(id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(204) // succès, sans corps
+  supprimer(@Param('id', ParseIntPipe) id: number) {
+    return this.outils.supprimer(id);
+  }
+}
+```
+
+| Méthode et chemin | Succès | Échecs |
+|---|---|---|
+| `GET /v1/outils?categorie=&disponible=&tri=&page=&parPage=` | `200` et une page `{ donnees, page, parPage, total }` | `400` paramètre invalide |
+| `GET /v1/outils/:id` | `200` | `400` identifiant non numérique, `404` |
+| `POST /v1/outils` | `201`, en-tête `Location: /v1/outils/7` | `400` |
+| `PATCH /v1/outils/:id` | `200` | `400`, `404` |
+| `DELETE /v1/outils/:id` | `204` sans corps | `404`, `409` outil qui a un historique de prêts |
+
+Trois décisions de routage méritent d'être expliquées :
+
+- **La version dans l'adresse** (`/v1/…`). Le jour où l'association voudra renommer
+  `cautionCentimes` ou changer la forme d'une page, elle publiera `/v2/outils` à côté de `/v1`,
+  et l'écran de l'accueil, qu'on ne met pas à jour tous les jours, continuera de fonctionner.
+  `version: '1'` sur le contrôleur et `enableVersioning` (étape suivante) suffisent.
+- **`201` et `Location`.** Le client apprend où vit la ressource créée sans deviner la forme des
+  adresses. `@Res({ passthrough: true })` donne accès à la réponse Express **tout en laissant**
+  Nest envoyer la valeur renvoyée ; sans `passthrough`, c'est à vous d'appeler `res.json()`.
+- **`PATCH` et un DTO partiel.** `PartialType` reprend chaque règle du DTO de création en rendant
+  chaque champ facultatif : `{ "cautionCentimes": -1 }` reste refusé.
+
+Une seule fonction configure l'application, pour que `main.ts` **et** les tests utilisent exactement
+la même configuration (le chapitre du S4 signalait ce piège) :
+
+```ts
+// src/configurer.ts : la configuration HTTP, partagée par main.ts et les tests
+import { INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
+import { ProblemeFilter } from './commun/probleme.filter.js';
+
+export function configurer(app: INestApplication): INestApplication {
+  app.enableVersioning({ type: VersioningType.URI }); // version: '1' → /v1/…
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+  );
+  app.useGlobalFilters(new ProblemeFilter());
+  app.enableShutdownHooks();
+  return app;
+}
+```
+
+```ts
+// src/app.module.ts (séance 1)
+import { Module } from '@nestjs/common';
+import { OutilsModule } from './outils/outils.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
+
+@Module({
+  imports: [PrismaModule, OutilsModule],
+})
+export class AppModule {}
+```
+
+```ts
+// src/main.ts (séance 1)
+import 'reflect-metadata';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module.js';
+import { configurer } from './configurer.js';
+
+const app = configurer(await NestFactory.create(AppModule));
+await app.listen(process.env.PORT ?? 3000);
+```
+
+### Étape 5 : des erreurs au format standard
+
+Par défaut, Nest répond `{"message": …, "error": …, "statusCode": …}`. Un format maison oblige
+chaque client à apprendre le vôtre. La RFC 9457 (*Problem Details for HTTP APIs*) définit un
+format commun, avec son propre type de contenu, `application/problem+json`. Un **filtre
+d'exceptions** global l'applique à toutes les erreurs :
+
+```ts
+// src/commun/probleme.filter.ts : toutes les erreurs au format « problem details » (RFC 9457)
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { STATUS_CODES } from 'node:http';
+
+@Catch()
+export class ProblemeFilter implements ExceptionFilter {
+  private readonly journal = new Logger('Erreurs');
+
+  catch(exception: unknown, hote: ArgumentsHost): void {
+    const http = hote.switchToHttp();
+    const requete = http.getRequest<Request>();
+    const reponse = http.getResponse<Response>();
+
+    const statut = exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+    if (statut === 500) this.journal.error(exception); // le détail reste dans les journaux
+
+    const corps = exception instanceof HttpException ? exception.getResponse() : undefined;
+    const message = typeof corps === 'object' && corps && 'message' in corps ? corps.message : undefined;
+
+    reponse
+      .status(statut)
+      .type('application/problem+json')
+      .json({
+        type: 'about:blank',
+        title: STATUS_CODES[statut] ?? 'Erreur', // « Not Found », « Conflict »…
+        status: statut,
+        detail: statut === 500 ? 'Erreur interne' : Array.isArray(message) ? 'Requête invalide' : message,
+        ...(Array.isArray(message) ? { erreurs: message } : {}),
+        instance: requete.originalUrl,
+      });
+  }
+}
+```
+
+Lancez l'API (`npm run start:dev`) et interrogez-la. Réponses réelles de l'API :
+
+```text
+GET /v1/outils?categorie=jardin&tri=-caution&parPage=1
+200 {"donnees":[{"id":3,"nom":"Taille-haie","categorie":"jardin","cautionCentimes":6000,"disponible":true}],
+     "page":1,"parPage":1,"total":2}
+
+GET /v1/outils?parPage=500&disponible=peut-etre
+400 {"type":"about:blank","title":"Bad Request","status":400,"detail":"Requête invalide",
+     "erreurs":["disponible must be a boolean value","parPage must not be greater than 50"],
+     "instance":"/v1/outils?parPage=500&disponible=peut-etre"}
+
+GET /v1/outils/99
+404 {"type":"about:blank","title":"Not Found","status":404,"detail":"Outil 99 introuvable","instance":"/v1/outils/99"}
+
+GET /v1/outils/abc
+400 {"type":"about:blank","title":"Bad Request","status":400,
+     "detail":"Validation failed (numeric string is expected)","instance":"/v1/outils/abc"}
+
+POST /v1/outils {"nom":"Scie sauteuse","categorie":"bricolage","cautionCentimes":4500}
+201 Location: /v1/outils/7
+    {"id":7,"nom":"Scie sauteuse","categorie":"bricolage","cautionCentimes":4500,"disponible":true}
+
+POST /v1/outils {"nom":"X","categorie":"bricolage","cautionCentimes":-1,"id":99}
+400 … "erreurs":["property id should not exist","nom must be longer than or equal to 2 characters",
+     "cautionCentimes must not be less than 0"]
+
+DELETE /v1/outils/1      (un outil qui a déjà été prêté)
+409 … "detail":"Cet outil a un historique de prêts : il ne peut pas être supprimé"
+```
+
+Une erreur inattendue devient un `500` dont le corps ne dit **rien** de la cause (pas de pile
+d'appels, pas de requête SQL) : le détail part dans les journaux du serveur, pas chez le client.
+
+### Étape 6 : le même modèle, une autre vue
+
+Le **M** et le **C** de MVC sont déjà là ; la **V** d'une API, c'est la représentation choisie
+(`OutilVue`). Pour l'écran de l'accueil, l'association veut une simple page HTML : on ajoute une
+**vue** et un **contrôleur**, sans toucher au modèle.
+
+```ts
+// src/outils/vues/catalogue.ts : la VUE HTML du catalogue (données échappées)
+import type { Page } from '../../commun/pagination.dto.js';
+import type { OutilVue } from '../outils.service.js';
+
+const echapper = (texte: string) => texte.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const euros = (centimes: number) => (centimes / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+
+export function vueCatalogue(page: Page<OutilVue>): string {
+  const lignes = page.donnees.map((o) => `<tr>
+  <td>${echapper(o.nom)}</td><td>${echapper(o.categorie)}</td><td>${euros(o.cautionCentimes)}</td>
+  <td>${o.disponible ? 'disponible' : 'emprunté'}</td>
+</tr>`).join('\n');
+  const pages = Math.max(1, Math.ceil(page.total / page.parPage));
+  return `<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Catalogue · Outilthèque</title></head>
+<body><main>
+<h1>Catalogue de l'outilthèque</h1>
+<table>
+<caption>Page ${page.page} sur ${pages} (${page.total} outils)</caption>
+<thead><tr><th scope="col">Outil</th><th scope="col">Catégorie</th><th scope="col">Caution</th><th scope="col">État</th></tr></thead>
+<tbody>
+${lignes}
+</tbody>
+</table>
+${page.page < pages ? `<p><a href="?page=${page.page + 1}">Page suivante</a></p>` : ''}
+</main></body>
+</html>`;
+}
+```
+
+```ts
+// src/outils/catalogue.controller.ts : le même modèle, présenté en HTML (MVC côté serveur)
+import { Controller, Get, Header, Query } from '@nestjs/common';
+import { FiltreOutilsDto } from './dto/filtre-outils.dto.js';
+import { OutilsService } from './outils.service.js';
+import { vueCatalogue } from './vues/catalogue.js';
+
+@Controller('catalogue') // pas de version : une page, pas un contrat d'API
+export class CatalogueController {
+  constructor(private readonly outils: OutilsService) {}
+
+  @Get()
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  async afficher(@Query() filtre: FiltreOutilsDto): Promise<string> {
+    return vueCatalogue(await this.outils.lister(filtre)); // contrôleur : modèle → vue
+  }
+}
+```
+
+```ts
+// src/outils/outils.module.ts
+import { Module } from '@nestjs/common';
+import { CatalogueController } from './catalogue.controller.js';
+import { OutilsController } from './outils.controller.js';
+import { OutilsService } from './outils.service.js';
+
+@Module({
+  controllers: [OutilsController, CatalogueController],
+  providers: [OutilsService],
+})
+export class OutilsModule {}
+```
+
+<KeyConcept title="MVC dans une API">
+  Le **modèle**, ce sont les données et leurs règles : le schéma Prisma et les services. La
+  **vue**, c'est la forme sous laquelle on présente ce modèle : un objet JSON choisi champ par champ
+  (`OutilVue`), ou une page HTML. Le **contrôleur** reçoit la requête, appelle le modèle et choisit
+  la vue ; il ne calcule rien et n'interroge pas la base. Signe que le découpage tient : ajouter la
+  page HTML n'a demandé **aucune** ligne dans le service.
+</KeyConcept>
+
+Le contrôleur du catalogue n'a pas de version : c'est une page pour des personnes, pas un contrat
+passé avec des programmes. Le texte vient de la base : la vue l'**échappe**, sinon un nom d'outil
+saisi `<script>…` s'exécuterait chez chaque visiteur ([XSS](/04-specialisation/02-back-profondeur/04-securite/)).
+
+### Étape 7 : le cache HTTP, gratuit
+
+Rappelez deux fois le même outil en regardant les en-têtes :
+
+```bash
+curl -i http://localhost:3000/v1/outils/1          # … ETag: W/"68-iRg48IYSqCFqQQDVwu0cwEdPMbc"
+curl -i -H 'If-None-Match: W/"68-iRg48IYSqCFqQQDVwu0cwEdPMbc"' http://localhost:3000/v1/outils/1
+# HTTP/1.1 304 Not Modified, sans corps
+```
+
+Express, sous Nest, calcule une empreinte de chaque réponse `GET` (l'**ETag**). Un client qui la
+renvoie dans `If-None-Match` reçoit `304` sans corps si rien n'a changé : moins d'octets sur le
+réseau, et le client garde sa copie. Le serveur exécute quand même la requête (l'empreinte est
+calculée sur la réponse) : c'est le **réseau** qu'on épargne, pas la base. Le playground montre
+le travail du client.
+
+<CodePlayground
+  client:load
+  title="Côté client : problem+json et 304"
+  template="static"
+  files={code.playgroundClient}
+/>
+
+**Critère « terminé » de la séance 1 :** les réponses ci-dessus, obtenues par vous ; la page
+`/catalogue?parPage=3` s'affiche avec son lien « Page suivante » ; un `GET` répété avec l'ETag
+répond `304`.
+
+## Séance 2 (3 h) : authentification et autorisation
+
+Le catalogue se lit librement ; créer, modifier, supprimer un outil est réservé aux bénévoles
+gestionnaires ; emprunter exige d'être connecté. Deux questions distinctes, deux mécanismes :
+
+| Question | Mécanisme Nest | Échec |
+|---|---|---|
+| **Qui** fait la requête ? (authentification) | une garde qui vérifie le jeton | `401 Unauthorized` |
+| **A-t-il le droit** ? (autorisation) | une garde qui lit les rôles exigés par la route | `403 Forbidden` |
+
+### Étape 8 : décorer les routes plutôt que les coder
+
+Un **décorateur de métadonnées** pose une étiquette sur une route ; une garde la lira. Un
+**décorateur de paramètre** fournit à la méthode une valeur tirée de la requête : ici,
+l'utilisateur authentifié.
+
+```ts
+// src/auth/acces.decorators.ts : des métadonnées posées sur les routes, lues par les gardes
+import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
+
+export type Role = 'ADHERENT' | 'GESTIONNAIRE';
+export interface UtilisateurConnecte {
+  id: number;
+  role: Role;
+}
+
+export const CLE_PUBLIC = 'public';
+export const CLE_ROLES = 'roles';
+
+/** Route accessible sans jeton. */
+export const Public = () => SetMetadata(CLE_PUBLIC, true);
+
+/** Route réservée à certains rôles. */
+export const Roles = (...roles: Role[]) => SetMetadata(CLE_ROLES, roles);
+
+/** Paramètre de contrôleur : l'utilisateur que la garde a authentifié. */
+export const Utilisateur = createParamDecorator(
+  (_donnee: unknown, contexte: ExecutionContext): UtilisateurConnecte =>
+    contexte.switchToHttp().getRequest().utilisateur,
+);
+```
+
+### Étape 9 : les jetons, et un secret injecté par fabrique
+
+```ts
+// src/auth/jetons.service.ts : signer et vérifier les jetons d'accès (JWT, HS256)
+import { Inject, Injectable } from '@nestjs/common';
+import { jwtVerify, SignJWT } from 'jose';
+import type { Role, UtilisateurConnecte } from './acces.decorators.js';
+
+export const SECRET_JWT = Symbol('SECRET_JWT');
+const EMETTEUR = 'outiltheque';
+
+@Injectable()
+export class JetonsService {
+  constructor(@Inject(SECRET_JWT) private readonly secret: Uint8Array) {}
+
+  signer(utilisateur: UtilisateurConnecte): Promise<string> {
+    return new SignJWT({ role: utilisateur.role })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject(String(utilisateur.id))
+      .setIssuer(EMETTEUR)
+      .setIssuedAt()
+      .setExpirationTime('1h')
+      .sign(this.secret);
+  }
+
+  async verifier(jeton: string): Promise<UtilisateurConnecte> {
+    // algorithms : on refuse tout autre algorithme que celui qu'on a choisi
+    const { payload } = await jwtVerify(jeton, this.secret, { issuer: EMETTEUR, algorithms: ['HS256'] });
+    return { id: Number(payload.sub), role: payload.role as Role };
+  }
+}
+```
+
+`JetonsService` ne lit pas `process.env` : il **reçoit** le secret par injection, sous un **jeton
+d'injection** (`SECRET_JWT`, un `Symbol`). On ne peut pas injecter par type un `Uint8Array`, ni
+une interface, qui n'existe plus une fois le TypeScript compilé : le jeton nomme la dépendance.
+Le module fournit sa valeur par une **fabrique** (`useFactory`), exécutée une fois au démarrage :
+si le secret manque ou est trop court, l'API **refuse de démarrer**, au lieu de signer des jetons
+avec `undefined`.
+
+```ts
+// src/auth/dto/connexion.dto.ts
+import { IsEmail, IsString, Length } from 'class-validator';
+
+export class ConnexionDto {
+  @IsEmail()
+  email: string;
+
+  @IsString()
+  @Length(1, 200)
+  motDePasse: string;
+}
+```
+
+```ts
+// src/auth/auth.service.ts
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { Role } from './acces.decorators.js';
+import { JetonsService } from './jetons.service.js';
+import { verifier } from './mot-de-passe.js';
+
+@Injectable()
+export class AuthService {
+  constructor(private readonly prisma: PrismaService, private readonly jetons: JetonsService) {}
+
+  async connecter(email: string, motDePasse: string): Promise<{ jeton: string }> {
+    const adherent = await this.prisma.adherent.findUnique({ where: { email } });
+    // Même message dans les deux cas : on ne révèle pas quelles adresses ont un compte
+    if (!adherent || !(await verifier(motDePasse, adherent.empreinte))) {
+      throw new UnauthorizedException('Adresse ou mot de passe incorrect');
+    }
+    return { jeton: await this.jetons.signer({ id: adherent.id, role: adherent.role as Role }) };
+  }
+}
+```
+
+```ts
+// src/auth/auth.controller.ts
+import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Public } from './acces.decorators.js';
+import { AuthService } from './auth.service.js';
+import { ConnexionDto } from './dto/connexion.dto.js';
+
+@Controller({ path: 'auth', version: '1' })
+export class AuthController {
+  constructor(private readonly auth: AuthService) {}
+
+  @Public()
+  @Post('connexion')
+  @HttpCode(200) // on ne crée pas de ressource
+  connecter(@Body() dto: ConnexionDto) {
+    return this.auth.connecter(dto.email, dto.motDePasse);
+  }
+}
+```
+
+### Étape 10 : les deux gardes
+
+```ts
+// src/auth/jeton.guard.ts : AUTHENTIFICATION. Qui est-ce ? (401 si on ne sait pas)
+import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { CLE_PUBLIC } from './acces.decorators.js';
+import { JetonsService } from './jetons.service.js';
+
+@Injectable()
+export class JetonGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector, private readonly jetons: JetonsService) {}
+
+  async canActivate(contexte: ExecutionContext): Promise<boolean> {
+    const estPublique = this.reflector.getAllAndOverride<boolean>(CLE_PUBLIC, [
+      contexte.getHandler(), // la méthode…
+      contexte.getClass(),   // … puis le contrôleur
+    ]);
+    if (estPublique) return true;
+
+    const requete = contexte.switchToHttp().getRequest();
+    const [type, jeton] = String(requete.headers.authorization ?? '').split(' ');
+    if (type !== 'Bearer' || !jeton) throw new UnauthorizedException('Jeton absent');
+    try {
+      requete.utilisateur = await this.jetons.verifier(jeton);
+      return true;
+    } catch {
+      throw new UnauthorizedException('Jeton invalide ou expiré');
+    }
+  }
+}
+```
+
+```ts
+// src/auth/roles.guard.ts : AUTORISATION. A-t-il le droit ? (403 sinon)
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { CLE_ROLES, type Role, type UtilisateurConnecte } from './acces.decorators.js';
+
+@Injectable()
+export class RolesGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+
+  canActivate(contexte: ExecutionContext): boolean {
+    const roles = this.reflector.getAllAndOverride<Role[] | undefined>(CLE_ROLES, [
+      contexte.getHandler(),
+      contexte.getClass(),
+    ]);
+    if (!roles) return true; // aucune exigence de rôle sur cette route
+    const utilisateur: UtilisateurConnecte | undefined = contexte.switchToHttp().getRequest().utilisateur;
+    if (!utilisateur || !roles.includes(utilisateur.role)) {
+      throw new ForbiddenException('Rôle insuffisant');
+    }
+    return true;
+  }
+}
+```
+
+```ts
+// src/auth/auth.module.ts
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+import { JetonGuard } from './jeton.guard.js';
+import { JetonsService, SECRET_JWT } from './jetons.service.js';
+import { RolesGuard } from './roles.guard.js';
+
+@Module({
+  controllers: [AuthController],
+  providers: [
+    AuthService,
+    JetonsService,
+    {
+      provide: SECRET_JWT, // fournisseur par fabrique : calculé une fois, au démarrage
+      useFactory: () => {
+        const secret = process.env.JWT_SECRET;
+        if (!secret || secret.length < 32) throw new Error('JWT_SECRET absent ou trop court (32 caractères minimum)');
+        return new TextEncoder().encode(secret);
+      },
+    },
+    // Gardes globales, dans cet ordre : d'abord qui, ensuite quoi
+    { provide: APP_GUARD, useClass: JetonGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
+})
+export class AuthModule {}
+```
+
+Déclarées avec `APP_GUARD`, les gardes s'appliquent à **toutes** les routes : une route oubliée est
+protégée par défaut, et c'est l'ouverture qui doit être explicite (`@Public()`). C'est la règle
+« refuser par défaut » du chapitre [Sécurité](/04-specialisation/02-back-profondeur/04-securite/),
+appliquée par le framework.
+
+Ajoutez `AuthModule` aux `imports` d'`AppModule`, puis les décorateurs dans les contrôleurs :
+`@Public()` sur les deux `GET` du catalogue et sur la page HTML, `@Roles('GESTIONNAIRE')` sur
+`POST`, `PATCH` et `DELETE`, sans oublier l'import :
+
+```ts
+import { Public, Roles } from '../auth/acces.decorators.js';
+// …
+  @Public()
+  @Get() // GET /v1/outils?categorie=jardin&page=2
+  lister(@Query() filtre: FiltreOutilsDto) {
+
+  @Roles('GESTIONNAIRE')
+  @Post() // 201 par défaut
+  async creer(@Body() dto: CreerOutilDto, @Res({ passthrough: true }) res: Response) {
+```
+
+```text
+POST /v1/auth/connexion {"email":"lucie@outiltheque.test","motDePasse":"faux"}
+401 … "detail":"Adresse ou mot de passe incorrect"
+
+POST /v1/outils (sans en-tête Authorization)                 → 401 … "detail":"Jeton absent"
+POST /v1/outils (Authorization: Bearer <jeton de Lucie>)     → 403 … "detail":"Rôle insuffisant"
+POST /v1/outils (Authorization: Bearer <jeton de la gestion>) → 201, Location: /v1/outils/7
+```
+
+<PredictionQuiz
+  client:load
+  id="ordre-gardes"
+  code={code.quizGardes}
+  question="Quelle réponse reçoit le client ?"
+  options={[
+    { text: "401 « Jeton absent »", correct: false },
+    { text: "403 « Rôle insuffisant »", correct: true },
+    { text: "201 : aucune garde ne bloque une requête sans jeton", correct: false },
+    { text: "500 : req.utilisateur est undefined", correct: false }
+  ]}
+  explanation="Les gardes globales s'exécutent dans l'ordre de leur déclaration. RolesGuard passe en premier : la route exige GESTIONNAIRE, req.utilisateur n'est pas encore rempli (la garde du jeton n'a pas tourné), donc la condition !utilisateur est vraie et RolesGuard lève ForbiddenException : 403. La requête est bien refusée, mais avec le mauvais code : le client croit qu'il est connecté sans les droits, alors qu'il n'est pas connecté du tout. Sur une route sans @Roles, comme GET /v1/moi/prets, RolesGuard laisse passer et JetonGuard répond correctement 401. L'ordre qui a du sens : d'abord qui, ensuite quoi."
+/>
+
+**Critère « terminé » de la séance 2 :** les quatre réponses ci-dessus ; l'API ne démarre pas si
+`JWT_SECRET` est retiré de `.env`, et le message dit pourquoi.
+
+## Séance 3 (3 h) : les prêts, la documentation, les tests
+
+### Étape 11 : injecter l'heure
+
+Un prêt dure quatorze jours ; il est **en retard** si la date de retour est passée. Un service qui
+appelle `new Date()` est impossible à tester sans attendre quatorze jours. On **injecte** l'heure,
+comme on injecte la base :
+
+```ts
+// src/commun/horloge.ts : l'heure courante, injectée plutôt que lue avec new Date()
+export const HORLOGE = Symbol('HORLOGE'); // jeton d'injection : une interface n'existe plus à l'exécution
+
+export interface Horloge {
+  maintenant(): Date;
+}
+
+export const horlogeSysteme: Horloge = { maintenant: () => new Date() };
+```
+
+### Étape 12 : les prêts, des routes imbriquées
+
+```ts
+// src/prets/prets.service.ts : emprunter, rendre, consulter ses prêts
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { UtilisateurConnecte } from '../auth/acces.decorators.js';
+import { HORLOGE, type Horloge } from '../commun/horloge.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+const DUREE_PRET_JOURS = 14;
+const PRETS_SIMULTANES_MAX = 3;
+
+@Injectable()
+export class PretsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(HORLOGE) private readonly horloge: Horloge, // injecté par son jeton, remplaçable en test
+  ) {}
+
+  emprunter(outilId: number, adherentId: number) {
+    return this.prisma.$transaction(async (tx) => {
+      const outil = await tx.outil.findUnique({ where: { id: outilId } });
+      if (!outil) throw new NotFoundException(`Outil ${outilId} introuvable`);
+
+      const enCours = await tx.pret.findFirst({ where: { outilId, rendLe: null } });
+      if (enCours) throw new ConflictException('Outil déjà emprunté');
+
+      const mesPrets = await tx.pret.count({ where: { adherentId, rendLe: null } });
+      if (mesPrets >= PRETS_SIMULTANES_MAX) {
+        throw new ConflictException(`Pas plus de ${PRETS_SIMULTANES_MAX} prêts en même temps`);
+      }
+
+      const debut = this.horloge.maintenant();
+      const retourPrevu = new Date(debut.getTime() + DUREE_PRET_JOURS * 86_400_000);
+      return tx.pret.create({ data: { outilId, adherentId, debut, retourPrevu } });
+    });
+  }
+
+  async rendre(pretId: number, utilisateur: UtilisateurConnecte) {
+    const pret = await this.prisma.pret.findUnique({ where: { id: pretId } });
+    // Le prêt d'un autre adhérent : 404, comme s'il n'existait pas (on ne confirme rien)
+    if (!pret || (pret.adherentId !== utilisateur.id && utilisateur.role !== 'GESTIONNAIRE')) {
+      throw new NotFoundException(`Prêt ${pretId} introuvable`);
+    }
+    if (pret.rendLe) throw new ConflictException('Prêt déjà rendu');
+    return this.prisma.pret.update({ where: { id: pretId }, data: { rendLe: this.horloge.maintenant() } });
+  }
+
+  async monPret(pretId: number, adherentId: number) {
+    // id ET propriétaire dans la même requête : le prêt d'un autre n'est jamais lu
+    const pret = await this.prisma.pret.findFirst({ where: { id: pretId, adherentId } });
+    if (!pret) throw new NotFoundException(`Prêt ${pretId} introuvable`);
+    return pret;
+  }
+
+  async mesPrets(adherentId: number) {
+    const maintenant = this.horloge.maintenant();
+    const prets = await this.prisma.pret.findMany({
+      where: { adherentId },               // le filtre par propriétaire est DANS la requête
+      orderBy: { debut: 'desc' },
+      select: {
+        id: true, debut: true, retourPrevu: true, rendLe: true,
+        outil: { select: { id: true, nom: true } },
+      },
+    });
+    return prets.map((p) => ({ ...p, enRetard: p.rendLe === null && p.retourPrevu < maintenant }));
+  }
+}
+```
+
+```ts
+// src/prets/prets.controller.ts : des routes imbriquées sous /outils et /moi
+import { Controller, Get, HttpCode, Param, ParseIntPipe, Post, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { Utilisateur, type UtilisateurConnecte } from '../auth/acces.decorators.js';
+import { PretsService } from './prets.service.js';
+
+@Controller({ version: '1' })
+export class PretsController {
+  constructor(private readonly prets: PretsService) {}
+
+  @Post('outils/:id/prets') // emprunter l'outil :id
+  async emprunter(
+    @Param('id', ParseIntPipe) outilId: number,
+    @Utilisateur() utilisateur: UtilisateurConnecte, // vient du jeton, jamais du corps
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const pret = await this.prets.emprunter(outilId, utilisateur.id);
+    res.location(`/v1/moi/prets/${pret.id}`);
+    return pret;
+  }
+
+  @Post('prets/:id/retour')
+  @HttpCode(200)
+  rendre(@Param('id', ParseIntPipe) id: number, @Utilisateur() utilisateur: UtilisateurConnecte) {
+    return this.prets.rendre(id, utilisateur);
+  }
+
+  @Get('moi/prets')
+  mesPrets(@Utilisateur() utilisateur: UtilisateurConnecte) {
+    return this.prets.mesPrets(utilisateur.id);
+  }
+
+  @Get('moi/prets/:id')
+  monPret(@Param('id', ParseIntPipe) id: number, @Utilisateur() utilisateur: UtilisateurConnecte) {
+    return this.prets.monPret(id, utilisateur.id);
+  }
+}
+```
+
+```ts
+// src/prets/prets.module.ts
+import { Module } from '@nestjs/common';
+import { HORLOGE, horlogeSysteme } from '../commun/horloge.js';
+import { PretsController } from './prets.controller.js';
+import { PretsService } from './prets.service.js';
+
+@Module({
+  controllers: [PretsController],
+  providers: [PretsService, { provide: HORLOGE, useValue: horlogeSysteme }],
+})
+export class PretsModule {}
+```
+
+```ts
+// src/app.module.ts
+import { Module } from '@nestjs/common';
+import { AuthModule } from './auth/auth.module.js';
+import { OutilsModule } from './outils/outils.module.js';
+import { PretsModule } from './prets/prets.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
+
+@Module({
+  imports: [PrismaModule, AuthModule, OutilsModule, PretsModule],
+})
+export class AppModule {}
+```
+
+- `POST /v1/outils/3/prets` exprime « créer un prêt **de l'outil 3** » : la ressource fille sous
+  sa mère. L'adhérent, lui, ne vient pas de l'URL ni du corps, mais du **jeton**.
+- `GET /v1/moi/prets` désigne « mes prêts » sans identifiant d'adhérent dans l'adresse : personne ne
+  peut demander les prêts d'un autre en changeant un nombre.
+- Le prêt d'un autre adhérent répond `404`, pas `403` : un `403` confirmerait que le prêt existe.
+- Les trois vérifications de l'emprunt sont dans **une transaction** : la décision et l'écriture
+  portent sur le même état de la base. L'[atelier ORM avancé](/05-autonomie-professionnelle/05-ateliers/23-atelier-orm-avance/)
+  montre ce qui arrive sans, quand deux requêtes se croisent.
+
+### Étape 13 : la documentation OpenAPI
+
+`@nestjs/swagger` lit vos contrôleurs et vos DTO pour produire un document **OpenAPI** : la
+description, lisible par une machine, de chaque route, de ses paramètres et de ses réponses. Son
+greffon de compilation déduit les propriétés des DTO, et les règles de `class-validator`, sans
+décorateur supplémentaire :
+
+```json
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "src",
+  "compilerOptions": {
+    "deleteOutDir": true,
+    "plugins": ["@nestjs/swagger"]
+  }
+}
+```
+
+```ts
+// src/main.ts
+import 'reflect-metadata';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { AppModule } from './app.module.js';
+import { configurer } from './configurer.js';
+
+const app = configurer(await NestFactory.create(AppModule));
+
+// Documentation OpenAPI : /docs (interface) et /docs-json (contrat lisible par une machine)
+const description = new DocumentBuilder()
+  .setTitle('Outilthèque')
+  .setVersion('1')
+  .addBearerAuth()
+  .build();
+SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, description));
+
+await app.listen(process.env.PORT ?? 3000);
+```
+
+`npm run build && npm run start:prod`, puis ouvrez `http://localhost:3000/docs`. Le contrat brut
+est à `/docs-json` ; voici ce qu'il dit du DTO de création :
+
+```json
+{"type":"object","properties":{"nom":{"type":"string","minLength":2,"maxLength":80},
+ "categorie":{"type":"string","enum":["jardin","bricolage","cuisine","menage"]},
+ "cautionCentimes":{"type":"number","minimum":0,"maximum":100000}},
+ "required":["nom","categorie","cautionCentimes"]}
+```
+
+Le greffon agit à la **compilation** par la CLI de Nest (`nest build`, `nest start`) : la
+documentation est la description du code réel, pas un fichier écrit à côté qui finirait par
+mentir. Elle sert aussi aux équipes front, qui peuvent en générer des types TypeScript.
+
+### Étape 14 : des tests de bout en bout sur une vraie base
+
+Le chapitre du S4 remplaçait la base par une fausse. Ici, les règles (prêt en cours, trois prêts
+au plus, propriétaire) **sont** des requêtes : un faux Prisma ne prouverait rien. Le test crée une
+base SQLite neuve, applique les migrations, la remplit, et remplace seulement l'horloge.
+
+```ts
+// test/outiltheque.e2e-spec.ts : l'application entière, sur une vraie base SQLite de test
+import { execSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+
+// Base et secret de test, fixés AVANT de charger l'application
+process.env.DATABASE_URL = 'file:./test-e2e.db';
+process.env.JWT_SECRET = 'secret-de-test-secret-de-test-secret-de-test';
+
+const { AppModule } = await import('../src/app.module.js');
+const { configurer } = await import('../src/configurer.js');
+const { HORLOGE } = await import('../src/commun/horloge.js');
+
+// Une horloge que le test avance à volonté
+const horloge = { instant: new Date('2027-03-01T10:00:00Z'), maintenant() { return this.instant; } };
+
+describe('Outilthèque (e2e)', () => {
+  let app: INestApplication;
+  let http: ReturnType<INestApplication['getHttpServer']>;
+  const jetons: Record<string, string> = {};
+
+  beforeAll(async () => {
+    rmSync('test-e2e.db', { force: true });
+    execSync('npx prisma migrate deploy && npx prisma db seed', { stdio: 'ignore', env: process.env });
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(HORLOGE).useValue(horloge)
+      .compile();
+    app = configurer(module.createNestApplication()); // la même configuration que main.ts
+    await app.init();
+    http = app.getHttpServer();
+    for (const [nom, mdp] of [['gestion', 'gestion-2027'], ['lucie', 'lucie-2027'], ['karim', 'karim-2027']]) {
+      const r = await request(http).post('/v1/auth/connexion')
+        .send({ email: `${nom}@outiltheque.test`, motDePasse: mdp }).expect(200);
+      jetons[nom] = r.body.jeton;
+    }
+  });
+
+  afterAll(async () => {
+    await app.close();
+    rmSync('test-e2e.db', { force: true });
+  });
+
+  const en = (qui: string) => ({ Authorization: `Bearer ${jetons[qui]}` });
+
+  it('liste paginée, filtrée et triée', async () => {
+    const r = await request(http).get('/v1/outils?categorie=jardin&tri=-caution&parPage=1').expect(200);
+    expect(r.body).toMatchObject({ page: 1, parPage: 1, total: 2 });
+    expect(r.body.donnees[0].nom).toBe('Taille-haie');
+  });
+
+  it('paramètres de requête invalides : 400 au format problem+json', async () => {
+    const r = await request(http).get('/v1/outils?disponible=peut-etre&parPage=500').expect(400);
+    expect(r.headers['content-type']).toContain('application/problem+json');
+    expect(r.body.erreurs).toEqual(expect.arrayContaining(['disponible must be a boolean value']));
+  });
+
+  it('GET conditionnel : 304 quand l’ETag n’a pas changé', async () => {
+    const r = await request(http).get('/v1/outils/1').expect(200);
+    await request(http).get('/v1/outils/1').set('If-None-Match', r.headers.etag).expect(304);
+  });
+
+  it('créer un outil : 401 sans jeton, 403 pour un adhérent, 201 + Location pour la gestion', async () => {
+    const outil = { nom: 'Scie sauteuse', categorie: 'bricolage', cautionCentimes: 4500 };
+    await request(http).post('/v1/outils').send(outil).expect(401);
+    await request(http).post('/v1/outils').set(en('lucie')).send(outil).expect(403);
+    const r = await request(http).post('/v1/outils').set(en('gestion')).send(outil).expect(201);
+    expect(r.headers.location).toBe(`/v1/outils/${r.body.id}`);
+  });
+
+  it('refuse un champ non déclaré (affectation de masse)', async () => {
+    await request(http).post('/v1/outils').set(en('gestion'))
+      .send({ nom: 'Brouette', categorie: 'jardin', cautionCentimes: 2000, id: 1 }).expect(400);
+  });
+
+  it('emprunter : 201, puis 409 pour un second emprunt du même outil', async () => {
+    await request(http).post('/v1/outils/3/prets').set(en('lucie')).expect(201);
+    const r = await request(http).post('/v1/outils/3/prets').set(en('karim')).expect(409);
+    expect(r.body.detail).toBe('Outil déjà emprunté');
+    const liste = await request(http).get('/v1/outils?disponible=false').expect(200);
+    expect(liste.body.donnees.map((o: { id: number }) => o.id)).toEqual([3]);
+  });
+
+  it('pas plus de trois prêts simultanés', async () => {
+    await request(http).post('/v1/outils/4/prets').set(en('karim')).expect(201);
+    await request(http).post('/v1/outils/5/prets').set(en('karim')).expect(201);
+    await request(http).post('/v1/outils/6/prets').set(en('karim')).expect(201);
+    await request(http).post('/v1/outils/1/prets').set(en('karim')).expect(409);
+  });
+
+  it('le prêt d’un autre est introuvable (404), le sien est rendu', async () => {
+    const [pret] = (await request(http).get('/v1/moi/prets').set(en('lucie')).expect(200)).body;
+    await request(http).get(`/v1/moi/prets/${pret.id}`).set(en('karim')).expect(404);
+    await request(http).post(`/v1/prets/${pret.id}/retour`).set(en('karim')).expect(404);
+    await request(http).post(`/v1/prets/${pret.id}/retour`).set(en('lucie')).expect(200);
+    await request(http).post(`/v1/prets/${pret.id}/retour`).set(en('lucie')).expect(409);
+  });
+
+  it('signale un prêt en retard grâce à l’horloge injectée', async () => {
+    horloge.instant = new Date('2027-03-20T10:00:00Z'); // 19 jours plus tard
+    const prets = (await request(http).get('/v1/moi/prets').set(en('karim')).expect(200)).body;
+    expect(prets.every((p: { enRetard: boolean }) => p.enRetard)).toBe(true);
+  });
+
+  it('la page HTML du catalogue échappe les données', async () => {
+    await request(http).post('/v1/outils').set(en('gestion'))
+      .send({ nom: '<script>alert(1)</script>', categorie: 'menage', cautionCentimes: 100 }).expect(201);
+    const r = await request(http).get('/catalogue?parPage=50').expect(200);
+    expect(r.headers['content-type']).toContain('text/html');
+    expect(r.text).toContain('&#60;script&#62;');
+    expect(r.text).not.toContain('<script>');
+  });
+});
+```
+
+```text
+$ npm run test:e2e
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+```
+
+Ajoutez `test-e2e.db` à `.gitignore`. Pour vous assurer qu'un test prouve quelque chose, cassez la
+règle qu'il vérifie (passez `PRETS_SIMULTANES_MAX` à 4, retirez `adherentId` du `where` de
+`monPret`) : le test correspondant doit échouer.
+
+**Critère « terminé » de la séance 3 :** `npm run test:e2e` passe ; chaque règle de prêt a un test
+qui échoue quand on la retire ; `/docs` liste toutes les routes.
+
+## Exercice
+
+<ExerciseBlock title="Prolonger un prêt" difficulty={2}>
+
+  Un adhérent peut prolonger **son** prêt de 7 jours, **une seule fois**, et seulement s'il n'est
+  pas déjà en retard : `POST /v1/prets/:id/prolongation`.
+
+  1. Ajoutez au modèle ce qu'il faut pour savoir qu'un prêt a été prolongé, et créez la migration.
+  2. Écrivez la méthode du service et la route. Choisissez les statuts : prêt d'un autre,
+     prêt rendu, deuxième prolongation, prêt en retard.
+  3. Écrivez le test de bout en bout, avec l'horloge injectée.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```prisma
+  model Pret {
+    // … champs existants …
+    prolonge    Boolean   @default(false) // une seule prolongation par prêt
+  }
+  ```
+
+  `npx prisma migrate dev --name prolongation`, puis `npx prisma generate`. Sous SQLite, la
+  migration générée recrée la table `Pret` (une copie, puis un renommage) : c'est normal, lisez-la
+  quand même avant de la commiter.
+
+  ```ts
+  // src/prets/prets.service.ts
+  async prolonger(pretId: number, adherentId: number) {
+    const pret = await this.prisma.pret.findFirst({ where: { id: pretId, adherentId } });
+    if (!pret) throw new NotFoundException(`Prêt ${pretId} introuvable`);
+    if (pret.rendLe) throw new ConflictException('Prêt déjà rendu');
+    if (pret.prolonge) throw new ConflictException('Ce prêt a déjà été prolongé');
+    if (pret.retourPrevu < this.horloge.maintenant()) {
+      throw new ConflictException('Prêt en retard : rapportez l’outil');
+    }
+    return this.prisma.pret.update({
+      where: { id: pretId },
+      data: { prolonge: true, retourPrevu: new Date(pret.retourPrevu.getTime() + 7 * 86_400_000) },
+    });
+  }
+  ```
+
+  ```ts
+  // src/prets/prets.controller.ts
+  @Post('prets/:id/prolongation')
+  @HttpCode(200)
+  prolonger(@Param('id', ParseIntPipe) id: number, @Utilisateur() utilisateur: UtilisateurConnecte) {
+    return this.prets.prolonger(id, utilisateur.id);
+  }
+  ```
+
+  ```ts
+  // test/outiltheque.e2e-spec.ts
+  it('prolonger : une fois, pas en retard, seulement son propre prêt', async () => {
+    horloge.instant = new Date('2027-04-01T10:00:00Z');
+    const r = await request(http).post('/v1/outils/2/prets').set(en('lucie')).expect(201);
+    await request(http).post(`/v1/prets/${r.body.id}/prolongation`).set(en('karim')).expect(404);
+    const prolonge = await request(http).post(`/v1/prets/${r.body.id}/prolongation`).set(en('lucie')).expect(200);
+    expect(prolonge.body.retourPrevu).toBe('2027-04-22T10:00:00.000Z'); // 14 + 7 jours
+    await request(http).post(`/v1/prets/${r.body.id}/prolongation`).set(en('lucie')).expect(409);
+  });
+  ```
+
+  Le prêt d'un autre répond `404`, comme pour le retour ; les trois refus métier répondent `409`
+  (la requête est correcte, mais l'état de la ressource l'interdit), chacun avec un message
+  distinct. On prolonge à partir de la date de retour prévue, pas de la date du jour : sinon,
+  prolonger la veille du retour ferait gagner moins de jours que prolonger le premier jour… ou
+  plus, selon le calcul choisi. Écrivez-le dans la documentation de la route.
+  </details>
+
+</ExerciseBlock>
+
+## Livrable et critère « terminé »
+
+Un dépôt qui contient :
+
+- l'API complète, avec `npm run test:e2e` vert et `npm run build` sans erreur ;
+- la migration de la prolongation et son test ;
+- un fichier de requêtes (`requetes.http` ou une collection) qui rejoue chaque ligne des tableaux
+  de routes, avec le statut obtenu en commentaire ;
+- trois phrases dans le `README` : pourquoi `404` plutôt que `403` pour le prêt d'un autre, pourquoi
+  l'heure est injectée, pourquoi la configuration est dans `configurer.ts`.
+
+L'atelier est **terminé** quand quelqu'un qui clone le dépôt obtient les mêmes réponses avec
+`npm ci`, `npx prisma migrate deploy`, `npx prisma db seed` et `npm run start:dev`, sans vous
+demander quoi que ce soit.
+
+## Pièges
+
+<CommonError title="Un import relatif sans .js">
+  `import { OutilsService } from './outils.service'` compile parfois dans l'éditeur, puis échoue au
+  lancement avec `ERR_MODULE_NOT_FOUND` : en modules ES, Node exige l'extension du fichier
+  **compilé**. Écrivez `./outils.service.js`, même dans un fichier `.ts`.
+</CommonError>
+
+<CommonError title="Croire qu'une route est publique parce qu'on n'a rien écrit">
+  Avec des gardes globales, c'est l'inverse : toute route est protégée tant qu'elle ne porte pas
+  `@Public()`. Le symptôme : la page `/catalogue` répond `401`. À l'inverse, un `@Public()` copié
+  par erreur sur une route d'écriture l'ouvre à tous ; relisez la liste des `@Public()` à chaque
+  revue de code.
+</CommonError>
+
+- **Un objet de la base renvoyé tel quel** : `return this.prisma.adherent.findUnique(…)` dans une
+  route enverrait le champ `empreinte` au client. Toute réponse passe par une sélection explicite.
+- **Le client Prisma non régénéré** : après une modification du schéma, `prisma generate` oublié
+  donne des erreurs de type incompréhensibles (« property prolonge does not exist »).
+- **La base de test partagée avec celle de développement** : un test qui vide la base efface vos
+  données de démonstration. Une variable `DATABASE_URL` propre aux tests, fixée **avant** de charger
+  l'application.
+- **`npm install` interrompu par `Cannot read properties of null (reading 'edgesOut')`** : nous
+  l'avons rencontré avec npm 10 sur ce projet ; npm 11 l'installe sans erreur. Mettez npm à jour
+  (`npm install -g npm@11`) plutôt que de forcer l'installation.
+
+## Spécifier un module, juger ce qui est produit
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="expert"
+  title="Le module des réservations à l'avance"
+>
+  <p>
+    L'association veut qu'un adhérent puisse **réserver** un outil emprunté, pour être prévenu en
+    premier à son retour. C'est vous qui décidez de ce que fait ce module ; un assistant ou un agent
+    peut l'écrire.
+  </p>
+  <ol>
+    <li>
+      <strong>Spécifiez</strong> avant toute génération : les routes (avec les versions et les
+      ressources imbriquées de l'atelier), les DTO, les statuts de chaque refus, les règles (une
+      réservation par outil et par adhérent ? un outil disponible se réserve-t-il ? que devient la
+      réservation quand l'outil est rendu ?), qui peut voir quoi, et la liste des tests de bout en
+      bout qui prouveront chaque règle.
+    </li>
+    <li>
+      Faites écrire le module sur une branche, avec cette spécification et le code de l'atelier
+      comme contexte. Si c'est un agent, fixez-lui les commandes autorisées (<code>npm run
+      test:e2e</code>, <code>npx prisma migrate dev</code> sur la base de développement) et
+      interdisez toute modification des tests existants.
+    </li>
+    <li>
+      <strong>Jugez</strong> le résultat contre votre spécification, pas contre votre impression :
+      l'identité vient-elle du jeton ? une route a-t-elle reçu <code>@Public()</code> ? les erreurs
+      Prisma sont-elles traduites ? la migration ne touche-t-elle qu'à ce qui est nécessaire ? Pour
+      chaque règle, retirez-la du service et vérifiez qu'un test échoue.
+    </li>
+  </ol>
+  <p>
+    Livrable : la spécification, la branche, et un tableau « règle → test qui la prouve → test
+    cassé constaté ». Vous répondez du module fusionné : ajoutez une ligne pour chaque choix que
+    vous avez gardé de la génération sans l'avoir spécifié, et dites pourquoi.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Atelier API REST complète — R5.DWeb-DI.06 (9 h)">
+
+**Visée :** AC34.02 « Développer à l'aide d'un framework de développement côté serveur », AC34.04
+(composants réutilisables : décorateurs, gardes, filtre). Items de R5.DWeb-DI.06 traités : maîtrise
+d'une architecture MVC (étape 6 et concept clé) ; routage HTTP (versions, ressources imbriquées,
+paramètres validés, `Location`, `204`, `ETag` et `304`, erreurs RFC 9457) ; contrôleur
+d'application (injection par classe, par jeton et par fabrique, décorateur de paramètre « requête
+personnalisée », validation, authentification, autorisation) ; mise en place d'une API REST
+documentée. L'abstraction des données avancée est dans l'atelier ORM, la fédération d'identité dans
+l'atelier OAuth, le déploiement dans l'atelier cloud. Prérequis : le chapitre NestJS du S4 (BA1 et
+BA2 du plan de semestre).
+
+**Déroulé suggéré (séance 1, 3 h) :**
+1. Présentation du domaine, lecture du tableau des routes, création du projet — 25 min
+2. Schéma, migration, `generate`, seed ; lecture de `migration.sql` — 30 min
+3. Service : sélection, champ calculé, filtre sur relation ; quiz du booléen — 35 min
+4. Contrôleur, versions, `Location`, `configurer.ts` ; essais `curl` — 35 min
+5. Filtre d'erreurs, lecture des réponses `400`, `404`, `409` — 20 min
+6. Vue HTML et concept MVC — 20 min
+7. ETag et `304` au terminal, playground client — 15 min
+
+**Déroulé suggéré (séance 2, 3 h) :**
+1. Rappel 401/403 du S4, tableau des deux questions — 15 min
+2. Décorateurs de métadonnées et de paramètre — 25 min
+3. `JetonsService`, jeton d'injection, fabrique ; faire échouer le démarrage sans secret — 35 min
+4. Connexion, empreinte scrypt — 25 min
+5. Les deux gardes globales, `@Public` et `@Roles` dans les contrôleurs — 40 min
+6. Quiz de l'ordre des gardes, puis inverser réellement l'ordre et constater le `403` — 20 min
+7. Revue en binôme : chacun liste les routes publiques de l'autre — 20 min
+
+**Déroulé suggéré (séance 3, 3 h) :**
+1. Horloge injectée : pourquoi `new Date()` rend un service intestable — 15 min
+2. Service et contrôleur des prêts, routes imbriquées, `404` du prêt d'un autre — 45 min
+3. OpenAPI : greffon, `/docs`, `/docs-json` — 20 min
+4. Tests de bout en bout, casser chaque règle pour voir un test échouer — 45 min
+5. Exercice de la prolongation — 40 min
+6. Lancement de l'activité IA (spécification), à terminer en autonomie — 15 min
+
+**Erreurs fréquentes :**
+- Imports relatifs sans `.js` ; client Prisma non régénéré après une migration.
+- `@Type(() => Boolean)` sur un paramètre d’URL (quiz).
+- Logique métier dans le contrôleur ; objet Prisma brut renvoyé (avec `empreinte` pour un adhérent).
+- `adherentId` lu dans le corps de la requête au lieu du jeton.
+- `403` renvoyé pour la ressource d'un autre utilisateur, ce qui confirme son existence.
+- Gardes déclarées dans le mauvais ordre ; `@Public()` collé sur une route d'écriture.
+- Tests qui partagent la base de développement, ou qui dépendent de la date du jour.
+
+**Si le temps manque :** la vue HTML (étape 6) et la documentation (étape 13) se font en autonomie ;
+l'authentification et les tests ne se sautent pas.
+
+</TeacherNote>

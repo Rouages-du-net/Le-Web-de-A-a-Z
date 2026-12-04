@@ -1,0 +1,671 @@
+---
+title: "Atelier : des composants natifs, de la balise au formulaire"
+description: "Huit heures pour écrire des Custom Elements complets (cycle de vie, attributs et propriétés, Shadow DOM, template, slots, parties, champ de formulaire associé) puis les utiliser dans React et Vue, et les comparer à un composant de framework"
+sidebar:
+  order: 11
+  badge:
+    text: R5.DWeb-DI.05
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/11-atelier-composants-natifs';
+
+La médiathèque d'une communauté de communes publie son catalogue sur trois supports : le site
+public, généré par Astro ; l'application de prêt des bibliothécaires, écrite en React ; et
+l'intranet des bénévoles, quelques pages HTML sans framework. Elle veut **une seule** carte de
+document, **un seul** champ « note » pour les avis de lecture, **un seul** indicateur de date de
+retour, et non trois versions qui divergent. C'est exactement le terrain des **composants natifs** :
+des Custom Elements, que tous ces outils savent afficher parce que c'est le navigateur qui les
+comprend.
+
+Au S3, vous avez écrit vos premiers Web Components ; au chapitre
+[Publier un composant](/05-autonomie-professionnelle/01-front-avance/08-publier-un-composant/), vous
+avez appris à en faire un paquet. Cet atelier va plus loin dans ce qui se passe **à l'intérieur** :
+l'ordre exact des appels du navigateur, la frontière du Shadow DOM, et surtout la participation d'un
+élément sur mesure à un vrai formulaire. Il se termine par la question que tout projet se pose :
+composant natif ou composant de framework ?
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | Trois composants natifs robustes (`<delai-retour>`, `<carte-document>`, `<note-etoiles>`) et leur usage dans React et Vue |
+| **Durée** | 8 h : quatre séances de 2 h |
+| **Matériel** | Un ordinateur avec Node et un navigateur à jour ; un lecteur d'écran (NVDA, VoiceOver ou Orca) pour la séance 3 |
+| **Travail** | Seul ou en binôme ; chacun écrit et explique tout le code |
+| **Livrable** | Un dépôt avec les trois composants, une page de démonstration sans framework, une page React, un tableau de vérification rempli et le comparatif de la séance 4 |
+
+| Séance | Thème | Critère « terminé » |
+|---|---|---|
+| 1 | Cycle de vie, attributs et propriétés | `<delai-retour>` survit à un déplacement, à un changement d'attribut et à une définition tardive, sans minuteur orphelin |
+| 2 | Shadow DOM, template, slots, parties | `<carte-document>` se thème depuis la page par variables et `::part`, et masque son pied quand il n'a pas d'action |
+| 3 | Un champ de formulaire sur mesure | `<note-etoiles>` est envoyée, validée, remise à zéro et désactivée par un formulaire ordinaire, au clavier et au lecteur d'écran |
+| 4 | Le même composant avec un framework | La note fonctionne dans React (non contrôlée et pilotée) et dans Vue ; un comparatif argumenté est rédigé |
+
+## Ce que vous savez déjà
+
+<Prerequisite items={[
+  "Écrire une classe qui hérite d'une autre, et savoir ce que désigne this (3.1.4 Objets et classes)",
+  "Définir un Custom Element, cloner un template dans un Shadow DOM, placer un slot (3.2.1 Templates vanilla et Web Components)",
+  "Documenter l'API publique d'un composant : attributs, événements, parties, variables CSS (5.1.8 Publier un composant)",
+  "Rôles et propriétés ARIA, motif d'un widget au clavier (5.1.3 Accessibilité avancée)"
+]} />
+
+Relisez au besoin [Templates vanilla et Web Components](/03-front-moderne/02-du-vanilla-aux-frameworks/01-templates-vanilla/)
+et [Objets et classes](/03-front-moderne/01-penser-en-composants/04-objets-et-classes/). Créez le
+projet de l'atelier, dans lequel chaque composant aura son fichier :
+
+```bash
+npm create vite@latest composants-mediatheque -- --template vanilla-ts
+cd composants-mediatheque
+npm install
+mkdir src/composants
+npm run dev
+```
+
+Les playgrounds de cette page contiennent le code complet de chaque séance : expérimentez-y, puis
+recopiez le composant dans `src/composants/<nom>.ts` (avec `export` devant la classe) et importez-le
+depuis `src/main.ts`. Un composant ne doit être défini qu'une fois par page : chaque fichier se
+termine par `customElements.define`, et le reste du code se contente de l'importer.
+
+## Séance 1 (2 h) : le cycle de vie et l'API d'un élément
+
+**Objectif.** Un indicateur `<delai-retour date="2027-01-10">` qui affiche « à rendre dans 3 jours »
+ou « en retard de 2 jours », se met à jour chaque minute, et ne laisse aucune trace quand il quitte
+la page.
+
+### Étape 1 : l'ordre des appels
+
+Le navigateur appelle les méthodes de votre classe dans un ordre précis, qui dépend de la façon
+dont l'élément naît.
+
+| Situation | Appels, dans l'ordre |
+|---|---|
+| Balise écrite dans le HTML, classe déjà définie | `constructor`, puis `attributeChangedCallback` pour chaque attribut observé présent, puis `connectedCallback` |
+| `document.createElement('delai-retour')` | `constructor` seul ; les attributs et l'insertion viennent après, avec leurs rappels |
+| Élément présent **avant** `customElements.define` (*upgrade*) | Rien jusqu'à la définition ; puis la même suite que pour une balise du HTML |
+| Élément déplacé (`append` d'un élément déjà dans la page) | `disconnectedCallback`, puis `connectedCallback` |
+| Élément retiré | `disconnectedCallback` |
+
+Deux règles en découlent. Le **constructeur** prépare l'objet (Shadow DOM, champs privés,
+écouteurs sur l'élément lui-même) mais ne lit ni n'écrit d'attributs ou d'enfants : un élément
+créé par `createElement` n'en a pas encore, et la spécification interdit au constructeur d'en
+ajouter (`createElement` lève alors une exception). Et `connectedCallback` peut être appelé
+**plusieurs fois** : tout ce qu'il démarre (minuteur, écouteur sur `window` ou `document`,
+abonnement) doit être arrêté dans `disconnectedCallback`.
+
+<PredictionQuiz
+  client:load
+  code={code.quizMinuteurs}
+  language="typescript"
+  question="Après ces quatre append, combien de minuteurs tournent ?"
+  options={[
+    { text: "1 : il n'y a qu'un seul élément", correct: false },
+    { text: "2 : un par liste", correct: false },
+    { text: "4 : un par insertion", correct: true },
+    { text: "0 : l'élément a été déplacé, ses minuteurs ont été arrêtés", correct: false }
+  ]}
+  explanation="Le premier append insère l'élément : connectedCallback lance un minuteur. Les trois suivants le déplacent : chaque déplacement retire l'élément (disconnectedCallback, absent ici) puis le réinsère (connectedCallback, qui lance un nouveau minuteur). Total : 4 minuteurs pour un seul élément, qui réécrivent tous son texte chaque seconde, et qui continueraient même si l'élément était retiré de la page. Le correctif : garder l'identifiant rendu par setInterval dans un champ privé et appeler clearInterval dans disconnectedCallback."
+/>
+
+### Étape 2 : attributs, propriétés et reflet
+
+Un attribut est du texte dans le HTML (`date="2027-01-10"`) ; une propriété est un champ de
+l'objet JavaScript (`element.date`). Les balises natives synchronisent souvent les deux : c'est le
+**reflet** (*reflection*). Faites de même, et choisissez une seule source de vérité : ici
+l'attribut. Le setter écrit l'attribut, le navigateur appelle `attributeChangedCallback`, qui
+redessine. Une seule méthode d'affichage sert donc aux valeurs initiales et aux changements.
+
+```ts
+static observedAttributes = ['date'];
+
+get date(): string {
+  return this.getAttribute('date') ?? '';
+}
+set date(valeur: string) {
+  this.setAttribute('date', valeur); // déclenche attributeChangedCallback
+}
+
+attributeChangedCallback(nom: string, avant: string | null, apres: string | null): void {
+  this.#afficher();
+}
+```
+
+Le reflet a ses limites : un attribut ne contient que du texte. Pour une liste ou un objet (les
+documents d'une sélection, par exemple), exposez une propriété **sans** attribut, et redessinez
+dans son setter.
+
+### Étape 3 : la définition tardive
+
+Un script de la page peut toucher l'élément **avant** que sa classe ne soit définie, par exemple
+quand le composant est chargé à la demande. `tardif.date = '…'` crée alors une propriété ordinaire
+sur l'objet, qui masquera le setter de la classe une fois l'élément mis à niveau. La parade
+classique : au branchement, chercher une propriété « propre » portant ce nom, la supprimer et
+rejouer sa valeur à travers le setter.
+
+```ts
+#adopter(propriete: 'date'): void {
+  if (Object.hasOwn(this, propriete)) {
+    const valeur = this[propriete];
+    delete (this as Partial<this>)[propriete];
+    this[propriete] = valeur; // passe maintenant par le setter
+  }
+}
+```
+
+En attendant la définition, l'élément est vide et peut faire « sauter » la mise en page à son
+arrivée. La pseudo-classe `:defined` permet de lui réserver sa place ou de le masquer :
+`delai-retour:not(:defined) { visibility: hidden; }`. Côté script,
+`await customElements.whenDefined('delai-retour')` attend la définition avant d'utiliser l'API
+de l'élément.
+
+### Étape 4 : le composant complet
+
+Ouvrez la console, puis cliquez sur les trois boutons. Observez l'ordre des messages, le compteur
+de minuteurs, et l'élément « Maus », renseigné avant la définition de la classe.
+
+<CodePlayground
+  client:load
+  title="<delai-retour> : cycle de vie, reflet, définition tardive"
+  template="static"
+  difficulty={3}
+  files={code.playgroundDelai}
+  activeFile="/script.ts"
+/>
+
+Le composant n'a pas de Shadow DOM : il écrit son texte directement dans l'élément, et la page le
+stylise comme n'importe quelle balise (`delai-retour[data-etat="retard"]`). C'est un choix
+légitime pour un composant qui n'affiche qu'un texte : le Shadow DOM n'est pas obligatoire.
+
+<CommonError title="Démarrer un travail dans le constructeur">
+  Un minuteur, un `fetch` ou un écouteur sur `window` lancés dans le constructeur démarrent même si l'élément n'est jamais inséré (créé puis jeté par un framework, par exemple) et ne sont jamais arrêtés. Lancez-les dans `connectedCallback`, arrêtez-les dans `disconnectedCallback`. Pour plusieurs écouteurs, un `AbortController` créé au branchement et passé en `{ signal }` à chaque `addEventListener` permet de tout retirer d'un seul `abort()`.
+</CommonError>
+
+**Livrable de la séance.** `src/composants/delai-retour.ts` et une page de démonstration avec
+trois emprunts. **Terminé quand** : après dix déplacements et un retrait, le compteur de minuteurs
+(ou l'onglet Performance des DevTools) montre zéro minuteur pour l'élément retiré ; changer
+l'attribut `date` dans l'inspecteur met le texte à jour ; l'élément renseigné avant la définition
+affiche la bonne date.
+
+## Séance 2 (2 h) : Shadow DOM, template, slots et parties
+
+**Objectif.** Une `<carte-document>` que chaque site habille à sa façon sans pouvoir la casser :
+titre, auteur, résumé et boutons fournis par la page ; mise en forme et disponibilité gérées par
+le composant.
+
+### Étape 5 : ce qui traverse la frontière, et ce qui ne la traverse pas
+
+Le Shadow DOM isole les **sélecteurs**, pas tout le style. Quatre mécanismes laissent passer ce que
+vous choisissez :
+
+| Mécanisme | Sens | Usage |
+|---|---|---|
+| Propriétés héritées (`color`, `font-family`…) | page → composant | Le composant reprend la typographie de la page |
+| Variables CSS (`--carte-accent`) | page → composant | Le thème : couleurs, rayons, espacements, avec une valeur par défaut `var(--x, défaut)` |
+| `::part(nom)` | page → éléments marqués `part="nom"` | Des points d'accroche précis : le titre, le badge, le pied |
+| `<slot>` | page → contenu distribué | Le contenu reste dans le DOM de la page, stylé par elle |
+
+Dans le composant, `:host` désigne l'élément lui-même (`:host([disponible])` : quand il porte
+l'attribut), et `::slotted(p)` vise les éléments distribués de premier niveau. Le contenu d'un slot
+appartient toujours à la page : c'est elle qui a le dernier mot sur son style.
+
+<PredictionQuiz
+  client:load
+  code={code.quizSlotted}
+  language="html"
+  question="De quelle couleur s'affichent « Interne » et « Résumé » ?"
+  options={[
+    { text: "Interne en vert, Résumé en bleu : ::slotted est plus précis", correct: false },
+    { text: "Interne en vert, Résumé en rouge", correct: true },
+    { text: "Les deux en rouge : la règle de la page s'applique partout", correct: false },
+    { text: "Interne en vert, Résumé en vert : la règle p du composant s'applique aussi au contenu distribué", correct: false }
+  ]}
+  explanation="« Interne » est dans le Shadow DOM : la règle p { color: red } de la page n'y entre pas, la règle p { color: green } du composant s'applique. « Résumé » reste dans le DOM de la page : la règle p du composant ne le voit pas (elle ne vise que le Shadow DOM), ::slotted(p) et la règle de la page s'affrontent. Quand deux déclarations normales viennent de contextes différents, celle du contexte extérieur (la page) l'emporte, quelle que soit la spécificité : Résumé est rouge. ::slotted ne fournit donc qu'un style par défaut, que la page peut toujours remplacer (sauf !important dans le composant)."
+/>
+
+### Étape 6 : le template et les slots nommés
+
+Le `<template>` est analysé une seule fois ; chaque carte en clone le contenu dans sa racine
+fantôme. Les slots nommés reçoivent les enfants qui portent l'attribut `slot` correspondant ; le
+slot sans nom reçoit tout le reste ; le contenu d'un slot sert de valeur par défaut (« Sans titre »).
+
+```ts
+const modele = document.createElement('template');
+modele.innerHTML = `
+  <style>/* … */</style>
+  <p part="titre" role="heading" aria-level="3"><slot name="titre">Sans titre</slot></p>
+  <p class="auteur"><slot name="auteur"></slot></p>
+  <span part="badge"></span>
+  <slot></slot>
+  <div part="actions"><slot name="actions"></slot></div>
+`;
+```
+
+Le titre n'est pas un `<h3>` : le composant ne sait pas où la page le place. Un rôle `heading`
+avec un niveau réglable par l'attribut `niveau` (3 par défaut) garde une hiérarchie de titres juste
+sur toutes les pages qui l'utilisent.
+
+### Étape 7 : réagir au contenu distribué
+
+L'événement `slotchange` se déclenche quand les éléments affectés à un slot changent ;
+`slot.assignedElements()` les liste. La carte s'en sert pour masquer son pied quand aucun bouton
+n'est fourni, au lieu d'afficher une marge vide.
+
+```ts
+const slotActions = this.#racine.querySelector<HTMLSlotElement>('slot[name="actions"]')!;
+slotActions.addEventListener('slotchange', () => this.#afficherActions(slotActions));
+```
+
+<CodePlayground
+  client:load
+  title="<carte-document> : template, slots nommés, parties et thème"
+  template="static"
+  difficulty={3}
+  files={code.playgroundCarte}
+  activeFile="/script.ts"
+/>
+
+Dans l'onglet `styles.css`, la page ne touche jamais l'intérieur du composant : elle fixe des
+variables (`--carte-accent`, `--carte-rayon`), habille deux parties (`::part(badge)`,
+`::part(titre)`) et met en forme le résumé, qui lui appartient. Cliquez sur « Ajouter un bouton » :
+le pied de la deuxième carte apparaît grâce à `slotchange`.
+
+### Étape 8 : documenter l'API de style
+
+Une partie ou une variable publiée devient une promesse : la renommer casse les sites qui s'en
+servent (c'est une rupture au sens du versionnage sémantique, voir
+[Publier un composant](/05-autonomie-professionnelle/01-front-avance/08-publier-un-composant/)).
+Listez-les dans un commentaire en tête de classe (`@csspart titre`, `@cssprop --carte-accent`) et
+n'exposez que ce que vous êtes prêt à maintenir. Si une carte est placée dans un autre composant,
+l'attribut `exportparts="titre, badge"` sur la carte rend ses parties accessibles à la page qui
+contient ce composant.
+
+Pour un rendu côté serveur (Astro, par exemple), le **Shadow DOM déclaratif** permet d'écrire la
+racine fantôme directement dans le HTML, avec `<template shadowrootmode="open">` : la carte
+s'affiche avant même le chargement du JavaScript. Vérifiez la prise en charge sur caniuse au
+moment de votre projet.
+
+**Livrable de la séance.** `src/composants/carte-document.ts` et une page de démonstration qui
+utilise deux thèmes différents. **Terminé quand** : la page change l'accent, le rayon et le style du
+badge sans écrire un seul sélecteur interne ; une carte sans bouton n'a pas de pied ; l'arbre
+d'accessibilité des DevTools montre un titre de niveau 3, ou du niveau demandé par `niveau`.
+
+## Séance 3 (2 h) : un champ de formulaire sur mesure
+
+**Objectif.** Une `<note-etoiles name="note" required>` qui se comporte comme un champ natif :
+envoyée avec le formulaire, validée, remise à zéro, désactivée par un `<fieldset disabled>`,
+nommée par son `<label>`, utilisable au clavier et annoncée par un lecteur d'écran.
+
+### Étape 9 : sans association, un élément n'est pas un champ
+
+<PredictionQuiz
+  client:load
+  code={code.quizFormData}
+  language="html"
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "[['pseudo', 'lea'], ['couleur', 'bleu']]", correct: false },
+    { text: "[['pseudo', 'lea']]", correct: true },
+    { text: "[['pseudo', 'lea'], ['couleur', '']]", correct: false },
+    { text: "Une erreur : choix-couleur n'est pas un champ", correct: false }
+  ]}
+  explanation="FormData ne lit que les éléments que le navigateur considère comme des champs du formulaire. Un attribut name et un getter value ne suffisent pas : pour le formulaire, choix-couleur est une balise quelconque, ignorée sans erreur. Il faut déclarer la classe associée aux formulaires (static formAssociated = true), puis fournir la valeur avec ElementInternals.setFormValue."
+/>
+
+### Étape 10 : `ElementInternals`
+
+`static formAssociated = true` fait de l'élément un champ ; `this.attachInternals()`, appelé une
+seule fois dans le constructeur, donne l'objet par lequel le composant parle au formulaire et aux
+technologies d'assistance. Gardez-le dans un champ **privé** : qui le détient peut changer la
+valeur et la validité.
+
+| Besoin | Moyen |
+|---|---|
+| Envoyer une valeur | `internes.setFormValue(valeur, etat)` : `null` pour ne rien envoyer ; `etat` sert à la restauration |
+| Être valide ou non | `internes.setValidity({ valueMissing: true }, 'Choisissez une note.', ancre)` ; `setValidity({})` quand tout va bien |
+| Réagir au formulaire | `formResetCallback()`, `formDisabledCallback(desactive)`, `formStateRestoreCallback(etat)` |
+| Une sémantique par défaut | `internes.role = 'slider'`, `internes.ariaValueNow`… : la page peut toujours la remplacer par ses attributs |
+| Un état stylable | `internes.states.add('signale')`, puis `note-etoiles:state(signale)` en CSS |
+| L'API des champs natifs | Exposer `form`, `name`, `validity`, `validationMessage`, `checkValidity()`, `reportValidity()` en les déléguant à `internes` |
+
+```ts
+#mettreAJour(): void {
+  const { valeur, max } = this;
+  // …redessiner les étoiles…
+  this.#internes.ariaValueNow = String(valeur);
+  this.#internes.ariaValueText = valeur === 0 ? 'aucune note' : `${valeur} sur ${max}`;
+
+  // La valeur envoyée avec le formulaire, et sa validité
+  this.#internes.setFormValue(valeur === 0 ? null : String(valeur), String(valeur));
+  if (this.required && valeur === 0) {
+    this.#internes.setValidity({ valueMissing: true }, 'Choisissez une note.', this.#etoiles);
+  } else {
+    this.#internes.setValidity({});
+  }
+}
+```
+
+L'**ancre** (troisième argument de `setValidity`) est l'élément, dans le Shadow DOM, près duquel le
+navigateur affiche la bulle d'erreur quand l'envoi est refusé.
+
+### Étape 11 : le clavier et le lecteur d'écran
+
+Le composant suit le motif *slider* de l'APG (le guide des pratiques ARIA du W3C) : il est
+focalisable (`tabIndex = 0`, sauf si la page a mis son propre `tabindex`), les flèches changent la
+valeur d'un cran, `Début` et `Fin` vont aux extrémités, et les chiffres choisissent directement. Les
+étoiles elles-mêmes sont décoratives (`aria-hidden`) : c'est le rôle `slider` et son
+`aria-valuetext` (« 3 sur 5 ») que le lecteur d'écran annonce. Les étoiles pleines et vides
+diffèrent par leur forme (★ et ☆) **et** leur couleur : l'information ne repose pas sur la seule
+couleur.
+
+<CodePlayground
+  client:load
+  title="<note-etoiles> : un champ de formulaire associé"
+  template="static"
+  difficulty={3}
+  files={code.playgroundNote}
+  activeFile="/script.ts"
+/>
+
+Essayez dans l'ordre : envoyer sans note (refus, bulle, contour pointillé par l'état `signale`) ;
+cliquer sur le libellé « Note » (le focus va au composant, comme pour un `<input>`) ; choisir 4 au
+clavier ; envoyer ; « Effacer » ; cocher « Désactiver le formulaire » puis tenter `Tab`.
+
+<KeyConcept title="Un champ sur mesure doit tout faire comme un champ natif">
+  Avant d'écrire un champ de formulaire personnalisé, faites la liste de ce que fait un `<input>` : une valeur envoyée sous un nom, une validité et un message, la remise à zéro, la désactivation (y compris par un `fieldset`), la restauration au retour arrière, un libellé cliquable, un rôle et une valeur pour les technologies d'assistance, un comportement au clavier, un focus visible. Chaque ligne oubliée est un défaut que l'utilisateur rencontrera. C'est pourquoi la première question reste : un `<input type="range">` ou un groupe de boutons radio stylés ne suffiraient-ils pas ?
+</KeyConcept>
+
+### Étape 12 : vérifier, ligne par ligne
+
+Remplissez ce tableau pour votre composant, en notant **comment** vous avez vérifié chaque ligne.
+
+| Comportement | Vérification |
+|---|---|
+| La valeur part sous le bon nom | `new FormData(form)` dans la console |
+| L'envoi est refusé sans note si `required` | Clic sur « Envoyer », bulle affichée près des étoiles |
+| `reset` remet la valeur initiale | Bouton « Effacer » |
+| `<fieldset disabled>` le désactive | `Tab` ne s'y arrête plus ; aucune valeur envoyée |
+| Le libellé le nomme et le focalise | Arbre d'accessibilité des DevTools : « slider, Note (obligatoire) » ; clic sur le libellé |
+| Le lecteur d'écran annonce la valeur | « 3 sur 5 » annoncé à chaque flèche |
+| Le focus est visible | Navigation au clavier, contour net |
+
+**Livrable de la séance.** `src/composants/note-etoiles.ts`, le formulaire « Votre avis » et le
+tableau rempli. **Terminé quand** : chaque ligne du tableau est vérifiée, et un enregistrement
+audio ou une transcription montre ce qu'annonce le lecteur d'écran.
+
+## Séance 4 (2 h) : le même composant avec un framework
+
+**Objectif.** Utiliser `<note-etoiles>` dans React et dans Vue, puis la réécrire comme un composant
+React, et décider, arguments à l'appui, laquelle des deux versions la médiathèque doit maintenir.
+
+### Étape 13 : le composant natif dans React
+
+Depuis la version 19, React transmet une prop à un élément personnalisé comme **propriété** quand
+l'élément en possède une du même nom, et comme attribut sinon. Deux usages se présentent :
+
+- **non contrôlé** : React affiche la balise et ne s'en occupe plus ; le formulaire lit la valeur
+  avec `FormData` à l'envoi. C'est le plus simple, et cela fonctionne précisément parce que le
+  composant est associé aux formulaires ;
+- **piloté** : React passe la valeur (`valeur={note}`) et suit les changements en écoutant
+  l'événement `change` du composant, posé avec une `ref`.
+
+TypeScript doit connaître la balise et ses propriétés. Dans un projet, placez la déclaration dans
+un fichier `src/composants.d.ts` :
+
+```tsx
+import type { NoteEtoiles } from './composants/note-etoiles.ts';
+
+declare module 'react' {
+  namespace JSX {
+    interface IntrinsicElements {
+      'note-etoiles': React.DetailedHTMLProps<React.HTMLAttributes<NoteEtoiles>, NoteEtoiles> & {
+        valeur?: number;
+        max?: number;
+        name?: string;
+        required?: boolean;
+      };
+    }
+  }
+}
+```
+
+Le playground réunit les trois cas : la note de l'accueil (non contrôlée), celle du choix des
+documents (pilotée par React, avec un bouton qui impose 5) et celle des horaires, réécrite en React
+avec des boutons radio natifs.
+
+<CodePlayground
+  client:load
+  title="Un composant natif dans React, et son équivalent React"
+  template="react"
+  difficulty={3}
+  files={code.playgroundReact}
+/>
+
+<CommonError title="Un getter sans setter, et React qui plante">
+  Pendant l'écriture de cet atelier, la première version de `<note-etoiles>` n'exposait que `get name()`. Dans une page HTML, aucun souci. Dans React 19, la page restait blanche : `Cannot set property name of #<NoteEtoiles> which has only a getter`. React voit qu'une propriété `name` existe sur l'élément et l'**écrit**, au lieu de poser l'attribut. Toute propriété publique lisible doit donc pouvoir être écrite (avec un setter qui reflète l'attribut), ou ne pas exister. Testez vos composants dans au moins un framework avant de les publier.
+</CommonError>
+
+### Étape 14 : le composant natif dans Vue
+
+Vue compile ses gabarits et cherche, pour chaque balise inconnue, un composant Vue du même nom.
+Dites-lui lesquelles sont des éléments natifs, dans `vite.config.ts` :
+
+```ts
+import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
+
+const NATIFS = ['note-etoiles', 'carte-document', 'delai-retour'];
+
+export default defineConfig({
+  plugins: [vue({ template: { compilerOptions: { isCustomElement: (balise) => NATIFS.includes(balise) } } })],
+});
+```
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import type { NoteEtoiles } from './composants/note-etoiles.ts';
+import './composants/note-etoiles.ts';
+
+const note = ref(3);
+function suivre(e: Event): void {
+  note.value = (e.target as NoteEtoiles).valeur;
+}
+</script>
+
+<template>
+  <label for="note">Note</label>
+  <note-etoiles id="note" name="note" :valeur.prop="note" @change="suivre" />
+  <p>Vous avez choisi {{ note }}.</p>
+</template>
+```
+
+Le modificateur `.prop` impose une propriété plutôt qu'un attribut. Une liste explicite vaut mieux
+que `balise.includes('-')`, que l'on rencontre souvent : ce test traiterait aussi comme natifs vos
+propres composants Vue écrits en kebab-case. Svelte, de son côté, utilise les propriétés d'un
+élément personnalisé quand elles existent et ne demande aucune configuration ; seule la
+déclaration de types reste à écrire.
+
+### Étape 15 : comparer, puis décider
+
+Remplissez le comparatif avec **vos** observations (tailles mesurées, temps passé, défauts
+trouvés), pas avec des généralités.
+
+| Critère | `<note-etoiles>` native | `NoteReact` (radios natifs) |
+|---|---|---|
+| Sites où elle fonctionne | Toute page, tout framework | Les applications React |
+| Participation aux formulaires | Écrite à la main (`ElementInternals`) | Gratuite : ce sont de vrais `<input>` |
+| Accessibilité | Écrite à la main (rôle, clavier, valeur) | Héritée des radios ; reste à soigner le focus visible |
+| Rendu côté serveur | Shadow DOM déclaratif, ou contenu tardif | Rendu natif du framework |
+| Isolation des styles | Shadow DOM, API de style à publier | CSS du projet, conventions de nommage |
+| Coût de maintenance | Un code pour trois sites | Un code par framework utilisé |
+
+La médiathèque a trois sites, dont un sans framework : la version native se justifie. Une
+entreprise dont toutes les applications sont en React choisirait sans doute l'autre. C'est
+exactement la question « de quoi ça dépend ? » de ce semestre.
+
+**Livrable de la séance.** Une page React et une page Vue qui utilisent les trois composants, le
+composant `NoteReact`, et le comparatif rempli, conclu par une recommandation de dix lignes.
+**Terminé quand** : dans les deux frameworks, la note part avec le formulaire et la valeur pilotée
+reste synchronisée dans les deux sens ; la recommandation cite au moins deux observations mesurées.
+
+## Exercice
+
+<ExerciseBlock title="Une note en lecture seule" difficulty={3}>
+  La page « Mes avis » affiche les notes déjà données, sans permettre de les changer. Ajoutez à
+  `<note-etoiles>` un attribut booléen `lecture-seule`, reflété par une propriété `lectureSeule` :
+
+  1. la valeur ne change ni au clic ni au clavier ;
+  2. l'élément reste focalisable et sa valeur reste lue par les lecteurs d'écran ;
+  3. la valeur est toujours envoyée avec le formulaire, et l'élément n'est jamais invalide
+     (comme un `<input readonly>`, il ne participe plus à la validation) ;
+  4. un style indique l'état, sans changer le curseur en « interdit ».
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  static observedAttributes = ['valeur', 'max', 'required', 'lecture-seule'];
+
+  get lectureSeule(): boolean {
+    return this.hasAttribute('lecture-seule');
+  }
+  set lectureSeule(oui: boolean) {
+    this.toggleAttribute('lecture-seule', oui);
+  }
+
+  #choisir(n: number): void {
+    if (this.#desactive || this.lectureSeule || n === this.valeur) return;
+    // … inchangé
+  }
+
+  // Dans #mettreAJour, après setFormValue :
+  this.#internes.ariaReadOnly = String(this.lectureSeule);
+  if (this.lectureSeule) {
+    this.#internes.states.add('lecture-seule');
+    this.#internes.setValidity({}); // pas de validation en lecture seule
+  } else {
+    this.#internes.states.delete('lecture-seule');
+    // … validation habituelle (required)
+  }
+  ```
+
+  ```css
+  :host(:state(lecture-seule)) { cursor: default; }
+  :host(:state(lecture-seule)) span.pleine { color: var(--note-lecture, #78350f); }
+  ```
+
+  `#clavier` passe par `#choisir`, qui refuse tout changement : les flèches n'ont plus d'effet,
+  mais `Tab` s'arrête toujours sur l'élément. Le rôle `slider` admet `aria-readonly`, que les
+  lecteurs d'écran annoncent. Comme `formDisabledCallback` n'est pas concerné, la valeur continue
+  de partir avec le formulaire, contrairement à un champ désactivé. Vérifiez : `new FormData(form)`
+  contient la note, `note.checkValidity()` renvoie `true` même sans note quand `required` est posé.
+  </details>
+</ExerciseBlock>
+
+## Pièges
+
+- **Un composant défini deux fois.** `customElements.define` lève une exception si le nom est déjà
+  pris (deux versions du paquet chargées, rechargement à chaud). Dans une page de démonstration,
+  `if (!customElements.get(nom))` protège ; dans une application, cherchez pourquoi le module est
+  chargé deux fois.
+- **Lire `this.getAttribute` dans le constructeur.** L'élément créé par `createElement` n'a pas
+  encore d'attribut ; lisez-les dans `attributeChangedCallback` ou `connectedCallback`.
+- **Oublier `observedAttributes`.** Sans lui, `attributeChangedCallback` n'est jamais appelé, sans
+  erreur.
+- **Styler l'intérieur depuis la page.** `carte-document p.auteur` ne traverse pas le Shadow DOM :
+  exposez une partie ou une variable.
+- **`::slotted(p span)`.** `::slotted` n'accepte qu'un sélecteur composé simple, appliqué aux
+  enfants directs distribués ; le contenu plus profond se stylise depuis la page.
+- **Un `attachInternals` public.** Qui détient `ElementInternals` contrôle la valeur et la
+  validité : gardez-le dans un champ `#privé`.
+- **Un attribut ARIA non admis par le rôle.** `aria-required` n'est pas une propriété du rôle
+  `slider` : l'obligation se dit dans le libellé (« Note (obligatoire) ») et par la validation.
+
+## Spécifier, puis vérifier ce que l'IA produit
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="expert"
+  title="Une spécification de composant, et ce qu'elle permet de refuser"
+>
+  <p>
+    La médiathèque veut un sélecteur de créneau de retrait, <code>&lt;choix-creneau&gt;</code>
+    (une liste de créneaux horaires, un seul choisi, envoyé avec le formulaire de réservation).
+    <strong>Sans IA</strong>, écrivez sa spécification d'une page : attributs et propriétés
+    (avec leur reflet), événements, parties et variables CSS, comportement dans un formulaire
+    (valeur, validité, reset, désactivation, restauration), rôle et motif clavier de l'APG choisis,
+    et cinq critères d'acceptation vérifiables.
+  </p>
+  <p>
+    Donnez ensuite cette spécification à un assistant et demandez le composant. Vérifiez chaque
+    critère comme à l'étape 12, puis utilisez le composant dans la page React de la séance 4.
+    Notez chaque écart entre la spécification et le code produit, et ce qui vous a permis de le
+    voir (un test, l'arbre d'accessibilité, un lecteur d'écran, la console React).
+  </p>
+  <p>
+    Livrable : la spécification, le tableau des écarts, et votre décision argumentée : adopter le
+    code après corrections, le réécrire, ou revenir à des boutons radio natifs. Vous répondez de ce
+    choix lors de la relecture de code de la séance suivante.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Atelier composants natifs — R5.DWeb-DI.05 (8 h)">
+
+**Visée :** item de R5.DWeb-DI.05 « Approche par composant avec un framework et/ou en natif et
+maîtrise des concepts sous-jacents (API Custom Element, Shadow DOM, template/slots, composants) » ;
+AC34.04 (Concevoir et développer des composants logiciels, plugins ou extensions), AC34.01
+(Développer à l'aide d'un framework de développement côté client). Prépare la SAÉ 5.DWeb-DI.01.
+Prérequis : 3.1.4, 3.2.1, 5.1.3, 5.1.8.
+
+**Séance 1 (2 h, TP) :**
+1. Situation de la médiathèque, tableau des séances, création du projet — 10 min
+2. Ordre des appels : tableau, puis quiz des minuteurs (vote à main levée avant la réponse) — 15 min
+3. Attributs, propriétés, reflet ; écrire le squelette de `<delai-retour>` — 30 min
+4. Playground : lecture commentée de la console, définition tardive, `:defined` — 25 min
+5. Report dans le projet, vérification du critère « terminé » dans l'onglet Performance — 35 min
+6. Bilan : ce qui démarre dans `connectedCallback` s'arrête dans `disconnectedCallback` — 5 min
+
+**Séance 2 (2 h, TP) :**
+1. Tableau de ce qui traverse la frontière, quiz `::slotted` — 20 min
+2. Template et slots nommés : écrire la carte — 35 min
+3. `slotchange`, niveau de titre réglable, vérification dans l'arbre d'accessibilité — 25 min
+4. API de style : variables et parties, deux thèmes sur une même page — 30 min
+5. Shadow DOM déclaratif : démonstration rapide, documentation de l'API de style — 10 min
+
+**Séance 3 (2 h, TP) :**
+1. Quiz `FormData`, puis `formAssociated` et `attachInternals` — 20 min
+2. Valeur, validité, ancre, rappels de formulaire — 35 min
+3. Clavier et ARIA par défaut ; essai au lecteur d'écran (casque audio) — 30 min
+4. Tableau de vérification rempli en binôme croisé — 30 min
+5. Bilan : le concept clé (« tout faire comme un champ natif ») — 5 min
+
+**Séance 4 (2 h, TP) :**
+1. React : non contrôlé, piloté, déclaration de types ; l'erreur du getter sans setter — 30 min
+2. Vue : `isCustomElement`, `.prop` — 20 min
+3. Réécriture en composant React avec des radios — 25 min
+4. Comparatif et recommandation, rédigés en binôme — 30 min
+5. Lancement de l'activité de spécification (à terminer en autonomie) et de l'exercice — 15 min
+
+**Erreurs fréquentes :**
+- Minuteur ou écouteur lancé dans le constructeur ou jamais arrêté ; `observedAttributes` oublié.
+- Attributs lus dans le constructeur ; propriété publique en lecture seule qui fait planter React.
+- Styles internes visés depuis la page ; `::slotted` avec un sélecteur descendant.
+- Champ sur mesure sans `formAssociated` : rien n'est envoyé, sans erreur.
+- `required` exprimé par `aria-required` sur un `slider` ; information portée par la seule couleur.
+- `isCustomElement: (t) => t.includes('-')` qui avale les composants Vue de l'étudiant.
+
+**Prévoir :** un lecteur d'écran installé sur les postes (NVDA sous Windows, Orca sous Linux) et
+des casques ; un navigateur récent pour `:state()` et les rappels de formulaire (vérifier sur
+caniuse avant la séance).
+
+</TeacherNote>

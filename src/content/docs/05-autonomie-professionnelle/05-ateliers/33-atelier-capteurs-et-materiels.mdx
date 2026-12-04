@@ -1,0 +1,640 @@
+---
+title: "Atelier : capteurs et matériels d'interaction"
+description: "Six heures pour piloter une page avec du matériel : un microcontrôleur en MicroPython par Web Serial, un contrôleur par Web MIDI, un aperçu de WebHID et le retour haptique des manettes, avec une simulation pour travailler sans matériel"
+sidebar:
+  order: 33
+  badge:
+    text: R5.DWeb-DI.07
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/33-atelier-capteurs-et-materiels';
+
+Sur le stand d'un laboratoire, à la Fête de la science, les visiteurs tournent un gros bouton pour
+allumer les étoiles d'un ciel projeté, et frappent un champignon lumineux pour lancer un feu
+d'artifice. Derrière : un **microcontrôleur** qui lit le bouton et le potentiomètre, ou un
+**contrôleur MIDI** acheté dans un magasin de musique, branchés en USB sur un ordinateur dont le
+navigateur affiche le ciel. Le navigateur sait aujourd'hui parler directement à ce matériel, sans
+logiciel intermédiaire : c'est l'objet de cet atelier.
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | Une visualisation pilotée par un microcontrôleur (Web Serial) et par un contrôleur MIDI (Web MIDI), à travers une même couche de commandes testée |
+| **Durée** | 6 h : séance 1 (3 h, microcontrôleur), séance 2 (3 h, MIDI, HID, manettes) |
+| **Matériel** | Une carte programmable en MicroPython (l'atelier utilise une Raspberry Pi Pico), un potentiomètre, un bouton poussoir, une plaque d'essai, des fils, un câble USB **de données** ; un contrôleur MIDI USB ; une manette si possible |
+| **Sans matériel** | Le playground simule la carte et le contrôleur : ils produisent les **mêmes données brutes** que le vrai matériel, traitées par le même code. Le programme de la carte se lit et se commente ; les tests tournent sans rien brancher |
+| **Livrable** | Le dépôt (programme de la carte, page, tests), une courte vidéo du dispositif en marche, le schéma de câblage |
+
+## Ce que vous savez déjà
+
+- La Gamepad API, la zone morte, la traduction des entrées en actions, les autorisations des
+  capteurs : [Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/).
+- Le plugin d'actions de l'[atelier jeu](/05-autonomie-professionnelle/05-ateliers/31-atelier-jeu-avec-un-moteur/) :
+  la même idée sert ici, à l'échelle du matériel.
+
+## Les API et leur support
+
+| API | Pour quoi | Disponibilité (à vérifier sur MDN) |
+|---|---|---|
+| **Web Serial** | Port série : microcontrôleurs (Arduino, Raspberry Pi Pico, ESP32, micro:bit…), modules série USB | Surtout des navigateurs basés sur Chromium, sur ordinateur |
+| **Web MIDI** | Contrôleurs et instruments MIDI : claviers, pads, potentiomètres, retours lumineux | Plusieurs navigateurs, avec des conditions d'autorisation qui diffèrent |
+| **WebHID** | Périphériques HID sans pilote standard du navigateur : boutons spécialisés, afficheurs, certains contrôleurs | Surtout des navigateurs basés sur Chromium, sur ordinateur |
+| **Gamepad** | Manettes, y compris leur vibration quand elle est exposée | Large, mais la vibration dépend du couple manette-navigateur |
+
+Ces API évoluent : consultez leur page MDN et le tableau de compatibilité au moment de votre
+projet, et prévoyez toujours un **repli** (des commandes à l'écran). Toutes exigent un contexte
+sécurisé (HTTPS, ou `localhost` en développement), et l'accès au matériel est demandé **au clic**
+de l'utilisateur, qui choisit l'appareil dans une fenêtre du navigateur. Dans une iframe, la page
+parente doit l'autoriser (`allow="serial"`, `allow="midi"`, `allow="hid"`) : c'est pourquoi les
+boutons « matériel réel » du playground ci-dessous affichent un refus, et pourquoi la simulation
+existe.
+
+<KeyConcept title="Une couche de commandes entre le matériel et l'application">
+  L'application ne doit connaître ni les octets MIDI ni les lignes du port série : elle reçoit des **commandes** (« intensité 0,54 », « déclencher »). Pour chaque matériel, un **adaptateur** traduit ses données brutes en commandes : c'est la seule partie qui change quand on remplace un contrôleur par un autre. Cette séparation a trois effets : les adaptateurs sont des fonctions pures, faciles à tester sans matériel ; une **simulation** n'est qu'un adaptateur de plus, qui fournit les mêmes données brutes ; et les commandes à l'écran, indispensables pour l'accessibilité et en cas de panne, passent par le même chemin.
+</KeyConcept>
+
+```ts
+// src/commandes.ts — ce que l'application comprend, quel que soit le matériel
+export type Commande = { type: 'intensite'; valeur: number } | { type: 'declencher' };
+
+const borner = (x: number): number => Math.min(1, Math.max(0, x));
+
+/** Une ligne du microcontrôleur : « pot:0.537 » ou « bouton:1 ». */
+export function analyserLigne(ligne: string): Commande | null {
+  const [cle, brut] = ligne.trim().split(':');
+  const valeur = Number(brut);
+  if (cle === 'pot' && brut !== '' && Number.isFinite(valeur)) return { type: 'intensite', valeur: borner(valeur) };
+  if (cle === 'bouton' && brut === '1') return { type: 'declencher' };
+  return null; // ligne inconnue, relâchement ou ligne coupée : ignorée
+}
+
+/** Un message MIDI : un potentiomètre (Control Change) ou un pad (Note On). */
+export function analyserMidi(octets: Uint8Array, controleur = 1): Commande | null {
+  const [statut = 0, donnee1 = 0, donnee2 = 0] = octets;
+  const type = statut & 0xf0; // les 4 bits de poids faible portent le canal
+  if (type === 0xb0 && donnee1 === controleur) return { type: 'intensite', valeur: donnee2 / 127 };
+  // Note On de vélocité 0 : c'est un relâchement, pas un appui
+  if (type === 0x90 && donnee2 > 0) return { type: 'declencher' };
+  return null;
+}
+
+/** Octets → texte. `stream: true` garde un caractère accentué coupé entre deux morceaux. */
+export function decoderTexte(): TransformStream<Uint8Array, string> {
+  const decodeur = new TextDecoder();
+  return new TransformStream({
+    transform(octets, controleur) {
+      controleur.enqueue(decodeur.decode(octets, { stream: true }));
+    },
+  });
+}
+
+/** Recompose des lignes à partir de morceaux de texte coupés n'importe où. */
+export function decouperLignes(): TransformStream<string, string> {
+  let reste = '';
+  return new TransformStream({
+    transform(morceau, controleur) {
+      const lignes = (reste + morceau).split('\n');
+      reste = lignes.pop() ?? ''; // le dernier morceau n'est peut-être pas fini
+      for (const ligne of lignes) controleur.enqueue(ligne.replace(/\r$/, ''));
+    },
+    flush(controleur) {
+      if (reste) controleur.enqueue(reste);
+    },
+  });
+}
+```
+
+## Séance 1 (3 h) : un microcontrôleur par Web Serial
+
+### Étape 1 : câbler et programmer la carte
+
+Le montage tient sur une plaque d'essai. Sur une Raspberry Pi Pico :
+
+- le **potentiomètre** a trois broches : les extrémités sur `3V3` et `GND`, le curseur (la broche du
+  milieu) sur `GP26`, qui est une entrée analogique (`ADC0`) ;
+- le **bouton poussoir** relie `GP15` à `GND`. La résistance de tirage interne de la carte
+  (`PULL_UP`) maintient l'entrée à 1 tant qu'on n'appuie pas ; l'appui la met à 0.
+
+Vérifiez le brochage sur le schéma officiel de votre carte avant de brancher : les numéros
+diffèrent d'un modèle à l'autre. Installez ensuite **MicroPython** sur la carte en suivant la
+documentation de micropython.org pour votre modèle, puis copiez ce programme sous le nom `main.py`
+avec un éditeur comme Thonny. La carte l'exécute à chaque mise sous tension.
+
+```python
+# main.py : programme du microcontrôleur (MicroPython, ici une Raspberry Pi Pico)
+import sys
+import select
+import time
+from machine import ADC, Pin
+
+potentiometre = ADC(26)  # curseur du potentiomètre sur GP26 (ADC0), extrémités sur 3V3 et GND
+bouton = Pin(15, Pin.IN, Pin.PULL_UP)  # bouton entre GP15 et GND : 0 quand on appuie
+led = Pin("LED", Pin.OUT)  # la LED de la carte
+
+attente = select.poll()
+attente.register(sys.stdin, select.POLLIN)
+
+dernier_pot = -1.0
+dernier_bouton = 1
+while True:
+    valeur = potentiometre.read_u16() / 65535  # 0 à 65535 ramené entre 0 et 1
+    if abs(valeur - dernier_pot) > 0.01:  # n'envoyer que les vrais changements
+        print("pot:%.3f" % valeur)
+        dernier_pot = valeur
+    etat = bouton.value()
+    if etat != dernier_bouton:
+        print("bouton:%d" % (1 - etat))  # 1 = appuyé, 0 = relâché
+        dernier_bouton = etat
+    if attente.poll(0):  # le navigateur a-t-il envoyé une commande ?
+        commande = sys.stdin.readline().strip()
+        if commande == "led:1":
+            led.value(1)
+        elif commande == "led:0":
+            led.value(0)
+    time.sleep_ms(20)  # 50 lectures par seconde ; filtre aussi les rebonds du bouton
+```
+
+Le programme parle un **protocole texte** très simple : une ligne par événement, `cle:valeur`. Un
+protocole texte se lit dans n'importe quel terminal série, se simule en une ligne de code et se
+teste facilement ; un protocole binaire ne se justifie que pour des débits élevés. Le programme
+n'envoie que les **changements** (plus d'un centième pour le potentiomètre), ce qui évite d'inonder
+la page, et la boucle de 20 ms filtre au passage les rebonds mécaniques du bouton. Dans l'autre
+sens, la page peut allumer la LED de la carte en envoyant `led:1`.
+
+Essayez d'abord dans la console de Thonny : les lignes `pot:…` défilent quand vous tournez le
+bouton. Puis **fermez Thonny** : un port série n'a qu'un seul propriétaire à la fois.
+
+### Étape 2 : lire un flux, pas des messages
+
+<CommonError title="Croire que chaque lecture renvoie une ligne entière">
+  Un port série transporte des **octets**, sans notion de message. Une lecture peut renvoyer `pot:0.5`, puis `37\nbou`, puis `ton:1\n` : une ligne coupée en trois, deux lignes collées. Analyser directement chaque morceau donne des valeurs fausses (`pot:0.5` au lieu de `pot:0.537`) et des lignes ignorées. Il faut **recomposer** les lignes (`decouperLignes`) en gardant le morceau inachevé pour la lecture suivante, et décoder le texte en mode flux (`decoderTexte`, avec `stream: true`) pour qu'un caractère de plusieurs octets coupé en deux reste entier.
+</CommonError>
+
+Les deux transformations de `commandes.ts` se branchent l'une derrière l'autre avec
+`pipeThrough`. La lecture tient alors dans une boucle :
+
+```ts
+// src/serie.ts — un microcontrôleur par Web Serial (types : paquet @types/w3c-web-serial)
+import { analyserLigne, decoderTexte, decouperLignes } from './commandes.ts';
+import type { Commande } from './commandes.ts';
+
+export type ConnexionSerie = { envoyer(texte: string): Promise<void>; fermer(): Promise<void> };
+
+/** Lit un flux d'octets ligne par ligne et transmet les commandes reconnues. */
+export async function lireCommandes(octets: ReadableStream<Uint8Array>, surCommande: (c: Commande) => void, lecteurs: { lecteur?: ReadableStreamDefaultReader<string> }): Promise<void> {
+  const lecteur = octets.pipeThrough(decoderTexte()).pipeThrough(decouperLignes()).getReader();
+  lecteurs.lecteur = lecteur;
+  try {
+    for (;;) {
+      const { value, done } = await lecteur.read();
+      if (done) break;
+      const commande = analyserLigne(value);
+      if (commande) surCommande(commande);
+    }
+  } finally {
+    lecteur.releaseLock();
+  }
+}
+
+/** À appeler dans un gestionnaire de clic : le navigateur affiche la liste des ports. */
+export async function connecterSerie(surCommande: (c: Commande) => void): Promise<ConnexionSerie> {
+  // 0x2e8a : identifiant USB de Raspberry Pi ; le filtre ne montre que les cartes concernées
+  const port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x2e8a }] });
+  await port.open({ baudRate: 115200 }); // ignoré par l'USB natif de la carte, mais obligatoire
+  const lecteurs: { lecteur?: ReadableStreamDefaultReader<string> } = {};
+  const lecture = lireCommandes(port.readable!, surCommande, lecteurs).catch((erreur: unknown) => {
+    console.warn('Lecture interrompue', erreur); // carte débranchée pendant la lecture
+  });
+  const encodeur = new TextEncoder();
+  return {
+    async envoyer(texte) {
+      const ecrivain = port.writable!.getWriter();
+      try {
+        await ecrivain.write(encodeur.encode(texte + '\n'));
+      } finally {
+        ecrivain.releaseLock();
+      }
+    },
+    async fermer() {
+      await lecteurs.lecteur?.cancel(); // arrête la lecture, puis libère le port
+      await lecture;
+      await port.close();
+    },
+  };
+}
+```
+
+`requestPort` doit être appelé dans un gestionnaire de clic : le navigateur ouvre une fenêtre où
+l'utilisateur choisit le port. Le filtre `usbVendorId` n'y montre que les cartes du fabricant (ici
+Raspberry Pi) ; pour une autre carte, retrouvez son identifiant avec `port.getInfo()` après un
+premier choix sans filtre. Une fois l'accès accordé, `navigator.serial.getPorts()` renvoie les
+ports déjà autorisés pour cette origine, sans redemander. Écoutez enfin l'événement `disconnect`
+de `navigator.serial` pour signaler une carte débranchée.
+
+### Étape 3 : tester sans carte
+
+Les adaptateurs sont purs, et la lecture accepte n'importe quel flux d'octets : les tests n'ont
+besoin d'aucun matériel.
+
+```ts
+import { describe, it, expect } from 'vitest';
+import { analyserLigne, analyserMidi, decoderTexte, decouperLignes } from './commandes';
+
+describe('analyserLigne', () => {
+  it('lit le potentiomètre et le bouton', () => {
+    expect(analyserLigne('pot:0.537')).toEqual({ type: 'intensite', valeur: 0.537 });
+    expect(analyserLigne('bouton:1\r')).toEqual({ type: 'declencher' });
+  });
+  it('ignore le relâchement, l’inconnu et les lignes coupées', () => {
+    expect(analyserLigne('bouton:0')).toBeNull();
+    expect(analyserLigne('temperature:21')).toBeNull();
+    expect(analyserLigne('pot:')).toBeNull();
+    expect(analyserLigne('po')).toBeNull();
+  });
+  it('borne les valeurs hors de [0, 1]', () => {
+    expect(analyserLigne('pot:1.2')).toEqual({ type: 'intensite', valeur: 1 });
+  });
+});
+
+describe('analyserMidi', () => {
+  it('lit le Control Change choisi, sur n’importe quel canal', () => {
+    expect(analyserMidi(new Uint8Array([0xb0, 1, 127]))).toEqual({ type: 'intensite', valeur: 1 });
+    expect(analyserMidi(new Uint8Array([0xb3, 1, 0]))).toEqual({ type: 'intensite', valeur: 0 });
+    expect(analyserMidi(new Uint8Array([0xb0, 7, 64]))).toBeNull();
+  });
+  it('déclenche sur Note On, pas sur Note On de vélocité nulle ni Note Off', () => {
+    expect(analyserMidi(new Uint8Array([0x90, 36, 100]))).toEqual({ type: 'declencher' });
+    expect(analyserMidi(new Uint8Array([0x90, 36, 0]))).toBeNull();
+    expect(analyserMidi(new Uint8Array([0x80, 36, 64]))).toBeNull();
+  });
+});
+
+async function lignesDe(morceaux: Uint8Array[]): Promise<string[]> {
+  const source = new ReadableStream<Uint8Array>({
+    start(c) {
+      for (const m of morceaux) c.enqueue(m);
+      c.close();
+    },
+  });
+  const lecteur = source.pipeThrough(decoderTexte()).pipeThrough(decouperLignes()).getReader();
+  const lignes: string[] = [];
+  for (;;) {
+    const { value, done } = await lecteur.read();
+    if (done) return lignes;
+    lignes.push(value);
+  }
+}
+
+describe('decoderTexte et decouperLignes', () => {
+  const octets = (s: string) => new TextEncoder().encode(s);
+  it('recomposent les lignes quel que soit le découpage', async () => {
+    const lignes = await lignesDe(['pot:0.5\nbou', 'ton:1', '\r\npot:0', '.25\n'].map(octets));
+    expect(lignes).toEqual(['pot:0.5', 'bouton:1', 'pot:0.25']);
+  });
+  it('gardent un caractère accentué coupé en deux', async () => {
+    const e = octets('état:é\n'); // « é » occupe deux octets
+    expect(await lignesDe([e.slice(0, 1), e.slice(1, 6), e.slice(6)])).toEqual(['état:é']);
+  });
+});
+```
+
+```ts
+import { it, expect } from 'vitest';
+import { lireCommandes } from './serie';
+import type { Commande } from './commandes';
+
+it('transmet les commandes d’un flux d’octets, dans l’ordre', async () => {
+  const texte = new TextEncoder().encode('pot:0.2\nbruit\nbouton:1\nbouton:0\npot:0.9\n');
+  const source = new ReadableStream<Uint8Array>({
+    start(c) {
+      for (let i = 0; i < texte.length; i += 5) c.enqueue(texte.slice(i, i + 5)); // morceaux de 5 octets
+      c.close();
+    },
+  });
+  const recues: Commande[] = [];
+  await lireCommandes(source, (c) => recues.push(c), {});
+  expect(recues).toEqual([
+    { type: 'intensite', valeur: 0.2 },
+    { type: 'declencher' },
+    { type: 'intensite', valeur: 0.9 },
+  ]);
+});
+```
+
+## Séance 2 (3 h) : MIDI, HID et manettes
+
+### Étape 4 : comprendre un message MIDI
+
+Un message MIDI compte en général trois octets. Le premier, l'**octet de statut**, donne le type
+dans ses quatre bits de poids fort et le **canal** (0 à 15) dans ses quatre bits de poids faible ;
+les deux suivants sont des données de 0 à 127.
+
+| Statut | Message | Données |
+|---|---|---|
+| `0x9n` | *Note On* : un pad frappé, une touche enfoncée | numéro de note, vélocité (force de frappe) |
+| `0x8n` | *Note Off* : relâchement | numéro de note, vélocité de relâchement |
+| `0xBn` | *Control Change* : un potentiomètre, un curseur | numéro de contrôleur, valeur |
+
+Beaucoup d'appareils envoient le relâchement non pas en *Note Off*, mais en *Note On* de vélocité 0
+(la norme MIDI l'autorise). Prédisez le résultat de ce code :
+
+<PredictionQuiz
+  client:load
+  code={code.quizMidi}
+  language="typescript"
+  question="Combien de feux d'artifice pour un seul appui sur le pad ?"
+  options={[
+    { text: "1", correct: false },
+    { text: "2", correct: true },
+    { text: "0 : le canal n'est pas vérifié", correct: false },
+    { text: "Une erreur : octets[0] & 0xf0 n'est pas un nombre", correct: false }
+  ]}
+  explanation="Les deux messages ont pour statut 0x90 : 0x90 & 0xf0 vaut 0x90, Note On, et analyserNaif renvoie 'feu' pour chacun. L'appui et le relâchement lancent donc deux feux. Un Note On de vélocité 0 est un relâchement : il faut tester la vélocité (troisième octet), comme le fait analyserMidi. Le masque & 0xf0 ignore justement le canal, ce qui est voulu ici."
+/>
+
+### Étape 5 : un contrôleur MIDI
+
+`navigator.requestMIDIAccess()` demande l'autorisation et renvoie les entrées et les sorties MIDI
+de la machine. Chaque entrée émet un événement par message :
+
+```ts
+// src/midi.ts — un contrôleur MIDI par la Web MIDI API (types fournis par TypeScript)
+import { analyserMidi } from './commandes.ts';
+import type { Commande } from './commandes.ts';
+
+/** À appeler dans un gestionnaire de clic : le navigateur demande l'autorisation. */
+export async function connecterMidi(surCommande: (c: Commande) => void, surChangement: (noms: string[]) => void): Promise<MIDIAccess> {
+  const acces = await navigator.requestMIDIAccess(); // rejetée si l'utilisateur refuse
+  const ecouter = (): void => {
+    for (const entree of acces.inputs.values()) {
+      entree.onmidimessage = (e) => {
+        if (!e.data) return;
+        const commande = analyserMidi(e.data);
+        if (commande) surCommande(commande);
+      };
+    }
+    surChangement([...acces.inputs.values()].map((entree) => entree.name ?? 'Entrée sans nom'));
+  };
+  acces.onstatechange = ecouter; // contrôleur branché ou débranché en cours de route
+  ecouter();
+  return acces;
+}
+
+/** Allume le pad `note` d'un contrôleur qui accepte ce retour (selon le modèle : lisez sa documentation). */
+export function allumerPad(acces: MIDIAccess, note: number, allume: boolean): void {
+  for (const sortie of acces.outputs.values()) sortie.send([0x90, note, allume ? 127 : 0]);
+}
+```
+
+`onstatechange` vous prévient quand un contrôleur est branché ou débranché pendant que la page est
+ouverte : on réécoute alors toutes les entrées. Les **sorties** permettent le retour d'information :
+beaucoup de contrôleurs à pads allument un pad quand on leur envoie une *Note On* sur sa note, mais
+les couleurs et les numéros dépendent du modèle. Les messages « système exclusif » (*SysEx*),
+propres à chaque fabricant, demandent une autorisation supplémentaire
+(`requestMIDIAccess({ sysex: true })`).
+
+### Étape 6 : WebHID, en bref
+
+Les claviers, souris et manettes ont leurs propres API. **WebHID** sert aux autres périphériques
+HID : boutons d'accessibilité, afficheurs, pédaliers, certains contrôleurs spécialisés. Chaque
+appareil envoie des **rapports** d'octets dont le format se lit dans sa documentation :
+
+```ts
+// src/hid.ts — un périphérique HID par WebHID (types : paquet @types/w3c-web-hid)
+// Le format des rapports dépend de chaque appareil : il se lit dans sa documentation.
+export async function connecterHid(surOctets: (octets: Uint8Array) => void): Promise<HIDDevice | null> {
+  const [appareil] = await navigator.hid.requestDevice({ filters: [{ vendorId: 0x1234 }] }); // identifiant à adapter
+  if (!appareil) return null; // l'utilisateur a fermé la fenêtre de choix
+  await appareil.open();
+  appareil.addEventListener('inputreport', (e) => {
+    surOctets(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength));
+  });
+  return appareil;
+}
+```
+
+Pour des raisons de sécurité, les navigateurs refusent l'accès aux claviers et aux souris par
+WebHID : on ne lit pas les frappes d'un utilisateur par ce biais. Si votre appareil est reconnu
+comme une manette, la Gamepad API est le bon chemin.
+
+### Étape 7 : manettes et retour haptique
+
+La lecture des manettes est celle du S4. Ajoutez un **retour haptique** quand il existe, sans en
+dépendre :
+
+```ts
+// src/manette.ts — retour haptique, quand la manette et le navigateur le permettent
+export function vibrer(manette: Gamepad, dureeMs = 120): void {
+  // vibrationActuator est absent sur bien des couples manette-navigateur : on vérifie
+  void manette.vibrationActuator?.playEffect('dual-rumble', {
+    duration: dureeMs,
+    strongMagnitude: 0.6,
+    weakMagnitude: 0.3,
+  }).catch(() => {});
+}
+```
+
+### Le pupitre complet
+
+Le playground rassemble la carte et le contrôleur, simulés ou réels, devant la même application.
+Le faux port série découpe volontairement chaque ligne en morceaux de taille aléatoire, comme un vrai
+port : regardez dans le journal que les lignes arrivent pourtant entières. Le faux pad envoie un
+*Note On* de vélocité 0 au relâchement : un seul feu par appui.
+
+<CodePlayground
+  client:load
+  title="Le pupitre de la Fête de la science"
+  template="static"
+  files={code.playgroundPupitre}
+  activeFile="/script.ts"
+  difficulty={3}
+/>
+
+## Exercice
+
+<ExerciseBlock title="L'apprentissage MIDI" difficulty={2}>
+  Tous les contrôleurs n'envoient pas leur potentiomètre sur le contrôleur numéro 1. Ajoutez un
+  bouton « Apprendre un potentiomètre » : après un clic, le prochain *Control Change* reçu désigne
+  le contrôleur à utiliser (les pads sont ignorés pendant l'apprentissage). Le choix est annoncé et
+  mémorisé d'une visite à l'autre. Pour tester sans matériel, faites envoyer au faux potentiomètre
+  le contrôleur 7 au lieu du 1.
+
+  <details>
+  <summary>Solution</summary>
+
+  Dans le HTML, ajoutez `<button type="button" id="apprendre">Apprendre un potentiomètre</button>`
+  dans le cadre du contrôleur. Puis, avant la simulation :
+
+  ```ts
+  // ---------- Apprentissage MIDI ----------
+  /** Numéro du contrôleur si le message est un Control Change, null sinon. */
+  function numeroDeControleur(octets: Uint8Array): number | null {
+    return (octets[0] & 0xf0) === 0xb0 && octets.length >= 3 ? octets[1] : null;
+  }
+
+  let enApprentissage = false;
+  let controleurAppris = 1;
+  try {
+    const memorise = localStorage.getItem('ciel-controleur');
+    const numero = Number(memorise);
+    if (memorise !== null && Number.isInteger(numero) && numero >= 0 && numero <= 127) controleurAppris = numero;
+  } catch {
+    // stockage indisponible : contrôleur 1
+  }
+  document.querySelector('#apprendre')!.addEventListener('click', () => {
+    enApprentissage = true;
+    zoneEtat.textContent = 'Tournez le potentiomètre à associer, sur votre contrôleur.';
+  });
+  ```
+
+  et remplacez `recevoirMidi` :
+
+  ```ts
+  function recevoirMidi(octets: Uint8Array): void {
+    journaliser('MIDI : ' + [...octets].map((o) => o.toString(16).padStart(2, '0')).join(' '));
+    if (enApprentissage) {
+      const numero = numeroDeControleur(octets);
+      if (numero === null) return; // on attend un potentiomètre, pas un pad
+      controleurAppris = numero;
+      enApprentissage = false;
+      try {
+        localStorage.setItem('ciel-controleur', String(numero));
+      } catch {
+        // non mémorisé, mais actif pour cette visite
+      }
+      zoneEtat.textContent = 'Potentiomètre associé : contrôleur ' + numero + '.';
+      return;
+    }
+    const commande = analyserMidi(octets, controleurAppris);
+    if (commande) appliquer(commande);
+  }
+  ```
+
+  `numeroDeControleur` est pure : testez-la comme `analyserMidi`. La valeur mémorisée est
+  validée à la lecture (un entier de 0 à 127) : une donnée du `localStorage` peut avoir été
+  modifiée ou provenir d'une ancienne version. Le nom de ce geste, *MIDI learn*, est celui des
+  logiciels de musique, que les musiciens connaissent.
+  </details>
+</ExerciseBlock>
+
+## Livrable et critère « terminé »
+
+Le livrable est le dépôt (programme de la carte, page, tests), une vidéo courte du dispositif et le
+schéma de câblage (une photo annotée suffit). L'atelier est **terminé** quand :
+
+- le potentiomètre et le bouton de la carte pilotent la page, et la page allume la LED de la carte ;
+- un contrôleur MIDI pilote la même page, avec l'apprentissage du potentiomètre ;
+- débrancher puis rebrancher la carte ou le contrôleur est signalé à l'écran, et la reconnexion ne
+  demande pas de recharger la page ;
+- `npm test` passe : analyse des lignes et des messages MIDI, découpage des flux, lecture de bout
+  en bout sur un faux flux ;
+- tout le dispositif reste utilisable sans matériel, par les commandes à l'écran ;
+- le README indique les navigateurs testés, avec la date, et renvoie aux pages MDN des API.
+
+Sans matériel, les deux premiers critères se vérifient par la simulation, et le README le dit.
+
+## Pièges
+
+- **Câble USB de charge seule** : la carte s'allume mais aucun port n'apparaît. Essayez un autre
+  câble avant de soupçonner le code.
+- **Port déjà ouvert** par un autre programme (Thonny, un terminal série, un autre onglet) :
+  `open()` échoue.
+- **Demander l'accès au chargement de la page** : sans geste de l'utilisateur, le navigateur
+  refuse, et une demande imprévue inquiète à juste titre.
+- **Inonder la page** : un potentiomètre lu en continu envoie des centaines de valeurs ; filtrez à
+  la source (seuil) et n'annoncez pas chaque valeur à un lecteur d'écran.
+- **Oublier de libérer le port** : sans `cancel()` du lecteur puis `close()`, le port reste
+  verrouillé jusqu'au rechargement.
+- **Croire le support universel** : une installation livrée sur un navigateur qui n'a pas l'API
+  ne fonctionnera pas. Fixez le navigateur et sa version dans la fiche d'exploitation.
+
+## Accessibilité et vie privée
+
+- **Toujours une commande à l'écran** : chaque action du matériel existe aussi en HTML, au clavier.
+  La simulation du playground le fait ; dans votre projet, gardez-la (elle sert aussi en cas de
+  panne de matériel le jour de l'événement).
+- **Un retour multimodal** : un appui donne un retour visuel à l'écran, et si possible lumineux
+  (LED) ou haptique (vibration) ; jamais seulement sonore ou seulement coloré.
+- **Le matériel lui-même** : boutons gros et contrastés, à hauteur d'une personne assise, utilisables
+  d'une main ; repères tactiles sur les commandes principales.
+- **Les annonces mesurées** : la valeur du potentiomètre est annoncée une fois stabilisée, pas à
+  chaque mouvement.
+- **Le minimum d'accès** : filtrez les appareils proposés (`filters`), ne demandez que l'API dont
+  vous avez besoin, et expliquez avant le clic pourquoi la page demande l'accès. L'utilisateur peut
+  retirer l'autorisation dans les paramètres du site.
+
+## Spécifier un nouveau capteur pour l'IA
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="expert"
+  title="Spécifier un capteur, son protocole et son adaptateur avant de les faire écrire"
+>
+  <p>
+    Le stand veut ajouter un capteur de distance : quand un visiteur s'approche à moins d'un
+    mètre, le ciel s'éclaire. Avant de demander quoi que ce soit à une IA, écrivez la
+    <strong>spécification</strong> : le message ajouté au protocole texte (nom, unité, plage,
+    nombre de décimales, fréquence d'envoi maximale, comportement quand la mesure est invalide), la
+    commande correspondante côté page, et les règles de l'adaptateur (valeurs hors plage, lignes
+    coupées, capteur débranché).
+  </p>
+  <p>
+    Confiez à un assistant de code l'écriture du programme MicroPython et de l'adaptateur, avec la
+    fiche technique du capteur choisi. Vérifiez chaque broche et chaque appel de bibliothèque sur
+    la documentation de la carte et du capteur : une broche erronée peut endommager le matériel.
+    Exigez des tests Vitest qui couvrent chaque règle de la spécification, et rejouez un faux flux
+    découpé au hasard.
+  </p>
+  <p>
+    Livrable : la spécification, le schéma de câblage vérifié, les tests, et la liste des écarts
+    entre la spécification et le code produit, avec ce que vous avez corrigé. C'est vous qui
+    branchez le capteur : vous répondez de chaque ligne.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Atelier capteurs et matériels — R5.DWeb-DI.07">
+
+**Place dans la ressource :** troisième atelier de la séance DI10 du plan du semestre (6 h sur les
+26 h à construire). Prérequis : 4.4.2 (entrées et capteurs), l'atelier jeu (plugin d'actions) est
+utile mais pas indispensable.
+
+**Déroulé suggéré :**
+- **Séance 1 (3 h)** : présentation du dispositif, distribution du matériel, câblage vérifié par
+  un pair — 40 min ; MicroPython, `main.py`, essai dans Thonny, protocole texte — 30 min ; flux,
+  CommonError, adaptateurs purs — 30 min ; `connecterSerie`, essai avec la carte, LED — 50 min ;
+  tests Vitest — 20 min ; rangement et point d'étape — 10 min.
+- **Séance 2 (3 h)** : messages MIDI et quiz — 30 min ; `connecterMidi`, essai avec un
+  contrôleur, retour lumineux — 40 min ; WebHID (lecture du code, démonstration si un appareil est
+  disponible) — 15 min ; manettes et vibration — 15 min ; playground et couche de commandes — 20 min ;
+  exercice d'apprentissage MIDI — 45 min ; vérification des critères — 15 min.
+
+**Matériel :** une carte, un potentiomètre, un bouton et des fils par binôme (prévoir des
+remplaçants et des câbles USB de données testés) ; quelques contrôleurs MIDI à partager ;
+navigateurs des postes vérifiés à l'avance pour Web Serial et Web MIDI. MicroPython installé sur
+les cartes avant la séance fait gagner du temps. Sans matériel, toute la séance se fait avec la
+simulation ; seuls les essais physiques sont remplacés par la relecture du programme de la carte.
+
+**Erreurs fréquentes :**
+- Câble de charge seule ; Thonny encore ouvert sur le port.
+- Lignes analysées morceau par morceau ; décodage sans `stream: true`.
+- Note On de vélocité 0 traitée comme un appui ; canal non masqué.
+- Accès demandé au chargement ; port jamais fermé.
+- Aucune commande à l'écran ; annonces à chaque valeur du potentiomètre.
+
+**PN visé :** AC34.03 (dispositifs interactifs sophistiqués) et AC34.04 (composants logiciels :
+les adaptateurs et la couche de commandes) ; ressource R5.DWeb-DI.07, item « exploitation de
+matériels ou dispositifs d'interaction spécifiques (dispositifs immersifs, dispositifs tactiles,
+captation des mouvements…) ». Mobilisable dans la SAÉ 5.DWeb-DI.01, variante « Concevoir un
+dispositif interactif ».
+
+</TeacherNote>

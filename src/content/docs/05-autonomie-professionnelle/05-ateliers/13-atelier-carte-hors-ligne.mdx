@@ -1,0 +1,758 @@
+---
+title: "Atelier : un inventaire de terrain, géolocalisé et hors ligne"
+description: "Six heures pour une application de relevés sur le terrain : géolocalisation fiable (précision, erreurs, source simulée), stockage IndexedDB, détection de doublons dans un Web Worker avec un index spatial, carte Leaflet disponible hors ligne grâce à un service worker, export GeoJSON"
+sidebar:
+  order: 13
+  badge:
+    text: R5.DWeb-DI.05
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/13-atelier-carte-hors-ligne';
+
+Une association de protection de la nature recense les arbres des parcs et des rues de sa ville :
+espèce, circonférence, position. Ses bénévoles marchent avec leur téléphone, souvent sous les
+feuillages, parfois là où le réseau mobile disparaît. Ils ont besoin de savoir **où** ils sont
+(et avec quelle précision), d'enregistrer un arbre **même sans réseau**, de consulter la carte des
+arbres déjà relevés pour ne pas les compter deux fois, et de remettre à la commune un fichier
+ouvert de l'inventaire.
+
+Le chapitre [Web Workers et cartographie](/05-autonomie-professionnelle/01-front-avance/07-web-workers-et-cartes/)
+vous a présenté un worker dédié, le transfert de données, Leaflet et les règles d'accessibilité et
+de vie privée d'une carte. Cet atelier assemble ces « API et services de haut niveau » dans un
+**projet réel**, et ajoute ce que le terrain impose : une géolocalisation dont on mesure la
+qualité, un stockage durable dans le navigateur, un algorithme qui tient la charge, et une carte
+qui reste utile hors ligne.
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | Une application de relevés installable, utilisable hors ligne, sur ordinateur et sur téléphone |
+| **Durée** | 6 h : trois séances de 2 h |
+| **Matériel** | Un ordinateur avec Node ; un téléphone sur le même réseau local pour la géolocalisation réelle (facultatif : une source simulée remplace le GPS) |
+| **Travail** | En binôme ; chacun explique tout le code |
+| **Livrable** | Le dépôt, une démonstration hors ligne, un fichier GeoJSON exporté et le tableau de mesures de la séance 2 |
+
+| Séance | Thème | Critère « terminé » |
+|---|---|---|
+| 1 | Géolocalisation fiable et stockage local | On ne peut enregistrer qu'avec une précision suffisante ; les relevés survivent au rechargement ; chaque erreur de localisation a son message |
+| 2 | Doublons dans un Web Worker | L'analyse de 60 000 relevés ne fige pas la page, s'annule, et le gain de l'index spatial est mesuré |
+| 3 | Carte hors ligne et export | En mode avion, l'application s'ouvre, affiche les zones déjà consultées et enregistre ; l'export GeoJSON s'ouvre dans un outil cartographique |
+
+## Ce que vous savez déjà
+
+<Prerequisite items={[
+  "La géolocalisation : permission, contexte sécurisé, précision, saisie de repli (4.4.2 Entrées et capteurs)",
+  "Un worker dédié, son contrat de messages, le transfert d'un tampon ; une carte Leaflet accessible (5.1.7)",
+  "Le cycle de vie d'un service worker et les stratégies de cache (5.1.2 PWA)",
+  "Les promesses et async/await (2.3.5 Stocker et attendre)",
+  "Les données personnelles et le RGPD (5.3.3)"
+]} />
+
+Créez le projet. Le module `@vitejs/plugin-basic-ssl` sert la page en HTTPS : sans contexte
+sécurisé, un téléphone qui ouvre `https://192.168.…:5173` n'aurait ni géolocalisation ni service
+worker (seules les adresses locales de la machine, comme `localhost`, en sont dispensées).
+
+```bash
+npm create vite@latest inventaire-arbres -- --template vanilla-ts
+cd inventaire-arbres
+npm install --save-exact leaflet
+npm install --save-dev --save-exact @types/leaflet @vitejs/plugin-basic-ssl
+```
+
+```ts
+// vite.config.ts : HTTPS en développement, pour la géolocalisation sur un téléphone du réseau local
+import { defineConfig } from 'vite';
+import basicSsl from '@vitejs/plugin-basic-ssl';
+
+export default defineConfig({
+  plugins: [basicSsl()],
+  server: { host: true },
+});
+```
+
+Le certificat de développement n'est reconnu par aucun navigateur : acceptez-le une fois sur
+l'ordinateur et sur le téléphone.
+
+## Séance 1 (2 h) : une géolocalisation fiable et un stockage durable
+
+**Objectif.** Savoir à tout moment si la position est assez précise pour enregistrer un arbre,
+expliquer chaque échec à l'utilisateur, et conserver les relevés dans le navigateur.
+
+### Étape 1 : suivre la position, et sa qualité
+
+`getCurrentPosition` donne une position ; `watchPosition` en donne une nouvelle à chaque
+changement, jusqu'à `clearWatch`. Sur le terrain, la première position est souvent la plus
+mauvaise : le récepteur affine ensuite. On **suit** donc la position, et on n'autorise
+l'enregistrement que lorsque son rayon d'incertitude (`coords.accuracy`, en mètres) passe sous un
+seuil, ici 25 m.
+
+| Option | Rôle | Ici |
+|---|---|---|
+| `enableHighAccuracy` | Demande la meilleure précision disponible (souvent le GPS), au prix de la batterie | `true` : un arbre se repère à quelques mètres |
+| `maximumAge` | Accepte une position mise en cache depuis au plus ce délai (ms) | 10 s |
+| `timeout` | Délai maximal pour obtenir une position, au-delà : erreur 3 | 20 s |
+
+Chaque erreur a un code, et chaque code appelle un message différent : 1 (refusée par
+l'utilisateur : expliquer comment l'autoriser), 2 (indisponible : pas de signal), 3 (délai
+dépassé). Arrêtez le suivi quand l'onglet est caché (`visibilitychange`) : un GPS allumé pour
+rien vide la batterie.
+
+### Étape 2 : une source de position interchangeable
+
+On ne teste pas une application de terrain en marchant dans un parc à chaque modification. Le code
+dépend d'un **type** de fonction, `SourcePosition`, que fournissent la vraie géolocalisation et une
+promenade simulée (positions qui défilent, avec de temps en temps une mesure très imprécise).
+L'onglet *Sensors* des DevTools de Chrome permet aussi d'imposer une position, mais pas une
+précision variable.
+
+### Étape 3 : IndexedDB plutôt que `localStorage`
+
+`localStorage` est synchrone (il bloque la page pendant la lecture), ne stocke que des chaînes et
+dispose de peu de place. **IndexedDB** est asynchrone, stocke des objets et des tableaux typés,
+et dispose d'un quota bien plus large. Son API, à base de requêtes et d'événements, s'enveloppe
+volontiers dans des promesses ; des bibliothèques comme `idb` le font pour vous. Une écriture
+n'est acquise qu'à la fin de sa **transaction** (`complete`), pas au succès de la requête.
+
+Dans un contexte isolé (iframe sans origine, comme les playgrounds de ce livre, ou navigation
+privée selon les navigateurs), IndexedDB peut être refusé : le code se replie alors sur un dépôt
+en mémoire, et **le dit** à l'utilisateur.
+
+<CodePlayground
+  client:load
+  title="Relevés : position réelle ou simulée, précision, stockage et plan"
+  template="static"
+  difficulty={3}
+  files={code.playgroundReleves}
+  activeFile="/script.ts"
+/>
+
+Dans le playground, « Ma position réelle » échoue : l'iframe n'a pas reçu la permission de
+géolocalisation, et le message de l'erreur 1 s'affiche. C'est le comportement attendu, et la
+raison d'être de la source simulée. Le plan dessiné en SVG n'a pas de fond de carte : il montre
+déjà l'essentiel (le parcours, les arbres, votre position et son incertitude), et c'est ce qui
+reste quand les tuiles manquent.
+
+<CommonError title="Une région live qui parle à chaque position">
+  Une première version de ce playground écrivait « Position précise à 8 m » dans la région `role="status"` à chaque nouvelle position, soit plus d'une fois par seconde. Pour un utilisateur de lecteur d'écran, la page ne se taisait plus. La région live ne change désormais qu'avec la **qualité** (suffisante ou non) ; la valeur exacte est affichée à côté, hors de la région, et se lit à la demande.
+</CommonError>
+
+### Étape 4 : dans le projet
+
+Copiez les parties 1 et 2 du playground dans `src/position.ts` et `src/depot.ts`, en ajoutant
+`export` devant les types, `sourceReelle`, `sourceSimulee`, `PARCOURS` et `ouvrirDepot`. Les
+parties 3 (le plan) et 4 (l'application) vont dans `src/main.ts`, avec les imports correspondants ;
+la séance 3 remplacera le plan par la carte. Ouvrez l'adresse « Network » de Vite sur un téléphone et faites
+un vrai relevé dehors.
+
+**Terminé quand** : le bouton d'enregistrement reste désactivé tant que la précision dépasse 25 m ;
+refuser la permission affiche le message de l'erreur 1 ; après un rechargement, les relevés sont
+toujours là et l'onglet *Application* des DevTools les montre dans IndexedDB.
+
+## Séance 2 (2 h) : détecter les doublons dans un Web Worker
+
+**Objectif.** Signaler les doublons probables (deux relevés de la même espèce à moins de 8 m) sur
+tout l'inventaire, sans figer la page, avec une progression, une annulation et un algorithme qui
+tient la charge.
+
+### Étape 5 : le contrat et le calcul
+
+Le contrat est celui de 5.1.7, enrichi d'un identifiant d'analyse : une réponse arrivée pour une
+analyse annulée est ignorée. Les coordonnées voyagent dans un `Float64Array` (latitude, longitude,
+latitude, longitude…) et les espèces dans un `Uint8Array`, tous deux **transférés**.
+
+Comparer chaque relevé à tous les autres demande n × (n − 1) / 2 calculs de distance : 2 millions
+pour 2 000 relevés, 200 millions pour 20 000. Multiplier les relevés par 10 multiplie le travail
+par 100. Un **index spatial** évite ces comparaisons inutiles : on range chaque relevé dans une
+case d'une grille dont le côté vaut le seuil (8 m) ; deux doublons sont alors forcément dans la
+même case ou dans deux cases voisines, et chaque relevé n'est comparé qu'aux relevés de 9 cases.
+
+<PredictionQuiz
+  client:load
+  code={code.quizGrille}
+  language="typescript"
+  question="Ces deux arbres sont-ils signalés comme doublons ?"
+  options={[
+    { text: "Oui, toujours, et le calcul est plus rapide", correct: false },
+    { text: "Non, jamais : 7 m font plus d'une case", correct: false },
+    { text: "Cela dépend de leur position dans la grille : parfois oui, parfois non", correct: true },
+    { text: "Le code lève une erreur : la case est plus petite que le seuil", correct: false }
+  ]}
+  explanation="Avec des cases de 4 m, deux points distants de 7 m sur une même ligne sont séparés d'une ou de deux cases selon l'endroit où tombent les frontières. Par exemple, à 0,5 m et 7,5 m du bord d'une case, ils sont dans les cases 0 et 1 (voisines : comparés, signalés) ; à 3,9 m et 10,9 m, ils sont dans les cases 0 et 2 (non voisines : jamais comparés). Le résultat dépend du hasard des positions, sans erreur ni avertissement. La règle : le côté de la case doit être au moins égal au seuil, ou bien il faut élargir le voisinage examiné."
+/>
+
+<CodePlayground
+  client:load
+  title="Doublons dans un worker : toutes les paires ou une grille"
+  template="static"
+  difficulty={3}
+  files={code.playgroundDoublons}
+  activeFile="/script.ts"
+/>
+
+Le programme du worker est écrit en TypeScript dans la même page, puis converti en texte
+(`programmeWorker.toString()`) pour fabriquer le fichier du worker : c'est pour cela qu'il ne
+peut utiliser aucune variable extérieure à sa fonction. Pour l'annulation, le worker ne peut pas
+lire un message « stop » pendant sa boucle (il ne rend jamais la main) : la page le **termine**
+et en crée un neuf.
+
+### Étape 6 : mesurer, pas supposer
+
+Remplissez ce tableau avec **vos** mesures (la console du playground affiche chaque durée), sur
+votre machine, puis sur un téléphone d'entrée de gamme si vous en avez un.
+
+| Relevés | Toutes les paires | Grille | Même nombre de paires ? |
+|---|---|---|---|
+| 2 000 | | | |
+| 20 000 | | | |
+| 60 000 | | | |
+
+La dernière colonne est la plus importante : une optimisation qui change le résultat est un
+défaut. Ici, les deux méthodes doivent trouver exactement les mêmes paires.
+
+### Étape 7 : le worker dans le projet
+
+Dans un projet Vite, le worker est un module à part. Le contrat va dans `src/doublons-contrat.ts`
+(la partie 1 du playground, avec `export`), le corps de `programmeWorker` dans
+`src/doublons.worker.ts`, et la partie 3 dans `src/doublons.ts`, où seule la création du worker
+change :
+
+```ts
+// src/doublons.ts (extrait) : Vite repère ce motif et construit le worker à part
+function creerWorker(): Worker {
+  return new Worker(new URL('./doublons.worker.ts', import.meta.url), { type: 'module' });
+}
+```
+
+```ts
+// src/doublons.worker.ts (début) : le même code que programmeWorker, dans son propre module
+import type { DepuisWorker, VersWorker } from './doublons-contrat.ts';
+
+const RAYON_TERRE = 6_371_000;
+const SEUIL = 8; // mètres
+```
+
+`npm run build` le confirme : un fichier `doublons.worker-….js` apparaît dans `dist/assets/`.
+
+**Terminé quand** : le tableau des mesures est rempli ; pendant l'analyse de 60 000 relevés, la
+page reste utilisable et « Annuler » arrête le calcul ; le bouton « Chercher les doublons » de
+l'application signale un arbre relevé deux fois au même endroit.
+
+## Séance 3 (2 h) : une carte qui reste utile hors ligne
+
+**Objectif.** L'application s'ouvre et enregistre en mode avion ; la carte affiche les zones déjà
+consultées ; l'inventaire s'exporte dans un format ouvert.
+
+### Étape 8 : la carte des relevés
+
+```ts
+// src/carte.ts : la carte Leaflet des relevés, et ce qu'elle dit quand le fond manque
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import type { Releve } from './depot.ts';
+import type { Position } from './position.ts';
+
+export function creerCarte(conteneur: HTMLElement, surTuilesManquantes: (nombre: number) => void) {
+  const carte = L.map(conteneur, { scrollWheelZoom: false }).setView([45.7765, 4.855], 17);
+  let manquantes = 0;
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    crossOrigin: true, // requêtes CORS : réponses lisibles, donc mises en cache sans surcoût
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>',
+  })
+    .on('loading', () => {
+      manquantes = 0; // un nouveau lot de tuiles commence
+    })
+    .on('tileerror', () => surTuilesManquantes(++manquantes))
+    .on('load', () => surTuilesManquantes(manquantes)) // lot terminé, erreurs comprises
+    .addTo(carte);
+
+  // Des cercles vectoriels plutôt que des icônes : aucune image à charger, donc rien à mettre en cache
+  const calqueReleves = L.layerGroup().addTo(carte);
+  const ici = L.circle([0, 0], { radius: 1, color: '#1d4ed8', weight: 2, fillOpacity: 0.15 });
+
+  return {
+    afficherReleves(releves: Releve[]): void {
+      calqueReleves.clearLayers();
+      for (const r of releves) {
+        // Une chaîne passée à bindTooltip serait lue comme du HTML : on passe un élément
+        const texte = document.createElement('span');
+        texte.textContent = `${r.espece}, ${r.circonference} cm`;
+        L.circleMarker([r.lat, r.lon], { radius: 7, color: '#14532d', fillColor: '#16a34a', fillOpacity: 0.9 })
+          .bindTooltip(texte)
+          .addTo(calqueReleves);
+      }
+    },
+    afficherPosition(p: Position): void {
+      ici.setLatLng([p.lat, p.lon]).setRadius(p.precision);
+      if (!carte.hasLayer(ici)) {
+        ici.addTo(carte);
+        carte.setView([p.lat, p.lon], 18);
+      }
+    },
+  };
+}
+```
+
+Deux détails comptent pour la suite. L'option `crossOrigin: true` fait télécharger les tuiles en
+mode CORS (le serveur de tuiles d'OpenStreetMap l'autorise) : le service worker peut alors lire
+et mettre en cache les réponses. Et les événements `tileerror` et `load` permettent de **dire**
+à l'utilisateur que le fond est incomplet, au lieu de lui laisser des cases grises sans
+explication.
+
+### Étape 9 : un service worker en TypeScript
+
+Un service worker doit être servi à la racine du site pour contrôler toutes les pages. Le plus
+simple avec Vite : l'écrire dans `src/sw.ts` et le compiler dans `public/`, que Vite copie tel
+quel, avec une configuration TypeScript à part (la bibliothèque `WebWorker` au lieu de `DOM`).
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "WebWorker"],
+    "types": [],
+    "strict": true,
+    "rootDir": "src",
+    "outDir": "public",
+    "skipLibCheck": true
+  },
+  "files": ["src/sw.ts"]
+}
+```
+
+Dans `package.json`, `npm run sw` compile le service worker avant le serveur de développement et
+avant la construction ; ajoutez aussi `"exclude": ["src/sw.ts"]` au `tsconfig.json` principal, et
+`public/sw.js` au `.gitignore` (c'est un fichier produit).
+
+```json
+"scripts": {
+  "sw": "tsc -p tsconfig.sw.json",
+  "dev": "npm run sw && vite",
+  "build": "npm run sw && tsc && vite build",
+  "preview": "vite preview"
+}
+```
+
+```ts
+// src/sw.ts : compilé en public/sw.js par « npm run sw » (tsconfig.sw.json)
+/// <reference lib="webworker" />
+const sw = self as unknown as ServiceWorkerGlobalScope;
+
+const VERSION = 'v1'; // à changer quand la logique de ce fichier change
+const CACHE_APP = `app-${VERSION}`;
+const CACHE_TUILES = 'tuiles'; // indépendant de la version : on ne jette pas les tuiles à chaque mise à jour
+const HOTE_TUILES = 'tile.openstreetmap.org';
+const TUILES_MAX = 300; // quelques zones consultées, pas une région entière
+const DUREE_TUILE = 7 * 24 * 3600 * 1000; // une tuile plus vieille est redemandée si le réseau répond
+
+sw.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_APP).then((cache) => cache.add('/')));
+});
+
+sw.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const nom of await caches.keys()) {
+        if (nom !== CACHE_APP && nom !== CACHE_TUILES) await caches.delete(nom);
+      }
+      await sw.clients.claim(); // contrôler la page dès la première visite
+    })(),
+  );
+});
+
+sw.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.hostname === HOTE_TUILES) {
+    event.respondWith(tuile(request));
+  } else if (url.origin === sw.location.origin) {
+    event.respondWith(reseauDAbord(request));
+  }
+});
+
+/** L'application : le réseau d'abord (pour les mises à jour), le cache si le réseau manque. */
+async function reseauDAbord(request: Request): Promise<Response> {
+  const cache = await caches.open(CACHE_APP);
+  try {
+    const reponse = await fetch(request);
+    if (reponse.ok) await cache.put(request, reponse.clone());
+    return reponse;
+  } catch {
+    const enCache = (await cache.match(request)) ?? (request.mode === 'navigate' ? await cache.match('/') : undefined);
+    return enCache ?? Response.error();
+  }
+}
+
+/** Les tuiles : le cache d'abord, seulement celles que l'utilisateur a réellement affichées. */
+async function tuile(request: Request): Promise<Response> {
+  const cache = await caches.open(CACHE_TUILES);
+  const enCache = await cache.match(request);
+  const age = enCache ? Date.now() - new Date(enCache.headers.get('date') ?? 0).getTime() : Infinity;
+  if (enCache && age < DUREE_TUILE) return enCache;
+  try {
+    const reponse = await fetch(request);
+    if (reponse.ok) {
+      await cache.put(request, reponse.clone());
+      await limiter(cache);
+    }
+    return reponse;
+  } catch {
+    return enCache ?? Response.error(); // hors ligne : une vieille tuile vaut mieux que rien
+  }
+}
+
+/** Au-delà du maximum, on supprime les plus anciennes (cache.keys() suit l'ordre d'insertion). */
+async function limiter(cache: Cache): Promise<void> {
+  const cles = await cache.keys();
+  for (const cle of cles.slice(0, Math.max(0, cles.length - TUILES_MAX))) await cache.delete(cle);
+}
+```
+
+Deux caches, deux stratégies. L'application passe par le **réseau d'abord** : en ligne, on
+obtient toujours la dernière version ; hors ligne, la dernière copie reçue. Les tuiles passent
+par le **cache d'abord** : une tuile change rarement, et chaque requête évitée soulage le serveur
+d'une fondation.
+
+<PredictionQuiz
+  client:load
+  code={code.quizOpaque}
+  language="typescript"
+  question="Combien de tuiles sont dans le cache « tuiles » ?"
+  options={[
+    { text: "24 : chaque tuile affichée a été mise en cache", correct: false },
+    { text: "0 : les réponses sont opaques, reponse.ok vaut false", correct: true },
+    { text: "24, mais illisibles une fois hors ligne", correct: false },
+    { text: "Le service worker lève une erreur et la carte reste grise", correct: false }
+  ]}
+  explanation="Sans crossOrigin, Leaflet crée des <img> ordinaires : leurs requêtes partent en mode no-cors, et une réponse venue d'une autre origine est opaque. Le service worker la transmet à la page, qui l'affiche normalement (la carte fonctionne en ligne), mais il ne peut pas la lire : son statut vaut 0 et reponse.ok vaut false, donc le test refuse de la mettre en cache. Résultat : aucune tuile hors ligne, sans erreur. Mettre en cache des réponses opaques sans test serait pire : on ne saurait pas distinguer une tuile d'une erreur, et le navigateur peut les compter bien plus lourdement que leur taille réelle dans le quota de stockage. La correction : crossOrigin: true dans la couche de tuiles."
+/>
+
+<CommonError title="Télécharger d'avance toute la ville « pour le hors ligne »">
+  Le réflexe est tentant : un bouton « Préparer la sortie » qui télécharge toutes les tuiles du quartier à tous les zooms. La politique d'utilisation du serveur `tile.openstreetmap.org` interdit ce téléchargement en masse et peut bloquer l'application qui le pratique. Le service worker de l'atelier ne garde que les tuiles **réellement affichées**, en nombre limité (300), et l'attribution reste visible. Pour un vrai besoin de cartes hors ligne sur une zone entière, l'association passera par un fournisseur dont les conditions l'autorisent, ou hébergera ses propres tuiles.
+</CommonError>
+
+### Étape 10 : brancher et tester hors ligne
+
+Le `main.ts` final reprend la partie 4 du playground en remplaçant le plan SVG par la carte, puis
+ajoute l'enregistrement du service worker, l'état du réseau, la recherche de doublons et l'export.
+
+<details>
+<summary>Le fichier <code>src/main.ts</code> complet</summary>
+
+```ts
+// src/main.ts : l'inventaire sur une carte, utilisable hors ligne
+import './styles.css';
+import { ouvrirDepot, type Releve } from './depot.ts';
+import { sourceReelle, sourceSimulee, type Arreter, type Position } from './position.ts';
+import { creerCarte } from './carte.ts';
+import { analyser } from './doublons.ts';
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch((e) => console.error('Service worker :', e));
+}
+
+const PRECISION_MAX = 25;
+const reseau = document.querySelector<HTMLElement>('#reseau')!;
+const fond = document.querySelector<HTMLElement>('#fond')!;
+const affichagePosition = document.querySelector<HTMLElement>('#position')!;
+const affichagePrecision = document.querySelector<HTMLElement>('#precision')!;
+const formulaire = document.querySelector<HTMLFormElement>('#releve')!;
+const boutonEnregistrer = formulaire.querySelector<HTMLButtonElement>('button')!;
+const liste = document.querySelector<HTMLOListElement>('#liste')!;
+
+// --- Réseau et fond de carte : dire ce qui marche, ce qui ne marche pas ---
+function afficherReseau(): void {
+  reseau.textContent = navigator.onLine ? 'En ligne' : 'Hors ligne : relevés enregistrés sur cet appareil';
+  reseau.dataset.etat = navigator.onLine ? 'en-ligne' : 'hors-ligne';
+}
+window.addEventListener('online', afficherReseau);
+window.addEventListener('offline', afficherReseau);
+afficherReseau();
+
+const carte = creerCarte(document.querySelector('#carte')!, (manquantes) => {
+  fond.hidden = manquantes === 0;
+  fond.textContent = 'Fond de carte incomplet : seules les zones déjà consultées en ligne s’affichent. Les relevés restent dans la liste.';
+});
+
+// --- Relevés ---
+const depot = await ouvrirDepot();
+document.querySelector('#stockage')!.textContent = `(stockage : ${depot.nom})`;
+let derniere: Position | null = null;
+let arreter: Arreter = () => {};
+
+async function afficher(): Promise<void> {
+  const releves = (await depot.tous()).sort((a, b) => a.date - b.date);
+  carte.afficherReleves(releves);
+  liste.replaceChildren(
+    ...releves.map((r) => {
+      const li = document.createElement('li');
+      li.textContent = `${r.espece}, ${r.circonference} cm, le ${new Date(r.date).toLocaleDateString('fr-FR')} `;
+      const bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.textContent = 'Supprimer';
+      bouton.setAttribute('aria-label', `Supprimer le relevé ${r.espece} de ${r.circonference} cm`);
+      bouton.addEventListener('click', async () => {
+        await depot.supprimer(r.id);
+        await afficher();
+      });
+      li.append(bouton);
+      return li;
+    }),
+  );
+}
+
+function choisirSource(nom: string): void {
+  arreter();
+  derniere = null;
+  boutonEnregistrer.disabled = true;
+  delete affichagePosition.dataset.qualite;
+  affichagePrecision.textContent = 'inconnue';
+  affichagePosition.textContent = 'En attente d’une position…';
+  arreter = (nom === 'reelle' ? sourceReelle : sourceSimulee)(
+    (p) => {
+      derniere = p;
+      carte.afficherPosition(p);
+      const bonne = p.precision <= PRECISION_MAX;
+      boutonEnregistrer.disabled = !bonne;
+      affichagePrecision.textContent = `${Math.round(p.precision)} m`;
+      const qualite = bonne ? 'bonne' : 'mauvaise';
+      if (affichagePosition.dataset.qualite !== qualite) {
+        affichagePosition.dataset.qualite = qualite;
+        affichagePosition.textContent = bonne
+          ? 'Position assez précise : vous pouvez enregistrer.'
+          : 'Précision insuffisante : patientez avant d’enregistrer.';
+      }
+    },
+    (message) => {
+      boutonEnregistrer.disabled = true;
+      affichagePosition.dataset.qualite = 'erreur';
+      affichagePosition.textContent = message;
+    },
+  );
+}
+
+formulaire.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!derniere || derniere.precision > PRECISION_MAX) return;
+  const donnees = new FormData(formulaire);
+  await depot.ajouter({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    espece: String(donnees.get('espece')),
+    circonference: Number(donnees.get('circonference')),
+    lat: Number(derniere.lat.toFixed(6)),
+    lon: Number(derniere.lon.toFixed(6)),
+    precision: derniere.precision,
+    date: Date.now(),
+  });
+  await afficher();
+});
+
+for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="source"]')) {
+  radio.addEventListener('change', () => choisirSource(radio.value));
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) arreter();
+  else choisirSource(document.querySelector<HTMLInputElement>('input[name="source"]:checked')!.value);
+});
+
+// --- Export GeoJSON : attention, [longitude, latitude] ---
+document.querySelector('#exporter')!.addEventListener('click', async () => {
+  const releves: Releve[] = await depot.tous();
+  const geojson = {
+    type: 'FeatureCollection',
+    features: releves.map(({ lat, lon, ...proprietes }) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [lon, lat] },
+      properties: proprietes,
+    })),
+  };
+  const lien = document.createElement('a');
+  lien.href = URL.createObjectURL(new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/geo+json' }));
+  lien.download = `inventaire-${new Date().toISOString().slice(0, 10)}.geojson`;
+  lien.click();
+  URL.revokeObjectURL(lien.href);
+});
+
+// --- Doublons probables, calculés dans le worker ---
+document.querySelector('#doublons')!.addEventListener('click', async () => {
+  const releves = await depot.tous();
+  const especes = [...new Set(releves.map((r) => r.espece))];
+  const coords = new Float64Array(releves.flatMap((r) => [r.lat, r.lon]));
+  const codes = new Uint8Array(releves.map((r) => especes.indexOf(r.espece)));
+  const sortie = document.querySelector<HTMLOutputElement>('#resultat-doublons')!;
+  const { paires } = await analyser('grille', coords, codes, () => {}, new AbortController().signal);
+  sortie.value = `${paires} paire(s) de doublons probables.`;
+});
+
+choisirSource('simulee');
+await afficher();
+```
+
+</details>
+
+Pour tester : `npm run build` puis `npm run preview`, ouvrez la page, parcourez la carte, puis,
+dans l'onglet *Application* des DevTools, vérifiez le service worker et le contenu de *Cache
+Storage* (« app-v1 » et « tuiles »). Cochez *Offline* dans l'onglet *Network* et rechargez :
+la page s'ouvre, les zones parcourues s'affichent, les autres provoquent le message « Fond de
+carte incomplet », et l'on peut toujours enregistrer. Sur un téléphone, le mode avion fait la
+même démonstration, en vrai.
+
+### Étape 11 : exporter un format ouvert
+
+**GeoJSON** est le format d'échange le plus répandu pour les données géographiques sur le web : la
+commune l'ouvrira dans un logiciel de SIG comme QGIS, ou le publiera sur un portail de données
+ouvertes. L'ordre des coordonnées y est **longitude, latitude**, l'inverse de Leaflet : l'export
+de `main.ts` fait l'inversion. Vérifiez votre fichier en le déposant sur un visualiseur en ligne
+de GeoJSON : chaque arbre doit tomber au bon endroit.
+
+Côté vie privée, les relevés ne contiennent pas la position des bénévoles, seulement celle des
+arbres, et la position de l'utilisateur ne quitte jamais l'appareil. Ce sont des choix à écrire
+dans la politique de confidentialité de l'association (voir le chapitre
+[RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/)), comme l'appel aux serveurs de
+tuiles, qui reçoivent l'adresse IP de chaque visiteur.
+
+**Terminé quand** : en mode avion, l'application s'ouvre, affiche les zones déjà vues, enregistre
+un arbre et le retrouve après rechargement ; l'export GeoJSON s'affiche au bon endroit dans un
+visualiseur ; le cache des tuiles ne dépasse jamais 300 entrées.
+
+## Exercice
+
+<ExerciseBlock title="Ne pas perdre l'inventaire" difficulty={2}>
+  Quand l'appareil manque de place, un navigateur peut effacer les données d'un site, IndexedDB
+  compris, sauf si le site a obtenu un stockage **persistant**. Écrivez une fonction `proteger()`
+  qui demande ce stockage (`navigator.storage.persist()`), puis renvoie un texte qui dit s'il a été
+  accordé et combien d'espace est utilisé sur l'espace disponible (`navigator.storage.estimate()`).
+  Affichez ce texte sous la liste des relevés, après le premier enregistrement.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // src/stockage.ts : demander que les relevés survivent à un manque de place
+  export async function proteger(): Promise<string> {
+    if (!navigator.storage?.persist) return 'Stockage persistant non pris en charge par ce navigateur.';
+    const accorde = (await navigator.storage.persisted()) || (await navigator.storage.persist());
+    const { usage = 0, quota = 0 } = await navigator.storage.estimate();
+    const mo = (octets: number) => (octets / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+    return (
+      (accorde ? 'Stockage persistant accordé' : 'Stockage non persistant : le navigateur peut l’effacer s’il manque de place') +
+      ` ; ${mo(usage)} Mo utilisés sur ${mo(quota)} Mo disponibles.`
+    );
+  }
+  ```
+
+  `persisted()` évite de redemander un stockage déjà accordé. Chaque navigateur décide à sa façon
+  d'accorder ou non la persistance (certains demandent à l'utilisateur, d'autres tiennent compte
+  de l'usage du site, par exemple de son installation comme application) : le texte doit donc
+  prévoir le refus. Appelez `proteger()` après un geste de l'utilisateur, ici le premier
+  enregistrement, plutôt qu'au chargement de la page. Enfin, aucune persistance ne remplace une
+  sauvegarde : l'export GeoJSON régulier reste la vraie protection de l'inventaire.
+  </details>
+</ExerciseBlock>
+
+## Pièges
+
+- **Position demandée au chargement.** La demande de permission doit suivre un geste de
+  l'utilisateur qui la justifie ; un refus est souvent définitif pour le site.
+- **Enregistrer la première position venue.** Sans filtre de précision, un arbre peut se
+  retrouver à 60 m de sa place.
+- **Oublier `clearWatch`.** Le GPS reste allumé, onglet caché compris.
+- **Tester la géolocalisation en HTTP sur le téléphone.** Hors `localhost`, pas de contexte
+  sécurisé : ni géolocalisation, ni service worker.
+- **Une grille aux cases trop petites.** Des doublons manqués, au hasard, sans erreur.
+- **Une annulation par message.** Une boucle de calcul ne lit pas sa file de messages : il faut
+  `terminate()`.
+- **Des tuiles sans `crossOrigin`.** Réponses opaques : rien en cache.
+- **Latitude et longitude inversées** entre GeoJSON et Leaflet.
+- **Un `sw.js` qui ne change pas.** Le navigateur ne voit pas de nouvelle version : changez
+  `VERSION` quand la logique du service worker change (voir le chapitre
+  [PWA](/05-autonomie-professionnelle/01-front-avance/02-pwa/)).
+
+<KeyConcept title="Sur le terrain, l'application doit dire ce qu'elle sait">
+  Une application de terrain ne fonctionne jamais dans les conditions du bureau : précision variable, réseau intermittent, batterie limitée, stockage qui peut être réclamé. Elle reste digne de confiance si elle **dit** ce qu'elle sait et ce qu'elle ne sait pas : la précision de la position, l'état du réseau, les tuiles manquantes, le stockage non persistant, les doublons probables. Chaque incertitude affichée est une erreur évitée sur l'inventaire.
+</KeyConcept>
+
+## Prouver une optimisation
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Une optimisation proposée par l'IA : même résultat, gain réel ?"
+>
+  <p>
+    Demandez à un assistant d'accélérer encore la détection des doublons de la séance 2. Les
+    propositions habituelles : remplacer la formule de haversine par une distance approchée sur un
+    plan local, utiliser des clés numériques au lieu de chaînes dans la grille, trier les relevés,
+    découper le calcul entre plusieurs workers.
+  </p>
+  <p>
+    Pour chaque proposition retenue, <strong>prouvez</strong> deux choses avant de l'adopter.
+    L'exactitude : sur les jeux de 2 000, 20 000 et 60 000 relevés, et sur un jeu construit
+    exprès (des paires à 7,9 m et 8,1 m, des relevés de part et d'autre d'une frontière de
+    case), le nombre de paires est identique à celui de la version actuelle. Le gain : la
+    médiane de cinq mesures, avant et après, sur la même machine, avec et sans le ralentissement
+    ×4 du processeur dans les DevTools.
+  </p>
+  <p>
+    Livrable : le jeu de test construit, le tableau des mesures, et votre décision pour chaque
+    proposition (adoptée, rejetée, et pourquoi). Une approximation qui change une seule paire sur
+    60 000 se refuse, ou se documente comme un choix assumé devant l'association.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Atelier inventaire de terrain — R5.DWeb-DI.05 (6 h)">
+
+**Visée :** item de R5.DWeb-DI.05 « API et services de haut niveau (géolocalisation, webworker,
+service de cartographie) », en projet ; AC34.03 (Développer des dispositifs interactifs
+sophistiqués). Approfondit 5.1.7 (worker, Leaflet) et 5.1.2 (service worker) ; mobilise 4.4.2
+(géolocalisation) et 5.3.3 (RGPD).
+
+**Séance 1 (2 h, TP) :**
+1. Situation de l'association, création du projet, HTTPS de développement — 15 min
+2. `watchPosition`, options, codes d'erreur, seuil de précision — 25 min
+3. Source interchangeable ; playground ; l'erreur de la région live — 20 min
+4. IndexedDB : transaction, repli en mémoire — 25 min
+5. Report dans le projet, relevé réel avec un téléphone dans la cour — 30 min
+6. Bilan — 5 min
+
+**Séance 2 (2 h, TP) :**
+1. Complexité quadratique : calcul au tableau du nombre de comparaisons — 15 min
+2. Index par grille, quiz des cases trop petites — 20 min
+3. Playground : progression, annulation par `terminate`, mesures — 35 min
+4. Worker en module dans le projet, vérification au build — 35 min
+5. Lancement de l'activité « prouver une optimisation » — 15 min
+
+**Séance 3 (2 h, TP) :**
+1. Carte des relevés, `crossOrigin`, message de fond incomplet — 25 min
+2. Service worker en TypeScript : configuration, deux stratégies, limite du cache — 30 min
+3. Quiz des réponses opaques ; politique d'usage des tuiles — 15 min
+4. Test hors ligne dans les DevTools puis en mode avion — 25 min
+5. Export GeoJSON, vérification dans un visualiseur ; vie privée — 15 min
+6. Exercice du stockage persistant — 10 min
+
+**Erreurs fréquentes :**
+- Géolocalisation testée en HTTP sur le téléphone ; certificat de développement non accepté.
+- Aucun filtre de précision ; `clearWatch` oublié ; région live bavarde.
+- Écriture IndexedDB considérée comme faite au succès de la requête.
+- Grille aux cases plus petites que le seuil ; annulation par message pendant une boucle.
+- Tuiles sans `crossOrigin` ; réponses opaques mises en cache ; préchargement massif de tuiles.
+- Inversion latitude/longitude à l'export.
+
+**Prévoir :** un réseau de salle qui laisse les téléphones joindre les postes sur le port 5173 ;
+quelques téléphones de prêt ; une sortie de dix minutes dans la cour ou un parc proche pour un
+relevé réel. Pour un groupe nombreux qui recharge souvent la carte, un serveur de tuiles du
+département ou un fournisseur avec clé, afin de respecter la politique d'usage d'OpenStreetMap.
+
+</TeacherNote>

@@ -84,6 +84,7 @@ const sidebar = [
     '02-back-avance': 'Back avancé',
     '03-cybersecurite': 'Hébergement et cybersécurité',
     '04-projet-integrateur': 'Projet intégrateur',
+    '05-ateliers': 'Ateliers (R5.05, R5.06, R5.07)',
   }),
   part('06-vers-le-metier', '6. Vers le métier', { text: 'S6', variant: 'default' }, {
     '01-qualite-et-tests': 'Qualité et tests de bout en bout',
