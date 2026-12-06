@@ -1,5 +1,7 @@
 # Plan de révision du positionnement IA
 
+> **État : traité** (décembre 2026). Toutes les activités prioritaires sont réécrites ; ce document reste la référence de la position IA du livre.
+
 État au 1er décembre 2026. Document de travail pour les enseignants : il n'est pas publié sur le site.
 
 ## Diagnostic

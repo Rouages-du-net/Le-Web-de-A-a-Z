@@ -1,5 +1,7 @@
 # Rapport de revue qualité — Le Web de A à Z
 
+> **Document historique** (25 juillet 2026). Le livre a été profondément revu depuis : voir la feuille de route du README et `docs/audit-completude.md`.
+
 *Revue complète effectuée le 25 juillet 2026 (véracité, cohérence, compréhensibilité, intégrité technique).*
 
 ## Méthodologie
