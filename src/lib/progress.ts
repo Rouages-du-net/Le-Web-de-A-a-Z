@@ -144,7 +144,9 @@ function save(progress: Progress) {
   try {
     // on garde les champs inconnus déjà présents (versions futures, autres outils)
     const previous = readRaw(KEY) ?? {};
-    localStorage.setItem(KEY, JSON.stringify({ ...previous, ...progress, version: 2 }));
+    const merged: Raw = { ...previous, ...progress, version: 2 };
+    if (!progress.review) delete merged.review;
+    localStorage.setItem(KEY, JSON.stringify(merged));
   } catch {
     /* navigation privée ou stockage plein : la progression n'est pas gardée */
   }
@@ -322,6 +324,153 @@ export function weeklyReview(catalogue: ReviewCandidate[], { now = new Date(), r
   progress.review = review;
   save(progress);
   return review;
+}
+
+// ── Sauvegarde dans un fichier et restauration ───────────────────────────────────────
+// Les étudiants changent de poste : la progression reste dans le navigateur, mais on peut
+// l'exporter dans un fichier JSON (espace personnel, clé USB) et la restaurer ailleurs.
+// La restauration FUSIONNE par défaut : rien de ce qui est déjà dans ce navigateur n'est perdu.
+
+export const BACKUP_FORMAT = 'web-a-z-progression';
+/** Taille maximale acceptée pour un fichier de sauvegarde (octets). */
+export const BACKUP_MAX_BYTES = 5_000_000;
+
+export interface BackupFile {
+  format: typeof BACKUP_FORMAT;
+  version: 2;
+  exportedAt: string;
+  site: string;
+  progress: Raw;
+}
+
+/** Contenu du fichier de sauvegarde (JSON lisible). */
+export function exportProgress(now = new Date()): string {
+  loadProgress(); // migre au besoin (v1 → v2, champs de révision) avant d'exporter
+  const stored = readRaw(KEY) ?? {};
+  const backup: BackupFile = {
+    format: BACKUP_FORMAT,
+    version: 2,
+    exportedAt: now.toISOString(),
+    site: typeof location !== 'undefined' ? location.host : '',
+    progress: { ...stored, version: 2 },
+  };
+  return JSON.stringify(backup, null, 2);
+}
+
+/** Nom de fichier proposé : web-a-z-progression-AAAA-MM-JJ.json */
+export const backupFileName = (now = new Date()) =>
+  `${BACKUP_FORMAT}-${now.toISOString().slice(0, 10)}.json`;
+
+const isDateString = (v: unknown): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+
+function cleanAttempt(a: unknown): QuizAttempt | null {
+  if (!a || typeof a !== 'object') return null;
+  const t = a as Raw;
+  return typeof t.correct === 'boolean' && typeof t.choice === 'number' && isDateString(t.at)
+    ? { at: t.at, correct: t.correct, choice: t.choice }
+    : null;
+}
+
+function cleanResult(q: unknown): QuizResult | null {
+  const last = cleanAttempt(q);
+  if (!last) return null;
+  const r = q as Raw;
+  const history = Array.isArray(r.history) ? r.history.map(cleanAttempt).filter((x): x is QuizAttempt => !!x) : [];
+  const box = typeof r.box === 'number' && Number.isInteger(r.box) && r.box >= 0 ? Math.min(r.box, REVIEW_INTERVALS_DAYS.length - 1) : undefined;
+  return normalizeResult({ ...last, ...(history.length ? { history } : {}), ...(box !== undefined ? { box } : {}) });
+}
+
+function cleanResults(v: unknown): Record<string, QuizResult> {
+  const out: Record<string, QuizResult> = {};
+  for (const [id, q] of Object.entries(obj<unknown>(v))) {
+    const c = cleanResult(q);
+    if (c) out[id] = c;
+  }
+  return out;
+}
+
+/** Fusionne deux réponses au même quiz : historiques réunis, dernier état = tentative la plus récente. */
+function mergeResult(a: QuizResult, b: QuizResult): QuizResult {
+  const seen = new Set<string>();
+  const history = [...(a.history ?? []), ...(b.history ?? [])]
+    .filter((t) => {
+      const k = `${t.at}|${t.correct}|${t.choice}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .sort((x, y) => Date.parse(x.at) - Date.parse(y.at))
+    .slice(-MAX_HISTORY);
+  const latest = Date.parse(a.at) >= Date.parse(b.at) ? a : b;
+  return { correct: latest.correct, choice: latest.choice, at: latest.at, history, box: latest.box };
+}
+
+export interface ImportSummary {
+  pages: number;
+  quizzes: number;
+  exportedAt?: string;
+}
+
+/**
+ * Lit un fichier de sauvegarde et l'applique. mode « fusionner » (par défaut) : réunit la
+ * progression du fichier et celle du navigateur ; « remplacer » : la progression du fichier
+ * remplace celle du navigateur. Lève une Error au message lisible si le fichier est inutilisable.
+ */
+export function importProgress(text: string, mode: 'fusionner' | 'remplacer' = 'fusionner'): ImportSummary {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("Ce fichier n'est pas une sauvegarde lisible (JSON invalide).");
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error("Ce fichier n'est pas une sauvegarde de progression.");
+  }
+  const d = data as Raw;
+  // un fichier de sauvegarde, ou à défaut le contenu brut du stockage (v2, ou v1 à convertir)
+  let raw: Raw;
+  if (d.format === BACKUP_FORMAT) {
+    if (!d.progress || typeof d.progress !== 'object') throw new Error('La sauvegarde est incomplète.');
+    raw = d.progress as Raw;
+  } else if ('pages' in d || 'quizzes' in d) {
+    raw = 'legacyQuizzes' in d || d.version === 2 ? d : fromV1(d);
+  } else {
+    throw new Error("Ce fichier n'est pas une sauvegarde de progression du livre.");
+  }
+  const pages: Record<string, string> = {};
+  for (const [p, date] of Object.entries(obj<unknown>(raw.pages))) {
+    if (p.startsWith('/') && isDateString(date)) pages[normalizePath(p)] = date;
+  }
+  const quizzes = cleanResults(raw.quizzes);
+  const legacyQuizzes = cleanResults(raw.legacyQuizzes);
+  if (!Object.keys(pages).length && !Object.keys(quizzes).length && !Object.keys(legacyQuizzes).length) {
+    throw new Error('Cette sauvegarde ne contient aucune progression.');
+  }
+
+  let result: Progress;
+  if (mode === 'remplacer') {
+    result = { pages, quizzes, legacyQuizzes };
+  } else {
+    result = loadProgress();
+    for (const [p, date] of Object.entries(pages)) {
+      const mine = result.pages[p];
+      // garder la date de lecture la plus ancienne
+      if (!mine || Date.parse(date) < Date.parse(mine)) result.pages[p] = date;
+    }
+    for (const [id, q] of Object.entries(quizzes)) {
+      result.quizzes[id] = result.quizzes[id] ? mergeResult(result.quizzes[id], q) : q;
+    }
+    for (const [id, q] of Object.entries(legacyQuizzes)) {
+      if (!result.legacyQuizzes[id]) result.legacyQuizzes[id] = q;
+    }
+  }
+  delete result.review; // la sélection « À revoir » sera refaite avec les réponses réunies
+  save(result);
+  return {
+    pages: Object.keys(pages).length,
+    quizzes: Object.keys(quizzes).length,
+    ...(isDateString(d.exportedAt) ? { exportedAt: d.exportedAt } : {}),
+  };
 }
 
 export function resetProgress() {

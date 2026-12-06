@@ -1,6 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  BACKUP_MAX_BYTES,
   PROGRESS_EVENT,
+  backupFileName,
+  exportProgress,
+  importProgress,
   loadProgress,
   resetProgress,
   weeklyReview,
@@ -116,6 +120,80 @@ function ReviewSection({ quizzes, progress }: { quizzes: QuizInfo[]; progress: P
   );
 }
 
+
+/** Sauvegarder la progression dans un fichier et la restaurer sur un autre poste. */
+function BackupSection() {
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [remplacer, setRemplacer] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  const sauvegarder = () => {
+    const blob = new Blob([exportProgress()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = backupFileName();
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setMessage({ ok: true, text: `Fichier « ${a.download} » créé. Rangez-le dans votre espace personnel ou sur une clé USB.` });
+  };
+
+  const restaurer = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      if (file.size > BACKUP_MAX_BYTES) throw new Error('Ce fichier est trop volumineux pour être une sauvegarde de progression.');
+      const bilan = importProgress(await file.text(), remplacer ? 'remplacer' : 'fusionner');
+      const date = bilan.exportedAt ? ` du ${new Date(bilan.exportedAt).toLocaleString('fr-FR')}` : '';
+      setMessage({
+        ok: true,
+        text: `Sauvegarde${date} restaurée (${remplacer ? 'remplacement' : 'fusion'}) : ${bilan.pages} chapitre${bilan.pages > 1 ? 's' : ''} lu${bilan.pages > 1 ? 's' : ''}, ${bilan.quizzes} quiz.`,
+      });
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof Error ? e.message : 'Restauration impossible.' });
+    } finally {
+      if (input.current) input.current.value = '';
+    }
+  };
+
+  return (
+    <section className="progress-backup" aria-labelledby="progress-backup-title">
+      <h2 id="progress-backup-title">Changer de poste : sauvegarder et restaurer</h2>
+      <p>
+        Votre progression est enregistrée dans ce navigateur, sur ce poste. Avant de partir,
+        sauvegardez-la dans un fichier (espace personnel sur le réseau, clé USB) ; sur le poste
+        suivant, restaurez ce fichier pour reprendre là où vous en étiez.
+      </p>
+      <div className="progress-backup-actions">
+        <button type="button" onClick={sauvegarder}>
+          💾 Sauvegarder ma progression
+        </button>
+        <label className="progress-backup-file">
+          📂 Restaurer depuis un fichier
+          <input
+            ref={input}
+            type="file"
+            accept="application/json,.json"
+            onChange={(e) => restaurer(e.currentTarget.files?.[0])}
+          />
+        </label>
+      </div>
+      <label className="progress-backup-mode">
+        <input type="checkbox" checked={remplacer} onChange={(e) => setRemplacer(e.currentTarget.checked)} />
+        Remplacer la progression de ce navigateur au lieu de la fusionner
+      </label>
+      <p role="status" className="progress-backup-status" data-ok={message ? String(message.ok) : undefined}>
+        {message?.text}
+      </p>
+      <p className="progress-backup-hint">
+        Par défaut, la restauration fusionne : ce qui est déjà enregistré ici n'est pas perdu. Le fichier ne
+        contient que votre progression dans le livre. Sur un poste partagé, pensez à réinitialiser en partant.
+      </p>
+    </section>
+  );
+}
+
 export default function ProgressView({ parts, quizzes: catalogue = [] }: { parts: PartInfo[]; quizzes?: QuizInfo[] }) {
   const [progress, setProgress] = useState<Progress>(() => loadProgress());
 
@@ -197,9 +275,11 @@ export default function ProgressView({ parts, quizzes: catalogue = [] }: { parts
         );
       })}
 
+      <BackupSection />
+
       <p className="progress-note">
-        Votre progression est enregistrée uniquement dans ce navigateur : elle n'est
-        envoyée nulle part et ne suit pas d'un appareil à l'autre.
+        Votre progression est enregistrée uniquement dans ce navigateur : elle n'est envoyée nulle
+        part. Pour la retrouver sur un autre poste, utilisez la sauvegarde ci-dessus.
       </p>
       <button
         type="button"
