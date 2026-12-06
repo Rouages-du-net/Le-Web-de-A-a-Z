@@ -2,7 +2,7 @@
 
 **Parcours interactif du développement web — BUT MMI, parcours DWeb-DI**
 
-Un livre-site couvrant les 6 semestres du développement web en BUT Métiers du Multimédia et de l'Internet : du premier `<h1>` au déploiement en production. Aligné avec le programme national (PN 2022) du parcours DWeb-DI, à double lecture étudiant/enseignant, avec une intégration progressive et raisonnée des LLM.
+Un livre-site couvrant les 6 semestres du développement web en BUT Métiers du Multimédia et de l'Internet : du premier `<h1>` au déploiement en production. Aligné avec le [programme national du BUT MMI](https://cache.media.education.gouv.fr/file/SP4-MESRI-26-5-2022/15/4/spe617_annexe19_1426154.pdf) (PN 2022, annexe 19, *Bulletin officiel* spécial n° 4 du 26 mai 2022), parcours DWeb-DI, à double lecture étudiant/enseignant, avec une intégration progressive et raisonnée des LLM.
 
 ## Chiffres clés
 
@@ -11,7 +11,9 @@ Un livre-site couvrant les 6 semestres du développement web en BUT Métiers du 
 - 🧩 **280 quiz prédictifs**
 - 🤖 **105 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
-- 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes)
+- 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes) et **plans de séances** par ressource du PN
+- 🧭 **Parcours en spirale** : encadrés « Réactiver », révision espacée des quiz, synthèses cumulatives
+- 📦 **5 projets** de départ et corrigés téléchargeables, **11 ateliers** guidés au S5, sujets de SAÉ avec grilles
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
 - 📎 **9 annexes** : glossaire (197 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur, spirales du livre
@@ -239,38 +241,28 @@ le code compilé ou partager un exemple.
 ```
 src/
 ├── content/docs/
-│   ├── 00-prologue/              # Philosophie, carte du parcours, contrat IA
-│   ├── 01-fondations/            # S1 — Web, Git, HTML (tableaux, médias), CSS, JS premiers pas (21 pages)
-│   │   └── 04-javascript-premiers-pas/  # variables, conditions, boucles, fonctions, algorithmes, DOM, événements
-│   ├── 02-integration-maitrisee/ # S2 — en TypeScript, serveur et données (22 pages)
-│   │   ├── 01-css-avance/
-│   │   ├── 02-typescript/
-│   │   ├── 03-js-evenementiel/   # code en TypeScript
-│   │   ├── 04-algorithmique/
-│   │   ├── 05-outils-workflow/   # Git, collaboratif, accessibilité
-│   │   └── 06-cote-serveur/      # R2.13 : serveur Express, MVC, SQLite
-│   ├── 03-front-moderne/         # S3 — React en TSX, données, hébergement (24 pages)
-│   │   ├── 01-penser-en-composants/
-│   │   ├── 02-du-vanilla-aux-frameworks/
-│   │   ├── 03-serveur-et-donnees/
-│   │   ├── 04-structures-et-complexite/
-│   │   ├── 05-patterns-de-conception/
-│   │   ├── 06-visualiser-des-donnees/
-│   │   └── 07-heberger-un-service/
-│   ├── 04-specialisation/        # S4 — Tests, sécurité, serveur et déploiement, dispositifs interactifs, stage (16 pages)
-│   ├── 05-autonomie-professionnelle/ # S5 — SSR, PWA, WebXR et TP de réalité virtuelle, hébergement et cybersécurité, DevOps, projet (20 pages)
-│   └── annexes/                  # Glossaire, cheatsheets, boîte à outils, mapping AC (8 pages)
-├── code/                         # Code des exemples interactifs (un module .ts par page)
+│   ├── 00-prologue/                  # Comment utiliser le livre, philosophie, carte du parcours, IA, installer son poste
+│   ├── 01-fondations/                # S1 — web, Git, HTML (tableaux, médias), CSS, JavaScript, héberger son site
+│   ├── 02-integration-maitrisee/     # S2 — CSS avancé, TypeScript, JS événementiel, algorithmique, outils,
+│   │                                 #      côté serveur (Express, SQL), hébergement et réseaux, CMS
+│   ├── 03-front-moderne/             # S3 — composants et POO, frameworks, serveur et données, structures,
+│   │                                 #      patterns, visualisation de données, héberger un service
+│   ├── 04-specialisation/            # S4 — front et back en profondeur, serveurs et déploiement,
+│   │                                 #      dispositifs interactifs, vers le stage
+│   ├── 05-autonomie-professionnelle/ # S5 — front et back avancés, hébergement et cybersécurité,
+│   │                                 #      projet intégrateur, 11 ateliers (R5.05, R5.06, R5.07)
+│   ├── 06-vers-le-metier/            # S6 — tests de bout en bout, réalité augmentée, livrer, stage final
+│   └── annexes/                      # Glossaire, aide-mémoire, boîte à outils, mapping AC, spirales…
+│   (chaque partie S1-S4 a aussi un groupe « Projets du semestre » : sujets de SAÉ et grilles)
+├── code/                             # Code des exemples interactifs (un module .ts par page)
 ├── components/
-│   ├── pedagogy/                 # TeacherNote, KeyConcept, CraftPrinciple... (Astro)
-│   ├── interactive/              # CodePlayground, PredictionQuiz, BugHunt... (React)
-│   └── layout/
-└── assets/
-docs/
-├── integration-craft-principles.md   # Plan des 30 principes P01-P30
-├── plan-revision-ia.md           # Révision du positionnement IA (inventaire des activités)
-├── bibliotheque-developpeur.md       # Avis critiques sur les 8 livres sources
-└── RAPPORT-REVUE.md                  # Rapport de la revue qualité complète
+│   ├── pedagogy/                     # TeacherNote, KeyConcept, CraftPrinciple, Reactiver… (Astro)
+│   ├── interactive/                  # CodePlayground, PredictionQuiz, BugHunt, LLMActivity… (React)
+│   ├── progress/                     # « Ma progression » et révision espacée
+│   └── layout/                       # ExerciseBlock, ProjetTelechargeable
+└── lib/                              # Progression (localStorage), numérotation des quiz
+projets/                              # Projets de départ et corrigés, archivés en .zip au déploiement
+docs/                                 # Documents internes (non publiés), voir docs/README.md
 ```
 
 ## Principes éditoriaux
@@ -278,76 +270,51 @@ docs/
 1. **Un concept à la fois** — charge cognitive maîtrisée, théorie et pratique alternées
 2. **Le pourquoi avant le comment** — le modèle `event → state → render` appris en vanilla (TypeScript) avant les frameworks
 3. **Tronc + branches** — concepts framework-agnostic, exemples React/Vue/Svelte côte à côte
-4. **LLM structurés, pas interdits** — 5 niveaux d'usage alignés sur la montée en compétence
-5. **Les règles sont un début** — P30 clôt le livre sur le jugement, pas l'obéissance
+4. **IA : superviser, pas interdire** — cinq niveaux de supervision et quatre gestes (prédire, prouver, spécifier, expliquer)
+5. **Spirale** — chaque cycle rappelle et complète les précédents (encadrés « Réactiver », révision espacée)
+6. **Les règles sont un début** — P30 clôt le livre sur le jugement, pas l'obéissance
 
 > **Principe fondateur** : ne commitez jamais du code que vous ne comprenez pas — qu'il soit écrit par vous, par un collègue, ou par une IA.
 
 ## Feuille de route
 
-### Fait
+### Fait (novembre-décembre 2026)
 
-- [x] Contenu de l'examen sur machine du S2 retiré des pages, déplacé dans `docs/enseignant/r2-12-examen.md` (non publié)
-- [x] Compilation, vérifications et déploiement automatique sur o2switch (https://web-a-z.rouages.net)
-- [x] Tests automatiques des playgrounds (exécution et mise en page) et audit d'accessibilité en CI
-- [x] R2.13 complet au S2 : groupe 2.6 « Côté serveur : modèles et données » (serveur Express, validation, MVC,
-  modélisation, SQL, better-sqlite3)
-- [x] S1 : tableaux de données (1.2.4) et images, audio, vidéo (1.2.5), demandés par R1.11
-- [x] AC34.03 : WebXR et moteurs (5.1.5) et TP de réalité virtuelle de 20 h (5.1.6, R5.DWeb-DI.07)
-- [x] Playgrounds Vue et Svelte (compilés dans l'aperçu)
-- [x] Quiz : identifiant stable (rang dans la page ou prop `id`), réponses existantes migrées
-- [x] Lighthouse CI sur 5 pages représentatives (`lighthouserc.json`) : performance ≥ 0,8, accessibilité ≥ 0,95,
-  bonnes pratiques et SEO ≥ 0,9 (mesuré le 03/12/2026 : 0,95 à 1 partout)
-- [x] Mapping AC aligné sur le PN 2022 ; TypeScript et algorithmique rattachés à R2.13
-- [x] Codes et intitulés des SAÉ, ressources et AC vérifiés sur le texte officiel (annexe 19, PN 2022)
-- [x] Relecture par agents de tout le livre (S1 à S5, prologue, annexes)
-- [x] OWASP Top 10:2025 (S4, S5, glossaire), avec A03 chaîne d'approvisionnement et A10 conditions exceptionnelles
-- [x] Couverture du PN complétée : SAÉ 3.DWeb-DI.03 (3.6), R3.14 (3.7), R4.DWeb-DI.08 (4.3), SAÉ 4.DWeb-DI.02 (4.4),
-  stage et AC25.01 (4.5), R5.DWeb-DI.08 (CI/CD et conteneurs au S5, surveillance), AC35.04 (5.4.4)
-- [x] Index des principes craft (`docs/integration-craft-principles.md` et pages de semestre) reconstruit d'après les encadrés réels
-- [x] Git dès le S1, outils (DevTools, Lighthouse, scanners d'accessibilité) dans les chapitres, annexe « Boîte à outils »
-- [x] Aide-mémoire téléchargeables en PDF (générés au déploiement dans `/telechargements/`)
-- [x] Export CodeSandbox fonctionnel pour les playgrounds TypeScript et React
-- [x] Page 404 personnalisée, Astro 7 et Starlight 0.43, Node 26
+- **Couverture du PN** : codes et intitulés vérifiés sur le [texte officiel](https://cache.media.education.gouv.fr/file/SP4-MESRI-26-5-2022/15/4/spe617_annexe19_1426154.pdf) ; toutes les ressources C4 du
+  parcours DWeb-DI ont leurs chapitres (S1 à S6), avec un plan de séances par ressource dont le total tombe sur
+  le volume du PN ; sujets et grilles pour les SAÉ 1.05, 2.03, 3.DWeb-DI.01, 3.DWeb-DI.03, 4.DWeb-DI.01,
+  4.DWeb-DI.02 ; TP de réalité virtuelle et 11 ateliers au S5 ; Partie 6 (R6.DWeb-DI.02). Détail :
+  [annexe Mapping AC ↔ chapitres](src/content/docs/annexes/mapping-ac-chapitres.mdx) et `docs/audit-completude.md`.
+- **Livre autoporteur** : aucun renvoi à du matériel externe ; projets de départ et corrigés téléchargeables ;
+  installer son poste et labo local (aucun compte d'hébergement requis) ; évaluations par ressource dans
+  `docs/enseignant/` (non publiées).
+- **Pédagogie** : spirale (encadrés « Réactiver », révision espacée, annexe des spirales, synthèses
+  cumulatives) ; positionnement IA pour les modèles récents (`docs/plan-revision-ia.md`) ; 30 principes craft
+  indexés d'après les encadrés réels ; relecture par agents de tout le livre ; OWASP Top 10:2025.
+- **Technique** : Astro 7, Starlight 0.43, Node 26 ; playgrounds HTML/CSS/TS, React, Vue et Svelte ; quiz à
+  identifiant stable ; CI : types, MDX, build, PDF, projets, liens, playgrounds, accessibilité (axe), Lighthouse ;
+  déploiement automatique sur o2switch (https://web-a-z.rouages.net).
 
-### À faire par un humain (réglages, décisions)
+### À faire par un humain
 
-- [ ] **Protéger la branche `main`** (Settings → Branches ou Rules) : pull request obligatoire et
-  vérification `tests` requise. Aujourd'hui, un push direct sur `main` est déployé sans passer par les
-  tests des playgrounds ni l'audit d'accessibilité (le déploiement ne lance que types, build, liens).
-- [ ] **Relecture humaine** des chapitres réécrits fin novembre 2026 (S1 à S5, environ 60 chapitres) :
-  la relecture par agents est faite partout ; reste le regard d'un enseignant.
-- [ ] **Relire en priorité les chapitres ajoutés le 30/11/2026** pour couvrir le PN : 3.6 Visualiser des
-  données, 3.7 Héberger un service, 4.3.1 Configurer un serveur web, 4.3.2 Déployer une application
-  (refondu), 4.4 Dispositifs interactifs, 4.5 Vers le stage, 5.1.5 (recentré sur WebXR et moteurs),
-  5.3.4-5.3.5 (CI/CD et conteneurs, déplacés du S4 et complétés), 5.3.6 Surveiller en production,
-  5.4.4 Présenter et défendre son projet.
-- [ ] **Vérifier à l'écran** : extension « Immersive Web Emulator », volet « Capteurs » des DevTools,
-  accès SSH sur l'hébergement de TP (à activer ou adresse IP à autoriser dans cPanel selon l'offre).
-- [ ] **Vérifier à l'écran les libellés d'interface** cités de mémoire : noms français des volets de
-  Chrome et de Firefox (Accessibilité, Stockage, Portées), menus « Break on… », case « Ancestors » du
-  volet Event Listeners, chemins des réglages GitHub (Pages, protection de branche).
-- [ ] Valider les choix de versions dans les exemples : Express 5 (quiz d'architecture S4),
-  Storybook (version 10 publiée, le chapitre reste prudent), option `limit` d'express-rate-limit, Prisma (initialisation du client non montrée).
+- [ ] **Protéger la branche `main`** (Settings → Branches ou Rules) : pull request obligatoire et vérification
+  `tests` requise. Sans cela, un push direct est déployé sans les tests des playgrounds ni l'audit d'accessibilité.
+- [ ] **Relecture par un enseignant**, en priorité des pages ajoutées depuis le 30/11/2026 : 0.5 ; 1.2.4-1.2.5,
+  1.5 ; 2.1.5-2.1.6, 2.3.5, 2.6, 2.7, 2.8 ; 3.1.4, 3.2.5-3.2.6, 3.3.5-3.3.6, 3.6, 3.7 ; 4.1.5, 4.2.5-4.2.6, 4.3, 4.4,
+  4.5 ; 5.1.6-5.1.8, 5.3.4-5.3.7, 5.4.4, 5.5 (ateliers) ; Partie 6 ; projets du semestre (SAÉ) ; synthèses de partie.
+- [ ] **Essayer sur du vrai matériel** les ateliers du S5 vérifiés par simulation : Web Serial, Web MIDI,
+  multi-écrans, MediaPipe ; et la réalité virtuelle et augmentée sur casque et téléphone.
+- [ ] **Vérifier à l'écran** les libellés d'interface cités de mémoire : volets des DevTools en français,
+  « Immersive Web Emulator », chemins des réglages GitHub, accès SSH sur l'hébergement de TP.
+- [ ] **Décisions de rentrée** : compte cloud de l'atelier 24 (trois options dans sa note), npm 11 sur les
+  postes (npm 10 échoue sur le projet NestJS), serveur de tuiles pour les ateliers cartographiques.
+- [ ] Ses propres fiches de TD et TP, hors livre, à aligner sur la pondération du prologue (oral, modification
+  en direct, preuves, journal de décisions, résultat).
 
-### Contenu à compléter
+### Hors champ (assumé)
 
-- [ ] **Positionnement IA** : migrer les activités IA restantes vers les quatre gestes (prédire, prouver,
-  spécifier, expliquer) selon `docs/plan-revision-ia.md` (prologue, activités modèles et 12 priorités hautes
-  faits, ainsi que les passages datés, les niveaux et les 21 priorités moyennes ; reste à décliner la
-  pondération dans les barèmes des notes enseignant et des exercices).
-- [ ] AC35.03 (nom, identité, forme juridique d'une entreprise) : hors du champ du livre (R5.03, R6.01).
-- [x] **Audit de complétude** (`docs/audit-completude.md`) traité les 3 et 4/12/2026 : poste, R1.13, R2.15,
-  R2.11 (CMS), R2.14, POO, sessions et back office, positionnement et frameworks CSS, stockage et promesses,
-  SEO, Template Method, NestJS, Web Workers et cartes, publier un composant, cryptographie, Partie 6,
-  sujets de SAÉ, évaluations internes, projets téléchargeables, plans de séances par ressource, dédoublonnage.
-- [x] **Volumes du PN au S5** couverts par 11 ateliers guidés (groupe 5.5) pour R5.DWeb-DI.05, .06 et .07.
-- [x] XML dans les services web (4.2.6) et audio et vidéo sur mesure au S3 (3.2.6).
-- [x] **Spirale** : encadrés « Réactiver » en tête de groupe (90 questions qui remontent jusqu'à quatre semestres),
-  révision espacée dans « Ma progression », annexe « Les spirales du livre », synthèses cumulatives des Parties 2 à 5.
-
-### Technique
-
+- AC35.03 (nom, identité, forme juridique d'une entreprise) : relève de R5.03 et R6.01 Entrepreneuriat.
+- Applications mobiles natives : présentées en ouverture (5.1.2), sans atelier dédié.
 
 ## Contexte
 

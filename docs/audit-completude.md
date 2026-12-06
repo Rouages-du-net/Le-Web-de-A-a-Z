@@ -1,6 +1,8 @@
 <!-- Audit du 3 décembre 2026 : ce qui manque pour que le livre soit autoporteur et couvre le PN. Document interne, non publié. -->
 # Audit de complétude — « Le Web de A à Z » (BUT MMI, parcours DWeb-DI)
 
+> **État : traité** les 3 et 4 décembre 2026 (PR #13 à #17). Les points restants, qui relèvent d'un humain, sont dans la feuille de route du README. Ce document est conservé comme trace de l'audit.
+
 Date : 2026-12-03. Périmètre : `src/content/docs` (117 fichiers MDX, dont 98 chapitres hors index, prologue et annexes), comparé au PN 2022 (annexe 19), compétence C4, parcours DWeb-DI, S1 à S6.
 Méthode : inventaire scripté par page (ExerciseBlock avec ou sans `<details>`, PredictionQuiz, CodePlayground, TeacherNote, badges), grep thématique des items du PN, puis lecture des passages concernés pour confirmer. Lecture seule : aucun fichier du dépôt modifié.
 
