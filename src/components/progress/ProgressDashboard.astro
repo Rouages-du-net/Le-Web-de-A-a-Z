@@ -55,6 +55,47 @@ const quizzes: QuizInfo[] = docs.flatMap((d) => {
     font-size: var(--sl-text-h3);
     color: var(--sl-color-white);
   }
+  .progress-backup {
+    margin: 2rem 0 1rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+  }
+  .progress-backup h2 { margin-top: 0; }
+  .progress-backup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0.75rem 0;
+  }
+  .progress-backup-actions button,
+  .progress-backup-file {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--sl-color-accent);
+    border-radius: 0.4rem;
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-white);
+    font: inherit;
+    cursor: pointer;
+  }
+  .progress-backup-file input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .progress-backup-file:focus-within,
+  .progress-backup-actions button:focus-visible {
+    outline: 2px solid var(--sl-color-accent-high);
+    outline-offset: 2px;
+  }
+  .progress-backup-mode { display: flex; gap: 0.5rem; align-items: center; }
+  .progress-backup-status:empty { display: none; }
+  .progress-backup-status[data-ok='false'] { color: var(--sl-color-red-high); font-weight: 600; }
+  .progress-backup-hint { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
   .progress-review {
     padding: 1rem;
     border: 1px solid var(--sl-color-gray-5);

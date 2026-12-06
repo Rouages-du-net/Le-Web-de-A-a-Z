@@ -135,6 +135,13 @@ PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx
   pour figer un quiz, donnez-lui un `id` explicite (unique dans la page, non numérique, ex.
   `<PredictionQuiz id="union-statut" …>`), prioritaire sur le rang. Les réponses de l'ancien format (empreinte
   de la question, clé `web-a-z:progress:v1`) sont migrées automatiquement vers la clé `v2` à l'ouverture de la page.
+- **Sauvegarde et restauration** (section « Changer de poste » de `/progression/`) : les étudiants changent
+  souvent de poste, la progression reste pourtant dans le navigateur. « Sauvegarder ma progression » télécharge un
+  fichier `web-a-z-progression-AAAA-MM-JJ.json` (format `web-a-z-progression`, contenu du stockage v2) à ranger dans
+  l'espace personnel réseau ou sur une clé USB ; « Restaurer depuis un fichier » le relit (`importProgress` dans
+  `src/lib/progress.ts`). Par défaut la restauration **fusionne** (pages : date la plus ancienne ; quiz : historiques
+  réunis, dernier état = tentative la plus récente) ; une case permet de **remplacer**. Fichiers invalides refusés
+  avec un message, progression intacte. Rien ne transite par un serveur.
 - **Révision espacée** (section « À revoir » de `/progression/`) : le livre est en spirale (annexe
   « Les spirales du livre », `annexes/spirales.mdx`), et la page propose chaque semaine 5 à 10 quiz déjà
   tentés : ratés d'abord (les plus anciens en tête), puis réussis arrivés à échéance, complétés au besoin
