@@ -340,18 +340,59 @@ export interface BackupFile {
   version: 2;
   exportedAt: string;
   site: string;
+  /** identité saisie par l'étudiant (facultative), pour l'enseignant qui ramasse les fichiers */
+  student?: string;
   progress: Raw;
 }
 
-/** Contenu du fichier de sauvegarde (JSON lisible). */
-export function exportProgress(now = new Date()): string {
+// ── Identité facultative de l'étudiant ──
+// Saisie dans « Ma progression » (section « Changer de poste ») et écrite dans le fichier de
+// sauvegarde (champ `student`) : utile seulement si l'enseignant ramasse les fichiers
+// (page « Tableau de classe »). Clé séparée : la progression elle-même n'en dépend pas.
+
+const IDENTITY_KEY = 'web-a-z:identite';
+export const STUDENT_MAX_LENGTH = 200;
+
+/** Nettoie une identité : chaîne, sans caractères de contrôle, espaces réduits, 200 caractères au plus. */
+export function cleanStudent(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const s = v
+    .normalize('NFC')
+    .replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return s ? [...s].slice(0, STUDENT_MAX_LENGTH).join('').trim() : undefined;
+}
+
+export function loadIdentity(): string {
+  try {
+    return cleanStudent(localStorage.getItem(IDENTITY_KEY)) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveIdentity(value: string) {
+  try {
+    const clean = cleanStudent(value);
+    if (clean) localStorage.setItem(IDENTITY_KEY, clean);
+    else localStorage.removeItem(IDENTITY_KEY);
+  } catch {
+    /* stockage indisponible : l'identité ne sera pas retenue */
+  }
+}
+
+/** Contenu du fichier de sauvegarde (JSON lisible). `student` : identité à écrire (par défaut, celle mémorisée). */
+export function exportProgress(now = new Date(), student: string | undefined = loadIdentity()): string {
   loadProgress(); // migre au besoin (v1 → v2, champs de révision) avant d'exporter
   const stored = readRaw(KEY) ?? {};
+  const who = cleanStudent(student);
   const backup: BackupFile = {
     format: BACKUP_FORMAT,
     version: 2,
     exportedAt: now.toISOString(),
     site: typeof location !== 'undefined' ? location.host : '',
+    ...(who ? { student: who } : {}),
     progress: { ...stored, version: 2 },
   };
   return JSON.stringify(backup, null, 2);
@@ -405,18 +446,45 @@ function mergeResult(a: QuizResult, b: QuizResult): QuizResult {
   return { correct: latest.correct, choice: latest.choice, at: latest.at, history, box: latest.box };
 }
 
-export interface ImportSummary {
-  pages: number;
-  quizzes: number;
+/**
+ * Réunit deux progressions (fonction pure, sans la sélection « À revoir ») : pages lues des deux
+ * côtés (date la plus ancienne), quiz fusionnés (historiques réunis, dernier état = tentative la
+ * plus récente), réponses v1 de `base` prioritaires. Sert à la restauration et au tableau de classe.
+ */
+export function mergeProgress(base: Progress, added: Progress): Progress {
+  const result: Progress = {
+    pages: { ...base.pages },
+    quizzes: { ...base.quizzes },
+    legacyQuizzes: { ...base.legacyQuizzes },
+  };
+  for (const [p, date] of Object.entries(added.pages)) {
+    const mine = result.pages[p];
+    // garder la date de lecture la plus ancienne
+    if (!mine || Date.parse(date) < Date.parse(mine)) result.pages[p] = date;
+  }
+  for (const [id, q] of Object.entries(added.quizzes)) {
+    result.quizzes[id] = result.quizzes[id] ? mergeResult(result.quizzes[id], q) : q;
+  }
+  for (const [id, q] of Object.entries(added.legacyQuizzes)) {
+    if (!result.legacyQuizzes[id]) result.legacyQuizzes[id] = q;
+  }
+  return result;
+}
+
+export interface ParsedBackup {
+  /** identité saisie par l'étudiant, nettoyée (absente si vide ou invalide) */
+  student?: string;
   exportedAt?: string;
+  progress: Progress;
 }
 
 /**
- * Lit un fichier de sauvegarde et l'applique. mode « fusionner » (par défaut) : réunit la
- * progression du fichier et celle du navigateur ; « remplacer » : la progression du fichier
- * remplace celle du navigateur. Lève une Error au message lisible si le fichier est inutilisable.
+ * Lit et valide le texte d'un fichier de sauvegarde (fonction pure : ne touche pas au stockage).
+ * Accepte un fichier `web-a-z-progression` ou, à défaut, le contenu brut du stockage (v2, ou v1
+ * à convertir). Ne garde que les entrées valides. Lève une Error au message lisible si le fichier
+ * est inutilisable.
  */
-export function importProgress(text: string, mode: 'fusionner' | 'remplacer' = 'fusionner'): ImportSummary {
+export function parseBackup(text: string): ParsedBackup {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -427,10 +495,9 @@ export function importProgress(text: string, mode: 'fusionner' | 'remplacer' = '
     throw new Error("Ce fichier n'est pas une sauvegarde de progression.");
   }
   const d = data as Raw;
-  // un fichier de sauvegarde, ou à défaut le contenu brut du stockage (v2, ou v1 à convertir)
   let raw: Raw;
   if (d.format === BACKUP_FORMAT) {
-    if (!d.progress || typeof d.progress !== 'object') throw new Error('La sauvegarde est incomplète.');
+    if (!d.progress || typeof d.progress !== 'object' || Array.isArray(d.progress)) throw new Error('La sauvegarde est incomplète.');
     raw = d.progress as Raw;
   } else if ('pages' in d || 'quizzes' in d) {
     raw = 'legacyQuizzes' in d || d.version === 2 ? d : fromV1(d);
@@ -446,30 +513,35 @@ export function importProgress(text: string, mode: 'fusionner' | 'remplacer' = '
   if (!Object.keys(pages).length && !Object.keys(quizzes).length && !Object.keys(legacyQuizzes).length) {
     throw new Error('Cette sauvegarde ne contient aucune progression.');
   }
+  const student = d.format === BACKUP_FORMAT ? cleanStudent(d.student) : undefined;
+  return {
+    ...(student ? { student } : {}),
+    ...(isDateString(d.exportedAt) ? { exportedAt: d.exportedAt } : {}),
+    progress: { pages, quizzes, legacyQuizzes },
+  };
+}
 
-  let result: Progress;
-  if (mode === 'remplacer') {
-    result = { pages, quizzes, legacyQuizzes };
-  } else {
-    result = loadProgress();
-    for (const [p, date] of Object.entries(pages)) {
-      const mine = result.pages[p];
-      // garder la date de lecture la plus ancienne
-      if (!mine || Date.parse(date) < Date.parse(mine)) result.pages[p] = date;
-    }
-    for (const [id, q] of Object.entries(quizzes)) {
-      result.quizzes[id] = result.quizzes[id] ? mergeResult(result.quizzes[id], q) : q;
-    }
-    for (const [id, q] of Object.entries(legacyQuizzes)) {
-      if (!result.legacyQuizzes[id]) result.legacyQuizzes[id] = q;
-    }
-  }
+export interface ImportSummary {
+  pages: number;
+  quizzes: number;
+  exportedAt?: string;
+}
+
+/**
+ * Lit un fichier de sauvegarde et l'applique. mode « fusionner » (par défaut) : réunit la
+ * progression du fichier et celle du navigateur ; « remplacer » : la progression du fichier
+ * remplace celle du navigateur. Lève une Error au message lisible si le fichier est inutilisable.
+ * Le champ `student` du fichier est ignoré (l'identité mémorisée sur ce poste ne change pas).
+ */
+export function importProgress(text: string, mode: 'fusionner' | 'remplacer' = 'fusionner'): ImportSummary {
+  const { progress: fromFile, exportedAt } = parseBackup(text);
+  const result: Progress = mode === 'remplacer' ? fromFile : mergeProgress(loadProgress(), fromFile);
   delete result.review; // la sélection « À revoir » sera refaite avec les réponses réunies
   save(result);
   return {
-    pages: Object.keys(pages).length,
-    quizzes: Object.keys(quizzes).length,
-    ...(isDateString(d.exportedAt) ? { exportedAt: d.exportedAt } : {}),
+    pages: Object.keys(fromFile.pages).length,
+    quizzes: Object.keys(fromFile.quizzes).length,
+    ...(exportedAt ? { exportedAt } : {}),
   };
 }
 

@@ -142,6 +142,27 @@ PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx
   `src/lib/progress.ts`). Par défaut la restauration **fusionne** (pages : date la plus ancienne ; quiz : historiques
   réunis, dernier état = tentative la plus récente) ; une case permet de **remplacer**. Fichiers invalides refusés
   avec un message, progression intacte. Rien ne transite par un serveur.
+  - **Identité facultative** : un champ « Nom, numéro ou e-mail étudiant » (même section) est mémorisé à part
+    (clé `web-a-z:identite`) et écrit dans le fichier (champ `student`, chaîne nettoyée de 200 caractères au plus),
+    pour l'enseignant qui ramasse les fichiers. Format inchangé sinon : la restauration l'ignore, une version plus
+    ancienne du site relit le fichier sans erreur. La lecture et la validation sont dans `parseBackup` (fonction
+    pure, sans stockage), utilisée par `importProgress` et par le tableau de classe ; la fusion est `mergeProgress`.
+- **Tableau de classe** (`/enseignant/01-tableau-de-classe/`, section « Espace enseignant » de la barre latérale) :
+  l'enseignant y dépose les fichiers de sauvegarde de ses étudiants (plusieurs `.json` et/ou l'archive `.zip` d'un
+  devoir Moodle, « Télécharger tous les travaux ») ; **tout est calculé dans son navigateur**, rien n'est envoyé ni
+  conservé (fermer l'onglet efface tout). Identité d'une ligne : champ `student`, sinon le dossier Moodle
+  (`Nom Prénom_123456_assignsubmission_file_` ou `Participant_123456_…`, identifiant en colonne séparée), sinon le
+  nom du fichier ; un étudiant présent dans plusieurs fichiers est fusionné comme à la restauration, et signalé.
+  Affiche une vue d'ensemble, une table par partie et par chapitre, les 15 quiz les plus ratés (liens vers le quiz
+  et vers la page en `?enseignant=1`) et une table par étudiant triable ; case « Anonymiser l'affichage »
+  (Étudiant 1, 2…, numérotation dérivée d'une empreinte de l'identité : stable, sans rapport avec l'ordre
+  alphabétique) ; exports CSV (point-virgule, BOM UTF-8) par étudiant et par chapitre, anonymisés si la case est
+  cochée. Fichiers refusés (JSON invalide, plus de `BACKUP_MAX_BYTES`, archive de plus de 100 Mo) listés sans
+  bloquer les autres ; fichiers non JSON de l'archive ignorés et listés. Mêmes catalogue et règles de comptage
+  que « Ma progression » (`src/components/progress/catalogue.ts`, calculs purs dans `src/lib/class-stats.ts`).
+  La décompression utilise `fflate` (version exacte), chargé à la demande seulement quand une archive est déposée.
+  Usage **formatif** : un fichier est un instantané que l'étudiant peut modifier. La page rappelle les règles RGPD
+  (traitement local, minimisation, pas de conservation au-delà du semestre).
 - **Révision espacée** (section « À revoir » de `/progression/`) : le livre est en spirale (annexe
   « Les spirales du livre », `annexes/spirales.mdx`), et la page propose chaque semaine 5 à 10 quiz déjà
   tentés : ratés d'abord (les plus anciens en tête), puis réussis arrivés à échéance, complétés au besoin
@@ -259,13 +280,14 @@ src/
 │   ├── 05-autonomie-professionnelle/ # S5 — front et back avancés, hébergement et cybersécurité,
 │   │                                 #      projet intégrateur, 11 ateliers (R5.05, R5.06, R5.07)
 │   ├── 06-vers-le-metier/            # S6 — tests de bout en bout, réalité augmentée, livrer, stage final
-│   └── annexes/                      # Glossaire, aide-mémoire, boîte à outils, mapping AC, spirales…
+│   ├── annexes/                      # Glossaire, aide-mémoire, boîte à outils, mapping AC, spirales…
+│   └── enseignant/                   # Espace enseignant : accueil, tableau de classe (progression du groupe)
 │   (chaque partie S1-S4 a aussi un groupe « Projets du semestre » : sujets de SAÉ et grilles)
 ├── code/                             # Code des exemples interactifs (un module .ts par page)
 ├── components/
 │   ├── pedagogy/                     # TeacherNote, KeyConcept, CraftPrinciple, Reactiver… (Astro)
 │   ├── interactive/                  # CodePlayground, PredictionQuiz, BugHunt, LLMActivity… (React)
-│   ├── progress/                     # « Ma progression » et révision espacée
+│   ├── progress/                     # « Ma progression », révision espacée, tableau de classe
 │   └── layout/                       # ExerciseBlock, ProjetTelechargeable
 └── lib/                              # Progression (localStorage), numérotation des quiz
 projets/                              # Projets de départ et corrigés, archivés en .zip au déploiement
@@ -301,6 +323,9 @@ docs/                                 # Documents internes (non publiés), voir 
 - **Technique** : Astro 7, Starlight 0.43, Node 26 ; playgrounds HTML/CSS/TS, React, Vue et Svelte ; quiz à
   identifiant stable ; CI : types, MDX, build, PDF, projets, liens, playgrounds, accessibilité (axe), Lighthouse ;
   déploiement automatique sur o2switch (https://web-a-z.rouages.net).
+- **Suivi de classe sans serveur** : sauvegarde de la progression avec identité facultative, tableau de classe
+  local (fichiers `.json` ou archive Moodle, indicateurs par chapitre et par étudiant, quiz les plus ratés,
+  anonymisation, exports CSV).
 
 ### À faire par un humain
 
@@ -315,6 +340,9 @@ docs/                                 # Documents internes (non publiés), voir 
   « Immersive Web Emulator », chemins des réglages GitHub, accès SSH sur l'hébergement de TP.
 - [ ] **Décisions de rentrée** : compte cloud de l'atelier 24 (trois options dans sa note), npm 11 sur les
   postes (npm 10 échoue sur le projet NestJS), serveur de tuiles pour les ateliers cartographiques.
+- [ ] **Tableau de classe** : l'essayer sur une vraie archive Moodle de l'établissement (noms de dossiers selon
+  la version et la langue de Moodle, remises multiples, identité masquée) et faire valider la mention RGPD de la
+  page par le délégué à la protection des données.
 - [ ] Ses propres fiches de TD et TP, hors livre, à aligner sur la pondération du prologue (oral, modification
   en direct, preuves, journal de décisions, résultat).
 

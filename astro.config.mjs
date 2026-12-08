@@ -92,6 +92,8 @@ const sidebar = [
     '03-livrer-en-pro': 'Livrer en professionnel',
   }),
   { label: 'Annexes', collapsed: true, items: [{ autogenerate: { directory: 'annexes' } }] },
+  // Notes, plans de séances, programme, tableau de classe (src/content/docs/enseignant/)
+  { label: 'Espace enseignant', collapsed: true, items: [{ autogenerate: { directory: 'enseignant' } }] },
 ];
 
 export default defineConfig({

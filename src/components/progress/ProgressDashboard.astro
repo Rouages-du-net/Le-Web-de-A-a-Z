@@ -1,49 +1,10 @@
 ---
 // Construit la liste des chapitres et le catalogue des quiz à partir du contenu (au build),
 // puis délègue l'affichage de la progression au composant React.
-import { getCollection } from 'astro:content';
-import ProgressView, { type PartInfo, type QuizInfo } from './ProgressView';
-import { countQuizzes, extractQuizzes } from '@/lib/quiz-index.mjs';
-import { quizAnchor, quizId } from '@/lib/progress';
+import ProgressView from './ProgressView';
+import { buildCatalogue } from './catalogue';
 
-const PARTS: Record<string, string> = {
-  '01-fondations': '1. Les fondations (S1)',
-  '02-integration-maitrisee': "2. L'intégration maîtrisée (S2)",
-  '03-front-moderne': '3. Vers le front moderne (S3)',
-  '04-specialisation': '4. Spécialisation (S4)',
-  '05-autonomie-professionnelle': '5. Autonomie professionnelle (S5)',
-  '06-vers-le-metier': '6. Vers le métier (S6)',
-};
-
-const docs = (await getCollection('docs')).sort((a, b) => a.id.localeCompare(b.id));
-const parts: PartInfo[] = Object.entries(PARTS).map(([dir, label]) => ({
-  label,
-  pages: docs
-    .filter((d) => d.id.startsWith(`${dir}/`))
-    .map((d) => ({
-      path: `/${d.id}/`,
-      title: d.data.title,
-      // même règle que la numérotation des quiz au build (src/lib/quiz-index.mjs)
-      quizzes: countQuizzes(d.body),
-    })),
-})).filter((p) => p.pages.length > 0); // partie en cours d'écriture : affichée dès qu'elle a des chapitres
-
-// Catalogue des quiz pour la section « À revoir » : identifiant (le même que celui sous lequel
-// PredictionQuiz enregistre la réponse), page, ancre, titre de la page, texte de la question.
-// Prologue = semestre 0 ; « 0N-… » = semestre N.
-const quizzes: QuizInfo[] = docs.flatMap((d) => {
-  const m = /^0(\d)-/.exec(d.id);
-  if (!m) return [];
-  const path = `/${d.id}/`;
-  return extractQuizzes(d.body).map((q) => ({
-    id: quizId(path, { id: q.id, index: q.index })!,
-    path,
-    anchor: quizAnchor({ id: q.id, index: q.index })!,
-    title: d.data.title,
-    question: q.question,
-    semester: Number(m[1]),
-  }));
-});
+const { parts, quizzes } = await buildCatalogue();
 ---
 
 <ProgressView client:only="react" parts={parts} quizzes={quizzes} />
@@ -92,6 +53,20 @@ const quizzes: QuizInfo[] = docs.flatMap((d) => {
     outline: 2px solid var(--sl-color-accent-high);
     outline-offset: 2px;
   }
+  .progress-backup-identity { margin: 0.75rem 0; }
+  .progress-backup-identity label { display: block; font-weight: 600; }
+  .progress-backup-identity input {
+    width: min(100%, 28rem);
+    margin-top: 0.3rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.3rem;
+    background: var(--sl-color-black);
+    color: var(--sl-color-white);
+    font: inherit;
+  }
+  .progress-backup-identity input:focus-visible { outline: 2px solid var(--sl-color-accent-high); outline-offset: 1px; }
+  .progress-backup-identity p { margin: 0.3rem 0 0; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
   .progress-backup-mode { display: flex; gap: 0.5rem; align-items: center; }
   .progress-backup-status:empty { display: none; }
   .progress-backup-status[data-ok='false'] { color: var(--sl-color-red-high); font-weight: 600; }
