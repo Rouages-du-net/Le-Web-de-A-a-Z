@@ -1,0 +1,142 @@
+---
+// Tableau de classe (Espace enseignant) : fournit au composant React le même catalogue que
+// « Ma progression » (chapitres des parties, nombre de quiz par page, liste des quiz), construit au build.
+// Le composant ne s'exécute que dans le navigateur (client:only) : les fichiers ramassés n'en sortent pas.
+import TableauDeClasse from './TableauDeClasse';
+import { buildCatalogue } from './catalogue';
+
+const { parts, quizzes } = await buildCatalogue();
+---
+
+<TableauDeClasse client:only="react" parts={parts} quizzes={quizzes} />
+
+<style is:global>
+  .tdc { margin-top: 1.5rem; }
+  .tdc h2 {
+    margin: 2rem 0 0.75rem;
+    font-size: var(--sl-text-h3);
+    color: var(--sl-color-white);
+  }
+  .tdc h3 { margin: 0.75rem 0 0.25rem; font-size: var(--sl-text-base); color: var(--sl-color-white); }
+  .tdc-drop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    border: 2px dashed var(--sl-color-gray-4);
+    border-radius: 0.6rem;
+    background: var(--sl-color-gray-7, var(--sl-color-black));
+  }
+  .tdc-drop[data-over] { border-color: var(--sl-color-accent); background: var(--sl-color-accent-low); }
+  .tdc-drop p { flex: 1 1 100%; margin: 0; color: var(--sl-color-gray-1); }
+  .tdc-drop .tdc-local { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+  .tdc-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--sl-color-accent);
+    border-radius: 0.4rem;
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-white);
+    font: inherit;
+    cursor: pointer;
+  }
+  .tdc-secondary { background: transparent; border-color: var(--sl-color-gray-4); }
+  .tdc-file { position: relative; }
+  .tdc-file input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .tdc-file:focus-within,
+  .tdc-button:focus-visible,
+  .tdc-sort:focus-visible,
+  .tdc-scroll:focus-visible,
+  .tdc summary:focus-visible {
+    outline: 2px solid var(--sl-color-accent-high);
+    outline-offset: 2px;
+  }
+  .tdc-status { margin: 0.75rem 0; font-weight: 600; }
+  .tdc-status:empty { display: none; }
+  .tdc-report {
+    margin: 0.75rem 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--sl-color-orange, #f59e0b);
+    border-radius: 0.5rem;
+  }
+  .tdc-report summary { cursor: pointer; font-weight: 600; color: var(--sl-color-white); }
+  .tdc-report ul { margin: 0.25rem 0 0; padding-inline-start: 1.25rem; font-size: var(--sl-text-sm); }
+  .tdc-source { font-family: var(--sl-font-mono); word-break: break-all; }
+  .tdc-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1.25rem 0 0.5rem;
+  }
+  .tdc-anon { display: flex; gap: 0.5rem; align-items: center; margin-inline-end: auto; }
+  .tdc-stats { display: flex; flex-wrap: wrap; gap: 1rem; }
+  .tdc-stat {
+    flex: 1 1 11rem;
+    padding: 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    color: var(--sl-color-gray-2);
+  }
+  .tdc-stat strong { font-size: 1.6rem; color: var(--sl-color-white); }
+  .tdc-stat span { display: block; font-size: var(--sl-text-sm); }
+  .tdc-merged { margin-top: 0.75rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+  .tdc-part {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .tdc-part summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .tdc-part-meta { font-weight: 400; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+  .tdc-part .tdc-scroll { padding: 0 1rem 0.75rem; }
+  .tdc-scroll { overflow-x: auto; }
+  .tdc table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--sl-text-sm);
+  }
+  .tdc caption {
+    caption-side: top;
+    text-align: start;
+    padding: 0.25rem 0 0.5rem;
+    color: var(--sl-color-gray-2);
+  }
+  .tdc th,
+  .tdc td {
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--sl-color-hairline);
+    text-align: start;
+    vertical-align: top;
+  }
+  .tdc thead th { color: var(--sl-color-white); border-bottom: 2px solid var(--sl-color-gray-4); white-space: nowrap; }
+  .tdc tbody th { font-weight: 400; color: var(--sl-color-white); }
+  .tdc td[data-col] { font-variant-numeric: tabular-nums; }
+  .tdc a { color: var(--sl-color-text-accent); }
+  .tdc-sub { color: var(--sl-color-gray-2); font-size: var(--sl-text-xs); }
+  .tdc-sort {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>

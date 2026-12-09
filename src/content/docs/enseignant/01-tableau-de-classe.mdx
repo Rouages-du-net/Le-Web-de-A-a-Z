@@ -1,0 +1,63 @@
+---
+title: Tableau de classe
+description: "Réunir les fichiers de progression des étudiants (JSON ou archive Moodle) pour voir les chapitres lus et les quiz ratés, entièrement dans le navigateur"
+tableOfContents: false
+pagination: false
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import TableauDeClasseIsland from '@/components/progress/TableauDeClasse.astro';
+
+Chaque étudiant peut sauvegarder sa progression dans un fichier depuis
+[Ma progression](/progression/) (section « Changer de poste »). Déposez ici les fichiers
+de votre groupe : le tableau montre les chapitres lus, la réussite aux quiz par chapitre,
+les quiz les plus ratés et la situation de chaque étudiant, à reprendre en début de séance.
+
+<Aside type="caution" title="Entièrement local, et formatif">
+Les fichiers sont lus **dans votre navigateur** : rien n'est envoyé à un serveur ni enregistré.
+**Fermer ou recharger l'onglet efface tout.** Un fichier est un instantané que l'étudiant peut
+modifier : servez-vous du tableau pour orienter vos séances, **pas pour noter**.
+</Aside>
+
+<TableauDeClasseIsland />
+
+## Ramasser les fichiers
+
+1. Demandez aux étudiants d'ouvrir [Ma progression](/progression/), de remplir s'ils le souhaitent
+   le champ « Nom, numéro ou e-mail étudiant » (un **numéro** suffit), puis de cliquer sur
+   « Sauvegarder ma progression ».
+2. Faites-leur déposer le fichier `web-a-z-progression-AAAA-MM-JJ.json` :
+   - dans un **devoir Moodle** (ou l'équivalent de votre ENT) de type « remise de fichiers » ;
+     « Télécharger tous les travaux » donne une archive `.zip` à déposer telle quelle ici :
+     le nom de chaque dossier (`Nom Prénom_123456_assignsubmission_file_`, ou
+     `Participant_123456_…` quand l'identité est masquée) sert d'identité si le fichier n'en contient pas ;
+   - ou dans un **dossier partagé** : déposez alors tous les fichiers `.json` d'un coup.
+3. Un étudiant présent dans plusieurs fichiers (deux postes, deux remises) est fusionné, comme
+   à la restauration ; le tableau le signale. Les fichiers illisibles ou trop volumineux sont
+   listés sans bloquer les autres.
+
+Les exports CSV (séparateur point-virgule, pour Excel en français) reprennent les indicateurs
+par étudiant et par chapitre ; cochez « Anonymiser l'affichage » avant d'exporter pour des
+fichiers sans nom.
+
+## Ce que le tableau mesure, et ses limites
+
+- **Chapitres lus** : cases « J'ai terminé ce chapitre » cochées, sur les chapitres des six parties.
+- **Réussite** : dernière tentative de chaque quiz ; **à revoir** : quiz ratés à leur dernière
+  tentative. Les règles de comptage sont celles de « Ma progression ».
+- C'est un **instantané** à la date de la sauvegarde, sur le poste de l'étudiant : une
+  progression faite sur un autre poste sans restauration n'y figure pas.
+- Le fichier est un simple texte que l'étudiant peut modifier : **usage formatif uniquement**.
+
+## Données personnelles (RGPD)
+
+- Le traitement est **local** : c'est vous qui le faites, sur votre poste, pour le suivi
+  pédagogique ; aucun tiers ne reçoit les données.
+- **Minimisez** : un numéro étudiant plutôt qu'un nom quand c'est possible, l'identité masquée
+  de Moodle si votre devoir le permet, l'anonymisation pour projeter en classe.
+- **Ne conservez pas** les fichiers ni les exports au-delà du semestre, et rangez-les dans un
+  espace de votre établissement, pas sur une clé ou un service personnel.
+- Suivez les règles de votre établissement (délégué à la protection des données, mentions
+  d'information aux étudiants).

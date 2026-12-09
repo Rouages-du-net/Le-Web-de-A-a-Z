@@ -4,8 +4,11 @@ import {
   PROGRESS_EVENT,
   backupFileName,
   exportProgress,
+  STUDENT_MAX_LENGTH,
   importProgress,
+  loadIdentity,
   loadProgress,
+  saveIdentity,
   resetProgress,
   weeklyReview,
   type Progress,
@@ -125,7 +128,10 @@ function ReviewSection({ quizzes, progress }: { quizzes: QuizInfo[]; progress: P
 function BackupSection() {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [remplacer, setRemplacer] = useState(false);
+  // identité facultative, mémorisée à part (web-a-z:identite) et écrite dans le fichier
+  const [identite, setIdentite] = useState('');
   const input = useRef<HTMLInputElement>(null);
+  useEffect(() => setIdentite(loadIdentity()), []);
 
   const sauvegarder = () => {
     const blob = new Blob([exportProgress()], { type: 'application/json' });
@@ -165,6 +171,26 @@ function BackupSection() {
         sauvegardez-la dans un fichier (espace personnel sur le réseau, clé USB) ; sur le poste
         suivant, restaurez ce fichier pour reprendre là où vous en étiez.
       </p>
+      <div className="progress-backup-identity">
+        <label htmlFor="progress-identite">Nom, numéro ou e-mail étudiant (facultatif)</label>
+        <input
+          id="progress-identite"
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={STUDENT_MAX_LENGTH}
+          value={identite}
+          aria-describedby="progress-identite-aide"
+          onChange={(e) => {
+            setIdentite(e.currentTarget.value);
+            saveIdentity(e.currentTarget.value);
+          }}
+        />
+        <p id="progress-identite-aide">
+          Écrit dans le fichier de sauvegarde : utile si votre enseignant ramasse les fichiers ; laissez vide sinon.
+          Un numéro étudiant suffit en général.
+        </p>
+      </div>
       <div className="progress-backup-actions">
         <button type="button" onClick={sauvegarder}>
           💾 Sauvegarder ma progression
@@ -188,7 +214,7 @@ function BackupSection() {
       </p>
       <p className="progress-backup-hint">
         Par défaut, la restauration fusionne : ce qui est déjà enregistré ici n'est pas perdu. Le fichier ne
-        contient que votre progression dans le livre. Sur un poste partagé, pensez à réinitialiser en partant.
+        contient que votre progression dans le livre (et l'identité ci-dessus si vous l'avez remplie). Sur un poste partagé, pensez à réinitialiser en partant.
       </p>
     </section>
   );
