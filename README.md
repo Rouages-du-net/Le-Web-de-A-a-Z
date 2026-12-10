@@ -339,7 +339,7 @@ docs/                                 # Documents internes (non publiés), voir 
 - [ ] **Vérifier à l'écran** les libellés d'interface cités de mémoire : volets des DevTools en français,
   « Immersive Web Emulator », chemins des réglages GitHub, accès SSH sur l'hébergement de TP.
 - [ ] **Décisions de rentrée** : compte cloud de l'atelier 24 (trois options dans sa note), npm 11 sur les
-  postes (npm 10 échoue sur le projet NestJS), serveur de tuiles pour les ateliers cartographiques.
+  postes (npm 10 échoue sur le projet NestJS).
 - [ ] **Tableau de classe** : l'essayer sur une vraie archive Moodle de l'établissement (noms de dossiers selon
   la version et la langue de Moodle, remises multiples, identité masquée) et faire valider la mention RGPD de la
   page par le délégué à la protection des données.

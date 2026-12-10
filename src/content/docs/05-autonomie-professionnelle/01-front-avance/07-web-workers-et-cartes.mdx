@@ -233,7 +233,8 @@ télécharge à une adresse de la forme `https://serveur/{z}/{x}/{y}.png`.
 Deux familles coexistent :
 
 - les **tuiles raster** : des images déjà dessinées. Simples, légères à afficher ; c'est ce que
-  sert le serveur d'OpenStreetMap et ce qu'affiche **Leaflet** par défaut ;
+  servent le Plan IGN de la Géoplateforme ou le serveur d'OpenStreetMap, et ce qu'affiche
+  **Leaflet** par défaut ;
 - les **tuiles vectorielles** : des données (routes, bâtiments, noms) dessinées par le navigateur
   avec WebGL. Le style se change à volonté, le texte reste net à tous les zooms, la carte peut
   pivoter ; c'est le domaine de **MapLibre GL JS**, qui demande un fichier de style et une source
@@ -273,9 +274,10 @@ export function afficherCarte(conteneur: HTMLElement, trace: [number, number][],
   const carte = L.map(conteneur, { scrollWheelZoom: false }); // la molette fait défiler la page
 
   // Les tuiles : des images de 256 px, une par case de la grille z/x/y
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  // Le Plan IGN de la Géoplateforme : service public, sans clé, sous Licence Ouverte
+  L.tileLayer('https://data.geopf.fr/tms/1.0.0/GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2/{z}/{x}/{y}.png', {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>',
+    attribution: '&copy; <a href="https://www.ign.fr/">IGN</a>, Plan IGN (Licence Ouverte)',
   }).addTo(carte);
 
   const ligne = L.polyline(trace, { color: '#7c2d12', weight: 5 }).addTo(carte);
@@ -306,13 +308,16 @@ courant pour échanger des données géographiques, utilise l'ordre inverse (lon
 Une trace qui s'affiche au large de la Somalie au lieu des Alpes vient presque toujours de cette
 inversion. `L.geoJSON(donnees)` lit directement un fichier GeoJSON et fait la conversion.
 
-<CommonError title="Utiliser le serveur de tuiles d'OpenStreetMap en production sans lire ses règles">
-  Les données d'OpenStreetMap sont libres, mais le serveur `tile.openstreetmap.org` est financé par
-  une fondation et réservé à un usage modéré : sa politique d'utilisation exige l'**attribution**
-  visible, interdit le téléchargement massif et peut bloquer une application trop gourmande. Pour
-  un TP ou un petit site associatif, il convient ; pour un service à fort trafic, on passe par un
-  fournisseur de tuiles (avec une clé et des conditions) ou on héberge ses propres tuiles. Dans
-  tous les cas, l'attribution reste obligatoire.
+<CommonError title="Choisir un serveur de tuiles sans lire ses règles">
+  Un serveur de tuiles n'est pas un bien commun illimité : chacun a ses conditions. Le **Plan IGN**
+  de la Géoplateforme, utilisé ici, est un service public : pas de clé, pas de limite de débit sur
+  les tuiles, des données sous Licence Ouverte qui demande de citer la source. Il couvre très
+  finement la France et ses territoires d'outre-mer, beaucoup moins le reste du monde. Le serveur
+  `tile.openstreetmap.org`, lui, couvre le monde entier mais est financé par une fondation et
+  réservé à un usage modéré : sa politique d'utilisation interdit le téléchargement massif et peut
+  bloquer une application trop gourmande. Pour un service à fort trafic, on passe par un fournisseur
+  de tuiles (avec une clé et des conditions) ou on héberge ses propres tuiles. Dans tous les cas,
+  l'**attribution** reste visible.
 </CommonError>
 
 ## Une carte accessible
@@ -545,7 +550,7 @@ collectives, ou en masquer le premier et le dernier kilomètre.
 6. Vie privée : position, requêtes de tuiles, traces publiées ; rédiger le paragraphe de la politique de confidentialité — 15 min
 7. Exercice (progression, annulation, liste) — 20 min
 
-**Prévoir :** pour les TP avec carte, un réseau qui autorise les tuiles OpenStreetMap ; pour un groupe nombreux qui recharge souvent, un serveur de tuiles du département ou un fournisseur avec clé, pour respecter la politique d'usage. Des traces GPX ouvertes sont publiées par de nombreuses collectivités et fédérations de randonnée ; en préparer une ou deux à l'avance.
+**Prévoir :** pour les TP avec carte, un réseau qui autorise `data.geopf.fr`, le serveur du Plan IGN (vérifié en décembre 2026 : sans clé, CORS ouvert, tuiles exclues des limites de débit de la Géoplateforme ; voir la page « Limites d'usage » de l'aide de cartes.gouv.fr). Il supporte une salle entière qui recharge souvent, contrairement à `tile.openstreetmap.org`. Pour une trace hors de France, le Plan IGN est peu détaillé : revenir à OpenStreetMap pour un usage ponctuel. Des traces GPX ouvertes sont publiées par de nombreuses collectivités et fédérations de randonnée ; en préparer une ou deux à l'avance.
 
 **Erreurs fréquentes :**
 - `document` ou `localStorage` dans le worker.
