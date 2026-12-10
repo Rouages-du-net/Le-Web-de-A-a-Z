@@ -558,7 +558,7 @@ boutonAnnuler.addEventListener('click', () => controleur?.abort());`,
 
 /** Quiz (séance 3) : tuiles sans crossOrigin et réponses opaques dans le service worker. */
 export const quizOpaque = `// Dans la page : la couche de tuiles, SANS l'option crossOrigin
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(carte);
+L.tileLayer('https://data.geopf.fr/tms/1.0.0/GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2/{z}/{x}/{y}.png').addTo(carte);
 
 // Dans le service worker : la stratégie des tuiles de l'atelier
 async function tuile(request: Request): Promise<Response> {

@@ -264,10 +264,10 @@ import type { Position } from './position.ts';
 export function creerCarte(conteneur: HTMLElement, surTuilesManquantes: (nombre: number) => void) {
   const carte = L.map(conteneur, { scrollWheelZoom: false }).setView([45.7765, 4.855], 17);
   let manquantes = 0;
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  L.tileLayer('https://data.geopf.fr/tms/1.0.0/GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2/{z}/{x}/{y}.png', {
     maxZoom: 19,
     crossOrigin: true, // requêtes CORS : réponses lisibles, donc mises en cache sans surcoût
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>',
+    attribution: '&copy; <a href="https://www.ign.fr/">IGN</a>, Plan IGN (Licence Ouverte)',
   })
     .on('loading', () => {
       manquantes = 0; // un nouveau lot de tuiles commence
@@ -304,7 +304,7 @@ export function creerCarte(conteneur: HTMLElement, surTuilesManquantes: (nombre:
 ```
 
 Deux détails comptent pour la suite. L'option `crossOrigin: true` fait télécharger les tuiles en
-mode CORS (le serveur de tuiles d'OpenStreetMap l'autorise) : le service worker peut alors lire
+mode CORS (le serveur du Plan IGN l'autorise) : le service worker peut alors lire
 et mettre en cache les réponses. Et les événements `tileerror` et `load` permettent de **dire**
 à l'utilisateur que le fond est incomplet, au lieu de lui laisser des cases grises sans
 explication.
@@ -351,7 +351,7 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 const VERSION = 'v1'; // à changer quand la logique de ce fichier change
 const CACHE_APP = `app-${VERSION}`;
 const CACHE_TUILES = 'tuiles'; // indépendant de la version : on ne jette pas les tuiles à chaque mise à jour
-const HOTE_TUILES = 'tile.openstreetmap.org';
+const TUILES = 'https://data.geopf.fr/tms/'; // le serveur du Plan IGN sert aussi d'autres API : on filtre le chemin
 const TUILES_MAX = 300; // quelques zones consultées, pas une région entière
 const DUREE_TUILE = 7 * 24 * 3600 * 1000; // une tuile plus vieille est redemandée si le réseau répond
 
@@ -374,7 +374,7 @@ sw.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.hostname === HOTE_TUILES) {
+  if (request.url.startsWith(TUILES)) {
     event.respondWith(tuile(request));
   } else if (url.origin === sw.location.origin) {
     event.respondWith(reseauDAbord(request));
@@ -421,8 +421,8 @@ async function limiter(cache: Cache): Promise<void> {
 
 Deux caches, deux stratégies. L'application passe par le **réseau d'abord** : en ligne, on
 obtient toujours la dernière version ; hors ligne, la dernière copie reçue. Les tuiles passent
-par le **cache d'abord** : une tuile change rarement, et chaque requête évitée soulage le serveur
-d'une fondation.
+par le **cache d'abord** : une tuile change rarement, et chaque requête évitée économise le
+réseau du téléphone et le serveur public qui la fournit.
 
 <PredictionQuiz
   client:load
@@ -439,7 +439,7 @@ d'une fondation.
 />
 
 <CommonError title="Télécharger d'avance toute la ville « pour le hors ligne »">
-  Le réflexe est tentant : un bouton « Préparer la sortie » qui télécharge toutes les tuiles du quartier à tous les zooms. La politique d'utilisation du serveur `tile.openstreetmap.org` interdit ce téléchargement en masse et peut bloquer l'application qui le pratique. Le service worker de l'atelier ne garde que les tuiles **réellement affichées**, en nombre limité (300), et l'attribution reste visible. Pour un vrai besoin de cartes hors ligne sur une zone entière, l'association passera par un fournisseur dont les conditions l'autorisent, ou hébergera ses propres tuiles.
+  Le réflexe est tentant : un bouton « Préparer la sortie » qui télécharge toutes les tuiles du quartier à tous les zooms. Avec `tile.openstreetmap.org`, sa politique d'utilisation l'interdit et peut bloquer l'application. Le Plan IGN ne limite pas le débit des tuiles, mais aspirer des milliers de tuiles d'un coup, sur chaque téléphone, reste un abus d'un service public, et ce volume pèse sur le forfait et le stockage du téléphone. Le service worker de l'atelier ne garde que les tuiles **réellement affichées**, en nombre limité (300), et l'attribution reste visible. Pour un vrai besoin de cartes hors ligne sur une zone entière, l'association téléchargera un fichier de tuiles prévu pour cela (les données de l'IGN sont téléchargeables sous Licence Ouverte), ou hébergera ses propres tuiles.
 </CommonError>
 
 ### Étape 10 : brancher et tester hors ligne
@@ -752,7 +752,9 @@ sophistiqués). Approfondit 5.1.7 (worker, Leaflet) et 5.1.2 (service worker) ; 
 
 **Prévoir :** un réseau de salle qui laisse les téléphones joindre les postes sur le port 5173 ;
 quelques téléphones de prêt ; une sortie de dix minutes dans la cour ou un parc proche pour un
-relevé réel. Pour un groupe nombreux qui recharge souvent la carte, un serveur de tuiles du
-département ou un fournisseur avec clé, afin de respecter la politique d'usage d'OpenStreetMap.
+relevé réel. Un réseau qui autorise `data.geopf.fr`, le serveur du Plan IGN : vérifié en
+décembre 2026, il est sans clé, ouvert en CORS, et ses tuiles sont exclues des limites de débit
+de la Géoplateforme (page « Limites d'usage » de l'aide de cartes.gouv.fr). Une salle entière qui
+recharge la carte ne pose donc pas de problème, contrairement au serveur d'OpenStreetMap.
 
 </TeacherNote>
