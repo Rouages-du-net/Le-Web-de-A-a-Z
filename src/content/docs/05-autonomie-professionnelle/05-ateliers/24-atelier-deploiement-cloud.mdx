@@ -37,14 +37,14 @@ propre, et la première connexion d'un gestionnaire.
 |---|---|
 | **Objectif** | L'outilthèque en ligne sur un service de conteneurs managé, avec sa base PostgreSQL |
 | **Durée** | 6 h : deux séances de 3 h |
-| **Matériel** | Docker et Docker Compose ; un compte sur une plateforme de conteneurs (celle de l'établissement, ou une offre d'essai) pour l'étape 10 |
+| **Matériel** | Docker et Docker Compose ; pour les étapes 9 et 10, selon l'établissement : un projet sur une plateforme de conteneurs (crédits éducation), ou une machine de l'établissement accessible en SSH |
 | **Travail** | En binôme : l'un déploie, l'autre vérifie, puis on échange |
 | **Livrable** | L'URL publique, le dépôt, le journal de déploiement et la preuve d'un retour arrière |
 
 | Séance | Thème | Critère « terminé » |
 |---|---|---|
 | 1 | Une application prête pour le cloud | L'API tourne sur PostgreSQL, refuse de démarrer sans configuration valide, expose ses sondes, s'arrête proprement ; les tests passent sur PostgreSQL |
-| 2 | L'image et la mise en ligne | La répétition générale avec Compose passe ; l'API répond en HTTPS sur la plateforme ; un retour à la version précédente a été fait et vérifié |
+| 2 | L'image et la mise en ligne | La répétition générale avec Compose passe ; l'API répond en ligne (sur la plateforme, ou sur la machine de l'établissement) ; un retour à la version précédente a été fait et vérifié |
 
 ## Ce que vous savez déjà
 
@@ -545,6 +545,13 @@ Nous avons rejoué cette séquence ; quelques constats qui valent d'être refait
 
 ### Étape 9 : mettre en ligne
 
+Deux voies, selon ce que fournit votre établissement : une **plateforme de conteneurs managée**
+(le déroulé ci-dessous, sur Google Cloud Run), ou une **machine de l'établissement** sur laquelle
+vous rejouez la répétition générale « pour de vrai » (section
+[Sans compte cloud](#sans-compte-cloud--la-machine-de-létablissement) plus bas). Les deux
+apprennent la même chose : images étiquetées, secrets hors du dépôt, migrations en tâche, sondes,
+vérification et retour arrière.
+
 Toutes les plateformes de conteneurs managées demandent les mêmes six choses ; seuls les noms
 changent. Faites ce tableau pour la vôtre **avant** de commencer :
 
@@ -629,6 +636,93 @@ gcloud run services update-traffic outiltheque --region=$REGION --to-revisions=<
 Le retour arrière ne défait pas les **migrations** : si la nouvelle version a supprimé une colonne,
 l'ancienne ne la retrouvera pas. C'est l'objet de l'exercice.
 
+### Sans compte cloud : la machine de l'établissement
+
+Sans plateforme managée, vous déployez sur une machine Linux de l'établissement (une machine
+virtuelle de TP, joignable en SSH, avec Docker et Compose). C'est ce que font encore beaucoup de
+petites structures. Le `compose.yaml` de la répétition générale sert tel quel ; un second fichier
+décrit seulement ce qui change en production :
+
+```yaml
+# compose.prod.yaml : ce qui change sur la machine de l'établissement
+services:
+  base:
+    ports: !reset []            # la base n'est plus joignable depuis l'extérieur de la machine
+    environment:
+      POSTGRES_PASSWORD: ${MOT_DE_PASSE_BDD:?MOT_DE_PASSE_BDD doit être défini}
+    restart: unless-stopped
+  migrations:
+    image: outiltheque/migrations:${VERSION:?VERSION doit être défini}
+    environment:
+      DATABASE_URL: postgresql://outiltheque:${MOT_DE_PASSE_BDD}@base:5432/outiltheque
+  api:
+    image: outiltheque/api:${VERSION:?VERSION doit être défini}
+    environment:
+      DATABASE_URL: postgresql://outiltheque:${MOT_DE_PASSE_BDD}@base:5432/outiltheque
+    restart: unless-stopped     # redémarre après une panne ou un redémarrage de la machine
+    healthcheck:                # la sonde de vie, jouée par Docker
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/sante').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      retries: 3
+```
+
+Avec deux fichiers `-f`, Compose fusionne : `!reset []` vide la liste des ports de la base, et
+la présence à la fois de `build` et de `image` fait construire l'image **sous ce nom**, étiquetée
+par version. Le déploiement, sur la machine, dans le clone du dépôt :
+
+```bash
+# 0. Une seule fois : les secrets dans un fichier lisible par vous seul.
+#    .env est lu par Compose, et il est déjà dans .gitignore et .dockerignore.
+umask 077
+printf 'JWT_SECRET=%s\nMOT_DE_PASSE_BDD=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -hex 24)" > .env
+
+# 1. Les images de cette version, étiquetées par commit
+git pull && export VERSION=$(git rev-parse --short HEAD)
+PROD="-f compose.yaml -f compose.prod.yaml"
+docker compose $PROD --profile outils build
+
+# 2. La base, les migrations en tâche ponctuelle, puis le service
+docker compose $PROD up -d base
+docker compose $PROD run --rm migrations
+docker compose $PROD up -d api
+
+# 3. Vérifier
+docker compose $PROD ps                # api : « (healthy) » au bout de quelques secondes
+curl -s localhost:8080/sante/pret
+docker compose $PROD logs api --tail=20
+```
+
+Le mot de passe de la base est en hexadécimal : un `/` ou un `+` venus de base64 casseraient
+l'adresse `postgresql://…`. Créez le gestionnaire comme à l'étape 8, avec `$PROD`.
+
+Le **retour arrière** : les images des versions précédentes sont restées sur la machine.
+
+```bash
+docker image ls outiltheque/api                          # une étiquette par version déployée
+VERSION=<version-précédente> docker compose $PROD up -d api
+```
+
+Nous avons rejoué cette séquence (Docker 29, Compose 5) avec une maquette de l'API : sonde
+« healthy », port 5432 fermé sur la machine, retour à l'étiquette précédente, et refus de démarrer
+quand `VERSION` manque.
+
+Le tableau « répétition locale → production » se remplit aussi, autrement :
+
+| Sur une plateforme managée | Sur la machine de l'établissement |
+|---|---|
+| le **registre** | les images étiquetées, gardées sur la machine (`docker image ls`) |
+| la **base managée**, sauvegardée | le service `base` et son volume ; **à vous** les sauvegardes : `docker compose $PROD exec -T base pg_dump -U outiltheque outiltheque > sauvegarde.sql` |
+| les **secrets** | le fichier `.env` de la machine, droits `600`, jamais commité |
+| la **tâche** de migration | `docker compose $PROD run --rm migrations` |
+| les **sondes** | le `healthcheck` de Docker et `restart: unless-stopped` |
+| les **journaux** | `docker compose $PROD logs` |
+| l'**URL en HTTPS** | celle du proxy inverse de l'établissement, s'il en place un devant la machine ; sinon l'API reste en HTTP sur le réseau interne |
+
+Notez dans le journal de déploiement ce que la plateforme vous aurait donné et que vous n'avez
+pas : sauvegardes automatiques, HTTPS, plusieurs instances, mise à l'échelle. Une machine unique
+est un **point unique de défaillance** : si elle tombe, tout tombe. Et sans HTTPS, pas de mot de
+passe en production réelle : les identifiants circuleraient en clair.
+
 <KeyConcept title="Le déploiement se joue en dehors de l'image">
   L'image est la partie facile : elle est identique partout. Ce qui fait réussir ou échouer une mise
   en ligne se passe autour d'elle : la configuration (vérifiée au démarrage), la base (migrée
@@ -637,7 +731,8 @@ l'ancienne ne la retrouvera pas. C'est l'objet de l'exercice.
   La répétition générale avec Compose sert à rater tout cela sur votre machine plutôt qu'en ligne.
 </KeyConcept>
 
-**Critère « terminé » de la séance 2 :** l'URL publique répond en HTTPS ; un gestionnaire créé par
+**Critère « terminé » de la séance 2 :** l'API répond en ligne (URL publique en HTTPS sur une
+plateforme ; adresse de la machine, ou de son proxy, sinon) ; un gestionnaire créé par
 tâche ponctuelle se connecte ; une version a été déployée puis annulée par un retour arrière, avec
 les commandes et les réponses notées dans le journal de déploiement.
 
@@ -681,15 +776,16 @@ les commandes et les réponses notées dans le journal de déploiement.
 
 ## Livrable et critère « terminé »
 
-- L'URL publique de l'API, et `/docs` accessible.
+- L'URL de l'API (publique sur une plateforme, ou l'adresse de la machine), et `/docs` accessible.
 - Le dépôt, avec `Dockerfile`, `.dockerignore`, `compose.yaml`, `.env.example` (sans aucun secret)
   et les tests de bout en bout sur PostgreSQL.
 - Le **journal de déploiement** : chaque commande lancée, sa sortie utile, la vérification en ligne,
   le retour arrière, et ce qui a échoué en route avec la correction.
-- Le tableau « répétition locale → plateforme » rempli pour la plateforme utilisée.
+- Le tableau « répétition locale → plateforme » rempli pour la plateforme ou la machine utilisée.
 
 L'atelier est **terminé** quand votre binôme redéploie une nouvelle version en suivant seulement
-votre journal, et que vous savez dire combien coûte le service s'il reste allumé un mois.
+votre journal, et que vous savez dire combien coûte le service s'il reste allumé un mois (sur la
+machine de l'établissement : combien coûterait la même chose sur une plateforme).
 
 ## Pièges
 
@@ -763,12 +859,20 @@ votre journal, et que vous savez dire combien coûte le service s'il reste allum
 et le déploiement d'applications ». S'appuie sur 5.3.4 et 5.3.5 (R5.DWeb-DI.08, séances HC6 à HC9),
 qui doivent précéder : l'atelier n'y revient pas, il les applique à une API avec base de données.
 
-**Matériel :** Docker et Compose sur les postes (ou une machine de TP partagée). Pour l'étape 9,
-trois possibilités, à choisir en début d'année : un projet sur une plateforme de conteneurs avec
-crédits éducation ; une plateforme européenne dont l'établissement a un compte ; à défaut, la
-répétition générale tient lieu de déploiement, sur une machine virtuelle de l'établissement
-(Compose y tourne tel quel) et l'étape 9 se fait en lecture commentée. Vérifier les conditions et
-les tarifs du moment ; ne jamais faire saisir de carte bancaire personnelle aux étudiants.
+**Matériel :** Docker et Compose sur les postes (ou une machine de TP partagée). Pour les étapes 9
+et 10, deux voies, à choisir en début d'année selon ce que fournit l'établissement ; la page les
+déroule toutes les deux :
+
+- **Plateforme de conteneurs avec crédits éducation** (le déroulé Cloud Run de la page) : un projet
+  par binôme ou un projet partagé, ouvert par l'enseignant au titre d'un programme éducation, avec
+  une alerte de budget. Vérifier les conditions et les tarifs du moment ; ne jamais faire saisir de
+  carte bancaire personnelle aux étudiants. La transposition à une autre plateforme (européenne ou
+  non) passe par le tableau « local → plateforme ».
+- **Machine de l'établissement** (section « Sans compte cloud ») : une machine virtuelle Linux par
+  binôme, ou une machine partagée avec un port par binôme (changer `8080:8080` et le nom du projet
+  Compose avec `-p`), joignable en SSH, avec Docker et Compose. Aucun compte extérieur. Si un proxy
+  inverse avec certificat est disponible, il donne l'HTTPS ; sinon, l'écart est noté dans le journal.
+  La partie Cloud Run se lit alors en lecture commentée, avec le tableau de correspondance.
 
 **Déroulé suggéré (séance 1, 3 h) :**
 1. Le contrat des douze facteurs appliqué à l'outilthèque — 20 min
@@ -784,7 +888,7 @@ les tarifs du moment ; ne jamais faire saisir de carte bancaire personnelle aux 
 1. Dockerfile à trois cibles, `prisma generate` sans base — 25 min
 2. Répétition générale avec Compose, constats (lecture seule, base arrêtée) ; quiz — 45 min
 3. Tableau « local → plateforme » pour la plateforme retenue — 15 min
-4. Mise en ligne : registre, secrets, migrations, service — 50 min
+4. Mise en ligne (plateforme, ou machine de l'établissement) : images, secrets, migrations, service — 50 min
 5. Vérification en ligne, puis retour arrière volontaire — 25 min
 6. Exercice du renommage, mise en commun — 20 min
 
