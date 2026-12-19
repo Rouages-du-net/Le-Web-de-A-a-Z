@@ -94,7 +94,8 @@ projets/<nom>/
 Le site est 100 % statique : `npm run build` produit `dist/` (`.htaccess` inclus), servi à la racine du
 sous-domaine `web-a-z.rouages.net`. Le workflow `.github/workflows/deploy.yml` (« Déployer sur cPanel »)
 le publie **automatiquement par FTPS à chaque push sur `main`** (ou à la main depuis l'onglet Actions) :
-vérification des types → compilation → PDF et projets en .zip → vérification des liens → envoi. Si une étape échoue, rien n'est envoyé
+vérification des types → compilation → PDF et projets en .zip → vérification des liens → édition PN 2022
+sous `/2022-2026/` si le tag `pn-2022-2026` existe (voir [Éditions](#éditions)) → envoi. Si une étape échoue, rien n'est envoyé
 et le site en ligne reste dans son état précédent. Seuls les fichiers modifiés sont renvoyés
 (état conservé sur le serveur dans `.ftp-deploy-sync-state.json`).
 
@@ -119,6 +120,86 @@ PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx
 Événements envoyés : `playground-reset`, `playground-console`, `playground-fullscreen`,
 `playground-codesandbox`, `quiz-answer` (propriétés `result` = correct/incorrect et `question`),
 `page-read` et `teacher-mode-toggle`.
+
+## Éditions
+
+Le programme national (PN 2022) évolue. Le livre existe donc en deux éditions, sur le même domaine :
+
+| Édition | Adresse | Source | Évolue ? |
+|---|---|---|---|
+| **Courante** | `https://web-a-z.rouages.net/` | branche `main` | oui, vers le nouveau programme |
+| **PN 2022 (2022-2026)** | `https://web-a-z.rouages.net/2022-2026/` | tag git `pn-2022-2026` | non, figée |
+
+Un bandeau en tête de chaque page (`src/components/overrides/Banner.astro`) relie les deux : l'édition courante
+annonce qu'elle évolue et renvoie vers l'édition PN 2022 ; l'édition PN 2022 précise qu'elle n'évolue plus et
+renvoie vers l'édition en cours. L'édition PN 2022 porte `<meta name="robots" content="noindex">` (et l'en-tête
+HTTP `X-Robots-Tag: noindex` pour ses PDF et .zip), son nom de site est « Le Web de A à Z (PN 2022) » et elle n'a
+pas de lien « Modifier cette page ».
+
+**Construction.** Le même code produit les deux éditions, selon deux variables lues au build
+(`src/edition.ts`) :
+
+- `SITE_BASE` : sous-chemin (option `base` d'Astro), `/` par défaut ;
+- `EDITION` : `courante` (par défaut) ou `archive-2022-2026`.
+
+Sans variable, le build est celui de l'édition courante, à la racine. Sous un sous-chemin, les liens
+internes `/…` reçoivent le préfixe : liens des pages MDX par un plugin du compilateur Markdown
+(`src/lib/liens-base.mjs`), liens des composants par `withBase()` (`src/lib/base.ts`), boutons de l'accueil
+par `src/route-middleware.ts`, redirections dans `astro.config.mjs`, `.htaccess` (page 404) par
+`src/lib/htaccess-edition.mjs`. **Dans un composant, tout lien interne écrit en dur passe par `withBase()`**,
+et tout chemin lu dans l'adresse (`location.pathname`) par `sansBase()` avant de servir d'identifiant.
+
+Construire et vérifier l'édition PN 2022 en local (dans un dossier à part, ici `dist-2022-2026/`, ignoré
+par git) :
+
+```bash
+export SITE_BASE=/2022-2026 EDITION=archive-2022-2026 DIST=dist-2022-2026
+npm run build -- --outDir dist-2022-2026
+npm run pdf && npm run zip
+npm run check:links          # tout lien interne doit commencer par /2022-2026/
+npm run check:playgrounds    # le serveur local monte dist-2022-2026 sous /2022-2026/
+npm run check:a11y -- 00-prologue/
+```
+
+Les scripts de vérification, `pdf` et `zip` lisent `DIST` (dossier du build) et `SITE_BASE`
+(`scripts/lib-serveur.mjs`). Le job « edition-sous-chemin » de `.github/workflows/tests.yml` fait ces
+vérifications sur chaque pull request, pour que le support du sous-chemin ne se dégrade pas.
+
+**Publication.** `.github/workflows/deploy.yml` construit d'abord l'édition courante dans `dist/`, puis,
+si le tag `pn-2022-2026` existe, le récupère dans un `git worktree`, y lance `npm ci`, la compilation avec
+les variables ci-dessus, `pdf`, `zip` et `check:links`, et copie le résultat dans `dist/2022-2026/`. Les deux
+éditions partent dans **le même envoi FTPS** : la synchronisation (`.ftp-deploy-sync-state.json`) n'efface
+donc ni l'une ni l'autre. Sans tag, l'étape est sautée avec une notice et rien n'est publié sous
+`/2022-2026/` (le lien du bandeau de l'édition courante mène alors à la page 404). Si le tag existe mais que
+sa compilation échoue, le déploiement s'arrête et rien n'est envoyé.
+
+Le tag se crée **une fois, sur le commit de merge** dans `main` qui contient le support des éditions
+(et le contenu PN 2022 définitif) :
+
+```bash
+git switch main && git pull
+git tag -a pn-2022-2026 -m "Édition conforme au PN 2022 (BUT MMI, 2022-2026)"
+git push origin pn-2022-2026
+```
+
+puis relancer « Déployer sur cPanel » (onglet Actions) ou attendre le prochain push sur `main`. Pour
+corriger l'édition figée plus tard (lien mort, coquille), déplacer le tag sur un commit qui part du tag
+(`git tag -f -a pn-2022-2026 <commit>` puis `git push -f origin pn-2022-2026`) et relancer le déploiement.
+
+**Progression et sauvegardes.**
+
+- **Identifiants communs** : les pages et les quiz sont identifiés sans le sous-chemin (`/01-fondations/…`,
+  `/01-fondations/…#0`). Une sauvegarde exportée d'une édition se restaure dans l'autre, avec les mêmes pages
+  et quiz cochés (sauf ce que le nouveau programme aura déplacé ou renuméroté). Le tableau de classe accepte
+  les fichiers des deux éditions.
+- **Stockage séparé** : l'édition PN 2022 range sa progression et l'identité sous ses propres clés
+  (`web-a-z:2022-2026:progress:v2`, `web-a-z:2022-2026:identite`) ; les clés de l'édition courante
+  (`web-a-z:progress:v2`, `web-a-z:identite`) ne changent pas. Les deux éditions, sur le même domaine, ne
+  mélangent donc pas leurs progressions ; on passe de l'une à l'autre par « Sauvegarder » puis « Restaurer ».
+- **Partagé** : le thème clair ou sombre et le mode enseignant (`web-a-z:teacher`), simples préférences.
+- **Fichier de sauvegarde** : champ `edition` ajouté (`courante` ou `archive-2022-2026`), à titre
+  d'information ; il n'est pas vérifié à la restauration, et les fichiers plus anciens (sans ce champ)
+  restent acceptés.
 
 ## Mode enseignant et progression
 

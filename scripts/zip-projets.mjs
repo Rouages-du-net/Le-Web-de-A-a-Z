@@ -12,8 +12,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { dossierArchive, listerFichiers, listerProjets } from './lib-projets.mjs';
+import { DIST } from './lib-serveur.mjs';
 
-const sortie = path.resolve('dist', 'telechargements', 'projets');
+// Variable DIST : build dans un autre dossier (ex. l'édition PN 2022, voir lib-serveur.mjs)
+const sortie = path.join(DIST, 'telechargements', 'projets');
 
 // Date fixe des entrées (format MS-DOS) : 1er janvier 2026, 00:00
 const DATE_DOS = ((2026 - 1980) << 9) | (1 << 5) | 1;

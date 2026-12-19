@@ -3,6 +3,7 @@
 // ENTIÈREMENT LOCAL : rien n'est envoyé ni enregistré ; fermer l'onglet efface tout.
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { BACKUP_MAX_BYTES, parseBackup } from '@/lib/progress';
+import { withBase } from '@/lib/base';
 import {
   groupByStudent,
   hash32,
@@ -472,7 +473,7 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
                     {rows.map((r) => (
                       <tr key={r.page.path} data-path={r.page.path}>
                         <th scope="row">
-                          <a href={r.page.path}>{r.page.title}</a>
+                          <a href={withBase(r.page.path)}>{r.page.title}</a>
                         </th>
                         <td data-col="lu">
                           {fmtPct(percent(r.readBy, n))} <span className="tdc-sub">({r.readBy})</span>
@@ -511,14 +512,14 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
                     return (
                       <tr key={q.id} data-quiz-id={q.id}>
                         <th scope="row">
-                          <a href={`${q.path}#${q.anchor}`}>{label}</a>
+                          <a href={withBase(`${q.path}#${q.anchor}`)}>{label}</a>
                         </th>
                         <td>{q.title}</td>
                         <td data-col="reussite">{fmtPct(percent(ok, tried))}</td>
                         <td data-col="etudiants">{tried}</td>
                         <td data-col="tentatives">{attempts}</td>
                         <td>
-                          <a href={`${q.path}?enseignant=1#${q.anchor}`} aria-label={`Notes enseignant : ${label}`}>
+                          <a href={withBase(`${q.path}?enseignant=1#${q.anchor}`)} aria-label={`Notes enseignant : ${label}`}>
                             Notes enseignant
                           </a>
                         </td>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { withBase } from '@/lib/base';
 
 interface Chapter {
   id: string;
@@ -231,7 +232,7 @@ export default function ProgressionMap() {
                       </span>
                       {ch.status === 'available' && ch.url ? (
                         <a
-                          href={ch.url}
+                          href={withBase(ch.url)}
                           style={{
                             color: '#15803d',
                             textDecoration: 'none',

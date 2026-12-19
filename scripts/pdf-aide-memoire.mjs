@@ -3,10 +3,11 @@
 //   npm run pdf
 // Sortie : dist/telechargements/<page>.pdf, liés depuis les pages d'aide-mémoire.
 // Variable PW_CHROMIUM : chemin d'un Chromium déjà installé (facultatif).
+// Variables DIST et SITE_BASE : build dans un autre dossier, sous un sous-chemin (voir lib-serveur.mjs).
 import fs from 'node:fs';
-import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { DIST as dist, PREFIXE, servir } from './lib-serveur.mjs';
 
 const PAGES = [
   { url: 'annexes/cheatsheet-css/', fichier: 'aide-memoire-css.pdf' },
@@ -15,20 +16,13 @@ const PAGES = [
   { url: 'annexes/boite-a-outils/', fichier: 'boite-a-outils.pdf' },
 ];
 
-const dist = path.resolve('dist');
 const sortie = path.join(dist, 'telechargements');
+// Pied de page : adresse de l'édition (sous-chemin compris) et, pour l'édition PN 2022, son nom
+const nomLivre = process.env.EDITION === 'archive-2022-2026' ? 'Le Web de A à Z, édition PN 2022' : 'Le Web de A à Z';
+const adresse = `web-a-z.rouages.net${PREFIXE}`;
 fs.mkdirSync(sortie, { recursive: true });
 
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
-const serveur = http.createServer((req, res) => {
-  let p = path.join(dist, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
-  if (!p.startsWith(dist) || !fs.existsSync(p)) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'Content-Type': types[path.extname(p)] ?? 'application/octet-stream' });
-  fs.createReadStream(p).pipe(res);
-});
-await new Promise((ok) => serveur.listen(0, ok));
-const base = `http://localhost:${serveur.address().port}`;
+const { url: base, fermer } = await servir();
 
 const navigateur = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 // Thème clair à l'impression, quelle que soit la préférence du système
@@ -49,7 +43,7 @@ for (const { url, fichier } of PAGES) {
     displayHeaderFooter: true,
     headerTemplate: '<span></span>',
     footerTemplate: `<div style="font-size:8px;width:100%;padding:0 12mm;display:flex;justify-content:space-between;color:#555">
-      <span>Le Web de A à Z — web-a-z.rouages.net — CC BY-SA 4.0</span>
+      <span>${nomLivre} — ${adresse} — CC BY-SA 4.0</span>
       <span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
   });
   console.log(`✓ telechargements/${fichier}`);
@@ -57,4 +51,4 @@ for (const { url, fichier } of PAGES) {
 }
 
 await navigateur.close();
-serveur.close();
+fermer();

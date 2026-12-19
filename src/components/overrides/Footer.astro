@@ -2,6 +2,7 @@
 // Pied de page de Starlight précédé d'une case « J'ai terminé ce chapitre ».
 // Le même script coche les pages lues dans la barre latérale.
 import Default from '@astrojs/starlight/components/Footer.astro';
+import { withBase } from '@/lib/base';
 
 // Pas de case sur l'accueil, les pages de partie, les annexes ni la page de progression
 const id = Astro.locals.starlightRoute.id;
@@ -15,7 +16,7 @@ const trackable = id.includes('/') && !id.startsWith('annexes');
         <input type="checkbox" class="page-progress-input" data-umami-event="page-read" />
         <span>J'ai terminé ce chapitre</span>
       </label>
-      <a href="/progression/">Voir ma progression →</a>
+      <a href={withBase('/progression/')}>Voir ma progression →</a>
     </div>
   )
 }
@@ -35,15 +36,17 @@ const trackable = id.includes('/') && !id.startsWith('annexes');
     normalizePath,
     setPageRead,
   } from '@/lib/progress';
+  import { sansBase } from '@/lib/base';
 
-  const here = normalizePath(location.pathname);
+  // chemins de page sans le sous-chemin de l'édition : mêmes identifiants dans les deux éditions
+  const here = normalizePath(sansBase(location.pathname));
 
   function render() {
     const { pages } = loadProgress();
     const input = document.querySelector<HTMLInputElement>('.page-progress-input');
     if (input) input.checked = Boolean(pages[here]);
     document.querySelectorAll<HTMLAnchorElement>('#starlight__sidebar a[href]').forEach((a) => {
-      const path = normalizePath(new URL(a.href).pathname);
+      const path = normalizePath(sansBase(new URL(a.href).pathname));
       a.toggleAttribute('data-read', Boolean(pages[path]));
     });
   }

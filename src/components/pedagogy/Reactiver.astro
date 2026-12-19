@@ -5,6 +5,7 @@
 // Ce n'est pas un PredictionQuiz : rien n'est enregistré, et la numérotation des quiz de la page
 // (src/lib/quiz-index.mjs) n'est pas décalée.
 import { reactiver, cycleDe } from '@/code/reactiver';
+import { withBase } from '@/lib/base';
 
 interface Props {
   /** Numéro du groupe dans le livre, ex. "2.3" (clé de src/code/reactiver.ts). */
@@ -42,7 +43,7 @@ const enLigne = (s: string) =>
           <p class="reactiver-question" set:html={enLigne(r.question)} />
           <p class="reactiver-source">
             <span class="reactiver-cycle">{cycleDe(r.chapitre)}</span>
-            Vu dans <a href={r.lien}>{r.chapitre}</a>
+            Vu dans <a href={withBase(r.lien)}>{r.chapitre}</a>
           </p>
           <details>
             <summary>
