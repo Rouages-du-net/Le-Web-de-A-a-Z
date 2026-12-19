@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="420" viewBox="0 0 1160 420" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title>Diagramme d'états-transitions UML de la réservation d'un atelier de La Rustine</title>
+  <!--
+    Le Web de A à Z, chapitre « Modéliser une interface » (03-front-moderne/03-serveur-et-donnees).
+    Diagramme d'états-transitions (notation UML) : cinq états, un état initial, un état final.
+    Étiquette d'une transition : événement [garde] / action.
+    La même information est donnée dans la table des transitions du chapitre.
+  -->
+  <defs>
+    <marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1f2933"/>
+    </marker>
+  </defs>
+  <rect width="1160" height="420" fill="#ffffff"/>
+
+  <!-- ===== États ===== -->
+  <g stroke="#1f2933" stroke-width="2" fill="#f4f1ea">
+    <rect x="60" y="150" width="170" height="60" rx="16"/>
+    <rect x="430" y="150" width="180" height="60" rx="16"/>
+    <rect x="780" y="150" width="130" height="60" rx="16"/>
+    <rect x="990" y="150" width="140" height="60" rx="16"/>
+    <rect x="780" y="320" width="130" height="60" rx="16"/>
+  </g>
+  <g font-size="17" font-weight="700" fill="#1f2933" text-anchor="middle">
+    <text x="145" y="186">choix</text>
+    <text x="520" y="186">coordonnees</text>
+    <text x="845" y="186">envoi</text>
+    <text x="1060" y="186">confirmee</text>
+    <text x="845" y="356">echec</text>
+  </g>
+
+  <!-- ===== État initial et état final ===== -->
+  <circle cx="24" cy="180" r="9" fill="#1f2933"/>
+  <circle cx="1060" cy="300" r="13" fill="none" stroke="#1f2933" stroke-width="2"/>
+  <circle cx="1060" cy="300" r="8" fill="#1f2933"/>
+
+  <!-- ===== Transitions ===== -->
+  <g fill="none" stroke="#1f2933" stroke-width="1.6" marker-end="url(#fleche)">
+    <!-- initial → choix -->
+    <path d="M33 180 L58 180"/>
+    <!-- choix ↺ CHOISIR -->
+    <path d="M110 150 C110 96, 180 96, 180 148"/>
+    <!-- choix → coordonnees : SUIVANT -->
+    <path d="M230 168 L428 168"/>
+    <!-- coordonnees → choix : RETOUR -->
+    <path d="M430 196 L232 196"/>
+    <!-- coordonnees ↺ VALIDER [invalide] -->
+    <path d="M480 150 C480 96, 560 96, 560 148"/>
+    <!-- coordonnees → envoi : VALIDER [valide] -->
+    <path d="M610 180 L778 180"/>
+    <!-- envoi → confirmee : SUCCES -->
+    <path d="M910 180 L988 180"/>
+    <!-- confirmee → final -->
+    <path d="M1060 210 L1060 285"/>
+    <!-- envoi → echec : ECHEC -->
+    <path d="M825 210 L825 318"/>
+    <!-- echec → envoi : REESSAYER -->
+    <path d="M865 320 L865 212"/>
+    <!-- echec → coordonnees : MODIFIER -->
+    <path d="M780 350 L520 350 L520 212"/>
+  </g>
+
+  <!-- ===== Étiquettes : événement [garde] / action ===== -->
+  <g font-size="13" fill="#1f2933" text-anchor="middle">
+    <text x="145" y="86">CHOISIR(c) / mémoriser c</text>
+    <text x="330" y="158">SUIVANT [créneau choisi]</text>
+    <text x="330" y="216">RETOUR</text>
+    <text x="520" y="78">VALIDER(e) [e invalide]</text>
+    <text x="520" y="94">/ afficher l'erreur</text>
+    <text x="695" y="154">VALIDER(e) [e valide]</text>
+    <text x="695" y="170">/ envoyer la demande</text>
+    <text x="950" y="170">SUCCES</text>
+    <text x="650" y="342">MODIFIER</text>
+  </g>
+  <g font-size="13" fill="#1f2933">
+    <text x="815" y="270" text-anchor="end">ECHEC(m)</text>
+    <text x="875" y="262">REESSAYER</text>
+    <text x="875" y="278">/ renvoyer la demande</text>
+  </g>
+
+  <!-- ===== Légende ===== -->
+  <g font-size="13" fill="#5f6670">
+    <text x="24" y="404">● état initial · ◉ état final · étiquette d'une transition : ÉVÉNEMENT(paramètre) [garde] / action</text>
+  </g>
+</svg>

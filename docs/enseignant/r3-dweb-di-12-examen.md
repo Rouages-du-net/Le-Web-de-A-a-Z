@@ -1,10 +1,17 @@
-# R3.12 Développement front et intégration (S3) : épreuve, sujet, corrigé, barème
+# R3.DWeb-DI.12 Développement front et événementiel (S3 ; R3.12 au PN 2022) : épreuve, sujet, corrigé, barème
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
+> **Passage au PN 2027 (lot 2) :** ce fichier s'appelait `r3-12-examen.md`. Le sujet a été écrit pour
+> le R3.12 du PN 2022 (35 h) ; R3.DWeb-DI.12 en a 20. Il évalue des chapitres sortis du plan de
+> séances (3.2.3 routage, 3.2.4 état global, 3.4.1 et 3.4.3, 3.6.1) : retirez les questions qui en
+> dépendent (A3 en partie, A5, A6, questions d'oral sur 3.4.1 et 3.4.3) ou traitez ces chapitres
+> avant l'épreuve. Il n'évalue ni Sass (passé en R3.11) ni les médias (3.2.6) ni les patterns de
+> comportement (3.5.4), désormais dans le plan.
+
 | | |
 |---|---|
-| **Ressource** | R3.12 Développement front et intégration (AC24.01, AC24.03, AC24.05) |
+| **Ressource** | R3.DWeb-DI.12 Développement front et événementiel (PN 2027 : AC24.04, AC24.05) |
 | **Chapitres évalués** | 3.1.1 à 3.1.3 Penser en composants · 3.2.1 à 3.2.4 Du vanilla aux frameworks · 3.4.1 à 3.4.3 Structures de données, complexité, mémoïsation · 3.6.1 Des données aux indicateurs · 3.6.2 Graphiques interactifs |
 | **Format** | Prédiction sur papier (35 min) ; développement sur machine dans un projet fourni (1 h 50) ; oral au poste (15 min) |
 | **Durée totale** | 2 h 25 de composition, plus 15 min d'oral |

@@ -4,7 +4,7 @@ description: "L'API des médias (événements, play() et sa promesse, lecture au
 sidebar:
   order: 9
   badge:
-    text: R3.12
+    text: R3.DWeb-DI.12
     variant: note
 ---
 
@@ -16,14 +16,15 @@ import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/03-front-moderne/02-du-vanilla-aux-frameworks/06-medias-riches';
+import AC from '@/components/pedagogy/AC.astro';
 
 Un musée veut un audioguide aux couleurs de son exposition, avec les chapitres de chaque salle. Une
 radio associative veut que ses épisodes se lisent avec la transcription qui défile. Un festival veut
 une bande-annonce dont les sous-titres respectent sa charte. Les contrôles natifs de `<video>` ne
 savent rien faire de tout cela : il faut **piloter le média en TypeScript**.
 
-Le programme de R3.12 demande d'« intégrer des éléments multimédia : vidéos, sons… » avec des
-bibliothèques front, en les configurant et en les adaptant. Ce chapitre vous donne ce qu'il faut pour
+Le programme national demande, en développement front (R3.DWeb-DI.12), de « développer ou
+adapter des bibliothèques front pour l'intégration d'éléments multimédia : vidéos, sons… ». Ce chapitre vous donne ce qu'il faut pour
 le faire en sachant ce qui se passe dessous :
 
 - l'**API des médias** : propriétés, méthodes, événements, et la promesse de `play()` ;
@@ -290,8 +291,8 @@ Un fichier unique a deux défauts pour une longue vidéo : tout le monde reçoit
 une connexion qui faiblit provoque des coupures. Le **streaming adaptatif** découpe la vidéo en
 segments de quelques secondes, encodés à plusieurs débits, et le lecteur choisit le débit segment
 par segment. Deux formats dominent, **HLS** (listes `.m3u8`) et **DASH** (manifeste `.mpd`). Le
-côté serveur (encodage, hébergement, direct) est traité au S4 dans
-[Servir des médias lourds](/04-specialisation/03-deploiement/01-serveur-web/#servir-des-médias-lourds) ;
+côté serveur (encodage, hébergement, direct) est présenté dans
+[Servir des médias lourds](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/#servir-des-médias-lourds) ;
 côté front, une bibliothèque s'en charge, en s'appuyant sur l'API Media Source Extensions du
 navigateur :
 
@@ -607,14 +608,13 @@ synchronisation pour vous.
   </ol>
 </LLMActivity>
 
-<TeacherNote title="Audio et vidéo sur mesure — R3.12">
+<TeacherNote title="Audio et vidéo sur mesure — R3.DWeb-DI.12">
 
-**Visée :** R3.12, item « Utilisation, configuration et adaptation de librairies front pour
-l'intégration d'éléments multimédia : vidéos, sons… », avec les items « Programmation
-événementielle » et « Accessibilité : une part importante de la norme WCAG ». AC24.03 « Intégrer,
-produire ou développer des interactions riches ou des dispositifs interactifs ». Mobilisable en
-SAÉ 3.DWeb-DI.03 (application interactive) et dans tout projet qui intègre les productions
-audiovisuelles des étudiants.
+**Visée :** R3.DWeb-DI.12, item « Développement ou adaptation de bibliothèques "front" pour
+l'intégration d'éléments multimédia : vidéos, sons… », avec l'item « Programmation
+événementielle » ; l'accessibilité du lecteur relève de R3.11 (« principes de l'accessibilité »).
+<AC code="AC24.04" />. Mobilisable en SAÉ 3.03 (« intégration interactive ») et dans tout projet
+qui intègre les productions audiovisuelles des étudiants (R3.10 Audiovisuel et animation).
 
 **Prérequis :** 1.2.5 (médias en HTML, WebVTT), événements et DOM en TypeScript (2.3), un premier
 composant React (3.2.2).

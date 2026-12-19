@@ -1,0 +1,400 @@
+---
+title: "Écoconcevoir une interface"
+description: "Mesurer ce que coûte une page (poids transféré, requêtes, taille du DOM, code inutile), agir sur les images, les polices, le JavaScript, le CSS, le cache et les fonctionnalités elles-mêmes, et situer sa démarche dans le RGESN"
+sidebar:
+  order: 3
+  badge:
+    text: R3.11
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/08-integration-avancee/03-ecoconception';
+
+Au S1, vous avez appris à **peser** une page dans l'onglet Réseau des DevTools, et vu que les
+images en font presque toujours la plus grosse part (voir
+[Médias](/01-fondations/02-html-semantique/05-medias/), « Mesurer le poids d'une page »). Au S3,
+vos interfaces ont grandi : un framework, des composants, des bibliothèques, des polices, des
+données chargées depuis une API. Chacun de ces choix a un coût, que l'utilisateur paie en attente,
+en batterie et en données mobiles, et que l'environnement paie en énergie et en matériel.
+
+**Écoconcevoir**, c'est faire entrer ce coût dans les décisions, au même titre que l'apparence ou
+l'accessibilité. Ce chapitre donne une méthode en deux temps : **mesurer**, puis **agir**, du plus
+rentable au moins rentable. Produire des interfaces optimisées fait partie de l'apprentissage
+critique <AC code="AC24.01" />.
+
+<Prerequisite items={[
+  "Peser une page dans l'onglet Réseau, cache désactivé (1.2.5 Médias)",
+  "Formats d'image, srcset et sizes (1.2.5, et Sass et frameworks CSS en 3.8.1)",
+  "Un framework front et son outil de build, Vite (3.2)",
+  "Le DOM et TypeScript dans le navigateur (2.2)"
+]} />
+
+## Mesurer
+
+On ne réduit bien que ce que l'on mesure, et on ne compare que ce que l'on mesure **de la même
+façon**. Avant de toucher au code, fixez un protocole et tenez-vous-y.
+
+### Le protocole
+
+1. **Une page, un parcours.** Choisissez la page ou le parcours à mesurer (l'accueil, la liste
+   des ateliers, la réservation complète) et notez-le.
+2. **Un premier chargement.** DevTools ouverts, onglet Réseau, case « Désactiver le cache »
+   cochée, rechargez. C'est ce que vit un visiteur qui arrive pour la première fois.
+3. **Quatre grandeurs**, notées à chaque mesure :
+
+| Grandeur | Où la lire | Ce qu'elle dit |
+|---|---|---|
+| **Requêtes** | Barre de résumé de l'onglet Réseau | Combien d'allers-retours avec des serveurs, y compris ceux des tiers (polices, statistiques, vidéos intégrées) |
+| **Poids transféré** | Barre de résumé, première valeur | Ce qui a traversé le réseau, compressé ; triez la colonne de taille pour voir les plus gros fichiers, filtrez par type pour voir où va le poids |
+| **Éléments du DOM** | Console : `document.querySelectorAll('*').length` | Ce que le navigateur doit garder en mémoire, mettre en page et repeindre |
+| **Code inutilisé** | Chrome : panneau **Coverage** (menu des DevTools, *More tools*) | La part de chaque fichier CSS et JavaScript qui n'a pas servi pendant le chargement |
+
+4. **Un deuxième chargement**, cache activé cette fois : ce que vit un visiteur qui revient.
+   La différence avec le premier dit ce que le cache vous fait gagner (voir plus bas).
+5. **Un réseau lent.** Le menu de limitation du débit de l'onglet Réseau (*throttling*) simule une
+   connexion mobile. Ce qui passe inaperçu sur la fibre de l'IUT devient visible.
+
+Un outil comme EcoIndex calcule un indicateur à partir de grandeurs de ce type ; le chapitre
+[Performance front-end](/04-specialisation/01-front-profondeur/02-performance/#éco-conception--la-performance-par-la-sobriété)
+du S4 en parle. Gardez en tête que c'est une estimation : elle sert surtout à comparer deux
+versions d'une même page. Les quatre mesures brutes, elles, se discutent et se vérifient.
+
+<KeyConcept title="Des octets et des requêtes, pas des grammes de CO₂">
+  Vous lirez souvent qu'une page « émet » tant de grammes de CO₂. Ces chiffres reposent sur des
+  modèles et des hypothèses (le mix électrique, la part du réseau, la durée de vie des appareils)
+  qui varient beaucoup d'une source à l'autre. Ce que vous maîtrisez et mesurez, ce sont des
+  **octets**, des **requêtes**, des **éléments** et du **calcul**. Raisonnez sur ces grandeurs, en
+  ordres de grandeur : diviser par dix le poids d'une page est un fait ; la conversion en
+  émissions est un modèle, dont il faut toujours citer la source.
+</KeyConcept>
+
+### Mesurer le code inutile
+
+Le panneau Coverage dit quelle part d'un fichier n'a pas servi. Le playground ci-dessous fait la
+même chose, en plus simple, pour le CSS : pour chaque règle de la feuille de style, il cherche
+si un élément de la page correspond à son sélecteur. La feuille contient un « kit » copié d'un
+ancien projet : carrousel, modale, onglets, bandeau de cookies… dont la page n'a pas l'usage.
+
+<CodePlayground
+  client:load
+  title="Mesurer le CSS inutile d'une page"
+  template="static"
+  difficulty={2}
+  files={code.playgroundCssInutile}
+  activeFile="/styles.css"
+/>
+
+Lisez le rapport sous la page, et ouvrez la console pour la liste des règles inutiles. Supprimez
+le kit (à partir du commentaire « Kit copié ») : la mesure se met à jour. Attention à la règle
+`@media` de la fin : une de ses trois règles sert, `.ateliers`.
+
+Cette mesure a deux limites, à connaître avant de supprimer quoi que ce soit dans un vrai projet.
+Une règle peut servir **plus tard** : une classe ajoutée par JavaScript à l'ouverture d'un menu,
+une page du site qui n'est pas celle-ci. Et une règle peut servir sur une **autre largeur**
+d'écran. C'est pour cela que l'on mesure sur un parcours complet, à plusieurs largeurs, et que
+l'on vérifie avant de supprimer.
+
+## Agir, du plus rentable au moins rentable
+
+### Les images et les médias
+
+C'est presque toujours le premier poste, et le S1 a donné les leviers : un format moderne (AVIF ou
+WebP), des dimensions adaptées à l'affichage, plusieurs tailles avec `srcset` et `sizes`,
+`loading="lazy"` sous la ligne de flottaison, pas de vidéo en lecture automatique. Le chapitre
+[Sass et frameworks CSS](/03-front-moderne/08-integration-avancee/01-sass-et-frameworks-css/) en
+a montré la mise en œuvre dans une application (« Les images en pratique »). Au S3, ajoutez deux
+questions :
+
+- **Cette image est-elle nécessaire ?** Une illustration décorative peut devenir un dégradé CSS,
+  un SVG de quelques centaines d'octets, ou rien.
+- **Qui fournit l'image ?** Dans une application, les images viennent souvent d'une API ou d'un
+  back office. Si les contributeurs y déposent des photos de plusieurs mégaoctets, c'est au back
+  office de les redimensionner au téléversement, pas au visiteur de les télécharger.
+
+### Les polices
+
+Une police personnalisée coûte un fichier par graisse et par style. Trois options, de la plus
+sobre à la plus coûteuse :
+
+1. **La police du système** (`font-family: system-ui, sans-serif`) : aucun téléchargement.
+2. **Une famille, peu de fichiers** : en WOFF2, hébergée avec le site, limitée aux graisses
+   utilisées. Une police **variable** réunit toutes les graisses dans un fichier, plus lourd
+   qu'une graisse seule : elle n'est rentable que si vous utilisez plusieurs graisses.
+3. **Un service de polices tiers** : une requête de plus vers un autre domaine, et des fichiers
+   que vous ne contrôlez pas.
+
+Avec `font-display: swap`, le texte s'affiche tout de suite dans la police de secours, puis change
+de police quand le fichier arrive : l'attente ne bloque plus la lecture.
+
+<PredictionQuiz
+  client:load
+  id="polices-telechargees"
+  code={code.quizPolices}
+  language="css"
+  question="Cache vide, le navigateur affiche la page. Combien de fichiers de police télécharge-t-il ?"
+  options={[
+    { text: "8 : tous les fichiers déclarés", correct: false },
+    { text: "2 : le 400 et le 700", correct: false },
+    { text: "3 : le 400, le 700 et le 400 italique", correct: true },
+    { text: "1 : le navigateur synthétise les autres graisses", correct: false }
+  ]}
+  explanation="Une règle @font-face ne déclenche aucun téléchargement à elle seule : le navigateur ne télécharge un fichier que lorsqu'un texte de la page en a besoin. Le corps du texte utilise le 400 ; le h1 et le strong, le 700 ; le em est en italique (font-style: italic par défaut) et hérite de la graisse 400 du paragraphe : il demande le 400 italique. Les cinq autres déclarations ne coûtent que leurs lignes de CSS. Mesurez-le en filtrant l'onglet Réseau sur « Police » (Font) : c'est la colonne de l'onglet qui fait foi, pas la feuille de style."
+/>
+
+### Le JavaScript
+
+Le JavaScript coûte deux fois : il se télécharge, puis il s'exécute sur l'appareil du visiteur,
+souvent un téléphone moins puissant que votre ordinateur. Trois questions, dans l'ordre :
+
+1. **Faut-il ce script ?** Un carrousel, une bibliothèque d'animation, un widget de discussion, un
+   deuxième outil de statistiques : chacun répond-il à un besoin réel ? Le HTML et le CSS font
+   aujourd'hui beaucoup de ce qui demandait une bibliothèque : `<details>` pour un accordéon,
+   `<dialog>` pour une modale, `scroll-snap` pour un défilement par cartes.
+2. **Faut-il toute la bibliothèque ?** Importez les fonctions utilisées
+   (`import { format } from 'date-fns'` plutôt que tout le paquet), et laissez l'outil de build
+   retirer le reste. Regardez le poids d'un paquet avant de l'installer.
+3. **Faut-il le charger tout de suite ?** Un composant lourd affiché seulement après un clic (une
+   carte, un éditeur) peut être chargé à ce moment-là, avec un `import()` dynamique, que votre
+   framework sait transformer en fichier séparé.
+
+Les **scripts tiers** (statistiques, publicités, vidéos et réseaux sociaux intégrés) méritent une
+mesure à part : filtrez l'onglet Réseau par domaine. Ce sont souvent eux qui pèsent le plus, et
+ce sont les seuls que vous ne pouvez pas optimiser, seulement garder ou retirer.
+
+### Le CSS
+
+Un CSS écrit à la main pour un site pèse rarement lourd. Le risque vient de ce que l'on importe :
+
+- **Un framework utilitaire** qui analyse vos fichiers sources ne génère que les classes que vous
+  utilisez : c'est le fonctionnement par défaut de Tailwind, vu en 3.8.1. Vérifiez quand même la
+  taille du fichier produit par le build.
+- **Un framework de composants** importé en entier embarque les styles de tous ses composants.
+  Avec Bootstrap, par exemple, importez seulement les modules Sass dont vous avez besoin.
+- **Un kit copié d'un ancien projet** : c'est le cas du playground ci-dessus.
+
+### Le cache
+
+Le cache évite de retélécharger ce qui n'a pas changé. Pour qu'il serve sans risque, deux choses
+vont ensemble :
+
+1. **Des noms de fichiers versionnés.** Au build, Vite ajoute au nom de chaque fichier une
+   empreinte calculée à partir de son contenu (`index-B3f9a1c2.js`). Si le contenu change,
+   le nom change, et le HTML pointe vers le nouveau nom.
+2. **Un en-tête de cache long** sur ces fichiers, puisqu'un nom donné ne change jamais de contenu.
+   Le HTML, lui, garde un cache court ou une revalidation, pour que les visiteurs voient la
+   nouvelle version.
+
+```http
+# Fichiers versionnés (assets/) : un an, sans revalidation
+Cache-Control: public, max-age=31536000, immutable
+
+# Le HTML : revalidé à chaque visite
+Cache-Control: no-cache
+```
+
+`no-cache` ne veut pas dire « pas de cache » : le navigateur garde la page, mais demande au
+serveur si elle a changé avant de la réutiliser ; si elle n'a pas changé, le serveur répond
+`304 Not Modified`, sans renvoyer le contenu. La configuration de ces en-têtes sur un serveur web
+relève du déploiement (R3.14) ; votre part, côté intégration, est de produire des fichiers
+versionnés et de vérifier les en-têtes reçus dans l'onglet Réseau.
+
+<PredictionQuiz
+  client:load
+  id="cache-immutable"
+  code={code.quizCache}
+  language="http"
+  question="Mardi, que se passe-t-il pour ce fichier JavaScript ?"
+  options={[
+    { text: "Il est retéléchargé : 48 213 octets", correct: false },
+    { text: "Le navigateur demande au serveur s'il a changé, qui répond 304", correct: false },
+    { text: "Aucune requête ne part : le fichier est lu dans le cache du navigateur", correct: true },
+    { text: "Cela dépend de la date de dernière modification du fichier sur le serveur", correct: false }
+  ]}
+  explanation="max-age=31536000 dit que la copie reste fraîche pendant un an (31 536 000 secondes) : tant qu'elle est fraîche, le navigateur la réutilise sans rien demander au serveur, et l'onglet Réseau indique qu'elle vient du cache. immutable ajoute que le contenu ne changera jamais à cette adresse : pas de revalidation. C'est sans risque parce que le nom contient une empreinte du contenu ; une nouvelle version aurait un autre nom. La réponse 304 serait celle d'une revalidation, le comportement de no-cache, qu'on réserve au HTML."
+/>
+
+### Les fonctionnalités : la sobriété
+
+Le levier le plus puissant agit avant le code : **la fonctionnalité doit-elle exister, et sous
+cette forme ?** Quelques questions à poser en conception, avec l'équipe et le client :
+
+- une vidéo en fond de page apporte-t-elle une information ?
+- un défilement infini vaut-il mieux qu'une pagination, qui laisse l'utilisateur s'arrêter et
+  charge seulement ce qu'il demande ?
+- une mise à jour en temps réel est-elle nécessaire, ou un bouton « Actualiser » suffit-il ?
+- une recherche doit-elle partir à chaque frappe, ou après une courte pause (un *debounce*) ?
+- faut-il garder les données, les comptes et les fichiers indéfiniment ?
+
+Ces questions ne relèvent pas que du développeur ; mais c'est souvent lui qui sait ce que coûte
+chaque réponse. Une fonctionnalité qui n'existe pas ne pèse rien, n'a pas de bug et n'a pas besoin
+d'être rendue accessible.
+
+<CommonError title="Optimiser ce qui ne pèse rien">
+  On passe une heure à minifier à la main un fichier CSS de 6 Ko, pendant que la page charge une
+  vidéo de fond de 8 Mo et trois scripts de statistiques. Triez d'abord l'onglet Réseau par taille
+  et par domaine : agissez sur le plus gros poste, mesurez, puis passez au suivant. La minification
+  et la compression, l'outil de build et le serveur les font déjà.
+</CommonError>
+
+## Le RGESN : le cadre de référence
+
+En France, la démarche est décrite par le **RGESN**, le référentiel général d'écoconception de
+services numériques. Il a été établi par l'Arcep et l'Arcom, avec l'ADEME, en application de la loi
+dite « REEN » (réduction de l'empreinte environnementale du numérique). D'après le site de l'Arcep,
+consulté en décembre 2026 :
+
+- la version en vigueur est la **version 2024**, publiée en mai 2024 ;
+- elle compte **78 critères**, chacun accompagné d'une fiche pratique qui en précise la mise en
+  œuvre ;
+- ils sont rangés en neuf familles, qui couvrent tout le cycle de vie du service : stratégie,
+  spécifications, architecture, expérience et interface utilisateur, contenus, front-end,
+  back-end, hébergement, algorithmie ;
+- pour se prévaloir du référentiel, un service doit publier une **déclaration d'écoconception** ;
+  des grilles d'auto-évaluation sont fournies.
+
+Le RGESN dépasse donc largement l'intégration : la stratégie (le service est-il utile ?) et
+l'hébergement y comptent autant que le poids des images. Le chapitre de performance du S4 en tire
+quatre réflexes de développeur front ; ce chapitre-ci en a détaillé la mesure et les leviers
+d'intégration. Lisez le référentiel lui-même sur le site de l'Arcep, ou sur
+[ecoresponsable.numerique.gouv.fr](https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/),
+plutôt qu'un résumé, et lisez au moins les fiches des familles « Frontend » et « Expérience et
+interface utilisateur (UX/UI) » : ce sont celles qui concernent le plus votre travail d'intégration.
+
+<KeyConcept title="Écoconception, accessibilité, performance : la même discipline">
+  Une page sobre se charge vite sur un vieux téléphone et une connexion lente : elle sert aussi
+  les personnes les moins bien équipées. Un HTML sémantique, sans `div` superflus ni bibliothèque
+  pour refaire un bouton, est à la fois plus léger et plus accessible. Les trois démarches se
+  mesurent, se vérifient sur un échantillon de pages, et se défendent par des chiffres : c'est ce
+  que l'on attend d'une intégration « avancée ».
+</KeyConcept>
+
+## À vous : peser, alléger, prouver
+
+<ExerciseBlock title="Exercice mesuré : alléger une page de votre SAÉ" difficulty={2}>
+
+Prenez une page de votre projet de SAÉ, ou à défaut la page d'accueil d'un site associatif de
+votre choix (enregistrée en local avec ses ressources).
+
+1. **Mesure initiale.** Suivez le protocole : requêtes, poids transféré, éléments du DOM, code
+   inutilisé (Coverage), au premier puis au deuxième chargement. Notez les trois fichiers les plus
+   lourds, et les domaines tiers.
+2. **Budget.** Fixez-vous un budget écrit, par exemple : « moins de 500 Ko transférés et moins de
+   20 requêtes au premier chargement ». Il n'existe pas de seuil officiel : le budget est une
+   décision d'équipe, que vous devez pouvoir justifier.
+3. **Trois actions.** Appliquez au moins trois leviers de ce chapitre, en commençant par le plus
+   gros poste. Pour chacun, notez ce que vous avez fait et pourquoi.
+4. **Mesure finale**, avec le même protocole. Vérifiez aussi que rien n'a régressé : le rendu sur
+   trois largeurs, le parcours au clavier, l'analyse axe.
+
+Remplissez le tableau :
+
+| Mesure | Avant | Après | Budget |
+|---|---|---|---|
+| Requêtes (premier chargement) | | | |
+| Poids transféré (premier chargement) | | | |
+| Poids transféré (deuxième chargement) | | | |
+| Éléments du DOM | | | |
+| CSS et JS inutilisés (Coverage) | | | |
+
+<details>
+<summary>Ce qu'on attend, et les résultats fréquents</summary>
+
+Un bon rendu n'est pas forcément celui qui gagne le plus : c'est celui qui **prouve** chaque gain
+par une mesure faite dans les mêmes conditions, et qui justifie ce qu'il a gardé. Sur des pages
+d'étudiants, les gains les plus fréquents viennent, dans l'ordre :
+
+1. des **images** (photos exportées à la taille d'origine, souvent plusieurs mégaoctets, ramenées à
+   quelques dizaines ou centaines de kilo-octets) ;
+2. des **polices** (des graisses déclarées mais jamais utilisées, ou un service tiers remplacé par
+   une police hébergée ou la police du système) ;
+3. des **bibliothèques** (une bibliothèque d'icônes entière pour trois icônes, remplacée par trois
+   SVG ; un carrousel remplacé par du `scroll-snap`) ;
+4. du **cache**, visible seulement au deuxième chargement : si celui-ci transfère presque autant que
+   le premier, les en-têtes de cache sont à revoir avec la personne qui déploie.
+
+Un gain qui casse l'accessibilité (un texte remplacé par une image « plus légère », un bouton natif
+remplacé par un `div`) n'en est pas un.
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="collaborative"
+  title="L'IA propose d'alléger, la mesure tranche"
+>
+  <p>
+    Après votre propre mesure initiale, donnez à un assistant le code de la page (HTML, CSS, liste
+    des scripts et des ressources avec leur poids) et demandez-lui comment l'alléger.
+  </p>
+  <p>
+    Classez ses propositions avant de les appliquer : celles qui touchent un gros poste de
+    <strong>votre</strong> mesure, celles qui portent sur un poste négligeable, celles que vous ne
+    pouvez pas vérifier. Appliquez-en trois, puis <strong>prouvez</strong> chaque gain par une
+    nouvelle mesure, dans le même protocole. Vérifiez qu'aucune ne dégrade l'accessibilité ou le
+    rendu à 320 px.
+  </p>
+  <p>
+    Si l'assistant chiffre un gain en grammes de CO₂, demandez-lui la source et le modèle de
+    calcul ; s'il ne peut pas les donner, ne reprenez pas le chiffre. Livrable : le tableau de
+    mesures avant et après chaque proposition, et ce que l'assistant avait surestimé ou oublié.
+  </p>
+</LLMActivity>
+
+## Et ensuite ?
+
+Le chapitre suivant, [De la maquette au composant](/03-front-moderne/08-integration-avancee/04-de-la-maquette-au-code/),
+intègre une nouvelle page de La Rustine : gardez-y vos réflexes de mesure. Au S4,
+[Performance front-end](/04-specialisation/01-front-profondeur/02-performance/) ajoute les
+indicateurs de vitesse ressentie (Core Web Vitals), le profilage et l'optimisation du rendu dans
+un framework.
+
+<TeacherNote title="Écoconcevoir une interface — R3.11 Intégration avancée (3 h)">
+
+**Visée :** <AC code="AC24.01" /> (« produire et optimiser ») ; l'activité IA sert
+<AC code="AC24.05" />. Items de R3.11 (PN 2027, p. 267) : « Mise en œuvre des principes de
+l'écoconception ». R3.DWeb-DI.12 (p. 268) cite aussi l'écoconception (concaténation, minification,
+réduction du nombre de requêtes HTTP, lazy loading) : ce chapitre peut servir aux deux ressources ;
+se coordonner pour ne pas le faire deux fois.
+
+**Articulation :** S1 (1.2.5, « Mesurer le poids d'une page ») pour la pesée ; S4 (4.1.2,
+« Éco-conception : la performance par la sobriété ») pour les Core Web Vitals et les quatre réflexes.
+Le chapitre ne donne volontairement aucun chiffre d'émissions.
+
+**Sources :** RGESN version 2024, 78 critères, neuf familles, déclaration d'écoconception : site de
+l'Arcep (page du référentiel et communiqué du 17 mai 2024) et ecoresponsable.numerique.gouv.fr,
+consultés le 19 décembre 2026. À vérifier avant chaque rentrée.
+
+**Déroulé suggéré (3 h : 1 h de TD, 2 h de TP) :**
+1. TD : le protocole de mesure, démonstration sur un site réel au vidéoprojecteur (Réseau, Coverage, réseau lent) — 20 min
+2. TD : playground du CSS inutile et ses limites — 10 min
+3. TD : leviers, quiz `polices-telechargees` et `cache-immutable` — 20 min
+4. TD : RGESN, lecture de trois fiches pratiques en groupes — 10 min
+5. TP : exercice mesuré sur la page de SAÉ, mesure initiale et budget — 40 min
+6. TP : trois actions, mesure finale, vérification de non-régression — 60 min
+7. TP : activité IA (peut être donnée en travail personnel) — 20 min
+
+**Évaluation suggérée :** le tableau avant et après, avec ses preuves (captures de la barre de
+résumé), le budget justifié et l'analyse de non-régression. Ne pas noter le gain brut : une page
+déjà sobre gagne peu.
+
+**Erreurs fréquentes :**
+- Mesurer avec le cache activé, puis sans : comparer deux protocoles différents.
+- Lire le poids des ressources (décompressé) au lieu du poids transféré.
+- Supprimer une règle CSS « inutile » qui sert à un état ou à une autre largeur d'écran.
+- Optimiser un fichier de quelques kilo-octets en ignorant une vidéo ou un script tiers.
+- Annoncer des grammes de CO₂ trouvés sur un calculateur, sans source ni hypothèses.
+- `loading="lazy"` sur l'image principale en haut de page, qui retarde son affichage.
+
+</TeacherNote>

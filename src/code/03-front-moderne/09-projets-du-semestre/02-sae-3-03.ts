@@ -1,4 +1,4 @@
-// Code des exemples interactifs de la page `03-front-moderne/09-projets-du-semestre/02-sae-3-dweb-di-03.mdx`.
+// Code des exemples interactifs de la page `03-front-moderne/09-projets-du-semestre/02-sae-3-03.mdx`.
 
 export const quizMoyenne = `
 type Ligne = { commune: string; habitants: number; tonnesOmr: number };

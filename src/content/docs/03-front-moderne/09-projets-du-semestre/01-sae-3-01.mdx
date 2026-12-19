@@ -1,10 +1,10 @@
 ---
 title: "La plateforme de dépôt d'un festival"
-description: "Piste de sujet pour la SAÉ 3.DWeb-DI.01 « Développer des parcours utilisateur au sein d'un système d'information » : dépôt, sélection et publication des films d'un festival de courts métrages, de l'enquête de terrain à l'application MVC hébergée"
+description: "Piste de sujet pour la SAÉ 3.01 « Développer des parcours utilisateur au sein d'un système d'information » : dépôt, sélection et publication des films d'un festival de courts métrages, de l'enquête de terrain à l'application hébergée"
 sidebar:
   order: 1
   badge:
-    text: SAÉ 3.DWeb-DI.01
+    text: SAÉ 3.01
     variant: note
 ---
 
@@ -14,9 +14,10 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
-import * as code from '@/code/03-front-moderne/09-projets-du-semestre/01-sae-3-dweb-di-01';
+import * as code from '@/code/03-front-moderne/09-projets-du-semestre/01-sae-3-01';
+import AC from '@/components/pedagogy/AC.astro';
 
-Cette page est une **piste de sujet complète** pour la SAÉ 3.DWeb-DI.01 « Développer des parcours
+Cette page est une **piste de sujet complète** pour la SAÉ 3.01 « Développer des parcours
 utilisateur au sein d'un système d'information ». Le commanditaire, son règlement, les entretiens
 menés auprès des usagers, les données de l'édition précédente, les jalons et la grille d'évaluation
 sont ici. Le festival, ses membres et ses films sont **fictifs**.
@@ -51,11 +52,14 @@ courriel, et la coordinatrice recopie tout dans un tableur qu'elle partage avec 
 
 > Comment mettre en place un site web offrant une expérience utilisateur de qualité ?
 
-C'est la question du programme national pour cette SAÉ. Elle ajoute, pour le parcours
-« Développement web et dispositifs interactifs », que vous développez **vous-mêmes** le système
-d'information et les traitements liés aux parcours, côté serveur, selon le modèle MVC, avec des
-données complexes et des rôles aux droits différents, en mettant l'accent sur la **qualité du
-code**.
+C'est la question du programme national pour cette SAÉ, commune aux trois parcours : modéliser
+le système d'information et ses fonctionnalités, en réaliser une maquette interactive, puis
+développer le site et les parcours définis, en portant une attention particulière à l'ergonomie, au
+référencement et à l'impact écologique. Le système de gestion de contenus « peut être codé à la
+main, en exploitant un framework ou un CMS ». Ce sujet, pensé pour le parcours « Développement web
+et dispositifs interactifs », vous fait développer **vous-mêmes** le système d'information et les
+traitements liés aux parcours, côté serveur, avec des données complexes et des rôles aux droits
+différents, en mettant l'accent sur la **qualité du code**.
 
 ## Cahier des charges
 
@@ -85,9 +89,11 @@ sa catégorie et sa séance. Elle doit être bien référencée et rapide.
 
 ### Technique
 
-- **Serveur MVC** avec un langage côté serveur : Node, Express et TypeScript avec un moteur de
-  gabarits, comme au chapitre [Un back office](/03-front-moderne/03-serveur-et-donnees/06-back-office/),
-  ou un framework MVC (AdonisJS, Laravel…) si l'équipe le maîtrise.
+- **Serveur** avec un langage côté serveur : Node, Express et TypeScript, comme au chapitre
+  [Un back office](/03-front-moderne/03-serveur-et-donnees/06-back-office/), ou un framework
+  (AdonisJS, Laravel…) si l'équipe le maîtrise. L'architecture est un choix de l'équipe, justifié
+  dans le dossier de conception : le **MVC** avec un moteur de gabarits, comme dans ce chapitre, en
+  est une option, pas une obligation.
 - **Base relationnelle** avec contraintes (clés étrangères, unicité, valeurs autorisées) ; les
   données de l'édition 2025 fournies servent de jeu d'essai.
 - **Sessions et rôles** : authentification, mots de passe hachés, droits vérifiés **côté serveur**
@@ -95,11 +101,14 @@ sa catégorie et sa séance. Elle doit être bien référencée et rapide.
 - **Qualité du code** : couches séparées (routes, contrôleurs, services, modèles), nommage
   cohérent, tests automatisés des règles de droits et de statut, revue de code par
   [pull request](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/).
-- **Hébergement sécurisé** : HTTPS, secrets hors du dépôt, base non exposée, sauvegarde.
+- **Hébergement sécurisé** : HTTPS, secrets hors du dépôt, base non exposée, sauvegarde ;
+  configuration du serveur versionnée et cookies de session sécurisés
+  ([Configurer un serveur web](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/#travailler-à-plusieurs-sur-un-serveur)).
 
 ### Accessibilité et responsive
 
-- Niveau AA des WCAG visé ; le tunnel de dépôt est utilisable au clavier et au lecteur d'écran,
+- Niveau AA des WCAG visé, vérifié avec les critères du RGAA
+  (voir [l'accessibilité selon le RGAA](/03-front-moderne/08-integration-avancee/02-accessibilite-rgaa/)) ; le tunnel de dépôt est utilisable au clavier et au lecteur d'écran,
   avec une étape courante annoncée et des erreurs reliées aux champs.
 - Toutes les pages sont utilisables sur un téléphone de 360 px de large ; le tunnel de dépôt est
   conçu d'abord pour le mobile.
@@ -110,12 +119,18 @@ sa catégorie et sa séance. Elle doit être bien référencée et rapide.
 - Pages publiques rendues côté serveur, avec titre, description et URL lisibles par film.
 - Affiches des films redimensionnées côté serveur, chargement différé sous la ligne de flottaison.
 - Mesure Lighthouse sur la page de sélection, avant et après optimisation, consignée.
+- Le référencement relève, au PN 2027, de la ressource R3.06 et de la compétence Communiquer : ce
+  qui est demandé ici est la part du développeur, décrite au S4 dans
+  [SEO pour développeurs](/04-specialisation/01-front-profondeur/05-seo-pour-developpeurs/), à
+  lire en avance.
 
 ### Éco-conception
 
 - Les films ne sont jamais hébergés par la plateforme : seul le lien de visionnage est stocké.
 - Une seule image par film, dans une taille adaptée à son affichage.
 - Les exports et les relances sont produits à la demande, pas en tâche planifiée inutile.
+- Le poids et le nombre de requêtes des pages publiques sont mesurés, avant et après, avec la
+  méthode du chapitre [Écoconception](/03-front-moderne/08-integration-avancee/03-ecoconception/).
 
 ### Juridique
 
@@ -187,7 +202,7 @@ retenus, tels quels.
 
 ### Les données de l'édition 2025
 
-Fichier : [edition-2025.json](/sae/sae-3-dweb-di-01/edition-2025.json) — 20 films avec leur
+Fichier : [edition-2025.json](/sae/sae-3-01/edition-2025.json) — 20 films avec leur
 statut final et leurs évaluations, et les 5 personnes du comité et de la coordination. Les adresses
 en `example.org` et `video.example` ne correspondent à aucun service. Un film y a cette forme :
 
@@ -268,8 +283,9 @@ Voici une première fonction de droits, proposée lors d'un sprint précédent.
 2. **La maquette interactive** du tunnel de dépôt et de l'espace comité, et le **rapport de test
    utilisateurs** sur cette maquette (au moins cinq personnes extérieures à l'équipe), conclu par une
    **recommandation ergonomique** priorisée.
-3. **Le dossier de conception** : modèle des données, machine à états du dossier, matrice des droits
-   (rôle × action × condition), schéma de l'enchaînement des pages et des traitements.
+3. **Le dossier de conception** : modèle des données, machine à états du dossier (diagramme
+   d'états-transitions), matrice des droits (rôle × action × condition), schéma de l'enchaînement
+   des pages et des traitements, choix d'architecture justifié.
 4. **L'application** en ligne en HTTPS et son dépôt : code commenté là où le pourquoi n'est pas
    évident, tests, README, `AGENTS.md`.
 5. **Le second test utilisateurs**, sur le système fonctionnel, et la recommandation mise à jour.
@@ -300,16 +316,24 @@ Voici une première fonction de droits, proposée lors d'un sprint précédent.
   [Routage côté client](/03-front-moderne/02-du-vanilla-aux-frameworks/03-routage/) (pour comparer avec le
   rendu serveur), [Responsive design](/02-integration-maitrisee/01-css-avance/03-responsive/),
   [Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/).
+- **Intégration avancée** : [Sass et frameworks CSS](/03-front-moderne/08-integration-avancee/01-sass-et-frameworks-css/),
+  [accessibilité selon le RGAA](/03-front-moderne/08-integration-avancee/02-accessibilite-rgaa/),
+  [écoconception](/03-front-moderne/08-integration-avancee/03-ecoconception/),
+  [de la maquette au composant](/03-front-moderne/08-integration-avancee/04-de-la-maquette-au-code/) (de la
+  maquette interactive aux pages).
 - **Serveur et données** : [Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/),
   [API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/),
   [Bases de données et SQL](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/),
   [Sessions, cookies et droits d'accès](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/),
   [Un back office](/03-front-moderne/03-serveur-et-donnees/06-back-office/).
-- **Modéliser les traitements** : [Structures de données](/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees/),
+- **Modéliser les traitements** : [Modéliser une interface](/03-front-moderne/03-serveur-et-donnees/07-modeliser-une-interface/)
+  (automates, états-transitions, UML : la machine à états du dossier),
+  [Structures de données](/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees/),
   [Patterns de comportement](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/) (State),
   [Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/) (middleware, repository).
 - **Héberger** : [Installer un service web](/03-front-moderne/07-heberger-un-service/01-installer-un-service/),
-  [Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/).
+  [Nom de domaine et DNS](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/),
+  [Configurer un serveur web](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/).
 - **Méthode** : [Travailler en agile](/04-specialisation/05-vers-le-stage/01-travailler-en-agile/) (à lire en avance),
   [Travail collaboratif](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/),
   [RGPD et données personnelles](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/) (pour la politique de confidentialité).
@@ -378,6 +402,29 @@ Voici une première fonction de droits, proposée lors d'un sprint précédent.
   </ol>
 </LLMActivity>
 
+## Garder des traces pour le PAÉ
+
+Au S3, le PN 2027 associe à la compétence Développer le **PAÉ 3.14** « Démarche PAÉ (développer) »
+(Portfolio d'Apprentissage et d'Évaluation). Aux semestres impairs, il produit un PAÉ
+**intermédiaire**, évalué de façon formative : il vous situe par rapport au niveau 2 attendu en fin
+d'année, avant le PAÉ du S4, qui sera noté. Le processus est celui de la première année : collecter
+des traces, en sélectionner, les argumenter. Ce projet en produit beaucoup ; gardez-les au moment
+où elles existent, dans un dossier `preuves/` du dépôt.
+
+| Trace à garder | Où la trouver | Ce qu'elle peut prouver |
+|---|---|---|
+| Le diagramme d'états du dossier et le test qui refuse une transition interdite | Dossier de conception, sortie des tests | Des traitements et des parcours modélisés (<AC code="AC24.02" court />) |
+| La matrice des droits et le script qui la prouve, refus compris | Dépôt | Un back office dont les droits tiennent (<AC code="AC24.03" court />) |
+| Une entrée du journal où l'IA a produit un code faux ou incomplet, et comment vous l'avez vu | Journal de décisions | Une IA utilisée pour accélérer, mais contrôlée (<AC code="AC24.05" court />) |
+| La sortie de `curl` qui montre la redirection HTTPS et le cookie `Secure` | Dossier `preuves/` | Un hébergement adapté et sécurisé (<AC code="AC24.06" court />) |
+| Une *pull request* dont vous êtes l'auteur, avec la revue reçue | Historique du dépôt | Ce que vous avez fait vous-même dans une équipe |
+
+Une trace devient une preuve quand elle dit **la situation**, **ce que vous avez fait**, **le
+résultat vérifiable** et **ce que vous feriez autrement**. Le PN évalue les PAÉ sur cinq critères :
+qualité de la démarche, des résultats et des justifications, recul critique et capacité à
+s'adapter. La méthode complète est décrite pour le stage de fin d'études dans
+[Réussir le stage de fin de cursus](/06-vers-le-metier/03-livrer-en-pro/02-reussir-le-stage-final/#la-démarche-portfolio--des-traces-aux-preuves).
+
 ## Grille d'évaluation
 
 La note suit la pondération proposée dans le prologue
@@ -388,22 +435,29 @@ individuels ; les autres volets sont communs, modulés par les contributions vis
 
 | Volet (poids) | Critères observables | AC |
 |---|---|---|
-| **Oral de justification (30 %)** | Relie une décision d'interface à un entretien et à un résultat de test · explique la machine à états et une transition désignée · explique où et comment un droit est vérifié · justifie l'architecture MVC et un choix d'hébergement · explique l'impact de la demande d'évolution et comment l'équipe l'a absorbée · traite une contrainte modifiée en raisonnant | AC21.04, AC21.05, AC22.01, AC24.04, AC25.01 |
-| **Modification en direct (20 %)** | Sans assistant, en temps limité, sur le code de l'équipe : la modification (nouvelle règle, nouveau statut, nouveau champ) respecte les couches · un test la couvre · les tests existants passent · l'étudiant commente ce qu'il fait | AC24.02, AC24.04 |
-| **Preuves écrites (20 %)** | Rapports des deux tests utilisateurs et recommandations ergonomiques · tests des droits et des transitions · mesures Lighthouse avant et après · audit d'accessibilité · vérification HTTPS et secrets · chaque preuve dit ce qu'elle ne couvre pas | AC22.02, AC24.01, AC24.05, AC24.06 |
-| **Journal et suivi (15 %)** | Backlog et revues de sprint · analyse d'impact de l'évolution · décisions sur le règlement (articles traduits en règles ou écartés) · usages de l'IA et corrections · compte rendu de l'échange professionnel | AC25.01, AC25.03 |
-| **Résultat livré (15 %)** | Trois parcours fonctionnels en ligne · back office · page publique référencée · interface de dépôt bilingue et responsive · carte de l'écosystème · pages juridiques · IA autorisée | AC24.01, AC24.02, AC25.02, AC25.06 |
+| **Oral de justification (30 %)** | Relie une décision d'interface à un entretien et à un résultat de test · explique la machine à états et une transition désignée · explique où et comment un droit est vérifié · justifie le choix d'architecture et d'hébergement · explique l'impact de la demande d'évolution et comment l'équipe l'a absorbée · traite une contrainte modifiée en raisonnant | <AC code="AC21.02" court />, <AC code="AC21.04" court />, <AC code="AC24.02" court />, <AC code="AC24.03" court /> |
+| **Modification en direct (20 %)** | Sans assistant, en temps limité, sur le code de l'équipe : la modification (nouvelle règle, nouveau statut, nouveau champ) respecte les couches · un test la couvre · les tests existants passent · l'étudiant commente ce qu'il fait | <AC code="AC24.02" court />, <AC code="AC24.03" court /> |
+| **Preuves écrites (20 %)** | Rapports des deux tests utilisateurs et recommandations ergonomiques · tests des droits et des transitions · mesures Lighthouse, poids et requêtes avant et après · audit d'accessibilité · vérification HTTPS, cookies et secrets · chaque preuve dit ce qu'elle ne couvre pas | <AC code="AC21.03" court />, <AC code="AC24.03" court />, <AC code="AC24.06" court /> |
+| **Journal et suivi (15 %)** | Backlog et revues de sprint · analyse d'impact de l'évolution · décisions sur le règlement (articles traduits en règles ou écartés) · usages de l'IA, vérifications et corrections · compte rendu de l'échange professionnel | <AC code="AC21.04" court />, <AC code="AC21.05" court />, <AC code="AC21.06" court />, <AC code="AC24.05" court /> |
+| **Résultat livré (15 %)** | Trois parcours fonctionnels en ligne · back office · page publique référencée · interface de dépôt bilingue et responsive · carte de l'écosystème · pages juridiques · hébergement sécurisé · IA autorisée | <AC code="AC21.05" court />, <AC code="AC21.06" court />, <AC code="AC24.03" court />, <AC code="AC24.06" court /> |
 
-**PN visé** : SAÉ 3.DWeb-DI.01 ; AC21.04, AC21.05, AC22.01, AC22.02, AC24.01, AC24.02, AC24.04,
-AC24.05, AC24.06, AC25.01, AC25.02, AC25.03, AC25.06 ; ressources mobilisées R3.03 Design
-d'expérience, R3.04 Culture numérique, R3.12 Développement front et intégration, R3.DWeb-DI.13
-Développement back, R3.14 Déploiement de services, R3.16 Gestion de projet, R3.17 Économie, gestion
-et droit du numérique, R3.18 Projet personnel et professionnel.
+**PN visé** : SAÉ 3.01 « Développer des parcours utilisateur au sein d'un système d'information »
+(PN 2027, p. 247-248), commune aux trois parcours ; compétences « Concevoir des expériences
+utilisateurs » et « Développer pour le web et les médias numériques », niveau 2. Ce sujet évalue
+les AC de Développer <AC code="AC24.02" court />, <AC code="AC24.03" court />,
+<AC code="AC24.05" court /> et <AC code="AC24.06" court /> ; ses phases d'analyse, de conception et
+de suivi touchent <AC code="AC21.02" court /> à <AC code="AC21.06" court />, que les équipes de design
+d'expérience, de gestion de projet et de droit évaluent. L'accessibilité et le responsive restent
+exigés par le cahier des charges, sans AC de la SAÉ (<AC code="AC24.01" court /> est évalué en
+SAÉ 3.03). Ressources mobilisées dans ce livre : R3.11, R3.DWeb-DI.12, R3.DWeb-DI.13 et R3.14 ;
+hors du livre : R3.03 Design d'expérience, R3.08 Création et design interactif (UI), R3.16 Gestion
+de projet et R3.17 Réglementation des services numériques.
 
-<TeacherNote title="Mener la SAÉ 3.DWeb-DI.01 avec ce sujet">
+<TeacherNote title="Mener la SAÉ 3.01 avec ce sujet">
 
-**Positionnement :** au S3, en parallèle des groupes 3.1 à 3.3. Le chapitre 3.3.6 (back office) doit
-être vu avant le sprint 3 ; le chapitre « Travailler en agile » (4.5.1) peut être lu en avance pour
+**Positionnement :** au S3, en parallèle des groupes 3.1 à 3.3 et de la section 3.8 (intégration
+avancée). Le chapitre « Modéliser une interface » (3.3.7) doit être vu avant la séance 3 (machine à
+états), 3.3.6 (back office) avant le sprint 3, et 3.7.3 (serveur web) avant le sprint 1 ; le chapitre « Travailler en agile » (4.5.1) peut être lu en avance pour
 les rituels. Le déroulé suppose huit séances encadrées de 3 h et un rendu de 3 h ; il se combine avec
 les heures de R3.03 et R3.16, souvent mobilisées sur les semaines 1 à 3.
 
@@ -426,6 +480,18 @@ les heures de R3.03 et R3.16, souvent mobilisées sur les semaines 1 à 3.
   45 min ; recette et répétition — 1 h.
 - **Rendu (3 h)** : créneaux par équipe (démonstration des trois parcours, puis oral et modification
   en direct individuels), à dimensionner selon le nombre d'équipes.
+
+**Du PN 2022 au PN 2027 :** la SAÉ 3.DWeb-DI.01 du PN 2022 est devenue la SAÉ 3.01, commune aux
+trois parcours. Elle n'impose plus « langage côté serveur, modèle MVC, données complexes » : le MVC
+est désormais une option d'architecture, et le PN admet un système « codé à la main, en exploitant
+un framework ou un CMS ». **Variante CMS** : une équipe peut bâtir la plateforme sur un CMS
+(WordPress, types de contenus et rôles sur mesure, extension écrite par l'équipe) ; le rendu
+comprend alors « le CMS utilisé et les paramétrages réalisés », et la modification en direct porte
+sur l'extension. Les rôles, la machine à états et les tests des droits restent exigés : ils font la
+différence entre un CMS paramétré et un système d'information développé.
+
+**PAÉ 3.14 :** le PAÉ du S3 est intermédiaire et formatif. L'encart « Garder des traces pour le
+PAÉ » sert de point de départ à l'atelier PAÉ, en lien avec l'enseignant de PPP (R3.18).
 
 **La demande d'évolution :** préparez-la vous-même, sans la publier, et remettez-la en début de
 séance 5. Elle doit toucher le modèle de données, au moins un parcours et une contrainte juridique

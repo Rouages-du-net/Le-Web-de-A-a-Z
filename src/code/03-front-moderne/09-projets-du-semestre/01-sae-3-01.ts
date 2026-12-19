@@ -1,4 +1,4 @@
-// Code des exemples interactifs de la page `03-front-moderne/09-projets-du-semestre/01-sae-3-dweb-di-01.mdx`.
+// Code des exemples interactifs de la page `03-front-moderne/09-projets-du-semestre/01-sae-3-01.mdx`.
 
 export const quizDroits = `
 type Role = "realisation" | "comite" | "coordination";

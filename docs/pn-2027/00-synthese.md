@@ -5,7 +5,11 @@
 > `src/data/correspondance-pn.ts` et `src/data/couverture-pn-2027.ts` ; elles produisent les annexes
 > « Mapping AC ↔ Chapitres » et « Du PN 2022 au PN 2027 ». Le suivi des lots est dans le README
 > (« Passage au PN 2027 »). Le lot 1 « S1-S2 » est fait (actions de `02-s1-s2.md` § 5) : la page
-> `01-sae-2-03.mdx` y devient `01-sae-2-01.mdx`. Les analyses ci-dessous datent d'avant le lot 0 : les chemins et numéros
+> `01-sae-2-03.mdx` y devient `01-sae-2-01.mdx`. Le lot 2 « S3 » est fait (actions S3 de
+> `03-dwebdi-s3-s6.md` § 5) : section 3.8 « Intégration avancée » (R3.11), chapitre 3.3.7 « Modéliser une
+> interface », configuration du serveur web passée de 4.3.1 à 3.7.3 (R3.14), SAÉ 3.01 et 3.03 ; les
+> déplacements sont dans `src/data/chemins-deplaces.ts`. Le SEO reste au S4 (4.1.5) : au PN 2027, il
+> relève de R3.06 (Communiquer), pas d'une ressource de développement. Les analyses ci-dessous datent d'avant le lot 0 : les chemins et numéros
 > de ligne du livre qu'elles citent sont ceux du tag `pn-2022-2026`.
 
 Analyse du 19/12/2026 du programme national « LP-BUT Métiers du multimédia et de l'Internet », 2027

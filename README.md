@@ -370,9 +370,9 @@ src/
 │   ├── 01-fondations/                # S1 — web, Git, HTML (tableaux, médias), CSS, JavaScript, héberger son site
 │   ├── 02-integration-maitrisee/     # S2 — CSS avancé, TypeScript, JS événementiel, algorithmique, outils,
 │   │                                 #      côté serveur (Express, SQL), hébergement et réseaux, CMS
-│   ├── 03-front-moderne/             # S3 — composants et POO, frameworks, serveur et données, structures,
-│   │                                 #      patterns, visualisation de données, héberger un service
-│   ├── 04-specialisation/            # S4 — front et back en profondeur, serveurs et déploiement,
+│   ├── 03-front-moderne/             # S3 — composants et POO, frameworks, intégration avancée, serveur et
+│   │                                 #      données, structures, patterns, visualisation, héberger un service
+│   ├── 04-specialisation/            # S4 — front et back en profondeur, déploiement,
 │   │                                 #      dispositifs interactifs, vers le stage
 │   ├── 05-autonomie-professionnelle/ # S5 — front et back avancés, hébergement et cybersécurité,
 │   │                                 #      projet intégrateur, 11 ateliers (R5.05, R5.06, R5.07)
@@ -429,8 +429,17 @@ PN 2022 (construite depuis le tag `pn-2022-2026`). Le contenu de chaque lot est 
   cités par `<AC>` (`check:ac --strict` passe sur ces trois dossiers). Reste : les codes S1-S2 encore cités dans
   `docs/` historiques (`docs/audit-completude.md`) ; les écrans de panneaux (cPanel, Plesk) sont décrits de façon
   générique, à illustrer par l'établissement ; la place des épreuves R2.12 et R2.14, hors plan faute d'heures.
-- [ ] **Lot 2 · S3** : section R3.11 « Intégration avancée » (RGAA, écoconception, de la maquette au code) ; chapitre
-  « Modéliser une interface : automates, états, UML » ; configuration serveur remontée en R3.14 ; SAÉ 3.01 et 3.03.
+- [x] **Lot 2 · S3** : codes de la partie 3 au PN 2027 (R3.11, R3.DWeb-DI.12, R3.DWeb-DI.13, R3.14) et plans de
+  séances aux heures et TP du PN ; section R3.11 « Intégration avancée » (3.8 : Sass et frameworks CSS, déplacé
+  de 3.2.5 et redirigé ; RGAA ; écoconception ; de la maquette au code) ; chapitre « Modéliser une interface :
+  automates, états et transitions, UML » (3.3.7) ; configuration du serveur web remontée du S4 (ancien 4.3.1,
+  redirigé) en R3.14 (3.7.3), avec « Travailler à plusieurs sur un serveur » et la sécurité des cookies et des
+  sessions ; MVC, téléversement et sessions signalés comme options au-delà du PN ; SAÉ 3.01 et 3.03 renommées
+  (`01-sae-3-01`, `02-sae-3-03`, redirigées) et recodées, encarts PAÉ ; sujets d'épreuve du S3 renommés ou
+  annotés ; AC de la partie 3 cités par `<AC>` (`check:ac --strict` passe sur `03-front-moderne`). Reste : un
+  sujet d'épreuve pour R3.11 ; les sujets de R3.DWeb-DI.12, R3.DWeb-DI.13 et R3.14 à ajuster (voir leur en-tête) ;
+  les 2 h libérées en R4.DWeb-DI.08 (S4), à réaffecter au lot 3 ; « Servir des médias lourds » (3.7.3) à déplacer
+  au S5 (R5.DWeb-DI.10, lot 4).
 - [ ] **Lot 3 · S4** : section « Déployer et sécuriser » (DICP, cryptographie, conteneurs) ; « Codage créatif » ;
   « Outillage front » (npm, yarn, PostCSS) ; ORM en R4.DWeb-DI.08 ; SAÉ et stage du S4.
 - [ ] **Lot 4 · S5** : section « Intégrer l'IA » (R5.DWeb-DI.08, AC34.05) ; « Architecture full stack » ; tests et
@@ -478,7 +487,7 @@ Règles pour les lots 1 à 5 :
 - [ ] **Protéger la branche `main`** (Settings → Branches ou Rules) : pull request obligatoire et vérification
   `tests` requise. Sans cela, un push direct est déployé sans les tests des playgrounds ni l'audit d'accessibilité.
 - [ ] **Relecture par un enseignant**, en priorité des pages ajoutées depuis le 30/11/2026 : 0.5 ; 1.2.4-1.2.5,
-  1.5 ; 2.1.5-2.1.6, 2.3.5, 2.6, 2.7, 2.8 ; 3.1.4, 3.2.5-3.2.6, 3.3.5-3.3.6, 3.6, 3.7 ; 4.1.5, 4.2.5-4.2.6, 4.3, 4.4,
+  1.5 ; 2.1.5-2.1.6, 2.3.5, 2.6, 2.7, 2.8 ; 3.1.4, 3.2.6, 3.3.5-3.3.7, 3.6, 3.7, 3.8 ; 4.1.5, 4.2.5-4.2.6, 4.3, 4.4,
   4.5 ; 5.1.6-5.1.8, 5.3.4-5.3.7, 5.4.4, 5.5 (ateliers) ; Partie 6 ; projets du semestre (SAÉ) ; synthèses de partie.
 - [ ] **Essayer sur du vrai matériel** les ateliers du S5 vérifiés par simulation : Web Serial, Web MIDI,
   multi-écrans, MediaPipe ; et la réalité virtuelle et augmentée sur casque et téléphone.

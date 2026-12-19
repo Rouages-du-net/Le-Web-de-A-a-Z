@@ -2,9 +2,15 @@
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
+> **Passage au PN 2027 (lot 2) :** le PN 2027 ajoute à R3.14 la configuration du serveur (hôtes
+> virtuels, réécriture, redirections, droits, certificats), le versionnement collaboratif et la
+> sécurité des cookies et des sessions : chapitre 3.7.3 (l'ancien 4.3.1) et sections de 3.3.5. Le
+> temps de chargement et le référencement ne relèvent plus de R3.14. Le sujet ci-dessous ne couvre
+> pas encore 3.7.3 : ajoutez une question de configuration (un `.htaccess` ou un hôte virtuel à lire).
+
 | | |
 |---|---|
-| **Ressource** | R3.14 Déploiement de services (AC24.05, AC24.06) |
+| **Ressource** | R3.14 Déploiement de services (PN 2027 : AC24.03, AC24.06) |
 | **Chapitres évalués** | 3.7.1 Installer un service web · 3.7.2 Nom de domaine et DNS · rappels de 2.7.1 à 2.7.3 (cache, hébergement, certificats) |
 | **Format** | Étude de cas écrite (55 min) ; zone DNS et diagnostic sur machine (50 min) ; oral de conseil devant un « commanditaire » (15 min) |
 | **Durée totale** | 1 h 45 de composition, plus 15 min d'oral |
