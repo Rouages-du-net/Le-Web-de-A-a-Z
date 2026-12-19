@@ -1,0 +1,364 @@
+---
+title: Médias lourds et services en ligne (SaaS)
+description: "Héberger de l'audio et de la vidéo : requêtes partielles, streaming adaptatif (HLS, DASH), direct, stockage objet et CDN, coûts de sortie ; choisir un service en ligne (SaaS) et en garder la maîtrise"
+sidebar:
+  order: 9
+  badge:
+    text: R5.DWeb-DI.10
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/09-medias-lourds-et-saas';
+import AC from '@/components/pedagogy/AC.astro';
+
+Un festival veut mettre en ligne les captations de ses concerts : quarante vidéos d'une heure,
+une radio en direct pendant les trois jours, et des milliers de visiteurs le soir de la
+clôture. Le serveur que vous avez [configuré au S3](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/)
+sert très bien des pages de 20 Ko ; une vidéo de 2 Go est un autre problème. Elle pèse sur la
+mémoire et la bande passante du serveur, sur le forfait du visiteur, et sur la facture de
+l'hébergeur. Le programme national appelle cela les **hébergements spécifiques** : ceux qui
+demandent une architecture adaptée à ce qu'ils servent.
+
+Ce chapitre montre comment un navigateur lit un média lourd, ce qu'il attend du serveur, et
+quand confier le travail à un service spécialisé. Il finit par la question que pose tout
+service en ligne, pour les médias comme pour le reste : qu'est-ce que vous déléguez, et qu'est-ce
+que vous gardez ?
+
+## Lire sans tout télécharger : les requêtes partielles
+
+Pour démarrer une vidéo au milieu, le navigateur ne télécharge pas tout ce qui précède. Il
+demande un **morceau** du fichier avec l'en-tête `Range`, et attend une réponse
+`206 Partial Content` :
+
+```http
+GET /videos/concert.mp4 HTTP/1.1
+Range: bytes=94371840-
+
+HTTP/1.1 206 Partial Content
+Accept-Ranges: bytes
+Content-Range: bytes 94371840-188743679/188743680
+Content-Type: video/mp4
+```
+
+Apache et Nginx répondent ainsi pour tout fichier statique, sans configuration. Une application
+qui sert elle-même ses médias doit le faire aussi : `express.static` et `res.sendFile` gèrent
+`Range`, une route qui lit le fichier et l'envoie d'un bloc ne le gère pas.
+
+<PredictionQuiz
+  client:load
+  id="video-sans-range"
+  code={code.quizRange}
+  question="Que se passe-t-il quand le visiteur clique au milieu de la barre de lecture ?"
+  options={[
+    { text: "La lecture saute au bon endroit : le navigateur garde tout le fichier en mémoire", correct: false },
+    { text: "La lecture repart du début ou ne bouge pas : le serveur ignore Range et renvoie tout le fichier, en 200", correct: true },
+    { text: "Le serveur répond 416 Range Not Satisfiable", correct: false },
+    { text: "La vidéo saute au bon endroit, mais le serveur renvoie 206 pour chaque seconde de vidéo", correct: false }
+  ]}
+  explanation="La route ne lit jamais req.headers.range : elle renvoie toujours le fichier entier, avec le statut 200 et sans Accept-Ranges. Le navigateur ne peut donc pas demander la suite à partir d'un point précis ; selon le navigateur, la lecture repart du début, refuse de se déplacer, ou (Safari) refuse même de démarrer. Le serveur, lui, charge 180 Mo en mémoire à chaque requête : une dizaine de visiteurs suffit à l'épuiser. La correction tient en une ligne : res.sendFile(chemin), qui gère Range, le type et le cache ; ou mieux, laisser Nginx servir le dossier."
+/>
+
+Une seconde condition tient au fichier lui-même. Un MP4 range ses métadonnées (la table qui dit où
+commence chaque image) dans un bloc appelé `moov`. Beaucoup de logiciels l'écrivent **à la fin** :
+le navigateur doit alors aller le chercher avant de pouvoir commencer. On le déplace au début, sans
+réencoder :
+
+```bash
+ffmpeg -i captation.mp4 -c copy -movflags +faststart captation-web.mp4
+```
+
+Vérifiez enfin, avant de publier, ce que le serveur annonce :
+
+```bash
+curl -sI https://medias.festival.example/videos/concert.mp4 | grep -iE 'content-type|accept-ranges|content-length'
+# Content-Type: video/mp4
+# Accept-Ranges: bytes
+```
+
+## Adapter le débit : le streaming adaptatif
+
+Un fichier MP4 unique a un seul débit. Trop élevé, il coupe sur le réseau mobile du festival ;
+trop bas, il est flou sur l'écran de la salle. Le **streaming adaptatif** prépare plusieurs
+versions de la même vidéo et laisse le lecteur choisir, toutes les quelques secondes, selon le
+débit qu'il mesure.
+
+Deux formats dominent : **HLS** (*HTTP Live Streaming*, une playlist `.m3u8`) et **DASH**
+(*Dynamic Adaptive Streaming over HTTP*, un manifeste `.mpd`). Le principe est le même :
+
+1. la vidéo est encodée en plusieurs **variantes** (1080p, 720p, 480p…), chacune à son débit ;
+2. chaque variante est découpée en **segments** de quelques secondes, de simples fichiers ;
+3. une **playlist maîtresse** liste les variantes et leur débit ;
+4. le lecteur télécharge les segments un par un, et change de variante quand le réseau change.
+
+<pre><code>{code.playlistMaitresse}</code></pre>
+
+Encoder une variante avec `ffmpeg` :
+
+```bash
+# 720p, segments de 6 secondes, playlist de vidéo à la demande
+ffmpeg -i captation-web.mp4 -vf scale=-2:720 -c:v libx264 -b:v 3000k -c:a aac -b:a 128k \
+  -f hls -hls_time 6 -hls_playlist_type vod \
+  -hls_segment_filename '720p/segment_%03d.ts' 720p/index.m3u8
+```
+
+Les segments et les playlists sont des fichiers statiques : **n'importe quel serveur web les
+sert**, sans logiciel de streaming. Côté page, Safari lit HLS nativement ; ailleurs, une
+bibliothèque comme hls.js (ou dash.js pour DASH) lit les segments avec `fetch` et les donne au
+lecteur vidéo. Gardez la balise `<video>` et ses commandes natives : vous gardez ainsi le clavier,
+le plein écran et les sous-titres.
+
+<KeyConcept title="Encoder une fois, servir des fichiers">
+  Le streaming à la demande ne demande pas de serveur spécial : tout le travail est fait **avant**,
+  à l'encodage. Le serveur ne fait que servir des fichiers, ce qu'il sait faire de mieux, et ce
+  qu'un CDN sait mettre en cache. L'encodage, lui, coûte cher en calcul : c'est une tâche de fond
+  (voir [Tâches asynchrones](/05-autonomie-professionnelle/02-back-avance/03-taches-asynchrones/)),
+  jamais un traitement dans la requête de téléversement.
+</KeyConcept>
+
+### Le direct
+
+Un flux **en direct** est différent : il n'existe pas de fichier à préparer. Pour la radio du
+festival, un logiciel de diffusion envoie le son à un serveur comme **Icecast**, qui le
+redistribue à chaque auditeur par une connexion HTTP qui ne se ferme pas ; la page le lit avec une
+simple balise `<audio>`. Pour de la vidéo en direct, la régie envoie le flux à un serveur
+d'ingestion (protocoles RTMP ou SRT), qui l'encode en HLS au fil de l'eau : quelques secondes de
+retard, mais un flux que tous les navigateurs savent lire.
+
+Le direct concentre les difficultés : la charge arrive d'un coup (tout le monde se connecte au
+début du concert), une coupure ne se rattrape pas, et la bande passante sortante se multiplie par
+le nombre d'auditeurs. C'est le cas typique où l'on paie un service plutôt que de tout monter
+soi-même.
+
+## Stockage objet et CDN
+
+Les médias n'ont pas leur place sur le disque du serveur d'application : un PaaS ou un conteneur
+les perd au redéploiement (voir [Conteneurs, cloud et mise à l'échelle](/05-autonomie-professionnelle/03-cybersecurite/05-docker/)),
+et ils remplissent un VPS. Ils vont dans un **stockage objet** : un service où l'on dépose des
+fichiers par une API HTTP, dans des « compartiments » (*buckets*). L'API d'Amazon S3 est devenue un
+standard que proposent aussi des hébergeurs européens.
+
+Devant le stockage, un **CDN** (*Content Delivery Network*) garde des copies des fichiers dans des
+serveurs répartis, près des visiteurs. Il ne demande au stockage que ce qu'il n'a pas encore : un
+segment demandé par mille visiteurs n'est lu qu'une fois à la source.
+
+| Où | Ce qu'il fait | Ce qu'il faut régler |
+|---|---|---|
+| **Serveur d'application** | Authentifie, enregistre le média dans la base, lance l'encodage | Ne sert jamais le média lui-même |
+| **Stockage objet** | Garde les originaux et les fichiers encodés | Droits du compartiment (privé par défaut), CORS pour le lecteur |
+| **CDN** | Sert les segments au plus près, absorbe les pics | Durée de cache, adresses versionnées, purge |
+
+Trois réglages font la différence :
+
+- **Le cache.** Un segment ne change jamais : `Cache-Control: public, max-age=31536000, immutable`.
+  Une playlist de direct change toutes les quelques secondes : cache très court.
+- **Les adresses versionnées.** Un fichier corrigé reçoit une **nouvelle adresse**
+  (`bande-annonce.v2.mp4`, ou une empreinte dans le nom), comme les fichiers d'un build.
+- **CORS.** hls.js télécharge les segments avec `fetch` : si le stockage est sur un autre domaine
+  que la page, il doit l'autoriser (`Access-Control-Allow-Origin`), comme toute API.
+
+<PredictionQuiz
+  client:load
+  id="cdn-meme-adresse"
+  code={code.quizCdn}
+  question="Quelle version de la bande-annonce le visiteur de Lyon voit-il jeudi ?"
+  options={[
+    { text: "La nouvelle : le CDN vérifie le fichier à chaque visite", correct: false },
+    { text: "L'ancienne, jusqu'à l'expiration de sa copie ou une purge du CDN", correct: true },
+    { text: "Aucune : le CDN détecte deux fichiers à la même adresse et répond 409", correct: false },
+    { text: "La nouvelle, puisque le second PUT a remplacé le fichier dans le stockage", correct: false }
+  ]}
+  explanation="Le CDN a gardé la copie de lundi, valable 30 jours d'après Cache-Control : il la sert sans redemander au stockage. Remplacer le fichier à la source ne change rien aux copies déjà distribuées. Deux solutions : purger l'adresse dans le CDN (une commande ou un bouton, avec un délai de propagation), ou, mieux, ne jamais réutiliser une adresse : publier bande-annonce.v2.mp4 et mettre à jour la page. Les fichiers d'un build (app.3f9a1c.js) suivent la même règle, pour la même raison."
+/>
+
+### Des médias privés
+
+Les captations réservées aux festivaliers qui ont un billet ne doivent pas être lisibles par
+quiconque connaît l'adresse. Le compartiment reste **privé**, et l'application, après avoir
+vérifié le billet, fabrique une **URL signée** : une adresse qui contient une signature (un HMAC,
+vu au S4 dans [Sécurité : DICP et cryptographie](/04-specialisation/03-deploiement/04-dicp-et-cryptographie/))
+et une date d'expiration. Le stockage vérifie la signature sans interroger l'application. Une URL
+signée se partage tant qu'elle est valable : donnez-lui une durée courte, de l'ordre d'une séance
+de visionnage.
+
+### Ce que coûte un octet qui sort
+
+Les hébergeurs facturent souvent peu le stockage et beaucoup la **bande passante sortante** : ce
+qui part vers les visiteurs. Le calcul se fait avant de choisir :
+
+| | Calcul | Résultat |
+|---|---|---|
+| Une captation d'une heure en 720p | 3,2 Mbit/s × 3 600 s ÷ 8 | ≈ 1,4 Go |
+| Vue en entier par 2 000 personnes | 1,4 Go × 2 000 | ≈ 2,9 To sortants |
+| Si la moitié s'arrête au premier quart d'heure | 1 000 × 1,4 Go + 1 000 × 0,36 Go | ≈ 1,8 To |
+
+Le streaming adaptatif fait aussi baisser la facture : un téléphone qui reçoit du 480p consomme
+moins de la moitié du 720p. Et chaque téraoctet évité a aussi un coût environnemental : les
+réseaux et les terminaux consomment davantage que le stockage. Proposez une qualité par défaut
+raisonnable, ne lancez pas la lecture automatiquement, et ne chargez pas la vidéo avant que le
+visiteur la demande (`preload="none"` ou `preload="metadata"`).
+
+<CommonError title="Servir les vidéos depuis le serveur de l'API">
+  « On a déjà un serveur » : les vidéos vont dans `public/` de l'API Express. Le premier soir,
+  chaque lecture occupe une connexion de l'API pendant une heure, la bande passante du VPS sature,
+  et les réservations, servies par le même processus, ne répondent plus. Les médias lourds se
+  servent **à côté** de l'application : stockage objet et CDN, ou au moins un hôte virtuel
+  distinct, servi par Nginx, qui sait limiter le débit par connexion.
+</CommonError>
+
+## Accessible et sobre, même en vidéo
+
+Un média lourd reste un contenu de la page, avec les mêmes exigences qu'au S1 :
+
+- des **sous-titres** dans un fichier WebVTT (`.vtt`), déclarés par `<track kind="captions">` ;
+  avec HLS, ils peuvent aussi être une variante de la playlist maîtresse ;
+- une **transcription** pour l'audio seul (la radio, un podcast) ;
+- des commandes au **clavier** : gardez celles du navigateur, ou testez les vôtres comme en
+  [Audio et vidéo sur mesure](/03-front-moderne/02-du-vanilla-aux-frameworks/06-medias-riches/) ;
+- une image d'attente (`poster`) légère, et pas de lecture automatique avec le son.
+
+## Les services en ligne spécialisés (SaaS)
+
+Tout ce qui précède peut se monter soi-même : `ffmpeg` dans une tâche de fond, un compartiment, un
+CDN, Icecast. Des **services en ligne** le font à votre place : vous téléversez la vidéo, ils
+l'encodent, la stockent, la distribuent et vous donnent un lecteur à intégrer. C'est un **SaaS**
+(*Software as a Service*) : vous utilisez un logiciel hébergé par son éditeur, sans rien déployer.
+Le S3 a présenté le SaaS pour un site entier ([Installer un service web](/03-front-moderne/07-heberger-un-service/01-installer-un-service/)),
+le S4 l'a comparé au PaaS ([Déployer une application](/04-specialisation/03-deploiement/02-deploiement/)) ;
+dans une application, on assemble plutôt **plusieurs** SaaS spécialisés : la vidéo, l'envoi de
+courriels, le suivi des erreurs ([Surveiller en production](/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production/)),
+l'authentification, et désormais les modèles d'IA appelés par API (section 5.6).
+
+### Choisir, puis garder la main
+
+Un SaaS se choisit sur des critères que vous savez maintenant vérifier :
+
+| Critère | La question | Comment le vérifier |
+|---|---|---|
+| **Coût** | Forfait ou facturation à l'usage ? Que coûte le pic de la clôture ? | Le calcul de la section précédente, avec la grille tarifaire publiée |
+| **Données** | Où sont-elles hébergées ? Le service les réutilise-t-il ? | Conditions, contrat de sous-traitance, localisation (RGPD : voir le complément [RGPD et données personnelles](/05-autonomie-professionnelle/07-complements/08-rgpd/)) |
+| **Réversibilité** | Peut-on repartir avec ses fichiers et ses données, dans un format ouvert ? | Une exportation essayée **avant** de s'engager |
+| **Disponibilité** | Que se passe-t-il quand il tombe ? | Engagement de service, page d'état, et ce que montre votre page pendant ce temps |
+| **Dépendance** | Combien de code dépend de son API ? | Un adaptateur dans votre code, qui isole le service |
+| **Accessibilité** | Son lecteur est-il utilisable au clavier, avec des sous-titres ? | Le test du clavier, comme pour votre propre code |
+
+<KeyConcept title="Déléguer l'exploitation, pas la responsabilité">
+  Un SaaS vous décharge du serveur, des mises à jour et des pics de charge. Il ne vous décharge ni
+  du respect des données de vos utilisateurs, ni de la disponibilité de votre application. Gardez
+  toujours un **adaptateur** entre votre code et le service, une **exportation** testée, et une
+  page qui fonctionne en mode dégradé quand le service ne répond pas.
+</KeyConcept>
+
+## Exercice
+
+<ExerciseBlock title="L'architecture des captations du festival" difficulty={3}>
+  Le festival veut publier quarante captations d'une heure, réservées aux détenteurs d'un billet
+  pendant un mois, puis publiques ; et diffuser la radio en direct pendant trois jours. Budget
+  limité, une personne à mi-temps pour l'exploitation, public majoritairement sur téléphone.
+
+  1. Proposez deux architectures : **tout monter vous-même** (encodage, stockage objet, CDN,
+     Icecast) et **un SaaS vidéo** plus un service de radio. Pour chacune, faites le schéma (qui
+     sert quoi) et la liste de ce que l'équipe doit exploiter.
+  2. Estimez la bande passante sortante du premier mois, avec vos hypothèses (débit retenu,
+     nombre de vues, durée moyenne de visionnage).
+  3. Comment l'accès réservé aux billets fonctionne-t-il dans chaque architecture ?
+  4. Écrivez l'ADR du choix, avec l'alternative écartée et ce qui vous ferait changer d'avis.
+
+  <details>
+  <summary>Éléments de correction</summary>
+
+  1. **Tout monter** : une tâche de fond lance `ffmpeg` à chaque téléversement (trois variantes,
+     segments de 6 s), dépose les fichiers dans un compartiment privé, derrière un CDN ; Icecast
+     sur un petit serveur pour la radio. L'équipe exploite les tâches d'encodage, le compartiment,
+     les règles du CDN, Icecast et sa supervision : beaucoup pour une personne à mi-temps.
+     **SaaS** : téléversement par l'API du service, lecteur intégré, statistiques fournies ; un
+     service de diffusion audio pour la radio. L'équipe exploite surtout son adaptateur et ses
+     contrats.
+  2. Exemple : 40 vidéos × 300 vues × 20 min en moyenne × 2 Mbit/s (mélange de 480p et 720p) ≈
+     40 × 300 × 1 200 s × 2 Mbit/s ÷ 8 ≈ 3,6 To. La radio à 128 kbit/s, 500 auditeurs pendant
+     30 h : ≈ 0,9 To. L'important est d'écrire les hypothèses : un chiffre sans hypothèse ne se
+     discute pas.
+  3. Monté soi-même : l'application vérifie le billet et fabrique une URL signée de courte durée
+     (playlist et segments). SaaS : la plupart proposent des lectures signées ou des jetons ; le
+     vérifier dans la documentation, c'est un critère de choix.
+  4. Avec une personne à mi-temps, le SaaS est défendable pour la vidéo ; la réversibilité
+     (récupérer les originaux) et la localisation des données sont les points à vérifier. On
+     changerait d'avis si le coût à l'usage dépassait le coût d'une exploitation interne, ou si le
+     service ne permettait pas l'exportation.
+  </details>
+</ExerciseBlock>
+
+## Demander une architecture à une IA, puis la chiffrer
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Une architecture vidéo proposée par une IA, vérifiée par le calcul et par curl"
+>
+  <ol>
+    <li>
+      Décrivez à une IA le besoin du festival (l'énoncé de l'exercice) et demandez une
+      architecture d'hébergement, avec les services nommés et une estimation de coût.
+    </li>
+    <li>
+      Refaites le calcul de bande passante vous-même, avec vos hypothèses, puis comparez avec
+      les grilles tarifaires **publiées** des services proposés, consultées le jour même. Notez
+      chaque chiffre de l'IA que vous n'avez pas pu retrouver.
+    </li>
+    <li>
+      Sur une vidéo de test servie par votre propre serveur ou un compartiment de TP, vérifiez par
+      <code>curl -I</code> et par une requête <code>Range</code> ce que l'IA affirme du cache, du
+      type et des requêtes partielles.
+    </li>
+  </ol>
+  <p>
+    Livrable : l'architecture retenue, le tableau « affirmation de l'IA, vérification, résultat »,
+    et l'ADR du choix.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Médias lourds et SaaS — S5, R5.DWeb-DI.10 Déploiement continu">
+
+**Visée :** items de R5.DWeb-DI.10 Déploiement continu « Hébergements spécifiques
+et leurs problématiques (flux audio/vidéo…) » et « Découverte des formules d'hébergement en cloud
+(SaaS) » ; séance DC9 du plan de la partie. Vise <AC code="AC34.06" court /> (lecture qui démarre
+vite, débit adapté, accessibilité du lecteur) ; le choix d'un SaaS sert aussi
+<AC code="AC31.06" court />. Au PN 2022, ces items étaient en R4.DWeb-DI.08 (S4) : la section
+« Servir des médias lourds » de [Configurer un serveur web](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/)
+(3.7.3) en est l'origine ; elle y est réduite à un renvoi.
+
+**Prérequis :** configuration d'un serveur web (3.7.3), déployer (4.3.2), conteneurs et cloud
+(5.3.5), URL signée par HMAC (4.3.4), audio et vidéo sur mesure (3.2.6, en lecture).
+
+**Matériel :** `ffmpeg` sur les postes (ou une machine de TP partagée), une vidéo libre de droits
+d'une à deux minutes, un serveur de TP servi par Nginx. Un compte de stockage objet n'est pas
+nécessaire : le principe se montre avec un dossier servi par Nginx et `curl`.
+
+**Déroulé suggéré (TD 2 h) :**
+1. Requêtes partielles : `curl -H 'Range: bytes=0-99'` sur un fichier servi par Nginx, puis sur une route Express qui lit le fichier ; quiz `video-sans-range` ; `faststart` — 20 min
+2. Streaming adaptatif : encoder deux variantes en démonstration, lire la playlist maîtresse, observer le changement de variante dans l'onglet Réseau en bridant le débit — 30 min
+3. Le direct : principe d'Icecast et de l'ingestion vidéo, sans installation — 10 min
+4. Stockage objet et CDN : le tableau des rôles, quiz `cdn-meme-adresse`, URL signée ; le calcul des coûts au tableau — 25 min
+5. SaaS : critères, adaptateur, exportation ; exercice du festival par groupes, mise en commun des ADR — 35 min
+
+L'activité IA se fait en autonomie.
+
+**NE PAS aborder :** l'installation d'un serveur Icecast ou d'une pile d'ingestion vidéo, les DRM,
+la configuration détaillée d'un CDN commercial (comptes, facturation).
+
+**Erreurs fréquentes :**
+- Vidéos servies par l'application ou stockées sur le disque d'un PaaS.
+- MP4 sans `faststart` : la lecture attend le téléchargement des métadonnées en fin de fichier.
+- Fichier corrigé remis sous la même adresse derrière un CDN.
+- Compartiment public « pour que ça marche », ou URL signée valable un an.
+- Lecteur HLS bloqué par CORS : segments sur un autre domaine sans `Access-Control-Allow-Origin`.
+- Coût estimé sur le stockage seul, sans la bande passante sortante.
+- Lecteur intégré d'un SaaS inutilisable au clavier, ou sans sous-titres.
+
+</TeacherNote>

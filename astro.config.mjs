@@ -42,16 +42,21 @@ if (umamiScript && umamiWebsiteId) {
 
 // Barre latérale : une partie par semestre, un groupe par chapitre.
 // (autogenerate seul afficherait les noms de dossiers bruts, ex. « 01-css-avance ».)
+// Un groupe peut réunir plusieurs dossiers : { label, avec: ['autre-dossier'] } (les pages de chaque
+// dossier suivent leur propre `sidebar.order`, dossier après dossier).
 const part = (dir, label, badge, chapters, collapsed = true) => ({
   label,
   badge,
   collapsed,
   items: [
     { slug: dir },
-    ...Object.entries(chapters).map(([sub, chapterLabel]) => ({
-      label: chapterLabel,
-      items: [{ autogenerate: { directory: `${dir}/${sub}` } }],
-    })),
+    ...Object.entries(chapters).map(([sub, chapitre]) => {
+      const { label: chapterLabel, avec = [] } = typeof chapitre === 'string' ? { label: chapitre } : chapitre;
+      return {
+        label: chapterLabel,
+        items: [sub, ...avec].map((d) => ({ autogenerate: { directory: `${dir}/${d}` } })),
+      };
+    }),
   ],
 });
 
@@ -101,14 +106,19 @@ const sidebar = [
     '09-projets-du-semestre': 'Projets du semestre (SAÉ)',
   }),
   part('05-autonomie-professionnelle', '5. Autonomie professionnelle', { text: 'S5', variant: 'success' }, {
-    '01-front-avance': 'Front avancé',
-    '02-back-avance': 'Back avancé',
-    '03-cybersecurite': 'Hébergement et cybersécurité',
-    '04-projet-integrateur': 'Projet intégrateur',
-    '05-ateliers': 'Ateliers (R5.05, R5.06, R5.07)',
+    // PN 2027 : 5.1 + 5.2 = R5.DWeb-DI.07, 5.6 = R5.DWeb-DI.08, 5.8 = R5.DWeb-DI.09, 5.3 = R5.DWeb-DI.10 ;
+    // 5.7 = compléments, sans ressource. Dossiers gardés (adresses stables) ; les libellés suivent
+    // les ressources, et les sections suivent l'ordre des fiches du PN.
+    '01-front-avance': { label: 'Architecture full stack (rendu, temps réel, MVC, authentification)', avec: ['02-back-avance'] },
+    '06-integrer-l-ia': "Intégrer l'IA (modèles, contexte, agents, coûts)",
+    '08-dispositifs-interactifs': 'Dispositifs interactifs (WebXR, réalité virtuelle)',
+    '03-cybersecurite': 'Déploiement continu (CI/CD, tests, conteneurs, supervision)',
+    '04-projet-integrateur': 'Projet intégrateur (SAÉ 5.DWeb-DI.01)',
+    '05-ateliers': 'Ateliers au choix (R5.DWeb-DI.07, R5.DWeb-DI.09, R5.DWeb-DI.10)',
+    '07-complements': 'Compléments (hors ressource du PN 2027)',
   }),
   part('06-vers-le-metier', '6. Vers le métier', { text: 'S6', variant: 'default' }, {
-    '01-qualite-et-tests': 'Qualité et tests de bout en bout',
+    '01-qualite-et-tests': 'Qualité et stratégie de test',
     '02-realite-augmentee': 'Réalité augmentée',
     '03-livrer-en-pro': 'Livrer en professionnel',
   }),

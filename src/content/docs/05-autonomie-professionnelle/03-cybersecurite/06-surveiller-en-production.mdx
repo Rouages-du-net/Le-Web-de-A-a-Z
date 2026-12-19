@@ -2,9 +2,9 @@
 title: Surveiller en production
 description: "Journaux structurés, métriques et alertes, suivi des erreurs et des bogues, critères DICP, post-mortem"
 sidebar:
-  order: 13
+  order: 6
   badge:
-    text: R5.DWeb-DI.08
+    text: R5.DWeb-DI.10
     variant: note
 ---
 
@@ -16,6 +16,7 @@ import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production';
+import AC from '@/components/pedagogy/AC.astro';
 
 La CI est verte, l'image tourne, la vérification après déploiement a répondu
 200. Le travail commence : une application en production vit sa vie sans vous.
@@ -131,10 +132,10 @@ donc **jamais** :
 - la **chaîne de requête** d'une URL telle quelle (`?email=…&token=…`).
 
 Une adresse IP journalisée lors d'un échec de connexion est légitime (c'est la
-catégorie A09 du [Top 10 de l'OWASP](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/)) ;
+catégorie A09 du [Top 10 de l'OWASP](/05-autonomie-professionnelle/07-complements/06-owasp/)) ;
 c'est pourtant une donnée personnelle : elle impose une **durée de conservation**
 et une purge, comme le rappelle le chapitre
-[RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/).
+[RGPD](/05-autonomie-professionnelle/07-complements/08-rgpd/).
 
 <CommonError title="Journaliser req.body « pour avoir tout le contexte »">
   ```ts
@@ -357,7 +358,7 @@ Deux points distinguent le client du serveur :
 - **Le navigateur est chez l'utilisateur.** Ne joignez pas le contenu des
   formulaires ni le texte de la page aux rapports d'erreur. Selon l'outil et
   les données collectées, vérifiez la base légale avec le chapitre
-  [RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/).
+  [RGPD](/05-autonomie-professionnelle/07-complements/08-rgpd/).
 
 ## Du signalement au ticket
 
@@ -572,9 +573,9 @@ qui craint d'être blâmée cache les incidents, et ceux-ci se répètent.
   </p>
 </LLMActivity>
 
-<TeacherNote title="Surveiller en production — S5, R5.DWeb-DI.08">
+<TeacherNote title="Surveiller en production — S5, R5.DWeb-DI.10 Déploiement continu">
 
-**Objectif :** l'API du projet intégrateur produit des journaux JSON sans données personnelles, expose une route de santé surveillée de l'extérieur, et l'équipe sait rédiger un ticket reproductible et un post-mortem. Couvre AC34.05 et, dans R5.DWeb-DI.08, « les bases de la sécurité : critères DICP de l'ANSSI, mise en place d'une veille » et « surveillance d'une application en production (analyse de logs, système de reporting, suivi des bugs) ». Mobilisé dans la SAÉ 5.DWeb-DI.01.
+**Objectif :** l'API du projet intégrateur produit des journaux JSON sans données personnelles, expose une route de santé surveillée de l'extérieur, et l'équipe sait rédiger un ticket reproductible et un post-mortem. Couvre, dans R5.DWeb-DI.10 Déploiement continu (PN 2027, p. 308), l'item « Surveillance d'une application en production (analyse de logs, système de reporting, suivi des bugs) » (séances DC6 et DC7 du plan de la partie). Les critères DICP, posés au S4 ([4.3.4](/04-specialisation/03-deploiement/04-dicp-et-cryptographie/), R4.DWeb-DI.06), y servent à exprimer les besoins de supervision ; la veille est en [5.2.6](/05-autonomie-professionnelle/02-back-avance/06-authentification-forte/). Vise <AC code="AC34.06" court /> (une application qu'on sait diagnostiquer et réparer vite) et <AC code="AC31.06" court />. Mobilisé dans la SAÉ 5.DWeb-DI.01.
 
 **NE PAS aborder :** l'installation complète d'une pile Prometheus / Grafana / Loki (une démonstration suffit, si l'infrastructure du département le permet), le traçage distribué, OpenTelemetry au-delà du nom.
 

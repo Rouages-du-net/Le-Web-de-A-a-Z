@@ -1,0 +1,538 @@
+---
+title: OWASP Top 10 en profondeur
+description: "Les 10 failles les plus critiques — audit professionnel"
+sidebar:
+  order: 6
+  badge:
+    text: Complément
+    variant: default
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import CraftPrinciple from '@/components/pedagogy/CraftPrinciple.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import AICodeReview from '@/components/interactive/AICodeReview';
+import * as code from '@/code/05-autonomie-professionnelle/07-complements/06-owasp';
+import Reactiver from '@/components/pedagogy/Reactiver.astro';
+import AC from '@/components/pedagogy/AC.astro';
+
+> **Complément, hors ressource du PN 2027.** La sécurité de base est au S4 (section 4.3, R4.DWeb-DI.06 : DICP, cryptographie, authentification, failles courantes) ; aucune ressource du S5 ne cite plus l'OWASP. L'audit reste une bonne preuve de qualité pour le projet intégrateur.
+
+En S4, dans [Sécurité web fondamentale](/04-specialisation/03-deploiement/06-securite-web/),
+vous avez appris à corriger cinq failles courantes : XSS, injection SQL,
+CSRF, contrôle d'accès défaillant, secrets et configuration exposés. En S5, on change de posture : il s'agit d'**auditer** une application
+entière, la vôtre, et de construire une **défense en profondeur**, pour qu'une
+seule erreur ne suffise pas à tout compromettre.
+
+L'outil de référence est l'**OWASP Top 10**, publié par la fondation OWASP
+à partir de données remontées par des entreprises et des chercheurs, complétées
+par une enquête auprès des professionnels. La liste est révisée tous les trois
+ou quatre ans ; ce chapitre s'appuie sur l'édition **2025**, qui succède à
+celle de 2021. Vous croiserez encore longtemps les codes de 2021 dans des
+articles, des outils ou des rapports d'audit : citez toujours une catégorie
+avec son année (`A05:2025`), car un même numéro ne désigne pas la même chose
+d'une édition à l'autre. Les catégories bougent, les principes de défense
+restent.
+
+<Reactiver groupe="5.7" />
+
+## L'OWASP Top 10:2025
+
+Retenez surtout la question d'audit de chaque catégorie : c'est elle que vous
+poserez à votre code.
+
+| Code | Intitulé officiel | En clair | Question d'audit |
+|---|---|---|---|
+| A01 | Broken Access Control | Un utilisateur accède à ce qui ne lui appartient pas, directement ou en faisant appeler au serveur une adresse de son choix (SSRF) | Chaque route vérifie-t-elle **qui** peut faire **quoi** sur **cette** ressource ? |
+| A02 | Security Misconfiguration | Configuration par défaut, en-têtes manquants, options de débogage laissées actives | Les en-têtes de sécurité sont-ils posés ? Que reste-t-il de la configuration de développement en production ? |
+| A03 | Software Supply Chain Failures | Dépendances vulnérables ou malveillantes, chaîne de construction compromise | Sait-on ce qu'on installe, d'où cela vient, et qui surveille les alertes ? |
+| A04 | Cryptographic Failures | Données sensibles mal ou pas chiffrées | Mots de passe hachés avec un algorithme adapté ? Tout en HTTPS ? |
+| A05 | Injection | Des données sont interprétées comme du code (SQL, commande système, XSS…) | Les entrées sont-elles paramétrées ou échappées là où on les utilise ? |
+| A06 | Insecure Design | Faille de conception, pas d'implémentation | Le scénario d'abus a-t-il été envisagé avant d'écrire le code ? |
+| A07 | Authentication Failures | Connexion et sessions mal protégées | La connexion résiste-t-elle aux essais en série ? |
+| A08 | Software or Data Integrity Failures | Code ou données dont l'intégrité n'est pas vérifiée | D'où viennent les scripts chargés depuis un CDN, les mises à jour, les artefacts de la CI ? |
+| A09 | Security Logging and Alerting Failures | On ne voit pas l'attaque, ou personne n'est prévenu à temps | Un échec de connexion répété laisse-t-il une trace, et déclenche-t-il une alerte ? |
+| A10 | Mishandling of Exceptional Conditions | Une erreur mal gérée ouvre une brèche : accès accordé par défaut, détails internes affichés, opération laissée à moitié faite | Que se passe-t-il quand une vérification lève une exception ? |
+
+Deux remarques. La XSS du S4 est rangée dans **A05 Injection** : le mécanisme
+est le même (une donnée devient du code). Et le contrôle d'accès reste en tête,
+comme en 2021 : les outils automatiques le détectent mal, parce que seul le
+développeur sait qui a le droit de voir quoi.
+
+### Ce qui change par rapport à 2021
+
+- **Deux catégories nouvelles.** A03 *Software Supply Chain Failures* élargit
+  l'ancienne A06:2021 (*Vulnerable and Outdated Components*) à toute la chaîne
+  d'approvisionnement : dépendances, outils de construction, distribution.
+  A10 *Mishandling of Exceptional Conditions* est entièrement nouvelle : elle
+  vise la gestion des erreurs et des situations anormales.
+- **Une fusion.** La SSRF, qui occupait seule la case A10 en 2021, est
+  désormais rangée dans A01 *Broken Access Control*.
+- **Des déplacements.** *Security Misconfiguration* monte de la 5ᵉ à la
+  2ᵉ place ; *Cryptographic Failures* (2ᵉ → 4ᵉ), *Injection* (3ᵉ → 5ᵉ) et
+  *Insecure Design* (4ᵉ → 6ᵉ) reculent. Un recul dans le classement ne rend
+  pas une faille anodine : une injection SQL reste critique.
+- **Deux renommages.** A07 devient *Authentication Failures* et A09
+  *Security Logging and Alerting Failures* : journaliser ne suffit pas,
+  encore faut-il que quelqu'un soit alerté.
+
+La liste officielle, avec le détail de chaque catégorie, se trouve sur
+[owasp.org/Top10/2025](https://owasp.org/Top10/2025/).
+
+<KeyConcept title="La sécurité commence par le design">
+  La catégorie Insecure Design (A06 en 2025) est apparue dans l'édition 2021. Le message : certaines failles ne peuvent pas être corrigées par du code — elles nécessitent de repenser l'architecture. Exemple : un système de « mot de passe oublié » basé sur des questions secrètes est fondamentalement fragile, peu importe l'implémentation, car les réponses se devinent ou se trouvent en ligne.
+</KeyConcept>
+
+## A01 en détail : le contrôle d'accès
+
+L'authentification dit **qui** vous êtes (Alice, id 42). L'autorisation dit
+**ce que vous avez le droit de faire** (lire ses factures, pas celles de Bob).
+Une application peut avoir une connexion parfaite et aucun contrôle d'accès.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz1}
+  question="Quel problème de sécurité ?"
+  options={[
+    { text: "Injection SQL", correct: false },
+    { text: "XSS", correct: false },
+    { text: "Broken Access Control — Alice accède aux documents de l'utilisateur 99", correct: true },
+    { text: "Aucun — la requête est paramétrée", correct: false }
+  ]}
+  explanation="La requête SQL est sûre (paramétrée ✅). Mais rien ne vérifie que l'utilisateur connecté (42) a le droit de voir les documents de l'utilisateur 99 : il suffit de changer l'identifiant dans l'URL. C'est A01 Broken Access Control. Le serveur doit comparer l'identité de la session (req.user.id) à la ressource demandée, ou mieux, ne jamais lire l'identifiant du propriétaire dans l'URL."
+/>
+
+La correction tient en trois règles :
+
+1. **Refuser par défaut** : une route sans règle d'accès explicite est fermée.
+2. **Décider côté serveur**, avec l'identité de la session : masquer un bouton
+   « Supprimer » n'empêche personne d'envoyer la requête à la main.
+3. **Vérifier la ressource, pas seulement le rôle** : **cette** facture
+   appartient-elle à **cet** utilisateur ?
+
+```ts
+// ✅ Le propriétaire vient de la session, jamais de l'URL
+app.get('/api/factures/:id', exigerConnexion, async (req, res) => {
+  const facture = await db.factures.findOne({
+    id: req.params.id,
+    proprietaireId: req.user.id, // filtre dans la requête elle-même
+  });
+  if (!facture) {
+    // 404 plutôt que 403 : on ne confirme pas l'existence de la ressource
+    return res.status(404).json({ error: 'Facture introuvable' });
+  }
+  res.json(facture);
+});
+```
+
+<CommonError title="« Nos identifiants sont des UUID, personne ne peut les deviner »">
+  Des UUID à la place de `/factures/17` rendent l'énumération plus difficile,
+  mais ce n'est pas un contrôle d'accès : un identifiant finit toujours par
+  fuiter (URL partagée, historique, journal). Vérifiez **toujours** le
+  propriétaire côté serveur.
+</CommonError>
+
+Depuis 2025, la **SSRF** (*Server-Side Request Forgery*) appartient aussi à
+cette catégorie. Quand le serveur appelle une URL fournie par le client,
+l'attaquant peut lui faire atteindre des services internes qu'il ne peut pas
+joindre lui-même (une base d'administration, l'adresse de métadonnées d'un
+hébergeur cloud). C'est un contrôle d'accès contourné par l'intermédiaire du
+serveur ; vous en trouverez un cas dans l'audit plus bas.
+
+## A03 en détail : la chaîne d'approvisionnement
+
+Une application Express ou Astro ordinaire installe plusieurs centaines de
+paquets, dont une poignée seulement figure dans votre `package.json` : les
+autres sont des dépendances de dépendances (dites **transitives**). Chacun
+s'exécute avec les mêmes droits que votre code, et certains lancent un script
+dès leur installation.
+
+Le risque n'est donc plus seulement la faille connue d'un paquet ancien, ce que
+couvrait A06 en 2021 : c'est aussi le paquet **malveillant**, publié par un
+attaquant qui a volé le compte d'un mainteneur. L'OWASP cite par exemple le ver
+npm Shai-Hulud (2025) : des versions piégées de paquets exécutaient un script à
+l'installation, récoltaient les secrets présents sur la machine, puis se
+servaient des jetons npm trouvés pour publier à leur tour des versions piégées
+d'autres paquets.
+
+À votre échelle, quelques gestes réduisent nettement l'exposition :
+
+| Geste | Ce qu'il apporte |
+|---|---|
+| Commiter `package-lock.json`, installer avec `npm ci` (CI, Dockerfile) | Tout le monde installe exactement les versions relues ; `npm ci` échoue si le fichier de verrouillage ne correspond plus au `package.json` |
+| `npm audit` en CI, alertes automatiques (Dependabot, Renovate) | Les failles connues sont signalées dès leur publication, pas au prochain audit |
+| `npm audit signatures` | Vérifie les signatures du registre et, quand elles existent, les attestations de **provenance** : le paquet a-t-il été construit à partir du dépôt annoncé ? |
+| Examiner un paquet avant de l'ajouter : nom exact, mainteneurs, activité, nombre de dépendances | Un nom presque identique à celui d'un paquet connu (*typosquatting*) ou un paquet abandonné sont des portes d'entrée |
+| Mettre à jour délibérément : lire le journal des modifications, ne pas se précipiter sur une version publiée le matin même | Les versions piégées sont souvent repérées et retirées en quelques heures ou quelques jours |
+| Double authentification sur les comptes npm et GitHub, jetons de CI aux droits minimaux | Un jeton volé ne suffit plus à publier en votre nom |
+
+```bash
+# Dans la CI : installation reproductible, puis contrôles
+npm ci                          # versions exactes du package-lock.json
+npm audit --audit-level=high    # échoue s'il reste une faille haute ou critique
+npm audit signatures            # signatures et provenance des paquets installés
+```
+
+Pour aller plus loin, `npm ci --ignore-scripts` empêche les scripts
+d'installation de s'exécuter ; certains paquets en ont besoin (compilation de
+modules natifs), testez donc avant de l'imposer. Sa voisine A08 vise
+l'intégrité de ce que vous chargez ou recevez à l'exécution : un script tiers
+chargé depuis un CDN sans attribut `integrity`, une mise à jour non signée,
+des données désérialisées sans contrôle.
+
+## A10 en détail : les conditions exceptionnelles
+
+Une base qui ne répond plus, un jeton mal formé, un fichier trop gros, un
+service tiers en panne : ces situations sont rares en développement, fréquentes
+en production, et un attaquant sait les provoquer. La catégorie A10, nouvelle
+en 2025, regroupe ce qui se passe quand l'application les gère mal. Trois
+symptômes à reconnaître :
+
+- **échouer ouvert** (*fail open*) : en cas d'erreur, la vérification est
+  sautée et l'accès accordé ;
+- **laisser fuiter** des détails internes dans la réponse (message SQL, pile
+  d'appels, chemins de fichiers), qui guident l'attaque suivante ;
+- **rester à mi-chemin** : une opération en plusieurs étapes (débiter,
+  créditer, journaliser) interrompue par une erreur laisse des données
+  incohérentes, parfois exploitables.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz3}
+  question="Que se passe-t-il si le service de facturation est en panne ?"
+  options={[
+    { text: "La requête est refusée avec une erreur 500", correct: false },
+    { text: "Tout utilisateur connecté accède au contenu réservé aux abonnés", correct: true },
+    { text: "L'utilisateur reçoit le message « Abonnement requis »", correct: false },
+    { text: "Le serveur s'arrête, car l'exception n'est pas attrapée", correct: false }
+  ]}
+  explanation="L'exception est bien attrapée, mais le catch appelle next() : la vérification est simplement sautée et la route suivante s'exécute. Il suffit que le service tombe, ou qu'un attaquant provoque une erreur (identifiant malformé, requête trop lourde), pour que le contenu payant soit ouvert à tous. C'est un « fail open », typique de A10:2025. Le bon réflexe est d'échouer fermé : dans le catch, passer l'erreur au gestionnaire global avec next(err), ou répondre 503 (service indisponible)."
+/>
+
+La correction tient, là encore, en quelques règles :
+
+1. **Échouer fermé** : en cas de doute, on refuse.
+2. **Centraliser** : un gestionnaire d'erreurs global, déclaré après toutes les
+   routes, journalise le détail côté serveur et ne renvoie au client qu'un
+   message générique.
+3. **Tout ou rien** : une opération en plusieurs étapes passe par une
+   **transaction** de base de données, annulée entièrement si une étape échoue.
+4. **Rien d'illimité** : taille des envois, nombre de requêtes, délai d'attente
+   des appels externes. Une ressource jamais libérée après une erreur finit par
+   épuiser le serveur.
+
+```ts
+// ✅ Échouer fermé : l'erreur part au gestionnaire global
+async function exigerAbonnement(req, res, next) {
+  try {
+    const abonnement = await serviceFacturation.verifier(req.user.id);
+    if (!abonnement.actif) return res.status(402).json({ erreur: 'Abonnement requis' });
+    next();
+  } catch (err) {
+    next(err); // jamais next() seul : ce serait laisser passer
+  }
+}
+
+// Gestionnaire global, déclaré après toutes les routes
+app.use((err, req, res, next) => {
+  logger.error('Erreur non gérée', { route: req.originalUrl, message: err.message, pile: err.stack });
+  res.status(500).json({ erreur: 'Erreur interne' }); // rien d'interne pour le client
+});
+```
+
+## La défense en profondeur
+
+Aucune protection n'est parfaite : on empile des couches **indépendantes**,
+pour qu'un oubli dans l'une soit rattrapé par une autre. Pour les factures :
+
+| Couche | Protection | Ce qu'elle rattrape |
+|---|---|---|
+| Réseau | HTTPS, en-têtes de sécurité (chapitre suivant) | Interception, scripts injectés |
+| Application | Middleware `exigerConnexion` sur tout le routeur | Une route oubliée |
+| Métier | Filtre `proprietaireId` dans la requête | Un accès à la ressource d'autrui |
+| Données | Compte de base de données aux droits limités | Une injection qui passerait malgré tout |
+| Surveillance | Journal des refus d'accès, alerte au-delà d'un seuil | Une attaque en cours qu'on n'aurait pas bloquée |
+
+La dernière ligne est souvent oubliée : une attaque sans trace peut durer des
+mois. C'est l'objet de A09 : journaliser les **événements de sécurité**
+(connexions échouées, refus d'accès), avec l'heure, l'utilisateur et l'IP, et
+prévoir quelqu'un ou quelque chose qui les lit.
+
+<PredictionQuiz
+  client:load
+  code={code.quiz2}
+  question="Quel est le problème de ce journal ?"
+  options={[
+    { text: "Aucun : plus on journalise, plus on est en sécurité", correct: false },
+    { text: "La première ligne enregistre req.body, donc le mot de passe en clair", correct: true },
+    { text: "Il ne faut jamais journaliser l'adresse IP", correct: false },
+    { text: "Les échecs de connexion ne doivent pas être journalisés", correct: false }
+  ]}
+  explanation="req.body contient le mot de passe : il se retrouve en clair dans les fichiers de journal, souvent moins protégés que la base et copiés vers des outils tiers. Journaliser les échecs avec l'email et l'IP est au contraire une bonne pratique (A09), à condition de fixer une durée de conservation (voir le chapitre RGPD). La règle : on journalise des événements, jamais des secrets (mots de passe, jetons, numéros de carte)."
+/>
+
+## Mener un audit
+
+Un audit est une démarche reproductible, applicable à votre projet intégrateur :
+
+1. **Inventorier.** Listez les routes de l'API : méthode, données manipulées,
+   qui doit pouvoir l'appeler. Ce tableau détecte déjà à lui seul bien des A01.
+2. **Passer chaque route au crible.** Utilisez la colonne « Question d'audit » ;
+   une catégorie qui ne s'applique pas se note « sans objet », avec la raison.
+3. **Outiller.** `npm audit` et `npm audit signatures` pour A03 ; un scanner
+   d'en-têtes pour A02 ; une recherche de `req.body` dans les journaux (A09),
+   de `fetch(req.` (SSRF, rangée dans A01), de `err.stack` dans les réponses et
+   de `catch` qui appellent `next()` sans l'erreur (A10).
+4. **Prioriser** selon la gravité et la facilité d'exploitation : une faille A01
+   sur les données des clients passe avant un en-tête manquant.
+5. **Rédiger** chaque constat : localisation, risque, correction, et preuve que
+   la correction fonctionne (idéalement un test automatisé).
+
+<CommonError title="« npm audit ne signale rien, l'application est sûre »">
+  `npm audit` ne couvre qu'une partie de A03 : les dépendances **déjà
+  signalées** comme vulnérables. Il ne voit ni un paquet malveillant pas encore
+  repéré, ni un contrôle d'accès manquant, ni un mot de passe journalisé.
+  Les outils trouvent le générique ; votre logique métier, c'est à vous de
+  l'auditer.
+</CommonError>
+
+Point d'éthique non négociable : on audite **son propre code**, ou un système
+pour lequel on a une autorisation écrite. Tester un site tiers sans accord est
+illégal, même « pour voir ».
+
+## Audit : votre revue, celle d'un modèle, et les preuves
+
+Ce petit back-end Express, écrit vite en fin de sprint, contient au moins
+huit problèmes relevant du Top 10. Faites d'abord votre audit, seul. Le composant
+vous montre ensuite une revue type, rédigée pour l'exercice : comparez-la avec la
+vôtre, puis avec la revue d'un modèle actuel que vous lancez vous-même sur le même
+code.
+
+<AICodeReview
+  client:load
+  title="Audit OWASP : connexion, factures, avatar"
+  language="typescript"
+  reviewSource="reference"
+  code={code.codeReview1}
+  criteria={[
+    { category: 'security', issue: "A04 — MD5 est un algorithme de hachage rapide et sans sel : inadapté aux mots de passe. Utilisez bcrypt, scrypt ou argon2.", line: 9, inReview: true, severity: 'high' },
+    { category: 'security', issue: "A07 — Aucune limitation des tentatives sur /api/connexion : les essais de mots de passe en série ne sont ni freinés ni bloqués.", line: 7, inReview: true, severity: 'high' },
+    { category: 'security', issue: "A07 — L'identifiant de session n'est pas régénéré après la connexion (req.session.regenerate) : risque de fixation de session.", line: 13, inReview: false, severity: 'medium' },
+    { category: 'security', issue: "A01/A04 — res.json(utilisateur) renvoie l'objet complet, empreinteMotDePasse compris. Ne renvoyez que les champs utiles.", line: 14, inReview: false, severity: 'high' },
+    { category: 'security', issue: "A01 — La facture est chargée par son seul id : n'importe quel utilisateur connecté lit les factures des autres.", line: 18, inReview: true, severity: 'high' },
+    { category: 'security', issue: "A01 (SSRF) — fetch(req.body.url) : le serveur appelle n'importe quelle adresse fournie par le client, y compris des services internes. Validez l'URL (liste de domaines autorisés, refus des adresses privées) ou faites téléverser le fichier.", line: 23, inReview: false, severity: 'high' },
+    { category: 'security', issue: "A10/A02 — Le gestionnaire d'erreurs renvoie le message et la pile d'appels au client : il révèle la structure interne. Journalisez côté serveur, renvoyez un message générique.", line: 29, inReview: true, severity: 'medium' },
+    { category: 'security', issue: "A09 — Aucun échec de connexion ni refus n'est journalisé : une attaque en cours resterait invisible.", line: 11, inReview: false, severity: 'medium' }
+  ]}
+  llmReview="Voici les problèmes de sécurité : 1) MD5 n'est pas sûr pour les mots de passe, utilisez bcrypt. 2) Il faudrait ajouter un rate limiting sur la route de connexion (express-rate-limit). 3) La route /api/factures/:id ne vérifie pas que la facture appartient à l'utilisateur. 4) Le gestionnaire d'erreurs expose la stack trace en production. Je recommande aussi d'ajouter Helmet et de valider les entrées avec une bibliothèque comme zod."
+/>
+
+La revue type est juste mais incomplète. Celle d'un modèle actuel trouvera
+probablement davantage, SSRF et empreinte renvoyée comprises, et proposera peut-être
+des constats que vous n'aviez pas. Aucune n'est un audit : c'est un point de départ.
+Chaque constat se prouve, et le contexte (ce qui est interne, ce qui est sensible
+chez vous) reste à vous.
+
+Prouver, ici, c'est faire jouer la faille sur une copie locale du serveur, jamais
+sur un site tiers. Pour la SSRF, il suffit d'un faux service « interne » :
+
+```bash
+URL=http://localhost:3000
+
+# Avant : un faux service « interne », joignable seulement depuis la machine du serveur
+#   python3 -m http.server 9000 --bind 127.0.0.1 --directory interne
+
+# Connexion d'Alice ; la réponse ne doit contenir aucune empreinte
+curl -s -c alice.txt -X POST "$URL/api/connexion" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"alice@example.com","motDePasse":"Temoin-7f3k"}' | grep -c empreinte
+
+# A01 : connectée en tant qu'Alice, la facture 2 (celle de Bob) doit répondre 404
+curl -s -o /dev/null -w "%{http_code}\n" -b alice.txt "$URL/api/factures/2"
+
+# SSRF : le serveur ne doit pas aller chercher une adresse interne
+curl -s -b alice.txt -X POST "$URL/api/avatar" \
+  -H 'Content-Type: application/json' -d '{"url":"http://127.0.0.1:9000/secret.txt"}'
+# Preuve de la faille : le faux service journalise « GET /secret.txt »,
+# et l'avatar stocké contient le secret.
+```
+
+Sur le code de l'audit, la première commande affiche `1` (l'empreinte part avec la
+réponse), la deuxième `200`, et le faux service reçoit bien la requête : trois failles
+prouvées. Après correction, les mêmes commandes doivent afficher `0`, `404`, et le
+faux service ne rien recevoir.
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Trois revues, une preuve par constat, une décision"
+>
+  <ol>
+    <li>
+      <strong>Trois revues.</strong> Gardez votre audit, la revue type et celle d'un modèle actuel
+      à qui vous donnez le code tel quel, sans indice. Rassemblez-les dans un tableau : constat,
+      qui l'a vu, preuve, décision.
+    </li>
+    <li>
+      <strong>Rendez le serveur exécutable</strong> en local : des remplaçants en mémoire pour
+      <code>db</code>, <code>exigerConnexion</code> et <code>stockerAvatar</code>, deux
+      utilisateurs, une facture chacun. Si un agent s'en charge, lisez le <em>diff</em> : il ne
+      doit rien corriger, sinon vos preuves ne prouvent plus rien.
+    </li>
+    <li>
+      <strong>Une preuve par constat</strong>, qu'il vienne de vous ou d'un modèle : les requêtes
+      ci-dessus, et à vous d'écrire les autres. Vingt essais de connexion sans aucun 429 ; deux
+      comptes au même mot de passe qui ont la même empreinte (MD5 sans sel) ; un cookie de session
+      identique avant et après la connexion (fixation) ; un JSON malformé qui renvoie la pile
+      d'appels ; des échecs de connexion absents des journaux. Un constat que vous ne savez pas
+      prouver se note « non prouvé », avec la raison.
+    </li>
+    <li>
+      <strong>Triez les recommandations.</strong> La revue type conseille Helmet et zod ; un modèle
+      en proposera d'autres. Utile, mais est-ce une faille de <em>ce</em> code ? Séparez les
+      failles prouvées des bonnes pratiques.
+    </li>
+    <li>
+      <strong>Décidez</strong> ce qui bloque la mise en production et ce qui peut attendre, avec
+      une échéance et le risque accepté entre-temps. Signez la décision dans votre journal : c'est
+      vous qui en répondez, pas l'auteur des revues.
+    </li>
+    <li>
+      Sans assistant, expliquez à l'oral ce qu'un attaquant pourrait atteindre par la SSRF sur
+      l'hébergement de <em>votre</em> projet : services locaux, base de données, interface
+      d'administration, métadonnées du fournisseur de cloud.
+    </li>
+  </ol>
+</LLMActivity>
+
+## Exercice
+
+<ExerciseBlock title="Défendre la route des factures en profondeur" difficulty={2}>
+  Reprenez les routes `/api/factures/:id` et `/api/avatar` de l'audit.
+
+  1. Corrigez `/api/factures/:id` : un utilisateur ne lit que ses factures, un
+     administrateur (`req.user.role === 'admin'`) les lit toutes.
+  2. Journalisez chaque refus (utilisateur, id demandé, heure), sans donnée de
+     la facture.
+  3. Pour `/api/avatar`, proposez une conception qui supprime le risque de
+     SSRF au lieu de le filtrer.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  app.get('/api/factures/:id', exigerConnexion, async (req, res) => {
+    const facture = await db.factures.findById(req.params.id);
+    const autorise =
+      facture !== null &&
+      (facture.proprietaireId === req.user.id || req.user.role === 'admin');
+
+    if (!autorise) {
+      logger.warn('Accès facture refusé', {
+        utilisateurId: req.user.id,
+        factureId: req.params.id,
+        date: new Date().toISOString(),
+      });
+      return res.status(404).json({ error: 'Facture introuvable' });
+    }
+    res.json(facture);
+  });
+  ```
+
+  Même réponse 404 que la facture existe ou non : on ne renseigne pas
+  l'attaquant, et le journal révèle qui essaie des id en série.
+
+  Pour l'avatar, faites **téléverser le fichier** (taille et type vérifiés) :
+  le serveur n'appelle plus aucune URL, le risque SSRF disparaît. Si l'import
+  par URL est indispensable, limitez-le à une liste fermée de domaines et
+  refusez les adresses privées et locales après résolution DNS.
+  </details>
+</ExerciseBlock>
+
+## 🤖 Audit professionnel
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Audit OWASP du projet : une preuve par constat, un risque signé"
+>
+  <ol>
+    <li>
+      <strong>Votre inventaire d'abord</strong>, sur votre projet (à défaut, sur le serveur de la revue de code ci-dessus), avec la
+      grille OWASP : accès vérifiés sur chaque route ; données sensibles chiffrées ; dépendances à
+      jour (<code>npm audit</code>) ; en-têtes de sécurité ; tentatives d'accès non autorisé
+      journalisées, et quelqu'un alerté ; <code>package-lock.json</code> commité et
+      <code>npm ci</code> en CI ; erreurs qui échouent « fermées », sans détail interne renvoyé au
+      client.
+    </li>
+    <li>
+      Confiez ensuite le même audit à un agent qui lit le dépôt et peut lancer
+      <code>npm audit</code>, sur une branche, sans corriger : vous voulez des constats, pas un
+      <em>diff</em>. Fusionnez ses constats et les vôtres dans un seul tableau, en notant qui a
+      trouvé quoi.
+    </li>
+    <li>
+      <strong>Une preuve par constat</strong>, quel qu'en soit l'auteur : sortie de
+      <code>npm audit</code>, requête <code>curl</code> avec le compte d'un autre utilisateur,
+      en-têtes relevés par <code>curl -I</code>, ligne de journal, test qui échoue. Un constat
+      que personne ne sait prouver se note « non prouvé », avec la raison.
+    </li>
+    <li>
+      <strong>Décidez</strong> : ce que vous corrigez avant la livraison, ce qui attend (avec une
+      échéance), et le risque que vous acceptez entre-temps. Signez cette décision dans votre
+      journal : vous en répondez à la soutenance.
+    </li>
+  </ol>
+</LLMActivity>
+
+<CraftPrinciple
+  source="pragmatic"
+  title="Prenez la responsabilité de votre code"
+  number="P29"
+  principle="Donnez des options, pas des excuses."
+>
+  « Le framework avait un bug » n'est pas acceptable. « J'ai identifié le bug, voici le contournement, j'ai ouvert une issue » — c'est la posture professionnelle. En sécurité, cette responsabilité a des conséquences réelles.
+</CraftPrinciple>
+
+<TeacherNote title="OWASP — complément du S5, audit en projet">
+
+**PN 2027 :** Au PN 2022, R5.DWeb-DI.08 (Hébergement et cybersécurité). Au PN 2027, la sécurité de base est en R4.DWeb-DI.06 (4.3.4 à 4.3.6) et R5.DWeb-DI.10 ne garde que « les critères essentiels de la sécurité » dans son objectif, sans thématique dédiée : hors plan. L'audit sert la qualité du projet intégrateur (<AC code="AC31.06" />).
+
+L'audit de sécurité (même simplifié) devrait être une partie notée du projet intégrateur. Au minimum : `npm ci` et `npm audit` en CI, vérification des en-têtes (securityheaders.com), vérification du contrôle d'accès sur 3 routes.
+
+**Déroulé proposé (TD 2 h) :**
+1. Rappel S4 et tableau du Top 10:2025, ce qui a changé depuis 2021, faire associer chaque catégorie à un incident vécu en projet — 15 min
+2. A01 : quiz sur les documents, puis correction collective de la route factures — 15 min
+3. A03 : ouvrir le `package-lock.json` du projet (combien de paquets ?), lancer `npm audit` et `npm audit signatures` — 15 min
+4. A10 : quiz sur l'abonnement, échouer fermé et gestionnaire global — 10 min
+5. Défense en profondeur et journalisation, quiz sur le journal — 10 min
+6. AICodeReview en binômes : audit seul, revue type, revue d'un modèle actuel ; preuve de la SSRF en démonstration (faux service interne) — 25 min
+7. Exercice — 15 min
+8. Lancement de l'audit du projet intégrateur (inventaire des routes à rendre) — 15 min
+
+**En autonomie :** les autres preuves et la décision « bloquant ou non » (LLMActivity « Trois
+revues »). Fournir si possible une version exécutable du serveur de l'audit (données en mémoire) :
+sinon, la faire produire par un agent est un bon exercice de supervision, à condition de vérifier
+qu'il n'a rien corrigé. À l'oral, demander la preuve d'un constat et la raison d'une décision,
+plutôt que la liste des constats.
+
+**Erreurs fréquentes :**
+- Confondre authentification et autorisation : « la route est protégée, il faut être connecté ».
+- Croire que masquer un bouton côté front est un contrôle d'accès.
+- Considérer `npm audit` comme un audit complet, ou ne pas commiter le `package-lock.json`.
+- Attraper une exception « pour ne pas bloquer l'utilisateur » et laisser passer la requête (*fail open*).
+- Citer un code sans son année : A03:2021 (Injection) et A03:2025 (Software Supply Chain Failures) n'ont rien à voir.
+- Journaliser `req.body` entier, mots de passe compris.
+- Rendre un audit sans priorisation ni preuve de correction.
+
+**Édition :** le chapitre suit le Top 10:2025. Si vos grilles d'évaluation, supports ou outils (scanners, modèles de rapport) citent encore l'édition 2021, faites préciser l'année à chaque code.
+
+**Éthique :** rappeler explicitement que les tests se font sur le code des étudiants ou un environnement fourni, jamais sur un site tiers.
+
+</TeacherNote>

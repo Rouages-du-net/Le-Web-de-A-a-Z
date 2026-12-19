@@ -1,6 +1,6 @@
 ---
 title: Configurer un serveur web
-description: "Apache, Nginx, hôtes virtuels, réécriture, redirections, droits, certificats ; travailler à plusieurs sur un serveur, cookies de session sécurisés ; médias lourds"
+description: "Apache, Nginx, hôtes virtuels, réécriture, redirections, droits, certificats ; travailler à plusieurs sur un serveur, cookies de session sécurisés"
 sidebar:
   order: 3
   badge:
@@ -217,7 +217,7 @@ si elle a changé avant de s'en servir. `Strict-Transport-Security` (HSTS) deman
 ne plus jamais contacter le site en HTTP pendant la durée indiquée : n'ajoutez cet en-tête que
 lorsque le HTTPS fonctionne partout, en commençant par une durée courte. La politique de sécurité
 du contenu (CSP) et CORS sont traités au S5 dans
-[HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/).
+[HTTPS, CORS, CSP](/05-autonomie-professionnelle/07-complements/07-https-cors-csp/).
 
 Vérifiez toujours le résultat, en ligne de commande ou dans l'onglet Réseau des DevTools :
 
@@ -414,25 +414,11 @@ curl -si -X POST -d "email=…&motDePasse=…" https://exemple.fr/connexion | gr
 
 ## Servir des médias lourds
 
-Une vidéo de 200 Mo ne se sert pas comme une page de 20 Ko. Trois mécanismes à connaître :
-
-1. **Les requêtes partielles.** Pour démarrer la lecture au milieu d'une vidéo, le navigateur
-   demande un morceau du fichier (`Range: bytes=…`) et attend une réponse `206 Partial Content`.
-   Apache et Nginx le font pour tout fichier statique ; une route Express qui lit la vidéo et
-   l'envoie d'un bloc ne le fait pas (`express.static` et `res.sendFile`, si). Pour qu'un MP4
-   commence avant d'être entièrement téléchargé, ses métadonnées doivent être au début du fichier :
-   `ffmpeg -i entree.mp4 -c copy -movflags +faststart sortie.mp4`.
-2. **Le streaming adaptatif.** Les formats HLS (playlist `.m3u8`) et DASH découpent la vidéo en
-   segments de quelques secondes, encodés à plusieurs débits ; le lecteur choisit le débit selon la
-   connexion. Safari lit HLS nativement, les autres navigateurs via une bibliothèque comme hls.js.
-   Un flux **en direct** (radio, événement) demande un serveur dédié, comme Icecast pour l'audio.
-3. **Le CDN et le stockage objet.** Un mutualisé limite en général l'espace et l'usage des
-   ressources : lisez ses conditions avant d'y déposer des vidéos. Pour un volume important, les
-   médias vont sur un stockage objet ou une plateforme vidéo, distribués par un CDN (*Content
-   Delivery Network*), des serveurs répartis qui gardent une copie près des visiteurs.
-
-Dans tous les cas, contrôlez le type renvoyé (`curl -I` : `Content-Type: video/mp4`) et
-l'accessibilité du lecteur : sous-titres (fichier `.vtt` et balise `<track>`), commandes au clavier.
+Une vidéo de 200 Mo ne se sert pas comme une page de 20 Ko : requêtes partielles (`206 Partial
+Content`), streaming adaptatif, stockage objet et CDN demandent une architecture à part. C'est
+l'objet du chapitre [Médias lourds et services en ligne (SaaS)](/05-autonomie-professionnelle/03-cybersecurite/09-medias-lourds-et-saas/)
+du S5 (5.3.9). Retenez d'ici là deux vérifications, à faire sur tout fichier servi : le type
+renvoyé (`curl -I` : `Content-Type: video/mp4`) et la présence de `Accept-Ranges: bytes`.
 
 ## Exercice
 
@@ -542,7 +528,7 @@ l'accessibilité du lecteur : sous-titres (fichier `.vtt` et balise `<track>`), 
   4. Sur le service de la SAÉ 3.01 : hôte virtuel de préproduction protégé, redirections, en-têtes, cookie de session vérifié par `curl` — 55 min
 - **TD (1 h)** : « Travailler à plusieurs sur un serveur » — les quatre règles appliquées au dépôt de la SAÉ (fichiers de configuration versionnés, `.env.example`, comptes et groupe, préproduction), en reprenant [Travail collaboratif](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/) sans le refaire.
 
-**Servir des médias lourds :** cette section dépasse R3.14. Le PN 2027 place les « hébergements spécifiques (flux audio, vidéo) » en R5.DWeb-DI.10 (S5) ; elle y sera déplacée avec le passage du S5 au PN 2027. Elle reste ici d'ici là, en lecture pour les équipes qui publient des vidéos ([Audio et vidéo sur mesure](/03-front-moderne/02-du-vanilla-aux-frameworks/06-medias-riches/) y renvoie) ; elle n'est dans aucune séance du S3.
+**Servir des médias lourds :** la section est réduite à un renvoi. Les « hébergements spécifiques (flux audio, vidéo) » relèvent de R5.DWeb-DI.10 (S5) au PN 2027 : le contenu est dans [Médias lourds et services en ligne (SaaS)](/05-autonomie-professionnelle/03-cybersecurite/09-medias-lourds-et-saas/) (5.3.9, séance DC9). Aucune séance du S3 ne s'y attarde.
 
 **Erreurs fréquentes :**
 - Tester une redirection en 301 : le navigateur la mémorise, et la correction « ne marche pas ». Tester en 302 ou en navigation privée, avec `curl -I`.

@@ -17,6 +17,7 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement';
 import Reactiver from '@/components/pedagogy/Reactiver.astro';
+import AC from '@/components/pedagogy/AC.astro';
 
 Le projet intégrateur est l'aboutissement de cinq semestres. L'erreur classique : 3 semaines sur le design, 2 jours sur le code. La méthode professionnelle : **balles traçantes**.
 
@@ -28,6 +29,11 @@ donnera l'ordre des étapes ; c'est précisément ce qui est évalué.
 
 Fil rouge du chapitre : **Résa-Salles**, une application qui permet aux
 étudiants de réserver une salle de travail du département pour un créneau.
+
+Le projet intégrateur est la SAÉ 5.DWeb-DI.01 « Développer pour le web ou concevoir un dispositif
+interactif ». Il commence par le besoin des utilisateurs, pas par le code : la
+[boucle UX](/05-autonomie-professionnelle/04-projet-integrateur/00-boucle-ux/) (recherche, parcours, test sur prototype, itération) fournit le
+backlog que ce chapitre apprend à piloter, et chaque itération repasse par elle.
 
 <Reactiver groupe="5.4" />
 
@@ -245,13 +251,60 @@ RGPD). Elle repère souvent des oublis. En revanche, l'ordre du backlog reste
 votre décision : il dépend de vos risques, de votre équipe et de votre
 calendrier, que l'IA ne connaît pas.
 
+Le programme de la SAÉ autorise et encourage l'IA, **à condition qu'elle soit explicitée et
+argumentée dans les livrables** : quels outils, pour quelle part du travail, ce qu'ils ont apporté
+et où ils se sont trompés. La charte, le journal de décisions et les *diffs* refusés sont ces
+explications ; gardez-les à jour, le jury les lira.
+
+## Garder des traces pour le PAÉ
+
+Au S5, le PN 2027 associe au parcours deux démarches portfolio : le **PAÉ 5.11** (compétence
+Concevoir) et le **PAÉ 5.14** (compétence Développer). Aux semestres impairs, le PAÉ est
+**intermédiaire** et son évaluation **formative** : il vous sert à vous situer par rapport au
+niveau 3, avant le PAÉ évalué du S6. Le projet intégrateur en est la principale source ; gardez
+les traces au moment où elles existent, dans un dossier `preuves/` du dépôt.
+
+| Trace à garder | Où la trouver | Ce qu'elle peut prouver |
+|---|---|---|
+| Le compte rendu d'un test utilisateur et la tâche du backlog qu'il a fait naître | Dossier `preuves/`, backlog | Une expérience construite et améliorée par itérations (<AC code="AC31.02" court />, <AC code="AC34.06" court />) |
+| Une recommandation tirée de la boucle UX, traduite en critère d'acceptation | Récit utilisateur, définition de terminé | Des préconisations UX traduites en contraintes pour l'équipe (<AC code="AC31.03" court />) |
+| La définition de terminé, une revue de code et un tableau de bord de la CI | Dépôt, pull requests | La qualité pilotée et prouvée (<AC code="AC31.05" court />, <AC code="AC31.06" court />) |
+| Une API et son client, avec leurs tests | Dépôt | Des frameworks côté client et côté serveur maîtrisés (<AC code="AC34.01" court />, <AC code="AC34.02" court />) |
+| La charte `AGENTS.md`, une étape de la CI pilotée par un agent, un *diff* refusé et pourquoi | Dépôt, journal de décisions | Des outils IA pilotés et contrôlés (<AC code="AC34.04" court />) |
+| Si le produit intègre un modèle : le comparatif, le coût mesuré, ce qui part chez un tiers | ADR, `preuves/` | Une fonctionnalité enrichie par l'IA, maîtrisée (<AC code="AC34.05" court />) |
+
+Une trace devient une preuve quand elle dit **la situation**, **ce que vous avez fait**, **le
+résultat vérifiable** et **ce que vous feriez autrement**. Le PN évalue les PAÉ sur cinq critères :
+qualité de la démarche, des résultats et des justifications, recul critique et capacité à
+s'adapter.
+
 <TeacherNote title="Projet intégrateur — barème type">
+
+**SAÉ 5.DWeb-DI.01 (PN 2027, p. 295-296) :** « Développer pour le web ou Concevoir un dispositif
+interactif », même code et même intitulé qu'au PN 2022, mais la SAÉ bascule vers l'UX : démarche
+centrée utilisateur imposée (recherche, design collaboratif, *user flows*, architecture de
+l'information et *wireframes*, tests sur prototype, tri de cartes), « boucle d'amélioration et de
+déploiement continu », proposition d'une structure pour promouvoir le produit, impacts
+environnementaux et sociétaux justifiés, IA explicitée. Le génie logiciel (SOLID, GRASP) et
+l'automatisation des tests ne sont plus des attendus de la SAÉ (ils restent dans R5.DWeb-DI.07 et
+R5.DWeb-DI.10). Compétences Concevoir et Développer : <AC code="AC31.01" court />,
+<AC code="AC31.02" court />, <AC code="AC31.03" court />, <AC code="AC31.04" court />,
+<AC code="AC31.05" court />, <AC code="AC31.06" court />, <AC code="AC34.01" court />,
+<AC code="AC34.02" court />, <AC code="AC34.03" court />, <AC code="AC34.04" court />,
+<AC code="AC34.05" court />, <AC code="AC34.06" court />. Ressources mobilisées : R5.01 à R5.06
+(dont le design d'expérience, R5.05 et R5.06) et les quatre ressources de développement. La
+démarche UX vient de [5.4.0](/05-autonomie-professionnelle/04-projet-integrateur/00-boucle-ux/) ; l'équipe de design d'expérience (R5.05, R5.06) en
+porte la méthode, le livre en fait la boucle de développement. La structure de promotion
+(entreprise, marque, forme juridique) relève de R5.03.
+
+**PAÉ 5.11 et 5.14 :** formatifs au S5. L'encart « Garder des traces pour le PAÉ » sert de point de
+départ à l'atelier PAÉ, avec l'enseignant de PPP.
 
 **Barème (/30, ramené à /20) :**
 - Résultat livré, fonctionnement et qualité (accessibilité, sémantique, perf Lighthouse) : /6 (IA autorisée)
 - Justification orale des choix : /9
 - Modification en direct, sans assistant (« ajoutez X en 15 min ») : /6
-- Preuves écrites par l'équipe (au moins 5 tests pertinents, mesures, audits) : /4
+- Preuves écrites par l'équipe (au moins 5 tests pertinents, mesures, audits, un test utilisateur et l'itération qu'il a déclenchée) : /4
 - Documentation (README, charte `AGENTS.md`, décisions) : /2
 - Journal de décisions (prédictions, vérifications, erreurs repérées) : /3
 

@@ -14,7 +14,13 @@
 > DICP et cryptographie, authentification, sécurité web), « Outiller un projet front » (4.1.6), « Codage créatif »
 > (4.4.4), SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02. Les numéros diffèrent du plan de `03-dwebdi-s3-s6.md` : pour ne
 > réutiliser aucun ancien numéro, « Au-delà de REST » est 4.2.7 (et non 4.2.0), l'authentification 4.3.5 et la
-> sécurité web 4.3.6. Les analyses ci-dessous datent d'avant le lot 0 : les chemins et numéros
+> sécurité web 4.3.6. Le lot 4 « S5 » est fait (actions S5 de `03-dwebdi-s3-s6.md` § 5) : section 5.6
+> « Intégrer l'IA » (R5.DWeb-DI.08), architecture full stack (R5.DWeb-DI.07 : 5.1.1 et 5.2, dont « MVC et
+> patrons » 5.2.4, « Tests et documentation générés par l'IA » 5.2.5, authentification forte 5.2.6), dispositifs
+> en 5.8 (R5.DWeb-DI.09), déploiement continu (R5.DWeb-DI.10 : 5.3.4 à 5.3.6, « L'IA dans la chaîne de
+> livraison » 5.3.8, « Médias lourds et SaaS » 5.3.9, tests de bout en bout venus du S6 en 5.3.10, décision D5),
+> compléments en 5.7 et « La boucle UX du projet » (5.4.0). Les numéros diffèrent du plan : aucun ancien numéro
+> n'est réutilisé, d'où les trous de 5.1 et 5.3 ; les ateliers gardent les leurs. Les analyses ci-dessous datent d'avant le lot 0 : les chemins et numéros
 > de ligne du livre qu'elles citent sont ceux du tag `pn-2022-2026`.
 
 Analyse du 19/12/2026 du programme national « LP-BUT Métiers du multimédia et de l'Internet », 2027

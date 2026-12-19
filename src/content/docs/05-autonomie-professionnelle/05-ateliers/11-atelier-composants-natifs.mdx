@@ -4,7 +4,7 @@ description: "Huit heures pour écrire des Custom Elements complets (cycle de vi
 sidebar:
   order: 11
   badge:
-    text: R5.DWeb-DI.05
+    text: R5.DWeb-DI.07
     variant: note
 ---
 
@@ -17,6 +17,7 @@ import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/11-atelier-composants-natifs';
+import AC from '@/components/pedagogy/AC.astro';
 
 La médiathèque d'une communauté de communes publie son catalogue sur trois supports : le site
 public, généré par Astro ; l'application de prêt des bibliothécaires, écrite en React ; et
@@ -27,7 +28,7 @@ des Custom Elements, que tous ces outils savent afficher parce que c'est le navi
 comprend.
 
 Au S3, vous avez écrit vos premiers Web Components ; au chapitre
-[Publier un composant](/05-autonomie-professionnelle/01-front-avance/08-publier-un-composant/), vous
+[Publier un composant](/05-autonomie-professionnelle/07-complements/05-publier-un-composant/), vous
 avez appris à en faire un paquet. Cet atelier va plus loin dans ce qui se passe **à l'intérieur** :
 l'ordre exact des appels du navigateur, la frontière du Shadow DOM, et surtout la participation d'un
 élément sur mesure à un vrai formulaire. Il se termine par la question que tout projet se pose :
@@ -55,8 +56,8 @@ composant natif ou composant de framework ?
 <Prerequisite items={[
   "Écrire une classe qui hérite d'une autre, et savoir ce que désigne this (3.1.4 Objets et classes)",
   "Définir un Custom Element, cloner un template dans un Shadow DOM, placer un slot (3.2.1 Templates vanilla et Web Components)",
-  "Documenter l'API publique d'un composant : attributs, événements, parties, variables CSS (5.1.8 Publier un composant)",
-  "Rôles et propriétés ARIA, motif d'un widget au clavier (5.1.3 Accessibilité avancée)"
+  "Documenter l'API publique d'un composant : attributs, événements, parties, variables CSS (5.7.5 Publier un composant)",
+  "Rôles et propriétés ARIA, motif d'un widget au clavier (5.7.2 Accessibilité avancée)"
 ]} />
 
 Relisez au besoin [Templates vanilla et Web Components](/03-front-moderne/02-du-vanilla-aux-frameworks/01-templates-vanilla/)
@@ -282,7 +283,7 @@ le pied de la deuxième carte apparaît grâce à `slotchange`.
 
 Une partie ou une variable publiée devient une promesse : la renommer casse les sites qui s'en
 servent (c'est une rupture au sens du versionnage sémantique, voir
-[Publier un composant](/05-autonomie-professionnelle/01-front-avance/08-publier-un-composant/)).
+[Publier un composant](/05-autonomie-professionnelle/07-complements/05-publier-un-composant/)).
 Listez-les dans un commentaire en tête de classe (`@csspart titre`, `@cssprop --carte-accent`) et
 n'exposez que ce que vous êtes prêt à maintenir. Si une carte est placée dans un autre composant,
 l'attribut `exportparts="titre, badge"` sur la carte rend ses parties accessibles à la page qui
@@ -619,13 +620,15 @@ reste synchronisée dans les deux sens ; la recommandation cite au moins deux ob
   </p>
 </LLMActivity>
 
-<TeacherNote title="Atelier composants natifs — R5.DWeb-DI.05 (8 h)">
+<TeacherNote title="Atelier composants natifs — R5.DWeb-DI.07, au choix (8 h)">
 
-**Visée :** item de R5.DWeb-DI.05 « Approche par composant avec un framework et/ou en natif et
-maîtrise des concepts sous-jacents (API Custom Element, Shadow DOM, template/slots, composants) » ;
-AC34.04 (Concevoir et développer des composants logiciels, plugins ou extensions), AC34.01
-(Développer à l'aide d'un framework de développement côté client). Prépare la SAÉ 5.DWeb-DI.01.
-Prérequis : 3.1.4, 3.2.1, 5.1.3, 5.1.8.
+**Visée :** au PN 2022, item de R5.DWeb-DI.05 « Approche par composant avec un framework et/ou en
+natif et maîtrise des concepts sous-jacents (API Custom Element, Shadow DOM, template/slots,
+composants) ». Au PN 2027, il relève de l'item « Architecture (composants, modules,
+micro-services) » de R5.DWeb-DI.07 Architecture full stack, mais le plan de la partie ne lui donne
+pas d'heures : atelier au choix, pour une équipe dont la SAÉ demande des composants réutilisables
+hors framework. <AC code="AC34.01" />. Prépare la SAÉ 5.DWeb-DI.01.
+Prérequis : 3.1.4, 3.2.1, 5.7.2, 5.7.5.
 
 **Séance 1 (2 h, TP) :**
 1. Situation de la médiathèque, tableau des séances, création du projet — 10 min

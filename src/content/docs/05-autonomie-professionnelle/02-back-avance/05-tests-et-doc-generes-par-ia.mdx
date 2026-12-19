@@ -1,0 +1,444 @@
+---
+title: Tests et documentation générés par l'IA
+description: "Spécifier avant de générer, prouver les tests générés (échec d'abord, tests tautologiques, test de mutation avec StrykerJS), générer la documentation (TSDoc, README, OpenAPI) et la vérifier par des exemples exécutés"
+sidebar:
+  order: 4
+  badge:
+    text: R5.DWeb-DI.07
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/02-back-avance/05-tests-et-doc-generes-par-ia';
+
+Un agent écrit en quelques secondes cinquante tests verts et la documentation de tout un module.
+Le travail qui reste est le vôtre : savoir si ces tests **échoueraient** quand le code est faux, et
+si cette documentation dit **vrai**. Le programme le formule ainsi : les étudiants « s'appuient sur
+l'IA pour générer tests et documentation ». S'appuyer, ici, veut dire déléguer l'écriture et garder
+la preuve.
+
+Vous avez déjà fait les premiers pas :
+
+- en [Tests front-end](/04-specialisation/01-front-profondeur/03-tests/), vous avez écrit les valeurs
+  attendues depuis la règle avant de faire générer les tests, puis éprouvé ces tests avec trois bugs
+  volontaires ;
+- en [Documentation et maintenabilité](/05-autonomie-professionnelle/04-projet-integrateur/02-documentation/),
+  vous avez fait rédiger un README par un agent et l'avez prouvé sur un clone neuf ;
+- en [Tests de bout en bout](/05-autonomie-professionnelle/03-cybersecurite/10-tests-de-bout-en-bout/),
+  chaque test généré doit échouer quand on casse la fonctionnalité qu'il couvre.
+
+Ce chapitre industrialise ces gestes : une spécification écrite avant la génération, des critères
+pour reconnaître un test qui ne prouve rien, le test de mutation pour le mesurer sur tout un module,
+et une documentation dont les exemples s'exécutent. C'est <AC code="AC34.04" /> au quotidien :
+piloter un outil, et combiner ses résultats avec d'autres outils qui les vérifient.
+
+<Prerequisite items={[
+  "Vitest : describe, it, expect, toThrow (4.1.3)",
+  "Un module de projet découpé en service et repository (4.2.1, chapitre précédent)",
+  "TSDoc et ADR (5.4.2), CI GitHub Actions (5.3.4)"
+]} />
+
+## Spécifier avant de générer
+
+Un agent qui ne reçoit que le code écrit des tests qui décrivent **ce que fait** le code, défauts
+compris. Pour qu'il écrive des tests qui décrivent **ce que doit faire** le code, il lui faut une
+référence extérieure au code : la spécification. Elle tient en peu de lignes, et c'est vous qui
+l'écrivez.
+
+```md
+# Spécification de test : tarifEntree(age, etudiant)
+
+## Règle (source : grille tarifaire votée le 12 mars, docs/tarifs.md)
+- moins de 12 ans : 0 € ; de 12 à 25 ans inclus, ou étudiant : 3 € ;
+- 65 ans et plus : 4 €, sauf étudiant (3 €) ; sinon : 6 €.
+
+## Cas obligatoires (valeurs calculées à la main)
+| age | etudiant | attendu | pourquoi |
+|-----|----------|---------|----------|
+| 11  | non      | 0       | dernier âge gratuit |
+| 12  | non      | 3       | premier âge payant |
+| 25  | non      | 3       | borne haute du tarif jeune |
+| 26  | non      | 6       | juste après |
+| 65  | non      | 4       | premier âge senior |
+| 70  | oui      | 3       | le tarif étudiant l'emporte |
+
+## Contraintes
+- Une assertion par valeur attendue, écrite en littéral : jamais recalculée.
+- Interdits : toBeDefined, typeof, toBeGreaterThan(0) comme seule assertion.
+- Hors périmètre : âge négatif ou non entier (validé en amont, voir le DTO).
+```
+
+Le tableau des cas est la partie qui compte. L'agent peut en ajouter, et c'est souvent utile : il
+pense à des combinaisons que vous n'aviez pas listées. Mais il ne peut pas en **retirer** un, et
+chaque valeur attendue que vous avez calculée devient un point de contrôle de ce qu'il produit.
+
+<KeyConcept title="La spécification est l'oracle">
+  Un test compare une valeur obtenue à une valeur attendue. Si la valeur attendue vient du code
+  testé (relue, recopiée ou recalculée par la même formule), le test compare le code à lui-même :
+  il passe toujours. L'attendu doit venir d'ailleurs : la règle métier, un calcul fait à la main,
+  un exemple validé par le commanditaire.
+</KeyConcept>
+
+## Un test qui n'a jamais échoué ne prouve rien
+
+Au S4, vous avez appris à écrire le test d'un bug **avant** de le corriger, et à le voir échouer.
+Pour un test généré, la règle est la même : tant que vous ne l'avez pas vu échouer pour la bonne
+raison, vous ne savez pas s'il peut échouer. Certains ne le peuvent pas, quel que soit le code :
+
+| Forme | Exemple | Pourquoi il ne prouve rien |
+|---|---|---|
+| Tautologie | `expect(f(30)).toBe(f(30))` | Compare le code à lui-même |
+| Oracle recopié | `const attendu = prix - prix * REMISES[code]` | Reprend la formule et les données du code testé |
+| Assertion faible | `toBeDefined()`, `typeof … === 'number'`, `toBeGreaterThan(0)` | Accepte presque toutes les valeurs fausses |
+| Valeur lue dans le code | `expect(f(12)).toBe(0)` parce que le code renvoie 0 | Fige le comportement actuel, défaut compris |
+| Code testé simulé | `vi.mock('./tarifs')` dans le test de `tarifs.ts` | Teste la simulation, pas le module |
+| Assertion jamais atteinte | promesse non attendue, `expect` dans un `catch` jamais exécuté | Le test se termine avant de vérifier |
+
+<PredictionQuiz
+  client:load
+  id="test-genere-tautologique"
+  code={code.quizTautologie}
+  language="typescript"
+  question="La remise ETE10 a été saisie à 1 % au lieu de 10 %. Lequel de ces tests générés échoue ?"
+  options={[
+    { text: "A et B : ils testent tous les deux le code ETE10", correct: false },
+    { text: "B seulement : il calcule la remise attendue", correct: false },
+    { text: "D seulement", correct: true },
+    { text: "B, C et D : seul A est une tautologie", correct: false }
+  ]}
+  explanation="Tracez chaque test avec REMISES.ETE10 = 0.01, donc prixFinal(100, 'ETE10') = 99. A compare 99 à 99 : il passe, c'est une tautologie. B calcule l'attendu avec la même table REMISES : 100 - 100 × 0.01 = 99, il passe aussi ; c'est un oracle recopié, qui ne peut voir aucune erreur de la table. C vérifie que 99 est inférieur à 100 : il passe, l'assertion est trop faible. D compare à 90, une valeur venue de la règle commerciale (10 %) : il échoue, et c'est le seul qui protège la règle. Notez que la couverture est la même pour les quatre."
+/>
+
+### À vous : renforcer une suite générée
+
+Le playground contient la fonction de la spécification ci-dessus, une suite de cinq tests
+« générés » et un banc de mutation. Le banc fabrique des **mutants** : des copies de
+`tarifEntree` où un seul opérateur de comparaison ou de logique change (`<=` devient `<`, `||`
+devient `&&`), comme le fait StrykerJS. Un mutant est **tué** si au moins un test échoue sur lui.
+
+Au départ, la suite générée passe, toutes les lignes sont exécutées, et pourtant deux mutants
+survivent. Votre travail, dans `script.ts` :
+
+1. Dans `vosTests`, écrivez les cas de la spécification, avec les valeurs **de la règle**. L'un
+   d'eux échoue sur le code : c'est un vrai défaut. Corrigez le code, pas le test.
+2. Un test généré échoue alors à son tour. Lisez-le : que protégeait-il ? Décidez de son sort.
+3. Continuez jusqu'à zéro survivant. Puis regardez la colonne « Mutants tués » : quels tests
+   générés n'ont jamais tué de mutant, et en tueraient-ils un, quel que soit le défaut ?
+
+<CodePlayground
+  client:load
+  title="Une suite générée, des mutants survivants"
+  template="static"
+  difficulty={2}
+  showConsole
+  activeFile="/script.ts"
+  files={code.playgroundSuiteGeneree}
+/>
+
+<details>
+<summary>Solution commentée</summary>
+
+```ts
+function tarifEntree(age: number, etudiant: boolean): number {
+  if (age < 12) return 0; // la règle dit « moins de 12 ans » : 12 ans paie
+  if (age <= 25 || etudiant) return 3;
+  if (age >= 65) return 4;
+  return 6;
+}
+
+function vosTests(it: It, tarif: Tarif): void {
+  it('11 ans : gratuit', () => expect(tarif(11, false)).toBe(0));
+  it('12 ans : réduit', () => expect(tarif(12, false)).toBe(3));
+  it('25 ans : réduit', () => expect(tarif(25, false)).toBe(3));
+  it('26 ans : plein tarif', () => expect(tarif(26, false)).toBe(6));
+  it('64 ans : plein tarif', () => expect(tarif(64, false)).toBe(6));
+  it('65 ans : senior', () => expect(tarif(65, false)).toBe(4));
+  it('étudiant de 70 ans : réduit', () => expect(tarif(70, true)).toBe(3));
+}
+```
+
+Le test « 12 ans : réduit » échoue d'abord : le code écrivait `age <= 12`. Le test généré
+« 12 ans : gratuit » avait lu ce `<= 12` dans le code et l'avait figé ; une fois le code corrigé,
+il échoue, et il faut le **supprimer** : il protégeait le défaut. Les tests « renvoie un nombre »,
+« le plein tarif est cohérent » et « un étudiant paie quelque chose » ne tuent aucun mutant, et
+n'en tueraient pas davantage avec d'autres opérateurs de mutation : ils ne peuvent échouer que si
+la fonction lève une erreur. Retirez-les ou remplacez-les. Les tests « 11 ans » et « 26 ans » ne
+tuent aucun des quatre mutants du banc, mais ils protègent les bornes contre d'autres erreurs (un
+`11` à la place du `12`, un `24` à la place du `25`) : un banc qui ne mute que les opérateurs ne
+voit pas tout.
+
+</details>
+
+## Le test de mutation sur un vrai projet
+
+Le playground fait à la main ce qu'un outil fait sur tout un module. Pour JavaScript et
+TypeScript, l'outil de référence est **StrykerJS**, que le chapitre [Stratégie de
+test](/06-vers-le-metier/01-qualite-et-tests/02-strategie-de-test/) présente avec la couverture qui
+ment. Ici, on s'en sert pour une question précise : **les tests générés valent-ils mieux que pas de
+tests du tout ?**
+
+```bash
+npm init stryker@latest                                  # questions : Vitest, TypeScript…
+npm install --save-dev @stryker-mutator/vitest-runner    # si l'assistant ne l'a pas ajouté
+npx stryker run
+```
+
+```json
+{
+  "testRunner": "vitest",
+  "mutate": ["src/modules/billetterie/**/*.ts", "!src/**/*.test.ts"],
+  "reporters": ["html", "clear-text", "progress"]
+}
+```
+
+Le rapport range chaque mutant dans un état :
+
+- **Killed** (tué) : au moins un test a échoué ;
+- **Survived** (survivant) : tous les tests sont passés, un défaut de ce genre passerait inaperçu ;
+- **NoCoverage** : aucun test n'exécute cette ligne ;
+- **Timeout** : le mutant a fait tourner les tests sans fin, ce qui compte comme détecté.
+
+Le **score de mutation** est la part des mutants détectés parmi les mutants valides. Ne le lisez
+pas comme une note à maximiser : lisez les **survivants**, un par un. Chacun pose une question
+(« un `<` à la place du `<=` changerait-il un tarif réel ? ») à laquelle vous répondez par un test,
+ou par une décision écrite (« mutant équivalent : ce changement ne modifie aucun résultat »).
+
+Limitez `mutate` aux modules où une erreur coûte cher (calculs d'argent, droits d'accès, règles de
+réservation) : la suite est rejouée pour de nombreux mutants, et le temps de calcul croît avec le
+nombre de mutants et la durée de la suite. Le runner Vitest de Stryker désactive la couverture et
+le mode surveillance pendant l'analyse ; il ne prend pas en charge le *Browser Mode* de Vitest.
+
+<CommonError title="Demander à l'agent de « tuer les mutants »">
+  Donner le rapport à un agent en lui demandant de faire passer le score à 100 % produit des tests
+  qui visent le mutant, pas la règle : une valeur attendue relue dans le code à nouveau, ou un test
+  qui vérifie un détail d'implémentation. Lisez d'abord le survivant, décidez de la valeur attendue
+  depuis la spécification, puis faites écrire le test si vous le souhaitez.
+</CommonError>
+
+## Générer la documentation, et la vérifier
+
+Une documentation générée a deux défauts possibles. Elle peut **paraphraser** le code sans rien
+apprendre au lecteur, ce qui se voit à la relecture. Ou elle peut **affirmer** quelque chose de faux
+avec assurance, souvent ce que le code devrait faire plutôt que ce qu'il fait, ce qui ne se voit
+qu'en l'exécutant.
+
+<PredictionQuiz
+  client:load
+  id="doc-generee-fausse"
+  code={code.quizDocGeneree}
+  language="typescript"
+  question="Un agent a écrit ce commentaire TSDoc. Quelle ligne est fausse pour ce code ?"
+  options={[
+    { text: "L'exemple formaterDuree(90)", correct: false },
+    { text: "L'exemple formaterDuree(45)", correct: false },
+    { text: "La ligne @throws", correct: true },
+    { text: "La ligne @returns", correct: false }
+  ]}
+  explanation="Tracez. 90 : h = 1, m = 30, h n'est pas nul et m non plus : '1 h 30', l'exemple est juste. 45 : h = 0, donc '45 min', juste aussi. Pour -30 : Math.floor(-0.5) vaut -1 et -30 % 60 vaut -30 en JavaScript (le reste garde le signe du dividende) ; la fonction renvoie '-1 h -30' sans lever d'erreur. La ligne @throws décrit un comportement raisonnable, mais absent du code. La décision vous revient : la spécification dit-elle qu'une durée négative est une erreur ? Alors on corrige le code et on ajoute le test expect(() => formaterDuree(-30)).toThrow(RangeError). Sinon, on corrige la documentation. Dans les deux cas, la correction est guidée par la règle, pas par la phrase générée."
+/>
+
+### Des exemples qui s'exécutent
+
+En Python, les *doctests* exécutent les exemples écrits dans la documentation. En TypeScript, rien
+ne lit un `@example` TSDoc pour l'exécuter : on obtient le même effet en écrivant chaque exemple
+**aussi** comme un test. Vitest permet de placer ces tests dans le fichier source lui-même
+(*in-source testing*), juste sous la fonction qu'ils documentent :
+
+```ts
+// src/lib/duree.ts
+/**
+ * Formate une durée en heures et minutes.
+ * @throws {RangeError} si `minutes` est négatif
+ * @example
+ * formaterDuree(90); // '1 h 30'
+ */
+export function formaterDuree(minutes: number): string {
+  if (minutes < 0) throw new RangeError('Durée négative');
+  // …
+}
+
+// Les exemples de la documentation, exécutés par Vitest (retirés du build de production)
+if (import.meta.vitest) {
+  const { it, expect } = import.meta.vitest;
+  it('exemple de la doc : 90 min', () => expect(formaterDuree(90)).toBe('1 h 30'));
+  it('@throws de la doc : durée négative', () => {
+    expect(() => formaterDuree(-30)).toThrow(RangeError);
+  });
+}
+```
+
+Il faut déclarer ces fichiers à Vitest (`includeSource: ['src/**/*.ts']` dans `vitest.config.ts`),
+ajouter `vitest/importMeta` aux `types` du `tsconfig.json`, et définir
+`'import.meta.vitest': 'undefined'` dans la configuration du bundler pour que les blocs de test
+disparaissent du build. Si vous préférez garder les tests à part, un fichier `duree.doc.test.ts`
+qui reprend les exemples fait le même travail. La règle est simple : **aucun exemple dans la
+documentation qui ne soit exécuté par la CI**. Le jour où le comportement change, le test échoue et
+rappelle de mettre l'exemple à jour.
+
+### Une documentation produite par le code
+
+Ce qui peut être **déduit** du code ne devrait pas être écrit à la main, ni par vous ni par un
+agent : on le génère, et on vérifie que la version publiée correspond.
+
+| Document | Généré depuis | Vérification dans la CI |
+|---|---|---|
+| Référence de l'API TypeScript | Les commentaires TSDoc (TypeDoc) | `typedoc` avec `validation.notDocumented` et `treatWarningsAsErrors` : un export non documenté ou un lien `{@link}` cassé fait échouer le job |
+| Description OpenAPI d'une API HTTP | Les contrôleurs et les DTO (`@nestjs/swagger`, voir l'[atelier « API complète »](/05-autonomie-professionnelle/05-ateliers/21-atelier-api-complete/)) | Le fichier `openapi.json` est versionné ; la CI le régénère et échoue s'il diffère (`git diff --exit-code openapi.json`) |
+| README : commandes | Rien : écrit à la main ou par un agent | Un job qui suit le README sur une machine neuve (`npm ci`, puis les commandes de la section « Démarrage ») |
+| Le « pourquoi » (ADR, commentaires) | Rien : c'est votre décision | La relecture, en revue de code |
+
+```json
+{
+  "entryPoints": ["src/index.ts"],
+  "validation": { "notExported": true, "invalidLink": true, "notDocumented": true },
+  "treatWarningsAsErrors": true
+}
+```
+
+Un agent est très utile pour **remplir** les trous que TypeDoc signale : il écrit vite un premier
+jet de chaque commentaire. Relisez chaque `@throws` et chaque `@example` comme dans le quiz : ce
+sont les deux endroits où une phrase plausible peut contredire le code.
+
+## Exercice
+
+<ExerciseBlock title="La spécification de formaterDuree" difficulty={2}>
+
+  La fonction `formaterDuree` du quiz doit être reprise. Le commanditaire précise : « une durée
+  négative est une erreur de saisie ; une durée de 0 s'affiche « 0 min » ; au-delà de 24 h, on
+  garde des heures (« 26 h 05 ») ».
+
+  1. Écrivez la spécification de test : la règle, le tableau des cas obligatoires avec les valeurs
+     attendues calculées à la main, les contraintes données à l'agent.
+  2. Quels cas de votre tableau échouent sur le code actuel ? Prédisez-le avant de l'exécuter.
+  3. Écrivez le commentaire TSDoc final, et dites lesquelles de ses lignes sont vérifiées par un
+     test.
+
+  <details>
+  <summary>Un corrigé possible</summary>
+
+  | minutes | attendu | pourquoi |
+  |---|---|---|
+  | 0 | `'0 min'` | borne basse |
+  | 45 | `'45 min'` | moins d'une heure |
+  | 60 | `'1 h'` | heure pile |
+  | 65 | `'1 h 05'` | minutes sur deux chiffres |
+  | 90 | `'1 h 30'` | exemple de la documentation |
+  | 1565 | `'26 h 05'` | au-delà de 24 h |
+  | -30 | `RangeError` | saisie invalide |
+
+  Contraintes données à l'agent : une assertion littérale par ligne du tableau ;
+  `expect(() => …).toThrow(RangeError)` pour le cas négatif ; pas de test sur le format interne.
+
+  Sur le code actuel, seul le cas -30 échoue (il renvoie `'-1 h -30'`). Pour 1565 : h = 26,
+  m = 5, d'où `'26 h 05'`, juste. Pour 0 : h = 0, d'où `'0 min'`, juste.
+
+  ```ts
+  /**
+   * Formate une durée en heures et minutes, pour l'affichage.
+   *
+   * @param minutes - durée en minutes, positive ou nulle
+   * @returns « 45 min » sous une heure, sinon « 1 h », « 1 h 05 », « 26 h 05 »
+   * @throws {RangeError} si `minutes` est négatif (saisie invalide)
+   * @example
+   * formaterDuree(90); // '1 h 30'
+   */
+  ```
+
+  Chaque ligne est couverte par un test du tableau : `@returns` par 45, 60, 65 et 1565, `@throws`
+  par -30, `@example` par 90. `@param` décrit une précondition, vérifiée par le test de -30.
+
+  </details>
+</ExerciseBlock>
+
+## 🤖 Déléguer l'écriture, garder la preuve
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Tests et documentation d'un module, générés puis prouvés"
+>
+  <ol>
+    <li>
+      Choisissez le module le plus critique de votre projet (règles d'argent, de droits ou de
+      réservation). <strong>Écrivez sa spécification de test</strong> comme dans ce chapitre :
+      règle, tableau des cas avec les valeurs calculées à la main, contraintes.
+    </li>
+    <li>
+      Sur une branche, confiez la spécification et le code à un agent : il écrit les tests Vitest
+      et les commentaires TSDoc des fonctions exportées. Lancez les tests : un test qui échoue sur
+      le code est un désaccord entre la règle et le code, tranchez-le avant d'aller plus loin.
+    </li>
+    <li>
+      <strong>Prouvez la suite</strong> : lancez StrykerJS sur ce module, avant et après la suite
+      générée. Pour chaque survivant, écrivez la valeur attendue d'après la règle, puis le test
+      (vous-même ou par l'agent), ou notez pourquoi le mutant est équivalent.
+    </li>
+    <li>
+      <strong>Prouvez la documentation</strong> : chaque <code>@example</code> et chaque
+      <code>@throws</code> doit avoir son test. Passez TypeDoc avec la validation activée et
+      corrigez ce qu'il signale.
+    </li>
+  </ol>
+  <p>
+    Livrable : la spécification, le score de mutation avant et après, la liste des tests générés
+    que vous avez supprimés ou réécrits (avec la forme du tableau « ne prouve rien » qui
+    s'appliquait), et la liste des phrases de documentation corrigées.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Tests et documentation générés par l'IA — R5.DWeb-DI.07 Architecture de développement full stack (2 h)">
+
+**Visée :** item « Tests unitaires et documentation générés par l'IA » de R5.DWeb-DI.07 (PN 2027,
+p. 305 ; changements attendus : « Ils s'appuient sur l'IA pour générer tests et documentation »).
+<AC code="AC34.04" /> principalement (piloter et combiner : un agent qui écrit, des outils qui
+vérifient), <AC code="AC34.02" /> en appui (le module testé est un module serveur).
+
+**Articulation, sans doublon :** 4.1.3 a posé la règle (valeurs attendues depuis la règle, trois
+bugs volontaires) ; 5.4.2 a prouvé un README sur un clone neuf ; les tests de bout en bout exigent
+qu'un test généré échoue quand on casse sa fonctionnalité ; 6.1.2 (S6) reprend la couverture et le
+test de mutation au niveau d'une **stratégie** de test, et son playground « Chasse aux mutants »
+fait écrire des tests à la main. Ici, l'accent est sur la **suite générée** : spécification en
+amont, formes de tests qui ne prouvent rien, mutation comme contrôle de ce qu'un agent a produit,
+exemples de documentation exécutés.
+
+**Sources vérifiées (19 décembre 2026) :** StrykerJS, documentation « Getting started »
+(`npm init stryker@latest`, `npx stryker run`), « Vitest runner » (paquet
+`@stryker-mutator/vitest-runner`, `testRunner: "vitest"`, couverture et mode surveillance désactivés,
+Browser Mode non pris en charge) et « Mutant states and metrics » (Killed, Survived, NoCoverage,
+Timeout ; score = détectés / valides) ; version 10.2.0 de `@stryker-mutator/core` sur le registre
+npm à cette date. Vitest, guide « In-source testing » (`import.meta.vitest`, `includeSource`,
+`define`, `vitest/importMeta`). TypeDoc, options de validation (`notExported`, `invalidLink`,
+`notDocumented`, `treatWarningsAsErrors`). Revérifier ces pages avant chaque rentrée : les options
+changent avec les versions majeures.
+
+**NE PAS aborder :** l'écriture d'un outil de mutation ; les tests de propriétés (une phrase si la
+question vient) ; la génération de tests de bout en bout (chapitre dédié).
+
+**Déroulé suggéré (2 h : 45 min de TD, 1 h 15 de TP) :**
+1. Une suite générée de 30 tests verts projetée : « que prouve-t-elle ? », vote à main levée — 5 min
+2. Spécifier avant de générer : chaque binôme écrit le tableau des cas de `tarifEntree` sans regarder le livre — 15 min
+3. Tableau des tests qui ne prouvent rien, quiz `test-genere-tautologique` — 15 min
+4. Documentation : quiz `doc-generee-fausse`, exemples exécutés, tableau des documents générés — 10 min
+5. TP : playground en binôme, débrief sur le test qui figeait le défaut — 25 min
+6. TP : StrykerJS installé sur le module critique du projet de la SAÉ, lecture de trois survivants — 30 min
+7. TP : exercice `formaterDuree` ; l'activité IA se poursuit en travail personnel — 20 min
+
+**Erreurs fréquentes :**
+- Corriger le test qui échoue au lieu du code, parce que « c'est l'IA qui a écrit le test » ou
+  l'inverse : la spécification tranche, pas l'auteur.
+- Garder un test généré qui ne peut tuer aucun mutant « parce qu'il ne gêne pas ».
+- Lancer Stryker sur tout le dépôt et abandonner devant la durée.
+- Lire le score de mutation comme une note sans ouvrir les survivants.
+- `@example` jamais exécuté ; `@throws` décrivant un comportement que le code n'a pas.
+- `vi.mock` du module testé dans son propre test.
+
+</TeacherNote>

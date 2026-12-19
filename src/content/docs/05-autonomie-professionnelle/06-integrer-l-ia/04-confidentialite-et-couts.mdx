@@ -1,0 +1,539 @@
+---
+title: "Confidentialité et coûts d'un modèle d'IA"
+description: "Ce que deviennent les données envoyées à un modèle, RGPD, minimisation et pseudonymisation ; obligations de l'AI Act utiles au développeur ; coût en jetons, cache et choix du modèle ; impact environnemental de l'entraînement et de l'inférence"
+sidebar:
+  order: 4
+  badge:
+    text: R5.DWeb-DI.08
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/06-integrer-l-ia/04-confidentialite-et-couts';
+
+Une fonctionnalité enrichie par l'IA ne se juge pas seulement à la qualité de ses réponses. Chaque
+appel envoie des données quelque part, coûte de l'argent, et consomme de l'énergie et du
+matériel. Le programme national demande d'« intégrer les contraintes de confidentialité des
+données » et de « maîtriser les coûts financiers et environnementaux ». Ce chapitre donne les
+questions à poser, les calculs à faire et les leviers à actionner, pour intégrer des
+fonctionnalités enrichies par l'IA de façon responsable (<AC code="AC34.05" />).
+
+<Prerequisite items={[
+  "RGPD : donnée personnelle, principes, bases légales, droits des personnes (S5, RGPD et données personnelles)",
+  "Écoconception : mesurer avant d'agir, sobriété des fonctionnalités (S3, Écoconcevoir une interface)",
+  "Route relais, journal des jetons (chapitre 2) ; RAG et agents (chapitre 3)"
+]} />
+
+Les textes et les publications cités ont été consultés le 19 décembre 2026. Les règles, les
+tarifs et les conditions des fournisseurs changent souvent : vérifiez-les à la source avant toute
+décision.
+
+## Confidentialité : ce que vous envoyez
+
+### Tout ce qui est dans la requête part chez le fournisseur
+
+Avec un modèle distant, le fournisseur reçoit **tout le contenu de la requête** : la consigne,
+les exemples, les extraits de documents trouvés par le RAG, l'historique de la conversation, le
+texte de l'utilisateur, les fichiers joints, les résultats d'outils. Un agent qui lit la base des
+commandes envoie, morceau par morceau, ce qu'il y a lu.
+
+Avant de choisir un fournisseur, lisez ses conditions (conditions d'utilisation de l'API, politique
+de confidentialité, accord de traitement des données) avec quatre questions :
+
+| Question | Pourquoi elle compte |
+|---|---|
+| **Conservation** : combien de temps les requêtes et les réponses sont-elles gardées, et pourquoi (surveillance des abus, journaux, historique) ? | Une donnée conservée peut fuiter, être demandée, et doit être effaçable |
+| **Entraînement** : les données envoyées par l'API servent-elles à entraîner des modèles ? Est-ce désactivable, et par qui ? | Ce qui entre dans un entraînement ne s'efface plus |
+| **Localisation** : dans quels pays les données sont-elles traitées et stockées ? Par quels sous-traitants ? | Un transfert hors de l'Union européenne obéit à des règles propres du RGPD |
+| **Contrat** : le fournisseur s'engage-t-il comme **sous-traitant** au sens du RGPD (article 28), avec un accord écrit ? | C'est ce contrat qui encadre ce qu'il a le droit de faire de vos données |
+
+Les réponses diffèrent d'un fournisseur à l'autre, et souvent, chez un même fournisseur, entre son
+application grand public et son API professionnelle. Notez-les, avec la date et la source, dans la
+fiche de décision du [premier chapitre](/05-autonomie-professionnelle/06-integrer-l-ia/01-choisir-un-modele/).
+Avec un modèle **local** (chapitre 2), la plupart de ces questions disparaissent : les données
+restent sur votre infrastructure, et vos propres règles de sécurité s'appliquent.
+
+### Le RGPD s'applique, comme ailleurs
+
+Une fonctionnalité d'IA qui traite des données personnelles est un **traitement** au sens du RGPD,
+comme un formulaire ou une base de clients. Le chapitre [RGPD et données
+personnelles](/05-autonomie-professionnelle/07-complements/08-rgpd/) donne le cadre ; ce qui change
+avec un modèle :
+
+- **la finalité et la base légale** couvrent-elles l'envoi des données à un modèle ? Les personnes
+  en sont-elles **informées** (politique de confidentialité, mention dans l'interface) ?
+- **le fournisseur est un sous-traitant** : il entre dans le registre des traitements, avec son
+  contrat ;
+- **les droits des personnes** atteignent aussi les copies propres à l'IA : un passage d'un document
+  dans l'index du RAG, une conversation conservée, un journal. Une demande d'effacement qui oublie
+  l'index vectoriel n'en est pas une ;
+- **les données sensibles** (santé, opinions, religion…) n'ont, en principe, rien à faire dans un
+  modèle distant : modèle local, ou pas de traitement ;
+- un traitement à grande échelle ou innovant peut exiger une **analyse d'impact** (AIPD) : la
+  question se pose avec le DPO, avant le développement.
+
+Si votre projet va jusqu'à **entraîner ou affiner** un modèle, la CNIL publie des fiches pratiques
+consacrées au développement des systèmes d'IA (cnil.fr, « Les fiches pratiques IA ») : base
+légale, information des personnes, annotation, sécurité. Ce chapitre, lui, se limite à
+l'utilisation de modèles existants.
+
+### Minimiser, puis pseudonymiser
+
+La meilleure donnée protégée est celle qu'on n'envoie pas. La **minimisation** se décide dans le
+code de la route relais :
+
+- envoyer le texte utile, pas la fiche complète du client ;
+- couper les signatures, les historiques de courriels cités, les pièces jointes inutiles ;
+- limiter l'historique de conversation renvoyé à chaque tour ;
+- ne pas mettre dans la consigne ou le contexte ce que le modèle n'a pas besoin de savoir.
+
+Ensuite, on peut **pseudonymiser** : remplacer les identifiants (nom, courriel, téléphone) par des
+jetons avant l'envoi, garder la correspondance sur le serveur, et remettre les vraies valeurs dans
+la réponse.
+
+<PredictionQuiz
+  client:load
+  id="pseudonymiser-le-texte-libre"
+  code={code.quizPseudonymisation}
+  question="Après ce traitement, quelles données personnelles partent chez le fournisseur ?"
+  options={[
+    { text: "Aucune : l'adhérent est remplacé par un identifiant technique", correct: false },
+    { text: "Seulement le prénom de Paul, qui n'est pas adhérent", correct: false },
+    { text: "Le nom, le téléphone et une donnée de santé de Léa Martin, et le prénom de son fils : le texte libre n'a pas été traité", correct: true },
+    { text: "Aucune, si le fournisseur s'engage à ne pas entraîner ses modèles sur ces données", correct: false }
+  ]}
+  explanation="Le code retire les champs structurés (nom, courriel, téléphone de la fiche), mais envoie le texte tel quel : il contient un nom, un numéro de téléphone, une donnée de santé (une opération du genou, donnée sensible au sens de l'article 9) et le prénom d'un tiers. Le texte libre est le premier endroit où se cachent les données personnelles. Un engagement du fournisseur sur l'entraînement ne change pas la nature des données envoyées : il encadre seulement ce qu'il en fait. Il faut minimiser (le modèle a-t-il besoin du motif médical pour cette tâche ?), puis pseudonymiser le texte lui-même, et choisir un modèle local si des données sensibles restent nécessaires."
+/>
+
+Une pseudonymisation du texte, simple, avec la correspondance gardée sur le serveur :
+
+```ts
+// pseudonymiser.ts : retirer les identifiants avant l'envoi, les remettre au retour
+export interface Pseudonymisation { texte: string; table: Map<string, string> }
+
+const MOTIFS: [string, RegExp][] = [
+  ['COURRIEL', /[\w.+-]+@[\w-]+(\.[\w-]+)+/g],
+  ['TELEPHONE', /(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}/g],
+];
+
+export function pseudonymiser(texte: string, nomsConnus: string[] = []): Pseudonymisation {
+  const table = new Map<string, string>(); // jeton → valeur d'origine : ne quitte pas le serveur
+  const compteurs = new Map<string, number>();
+  const remplacer = (type: string, valeur: string): string => {
+    for (const [jeton, origine] of table) if (origine === valeur) return jeton; // même valeur, même jeton
+    const n = (compteurs.get(type) ?? 0) + 1;
+    compteurs.set(type, n);
+    const jeton = `[${type}_${n}]`;
+    table.set(jeton, valeur);
+    return jeton;
+  };
+  let resultat = texte;
+  for (const [type, motif] of MOTIFS) resultat = resultat.replace(motif, (v) => remplacer(type, v));
+  // Les noms connus de l'application (client, adhérent), du plus long au plus court
+  for (const nom of [...nomsConnus].sort((a, b) => b.length - a.length)) {
+    if (resultat.includes(nom)) resultat = resultat.split(nom).join(remplacer('PERSONNE', nom));
+  }
+  return { texte: resultat, table };
+}
+
+export function restaurer(texte: string, table: Map<string, string>): string {
+  let resultat = texte;
+  for (const [jeton, valeur] of table) resultat = resultat.split(jeton).join(valeur);
+  return resultat;
+}
+```
+
+Essayée avec le nom connu `'Léa Martin'`, la fonction donne :
+
+```txt
+avant : Je suis Léa Martin, lea.martin@exemple.fr, 06 12 34 56 78. Mon frère Paul ira aussi.
+après : Je suis [PERSONNE_1], [COURRIEL_1], [TELEPHONE_1]. Mon frère Paul ira aussi.
+```
+
+**Paul** est passé, parce que personne ne l'avait déclaré. La pseudonymisation **réduit** l'exposition, elle ne la supprime pas, et les données
+restent personnelles au sens du RGPD (voir l'encadré « Les données sont anonymisées » du chapitre
+RGPD). Pour aller plus loin, il existe des modèles de reconnaissance d'entités nommées, qui
+repèrent les noms de personnes et de lieux ; exécutés **en local**, ils ne font pas sortir ce
+qu'ils cherchent.
+
+<CommonError title="Journaliser les conversations « pour améliorer le service »">
+  Enregistrer chaque question et chaque réponse dans les journaux du serveur paraît utile pour
+  déboguer et enrichir le banc d'évaluation. C'est aussi une copie complète de données
+  personnelles, sans durée de conservation ni information des personnes. Journalisez par défaut ce
+  qui sert à surveiller (modèle, nombre de jetons, durée, statut), et collectez les exemples pour le
+  banc par une démarche explicite : consentement, échantillon, pseudonymisation, durée fixée.
+</CommonError>
+
+## L'AI Act : ce qui concerne le développeur
+
+Le règlement européen sur l'intelligence artificielle, dit **AI Act** (règlement (UE) 2024/1689),
+est entré en vigueur le 1er août 2024. Il s'applique par étapes, et un règlement de simplification
+dit « Omnibus numérique sur l'IA », entré en vigueur le 27 juillet 2026, a modifié une partie du
+calendrier. D'après le texte consolidé publié par la Commission européenne :
+
+| Depuis le, ou à partir du | Ce qui s'applique |
+|---|---|
+| 2 février 2025 | Dispositions générales, dont la maîtrise de l'IA (article 4), et pratiques interdites (article 5) |
+| 2 août 2025 | Obligations des fournisseurs de **modèles** d'IA à usage général, gouvernance, sanctions |
+| **2 août 2026** | Application générale du règlement, dont les **obligations de transparence** de l'article 50 |
+| 2 décembre 2026 | Fin du délai accordé aux systèmes génératifs déjà sur le marché pour le marquage de leurs contenus (article 50, paragraphe 2) ; nouvelle interdiction ajoutée par l'Omnibus |
+| 2 décembre 2027 | Systèmes **à haut risque** de l'annexe III (par exemple dans l'emploi ou l'éducation) |
+| 2 août 2028 | Systèmes à haut risque de l'annexe I (intégrés à des produits réglementés) |
+
+Le règlement distingue le **fournisseur** d'un système d'IA (qui le développe, ou le fait
+développer, et le met sur le marché ou en service sous son nom) et le **déployeur** (qui l'utilise
+sous son autorité dans un cadre professionnel). Une agence qui livre un assistant à une commune, et
+la commune qui l'utilise, n'ont pas les mêmes obligations ; qui est quoi dépend du projet.
+
+### Les obligations de transparence (article 50)
+
+Elles s'appliquent depuis le 2 août 2026 et touchent directement le développement web :
+
+- **Interaction avec des personnes** (paragraphe 1) : les fournisseurs veillent à ce que les
+  systèmes destinés à interagir directement avec des personnes physiques soient conçus pour que
+  celles-ci soient **informées qu'elles interagissent avec un système d'IA**, sauf si c'est
+  évident pour une personne raisonnablement bien informée.
+- **Contenus générés** (paragraphe 2) : les fournisseurs de systèmes qui génèrent du son, des
+  images, de la vidéo ou du texte de synthèse veillent à ce que ces contenus soient **marqués dans
+  un format lisible par machine** et détectables comme générés ou manipulés artificiellement.
+- **Hypertrucages et textes d'information** (paragraphe 4) : le déployeur d'un système qui génère
+  ou manipule une image, un son ou une vidéo constituant un hypertrucage (*deep fake*) indique que
+  le contenu a été généré ou manipulé artificiellement. Pour un texte publié dans le but d'informer
+  le public sur des questions d'intérêt public, la même obligation s'applique, sauf si le contenu
+  a fait l'objet d'une relecture humaine ou d'un contrôle éditorial, avec une personne qui assume
+  la responsabilité éditoriale de la publication.
+- **Quand** (paragraphe 5) : l'information est donnée de manière claire et reconnaissable, au plus
+  tard lors de la première interaction ou exposition.
+
+<PredictionQuiz
+  client:load
+  id="ai-act-assistant-municipal"
+  code={code.quizAiAct}
+  question="Quelle obligation de l'AI Act cet assistant ne respecte-t-il pas ?"
+  options={[
+    { text: "Aucune : l'AI Act ne vise que les systèmes à haut risque", correct: false },
+    { text: "Informer les habitants, dès la première interaction, qu'ils échangent avec un système d'IA", correct: true },
+    { text: "L'enregistrement comme système à haut risque, obligatoire pour tout service public", correct: false },
+    { text: "Aucune : l'obligation pèse sur le fournisseur du modèle de langage utilisé, pas sur l'agence", correct: false }
+  ]}
+  explanation="L'article 50, paragraphe 1, applicable depuis le 2 août 2026, impose de concevoir un système destiné à interagir directement avec des personnes de façon qu'elles sachent qu'elles parlent à une IA, sauf si c'est évident. Un assistant au prénom humain, sans mention, ne l'est pas. L'information doit être donnée au plus tard lors de la première interaction (paragraphe 5) : une phrase visible à l'ouverture de la fenêtre suffit souvent. Informer sur des horaires et des démarches n'est pas, a priori, l'un des usages à haut risque de l'annexe III ; un assistant qui déciderait de l'accès à une prestation devrait être réexaminé. L'agence, qui développe et livre le système, en est vraisemblablement le fournisseur ; le fournisseur du modèle a ses propres obligations, qui ne remplacent pas celles-là."
+/>
+
+### Les autres points à connaître
+
+- **Haut risque** : certains usages, listés à l'annexe III, rendent un système « à haut risque »,
+  avec des obligations lourdes (gestion des risques, qualité des données, documentation, contrôle
+  humain). L'emploi (trier des candidatures) et l'éducation (évaluer des élèves) en font partie.
+  Une fonctionnalité anodine en apparence peut y entrer : la question se pose **avant** de
+  développer, avec un juriste.
+- **Pratiques interdites** (article 5) : elles s'appliquent depuis le 2 février 2025. Lisez-en la
+  liste une fois : certaines techniques de manipulation ou de notation des personnes sont
+  interdites, quel que soit le modèle.
+- **Maîtrise de l'IA** (article 4, modifié par l'Omnibus) : fournisseurs et déployeurs prennent
+  des mesures pour développer la maîtrise de l'IA de leur personnel et des personnes qui
+  utilisent les systèmes pour leur compte.
+
+Ce résumé ne remplace pas le texte ni un avis juridique. La Commission européenne tient un service
+d'assistance sur l'AI Act, avec le texte consolidé article par article
+(ai-act-service-desk.ec.europa.eu) : c'est la source à lire.
+
+## Coûts financiers
+
+### Le calcul en jetons
+
+Un fournisseur facture en général au **jeton**, avec un tarif pour les jetons d'**entrée** (tout ce
+que vous envoyez) et un autre, souvent plus élevé, pour les jetons de **sortie** (ce que le modèle
+produit). Les tarifs s'expriment souvent par million de jetons. Les tarifs de ce chapitre sont
+**fictifs**, choisis pour des calculs simples : ils ne sont ceux d'aucun fournisseur.
+
+<KeyConcept title="Coût d'un appel">
+  coût = jetons d'entrée × tarif d'entrée + jetons de sortie × tarif de sortie
+
+  Les jetons d'entrée comprennent **tout** : consigne, exemples, extraits du RAG, historique de la
+  conversation, question, résultats d'outils. Dans une conversation, l'historique renvoyé grandit à
+  chaque tour ; dans un agent, chaque tour de boucle est un appel complet.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  id="cout-par-jour"
+  code={code.quizCout}
+  question="Combien coûte cette fonctionnalité par jour, avec ces tarifs fictifs ?"
+  options={[
+    { text: "4,80 €", correct: false },
+    { text: "16,00 €", correct: false },
+    { text: "20,80 €", correct: true },
+    { text: "41,60 €", correct: false }
+  ]}
+  explanation="Entrée par requête : 1 500 + 2 500 = 4 000 jetons ; par jour : 4 000 × 2 000 = 8 millions de jetons, à 2,00 € le million, soit 16,00 €. Sortie : 300 × 2 000 = 600 000 jetons, soit 0,6 million à 8,00 €, 4,80 €. Total : 20,80 € par jour, environ 624 € sur 30 jours. 4,80 € oublie l'entrée, 16,00 € oublie la sortie. Ici, l'entrée pèse plus que la sortie, bien que son tarif soit quatre fois plus bas : c'est le cas de beaucoup de fonctionnalités de résumé et de RAG, où l'on envoie beaucoup pour recevoir peu."
+/>
+
+Le calculateur suivant reprend cet exemple, avec deux modèles fictifs. Changez les volumes, cochez
+le cache, et regardez ce qui pèse.
+
+<CodePlayground
+  client:load
+  title="Coût mensuel d'une fonctionnalité (tarifs fictifs)"
+  template="static"
+  difficulty={1}
+  showConsole
+  files={code.playgroundCouts}
+  activeFile="/script.ts"
+/>
+
+### Les leviers
+
+Du plus efficace, en général, au moins efficace :
+
+1. **Ne pas appeler de modèle** quand une règle, une recherche ou un formulaire suffit, et ne pas
+   rappeler le modèle pour une question déjà traitée : un **cache applicatif** (même entrée, même
+   réponse stockée) ne coûte presque rien.
+2. **Choisir le plus petit modèle qui passe votre banc.** Dans le calculateur, le petit modèle
+   fictif coûte dix fois moins ; un petit modèle pour trier et un grand pour les cas difficiles se
+   combinent.
+3. **Réduire l'entrée** : une consigne courte, moins d'exemples, moins d'extraits (`K` du RAG), un
+   historique résumé ou tronqué.
+4. **Plafonner la sortie** (`maxJetons`) et demander des réponses courtes quand elles suffisent.
+5. **Profiter du cache du fournisseur** : plusieurs fournisseurs facturent moins cher les jetons
+   d'entrée qu'ils retrouvent d'une requête à l'autre (même début de requête). On place donc au
+   début ce qui ne change pas (consigne, exemples, documents fixes), et à la fin ce qui change.
+   Conditions et tarifs varient : lisez la documentation.
+6. **Traiter en lot ce qui peut attendre** : certains fournisseurs proposent un traitement
+   différé, moins cher, pour des requêtes sans urgence.
+7. **Limiter l'usage** : limite de débit par utilisateur (chapitre 2), plafond de dépense chez le
+   fournisseur, alerte quand la consommation du jour dépasse la normale.
+
+Tout cela suppose de **mesurer** : la route relais du chapitre 2 journalise les jetons de chaque
+appel. Additionnés par fonctionnalité et par jour, ils donnent la facture avant qu'elle n'arrive.
+
+Un modèle **local** a un autre profil : pas de coût par jeton, mais un coût fixe (matériel,
+énergie, temps d'administration) qui court même quand personne ne s'en sert. Il devient
+intéressant quand le volume est élevé et régulier, ou quand la confidentialité l'impose.
+
+## Coûts environnementaux
+
+### Ce qui pèse
+
+L'impact environnemental d'un modèle vient de trois sources :
+
+- la **fabrication** du matériel (serveurs, cartes graphiques, centres de données), qui consomme
+  des ressources et de l'énergie avant le premier calcul ;
+- l'**entraînement**, un calcul très lourd fait une fois par version de modèle, puis amorti sur
+  tous ses usages ;
+- l'**inférence**, c'est-à-dire chaque réponse produite, dont l'impact grandit avec l'usage.
+
+Pour vous, qui utilisez des modèles existants, le levier est l'**inférence**, et elle dépend :
+
+- de la **taille du modèle** : d'après l'analyse de cycle de vie publiée par Mistral AI, un modèle
+  dix fois plus grand a un impact d'un ordre de grandeur supérieur pour une même quantité de
+  jetons générés ;
+- du **nombre de jetons** traités et produits, donc de vos choix de consigne, de contexte et de
+  longueur de réponse ;
+- du **matériel** et de l'**électricité** : le mix électrique du lieu de calcul compte pour les
+  émissions de gaz à effet de serre, le refroidissement pour l'eau ;
+- du **nombre d'appels**, c'est-à-dire de la conception de la fonctionnalité.
+
+Entre local et distant, la réponse n'est pas évidente. Un centre de données mutualise un matériel
+spécialisé, très utilisé et refroidi à grande échelle ; une machine locale peut faire tourner un
+modèle bien plus petit, sans réseau, mais son matériel est peu utilisé le reste du temps, et un
+modèle dans le navigateur fait télécharger un fichier volumineux à chaque visiteur. Aucune
+règle générale ne tranche : comparez des cas précis.
+
+### Des ordres de grandeur, avec leurs limites
+
+Deux fournisseurs ont publié des mesures par requête, avec des méthodes différentes :
+
+| Source | Ce qui est mesuré | Résultat publié |
+|---|---|---|
+| Google, « Measuring the environmental impact of AI inference », 21 août 2025 | Requête textuelle **médiane** de l'application Gemini, données de mai 2025 ; méthode incluant notamment les machines au repos et le refroidissement | 0,24 Wh ; 0,03 g éq. CO₂ ; 0,26 mL d'eau. Non vérifié par un tiers, d'après Google |
+| Mistral AI, analyse de cycle de vie de Mistral Large 2, 22 juillet 2025, réalisée avec Carbone 4 et le soutien de l'ADEME | Impact **marginal de l'inférence** pour une réponse de 400 jetons de l'assistant Le Chat | 1,14 g éq. CO₂ ; 45 mL d'eau ; 0,16 mg éq. antimoine (ressources) |
+
+Ces chiffres ne se comparent **pas** entre eux : modèles, matériel, électricité, périmètre (ce qui
+est compté ou non) et méthode diffèrent, et les émissions publiées diffèrent ici d'un facteur
+proche de 40. Ce qu'on peut en retenir :
+
+- par requête, l'impact est petit ; **multiplié par le volume** (des milliers d'appels par jour,
+  des agents qui enchaînent les tours), il ne l'est plus ;
+- l'impact d'un **même** service peut changer vite : Google annonce une baisse de l'énergie de sa
+  requête médiane d'un facteur 33 entre mai 2024 et mai 2025 ;
+- un chiffre sans méthode ni date ne vaut rien : citez toujours la source, la date, le modèle et
+  le périmètre.
+
+Pour comparer des modèles entre eux, l'**AI Energy Score**, projet hébergé par Hugging Face, mesure
+l'énergie consommée par la carte graphique pendant l'inférence, en wattheures pour mille requêtes,
+sur un même matériel et des tâches standard, et attribue de une à cinq étoiles relativement aux
+autres modèles de la même catégorie. Il ne couvre ni l'entraînement ni la fabrication, et seulement
+les modèles qui y ont été soumis. En France, le **Référentiel général pour l'IA frugale** (AFNOR
+Spec 2314, publié le 28 juin 2024) propose une méthode d'évaluation de l'impact environnemental
+d'un service d'IA et recense des bonnes pratiques pour le réduire.
+
+<KeyConcept title="Les leviers financiers et environnementaux sont presque les mêmes">
+  Ne pas appeler de modèle quand ce n'est pas utile, choisir le plus petit qui suffit, envoyer et
+  produire moins de jetons, mettre en cache, limiter les boucles : chaque jeton évité réduit la
+  facture et l'impact. C'est la démarche du chapitre [Écoconcevoir une
+  interface](/03-front-moderne/08-integration-avancee/03-ecoconception/), appliquée à l'IA : se
+  demander d'abord si la fonctionnalité doit exister, puis mesurer, puis agir sur le plus gros
+  poste. Le RGESN, présenté dans ce chapitre, a d'ailleurs une famille « Algorithmie ».
+</KeyConcept>
+
+## Exercice
+
+<ExerciseBlock title="Auditer l'assistant d'une maison de quartier" difficulty={3}>
+
+  Une maison de quartier veut un assistant sur son site, qui réponde aux habitants à partir de ses
+  quarante pages (horaires, activités, inscriptions), avec un modèle distant. Estimations : 600
+  conversations par jour, trois échanges par conversation. Pour chaque échange : consigne de 800
+  jetons, extraits du RAG de 1 200 jetons, question de 50 jetons, réponse de 200 jetons ; à partir
+  du deuxième échange, l'historique renvoyé ajoute 250 jetons par échange précédent. Utilisez les
+  tarifs **fictifs** du calculateur.
+
+  1. Calculez le nombre de jetons d'entrée et de sortie d'une conversation, puis son coût et le
+     coût mensuel (30 jours) avec le grand modèle fictif ; puis avec la consigne en cache ; puis
+     avec le petit modèle, sans cache.
+  2. Les habitants écrivent librement. Quelles données personnelles risquent de partir chez le
+     fournisseur, et quelles mesures prenez-vous dans le code et dans l'interface ?
+  3. Quelle obligation de l'AI Act s'applique à l'interface, et comment la remplir ?
+  4. Une élue propose d'étendre l'assistant au tri des candidatures aux emplois d'été de la
+     commune. Que répondez-vous ?
+  5. Citez trois mesures qui réduisent à la fois la facture et l'impact environnemental.
+
+  <details>
+  <summary>Solution</summary>
+
+  1. Entrée : échange 1 : 800 + 1 200 + 50 = 2 050 ; échange 2 : 2 050 + 250 = 2 300 ;
+     échange 3 : 2 050 + 500 = 2 550 ; total **6 900 jetons**. Sortie : 3 × 200 = **600 jetons**.
+     - Grand modèle : 6 900 × 2,00 / 10⁶ + 600 × 8,00 / 10⁶ = 0,0138 + 0,0048 = **0,0186 €** par
+       conversation ; × 600 = 11,16 € par jour ; **334,80 €** par mois.
+     - Consigne en cache (3 × 800 = 2 400 jetons à 0,20 €/M, 4 500 au tarif normal) :
+       0,00048 + 0,009 + 0,0048 = 0,01428 € ; environ 8,57 € par jour ; **257,04 €** par mois.
+     - Petit modèle sans cache : 6 900 × 0,20 / 10⁶ + 600 × 0,80 / 10⁶ = 0,00186 € ; 1,116 € par
+       jour ; **33,48 €** par mois. Il reste à vérifier, avec un banc, qu'il répond assez bien.
+
+  2. Noms, coordonnées, situation familiale, et parfois des données sensibles (santé, handicap)
+     glissées dans une question. Dans le code : pseudonymiser courriels et téléphones, ne pas
+     journaliser le contenu, ne renvoyer qu'un historique court, ne conserver aucune conversation
+     au-delà de la session ; choisir un fournisseur dont les conditions conviennent (pas
+     d'entraînement sur les données, traitement dans l'Union européenne, accord de sous-traitance)
+     ou un modèle local. Dans l'interface : une phrase qui demande de ne pas saisir d'informations
+     personnelles, un lien vers la politique de confidentialité mise à jour, et un autre moyen de
+     contact pour les demandes personnelles.
+
+  3. L'article 50, paragraphe 1 : informer les habitants qu'ils échangent avec un système d'IA, de
+     façon claire, au plus tard à la première interaction. Par exemple, à l'ouverture : « Assistant
+     automatique (IA) : il répond à partir des pages du site et peut se tromper. Pour une demande
+     personnelle, contactez l'accueil. »
+
+  4. Que ce n'est plus le même projet. Trier des candidatures relève de l'emploi, un domaine de
+     l'annexe III : le système serait à haut risque, avec des obligations lourdes applicables à
+     partir du 2 décembre 2027, et des enjeux de discrimination et de RGPD bien plus forts. La
+     question se tranche avec un juriste et le DPO avant toute ligne de code ; un tri humain, aidé
+     par des critères explicites, reste souvent la bonne réponse.
+
+  5. Le cache applicatif des questions fréquentes (horaires) et le cache du fournisseur pour la
+     consigne ; le plus petit modèle qui passe le banc ; moins d'extraits et un historique tronqué ;
+     un plafond de sortie ; et d'abord, une page « Questions fréquentes » bien faite, qui évite une
+     partie des conversations.
+  </details>
+
+</ExerciseBlock>
+
+## Expliquer ses choix, sans assistant
+
+<LLMActivity
+  client:load
+  type="explain"
+  level="expert"
+  title="Défendre la fonctionnalité d'IA de votre projet devant le commanditaire"
+>
+  <p>
+    Pour la fonctionnalité d'IA de votre projet de SAÉ, préparez une fiche d'une page : données
+    envoyées et à qui, conditions du fournisseur (avec la date et la source), mesures de
+    minimisation, mention AI Act prévue, coût mensuel estimé avec le calcul, leviers retenus pour
+    réduire la facture et l'impact.
+  </p>
+  <p>
+    Un assistant peut vous aider à relire la fiche ou à chercher les conditions d'un fournisseur ;
+    vérifiez chaque fait à la source. Puis présentez-la à l'oral, <strong>sans notes ni
+    assistant</strong>, en cinq minutes, à un binôme qui joue le commanditaire. Il vous pose trois
+    questions, par exemple : « Pourquoi ne pas tout faire en local ? », « Que se passe-t-il si un
+    habitant écrit son numéro de sécurité sociale ? », « Combien coûtera le double d'utilisateurs ? ».
+  </p>
+  <p>
+    Livrable : la fiche, et une note de ce que vous n'avez pas su expliquer à l'oral, avec la
+    réponse trouvée ensuite.
+  </p>
+</LLMActivity>
+
+## Et ensuite ?
+
+Vous avez parcouru la ressource : choisir un modèle sur des preuves, l'appeler à distance ou en
+local, l'enrichir de vos documents et d'outils, et en maîtriser la confidentialité et les coûts.
+Dans la SAÉ du S5, une fonctionnalité enrichie par l'IA se défend avec ces quatre volets : le banc
+d'évaluation, l'architecture, les garde-fous et la fiche de ce chapitre.
+
+<TeacherNote title="Confidentialité et coûts — R5.DWeb-DI.08 Exploitation de modèles IA (4 h)">
+
+**Visée :** <AC code="AC34.05" /> (PN 2027 p. 306). Thématiques de la fiche : « Prise en compte de
+la confidentialité des données » et « Maîtrise et optimisation des coûts financiers et
+environnementaux ». Le RGPD est traité dans son propre chapitre, auquel on renvoie sans le
+reprendre.
+
+**Sources vérifiées le 19 décembre 2026 :**
+- AI Act : service d'assistance de la Commission européenne (ai-act-service-desk.ec.europa.eu),
+  texte consolidé au 27 juillet 2026 : article 3 (définitions de fournisseur, déployeur,
+  hypertrucage), article 4 (modifié par l'Omnibus), article 50 (paragraphes 1, 2, 4 et 5 ; seul le
+  paragraphe 7 est modifié par l'Omnibus), article 111, paragraphe 4 (marquage : 2 décembre 2026
+  pour les systèmes mis sur le marché avant le 2 août 2026), article 113 (dates d'application).
+  Page « AI Act » de la Commission (digital-strategy.ec.europa.eu, mise à jour du 27 novembre
+  2026) : calendrier, Omnibus entré en vigueur le 27 juillet 2026, haut risque reporté au
+  2 décembre 2027 (annexe III) et au 2 août 2028 (annexe I).
+- Google Cloud, blog du 21 août 2025 « Measuring the environmental impact of AI inference »
+  (chiffres, données de mai 2025, baisse d'un facteur 33 de l'énergie, absence de vérification par
+  un tiers).
+- Mistral AI, « Notre contribution à un standard environnemental mondial pour l'IA », 22 juillet
+  2025 (impact marginal d'une réponse de 400 jetons ; facteur dix de taille, un ordre de grandeur
+  d'impact).
+- AI Energy Score (huggingface.github.io/AIEnergyScore) : mesure de l'énergie GPU en Wh pour
+  1 000 requêtes, sur H100, étoiles relatives ; date du dernier classement non indiquée sur la page.
+- Référentiel général pour l'IA frugale : communiqué du ministère de la Transition écologique du
+  28 juin 2024 (Ecolab du CGDD et AFNOR) ; numéro AFNOR Spec 2314 relevé dans la boutique AFNOR.
+- CNIL, « Les fiches pratiques IA » : périmètre limité au développement des systèmes d'IA.
+
+**Non vérifié, donc non écrit :** aucun tarif réel de fournisseur (les tarifs du chapitre sont
+fictifs et signalés comme tels) ; aucune condition précise d'un fournisseur nommé (conservation,
+entraînement) ; aucun chiffre ADEME propre à l'IA générative (l'ADEME est citée seulement comme
+soutien de l'étude de Mistral AI). Avant la séance, faites relever par les étudiants les
+conditions actuelles de deux fournisseurs : c'est l'exercice de la fiche de l'activité IA.
+
+**Déroulé suggéré (4 h : 2 h de TD, 2 h de TP) :**
+1. TD : ce qui part chez le fournisseur ; les quatre questions ; renvois au RGPD — 25 min
+2. TD : minimisation, quiz `pseudonymiser-le-texte-libre`, lecture de `pseudonymiser()` et de ses limites — 25 min
+3. TD : AI Act, calendrier, article 50 ; quiz `ai-act-assistant-municipal` ; haut risque — 40 min
+4. TD : calcul en jetons, quiz `cout-par-jour` — 30 min
+5. TP : calculateur, leviers de coût, essais du cache — 25 min
+6. TP : coûts environnementaux, lecture critique des deux publications, AI Energy Score — 30 min
+7. TP : exercice de la maison de quartier — 40 min
+8. TP : fiche de l'activité IA, commencée en séance ; oral en séance de SAÉ — 25 min
+
+**NE PAS aborder :** l'analyse juridique détaillée de l'AI Act (rôles, conformité des systèmes à
+haut risque) ; les transferts internationaux de données en détail (renvoyer au DPO) ; les
+méthodes d'analyse de cycle de vie.
+
+**Erreurs fréquentes :**
+- Croire qu'un identifiant technique à la place du nom rend les données anonymes ; oublier le texte libre.
+- Journaliser toutes les conversations par défaut.
+- Oublier l'index du RAG dans les demandes d'effacement.
+- Penser que l'AI Act ne concerne que les « IA à haut risque » ; ignorer l'article 50.
+- Calculer le coût sur la seule sortie, ou oublier l'historique renvoyé à chaque tour.
+- Citer un chiffre d'impact environnemental sans source, sans date, sans périmètre, ou comparer
+  deux chiffres de méthodes différentes.
+
+</TeacherNote>

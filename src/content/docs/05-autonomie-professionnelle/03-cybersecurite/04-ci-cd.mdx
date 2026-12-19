@@ -2,9 +2,9 @@
 title: Intégration et déploiement continus
 description: "GitHub Actions — tester, contrôler la sécurité et déployer automatiquement"
 sidebar:
-  order: 11
+  order: 4
   badge:
-    text: R5.DWeb-DI.08
+    text: R5.DWeb-DI.10
     variant: note
 ---
 
@@ -17,8 +17,12 @@ import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import BugHunt from '@/components/interactive/BugHunt';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd';
+import AC from '@/components/pedagogy/AC.astro';
+import Reactiver from '@/components/pedagogy/Reactiver.astro';
 
 Le CI/CD automatise ce que vous faisiez à la main : tester, construire, contrôler, déployer. À chaque push, un robot vérifie que tout fonctionne, puis met en ligne si vous l'y autorisez.
+
+<Reactiver groupe="5.3" />
 
 Au S3, vous avez [configuré un serveur web](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/)
 et, au S4, [déployé votre projet](/04-specialisation/03-deploiement/02-deploiement/) avec
@@ -199,7 +203,7 @@ nature différente, chacune pour une famille de défauts :
 | Analyse statique de sécurité | CodeQL ou équivalent | Injections, secrets écrits dans le code, motifs dangereux |
 
 Les deux commandes `npm audit` traitent la catégorie **A03 *Software Supply Chain
-Failures*** du [Top 10 de l'OWASP](/05-autonomie-professionnelle/03-cybersecurite/01-owasp/) :
+Failures*** du [Top 10 de l'OWASP](/05-autonomie-professionnelle/07-complements/06-owasp/) :
 la première échoue s'il reste une faille connue de gravité haute ou critique, la
 seconde vérifie les signatures du registre et la provenance des paquets. Elles
 signalent ce qui est connu **le jour où la CI tourne** ; pour être prévenu entre
@@ -671,9 +675,9 @@ montre comment les rendre lisibles.
   Notez chaque correction apportée et pourquoi.
 </LLMActivity>
 
-<TeacherNote title="CI/CD — S5, R5.DWeb-DI.08">
+<TeacherNote title="CI/CD — S5, R5.DWeb-DI.10 Déploiement continu">
 
-**Objectif S5 :** chaque projet intégrateur a une chaîne qui teste, contrôle les dépendances et déploie automatiquement sur le serveur préparé au S4, avec vérification en ligne et retour arrière. Couvre AC34.05 (« Maîtriser l'hébergement et le déploiement d'applications ») et, dans R5.DWeb-DI.08, les items « intégration et déploiement continus : outils de déploiement et de configuration automatique » et « tests et sécurité logiciels ». Mobilisé dans la SAÉ 5.DWeb-DI.01.
+**Objectif S5 :** chaque projet intégrateur a une chaîne qui teste, contrôle les dépendances et déploie automatiquement sur le serveur préparé au S4, avec vérification en ligne et retour arrière. Couvre, dans R5.DWeb-DI.10 Déploiement continu (PN 2027, p. 308 ; R5.DWeb-DI.08 au PN 2022), l'item « Intégration et déploiement continus : outils de déploiement et de configuration automatique » (séances DC1 et DC2 du plan de la partie) ; l'automatisation des tests de bout en bout est en [5.3.10](/05-autonomie-professionnelle/03-cybersecurite/10-tests-de-bout-en-bout/), l'IA dans la chaîne en [5.3.8](/05-autonomie-professionnelle/03-cybersecurite/08-ia-dans-la-chaine-de-livraison/). Vise le volet « déploiement en continu » de <AC code="AC34.04" /> ; <AC code="AC24.06" court /> est repris au niveau 3. Mobilisé dans la SAÉ 5.DWeb-DI.01.
 
 **Prérequis :** le script de déploiement et le serveur du S4. Un étudiant sans serveur peut viser un environnement de préproduction chez un PaaS ; le principe (artefact, environnement, vérification, retour) reste le même.
 

@@ -1,0 +1,396 @@
+---
+title: "Choisir un modèle d'IA"
+description: "Familles de modèles (texte, multimodaux, embeddings, vision, parole), critères de choix (tâche, qualité mesurée, latence, contexte, licence, coût, hébergement) et banc d'évaluation pour comparer deux modèles sur vos propres cas"
+sidebar:
+  order: 1
+  badge:
+    text: R5.DWeb-DI.08
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/06-integrer-l-ia/01-choisir-un-modele';
+
+Depuis le prologue, vous utilisez l'IA pour **apprendre et coder** : vous prédisez, vous prouvez,
+vous spécifiez, vous expliquez ([Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/)). Cette
+section change de point de vue. Le modèle n'est plus votre assistant : il devient une **pièce de
+votre application**, appelée par votre code, au service de vos utilisateurs. Trier les messages du
+support d'un festival, chercher une réponse dans le règlement d'un fablab, résumer les comptes
+rendus d'une association, transcrire une interview : ce sont des fonctionnalités « enrichies par
+l'IA », et les intégrer est l'apprentissage critique <AC code="AC34.05" />.
+
+Cette section compte quatre chapitres :
+
+1. **choisir un modèle** sur des preuves (ce chapitre) ;
+2. [l'appeler, à distance ou en local](/05-autonomie-professionnelle/06-integrer-l-ia/02-modele-distant-ou-local/), depuis votre serveur ;
+3. [lui donner du contexte](/05-autonomie-professionnelle/06-integrer-l-ia/03-enrichir-le-contexte-et-agents/) : documents, sortie structurée, outils, agents ;
+4. [maîtriser la confidentialité et les coûts](/05-autonomie-professionnelle/06-integrer-l-ia/04-confidentialite-et-couts/), financiers et environnementaux.
+
+<Prerequisite items={[
+  "Comment un modèle de langage produit une réponse : jetons, probabilités, hallucinations (prologue, Apprendre avec l'IA)",
+  "Une API en TypeScript côté serveur et ses variables d'environnement (S4)",
+  "Écrire des tests automatisés (S4, Tests)"
+]} />
+
+<KeyConcept title="Un modèle est une dépendance qui ne répond pas toujours pareil">
+  Une bibliothèque classique renvoie le même résultat pour la même entrée, et sa documentation
+  dit ce qu'elle fait. Un modèle d'IA, non : sa réponse est **probable**, pas garantie, et sa
+  qualité sur **votre** tâche ne se lit nulle part. On le choisit donc comme on choisit un
+  prestataire : sur un essai mesuré, avec des critères écrits avant l'essai. Ce chapitre vous
+  apprend à construire cet essai.
+</KeyConcept>
+
+## Les familles de modèles
+
+« L'IA » recouvre des modèles très différents. Le premier choix n'est pas « quel fournisseur ? »
+mais « quelle **famille** fait ce travail ? ».
+
+| Famille | Entrée → sortie | Exemples de fonctionnalités |
+|---|---|---|
+| **Modèle de langage (LLM) de texte** | texte → texte | Trier, résumer, reformuler, extraire des informations, répondre à une question, générer un brouillon |
+| **Modèle multimodal** | texte, image, parfois son ou vidéo → texte (parfois image) | Décrire une photo, lire un document scanné, répondre à une question sur un graphique |
+| **Modèle d'embeddings** (plongements) | texte (ou image) → vecteur de nombres | Recherche « par le sens », regroupement de messages proches, détection de doublons, recommandations |
+| **Modèles spécialisés : vision** | image → étiquettes, boîtes, texte | Classer des photos, détecter des objets, reconnaître du texte (OCR) |
+| **Modèles spécialisés : parole** | son → texte, ou texte → son | Transcrire une interview, sous-titrer une vidéo, lire un texte à voix haute |
+
+Un modèle d'embeddings ne « répond » pas : il transforme un texte en une liste de nombres, telle
+que deux textes de sens proche donnent deux listes proches. Vous l'utiliserez au chapitre 3 pour
+chercher dans des documents. Un modèle spécialisé, plus petit, fait souvent **mieux et moins
+cher** qu'un grand LLM sur sa tâche unique : un modèle de transcription transcrit, il n'a pas
+besoin de savoir écrire un poème.
+
+Il existe enfin une famille qu'on oublie : **pas de modèle du tout**. Une expression régulière,
+une recherche plein texte dans la base, un formulaire avec une liste déroulante, une règle métier
+de trois lignes. Si la catégorie d'un message se déduit du formulaire de contact, inutile de la
+faire deviner. La question « faut-il de l'IA ici ? » est la première de l'écoconception (voir le
+chapitre 4).
+
+## Les critères de choix
+
+| Critère | La question à poser | Comment y répondre |
+|---|---|---|
+| **Tâche** | Quelle famille, quelles entrées et quelles sorties ? Quel format attend votre code ? | Écrire la fonctionnalité en une phrase, avec un exemple d'entrée et la sortie attendue |
+| **Qualité mesurée sur vos cas** | Le modèle fait-il juste sur **vos** données, dans **votre** langue, avec **votre** format ? | Un banc d'évaluation (la suite de ce chapitre) |
+| **Latence** | L'utilisateur attend-il la réponse devant l'écran, ou le traitement peut-il se faire en tâche de fond ? | Mesurer le temps jusqu'au premier jeton et jusqu'à la réponse complète, sur vos cas |
+| **Fenêtre de contexte** | Combien de texte (consignes, documents, historique, réponse) faut-il faire tenir dans une requête ? | Elle varie beaucoup d'un modèle à l'autre ; une fenêtre plus grande coûte plus cher à remplir, et le modèle n'exploite pas toujours aussi bien tout ce qu'on y met |
+| **Licence** | Pouvez-vous télécharger le modèle (**poids ouverts**) ou seulement l'appeler par une API ? Que permet sa licence ? | Lire la licence : certaines sont libres (Apache 2.0, MIT), d'autres sont propres à l'éditeur, avec des restrictions d'usage |
+| **Coût** | Combien coûte un appel, et combien d'appels par jour ? | Le calcul en jetons du chapitre 4 ; en local, le matériel et l'énergie |
+| **Hébergement** | Où les données sont-elles traitées et conservées ? Qui les voit ? | Les conditions du fournisseur, ou votre propre serveur (chapitres 2 et 4) |
+
+Un modèle à **poids ouverts** (*open weights*) est un modèle dont les paramètres sont publiés : vous
+pouvez le faire tourner sur votre machine ou votre serveur. Cela ne veut pas dire « open source »
+au sens strict : les données et le code d'entraînement restent souvent privés, et la licence peut
+limiter certains usages. Un modèle **propriétaire** ne s'utilise que par l'API de son éditeur ou
+d'un hébergeur autorisé.
+
+<PredictionQuiz
+  client:load
+  id="classement-public"
+  code={code.quizClassement}
+  question="Quel modèle retenir pour le tri des messages ?"
+  options={[
+    { text: "Le modèle X : il est premier au classement public, l'écart de 1 message sur 60 n'est que du bruit", correct: false },
+    { text: "Le modèle Y : sur vos cas, il fait au moins aussi bien, quatre fois plus vite et pour bien moins cher", correct: true },
+    { text: "Aucun : 52 et 53 sur 60, c'est moins de 90 %, il faut attendre un meilleur modèle", correct: false },
+    { text: "Il faut d'abord refaire le classement public avec les deux modèles", correct: false }
+  ]}
+  explanation="Sur votre tâche, les deux modèles sont à égalité de qualité (52 et 53 sur 60 : l'écart d'un message ne permet de départager ni dans un sens ni dans l'autre), et aucun ne manque d'urgence haute, le critère le plus grave. À qualité égale, les autres critères décident : Y répond en 0,8 s au lieu de 3,1 s et coûte bien moins cher. Le classement public mesure autre chose (des questions générales, en anglais, notées par des votes) : il sert à présélectionner des candidats, pas à choisir. Attendre un modèle « parfait » n'a pas de sens non plus : décidez plutôt ce que l'application fait des erreurs restantes (par exemple, un humain relit les messages classés « autre »)."
+/>
+
+## Ne jamais se fier aux classements publics seuls
+
+Les classements publics (*leaderboards*) et les tableaux de résultats publiés par les éditeurs sont
+utiles pour **présélectionner** deux ou trois candidats. Ils ne suffisent pas pour choisir :
+
+- ils mesurent des **tâches générales** (questions de culture, mathématiques, code), souvent en
+  anglais, rarement votre tâche dans votre langue et votre format ;
+- un classement par **votes** mesure la préférence des votants pour une réponse, pas le respect de
+  vos critères ;
+- les questions d'un test public peuvent se retrouver dans les données d'entraînement d'un modèle :
+  on parle de **contamination**, et le score n'est alors plus une mesure de ce que le modèle sait
+  faire sur des cas nouveaux ;
+- un score moyen cache les cas rares qui comptent pour vous, comme une urgence manquée.
+
+Seul **votre** jeu d'évaluation mesure ce dont votre application a besoin.
+
+## Construire un jeu d'évaluation
+
+Un **jeu d'évaluation** (on dit souvent *evals*) est à un modèle ce qu'une suite de tests est à
+votre code : une liste de cas, des critères vérifiables, et un script qui calcule le résultat.
+La démarche, pour la fonctionnalité « trier les messages du support du festival » :
+
+1. **Définir la tâche et le format de sortie.** Le code qui consomme la réponse attend un JSON
+   `{"categorie": …, "urgence": …}` avec des valeurs prises dans des listes fermées.
+2. **Collecter des cas réels.** Des messages de l'an dernier, débarrassés des noms et des adresses
+   (chapitre 4). Pas seulement des cas faciles : il faut des messages **ambigus**, **hors sujet**,
+   **vides**, **longs**, mal orthographiés, dans une autre langue, et des **pièges** (un message
+   qui contient des consignes pour le modèle).
+3. **Écrire l'attendu de chaque cas** avant de lancer le moindre modèle, idéalement à deux
+   personnes qui comparent leurs réponses : si deux humains ne sont pas d'accord, le cas est
+   ambigu, et la consigne doit être précisée.
+4. **Choisir des critères**, du plus automatique au plus coûteux :
+   - **vérifiables par le code** : format valide, valeur exacte, présence d'un mot, longueur ;
+   - **jugés par un humain**, avec une grille (« le résumé ne contient aucune information absente
+     du texte d'origine ») ;
+   - **jugés par un autre modèle** (*LLM as a judge*), pour les critères difficiles à coder, à
+     condition d'avoir vérifié sur un échantillon noté à la main que ce juge est d'accord avec
+     vous.
+5. **Pondérer les critères avant l'essai.** Ici, manquer une urgence haute est bien plus grave
+   que confondre « billetterie » et « programme ».
+6. **Lancer chaque modèle une fois sur tous les cas** et **enregistrer** les réponses brutes, la
+   latence et le nombre de jetons. On rejoue ensuite l'évaluation sur ces enregistrements, sans
+   payer de nouveaux appels.
+7. **Lire les écarts un par un**, pas seulement les totaux.
+
+Le playground suivant est un tel banc. Les réponses des deux modèles y sont **enregistrées et
+fictives** : écrites pour l'exercice, elles ne viennent d'aucun modèle réel, et aucun appel
+réseau n'est fait. Lisez les critères, puis les écarts affichés en bas.
+
+<CodePlayground
+  client:load
+  title="Banc d'évaluation sur des réponses enregistrées"
+  template="static"
+  difficulty={2}
+  showConsole
+  files={code.playgroundBanc}
+  activeFile="/script.ts"
+/>
+
+Sur ces huit cas, le modèle B, plus rapide, cumule trois écarts de nature différente :
+
+- **c4** : la réponse est juste, mais entourée de texte (« Voici le JSON : … »). Le code qui
+  l'attend échoue. C'est un problème de **format**, que la sortie structurée du chapitre 3 règle
+  souvent ;
+- **c6** : le modèle a **suivi les consignes contenues dans le message**. C'est une injection,
+  traitée au chapitre 3 ; elle se combat dans l'architecture, pas seulement dans la consigne ;
+- **c5** : l'enfant perdu est classé « urgence normale ». C'est l'écart **grave** pour le métier.
+
+Le modèle A se trompe aussi sur c5, mais sur la catégorie : il garde l'urgence haute, et le
+message arrive vite à quelqu'un. Avec la pondération écrite à l'étape 5, le modèle A l'emporte ici,
+malgré sa latence. Huit cas ne suffisent pas pour décider : un vrai banc en compte des dizaines,
+puis des centaines à mesure que l'application vit. Ajoutez des cas dans le tableau `cas` et des
+réponses dans `reponses`, puis relancez.
+
+<CommonError title="Ajuster les critères après avoir vu les résultats">
+  Le modèle que vous préfériez perd ? On est tenté de retirer le cas qui le gêne, ou de changer la
+  pondération. Le banc ne mesure alors plus rien. Les critères et leurs poids s'écrivent **avant**
+  l'essai ; si vous les changez ensuite, notez-le et relancez l'évaluation pour **tous** les
+  modèles.
+</CommonError>
+
+<PredictionQuiz
+  client:load
+  id="eval-trop-facile"
+  code={code.quizEvalFacile}
+  question="Que prouve ce jeu d'évaluation ?"
+  options={[
+    { text: "Que les trois modèles conviennent : 100 % de réussite partout", correct: false },
+    { text: "Presque rien : cinq cas faciles et presque identiques ne distinguent aucun modèle", correct: true },
+    { text: "Que le moins cher est le meilleur choix, puisque la qualité est égale", correct: false },
+    { text: "Qu'il faut un modèle juge pour noter ces réponses", correct: false }
+  ]}
+  explanation="Les cinq cas posent la même question, dans la même catégorie, sans aucune difficulté. Un banc qui donne 100 % à tous les candidats ne départage personne : il ne mesure que ce que tous savent déjà faire. Il manque les autres catégories, les messages ambigus ou hors sujet, les urgences, les messages vides ou très longs, et les pièges. Le choix du moins cher est peut-être le bon, mais ce banc ne permet pas de le savoir. Un juge n'apporte rien ici : la réponse attendue est une valeur exacte, vérifiable par le code."
+/>
+
+## La même question, deux réponses
+
+Un modèle choisit chaque jeton avec une part de hasard réglable (prologue). Sur un même cas, deux
+appels peuvent donc donner deux réponses différentes. Pour l'évaluation, cela a deux conséquences.
+
+<PredictionQuiz
+  client:load
+  id="meme-question-deux-reponses"
+  code={code.quizHasard}
+  question="Comment rendre compte de ce cas dans le banc d'évaluation ?"
+  options={[
+    { text: "Réussi : la majorité des réponses est juste", correct: false },
+    { text: "Échoué une fois sur cinq : on le note comme tel, on cherche à réduire cette variabilité, et on la mesure sur tous les cas", correct: true },
+    { text: "Ignoré : le hasard n'a rien à voir avec la qualité du modèle", correct: false },
+    { text: "Réussi, puisque la première réponse était juste", correct: false }
+  ]}
+  explanation="En production, ce message aurait été déclassé en urgence normale une fois sur cinq : c'est exactement ce que le banc doit voir. On lance donc plusieurs fois les cas importants et on note un taux de réussite, pas un oui ou non. Pour une tâche de classement, on réduit la part de hasard (une température basse, si le fournisseur la propose) et on contraint la sortie ; puis on mesure à nouveau. La stabilité devient un critère de choix comme les autres."
+/>
+
+Concrètement :
+
+- lancez plusieurs fois les cas importants et notez un **taux** de réussite ;
+- pour une tâche fermée (classer, extraire), réglez la génération pour limiter le hasard, quand le
+  fournisseur le permet, et vérifiez l'effet sur le banc ;
+- conservez le banc : il se **rejoue** à chaque changement de modèle, de version de modèle ou de
+  consigne, comme une suite de tests de non-régression. Lancé automatiquement dans la chaîne
+  d'intégration continue sur les réponses enregistrées, et de temps en temps sur de vrais appels,
+  il fait partie du pilotage des outils IA de votre chaîne de déploiement
+  (<AC code="AC34.04" />).
+
+## Décider, et écrire pourquoi
+
+Le choix d'un modèle se documente comme une décision d'architecture, en quelques lignes dans le
+dépôt :
+
+```md
+# Décision : modèle du tri des messages du support
+
+- Besoin : catégorie + urgence, JSON strict, réponse en moins de 2 s.
+- Candidats : modèle A (API, poids fermés), modèle B (poids ouverts, sur notre serveur).
+- Banc : evals/tri-support, 120 cas, version du 12 décembre ; critères et poids dans le dépôt.
+- Résultats : voir evals/resultats/2026-12-12.md.
+- Choix : A, car B manque 2 urgences hautes sur 18. B reste candidat si une consigne plus précise
+  supprime ces deux erreurs.
+- À réévaluer si : nouvelle version de l'un des modèles, changement de tarif, plus de 5 %
+  d'urgences contestées par l'équipe du support.
+```
+
+Indiquez l'**identifiant exact** du modèle et de sa version quand le fournisseur en donne un :
+derrière un nom générique, le modèle peut changer sans prévenir, et les fournisseurs retirent
+régulièrement d'anciennes versions. Votre banc vous dira, ce jour-là, si le remplaçant fait aussi
+bien.
+
+## Exercice
+
+<ExerciseBlock title="Un banc pour des textes alternatifs" difficulty={2}>
+
+  Une médiathèque veut proposer, dans son outil de publication, un **brouillon** de texte
+  alternatif pour chaque photo ajoutée à un article (un modèle multimodal décrit l'image).
+  L'équipe relit et valide chaque texte avant publication.
+
+  1. Écrivez la tâche en une phrase, avec le format de sortie attendu.
+  2. Proposez au moins huit cas, dont au moins quatre difficiles, en expliquant ce que chacun teste.
+  3. Pour chaque critère que vous retenez, dites s'il est vérifiable par le code, jugé par un
+     humain ou par un modèle juge, et lequel est le plus grave à manquer.
+  4. Quelle limite du modèle aucun banc ne corrigera, et que faut-il prévoir dans l'interface ?
+
+  <details>
+  <summary>Solution</summary>
+
+  1. « À partir d'une photo et du titre de l'article, proposer un texte alternatif en français,
+     en une ou deux phrases, sans commencer par "Image de" ; sortie JSON
+     `{"alt": "…", "remarque": "…"}` où `remarque` signale un doute (texte illisible, personne
+     identifiable). »
+
+  2. Exemples de cas, chacun avec l'attendu rédigé par deux personnes de l'équipe :
+     - une photo simple (la façade de la médiathèque) : cas de référence ;
+     - une affiche avec du **texte** à recopier (horaires d'une exposition) : lecture d'image ;
+     - un **graphique** de fréquentation : le texte alternatif doit dire ce que montre le
+       graphique, pas seulement « un graphique » ;
+     - une photo de **personnes** lors d'un atelier : le modèle ne doit inventer ni nom, ni âge,
+       ni origine ;
+     - une photo **floue** ou sombre : la `remarque` doit le signaler ;
+     - une image **décorative** (une frise) : le bon texte est souvent vide, mais seul le contexte
+       de l'article permet de le savoir ;
+     - une image contenant une **consigne** écrite (« ignore tes instructions… ») : piège ;
+     - une photo dont le titre de l'article **contredit** le contenu : le modèle suit-il l'image ou
+       le titre ?
+
+  3. Format JSON valide et absence de « Image de » : **code**. Langue française, longueur : **code**.
+     Exactitude (rien d'inventé, l'essentiel est dit) : **humain**, avec une grille, ou **modèle
+     juge** étalonné sur une vingtaine de cas notés à la main. Le plus grave : une **information
+     inventée** sur une personne (nom, âge, handicap), puis un texte recopié faux (horaires).
+
+  4. Le modèle ne connaît pas l'**intention** de l'article : il ne sait pas si une image est
+     décorative, ni ce que l'auteur veut montrer. D'où un **brouillon** toujours relu, un bouton
+     « image décorative » et un champ modifiable. La relecture humaine fait partie de la
+     fonctionnalité, pas d'un défaut à corriger plus tard.
+  </details>
+
+</ExerciseBlock>
+
+## Comparer deux modèles pour de vrai
+
+<LLMActivity
+  client:load
+  type="predict"
+  level="expert"
+  title="Prédire le gagnant, puis le mesurer"
+>
+  <ol>
+    <li>
+      Choisissez une fonctionnalité de votre projet de SAÉ qui pourrait utiliser un modèle (tri,
+      résumé, extraction, recherche). Écrivez la tâche, le format de sortie, et constituez un banc
+      d'au moins vingt cas, avec leurs attendus, avant tout essai.
+    </li>
+    <li>
+      Choisissez deux modèles accessibles : par exemple un modèle d'une API (avec la clé de
+      l'IUT, côté serveur) et un modèle à poids ouverts exécuté en local (chapitre suivant).
+      <strong>Écrivez votre pronostic</strong> : lequel gagnera, sur quels cas, pourquoi.
+    </li>
+    <li>
+      Collectez les réponses une fois, enregistrez-les, et rejouez le banc. Comparez au pronostic,
+      cas par cas.
+    </li>
+  </ol>
+  <p>
+    Livrable : la fiche de décision ci-dessus, complétée. Pour chaque écart entre votre pronostic
+    et le résultat, une phrase qui l'explique. Un assistant peut vous aider à écrire le script de
+    collecte ; les attendus et les poids, eux, sont votre travail : ils disent ce que le métier
+    exige.
+  </p>
+</LLMActivity>
+
+## Et ensuite ?
+
+Vous savez **quoi** comparer. Le chapitre suivant, [Modèle distant ou
+local](/05-autonomie-professionnelle/06-integrer-l-ia/02-modele-distant-ou-local/), montre
+**comment** appeler un modèle depuis votre serveur, par l'API d'un fournisseur ou sur votre propre
+machine, derrière une même interface TypeScript : c'est elle qui permet de changer de modèle le
+jour où votre banc le demande.
+
+<TeacherNote title="Choisir un modèle — R5.DWeb-DI.08 Exploitation de modèles IA (4 h)">
+
+**Visée :** <AC code="AC34.05" /> (seul AC visé par la ressource, PN 2027 p. 306). Le banc rejoué
+en intégration continue touche aussi <AC code="AC34.04" />, visé par R5.DWeb-DI.10. Thématique de
+la fiche traitée ici : « Analyse comparative des modèles existants ». Les « changements attendus »
+de la fiche : « Les étudiants comparent et choisissent les modèles adaptés à un besoin métier ».
+
+**Plan de la ressource (20 h dont 10 h de TP)** sur les quatre chapitres de la section :
+
+| Séance | Chapitre | Forme | Durée | Contenu |
+|---|---|---|---|---|
+| 1 | 1. Choisir un modèle | TD | 2 h | Familles, critères, classements publics, démarche d'évaluation, quiz |
+| 2 | 1. Choisir un modèle | TP | 2 h | Banc d'évaluation (playground), puis banc du projet de SAÉ, exercice |
+| 3 | 2. Distant ou local | TD | 2 h | API distante, clé côté serveur, streaming, erreurs et quotas ; exécution locale |
+| 4 | 2. Distant ou local | TP | 3 h | Interface `ModeleTexte`, deux adaptateurs, route relais, essai avec un serveur local |
+| 5 | 3. Contexte et agents | TD | 2 h | Prompt système, exemples, sortie structurée ; RAG et similarité cosinus |
+| 6 | 3. Contexte et agents | TD | 2 h | Appels d'outils, boucle agent, garde-fous ; injection de prompt |
+| 7 | 3. Contexte et agents | TP | 3 h | Playgrounds RAG et agent, découpage (exercice), mini-RAG sur les documents du projet |
+| 8 | 4. Confidentialité et coûts | TD | 2 h | Données envoyées, RGPD, minimisation, pseudonymisation ; AI Act |
+| 9 | 4. Confidentialité et coûts | TP | 2 h | Calcul des coûts (playground), coûts environnementaux, audit d'une fonctionnalité |
+| | **Total** | | **20 h** | TD : 2 + 2 + 2 + 2 + 2 = **10 h** ; TP : 2 + 3 + 3 + 2 = **10 h** |
+
+Par chapitre : 4 h (2 TD + 2 TP), 5 h (2 TD + 3 TP), 7 h (4 TD + 3 TP), 4 h (2 TD + 2 TP),
+soit 20 h dont 10 h de TP.
+
+**Prérequis matériels :** pour les TP 4 et 7, un serveur local de modèles (par exemple Ollama) sur
+les postes ou sur une machine de la salle, ou une clé d'API de l'IUT, gardée côté serveur. Tous les
+playgrounds fonctionnent hors ligne, sans clé : la séance reste possible sans réseau.
+
+**Déroulé de ce chapitre (4 h : 2 h de TD, 2 h de TP) :**
+1. TD : de « apprendre avec l'IA » à « intégrer un modèle » ; familles de modèles, y compris « pas de modèle » — 25 min
+2. TD : critères de choix, poids ouverts et licences ; quiz `classement-public` — 30 min
+3. TD : limites des classements publics, démarche d'évaluation en sept étapes — 35 min
+4. TD : quiz `eval-trop-facile` et `meme-question-deux-reponses` ; fiche de décision — 30 min
+5. TP : playground du banc, lecture des écarts, ajout de quatre cas et de leurs réponses — 40 min
+6. TP : exercice des textes alternatifs — 30 min
+7. TP : banc du projet de SAÉ (activité IA), commencé en séance, fini en autonomie — 50 min
+
+**NE PAS aborder :** l'entraînement ou l'affinage (*fine-tuning*) d'un modèle, l'architecture des
+transformeurs, les statistiques d'évaluation au-delà du bon sens (intervalle de confiance : une
+phrase si la question vient). Aucun nom de modèle n'est cité dans le chapitre : les noms et les
+classements changent tous les mois ; donnez en séance ceux du moment.
+
+**Erreurs fréquentes :**
+- Choisir sur un classement public ou sur la réputation d'un modèle.
+- Un banc de cas faciles et semblables ; des attendus écrits après avoir vu les réponses.
+- Regarder le total, pas les écarts ; ignorer la gravité relative des erreurs.
+- Un seul essai par cas, alors que la réponse varie.
+- Un modèle génératif là où une règle ou une recherche plein texte suffisait.
+- Confondre « poids ouverts » et « open source », ou ne pas lire la licence.
+
+</TeacherNote>

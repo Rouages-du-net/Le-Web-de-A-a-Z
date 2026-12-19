@@ -4,8 +4,8 @@ description: "Six heures pour une application de relevés sur le terrain : géol
 sidebar:
   order: 13
   badge:
-    text: R5.DWeb-DI.05
-    variant: note
+    text: Complément
+    variant: default
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
@@ -17,6 +17,7 @@ import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/13-atelier-carte-hors-ligne';
+import AC from '@/components/pedagogy/AC.astro';
 
 Une association de protection de la nature recense les arbres des parcs et des rues de sa ville :
 espèce, circonférence, position. Ses bénévoles marchent avec leur téléphone, souvent sous les
@@ -25,7 +26,7 @@ feuillages, parfois là où le réseau mobile disparaît. Ils ont besoin de savo
 arbres déjà relevés pour ne pas les compter deux fois, et de remettre à la commune un fichier
 ouvert de l'inventaire.
 
-Le chapitre [Web Workers et cartographie](/05-autonomie-professionnelle/01-front-avance/07-web-workers-et-cartes/)
+Le chapitre [Web Workers et cartographie](/05-autonomie-professionnelle/07-complements/04-web-workers-et-cartes/)
 vous a présenté un worker dédié, le transfert de données, Leaflet et les règles d'accessibilité et
 de vie privée d'une carte. Cet atelier assemble ces « API et services de haut niveau » dans un
 **projet réel**, et ajoute ce que le terrain impose : une géolocalisation dont on mesure la
@@ -52,10 +53,10 @@ qui reste utile hors ligne.
 
 <Prerequisite items={[
   "La géolocalisation : permission, contexte sécurisé, précision, saisie de repli (4.4.2 Entrées et capteurs)",
-  "Un worker dédié, son contrat de messages, le transfert d'un tampon ; une carte Leaflet accessible (5.1.7)",
-  "Le cycle de vie d'un service worker et les stratégies de cache (5.1.2 PWA)",
+  "Un worker dédié, son contrat de messages, le transfert d'un tampon ; une carte Leaflet accessible (5.7.4)",
+  "Le cycle de vie d'un service worker et les stratégies de cache (5.7.1 PWA)",
   "Les promesses et async/await (2.3.5 Stocker et attendre)",
-  "Les données personnelles et le RGPD (5.3.3)"
+  "Les données personnelles et le RGPD (5.7.8)"
 ]} />
 
 Créez le projet. Le module `@vitejs/plugin-basic-ssl` sert la page en HTTPS : sans contexte
@@ -166,7 +167,7 @@ tient la charge.
 
 ### Étape 5 : le contrat et le calcul
 
-Le contrat est celui de 5.1.7, enrichi d'un identifiant d'analyse : une réponse arrivée pour une
+Le contrat est celui de 5.7.4, enrichi d'un identifiant d'analyse : une réponse arrivée pour une
 analyse annulée est ignorée. Les coordonnées voyagent dans un `Float64Array` (latitude, longitude,
 latitude, longitude…) et les espèces dans un `Uint8Array`, tous deux **transférés**.
 
@@ -619,7 +620,7 @@ de GeoJSON : chaque arbre doit tomber au bon endroit.
 Côté vie privée, les relevés ne contiennent pas la position des bénévoles, seulement celle des
 arbres, et la position de l'utilisateur ne quitte jamais l'appareil. Ce sont des choix à écrire
 dans la politique de confidentialité de l'association (voir le chapitre
-[RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/)), comme l'appel aux serveurs de
+[RGPD](/05-autonomie-professionnelle/07-complements/08-rgpd/)), comme l'appel aux serveurs de
 tuiles, qui reçoivent l'adresse IP de chaque visiteur.
 
 **Terminé quand** : en mode avion, l'application s'ouvre, affiche les zones déjà vues, enregistre
@@ -677,7 +678,7 @@ visualiseur ; le cache des tuiles ne dépasse jamais 300 entrées.
 - **Latitude et longitude inversées** entre GeoJSON et Leaflet.
 - **Un `sw.js` qui ne change pas.** Le navigateur ne voit pas de nouvelle version : changez
   `VERSION` quand la logique du service worker change (voir le chapitre
-  [PWA](/05-autonomie-professionnelle/01-front-avance/02-pwa/)).
+  [PWA](/05-autonomie-professionnelle/07-complements/01-pwa/)).
 
 <KeyConcept title="Sur le terrain, l'application doit dire ce qu'elle sait">
   Une application de terrain ne fonctionne jamais dans les conditions du bureau : précision variable, réseau intermittent, batterie limitée, stockage qui peut être réclamé. Elle reste digne de confiance si elle **dit** ce qu'elle sait et ce qu'elle ne sait pas : la précision de la position, l'état du réseau, les tuiles manquantes, le stockage non persistant, les doublons probables. Chaque incertitude affichée est une erreur évitée sur l'inventaire.
@@ -712,12 +713,13 @@ visualiseur ; le cache des tuiles ne dépasse jamais 300 entrées.
   </p>
 </LLMActivity>
 
-<TeacherNote title="Atelier inventaire de terrain — R5.DWeb-DI.05 (6 h)">
+<TeacherNote title="Atelier inventaire de terrain — complément (6 h)">
 
-**Visée :** item de R5.DWeb-DI.05 « API et services de haut niveau (géolocalisation, webworker,
-service de cartographie) », en projet ; AC34.03 (Développer des dispositifs interactifs
-sophistiqués). Approfondit 5.1.7 (worker, Leaflet) et 5.1.2 (service worker) ; mobilise 4.4.2
-(géolocalisation) et 5.3.3 (RGPD).
+**Visée :** au PN 2022, item de R5.DWeb-DI.05 « API et services de haut niveau (géolocalisation,
+webworker, service de cartographie) », en projet. Au PN 2027, ces API n'ont plus de ressource :
+atelier **complément**, hors plan, comme les chapitres 5.7.1 et 5.7.4 qu'il prolonge ; utile à une
+SAÉ 5.DWeb-DI.01 de terrain (<AC code="AC34.03" court /> pour un dispositif géolocalisé). Approfondit 5.7.4 (worker, Leaflet) et 5.7.1 (service worker) ; mobilise 4.4.2
+(géolocalisation) et 5.7.8 (RGPD).
 
 **Séance 1 (2 h, TP) :**
 1. Situation de l'association, création du projet, HTTPS de développement — 15 min

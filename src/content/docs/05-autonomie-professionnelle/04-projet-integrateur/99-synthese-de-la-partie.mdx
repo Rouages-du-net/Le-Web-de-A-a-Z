@@ -42,21 +42,21 @@ chapitres qu'il remobilise ; l'annexe [Les spirales du livre](/annexes/spirales/
      d'un arrêt, carte en direct : SSG, ISR, SSR ou rendu client, et pourquoi.
   3. **Choisir le canal temps réel** (1.1.1, 2.2.2, 5.2.1). Polling, SSE ou WebSocket pour les
      positions ; le format des messages, typé ; ce qui se passe à la reconnexion (★).
-  4. **Fonctionner hors connexion** (2.3.4, 5.1.2). Ce que l'application affiche sans réseau ; la
+  4. **Fonctionner hors connexion** (2.3.4, 5.7.1). Ce que l'application affiche sans réseau ; la
      stratégie de cache de chaque type de ressource ; comment l'interface signale une donnée datée.
   5. **Traiter en différé** (3.3.2, 5.2.3). Les alertes de retard partent par notification et par
      courriel à des milliers d'abonnés : la file, les reprises, et ce qui empêche un double envoi.
   6. **Organiser le serveur** (4.2.1, 5.2.2). Monolithe modulaire ou services ? Les modules, leurs
      frontières, et ce qui justifierait un jour d'en extraire un.
-  7. **Protéger les personnes** (1.1.4, 2.7.2, 5.3.3). La position d'un chauffeur est une donnée
+  7. **Protéger les personnes** (1.1.4, 2.7.2, 5.7.8). La position d'un chauffeur est une donnée
      personnelle : finalité, base légale, minimisation, durée de conservation, purge (★ : la tâche
      de purge et son test). Et les journaux du serveur ?
-  8. **Sécuriser** (3.3.5, 4.3.5, 4.3.6, 5.3.1, 5.3.2). Qui peut publier une position ? Audit selon
+  8. **Sécuriser** (3.3.5, 4.3.5, 4.3.6, 5.7.6, 5.7.7). Qui peut publier une position ? Audit selon
      l'OWASP Top 10:2025 des trois catégories les plus exposées ici ; en-têtes HTTPS, HSTS, CORS et
      CSP (★ : en-têtes vérifiés sur le squelette).
-  9. **Rendre accessible** (1.2.2, 3.6.2, 5.1.3, 5.1.7). La carte en direct pour qui ne la voit pas ;
+  9. **Rendre accessible** (1.2.2, 3.6.2, 5.7.2, 5.7.4). La carte en direct pour qui ne la voit pas ;
      des mises à jour annoncées sans submerger un lecteur d'écran ; le test du clavier.
-  10. **Tenir la charge et rester léger** (3.4.3, 4.1.2, 5.1.4, 5.3.5). Budget de poids du
+  10. **Tenir la charge et rester léger** (3.4.3, 4.1.2, 5.7.3, 5.3.5). Budget de poids du
       JavaScript vérifié en CI ; ce qui est mis en cache, où, et combien de temps ; une API sans
       état, pour pouvoir lancer plusieurs instances.
   11. **Livrer et surveiller** (2.5.2, 4.3.2, 5.3.4, 5.3.6). Pipeline qui bloque la fusion (★),
@@ -74,13 +74,13 @@ chapitres qu'il remobilise ; l'annexe [Les spirales du livre](/annexes/spirales/
   | La balle traçante est en production dès le début ; les récits sont découpés verticalement | 4.5.1, 5.4.1 |
   | Chaque page a sa stratégie de rendu, justifiée par la fraîcheur des données et l'indexation | 3.2.3, 4.1.5, 5.1.1 |
   | Le canal choisi est le plus simple qui suffit ; les messages sont une union discriminée ; la reprise après coupure est prouvée | 2.2.2, 5.2.1 |
-  | Hors connexion, l'application affiche les horaires et la dernière position, datée | 2.3.4, 5.1.2 |
+  | Hors connexion, l'application affiche les horaires et la dernière position, datée | 2.3.4, 5.7.1 |
   | Un envoi d'alerte rejoué ne produit pas de second courriel | 3.3.2, 5.2.3 |
   | Le découpage en modules est justifié ; l'extraction d'un service a un critère explicite | 4.2.1, 5.2.2 |
-  | Finalité, base légale, durée et purge des positions sont écrites et testées ; les journaux sont couverts | 1.1.4, 2.7.2, 5.3.3 |
-  | Seul un chauffeur authentifié publie la position de **sa** navette ; les en-têtes de sécurité sont vérifiés | 3.3.5, 4.3.6, 5.3.1, 5.3.2 |
-  | L'information de la carte existe aussi en texte ; les annonces sont regroupées | 1.2.2, 3.6.2, 5.1.3, 5.1.7 |
-  | Le budget de poids fait échouer la CI quand il est dépassé ; l'API tourne sur deux instances | 4.1.2, 5.1.4, 5.3.5 |
+  | Finalité, base légale, durée et purge des positions sont écrites et testées ; les journaux sont couverts | 1.1.4, 2.7.2, 5.7.8 |
+  | Seul un chauffeur authentifié publie la position de **sa** navette ; les en-têtes de sécurité sont vérifiés | 3.3.5, 4.3.6, 5.7.6, 5.7.7 |
+  | L'information de la carte existe aussi en texte ; les annonces sont regroupées | 1.2.2, 3.6.2, 5.7.2, 5.7.4 |
+  | Le budget de poids fait échouer la CI quand il est dépassé ; l'API tourne sur deux instances | 4.1.2, 5.7.3, 5.3.5 |
   | La fusion est bloquée par une CI rouge ; les alertes portent sur des symptômes | 2.5.2, 5.3.4, 5.3.6 |
 
   <details>
