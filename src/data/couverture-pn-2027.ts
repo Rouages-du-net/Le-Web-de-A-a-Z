@@ -73,28 +73,27 @@ export const COUVERTURE: Couverture[] = [
   // ── C4 Développer, niveau 2 ──
   {
     code: 'AC24.01', etat: 'couvert',
-    chapitres: '2.1.3 Responsive design · 3.8 Intégration avancée (3.8.1 Sass et frameworks CSS · 3.8.2 Auditer et corriger avec le RGAA · 3.8.3 Écoconcevoir une interface · 3.8.4 De la maquette au composant) · 3.6.2 Graphiques interactifs · 4.1.2 Performance front-end · 4.1.4 Design systems · 3.7.1 Installer un service web · SAÉ 3.01 et 3.03',
+    chapitres: '2.1.3 Responsive design · 3.8 Intégration avancée (3.8.1 Sass et frameworks CSS · 3.8.2 Auditer et corriger avec le RGAA · 3.8.3 Écoconcevoir une interface · 3.8.4 De la maquette au composant) · 3.6.2 Graphiques interactifs · 3.7.1 Installer un service web · SAÉ 3.01 et 3.03 · 4.1.2 Performance front-end (mesure, requêtes, chargement différé) · 4.1.6 Outillage front (npm, PostCSS, Sass en rappel) · SAÉ 4.DWeb-DI.01 (budget de performance)',
   },
   {
     code: 'AC24.02', etat: 'couvert',
-    chapitres: '3.1.4 Objets et classes · 3.3.7 Modéliser une interface : automates, états et transitions, UML · 3.4 Structures de données et complexité · 3.5 Patterns de conception · 3.3.6 Un back office · 4.2.1 Architecture serveur · SAÉ 3.01 (diagramme d’états et choix d’architecture)',
+    chapitres: '3.1.4 Objets et classes · 3.3.7 Modéliser une interface : automates, états et transitions, UML · 3.4 Structures de données et complexité · 3.5 Patterns de conception · 3.3.6 Un back office · SAÉ 3.01 (diagramme d’états et choix d’architecture) · 4.2.1 Architecture serveur (découverte des patrons) · 4.2.5 Un framework serveur complet · 4.2.6 XML et services web (adaptateur) · SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02',
   },
   {
     code: 'AC24.03', etat: 'couvert',
-    chapitres: '3.3.1 Comprendre le back-end (contrôleur et route) · 3.3.5 Sessions, cookies et droits d’accès (rôles) · 3.3.6 Un back office · 3.7.3 Configurer un serveur web (cookies et sessions côté serveur) · SAÉ 3.01 · 4.2.1 à 4.2.3 Architecture, authentification, ORM · 4.2.6 XML et services web',
+    chapitres: '3.3.1 Comprendre le back-end (contrôleur et route) · 3.3.5 Sessions, cookies et droits d’accès (rôles) · 3.3.6 Un back office · 3.7.3 Configurer un serveur web (cookies et sessions côté serveur) · SAÉ 3.01 · 4.2.1 Architecture serveur · 4.2.3 ORM et bases relationnelles · 4.2.5 Un framework serveur complet · 4.2.6 XML et services web · 4.2.7 Au-delà de REST · SAÉ 4.DWeb-DI.01 (back office producteurs)',
   },
   {
     code: 'AC24.04', etat: 'couvert',
-    chapitres: '3.1.3 Communication entre composants · 3.2.4 État global · 3.2.6 Audio et vidéo sur mesure · 3.5.4 Patterns de comportement · 3.6 Visualiser des données · SAÉ 3.03 · 4.1.1 State management avancé · 4.4 Dispositifs interactifs',
+    chapitres: '3.1.3 Communication entre composants · 3.2.4 État global · 3.2.6 Audio et vidéo sur mesure · 3.5.4 Patterns de comportement · 3.6 Visualiser des données · SAÉ 3.03 · 4.1.1 State management avancé · 4.4 Dispositifs interactifs créatifs (pour la SAÉ 4.DWeb-DI.02)',
   },
   {
-    code: 'AC24.05', etat: 'couvert', lot: 3,
-    chapitres: '3.8.4 De la maquette au composant · activités IA de 3.8.2, 3.8.3 et 3.3.7 · activités IA des parties 3 et 4 (niveaux de supervision « Prouver par les tests » et « Spécifier et superviser un agent ») · SAÉ 3.01 (journal des usages de l’IA) · 4.1.3 Tests front-end (« Générer des tests avec l’IA »)',
-    aFaire: 'volets « accélérer » et « optimiser » explicites au S3 (3.8) ; rattacher les activités du S4 à l’AC (lot 3)',
+    code: 'AC24.05', etat: 'couvert',
+    chapitres: '3.8.4 De la maquette au composant · activités IA de 3.8.2, 3.8.3 et 3.3.7 · activités IA des parties 3 et 4 (niveaux de supervision « Prouver par les tests » et « Spécifier et superviser un agent ») · SAÉ 3.01 (journal des usages de l’IA) · 4.1.3 Tests front-end (« Générer des tests avec l’IA ») · 4.1.6 Outiller un projet front (dépendances proposées par l’IA, vérifiées) · SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 (agent supervisé sur une branche, charte AGENTS.md, journal ; grilles et traces pour le PAÉ 4.14)',
   },
   {
     code: 'AC24.06', etat: 'couvert',
-    chapitres: '3.7.1 Installer un service web · 3.7.2 Nom de domaine et DNS · 3.7.3 Configurer un serveur web (ancien 4.3.1) · 4.3.2 Déployer une application',
+    chapitres: '3.7.1 Installer un service web · 3.7.2 Nom de domaine et DNS · 3.7.3 Configurer un serveur web (ancien 4.3.1) · 4.3 Déployer et sécuriser (4.3.2 Déployer une application · 4.3.3 Conteneurs · 4.3.4 DICP et cryptographie · 4.3.5 Authentification et sessions · 4.3.6 Sécurité web fondamentale)',
   },
   // ── C4 Développer, niveau 3 ──
   {
@@ -139,26 +138,29 @@ export const COUVERTURE: Couverture[] = [
   { code: 'AC11.04', etat: 'hors-perimetre', chapitres: '—' },
   { code: 'AC11.05', etat: 'partiel', chapitres: '2.5.2 Travail collaboratif · SAÉ 1.05, SAÉ 2.01 et SAÉ 2.03 (livrables, jalons, journal de décisions, traces pour les PAÉ 1.14 et 2.14)', aFaire: 'la gestion de projet proprement dite relève des ressources de Concevoir' },
   { code: 'AC11.06', etat: 'hors-perimetre', chapitres: '— (PPP)' },
-  { code: 'AC21.01', etat: 'partiel', lot: 3, chapitres: 'sujet de SAÉ 4.DWeb-DI.01 (enquête de terrain)' },
-  { code: 'AC21.02', etat: 'partiel', lot: 3, chapitres: 'sujets de SAÉ 3.01 et 4.DWeb-DI.01' },
-  { code: 'AC21.03', etat: 'partiel', lot: 3, chapitres: 'sujet de SAÉ 3.01 (maquette interactive et premier test) · 3.3.7 Modéliser une interface · 4.4.2 Entrées et capteurs · 5.1.6 TP réalité virtuelle' },
+  { code: 'AC21.01', etat: 'partiel', chapitres: 'sujet de SAÉ 4.DWeb-DI.01 (enquête de terrain)', aFaire: 'la méthode d’enquête relève de R4.03 Design d’expérience' },
+  { code: 'AC21.02', etat: 'partiel', chapitres: 'sujets de SAÉ 3.01 et 4.DWeb-DI.01 (parcours, maquettes, ADR)', aFaire: 'le cahier des charges UX relève de R3.03 et R4.03' },
+  { code: 'AC21.03', etat: 'partiel', lot: 4, chapitres: 'sujet de SAÉ 3.01 (maquette interactive et premier test) · 3.3.7 Modéliser une interface · 4.4.2 Entrées et capteurs · SAÉ 4.DWeb-DI.01 (test utilisateurs sur le système fonctionnel) · SAÉ 4.DWeb-DI.02 (prototype papier, test) · 5.1.6 TP réalité virtuelle', aFaire: 'méthode de test utilisateur avec la boucle UX du projet intégrateur' },
   { code: 'AC21.04', etat: 'couvert', chapitres: '4.5.1 Travailler en agile · 4.5.2 Arriver sur un projet · 2.5.2 Travail collaboratif · 5.3.4 Intégration et déploiement continus' },
-  { code: 'AC21.05', etat: 'partiel', lot: 3, chapitres: '5.3.3 RGPD et données personnelles · 4.5.2 Arriver sur un projet', aFaire: 'droit du numérique côté données seulement ; droit d’auteur et contrats hors périmètre' },
-  { code: 'AC21.06', etat: 'partiel', lot: 3, chapitres: '4.5.2 Arriver sur un projet (réseau, codes écrits)' },
+  { code: 'AC21.05', etat: 'partiel', chapitres: '5.3.3 RGPD et données personnelles · 4.5.2 Arriver sur un projet · SAÉ 4.DWeb-DI.01 (pages juridiques, allergènes)', aFaire: 'droit du numérique côté données seulement ; droit d’auteur et contrats hors périmètre' },
+  { code: 'AC21.06', etat: 'partiel', chapitres: '4.5.2 Arriver sur un projet (réseau, codes écrits)', aFaire: 'la connaissance d’un secteur économique relève de R4.02 et du PPP' },
   { code: 'AC31.01', etat: 'partiel', lot: 4, chapitres: 'sujets de SAÉ 3.01 et 4.DWeb-DI.01 (recommandations)', aFaire: 'boucle UX du projet intégrateur' },
   { code: 'AC31.02', etat: 'partiel', lot: 4, chapitres: '4.5.1 Travailler en agile (itérations) · sujets de SAÉ', aFaire: 'boucle UX du projet intégrateur' },
   { code: 'AC31.03', etat: 'partiel', lot: 4, chapitres: '4.5.1 Travailler en agile (récits, critères d’acceptation) · 6.3.1 Microservices et livraison (contrats)', aFaire: 'boucle UX du projet intégrateur' },
   { code: 'AC31.04', etat: 'partiel', lot: 5, chapitres: '5.4.4 Présenter et défendre son projet · 6.3.2 Réussir le stage de fin de cursus', aFaire: 'le volet entrepreneurial relève de R5.03 et R6.01' },
   { code: 'AC31.05', etat: 'couvert', lot: 5, chapitres: '5.4.1 De l’idée au déploiement · 4.5.1 Travailler en agile · 6.3.2 Réussir le stage de fin de cursus', aFaire: 'rattachement explicite (ancien AC35.01)' },
-  { code: 'AC31.06', etat: 'couvert', lot: 5, chapitres: '2.5.3 Accessibilité WCAG · 4.1.2 Performance · 4.1.3 Tests · 4.2.4 Sécurité · 5.3.6 Surveiller en production · 5.4.2 Documentation · 6.1.1 et 6.1.2 Tests · 6.3.1 · 6.3.2', aFaire: 'rattachement explicite (ancien AC35.02)' },
+  { code: 'AC31.06', etat: 'couvert', lot: 5, chapitres: '2.5.3 Accessibilité WCAG · 4.1.2 Performance · 4.1.3 Tests · 4.3.6 Sécurité · 5.3.6 Surveiller en production · 5.4.2 Documentation · 6.1.1 et 6.1.2 Tests · 6.3.1 · 6.3.2', aFaire: 'rattachement explicite (ancien AC35.02)' },
   // ── C2 Communiquer et C3 Créer : seuls les AC auxquels le livre touche ──
-  { code: 'AC22.03', etat: 'couvert', lot: 3, chapitres: '4.1.5 SEO pour développeurs · 3.7.1 Installer un service web · SAÉ 3.01 (référencement, avec R3.06) · 5.1.1 SSR, SSG, ISR', aFaire: 'au S3, le SEO est rattaché à Communiquer (R3.06) ; 4.1.5 le sera au lot 3 (ancien AC24.05)' },
+  { code: 'AC22.03', etat: 'couvert', chapitres: '4.1.5 SEO pour développeurs (rattaché à Communiquer : la part technique du référencement) · 3.7.1 Installer un service web · SAÉ 3.01 (référencement, avec R3.06) · SAÉ 4.DWeb-DI.01 (pages référençables) · 5.1.1 SSR, SSG, ISR' },
+  { code: 'AC22.02', etat: 'hors-perimetre', chapitres: 'sujet de SAÉ 4.DWeb-DI.02 (légende, scénario et story-board, avec R4.04)' },
+  { code: 'AC22.06', etat: 'hors-perimetre', chapitres: 'sujets de SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 (revue de sprint et pitch en anglais, avec R4.01)' },
   { code: 'AC13.05', etat: 'couvert', chapitres: '1.2.5 Images, audio et vidéo · 3.8.1 Sass et frameworks CSS (srcset, LCP)' },
   { code: 'AC23.01', etat: 'hors-perimetre', chapitres: 'sujet de SAÉ 3.03 (iconographie, déclinaison de la charte)' },
-  { code: 'AC23.03', etat: 'partiel', lot: 3, chapitres: 'sujet de SAÉ 3.03 (déclinaison multisupport) · 4.1.4 Design systems' },
-  { code: 'AC23.04', etat: 'hors-perimetre', chapitres: 'sujet de SAÉ 3.03 (animation réalisée ou générée par IA)' },
+  { code: 'AC23.02', etat: 'partiel', chapitres: '4.4.1 Un mini-jeu en Canvas (la machine à états comme scénario) · 4.4.4 Codage créatif · sujet de SAÉ 4.DWeb-DI.02 (scénario, story-board)', aFaire: 'l’écriture et la scénarisation relèvent de l’équipe de création et de R4.04' },
+  { code: 'AC23.03', etat: 'partiel', chapitres: 'sujet de SAÉ 3.03 (déclinaison multisupport) · 4.4.2 Entrées et capteurs (interface déclinée selon le support) · 4.4.4 Codage créatif · 4.1.4 Design systems (complément)', aFaire: 'le prototypage d’interface relève de R3.08 et de l’équipe de création' },
+  { code: 'AC23.04', etat: 'partiel', chapitres: '4.4.1 Un mini-jeu en Canvas (sons, animations) · 4.4.3 Premiers pas en 3D · 4.4.4 Codage créatif · sujets de SAÉ 3.03 et 4.DWeb-DI.02 (éléments réalisés ou générés par IA, déclarés)', aFaire: 'la production graphique et sonore relève de l’équipe de création' },
   { code: 'AC23.05', etat: 'couvert', chapitres: '3.6.1 Des données aux indicateurs · 3.6.2 Graphiques interactifs · SAÉ 3.03' },
-  { code: 'AC23.06', etat: 'hors-perimetre', chapitres: 'sujet de SAÉ 3.03 (pistes graphiques explorées avec une IA)' },
+  { code: 'AC23.06', etat: 'partiel', chapitres: '4.4.4 Codage créatif · sujets de SAÉ 3.03 (pistes graphiques explorées avec une IA) et 4.DWeb-DI.02 (charte IA)', aFaire: 'la démarche artistique avec l’IA relève de l’équipe de création' },
 ];
 
 export const couvertureDe = (code: string) => COUVERTURE.find((c) => c.code === code);
@@ -207,11 +209,15 @@ export const PLAN_LOTS: PlanLot[] = [
     ],
   },
   {
-    lot: 3, titre: 'S4', fait: false,
+    lot: 3, titre: 'S4', fait: true,
     contenu: [
-      'section « Déployer et sécuriser » : DICP, cryptographie, introduction aux conteneurs (R4.DWeb-DI.06)',
-      'chapitres « Codage créatif » (R4.DWeb-DI.05) et « Outillage front » : npm, yarn, PostCSS',
-      'ORM en R4.DWeb-DI.08, SAÉ et stage du S4',
+      'codes des ressources et plans de séances (R4.DWeb-DI.05 à R4.DWeb-DI.08), heures et TP du PN',
+      'section « Déployer et sécuriser » (R4.DWeb-DI.06) : conteneurs, DICP et cryptographie ; authentification et sécurité web déplacées du back',
+      'chapitres « Codage créatif » (R4.DWeb-DI.05) et « Outillage front » : npm, yarn, PostCSS (R4.DWeb-DI.07)',
+      'services web au-delà de REST déplacés du S3 en R4.DWeb-DI.08 ; patrons en découverte, ORM et gestionnaire de paquets',
+      'écoconception allégée (renvoi au S3), tests, design systems et SEO rattachés à la SAÉ, en compléments ou à Communiquer',
+      'SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 recodées, encarts PAÉ 4.13 et 4.14',
+      'AC de la partie 4 cités par le composant <AC> ; sujets d’épreuve du S4 renommés ou annotés',
     ],
   },
   {

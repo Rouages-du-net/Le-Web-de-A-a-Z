@@ -11,6 +11,7 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
@@ -102,6 +103,10 @@ La forme est libre ; trois pistes, à titre d'exemple :
   créée par l'équipe ou sous licence compatible, avec un fichier `CREDITS.md`.
 - **Design sonore** : ambiance et effets, au service de la compréhension ; l'expérience reste
   compréhensible sans le son (sous-titres ou équivalent visuel).
+- **Éléments générés par une IA** (images, sons, pistes graphiques) : admis, s'ils sont déclarés
+  dans `CREDITS.md` (outil, consigne, retouches faites par l'équipe) et si les conditions
+  d'utilisation de l'outil le permettent. Ce que l'équipe garde pour elle est écrit dans la charte
+  (voir « L'IA dans ce projet »).
 
 ### Éco-conception
 
@@ -269,9 +274,10 @@ texte : « Port-Brume, office de tourisme ».
 
 ## Chapitres du livre mobilisés
 
-- **Dispositifs interactifs** : [Un mini-jeu en Canvas](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/),
+- **Dispositifs interactifs créatifs** : [Un mini-jeu en Canvas](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/),
   [Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/),
-  [Premiers pas en 3D](/04-specialisation/04-dispositifs-interactifs/03-premiers-pas-en-3d/).
+  [Premiers pas en 3D](/04-specialisation/04-dispositifs-interactifs/03-premiers-pas-en-3d/),
+  [Codage créatif](/04-specialisation/04-dispositifs-interactifs/04-codage-creatif/).
 - **État et structure** : [State management avancé](/04-specialisation/01-front-profondeur/01-state-management/),
   [Patterns de comportement](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/) (State, Command),
   [Objets et classes](/03-front-moderne/01-penser-en-composants/04-objets-et-classes/).
@@ -347,6 +353,20 @@ texte : « Port-Brume, office de tourisme ».
   </ol>
 </LLMActivity>
 
+## Garder des traces pour le PAÉ
+
+Les deux SAÉ du S4 nourrissent les PAÉ évalués du semestre : **PAÉ 4.14** (développer) et
+**PAÉ 4.13** (créer). Gardez vos traces au moment où elles existent, dans un dossier `preuves/` du
+dépôt ; la méthode est décrite dans la SAÉ
+[4.DWeb-DI.01](/04-specialisation/09-projets-du-semestre/01-sae-4-dweb-di-01/#garder-des-traces-pour-le-paé).
+
+| Trace à garder | Où la trouver | Ce qu'elle peut prouver |
+|---|---|---|
+| Le schéma de la boucle et de la machine à états, et le test qui montre la même vitesse à 60 et à 120 images par seconde | Dépôt, journal | Des traitements modélisés (<AC code="AC24.02" court />) |
+| La vidéo du dispositif utilisé au doigt sur la borne, puis au clavier | Dossier `preuves/` | Un dispositif interactif qui fonctionne en situation (<AC code="AC24.04" court />) |
+| Le story-board et ce que le test du prototype papier y a changé | Dossier de conception | Une expérience scénarisée (<AC code="AC23.02" court />, PAÉ 4.13) |
+| La fonctionnalité confiée à un agent, ses critères d'acceptation et ce que vous avez corrigé | Journal, pull request | Une IA utilisée pour accélérer, mais contrôlée (<AC code="AC24.05" court />) |
+
 ## Grille d'évaluation
 
 La note suit la pondération proposée dans le prologue
@@ -357,20 +377,30 @@ individuels ; les autres volets sont communs, modulés par les contributions vis
 
 | Volet (poids) | Critères observables | AC |
 |---|---|---|
-| **Oral de justification (30 %)** | Relie un choix d'interaction à un résultat de test · explique la boucle d'interaction et la gestion du temps · justifie l'iconographie et le design sonore au regard du public · explique comment le dispositif reste utilisable sans le son, sans le capteur, au lecteur d'écran · présente le pitch en anglais et répond à une question en anglais | AC23.02, AC23.04, AC24.03 |
-| **Modification en direct (20 %)** | Sans assistant, en temps limité, sur le code de l'équipe : la modification (nouvelle règle de jeu, nouveau lieu, réglage de difficulté, nouvelle entrée) respecte les invariants de la charte · elle fonctionne au doigt et au clavier · l'étudiant commente ce qu'il fait | AC24.03 |
-| **Preuves écrites (20 %)** | Rapports des deux tests utilisateurs · mesure de fluidité et de poids · vérification du retour à l'accueil et du hors ligne · audit d'accessibilité de la version texte et des commandes · chaque preuve dit ce qu'elle ne couvre pas | AC24.03 |
-| **Journal de décisions (15 %)** | Pistes écartées et pourquoi · décisions de scénario et de direction artistique · licences vérifiées · usages de l'IA et corrections | AC23.02, AC23.04 |
-| **Résultat livré (15 %)** | Dispositif complet sur borne et téléphone, bilingue · scénario et story-board · planche iconographique et `CREDITS.md` · animations et design sonore au service du récit · invitation au sentier · IA autorisée | AC23.02, AC23.04, AC23.06, AC24.03 |
+| **Oral de justification (30 %)** | Relie un choix d'interaction à un résultat de test · explique la boucle d'interaction et la gestion du temps · justifie l'iconographie et le design sonore au regard du public · explique comment le dispositif reste utilisable sans le son, sans le capteur, au lecteur d'écran · présente le pitch en anglais et répond à une question en anglais | <AC code="AC22.06" court />, <AC code="AC23.02" court />, <AC code="AC24.02" court />, <AC code="AC24.04" court /> |
+| **Modification en direct (20 %)** | Sans assistant, en temps limité, sur le code de l'équipe : la modification (nouvelle règle de jeu, nouveau lieu, réglage de difficulté, nouvelle entrée) respecte les invariants de la charte · elle fonctionne au doigt et au clavier · l'étudiant commente ce qu'il fait | <AC code="AC24.02" court />, <AC code="AC24.04" court /> |
+| **Preuves écrites (20 %)** | Rapports des deux tests utilisateurs · mesure de fluidité et de poids · vérification du retour à l'accueil et du hors ligne · audit d'accessibilité de la version texte et des commandes · chaque preuve dit ce qu'elle ne couvre pas | <AC code="AC24.04" court /> |
+| **Journal de décisions (15 %)** | Pistes écartées et pourquoi · décisions de scénario et de direction artistique · licences vérifiées · usages de l'IA (code et contenus) et corrections | <AC code="AC23.02" court />, <AC code="AC23.04" court />, <AC code="AC24.05" court /> |
+| **Résultat livré (15 %)** | Dispositif complet sur borne et téléphone, bilingue · scénario et story-board · planche iconographique et `CREDITS.md` · animations et design sonore au service du récit · invitation au sentier · IA autorisée | <AC code="AC22.02" court />, <AC code="AC23.02" court />, <AC code="AC23.04" court />, <AC code="AC24.04" court /> |
 
-**PN visé** : SAÉ 4.DWeb-DI.02 « Concevoir un dispositif interactif » ; AC23.02, AC23.04, AC23.06,
-AC24.03 ; ressources mobilisées R4.DWeb-DI.01 Anglais, R4.DWeb-DI.05 Création et design interactif,
-R4.DWeb-DI.06 Développement front.
+**PN visé** : SAÉ 4.DWeb-DI.02 « Concevoir un dispositif interactif » (PN 2027, p. 279), parcours
+DWeb-DI ; compétences « Communiquer en professionnel du multimédia », « Créer des contenus
+graphiques et audiovisuels pour informer et communiquer » et « Développer pour le web et les médias
+numériques », niveau 2. Ce sujet évalue les AC de Développer <AC code="AC24.02" court />,
+<AC code="AC24.04" court /> et <AC code="AC24.05" court />, et ceux de Créer
+<AC code="AC23.02" court /> et <AC code="AC23.04" court />, avec l'équipe de création ; le récit,
+l'exploration de pistes avec une IA et le pitch en anglais (<AC code="AC22.02" court />,
+<AC code="AC22.05" court />, <AC code="AC22.06" court />) relèvent de l'équipe de communication et de
+l'enseignant d'anglais. <AC code="AC23.05" court /> (données complexes), cité par la fiche, n'est pas
+travaillé par ce sujet. Ressources mobilisées dans ce livre : R4.DWeb-DI.05 Dispositifs interactifs
+« créatifs » (son volet développement, section 4.4) et R4.DWeb-DI.07 Développement front ; hors du
+livre : R4.01 Anglais et R4.04 Storytelling et écriture multimédia.
 
 <TeacherNote title="Mener la SAÉ 4.DWeb-DI.02 avec ce sujet">
 
 **Positionnement :** au S4, pendant ou après le groupe 4.4. Les semaines 1, 2 et 4 mobilisent
-R4.DWeb-DI.05 (scénario, iconographie, son) ; le pitch relève de R4.DWeb-DI.01. Le déroulé suppose
+R4.DWeb-DI.05 (scénarisation, conception graphique et sonore, codage créatif, outils IA) et R4.04
+(storytelling) ; le pitch relève de R4.01 (anglais). Le déroulé suppose
 six séances encadrées de 3 h et une présentation publique de 3 h, à adapter.
 
 **Matériel :** un écran tactile en portrait suffit à simuler la borne (moniteur tactile pivoté,
@@ -392,6 +422,16 @@ exemple `--kiosk` pour Chromium).
 - **Séance 6** : test utilisateurs — 1 h 15 ; corrections — 1 h 15 ; répétition du pitch — 30 min.
 - **Présentation (3 h)** : stands ouverts où le public essaie les dispositifs, puis passages par
   équipe (pitch en anglais) et oral et modification en direct individuels.
+
+**Du PN 2022 au PN 2027 :** le code de la SAÉ ne change pas. Le PN 2027 parle de « méthodes de
+création » plutôt que « de programmation », demande qu'« une partie significative des contenus »
+soit en anglais (le sujet est déjà bilingue, avec un pitch en anglais) et ajoute l'IA
+(<AC code="AC22.05" court />, <AC code="AC23.04" court />, <AC code="AC24.05" court />) et le
+storytelling (<AC code="AC22.02" court />, avec R4.04). La ressource R4.DWeb-DI.05 devient
+« Dispositifs interactifs "créatifs" » et R4.DWeb-DI.07 est désormais le développement front.
+
+**PAÉ 4.13 et 4.14 :** au S4, les PAÉ sont évalués ; l'encart « Garder des traces pour le PAÉ » sert
+de point de départ à l'atelier PAÉ.
 
 **Le commanditaire :** jouez la responsable de l'office ; refusez une expérience qui raconte la
 légende sans mener au sentier. Préparez plusieurs variantes de modification en direct, non publiées.

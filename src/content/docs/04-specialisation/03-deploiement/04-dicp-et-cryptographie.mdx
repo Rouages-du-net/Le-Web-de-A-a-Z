@@ -1,0 +1,574 @@
+---
+title: "Sécurité : DICP et cryptographie"
+description: "Exprimer les besoins de sécurité avec les critères DICP, choisir l'outil cryptographique qui y répond (hachage, HMAC, chiffrement authentifié AES-GCM, signature, PKI et TLS) et les architectures recommandées par l'ANSSI"
+sidebar:
+  order: 4
+  badge:
+    text: R4.DWeb-DI.06
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/04-specialisation/03-deploiement/04-dicp-et-cryptographie';
+
+« Notre site est sécurisé » ne veut rien dire tant qu'on n'a pas dit **contre quoi**. Une
+application de réservation de salles et une banque n'ont pas les mêmes besoins, et la même
+application n'a pas le même besoin pour toutes ses données. Ce chapitre donne une méthode en deux
+temps : **exprimer** les besoins de sécurité avec les critères DICP, puis **choisir** les outils
+qui y répondent, côté code et côté architecture.
+
+Vous avez déjà les briques. Au S2, [Sécurité : chiffrement et
+clés](/02-integration-maitrisee/07-heberger-et-reseaux/03-securite-et-chiffrement/) a expliqué le
+chiffrement symétrique et asymétrique, la signature, les empreintes et les certificats. Les deux
+chapitres précédents ont déployé une API sur un serveur, puis dans un conteneur. Ici, on relie
+besoins et outils, avec le module `node:crypto` de Node et l'API Web Crypto du navigateur.
+Choisir un hébergement et sa configuration selon ces besoins relève de l'apprentissage critique
+<AC code="AC24.06" />.
+
+<Prerequisite items={[
+  "Chiffrement symétrique et asymétrique, signature, empreinte, certificat (2.7.3)",
+  "Une API Express en TypeScript (4.2) et ses variables d'environnement (4.3.2)",
+  "HTTPS configuré sur un serveur web (3.7.3)"
+]} />
+
+## Les critères DICP
+
+Le PN demande de connaître « les bases de la sécurité : critères DICP (disponibilité, intégrité,
+confidentialité, preuve) de l'ANSSI », l'Agence nationale de la sécurité des systèmes
+d'information. Ce sont quatre **besoins de sécurité** : des propriétés qu'on veut garantir pour
+une donnée ou un service.
+
+| Critère | La question | Atteinte typique dans une application web |
+|---|---|---|
+| **Disponibilité** | Le service et les données sont-ils accessibles quand on en a besoin ? | Serveur en panne, base saturée, sauvegarde impossible à restaurer |
+| **Intégrité** | Les données et le code sont-ils exacts, non altérés ? | Réservation modifiée ou effacée, fichier remplacé sur un CDN, notification falsifiée |
+| **Confidentialité** | Seules les personnes autorisées y accèdent-elles ? | Base copiée, mot de passe lu en transit, données d'un autre utilisateur affichées |
+| **Preuve** (traçabilité) | Peut-on établir qui a fait quoi, et quand ? | Compte partagé, journaux absents ou modifiables |
+
+Le vocabulaire varie selon les documents. La méthode d'analyse de risque de l'ANSSI, **EBIOS Risk
+Manager**, définit un besoin de sécurité comme une « propriété de sécurité à garantir pour une
+valeur métier » et donne pour exemples « disponibilité, intégrité, confidentialité,
+traçabilité ». On rencontre donc aussi DICT : le T de traçabilité joue le rôle du P de preuve.
+
+On n'exprime pas ces besoins dans l'absolu, mais **par niveau**, pour chaque donnée ou service
+important. Pour une application de réservation de salles d'un IUT :
+
+- **Disponibilité moyenne** : une heure d'interruption gêne, mais personne n'est en danger, et la
+  réservation peut se faire au secrétariat.
+- **Intégrité élevée** : une double réservation, ou une réservation effacée, ruine la confiance
+  dans l'outil.
+- **Confidentialité moyenne** : les noms des étudiants et leurs horaires ne sont pas publics.
+- **Preuve moyenne** : en cas de litige, on doit savoir qui a annulé une réservation.
+
+Ce classement décide de l'effort : on ne paie pas une infrastructure redondante sur trois centres
+de données pour un besoin de disponibilité moyen, mais on journalise chaque suppression si le
+besoin de preuve l'exige.
+
+<PredictionQuiz
+  client:load
+  id="dicp-incident"
+  code={code.quizDicp}
+  question="Quels critères DICP cet incident atteint-il ?"
+  options={[
+    { text: "La disponibilité seulement : des réservations ne sont plus disponibles", correct: false },
+    { text: "L'intégrité et la preuve : des données ont été altérées, et on ne peut pas savoir qui l'a fait", correct: true },
+    { text: "La confidentialité : un compte a été utilisé par quelqu'un d'autre", correct: false },
+    { text: "Les quatre : tout incident de sécurité les atteint tous", correct: false }
+  ]}
+  explanation="Les réservations supprimées sont une atteinte à l'intégrité (des données ne sont plus exactes). Le compte partagé et l'absence de journal rendent impossible d'établir qui a agi : c'est la preuve (traçabilité) qui manque. Le service est resté accessible (disponibilité intacte) et rien n'a été lu ou copié par une personne non autorisée (confidentialité intacte, d'après le journal). Les mesures suivent : un compte par personne, la journalisation des suppressions, et des sauvegardes pour restaurer."
+/>
+
+## Des besoins aux outils
+
+<KeyConcept title="Chaque outil répond à une question précise">
+  **Hachage** : « ce contenu est-il exactement celui attendu ? » (sans secret, n'importe qui peut
+  recalculer). **HMAC** : « ce message vient-il de quelqu'un qui connaît notre secret commun, et
+  est-il intact ? ». **Chiffrement** : « qui peut lire ? ». **Signature** : « qui a écrit, et
+  peut-on le prouver à un tiers ? ». Choisir l'outil, c'est d'abord formuler la question.
+</KeyConcept>
+
+| Critère DICP | Menace | Outil | Exemple dans une application web |
+|---|---|---|---|
+| Confidentialité | Lecture en transit | TLS | HTTPS partout (3.7.3) |
+| Confidentialité | Lecture d'une sauvegarde ou d'une base volée | Chiffrement symétrique authentifié (AES-GCM) | Un IBAN, un numéro de sécurité sociale, chiffrés en base |
+| Confidentialité | Mot de passe d'une base volée | Hachage lent et salé | [Authentification et sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/) |
+| Intégrité | Fichier modifié sur un CDN | Hachage | Attribut `integrity` d'un script tiers |
+| Intégrité, authenticité | Notification falsifiée | HMAC | Webhook d'un prestataire de paiement |
+| Intégrité, preuve | Document ou billet contrefait | Signature (Ed25519, ECDSA, RSA) | Billet électronique vérifié hors ligne ; mise à jour logicielle signée |
+| Preuve | Action niée ou inexpliquée | Pas la cryptographie seule : un compte par personne, des journaux horodatés et protégés | Journal des suppressions |
+| Disponibilité | Panne, surcharge | Pas la cryptographie : redondance, sauvegardes testées, supervision | Conteneur relançable (4.3.3), sauvegarde de la base |
+
+La cryptographie ne couvre pas tout : elle ne rend pas un service **disponible**, et elle ne
+protège rien si la clé est mal gardée. Les exemples ci-dessous utilisent le module `node:crypto`,
+intégré à Node ; dans le navigateur, l'API **Web Crypto** (`crypto.subtle`) offre les mêmes
+primitives.
+
+<CommonError title="Inventer sa cryptographie">
+  Un algorithme « maison » (un XOR avec une clé, un décalage, un encodage base64 présenté comme du
+  chiffrement), un mode mal choisi ou un paramètre aléatoire réutilisé donnent une protection
+  apparente et nulle. Utilisez des primitives standard, par des bibliothèques reconnues, avec les
+  paramètres recommandés. Le guide de l'ANSSI sur le choix et le dimensionnement des mécanismes
+  cryptographiques (voir plus bas) et la documentation de votre langage indiquent les choix
+  actuels ; votre travail est de les appliquer correctement, pas de les réinventer.
+</CommonError>
+
+## Hachage : vérifier une empreinte
+
+Une fonction de hachage (SHA-256, SHA-384) produit une empreinte de taille fixe ; la moindre
+modification du contenu la change entièrement. Le S2 l'a utilisée pour reconnaître une clé SSH.
+Côté web, son usage le plus direct est la **Subresource Integrity** (SRI) : si vous chargez un
+script depuis un CDN, l'attribut `integrity` donne l'empreinte attendue, et le navigateur refuse
+d'exécuter un fichier qui ne correspond pas (CDN compromis, fichier remplacé).
+
+```ts
+// hachage.ts : empreinte d'un fichier, et attribut integrity pour un script servi par un CDN
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+const contenu = readFileSync('carte-salles.js');
+
+const empreinte = createHash('sha256').update(contenu).digest('hex');
+console.log(`SHA-256 : ${empreinte}`);
+
+// Subresource Integrity : algorithme, tiret, empreinte en base64
+const integrite = `sha384-${createHash('sha384').update(contenu).digest('base64')}`;
+console.log(`<script src="https://cdn.exemple/carte-salles.js" integrity="${integrite}" crossorigin="anonymous"></script>`);
+```
+
+Le playground calcule les deux empreintes de ce chapitre dans le navigateur : une empreinte
+SHA-256, sans secret, et un HMAC, avec une clé (section suivante). Modifiez un seul caractère du
+message et regardez combien de chiffres de l'empreinte changent.
+
+<CodePlayground
+  client:load
+  title="Empreinte SHA-256 et HMAC avec Web Crypto"
+  template="static"
+  difficulty={1}
+  showConsole
+  files={code.playgroundEmpreintes}
+/>
+
+Le playground vérifie d'abord son calcul avec des **vecteurs de test** publiés (la console
+l'indique) : on vérifie ainsi toute implémentation cryptographique, et vous exigerez la même
+preuve de tout code de ce genre.
+
+Un hachage rapide comme SHA-256 ne protège **pas** les mots de passe : un attaquant qui vole la
+base essaie des milliards de mots de passe par seconde. Le chapitre [Authentification et
+sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/) les stocke avec une
+fonction volontairement lente et salée. Les recommandations de l'ANSSI sur l'authentification
+(guide ANSSI-PG-078) vont dans le même sens et préconisent des fonctions dites *memory-hard*,
+coûteuses en mémoire, comme scrypt ou Argon2 ; à défaut, PBKDF2 avec le plus grand nombre
+d'itérations possible.
+
+Un hachage ne prouve pas non plus l'**origine** : un attaquant qui modifie un fichier peut aussi
+recalculer son empreinte, si elle est publiée au même endroit. Pour prouver l'origine, il faut un
+secret.
+
+## HMAC : authentifier avec un secret partagé
+
+Un **HMAC** (*Hash-based Message Authentication Code*) est une empreinte calculée avec une **clé
+secrète**. Seul quelqu'un qui connaît la clé peut produire la bonne valeur. C'est l'outil des
+échanges entre deux parties qui partagent un secret : un prestataire de paiement qui prévient
+votre serveur qu'une réservation est payée (un *webhook*), un lien envoyé par courriel, la
+signature du cookie de session d'`express-session`, un JWT signé en `HS256`.
+
+Sans vérification, n'importe qui pourrait envoyer « la réservation 42 est payée » à votre route.
+Le prestataire signe donc chaque notification, et votre serveur vérifie :
+
+```ts
+// webhook.ts : vérifier qu'une notification vient bien du prestataire de paiement
+import express from 'express';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+const SECRET = process.env.WEBHOOK_SECRET!; // partagé avec le prestataire, jamais commité
+const TOLERANCE_S = 300;                       // 5 minutes
+
+export function signatureValide(corpsBrut: Buffer, horodatage: string, signatureRecue: string): boolean {
+  const age = Math.abs(Date.now() / 1000 - Number(horodatage));
+  if (!Number.isFinite(age) || age > TOLERANCE_S) return false; // trop ancien : rejeu possible
+
+  const attendue = createHmac('sha256', SECRET).update(`${horodatage}.`).update(corpsBrut).digest();
+  const recue = Buffer.from(signatureRecue, 'hex');
+  // Comparaison en temps constant ; timingSafeEqual exige deux tampons de même longueur
+  return recue.length === attendue.length && timingSafeEqual(recue, attendue);
+}
+
+const app = express();
+
+// express.raw : on garde les octets exacts reçus, sans les analyser ni les réécrire
+app.post('/webhooks/paiement', express.raw({ type: 'application/json' }), (req, res) => {
+  const horodatage = req.get('X-Horodatage') ?? '';
+  const signature = req.get('X-Signature') ?? '';
+  if (!signatureValide(req.body as Buffer, horodatage, signature)) {
+    return res.status(401).end();
+  }
+  const evenement = JSON.parse((req.body as Buffer).toString('utf8')) as { type: string; reservationId: number };
+  // … marquer la réservation comme payée (en vérifiant qu'elle ne l'est pas déjà : idempotence)
+  res.status(204).end();
+});
+```
+
+Trois détails font la différence entre une vérification et une apparence de vérification :
+
+- l'**horodatage** est inclus dans le message signé, et refusé s'il est trop ancien : sans lui,
+  un attaquant qui a intercepté une notification valide pourrait la rejouer indéfiniment ;
+- la comparaison se fait **en temps constant** (`timingSafeEqual`) : une comparaison `===` s'arrête
+  au premier caractère différent, et le temps de réponse peut révéler, essai après essai, combien
+  de caractères étaient justes ;
+- le HMAC se calcule sur les **octets reçus**, pas sur un objet reconstruit.
+
+Essayé avec une vraie notification, ce code répond 204 ; avec un seul octet de signature changé,
+un horodatage vieux de 1 000 secondes ou un identifiant de réservation modifié, il répond 401.
+
+<PredictionQuiz
+  client:load
+  id="hmac-corps-reserialise"
+  code={code.quizHmac}
+  question="Le prestataire envoie une notification authentique. Que répond la route ?"
+  options={[
+    { text: "204 : le secret est le bon, donc la signature correspond", correct: false },
+    { text: "401 : JSON.stringify ne reproduit pas les octets exacts reçus, l'empreinte diffère", correct: true },
+    { text: "204, mais la comparaison !== permet une attaque par mesure du temps", correct: false },
+    { text: "500 : req.body est un Buffer, JSON.stringify échoue", correct: false }
+  ]}
+  explanation="express.json() analyse le corps, puis JSON.stringify(req.body) le réécrit sans espaces après les deux-points et les virgules. Le prestataire a signé le texte exact qu'il a envoyé, avec ses espaces. Ce ne sont pas les mêmes octets, donc pas le même HMAC : toutes les notifications authentiques sont rejetées en 401. (L'ordre des clés ou l'écriture des nombres peuvent aussi différer.) Il faut garder le corps brut avec express.raw et calculer le HMAC sur ces octets. La comparaison avec !== est un second défaut, réel, mais il ne change pas la réponse ici."
+/>
+
+## Chiffrer une donnée au repos : AES-GCM
+
+HTTPS protège les données **en transit**. Une fois en base, elles sont lisibles par quiconque
+obtient une copie de la base ou d'une sauvegarde. Pour les données les plus sensibles, on les
+chiffre **avant** de les enregistrer, avec un algorithme symétrique. Le choix courant est
+**AES-256-GCM** : un chiffrement **authentifié**, qui garantit à la fois la confidentialité et
+l'intégrité (une donnée modifiée est détectée au déchiffrement). Le guide de l'ANSSI sur les
+mécanismes cryptographiques le cite comme conforme à ses règles, en insistant sur un point : un
+même IV ne doit jamais être réutilisé sous une même clé.
+
+```ts
+// chiffrement.ts : chiffrer un champ sensible avant de l'enregistrer (AES-256-GCM)
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+
+// 32 octets aléatoires, fournis par l'environnement (encodés en base64), jamais dans le code
+const CLE = Buffer.from(process.env.CLE_CHIFFREMENT_B64!, 'base64');
+if (CLE.length !== 32) throw new Error('CLE_CHIFFREMENT_B64 doit contenir 32 octets');
+
+export function chiffrer(texte: string): string {
+  const iv = randomBytes(12); // nouveau à CHAQUE chiffrement, jamais réutilisé avec la même clé
+  const chiffreur = createCipheriv('aes-256-gcm', CLE, iv);
+  const chiffre = Buffer.concat([chiffreur.update(texte, 'utf8'), chiffreur.final()]);
+  const etiquette = chiffreur.getAuthTag(); // 16 octets : garantit l'intégrité
+  // On stocke tout ce qu'il faudra pour déchiffrer : version du format, iv, étiquette, données
+  return ['v1', iv.toString('base64'), etiquette.toString('base64'), chiffre.toString('base64')].join(':');
+}
+
+export function dechiffrer(stocke: string): string {
+  const [version, iv, etiquette, chiffre] = stocke.split(':');
+  if (version !== 'v1') throw new Error(`Format inconnu : ${version}`);
+  const dechiffreur = createDecipheriv('aes-256-gcm', CLE, Buffer.from(iv, 'base64'));
+  dechiffreur.setAuthTag(Buffer.from(etiquette, 'base64'));
+  // final() lève une erreur si une seule donnée a été modifiée
+  return Buffer.concat([dechiffreur.update(Buffer.from(chiffre, 'base64')), dechiffreur.final()]).toString('utf8');
+}
+```
+
+Chiffrer deux fois le même IBAN donne deux résultats différents (l'IV, ou *nonce*, est aléatoire),
+et modifier un seul bit du texte chiffré fait échouer `final()` avec l'erreur
+`Unsupported state or unable to authenticate data`. La clé se génère une fois
+(`node -e "console.log(crypto.randomBytes(32).toString('base64'))"`) et se range comme les autres
+secrets ([Déployer une application](/04-specialisation/03-deploiement/02-deploiement/#variables-denvironnement)),
+passée au conteneur au lancement et jamais gravée dans l'image (4.3.3). Le préfixe `v1` prépare
+la **rotation** : le jour où la clé change, les nouvelles données passent en `v2` et l'on sait
+lesquelles rechiffrer.
+
+<PredictionQuiz
+  client:load
+  id="iv-fixe"
+  code={code.quizIv}
+  question="Quel est le problème de ce chiffrement ?"
+  options={[
+    { text: "Aucun : la clé est secrète et fait 32 octets, l'IV n'a pas besoin de l'être", correct: false },
+    { text: "Avec un IV fixe, qui connaît un IBAN et son chiffré peut retrouver les autres IBAN chiffrés", correct: true },
+    { text: "AES-256-GCM est obsolète : il faut AES-128-CBC", correct: false },
+    { text: "Le chiffré est plus long que le texte, la base va déborder", correct: false }
+  ]}
+  explanation="L'IV n'a pas à être secret, mais il doit être unique pour chaque chiffrement sous la même clé. GCM chiffre en combinant le texte avec une suite dérivée de la clé et de l'IV : avec un IV fixe, c'est toujours la même suite. Deux IBAN qui commencent pareil donnent des chiffrés qui commencent pareil, et le XOR de deux chiffrés est égal au XOR des deux textes : un adhérent qui connaît son propre IBAN et voit les chiffrés (sauvegarde volée) retrouve ceux des autres. La réutilisation d'IV compromet aussi l'intégrité. AES-GCM est conforme aux recommandations de l'ANSSI ; CBC sans authentification serait un recul."
+/>
+
+<CommonError title="Chiffrer ce qu'il faut hacher, ou garder ce qu'il faut supprimer">
+  Un mot de passe ne se **chiffre** pas, il se **hache** avec une fonction lente : personne, pas
+  même vous, n'a besoin de le relire. Et une donnée que vous n'avez pas besoin de garder ne se
+  chiffre pas : elle se supprime (minimisation du RGPD).
+</CommonError>
+
+## Signatures, PKI et TLS : les notions
+
+Le HMAC suppose un secret **partagé** : celui qui vérifie peut aussi signer. Quand le vérificateur
+ne doit **pas** pouvoir signer, on utilise une **signature** asymétrique : clé privée pour signer,
+clé publique pour vérifier (le principe est au S2). Exemple : la billetterie d'un festival signe
+chaque billet ; les téléphones des bénévoles à l'entrée vérifient le QR code **hors ligne**, avec la
+seule clé publique. Un téléphone perdu ne permet pas de fabriquer de faux billets.
+
+```ts
+// billet.ts : la billetterie signe chaque billet ; l'application du contrôle vérifie hors ligne
+import { generateKeyPairSync, sign, verify, type KeyObject } from 'node:crypto';
+
+interface Billet {
+  id: string;
+  evenement: string;
+  date: string;
+  categorie: 'plein' | 'reduit';
+}
+
+// Une fois, à l'installation : la clé privée reste sur le serveur de billetterie,
+// la clé publique est embarquée dans l'application de contrôle.
+const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+
+export function emettre(billet: Billet, clePrivee: KeyObject): string {
+  const donnees = Buffer.from(JSON.stringify(billet), 'utf8');
+  const signature = sign(null, donnees, clePrivee); // Ed25519 : pas d'algorithme de hachage à choisir
+  return `${donnees.toString('base64url')}.${signature.toString('base64url')}`; // contenu du QR code
+}
+
+export function controler(qr: string, clePublique: KeyObject): Billet | null {
+  const [donnees, signature] = qr.split('.');
+  if (!donnees || !signature) return null;
+  const octets = Buffer.from(donnees, 'base64url');
+  if (!verify(null, octets, clePublique, Buffer.from(signature, 'base64url'))) return null;
+  return JSON.parse(octets.toString('utf8')) as Billet;
+}
+```
+
+Un billet dont on a changé la catégorie de `reduit` à `plein` est refusé (`null`) : la signature ne
+correspond plus. La signature ne règle pas tout : un billet **copié** reste valide, il faut donc
+aussi marquer chaque identifiant comme utilisé au premier passage. C'est la structure d'un JWT
+signé en `EdDSA` ou `RS256` ([Authentification et
+sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/)) : des données
+lisibles, et une signature. Côté vérification, fixez la liste des algorithmes acceptés au lieu de
+faire confiance à l'en-tête du jeton.
+
+Reste une question : comment savoir qu'une clé publique appartient bien à son propriétaire
+annoncé ? C'est le rôle d'une **PKI** (*infrastructure à clés publiques*) : des **autorités de
+certification** signent des **certificats** qui lient une clé publique à une identité (un nom de
+domaine, une organisation). Vous avez vu au S2 la chaîne de confiance d'un certificat HTTPS. Une
+PKI comprend aussi :
+
+- l'**émission automatisée** : le protocole ACME, utilisé par Let's Encrypt et d'autres autorités,
+  prouve que vous contrôlez le domaine et renouvelle les certificats sans intervention ;
+- la **révocation** d'un certificat dont la clé a fuité avant son expiration ; comme elle est mal
+  vérifiée en pratique, la tendance est aux certificats de **courte durée** ;
+- la **transparence des certificats** (*Certificate Transparency*) : chaque certificat émis est
+  inscrit dans des journaux publics ; des services permettent de surveiller ceux émis pour votre
+  domaine et de repérer un certificat que vous n'avez pas demandé.
+
+**TLS**, le protocole sous HTTPS, assemble tous ces outils : le certificat du serveur, vérifié par
+la PKI, authentifie le site ; un échange de clés asymétrique établit une clé de session ; un
+chiffrement symétrique authentifié (comme AES-GCM) protège ensuite chaque échange. Vous n'écrivez
+pas ce code : vous **configurez** le serveur web (3.7.3) pour n'accepter que des versions et des
+suites sûres. Les recommandations TLS de l'ANSSI servent de référence pour cette configuration.
+
+## Les architectures recommandées
+
+Les outils ne suffisent pas : leur **disposition** compte autant. L'ANSSI publie des guides de
+recommandations, dont plusieurs s'adressent directement aux développeurs. Les principes qui
+reviennent dans tous s'appliquent déjà à un projet de SAÉ :
+
+- **Défense en profondeur** : plusieurs barrières indépendantes, pour qu'une seule faille ne
+  suffise pas. HTTPS **et** cookie `Secure` ; validation des entrées **et** requêtes paramétrées
+  ([Sécurité web fondamentale](/04-specialisation/03-deploiement/06-securite-web/)).
+- **Cloisonnement** : seul le serveur web frontal est exposé à Internet. L'API écoute derrière lui ;
+  la base de données n'est joignable que par l'API (dans Docker : port publié sur `127.0.0.1` ou
+  pas publié du tout, 4.3.3) ; l'administration du serveur passe par SSH avec clé, pas par une
+  page web ouverte à tous.
+- **Moindre privilège** : un conteneur qui ne tourne pas en `root`, un utilisateur de base de
+  données qui n'a que les droits dont l'API a besoin, un montage en lecture seule.
+- **Secrets hors du code** : clés et mots de passe dans l'environnement ou un gestionnaire de
+  secrets, jamais dans le dépôt ni dans l'image ; une clé par usage, et un plan de rotation.
+- **Traçabilité** : un compte par personne (jamais de compte partagé), des journaux horodatés des
+  actions sensibles, conservés hors de portée de l'application elle-même.
+- **Disponibilité** : des sauvegardes **testées** (une sauvegarde jamais restaurée n'est qu'un
+  espoir), un service qui redémarre seul (`--restart unless-stopped` pour un conteneur).
+
+Côté session, le principe est le même : l'identifiant de session est un secret, transmis
+seulement en HTTPS, dans un cookie inaccessible au JavaScript. Le chapitre suivant, [Authentification
+et sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/), le met en œuvre.
+
+### Les guides de l'ANSSI à connaître
+
+Tous sont gratuits, sur le site de l'ANSSI (cyber.gouv.fr). Vérifiez la version en vigueur avant
+de vous y référer : certains sont mis à jour.
+
+| Guide | Référence, date | Pour quoi faire |
+|---|---|---|
+| EBIOS Risk Manager | ANSSI-PA-048, version 1.5, septembre 2024 | La méthode d'analyse de risque : valeurs métier, besoins de sécurité, événements redoutés |
+| Règles et recommandations concernant le choix et le dimensionnement des mécanismes cryptographiques | ANSSI-PG-083, 20 mars 2026 | Quels algorithmes, quelles tailles de clé, quels modes (AES-GCM, HMAC, SHA-2…) |
+| Recommandations relatives à l'authentification multifacteur et aux mots de passe | ANSSI-PG-078, 8 octobre 2021 | Stockage des mots de passe, facteurs d'authentification |
+| Recommandations de sécurité relatives à TLS | version 1.2, 26 mars 2020 | Configuration de HTTPS : versions, suites, certificats |
+| Recommandations pour la mise en œuvre d'un site web : maîtriser les standards de sécurité côté navigateur | ANSSI-PA-009, 28 avril 2021 | HTTPS et HSTS, CSP, SRI, cookies |
+| Recommandations de sécurité relatives aux déploiements de conteneur Docker | ANSSI-FT-082, 23 septembre 2020 | Cloisonnement, réseau, droits et ressources des conteneurs |
+
+## Exercice
+
+<ExerciseBlock title="Un lien de désinscription infalsifiable" difficulty={3}>
+
+  Le club envoie sa lettre d'information par courriel. Chaque lettre contient un lien « Se
+  désinscrire » qui doit fonctionner **sans connexion**, mais ne doit pas permettre de désinscrire
+  quelqu'un d'autre en changeant un numéro dans l'adresse.
+
+  1. Quel besoin DICP ce lien doit-il garantir ? Quel outil de ce chapitre utilisez-vous, et
+     pourquoi pas un simple hachage de l'identifiant ?
+  2. Écrivez `lienDesinscription(adherentId)` et `verifierLien(url)` (qui renvoie l'identifiant, ou
+     `null`). Le lien expire au bout de 30 jours.
+  3. Vérifiez quatre cas : lien valide, identifiant modifié, lien expiré, date d'expiration
+     modifiée.
+  4. Pourquoi le mot « desinscription » fait-il partie du message signé ?
+
+  <details>
+  <summary>Solution</summary>
+
+  1. L'**intégrité** du lien (et l'authenticité de son émetteur). Un **HMAC** : le serveur est à
+     la fois émetteur et vérificateur, un secret partagé avec lui-même suffit (une signature
+     asymétrique fonctionnerait, mais n'apporte rien ici). Un hachage sans secret ne protège rien :
+     n'importe qui peut calculer `sha256('18')` et fabriquer le lien d'un autre adhérent.
+
+  2. Code :
+
+     ```ts
+     // desinscription.ts : un lien de désinscription qui ne se falsifie pas
+     import { createHmac, timingSafeEqual } from 'node:crypto';
+
+     const SECRET = process.env.SECRET_LIENS!;
+     const VALIDITE_S = 30 * 24 * 3600; // 30 jours
+
+     function signer(message: string): string {
+       return createHmac('sha256', SECRET).update(message).digest('base64url');
+     }
+
+     export function lienDesinscription(adherentId: number, maintenant = Date.now()): string {
+       const expire = Math.floor(maintenant / 1000) + VALIDITE_S;
+       const message = `desinscription:${adherentId}:${expire}`; // le but est dans le message signé
+       return `https://club-rando.example/desinscription?id=${adherentId}&exp=${expire}&sig=${signer(message)}`;
+     }
+
+     export function verifierLien(url: string, maintenant = Date.now()): number | null {
+       const p = new URL(url).searchParams;
+       const id = Number(p.get('id'));
+       const expire = Number(p.get('exp'));
+       const recue = Buffer.from(p.get('sig') ?? '', 'base64url');
+       if (!Number.isInteger(id) || !Number.isInteger(expire)) return null;
+       if (expire < Math.floor(maintenant / 1000)) return null; // expiré
+       const attendue = Buffer.from(signer(`desinscription:${id}:${expire}`), 'base64url');
+       if (recue.length !== attendue.length || !timingSafeEqual(recue, attendue)) return null;
+       return id;
+     }
+     ```
+
+  3. Résultats obtenus : le lien valide renvoie `17` ; avec `id=18`, `null` ; trente et un jours
+     plus tard, `null` ; avec une expiration repoussée, `null`, car elle fait partie du message
+     signé.
+
+  4. Pour que la signature ne serve qu'à **cet usage**. Si le même secret signait aussi
+     `${adherentId}:${expire}` pour un lien « confirmer mon adresse » ou « voir mes inscriptions »,
+     une signature valable pour l'un serait valable pour l'autre. Inclure le but (ou utiliser un
+     secret par usage) empêche ce détournement.
+  </details>
+
+</ExerciseBlock>
+
+## Faire écrire du code cryptographique, et le prouver
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Du code de chiffrement généré, accepté seulement avec des preuves"
+>
+  <ol>
+    <li>
+      Écrivez d'abord les exigences, sans aide : algorithme et mode (AES-256-GCM), IV aléatoire de
+      12 octets à chaque chiffrement, clé de 32 octets lue dans l'environnement et vérifiée au
+      démarrage, format stocké versionné, échec explicite si la donnée a été modifiée.
+    </li>
+    <li>
+      Demandez à un assistant les fonctions <code>chiffrer</code> et <code>dechiffrer</code>. Pour
+      chaque exigence, écrivez le test qui la prouve : deux chiffrements du même texte diffèrent ;
+      un octet modifié fait échouer le déchiffrement ; une clé de mauvaise longueur empêche le
+      démarrage ; un ancien format est refusé avec un message clair.
+    </li>
+    <li>
+      Cherchez ensuite ce que les tests ne voient pas : la clé apparaît-elle dans un journal ou un
+      message d'erreur ? Le code utilise-t-il un algorithme ou un mode obsolète (ECB, CBC sans
+      authentification) ? Comparez avec la documentation de <code>node:crypto</code> et avec le
+      guide ANSSI-PG-083.
+    </li>
+  </ol>
+  <p>
+    Livrable : les exigences, le code retenu, les tests (qui passent), et la liste de ce que vous
+    avez corrigé dans la proposition initiale, avec la source qui justifie chaque correction.
+  </p>
+</LLMActivity>
+
+## Et ensuite ?
+
+Le chapitre suivant, [Authentification et sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/),
+applique ces outils à la connexion : stockage des mots de passe, session ou jeton, cookie sûr,
+cycle de vie d'une session.
+Au S5, [Authentification forte et veille](/05-autonomie-professionnelle/03-cybersecurite/07-cryptographie-et-authentification/)
+ajoute l'authentification multifacteur (TOTP, un HMAC de plus), les passkeys et la veille de
+sécurité.
+
+<TeacherNote title="Sécurité : DICP et cryptographie — R4.DWeb-DI.06 Déploiement de services (2 h)">
+
+**Visée :** <AC code="AC24.06" /> (« configurer une solution d'hébergement adaptée aux besoins » :
+les besoins DICP décident de l'hébergement et de sa configuration). Items de R4.DWeb-DI.06 (PN 2027,
+p. 290) : « Les bases de la sécurité : critères DICP (disponibilité, intégrité, confidentialité,
+preuve) de l'ANSSI » et « Les outils cryptographiques et les architectures recommandées pour
+répondre à ces critères ». L'item « moyens d'authentification et de gestion de session » est
+traité en 4.3.5.
+
+**Vocabulaire vérifié :** le PN écrit « preuve ». Le guide EBIOS Risk Manager de l'ANSSI
+(ANSSI-PA-048, version 1.5, septembre 2024, « Termes et définitions », entrée « Besoin de
+sécurité ») donne pour exemples « disponibilité, intégrité, confidentialité, traçabilité ». Le
+chapitre emploie donc « preuve (traçabilité) ». Ne pas présenter DICP comme un sigle défini mot
+pour mot par l'ANSSI.
+
+**Sources :** guides de l'ANSSI listés dans la page, consultés sur messervices.cyber.gouv.fr le
+19 décembre 2026 (titres, références et dates relevés sur les PDF). AES-GCM conforme et IV unique
+sous une même clé : ANSSI-PG-083, § 2.1.2.1 (chiffrement par bloc) ; fonctions memory-hard (scrypt, Argon2) puis PBKDF2 :
+ANSSI-PG-078, R29 et R29-. À vérifier avant chaque rentrée : PG-083 a changé de version en 2026.
+
+**Articulation :** S2 (2.7.3) pour les principes du chiffrement, qu'on ne refait pas (5 min de
+rappel) ; 4.3.3 pour les secrets passés au conteneur ; 4.3.5 pour le hachage des mots de passe et
+le cookie et le cycle de vie de la session ; 4.3.6 pour les failles web. Au S5, 5.3.6 (Surveiller
+en production) reprend DICP pour la supervision, et 5.3.7 traite MFA, TOTP, passkeys et veille
+(R5.DWeb-DI.07, « 2FA »).
+
+**NE PAS aborder :** les mathématiques des algorithmes, le post-quantique (une phrase si la
+question vient), la mise en place d'une PKI interne, l'analyse de risque EBIOS complète (seule la
+notion de besoin de sécurité est utile ici).
+
+**Déroulé suggéré (2 h : 1 h de TD, 1 h de TP) :**
+1. TD : DICP, classement des besoins d'une application de SAÉ, quiz `dicp-incident` — 20 min
+2. TD : tableau besoins → outils ; hachage et playground (vecteurs de test, effet avalanche) — 15 min
+3. TD : architectures recommandées, schéma de l'hébergement de la SAÉ annoté avec les six principes ; tour des guides de l'ANSSI — 25 min
+4. TP : HMAC du webhook, quiz `hmac-corps-reserialise`, tests des quatre cas — 25 min
+5. TP : AES-GCM, quiz `iv-fixe`, provoquer l'échec d'intégrité ; signatures, PKI et TLS en lecture — 20 min
+6. TP : exercice du lien de désinscription, à finir en autonomie ; activité IA en travail personnel — 15 min
+
+**Erreurs fréquentes :**
+- Confondre hacher, chiffrer et signer ; « chiffrer » les mots de passe.
+- Classer tout incident en « confidentialité » ; oublier la preuve (comptes partagés).
+- HMAC calculé sur un corps JSON réécrit ; comparaison avec `===`.
+- IV fixe ou réutilisé ; clé écrite dans le code ou gravée dans l'image Docker.
+- Mode ECB ou CBC sans authentification copié d'un vieux tutoriel.
+- Croire qu'un hachage publié à côté du fichier en prouve l'origine.
+- Sauvegardes jamais restaurées.
+
+</TeacherNote>

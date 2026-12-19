@@ -1,36 +1,11 @@
 // Code des exemples interactifs de la page `05-autonomie-professionnelle/03-cybersecurite/05-docker.mdx`.
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
+// Les quiz du premier Dockerfile (cache des couches, port hôte:conteneur) et la chasse aux
+// erreurs sont passés au S4 : src/code/04-specialisation/03-deploiement/03-conteneurs-introduction.ts.
 
-/** Pourquoi cette séparation en 2 COPY ? */
-export const quiz1 = `# Dockerfile
-COPY package*.json ./
-RUN npm ci
-COPY . .
-
-# Pourquoi copier package.json AVANT le reste du code ?`;
-
-/** Quelle adresse ouvrir ? */
-export const quiz2 = `// src/server.ts, dans l'image (aucune variable PORT n'est passée)
-const port = Number(process.env.PORT ?? 3000);
-app.listen(port, '0.0.0.0');
-
-// Commande lancée sur votre machine :
-// docker run -p 8080:3000 mon-api`;
-
-/** Dockerfile fautif : 5 défauts. */
-export const bugHunt1 = `FROM node:latest
-WORKDIR /app
-COPY . .
-RUN npm install
-ENV JWT_SECRET=s3cr3t-de-prod
-RUN npm run build
-EXPOSE 3000
-CMD ["npm", "run", "dev"]`;
-
-
-/** Compose : l'API joint-elle la base ? */
-export const quiz3 = `# compose.yaml
+/** Quiz `compose-localhost` : l'API joint-elle la base ? (ancien rang 2 de cette page) */
+export const quizCompose = `# compose.yaml
 services:
   api:
     build: .
@@ -49,3 +24,11 @@ services:
       POSTGRES_DB: app
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d app"]`;
+
+/** Quiz `sessions-en-memoire` : trois instances d'une API qui garde ses sessions en mémoire. */
+export const quizSansEtat = `// server.ts : sessions express-session, stockage par défaut (MemoryStore)
+app.use(session({ secret: process.env.SESSION_SECRET!, resave: false, saveUninitialized: false }));
+
+// Déploiement : 3 instances identiques de cette image,
+// derrière un répartiteur de charge qui envoie chaque requête à l'une d'elles.
+// Léa se connecte, puis ouvre « Mes réservations ».`;

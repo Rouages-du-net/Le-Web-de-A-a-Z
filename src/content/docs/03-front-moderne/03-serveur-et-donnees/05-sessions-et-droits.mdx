@@ -28,9 +28,9 @@ de faire ce qu'il demande ?
 Ce chapitre en donne une version simple et correcte, avec Express 5 et TypeScript, dans la suite
 de l'[API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/) et des
 [bases de données](/03-front-moderne/03-serveur-et-donnees/04-bases-de-donnees/). Le S4 approfondit
-l'authentification dans [Authentification et sessions](/04-specialisation/02-back-profondeur/02-authentification/)
+l'authentification dans [Authentification et sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/)
 (hachage en détail, jetons JWT, limitation des tentatives, connexion avec un compte Google) et les
-failles d'accès dans [Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/).
+failles d'accès dans [Sécurité web fondamentale](/04-specialisation/03-deploiement/06-securite-web/).
 
 ## HTTP oublie tout, le cookie s'en souvient
 
@@ -201,7 +201,7 @@ La table ne contient **jamais** le mot de passe, seulement une **empreinte** cal
 `bcrypt.hash` : un calcul à sens unique, volontairement lent. À la connexion, `bcrypt.compare`
 recalcule l'empreinte du mot de passe saisi et la compare. Si la base fuit un jour, les mots de
 passe ne sont pas lisibles. Le pourquoi de chaque détail (sel, facteur de coût, pourquoi pas
-SHA-256) est l'objet du [chapitre du S4](/04-specialisation/02-back-profondeur/02-authentification/#stocker-un-mot-de-passe--hacher-pas-chiffrer) ;
+SHA-256) est l'objet du [chapitre du S4](/04-specialisation/03-deploiement/05-authentification-et-sessions/#stocker-un-mot-de-passe--hacher-pas-chiffrer) ;
 ici, la bibliothèque `bcryptjs` (sans compilation native) fait le travail.
 
 Un back office n'a pas de page d'inscription publique : les comptes se créent depuis le terminal.
@@ -399,7 +399,7 @@ Les rôles ne suffisent pas toujours. « Un bénévole ne voit que **ses** crén
 ne voit que **ses** commandes » sont des droits sur une ressource précise : on les vérifie dans la
 requête elle-même (`WHERE id = ? AND utilisateur_id = ?`). Oublier ce second critère est l'une des
 failles les plus répandues du web ; le S4 y revient dans
-[Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/#4-contrôle-daccès-défaillant).
+[Sécurité web fondamentale](/04-specialisation/03-deploiement/06-securite-web/#4-contrôle-daccès-défaillant).
 
 ## Prouver les droits sans navigateur
 
@@ -569,7 +569,7 @@ mais c'est déjà une **preuve** qui se rejoue.
 
 **Place dans le parcours :** ce chapitre avance au S3 une version simple de l'authentification,
 nécessaire au back office de 3.3.6 (<AC code="AC24.03" court />). Il évite volontairement ce que le S4 traite
-(4.2.2 : bcrypt en détail, JWT, limitation des tentatives, OAuth2 ; 4.2.4 : CSRF, contrôle d'accès
+(4.3.5 : bcrypt en détail, JWT, limitation des tentatives, OAuth2 ; 4.3.6 : CSRF, contrôle d'accès
 défaillant). Prérequis : API REST (3.3.2), bases de données (3.3.4), classes (3.1.4).
 
 **Déroulé suggéré (2 h) :**

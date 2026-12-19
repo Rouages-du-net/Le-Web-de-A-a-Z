@@ -1,0 +1,518 @@
+---
+title: Codage créatif
+description: "Génératif en Canvas 2D : boucle, aléa à graine, bruit, particules ; interaction ; son avec la Web Audio API ; mouvement réduit et accessibilité ; assets générés par IA, droits et démarche"
+sidebar:
+  order: 4
+  badge:
+    text: R4.DWeb-DI.05
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import AC from '@/components/pedagogy/AC.astro';
+import * as code from '@/code/04-specialisation/04-dispositifs-interactifs/04-codage-creatif';
+
+Une affiche dont chaque exemplaire est unique, un fond animé qui réagit au passage des visiteurs
+d'une exposition, une identité sonore qui ne joue jamais deux fois la même mélodie : dans le
+**codage créatif**, le programme n'est plus seulement un outil pour afficher un contenu, il est le
+moyen d'expression. On écrit des **règles**, et on laisse le programme produire des **variations**.
+
+Vous avez déjà tout ce qu'il faut : la boucle `requestAnimationFrame` et le temps écoulé `dt`
+du [mini-jeu en Canvas](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/), les
+entrées du chapitre [Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/).
+Ce chapitre ajoute quatre ingrédients :
+
+- un **aléa contrôlé**, qui se rejoue à l'identique grâce à une **graine** ;
+- un **bruit** lissé, pour des formes organiques plutôt que du désordre ;
+- un **système de particules**, qui fait naître des formes de règles très simples ;
+- le **son**, avec la Web Audio API.
+
+Tout est écrit en TypeScript natif, sans bibliothèque : chaque ligne est à vous, et rien n'est à
+installer.
+
+<KeyConcept title="Des règles, une graine, des variations">
+  Une œuvre générative est un **système** : des règles (« une grille de tuiles, chaque tuile est
+  tournée au hasard, une sur huit devient un disque ») et une source d'aléa. Si l'aléa vient d'une
+  **graine**, la même graine redonne exactement la même œuvre : on peut la retrouver, la montrer,
+  l'imprimer, la corriger. Changer la graine explore une **variation** ; changer une règle explore
+  une autre **piste**. C'est ce qui fait du code un outil de recherche créative : on essaie cent
+  graines en une minute, on garde les trois qui portent l'intention.
+</KeyConcept>
+
+## Du scénario au système
+
+Un dispositif créatif ne commence pas par du code. Il commence par une **intention** et un
+**scénario** : qui passe devant, que voit-il en arrivant, que se passe-t-il quand il agit, qu'en
+garde-t-il en partant ? Pour une installation de festival, le scénario tient souvent en trois
+moments, qui sont aussi trois états de votre programme :
+
+| Moment | Ce que vit le visiteur | Ce que fait le programme |
+|---|---|---|
+| **Attirer** | Personne devant l'écran : il faut donner envie d'approcher | Une animation lente, sans son |
+| **Répondre** | Le visiteur bouge, touche, parle : le dispositif réagit **tout de suite** | Les entrées modifient l'état du système |
+| **Restituer** | Le visiteur part avec quelque chose : une image, une mélodie, un code | La graine de **sa** variation, qu'on peut afficher, imprimer ou partager |
+
+C'est la [machine à états](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/#une-machine-à-états-pour-les-écrans-du-jeu)
+du mini-jeu, appliquée à une expérience plutôt qu'à une partie. Écrire ce tableau **avant** le
+code vous évite de produire un bel effet qui ne raconte rien.
+
+## L'aléa contrôlé : une graine
+
+`Math.random()` donne un nombre différent à chaque appel, et vous ne pouvez pas lui donner de
+point de départ : impossible de retrouver la composition qui vous plaisait hier. La solution est un
+**générateur pseudo-aléatoire** à graine : une petite fonction qui transforme un état interne en
+nombre « qui a l'air aléatoire », puis passe à l'état suivant. Même état de départ (la graine),
+même suite de nombres.
+
+Le générateur ci-dessous, *mulberry32*, tient en quelques lignes et suffit largement pour du
+dessin. Il n'est pas fait pour la sécurité : pour un jeton ou un mot de passe, c'est
+`crypto.getRandomValues()`.
+
+<PredictionQuiz
+  client:load
+  id="meme-graine"
+  code={code.quizGraine}
+  language="typescript"
+  question="Qu'affichent les trois lignes ?"
+  options={[
+    { text: "true, true, true", correct: false },
+    { text: "true, false, false", correct: true },
+    { text: "true, true, false", correct: false },
+    { text: "false, false, false", correct: false }
+  ]}
+  explanation="(1) a et b partent de la même graine : leur premier nombre est identique, true. (2) Chaque appel fait avancer l'état : le deuxième nombre de a n'est pas le premier, false. (3) b en est à son deuxième nombre, c à son premier, avec une autre graine : rien ne les relie, false. Une graine ne fixe pas « un nombre », elle fixe une suite entière. Conséquence pratique : si vous ajoutez un tirage au milieu de votre dessin, tous les tirages suivants changent, et la composition de la graine « mmi-2027 » n'est plus la même. Une œuvre à graine, c'est la graine ET la version du code."
+/>
+
+Pour qu'une graine soit facile à retenir, on part d'un **texte** (« mmi-2027 », le nom du
+visiteur, la date) qu'une fonction de **hachage** transforme en entier. Le playground suivant
+dessine une grille de **tuiles de Truchet** (deux quarts de cercle dans des coins opposés, dans un
+sens ou dans l'autre) : une règle minuscule, qui produit des méandres continus. Changez la graine,
+puis revenez à `mmi-2027` : l'image revient à l'identique.
+
+<CodePlayground
+  client:load
+  title="Une graine, une composition"
+  template="static"
+  difficulty={2}
+  files={code.playgroundGraine}
+  activeFile="/script.ts"
+/>
+
+Remarquez que l'**unique** appel à `Math.random()` sert à **choisir une graine**, que l'on
+affiche aussitôt. Le hasard pur décide où commencer ; la graine permet d'y revenir. Remarquez aussi
+la description textuelle : un canvas est une image pour les lecteurs d'écran, et une composition
+générée mérite une alternative qui dit ce qu'elle contient, recalculée à chaque dessin.
+
+<PredictionQuiz
+  client:load
+  id="aleatoire-dans-la-boucle"
+  code={code.quizAleaBoucle}
+  language="typescript"
+  question="Que voit-on à l'écran ?"
+  options={[
+    { text: "Trente carrés posés au hasard, qui restent en place", correct: false },
+    { text: "Trente carrés qui changent de place à chaque image, soit des dizaines de fois par seconde", correct: true },
+    { text: "Des carrés de plus en plus nombreux, qui finissent par remplir le canvas", correct: false },
+    { text: "Rien : Math.random() n'est pas autorisé dans une boucle d'animation", correct: false }
+  ]}
+  explanation="Le canvas est effacé à chaque image, puis trente carrés sont redessinés à des positions tirées à nouveau : ils sautent d'un endroit à l'autre à la fréquence de l'écran (60 fois par seconde, ou plus). Ce n'est pas une animation, c'est un scintillement, pénible à regarder et, selon la taille et le contraste des zones qui changent, une suite de flashs au sens du WCAG. Pour une image fixe, on dessine une seule fois. Pour une animation, on tire les valeurs une fois (ou on recrée le générateur avec la même graine au début de chaque image) et on fait évoluer l'état avec dt, comme dans le mini-jeu."
+/>
+
+## Le bruit : du hasard qui a de la continuité
+
+Deux tirages successifs de `Math.random()` n'ont rien à voir l'un avec l'autre. La nature, elle,
+est **continue** : la hauteur d'un relief, la direction du vent, la texture d'un nuage varient en
+douceur d'un point à son voisin. C'est ce que fournit une fonction de **bruit** : `bruit(x, y)`
+renvoie une valeur entre 0 et 1, et deux points proches ont des valeurs proches.
+
+Le principe le plus simple, le **bruit de valeur** :
+
+1. on place une valeur pseudo-aléatoire à chaque nœud d'une grille entière (`(0, 0)`, `(1, 0)`…),
+   tirée d'un hachage des coordonnées et de la graine ;
+2. entre les nœuds, on **interpole** : à mi-chemin de deux nœuds, la moyenne de leurs valeurs ;
+3. on lisse l'interpolation (`t * t * (3 - 2 * t)`) pour éviter les cassures aux nœuds.
+
+L'**échelle** règle le caractère : `bruit(x * 0.006, y * 0.006)` change lentement (de grandes
+nappes), `bruit(x * 0.1, y * 0.1)` change vite (un grain serré). Le bruit de Perlin et le bruit
+simplex, que vous croiserez dans les bibliothèques, suivent la même idée avec des gradients plutôt
+que des valeurs, pour un résultat plus régulier.
+
+## Un système de particules
+
+Une **particule** est un objet minuscule : une position, un âge, une durée de vie. Le système en
+gère des centaines, et applique à chaque image la même règle à toutes. Ici, la règle est un
+**champ de flux** : la valeur du bruit à l'endroit de la particule donne un angle, la particule
+avance dans cette direction. Aucune particule ne « sait » qu'elle dessine un courant ; les courants
+apparaissent parce que des particules voisines lisent des angles voisins.
+
+Trois choix de conception sont visibles dans le code :
+
+- **un voile translucide** au lieu d'un effacement complet : chaque image recouvre la précédente
+  d'un fond presque transparent, et les trajets laissent des traînées qui s'estompent ;
+- **des vitesses en pixels par seconde**, multipliées par `dt` borné, comme dans le mini-jeu ;
+- **le pointeur comme force** : près de lui, chaque particule reçoit une poussée qui l'écarte, plus
+  forte quand elle est proche. Les mêmes Pointer Events servent pour la souris, le doigt et le
+  stylet.
+
+<CodePlayground
+  client:load
+  title="Un champ de flux"
+  template="static"
+  difficulty={3}
+  files={code.playgroundParticules}
+  activeFile="/script.ts"
+/>
+
+Essayez de changer `ECHELLE`, `VITESSE` ou l'opacité du voile (`0.05`), puis le calcul de l'angle :
+`n * Math.PI * 4` donne des tourbillons, `n * Math.PI` des courants qui partent tous dans la même
+moitié du cercle.
+
+## L'interaction : le système écoute
+
+Dans une œuvre interactive, les entrées ne déclenchent pas une animation toute faite : elles
+**modifient les paramètres** du système. Le pointeur devient une force, la vitesse d'un geste
+devient une épaisseur de trait, le volume ambiant capté par un micro devient une échelle de bruit,
+l'inclinaison d'un téléphone devient la direction du vent.
+
+Le chapitre [Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/)
+détaille chacune de ces sources : Pointer Events et multi-touch, manettes, orientation et
+mouvement de l'appareil (avec la permission à demander sur un geste), et la couche
+d'**actions** qui sépare « ce que fait l'utilisateur » de « ce que fait le dispositif ». Elle est
+encore plus utile ici : une installation doit souvent fonctionner aussi bien avec la souris du
+poste de développement qu'avec le capteur du jour J. Pour le clavier, gardez le principe du
+mini-jeu : les touches **modifient l'état**, la boucle le lit.
+
+Une règle propre aux installations : prévoyez ce qui se passe **quand personne n'interagit**. Un
+pointeur qui sort du canvas (`pointerleave`, `pointercancel`) doit remettre la force à zéro, sinon
+la dernière position reste active pour toujours ; au bout de quelques secondes d'inactivité, le
+dispositif peut revenir doucement à son état « attirer ».
+
+## Le son avec la Web Audio API
+
+Le mini-jeu a utilisé un oscillateur pour un bip. Le codage créatif va un peu plus loin, avec deux
+notions de synthèse sonore.
+
+**L'oscillateur** produit un signal périodique : sa **fréquence** (en hertz) fixe la hauteur de la
+note, sa **forme d'onde** fixe le timbre. La sinusoïde est douce et pure ; le triangle un peu plus
+riche ; le carré et la dent de scie sont brillants, presque agressifs.
+
+**L'enveloppe** fait d'un son continu une **note** : elle règle le volume dans le temps. On la
+réalise avec un nœud de gain dont on programme les valeurs :
+
+- l'**attaque** : la montée du silence au volume maximal. Très courte (5 ms), un son percussif ;
+  longue (300 ms), une nappe qui « gonfle » ;
+- le **relâchement** : la descente jusqu'au silence. Une descente **exponentielle** sonne naturelle,
+  comme une corde qui s'éteint.
+
+Les synthétiseurs décrivent souvent quatre phases (attaque, déclin, maintien, relâchement : ADSR) ;
+deux suffisent pour des notes brèves.
+
+<PredictionQuiz
+  client:load
+  id="rampe-vers-zero"
+  code={code.quizRampe}
+  language="typescript"
+  question="Que se passe-t-il au clic ?"
+  options={[
+    { text: "La note s'éteint doucement en une seconde, jusqu'au silence complet", correct: false },
+    { text: "La note s'arrête net au bout d'une seconde, avec un petit clic", correct: false },
+    { text: "Une RangeError est levée sur la ligne de la rampe : aucune note n'est jouée", correct: true },
+    { text: "La note reste au volume 0,2 : la rampe est ignorée sans erreur", correct: false }
+  ]}
+  explanation="Une rampe exponentielle multiplie la valeur par un facteur constant à chaque instant : elle ne peut jamais atteindre 0 (ni partir de 0). La spécification impose donc une erreur si la valeur visée est nulle ; dans Chromium, le message est « The float target value provided (0) should not be in the range… ». L'exception interrompt l'écouteur avant osc.start : rien ne sonne. On vise une valeur inaudible, 0,0001 par exemple, comme dans le playground. Pour la montée depuis le silence, on utilise une rampe linéaire, qui peut partir de 0."
+/>
+
+Le playground suivant joue des notes d'une gamme **pentatonique** (cinq notes, qui sonnent bien
+quel que soit leur enchaînement : idéal pour une mélodie tirée au hasard). La mélodie est tirée d'une
+graine, comme la composition plus haut : même graine, même mélodie.
+
+<CodePlayground
+  client:load
+  title="Oscillateur et enveloppe"
+  template="static"
+  difficulty={2}
+  files={code.playgroundSon}
+  activeFile="/script.ts"
+/>
+
+<CommonError title="Un son qui démarre tout seul">
+  Les navigateurs appliquent une politique de lecture automatique (*autoplay*) : un son lancé hors
+  d'un geste de l'utilisateur (clic, touche, toucher) est bloqué, et un `AudioContext` créé au
+  chargement de la page peut rester à l'état `"suspended"`. Les règles exactes varient d'un
+  navigateur à l'autre, et `navigator.getAutoplayPolicy("audiocontext")` permet de les interroger là
+  où il existe. Mais le contournement n'est pas le sujet : même quand le navigateur l'autoriserait,
+  un son qui démarre sans prévenir surprend, gêne dans un lieu public et couvre le lecteur d'écran
+  de l'utilisateur aveugle. Le son s'**active** par un bouton visible, qui dit son état
+  (`aria-pressed`) et permet de le couper à tout moment.
+</CommonError>
+
+Deux règles complètent ce bouton :
+
+- **le son n'est jamais seul porteur d'information** : la note jouée est aussi écrite (zone
+  `aria-live` du playground), pour la personne sourde ou celle qui visite l'installation sans
+  écouteurs ;
+- **un volume prudent** (0,15 ici) : vous ne savez pas si l'utilisateur porte un casque réglé fort.
+
+## Mouvement, flashs et accessibilité
+
+Une œuvre générative bouge, souvent beaucoup. Pour certaines personnes, ce mouvement provoque des
+nausées, des vertiges ou empêche de lire le reste de la page ; pour d'autres, des flashs peuvent
+déclencher une crise d'épilepsie. Quatre règles, dont trois viennent du WCAG :
+
+- **Respecter `prefers-reduced-motion`.** Quand le système de l'utilisateur demande de réduire
+  les animations, le champ de flux du playground calcule d'un coup quatre secondes de trajets et
+  affiche une **image fixe** : l'œuvre reste là, son mouvement devient un choix explicite (le bouton
+  « Animer »). Testez-le : dans les DevTools de Chromium, l'onglet *Rendering* permet d'émuler
+  `prefers-reduced-motion: reduce`.
+- **Pouvoir mettre en pause** ([WCAG 2.2.2, Pause, Stop, Hide](https://www.w3.org/TR/WCAG22/#pause-stop-hide)) :
+  une animation qui démarre seule, dure plus de cinq secondes et s'affiche à côté d'autres
+  contenus doit pouvoir être mise en pause, arrêtée ou masquée. Un vrai `<button>`, joignable au clavier, et pas seulement un clic sur le
+  canvas.
+- **Pas plus de trois flashs par seconde** ([WCAG 2.3.1, niveau A](https://www.w3.org/TR/WCAG22/#three-flashes-or-below-threshold)) :
+  un fond qui alterne noir et blanc au rythme de la musique, des formes contrastées redessinées au
+  hasard à chaque image (le quiz plus haut) sont à proscrire. Faites évoluer les couleurs et les
+  positions **progressivement**.
+- **Une alternative textuelle** qui décrit l'œuvre, et un résumé de l'état si l'interaction compte
+  (« Image fixe. Graine : 3. »).
+
+<CommonError title="La pause qui ne s'arrête pas vraiment">
+  Masquer le canvas ou cesser de dessiner tout en laissant `requestAnimationFrame` tourner ne met
+  rien en pause : le processeur continue, la batterie du téléphone se vide, et le premier clic sur
+  « Reprendre » fait parfois sauter les particules. Une pause annule la boucle
+  (`cancelAnimationFrame`) et remet le temps de référence à zéro à la reprise, comme dans le
+  mini-jeu.
+</CommonError>
+
+## p5.js, et le choix de rester sans dépendance
+
+Dans les écoles d'art et chez les designers, l'outil le plus répandu pour débuter en codage créatif
+est **p5.js**, une bibliothèque libre (licence LGPL-2.1) issue de l'esprit de Processing. Elle
+fournit en une ligne ce que ce chapitre a écrit à la main : `random()` et `randomSeed()`, `noise()`
+et `noiseSeed()`, une boucle `draw()`, la souris, le son par une extension. Ses exemples et sa
+communauté en font une très bonne porte d'entrée.
+
+Le livre reste sans dépendance obligatoire : tout ce qui précède tient dans le navigateur, et
+comprendre ce que fait `noise()` vous aide à vous servir de n'importe quelle bibliothèque, ou à
+vous en passer. Si votre équipe choisit p5.js pour la SAÉ, chargez-le en module, en **mode
+instance** (toutes les fonctions sont des méthodes de `p`, rien n'est global), avec une version
+fixée :
+
+```ts
+// Extrait vérifié avec p5.js 2.4.0 ; dans un projet Vite : npm install p5, puis import p5 from 'p5'
+import p5 from 'https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.esm.min.js';
+
+new p5((p) => {
+  p.setup = () => {
+    p.createCanvas(400, 400);
+    p.randomSeed(42); // même rôle que la graine de ce chapitre
+    p.noiseSeed(42);
+    p.noLoop();       // une image fixe : draw() n'est appelé qu'une fois
+  };
+  p.draw = () => {
+    p.background(15, 23, 42);
+    for (let x = 0; x < p.width; x += 10) {
+      p.circle(x, p.noise(x * 0.02) * p.height, p.random(4, 12));
+    }
+  };
+}, document.querySelector('#scene'));
+```
+
+La même discipline s'applique : version fixée, graine notée, pause et mouvement réduit gérés par
+vous, accessibilité construite à côté du canvas (p5.js propose des fonctions de description,
+`describe()`, à utiliser).
+
+## Assets générés par IA : spécifier, puis critiquer
+
+Les outils d'IA générative produisent des images, des textures, des sons, des voix, des modèles
+3D. Le PN 2027 les cite explicitement pour ce semestre : réaliser ou générer par IA des éléments
+multimédia, et s'en servir pour explorer des pistes. Ils posent trois questions qu'un développeur
+de dispositif ne peut pas laisser à d'autres.
+
+**Les droits.** En droit français, le droit d'auteur protège les « œuvres de l'esprit »
+(article L111-1 du Code de la propriété intellectuelle), c'est-à-dire des créations humaines
+originales ; savoir si une image produite par un modèle sur simple instruction en est une reste une
+question débattue, qui n'est pas tranchée de la même façon dans tous les pays. Les données
+d'entraînement de certains modèles font aussi l'objet de contestations. En pratique :
+
+- lisez les **conditions d'utilisation** de l'outil : elles disent ce que vous pouvez faire des
+  résultats (usage commercial ou non, mention obligatoire, propriété), et elles changent ;
+- ne demandez pas « dans le style de » un artiste vivant, ni une marque, un logo ou un personnage
+  protégé ; ne générez pas le visage ou la voix d'une personne réelle sans son accord ;
+- pour un projet client, faites valider le recours à l'IA **par écrit** : certains clients
+  l'excluent, d'autres l'exigent.
+
+**La traçabilité.** Pour chaque élément généré, notez l'outil (et sa version si elle est affichée),
+la date, la demande exacte, et ce que **vous** avez modifié ensuite. Mentionnez-le dans les crédits
+du dispositif, à côté des sons et des images sous licence Creative Commons, dont la licence (CC0,
+CC BY…) dit aussi ce qu'il faut créditer. C'est aussi la matière de votre démarche PAÉ : ce qui a
+été généré, ce qui a été choisi, pourquoi.
+
+**La qualité.** Un générateur produit vite quelque chose de plausible. Le travail consiste à
+**spécifier** ce dont le dispositif a besoin, puis à **critiquer** le résultat contre cette
+spécification. Une texture doit se répéter sans couture visible ; un son de boucle doit commencer et
+finir sans clic ; une image doit respecter la palette et les contrastes du projet ; un fichier doit
+avoir un poids compatible avec une page web. Souvent, la meilleure piste trouvée par l'outil sert
+de **référence**, et l'élément final est refait à la main ou par votre propre code génératif.
+
+## Exercice
+
+<ExerciseBlock title="Une variation sur une graine" difficulty={2}>
+
+  Dans le playground « Une graine, une composition » :
+
+  1. **Changez une règle** (une seule) : par exemple, remplacez les quarts de cercle par des
+     diagonales, ajoutez un troisième motif, ou faites dépendre l'épaisseur du trait de la
+     position dans la grille.
+  2. **Prouvez que le dessin reste déterminé par la graine** : dessinez deux fois la même graine
+     et comparez les pixels (`toile.toDataURL()`), avec `console.assert`.
+  3. **Présentez une série** : choisissez trois graines qui montrent l'étendue de votre système,
+     et notez pour chacune la graine et ce qu'elle montre.
+  4. Bonus : écrivez la graine dans l'adresse (`location.hash`), pour qu'une variation se
+     partage par un lien.
+
+  <details>
+  <summary>Solution possible</summary>
+
+  Règle changée : une diagonale par tuile au lieu de deux arcs, et une épaisseur qui augmente vers
+  le bas de l'image. On remplace le bloc « Tuile de Truchet » par :
+
+  ```ts
+  // Tuile à diagonale : dans un sens ou dans l'autre ; épaisseur croissante vers le bas
+  ctx.strokeStyle = choisir(couleurs);
+  ctx.lineWidth = c * (0.05 + 0.2 * (j / n));
+  ctx.beginPath();
+  if (alea() < 0.5) {
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + c, y + c);
+  } else {
+    ctx.moveTo(x + c, y);
+    ctx.lineTo(x, y + c);
+  }
+  ctx.stroke();
+  arcs++; // à renommer en « traits » dans la description
+  ```
+
+  Preuve du déterminisme, à la fin du script :
+
+  ```ts
+  dessiner('essai');
+  const premiere = toile.toDataURL();
+  dessiner('autre-chose');
+  dessiner('essai');
+  console.assert(toile.toDataURL() === premiere, 'Même graine, image différente !');
+  dessiner(champ.value);
+  ```
+
+  L'assertion échoue si un `Math.random()` s'est glissé dans `dessiner`, ou si un tirage dépend
+  d'autre chose que de la graine (la taille de la fenêtre, l'heure). Elle passe aussi pour un
+  dessin qui ne dépendrait **pas du tout** de la graine : vérifiez à l'œil que deux graines
+  différentes donnent deux images différentes.
+
+  Bonus, la graine dans l'adresse :
+
+  ```ts
+  const depuisAdresse = decodeURIComponent(location.hash.slice(1));
+  if (depuisAdresse) champ.value = depuisAdresse;
+
+  // dans dessiner(), après le calcul de la description :
+  history.replaceState(null, '', '#' + encodeURIComponent(graine));
+  ```
+
+  `replaceState` change l'adresse sans ajouter une entrée à l'historique à chaque dessin : le
+  bouton « Retour » du navigateur ramène à la page précédente, pas à la graine précédente.
+  Dans le playground, l'aperçu est une page sans adresse propre (`about:srcdoc`) : le bonus se
+  teste dans votre projet.
+  </details>
+
+</ExerciseBlock>
+
+## Spécifier, générer, critiquer
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="professional"
+  title="Trois pistes générées, une spécification pour les juger"
+>
+  <p>
+    Pour le dispositif de votre SAÉ, choisissez un élément : un fond génératif, une texture, un son
+    d'ambiance, un jingle de quatre notes.
+  </p>
+  <ol>
+    <li>
+      <strong>Spécifiez</strong>, sans IA : l'intention (ce que l'élément doit faire ressentir, à
+      quel moment du scénario), les contraintes techniques (format, durée, poids, boucle sans
+      couture, palette, volume) et les contraintes d'accessibilité (pas de flash, version fixe
+      pour le mouvement réduit, information jamais portée par le son seul).
+    </li>
+    <li>
+      <strong>Explorez</strong> trois pistes avec une IA : par exemple, une image produite par un
+      générateur, un code génératif écrit par un assistant à partir de votre spécification, et une
+      variante que vous codez vous-même en partant du playground de ce chapitre.
+    </li>
+    <li>
+      <strong>Critiquez</strong> chaque piste contre la spécification, point par point, et dans le
+      vrai contexte (projecteur, téléphone, haut-parleur de la salle). Pour le code généré, faites
+      les tests du chapitre : même graine, même résultat ; pause réelle ; mouvement réduit émulé.
+    </li>
+  </ol>
+  <p>
+    Livrable : la spécification, les trois pistes, la grille de critique et votre choix motivé,
+    avec la provenance de chaque élément (outil, date, demande, modifications, conditions
+    d'utilisation lues). C'est une pièce directe de votre PAÉ.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Codage créatif — R4.DWeb-DI.05 (2 h de TP)">
+
+**Visée :** l'item « Codage créatif » de la fiche R4.DWeb-DI.05 « Dispositifs interactifs
+"créatifs" » (PN 2027, p. 289, compétence Créer), avec « conception graphique (2D, 3D) ou
+sonore » et « exploration des possibilités offertes par les outils de type IA ». AC visés :
+
+- <AC code="AC23.02" /> : la section « Du scénario au système » et la colonne « restituer » ;
+- <AC code="AC23.03" /> : prototyper vite et décliner par la graine ;
+- <AC code="AC23.04" /> : composition, particules, son, et les assets générés ;
+- <AC code="AC23.06" /> : l'activité IA (trois pistes, une critique).
+
+**Place dans la séquence :** après 4.4.1 (boucle, `dt`, son) et de préférence après 4.4.2
+(entrées). Le chapitre prépare la SAÉ 4.DWeb-DI.02 ; il peut être co-animé avec l'enseignant de la
+compétence Créer, qui porte la scénarisation et la direction artistique.
+
+**Déroulé suggéré (TP de 2 h) :**
+1. Trois œuvres génératives montrées (sans le code) : les étudiants devinent les règles — 10 min
+2. Graine : quiz `meme-graine`, playground de la composition, recherche de « la » graine du
+   groupe — 15 min
+3. Quiz `aleatoire-dans-la-boucle`, puis bruit et champ de flux : lecture du code, modifications
+   de `ECHELLE`, du voile et de l'angle — 25 min
+4. Son : quiz `rampe-vers-zero`, playground de l'enveloppe, discussion autoplay et volume — 15 min
+5. Accessibilité : émulation de `prefers-reduced-motion`, test au clavier seul, chasse au flash
+   dans le travail des autres — 10 min
+6. Exercice « Une variation sur une graine » — 30 min
+7. Activité IA, à terminer en autonomie et à verser au dossier de SAÉ — 15 min
+
+**Pour aller plus loin (selon les heures de R4.DWeb-DI.05) :** p5.js en mode instance si l'équipe
+de design l'utilise ; une entrée micro (`getUserMedia` et `AnalyserNode`) pour un dispositif qui
+réagit au bruit de la salle ; une version 3D du champ de flux avec la scène de 4.4.3.
+
+**Évaluation suggérée :** une série de trois variations présentée à l'oral (graines, règle,
+intention), avec la preuve du déterminisme, la pause, le mouvement réduit et la provenance de
+chaque élément non écrit à la main. Les droits liés aux contenus générés par IA évoluent :
+vérifier en début d'année les conditions d'utilisation des outils proposés aux étudiants et la
+position de l'établissement.
+
+**Erreurs fréquentes :**
+- `Math.random()` dans la boucle de dessin : scintillement, flashs, composition impossible à
+  retrouver.
+- Tirage ajouté au milieu du dessin, qui change toutes les variations déjà choisies.
+- Vitesses par image au lieu de par seconde ; pause qui laisse tourner `requestAnimationFrame`.
+- `AudioContext` créé au chargement ; rampe exponentielle vers 0 ; volume trop fort.
+- Force du pointeur qui reste active quand le pointeur sort du canvas.
+- Asset généré sans provenance notée, ou « dans le style de » un artiste nommé.
+
+</TeacherNote>

@@ -31,10 +31,25 @@ export const CHEMINS_DEPLACES: Record<string, string> = {
   // - Les SAÉ 3.DWeb-DI.01 et 3.DWeb-DI.03 deviennent les SAÉ communes 3.01 et 3.03.
   '/03-front-moderne/09-projets-du-semestre/01-sae-3-dweb-di-01/': '/03-front-moderne/09-projets-du-semestre/01-sae-3-01/',
   '/03-front-moderne/09-projets-du-semestre/02-sae-3-dweb-di-03/': '/03-front-moderne/09-projets-du-semestre/02-sae-3-03/',
+  // Lot 3 (S4). Pages entières déplacées, quiz dans le même ordre : les rangs restent valables.
+  // - Authentification et sécurité web passent du back (R4.DWeb-DI.07 en 2022) à la section 4.3
+  //   « Déployer et sécuriser » (R4.DWeb-DI.06 en 2027 : DICP, cryptographie, authentification).
+  '/04-specialisation/02-back-profondeur/02-authentification/': '/04-specialisation/03-deploiement/05-authentification-et-sessions/',
+  '/04-specialisation/02-back-profondeur/04-securite/': '/04-specialisation/03-deploiement/06-securite-web/',
+  // - Les services web au-delà de REST quittent le back du S3 (R3.DWeb-DI.13 2027 n'en parle plus)
+  //   pour le back du S4 (R4.DWeb-DI.08 2027 : « services web : objectifs, normes, API REST »).
+  '/03-front-moderne/03-serveur-et-donnees/03-au-dela-rest/': '/04-specialisation/02-back-profondeur/07-au-dela-rest/',
 };
 
 /** Quiz dont l'identifiant change autrement que par le chemin de sa page : ancien id → nouvel id. */
-export const QUIZ_DEPLACES: Record<string, string> = {};
+export const QUIZ_DEPLACES: Record<string, string> = {
+  // Lot 3 (S4) : l'introduction aux conteneurs et la cryptographie descendent du S5 au S4
+  // (R4.DWeb-DI.06 2027) avec les quiz qui les illustrent ; les quiz restés au S5 reçoivent un id.
+  '/05-autonomie-professionnelle/03-cybersecurite/05-docker/#0': '/04-specialisation/03-deploiement/03-conteneurs-introduction/#cache-des-couches',
+  '/05-autonomie-professionnelle/03-cybersecurite/05-docker/#1': '/04-specialisation/03-deploiement/03-conteneurs-introduction/#port-hote-conteneur',
+  '/05-autonomie-professionnelle/03-cybersecurite/05-docker/#2': '/05-autonomie-professionnelle/03-cybersecurite/05-docker/#compose-localhost',
+  '/05-autonomie-professionnelle/03-cybersecurite/07-cryptographie-et-authentification/#hmac-corps-reserialise': '/04-specialisation/03-deploiement/04-dicp-et-cryptographie/#hmac-corps-reserialise',
+};
 
 /**
  * Redirections antérieures au passage au PN 2027 (pages déplacées en 2026). Elles restent des

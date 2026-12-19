@@ -2,10 +2,10 @@
 title: "Au-delà de REST"
 description: "Server Components, Server Actions, RPC — le serveur dans le composant"
 sidebar:
-  order: 10
+  order: 11
   badge:
-    text: Avancé
-    variant: danger
+    text: R4.DWeb-DI.08
+    variant: note
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
@@ -14,14 +14,16 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
-import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/03-au-dela-rest';
+import * as code from '@/code/04-specialisation/02-back-profondeur/07-au-dela-rest';
 
 REST fonctionne. Mais ces dernières années, plusieurs approches ont gagné du
 terrain : GraphQL, le RPC typé (tRPC), et des frameworks qui **brouillent la
 frontière** entre client et serveur (Server Actions, Server Components). Aucune
 ne remplace REST : toutes reposent sur HTTP, et la plupart ajoutent une couche
 d'abstraction au-dessus. Ce chapitre est une **carte** : reconnaître ces
-approches et le problème que chacune résout. La pratique viendra aux S4 et S5.
+approches et le problème que chacune résout. Il complète l'[API REST](/03-front-moderne/03-serveur-et-donnees/02-api-rest/)
+du S3 et [XML et services web](/04-specialisation/02-back-profondeur/06-xml-et-services-web/) :
+ensemble, ils font le tour des services web. La pratique viendra avec le projet du semestre et au S5.
 
 ## Les limites qu'on cherche à dépasser
 
@@ -230,7 +232,7 @@ du S5 détaille ces modes de rendu.
 <CommonError title="Comprendre la couche en dessous">
   Les Server Actions et les RSC sont pratiques mais **cachent beaucoup
   de complexité**. Si vous ne comprenez pas REST et le modèle
-  requête/réponse (chapitre précédent), ces abstractions deviennent
+  requête/réponse (3.3.2, au S3), ces abstractions deviennent
   de la magie noire : vous oublierez de valider une action « parce que ce
   n'est qu'une fonction ». Comprenez toujours ce que l'outil fait
   en coulisses avant de l'utiliser.
@@ -306,9 +308,13 @@ commune des API entre services.
 
 </ExerciseBlock>
 
-<TeacherNote title="Au-delà de REST : introduction S3, pratique S4-S5">
+<TeacherNote title="Au-delà de REST : une carte des services web, pratique S4-S5">
 
-**En S3 :** présenter les concepts (GraphQL, tRPC, RSC, Server Actions) comme
+**PN 2027 :** ce chapitre était au S3 (3.3.3) ; la fiche R3.DWeb-DI.13 du PN 2027 ne parle plus de
+services web, la fiche R4.DWeb-DI.08 les place au S4 (« services web : objectifs, normes, API
+REST, formats d'échange »). Il en est la partie « au-delà de REST », à côté de 4.2.6 (XML, SOAP).
+
+**En S4 :** présenter les concepts (GraphQL, tRPC, RSC, Server Actions) comme
 une perspective. Les étudiants doivent comprendre que REST n'est
 pas la seule approche, et savoir quel problème chaque outil résout. Pas de pratique approfondie.
 
@@ -321,15 +327,15 @@ pas la seule approche, et savoir quel problème chaque outil résout. Pas de pra
   dans l'onglet Réseau.
 - 5 min : RSC, renvoi au S5.
 - 20 min : activité « spécifier une Server Action » (spécification écrite ; la
-  preuve par la requête se fait en S4 si le projet ne tourne pas encore) et
+  preuve par la requête se fait sur le projet de la SAÉ s'il ne tourne pas encore) et
   exercice, correction orale.
 
-**En S4-S5 :** pratiquer avec Next.js/Nuxt/SvelteKit. Les Server
+**En SAÉ et au S5 :** pratiquer avec Next.js/Nuxt/SvelteKit. Les Server
 Actions deviennent un outil courant pour les formulaires et les
 mutations.
 
 **Point pédagogique fondamental :** il faut avoir fait REST à la
-main (chapitre précédent) avant de voir les abstractions. Sinon
+main (3.3.2, au S3) avant de voir les abstractions. Sinon
 l'étudiant ne comprend pas ce que le framework fait pour lui.
 
 **Erreurs fréquentes :**

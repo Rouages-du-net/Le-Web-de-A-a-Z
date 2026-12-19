@@ -1,10 +1,10 @@
 ---
 title: Authentification et sessions
-description: "JWT, sessions, OAuth2 — sécuriser les accès"
+description: "Hacher un mot de passe, session ou JWT, cycle de vie d'une session, middlewares, OAuth2 — sécuriser les accès"
 sidebar:
-  order: 6
+  order: 5
   badge:
-    text: R4.DWeb-DI.07
+    text: R4.DWeb-DI.06
     variant: note
 ---
 
@@ -14,7 +14,8 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
-import * as code from '@/code/04-specialisation/02-back-profondeur/02-authentification';
+import * as code from '@/code/04-specialisation/03-deploiement/05-authentification-et-sessions';
+import AC from '@/components/pedagogy/AC.astro';
 
 L'authentification est le premier vrai sujet de sécurité que vous implémentez. C'est aussi celui où les bugs ont les **conséquences les plus graves** — une faille d'authentification peut exposer les données de tous les utilisateurs.
 
@@ -127,7 +128,7 @@ app.use(session({
 
 Le cookie a lui aussi un prix : puisqu'il part automatiquement, un site malveillant peut tenter de
 déclencher des requêtes en votre nom. C'est l'attaque CSRF, que `sameSite` limite fortement ; elle
-est détaillée dans [Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/).
+est détaillée dans [Sécurité web fondamentale](/04-specialisation/03-deploiement/06-securite-web/).
 
 ## Avant / après : la route de connexion
 
@@ -204,6 +205,96 @@ L'autorisation ne s'arrête pas aux rôles. « Une cliente peut voir **ses** com
 une règle d'autorisation, et elle se vérifie dans la requête elle-même : on cherche la commande
 par son identifiant **et** par l'identifiant de l'utilisateur connecté. Oublier ce second critère
 est l'une des failles les plus répandues ; vous la retrouverez dans le chapitre sécurité.
+
+## Le cycle de vie d'une session
+
+Régler le cookie (`HttpOnly`, `Secure`, `SameSite`) ne suffit pas : une session sûre se maîtrise
+aussi dans le temps, de la connexion à la déconnexion. C'est la « gestion de session » que le PN
+demande au S4. Le serveur ci-dessous reprend la session de tout à l'heure et ajoute quatre gestes :
+un nouvel identifiant à la connexion, une vraie destruction à la déconnexion, deux durées limites et
+une preuve récente pour les actions sensibles.
+
+```ts
+// session.ts : une session qui résiste à la fixation, au vol et à l'oubli
+import express, { type NextFunction, type Request, type Response } from 'express';
+import session from 'express-session';
+
+declare module 'express-session' {
+  interface SessionData {
+    utilisateurId?: number;
+    creeeLe?: number;        // début de la session, pour la durée absolue
+    authentifieLe?: number;  // dernière preuve d'identité, pour les actions sensibles
+  }
+}
+
+const INACTIVITE_MS = 30 * 60 * 1000;      // 30 min sans requête : déconnecté
+const DUREE_MAX_MS = 12 * 60 * 60 * 1000;  // 12 h au plus, même actif
+const REAUTH_MS = 5 * 60 * 1000;           // actions sensibles : preuve de moins de 5 min
+
+declare function verifierIdentifiants(email: string, motDePasse: string): Promise<number | null>;
+
+const app = express();
+app.set('trust proxy', 1); // derrière un proxy HTTPS (Nginx, PaaS)
+app.use(express.json());
+app.use(
+  session({
+    name: '__Host-session', // préfixe : cookie Secure, Path=/, sans Domain (pas de sous-domaines)
+    secret: process.env.SESSION_SECRET!,
+    resave: false,
+    saveUninitialized: false,
+    rolling: true,          // chaque requête repousse l'expiration : délai d'inactivité
+    cookie: { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: INACTIVITE_MS },
+    // store: en production, un stockage partagé (Redis, base de données)
+  }),
+);
+
+// Durée absolue : même active, une session finit par expirer
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const debut = req.session.creeeLe;
+  if (debut && Date.now() - debut > DUREE_MAX_MS) {
+    return req.session.destroy(() => res.status(401).json({ erreur: 'Session expirée' }));
+  }
+  next();
+});
+
+app.post('/connexion', async (req, res) => {
+  const id = await verifierIdentifiants(req.body?.email, req.body?.motDePasse);
+  if (!id) return res.status(401).json({ erreur: 'Identifiants incorrects' });
+  // Nouvel identifiant de session : celui qu'un attaquant aurait pu imposer avant la connexion ne vaut plus rien
+  req.session.regenerate((erreur) => {
+    if (erreur) return res.status(500).end();
+    req.session.utilisateurId = id;
+    req.session.creeeLe = Date.now();
+    req.session.authentifieLe = Date.now();
+    res.status(204).end();
+  });
+});
+
+app.post('/deconnexion', (req, res) => {
+  // Supprimer la session CÔTÉ SERVEUR, pas seulement le cookie
+  req.session.destroy(() => res.clearCookie('__Host-session', { path: '/', secure: true }).status(204).end());
+});
+
+// Une action sensible exige une preuve récente (mot de passe ou passkey redemandés)
+function exigerAuthentificationRecente(req: Request, res: Response, next: NextFunction) {
+  const quand = req.session.authentifieLe ?? 0;
+  if (Date.now() - quand > REAUTH_MS) return res.status(401).json({ erreur: 'Confirmez votre identité' });
+  next();
+}
+app.post('/compte/email', exigerAuthentificationRecente, (_req, res) => res.status(204).end());
+```
+
+| Mesure | Contre quoi |
+|---|---|
+| `regenerate()` à la connexion (et à tout changement de droits) | **Fixation de session** : l'attaquant fait utiliser à la victime un identifiant qu'il connaît, puis attend qu'elle se connecte |
+| `destroy()` à la déconnexion | Un cookie volé reste valide tant que la session existe sur le serveur |
+| Délai d'inactivité **et** durée absolue | Un poste partagé laissé ouvert ; un cookie volé utilisé indéfiniment |
+| Réauthentification pour les actions sensibles | Changer l'e-mail ou le mot de passe, ajouter une passkey, supprimer le compte : un cookie volé ne suffit plus |
+| Préfixe `__Host-` | Un sous-domaine compromis ne peut pas écrire ce cookie |
+| Liste des sessions actives, révocables par l'utilisateur | Détecter et couper une connexion inconnue |
+
+Les durées ci-dessus sont des exemples : on les fixe selon les besoins DICP de l'application ([Sécurité : DICP et cryptographie](/04-specialisation/03-deploiement/04-dicp-et-cryptographie/)) (une
+banque et un club de randonnée n'ont pas les mêmes).
 
 ## OAuth2 : « Se connecter avec Google »
 
@@ -292,7 +383,7 @@ qu'il **fait**, requête par requête. D'où l'ordre inverse : les tests d'abord
   Le rôle est fixé par le serveur : si vous le lisiez dans `req.body`, n'importe qui pourrait
   s'inscrire en `admin`. Et la réponse construit un objet explicite plutôt que de renvoyer
   `cree` tel quel, pour ne jamais laisser partir l'empreinte. Dans une vraie application, cette
-  logique irait dans un service (chapitre précédent).
+  logique irait dans un service ([Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/)).
   </details>
 
 </ExerciseBlock>
@@ -301,7 +392,13 @@ qu'il **fait**, requête par requête. D'où l'ordre inverse : les tests d'abord
 
 **Message clé :** L'authentification est un domaine où les erreurs ont des conséquences réelles et juridiques (RGPD). Mieux vaut utiliser une bibliothèque éprouvée (Auth.js, Better Auth, Clerk ; Lucia, abandonnée en mars 2025, n'est plus qu'un guide d'implémentation) que de tout coder soi-même.
 
-**En S4 :** JWT vs sessions, bcrypt, cookies HttpOnly, rate limiting basique.
+**PN 2027 :** ce chapitre était dans le back (4.2.2, R4.DWeb-DI.07 au PN 2022). Il porte
+l'item « Les différents moyens d'authentification et de gestion de session » de R4.DWeb-DI.06
+(déploiement de services, <AC code="AC24.06" court />), après les critères DICP et les outils
+cryptographiques de 4.3.4 : le hachage d'un mot de passe et la signature d'un jeton en sont des
+applications directes. MFA, TOTP et passkeys restent au S5 (5.3.7).
+
+**En S4 :** JWT vs sessions, bcrypt, cookies HttpOnly, cycle de vie de la session (descendu du S5 au lot 3), rate limiting basique.
 **OAuth2 :** Le concept (redirection vers Google/GitHub), pas l'implémentation complète : les bibliothèques le font.
 
 **Déroulé proposé (2h) :**
@@ -310,7 +407,8 @@ qu'il **fait**, requête par requête. D'où l'ordre inverse : les tests d'abord
 3. Session contre JWT : dessiner les deux flux au tableau, décoder un JWT sur jwt.io pour montrer qu'il est lisible — 20 min
 4. Avant / après de la route de connexion (quiz 1) — 20 min
 5. Middlewares d'authentification et d'autorisation (quiz 2) — 15 min
-6. Exercice d'inscription, puis tests de la connexion écrits avant le code généré (LLMActivity, à terminer en autonomie) — 35 min
+6. Cycle de vie de la session : `regenerate`, `destroy`, délai d'inactivité et durée absolue, réauthentification ; faire jouer la fixation de session au tableau — 15 min
+7. Exercice d'inscription, puis tests de la connexion écrits avant le code généré (LLMActivity, à terminer en autonomie) — 20 min
 
 **Erreurs fréquentes :**
 - Confondre hachage et chiffrement, ou « hacher » avec SHA-256 sans sel.
@@ -318,6 +416,7 @@ qu'il **fait**, requête par requête. D'où l'ordre inverse : les tests d'abord
 - Mettre des données sensibles dans le contenu d'un JWT en croyant qu'il est chiffré.
 - Lire le rôle depuis `req.body` à l'inscription.
 - Renvoyer l'objet utilisateur complet (empreinte comprise) dans la réponse JSON.
+- `regenerate` oublié à la connexion ; déconnexion qui ne supprime que le cookie.
 - Avec `express-session`, `cookie.secure: true` sur un serveur en HTTP simple (ou derrière un proxy sans `app.set('trust proxy', 1)`) : le cookie n'est pas posé et « la connexion ne marche pas ». Expliquer la cause plutôt que retirer `secure` en production.
 
 </TeacherNote>

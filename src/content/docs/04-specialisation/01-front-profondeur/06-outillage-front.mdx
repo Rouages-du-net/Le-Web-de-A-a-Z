@@ -1,0 +1,730 @@
+---
+title: "Outiller un projet front : npm, pnpm/yarn, PostCSS"
+description: "package.json, versions sémantiques, lockfile et npm ci ; scripts ; npm, pnpm et Yarn ; préprocesseur et post-processeur ; PostCSS, Lightning CSS, browserslist et ce que Vite fait déjà ; sécurité de la chaîne d'approvisionnement"
+sidebar:
+  order: 6
+  badge:
+    text: R4.DWeb-DI.07
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import AC from '@/components/pedagogy/AC.astro';
+import * as code from '@/code/04-specialisation/01-front-profondeur/06-outillage-front';
+
+Depuis le [premier projet Vite du S2](/02-integration-maitrisee/02-typescript/01-pourquoi-typescript/),
+vous tapez `npm install` et `npm run dev` sans trop y penser. Au S4, vous arrivez sur des projets
+qui ne sont pas les vôtres : un `pnpm-lock.yaml` à la place du `package-lock.json`, un
+`postcss.config.js` dont personne ne se souvient à quoi il sert, une alerte de `npm audit` au milieu
+de l'installation. Ce chapitre ouvre la boîte à outils :
+
+- **le gestionnaire de paquets** : ce que dit `package.json`, ce que fige le lockfile, ce qui change
+  vraiment entre npm, pnpm et Yarn ;
+- **les scripts** : le contrat d'un projet, `npm run`, `npx` ;
+- **la chaîne CSS** : préprocesseur, post-processeur, PostCSS, Lightning CSS, browserslist, et ce
+  que Vite fait déjà sans que vous ne lui demandiez rien ;
+- **la sécurité** de tout ce que vous installez, y compris les paquets qu'un assistant vous suggère.
+
+Les sorties de commandes citées ont été obtenues en décembre 2026 avec les versions indiquées. Les
+outils évoluent vite : refaites les essais sur votre machine, c'est d'ailleurs le meilleur exercice.
+
+<KeyConcept title="Trois questions, trois outils">
+  **Qu'est-ce qu'on installe ?** Le gestionnaire de paquets (npm, pnpm, Yarn) lit `package.json`,
+  résout les versions et les fige dans un **lockfile**. **Qu'est-ce qu'on lance ?** Les **scripts**
+  de `package.json` (`dev`, `build`, `test`) : la même commande pour toute l'équipe et pour la CI.
+  **Qu'est-ce qui arrive dans le navigateur ?** Le CSS que vous écrivez passe par une **chaîne de
+  transformation** (Sass, PostCSS, Lightning CSS) avant d'être servi. Un problème d'outillage se
+  diagnostique en se demandant d'abord laquelle des trois couches est en cause.
+</KeyConcept>
+
+## Le `package.json`, ligne par ligne
+
+Voici le `package.json` d'une application de festival, telle qu'on la trouve en arrivant sur le
+projet :
+
+```json
+{
+  "name": "festival-lumiere",
+  "private": true,
+  "version": "0.4.0",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "packageManager": "npm@12.2.3",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint:css": "stylelint \"src/**/*.css\""
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.0.0",
+    "stylelint": "^18.0.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.0.0",
+    "vitest": "^5.0.0"
+  }
+}
+```
+
+| Champ | Ce qu'il dit |
+|---|---|
+| `private: true` | `npm publish` refuse de publier ce projet : c'est une application, pas une bibliothèque |
+| `type: "module"` | Les `.js` du projet sont des modules ES (`import`, `export`) |
+| `engines` | La version de Node attendue ; npm avertit si elle ne correspond pas |
+| `packageManager` | Le gestionnaire et sa version exacte, que les outils comme Corepack savent lire et respecter |
+| `scripts` | Les commandes du projet : `npm run dev`, `npm run build`… |
+| `dependencies` | Ce dont l'application a besoin **pour fonctionner** |
+| `devDependencies` | Ce dont l'équipe a besoin **pour développer et construire** : compilateur, bundler, tests, linter |
+
+Dans une application front construite par Vite, la frontière est surtout une **documentation** :
+tout finit dans le même bundle, et ce qui n'est pas importé n'y est pas. Elle devient concrète sur
+un serveur Node (`npm ci --omit=dev` n'installe que `dependencies`, voir
+[Déployer une application](/04-specialisation/03-deploiement/02-deploiement/)) et pour un paquet
+publié, où chaque dépendance s'installe chez tous vos utilisateurs.
+
+### Versions sémantiques et plages
+
+Une version s'écrit `MAJEUR.MINEUR.CORRECTIF`. Le **versionnage sémantique** (*semver*) en fait une
+promesse : un correctif répare sans rien changer à l'usage, une version mineure ajoute sans rien
+casser, une version majeure peut casser. Dans `package.json`, on écrit en général une **plage**, pas
+une version :
+
+| Plage | Accepte | Idée |
+|---|---|---|
+| `^1.4.2` | de 1.4.2 inclus à 2.0.0 exclu | « tout ce qui est compatible » : le réglage par défaut de `npm install` |
+| `~1.4.2` | de 1.4.2 inclus à 1.5.0 exclu | « seulement les correctifs » |
+| `1.4.2` | 1.4.2 seulement | version épinglée |
+| `^0.4.1` | de 0.4.1 inclus à 0.5.0 exclu | avant 1.0.0, une version mineure peut casser : `^` est plus prudent |
+| `*`, `latest` | tout | à éviter : l'installation de demain ne ressemblera pas à celle d'aujourd'hui |
+
+<PredictionQuiz
+  client:load
+  id="plages-de-versions"
+  code={code.quizPlages}
+  question="Quelle version chaque projet installe-t-il ?"
+  options={[
+    { text: "A : 1.4.2, B : 1.4.2, C : 1.4.2", correct: false },
+    { text: "A : 1.9.3, B : 1.4.7, C : 2.0.0", correct: true },
+    { text: "A : 1.9.3, B : 1.4.7, C : 2.1.0-beta.1", correct: false },
+    { text: "A : 1.5.0, B : 1.4.7, C : 2.0.0", correct: false }
+  ]}
+  explanation="Sans lockfile, npm prend la version la plus récente qu'accepte la plage. ^1.4.2 accepte tout ce qui commence par 1, à partir de 1.4.2 : la 1.9.3. ~1.4.2 n'accepte que les correctifs de la 1.4 : la 1.4.7. >=1.4.2 n'a pas de borne haute et accepte la 2.0.0, une version majeure qui peut tout casser. La 2.1.0-beta.1 est une préversion : npm ne la propose que si la plage cite elle-même une préversion du même numéro, pour que personne ne reçoive une bêta par surprise. La version écrite dans la plage (1.4.2) n'est qu'un minimum."
+/>
+
+Le playground suivant fait la même chose pour n'importe quelle plage. Il ne lance pas npm (un
+navigateur ne le peut pas) : il applique les mêmes règles que le paquet `semver`, celui qu'utilise
+npm, et ses résultats ont été comparés aux siens. Essayez `^0.9.0`, puis choisissez une autre
+version dans le lockfile.
+
+<CodePlayground
+  client:load
+  title="Plages de versions et lockfile"
+  template="static"
+  difficulty={2}
+  files={code.playgroundPlages}
+  activeFile="/script.ts"
+/>
+
+### Le lockfile et `npm ci`
+
+Le **lockfile** (`package-lock.json` pour npm) note la version **exacte** de chaque paquet installé,
+dépendances de vos dépendances comprises, avec une empreinte de son contenu. Il se **commite**.
+Le chapitre [Déployer une application](/04-specialisation/03-deploiement/02-deploiement/) a posé la
+règle : `npm install` pour ajouter ou changer une dépendance, `npm ci` pour toute installation qui
+doit être reproductible (CI, déploiement, nouveau poste). Si le lockfile ne respecte plus
+`package.json`, `npm ci` refuse plutôt que de deviner :
+
+```text
+$ npm ci
+npm error code EUSAGE
+npm error
+npm error `npm ci` can only install packages when your package.json and package-lock.json are in sync. Please update your lock file with `npm install` before continuing.
+npm error
+npm error Missing: dayjs@1.11.23 from lock file
+```
+
+Ici, quelqu'un a ajouté `dayjs` à la main dans `package.json` sans lancer `npm install`. La
+correction : `npm install`, vérifier le *diff* du lockfile, commiter les deux fichiers ensemble.
+
+<CommonError title="Supprimer le lockfile « pour régler un conflit »">
+  Deux branches ont modifié des dépendances, Git signale un conflit dans `package-lock.json`, et la
+  tentation est grande de supprimer le fichier et de relancer `npm install`. Toutes les versions de
+  l'arbre sont alors résolues à nouveau : des dizaines de paquets peuvent changer d'un coup, sans
+  que personne ne l'ait décidé. Récupérez plutôt le lockfile de la branche principale, puis
+  relancez `npm install` : npm ne réintègre que les changements de votre `package.json`.
+</CommonError>
+
+## Les scripts : le contrat du projet
+
+Les `scripts` de `package.json` sont la porte d'entrée d'un projet : un nouveau venu, la CI ou un
+agent de code n'ont pas à connaître les options de Vite ou de Vitest, ils lancent `npm run build`
+ou `npm test`. `npm run`, sans argument, en affiche la liste.
+
+- **`npm run <nom>`** lance le script. `npm test` et `npm start` s'écrivent sans `run`.
+- Les commandes installées dans `node_modules/.bin` (`vite`, `tsc`, `vitest`) sont accessibles par
+  leur nom dans un script : inutile d'écrire leur chemin.
+- **`npm run build -- --mode recette`** : ce qui suit `--` est ajouté à la fin de la commande du
+  script (ici `vite build --mode recette`).
+- **`pre` et `post`** : un script `prebuild` est lancé automatiquement avant `build`, un
+  `postbuild` après. C'est pratique, mais invisible pour qui lit seulement `build` : préférez un
+  enchaînement explicite (`"build": "tsc --noEmit && vite build"`).
+- **`npx <outil>`** exécute un outil sans l'ajouter au projet : celui du projet s'il est installé,
+  sinon il le télécharge (après confirmation). Pratique pour un essai (`npx sass --version`), à
+  éviter dans un script, où l'outil doit être une `devDependency` à version fixée.
+
+Avec npm 12, chaque script lancé est d'abord annoncé, ce qui rend l'enchaînement visible :
+
+```text
+$ npm run build
+npm notice run prebuild
+npm notice run echo '1. prebuild'
+1. prebuild
+npm notice run build
+npm notice run echo '2. build'
+2. build
+npm notice run postbuild
+npm notice run echo '3. postbuild'
+3. postbuild
+```
+
+<CommonError title="Des scripts qui ne marchent que sur la machine de leur auteur">
+  `"clean": "rm -rf dist"` échoue sous l'invite de commandes de Windows ; `"start": "PORT=3000 node
+  server.js"` aussi. Un script est partagé par toute l'équipe : écrivez-le en Node
+  (`node -e "fs.rmSync('dist', { recursive: true, force: true })"`, avec `fs` importé), confiez-le
+  à l'outil lui-même (Vite vide `dist/` avant chaque build) ou documentez la contrainte dans le
+  README.
+</CommonError>
+
+## npm, pnpm, Yarn : ce qui change vraiment
+
+Les trois lisent le même `package.json` et téléchargent depuis le même registre. Les différences
+qui comptent au quotidien tiennent en un tableau. Versions observées sur le registre npm le
+19 décembre 2026 : npm 12, pnpm 12, Yarn 4 (le paquet `yarn` du registre, resté en 1.x, est
+l'ancienne génération, dite *Yarn Classic*).
+
+| | npm | pnpm | Yarn (4) |
+|---|---|---|---|
+| Fourni avec Node | Oui, mais pas forcément la dernière version : `npm -v` | Non : à installer | Non : à installer |
+| Lockfile | `package-lock.json` | `pnpm-lock.yaml` | `yarn.lock` |
+| Installation reproductible | `npm ci` | `pnpm install --frozen-lockfile` (implicite en CI) | `yarn install --immutable` (implicite en CI) |
+| Organisation de `node_modules` | À plat : toutes les dépendances, même indirectes, au premier niveau | Liens vers un magasin global : chaque paquet n'est stocké qu'une fois sur le disque | Pas de `node_modules` par défaut (*Plug'n'Play*), un fichier `.pnp.cjs` indique où trouver chaque paquet |
+| Dépendance non déclarée (« fantôme ») | Trouvée par hasard | Introuvable | Introuvable |
+| Scripts d'installation des dépendances | Bloqués par défaut depuis npm 12, autorisés un par un | Bloqués par défaut, autorisés un par un | Bloqués par défaut, autorisés un par un |
+
+Pour les commandes du quotidien, l'équivalence est directe : `pnpm add zod` ou `yarn add zod` pour
+`npm install zod`, `pnpm dev` ou `yarn dev` pour `npm run dev`.
+
+La vraie différence de comportement est la ligne « fantôme ». Avec l'organisation à plat de npm,
+un paquet que votre projet n'a jamais déclaré se trouve quand même dans `node_modules`, parce
+qu'une de vos dépendances en a besoin.
+
+<PredictionQuiz
+  client:load
+  id="dependance-fantome"
+  code={code.quizFantome}
+  question="Que se passe-t-il pour chaque équipe ?"
+  options={[
+    { text: "Les deux affichent « function » : accepts est installé dans les deux cas", correct: false },
+    { text: "Équipe 1 : « function » ; équipe 2 : erreur, le paquet accepts est introuvable", correct: true },
+    { text: "Les deux échouent : Node refuse d'importer un paquet absent de package.json", correct: false },
+    { text: "Équipe 1 : erreur ; équipe 2 : « function »", correct: false }
+  ]}
+  explanation="npm installe à plat : accepts, dont express a besoin, se retrouve dans node_modules/accepts, et Node le trouve, sans savoir qu'il n'est pas déclaré. pnpm ne place au premier niveau de node_modules que les dépendances déclarées (des liens vers node_modules/.pnpm) : l'import d'accepts échoue avec « Cannot find module ». Le code de l'équipe 1 « marche » donc par accident ; le jour où express n'utilise plus accepts, ou en change la version majeure, il casse sans que personne n'ait touché au projet. La correction est la même partout : déclarer ce qu'on importe (npm install accepts)."
+/>
+
+Ce que cela change pour vous :
+
+- **Sur un projet existant, utilisez le gestionnaire du projet**, celui dont le lockfile est
+  commité (et que nomme le champ `packageManager`). Lancer `npm install` dans un projet pnpm crée un
+  second lockfile, qui ne fige pas les mêmes versions.
+- **Pour un nouveau projet**, npm suffit largement, et c'est le seul qui soit déjà là. pnpm se
+  justifie quand on a beaucoup de projets ou un *monorepo* (plusieurs paquets dans un dépôt) : le
+  magasin partagé économise du disque et du temps, et le refus des dépendances fantômes évite une
+  classe de bogues.
+- **Corepack**, un outil qui installe automatiquement la version de pnpm ou de Yarn indiquée dans
+  `packageManager`, était fourni avec Node jusqu'à la version 24 ; la documentation de Node indique
+  qu'il ne l'est plus à partir de la version 25. Il s'installe alors à part (`npm install -g
+  corepack`), et l'installation officielle de pnpm ou de Yarn reste possible.
+
+## Préprocesseur ou post-processeur ?
+
+Au S3, [Sass](/03-front-moderne/08-integration-avancee/01-sass-et-frameworks-css/) vous a montré un
+**préprocesseur** : vous écrivez **dans un autre langage** (`.scss`), avec des variables de
+compilation, des mixins, des modules, et un compilateur produit du CSS. Un **post-processeur** part
+de **CSS** et produit du CSS : il ajoute des préfixes, traduit une syntaxe récente pour des
+navigateurs plus anciens, minifie. Les deux se combinent : Sass compile, puis le post-processeur
+passe sur le résultat.
+
+| | Préprocesseur (Sass, Less) | Post-processeur (PostCSS et ses modules, Lightning CSS) |
+|---|---|---|
+| Entrée | Un langage dérivé du CSS | Du CSS |
+| Ce qu'il apporte | Variables de compilation, mixins, boucles, modules | Préfixes, syntaxe traduite pour des navigateurs cibles, minification |
+| Décidé par | L'équipe, à l'écriture | La liste des navigateurs à servir |
+| Dans un projet Vite | Installer le compilateur (`sass-embedded` ou `sass`), Vite l'appelle seul | Déjà présent pour une part : voir plus bas |
+
+Pour la partie Sass, rien à ajouter au chapitre du S3. La documentation de Vite recommande
+aujourd'hui le paquet `sass-embedded` pour sa rapidité, et `sass` à défaut.
+
+## PostCSS, Autoprefixer, Lightning CSS
+
+**PostCSS** n'est pas un outil qui transforme le CSS : c'est un **cadre**. Il lit la feuille de
+style, la passe à une suite de **modules** (*plugins*), et réécrit le résultat. Le plus connu est
+**Autoprefixer**, qui ajoute les préfixes de navigateurs (`-webkit-`, `-moz-`) là où les
+navigateurs que vous servez en ont besoin.
+
+```js
+// postcss.config.js : Vite l'applique automatiquement à tout le CSS importé
+export default {
+  plugins: {
+    autoprefixer: {},
+  },
+};
+```
+
+### browserslist : écrire une fois la liste des navigateurs
+
+« Les navigateurs que vous servez » : cette liste s'écrit une fois, en langage **browserslist**,
+dans un fichier `.browserslistrc` ou un champ `browserslist` de `package.json`. Autoprefixer, Babel
+et d'autres outils la lisent.
+
+```text
+# .browserslistrc
+defaults
+```
+
+`defaults` est une requête prédéfinie qui suit les statistiques d'usage, mises à jour avec la base
+de données de compatibilité qu'utilise l'outil (celle de *Can I use*). Pour savoir ce qu'elle
+contient aujourd'hui : `npx browserslist "defaults"`. Préférez ces requêtes à une liste figée de
+versions, qui vieillit avec le projet ; une contrainte réelle (une borne tactile bloquée sur un
+ancien Safari, un parc d'ordinateurs d'entreprise) justifie en revanche une ligne explicite.
+
+<PredictionQuiz
+  client:load
+  id="autoprefixer-et-imbrication"
+  code={code.quizAutoprefixer}
+  question="Que produit Autoprefixer pour un Safari 14, qui ne connaît ni l'imbrication CSS ni oklch() ?"
+  options={[
+    { text: "Les préfixes -webkit- sont ajoutés ; l'imbrication et oklch() restent tels quels", correct: true },
+    { text: "Les préfixes sont ajoutés, l'imbrication est dépliée et oklch() est converti", correct: false },
+    { text: "Rien : Autoprefixer ne touche pas un fichier qui contient une syntaxe inconnue", correct: false },
+    { text: "Une erreur : Safari 14 n'est pas une requête browserslist valide", correct: false }
+  ]}
+  explanation="Autoprefixer fait une seule chose : ajouter les préfixes. Il produit -webkit-user-select et -webkit-backdrop-filter avant les propriétés standard, et laisse le reste intact. Safari 14 recevra donc une règle imbriquée et une couleur oklch() qu'il ignorera. Traduire une syntaxe récente demande un autre outil : un module PostCSS de plus (postcss-preset-env, par exemple), ou Lightning CSS, qui fait les deux à la fois."
+/>
+
+### Lightning CSS : tout en un
+
+**Lightning CSS** est un outil écrit en Rust qui lit le CSS, ajoute les préfixes, **traduit** la
+syntaxe récente pour les navigateurs cibles et **minifie**, en une seule passe. Sur la même feuille
+de style et la même cible :
+
+```text
+$ npx lightningcss --targets "safari 14" carte.css
+.carte {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: color(display-p3 .437516 .325815 .829957);
+  color: lab(44.5787% 40.2541 -66.788);
+}
+
+.carte .carte__titre {
+  margin: 0;
+}
+```
+
+L'imbrication est dépliée et la couleur reçoit des valeurs de repli, la plus compatible en premier :
+le navigateur garde la dernière qu'il comprend. Avec `--minify`, le tout tient sur une ligne.
+
+| Besoin | PostCSS + modules | Lightning CSS |
+|---|---|---|
+| Préfixes | Autoprefixer | Intégré |
+| Syntaxe récente pour navigateurs anciens | Un module par fonctionnalité, ou postcss-preset-env | Intégré |
+| Minification | cssnano | Intégré |
+| Module sur mesure, écosystème | Un très large choix de modules (Tailwind 3 en était un) | Écosystème plus restreint ; transformations sur mesure possibles par son API JavaScript |
+
+### Ce que Vite fait déjà
+
+Avant d'ajouter un outil, regardez ce que fait déjà votre bundler. La documentation de Vite 8
+(consultée en décembre 2026) indique :
+
+- le CSS est **minifié avec Lightning CSS** au build (`build.cssMinify`, valeur par défaut
+  `'lightningcss'`) ;
+- les navigateurs visés sont ceux de `build.cssTarget`, par défaut les mêmes que `build.target` :
+  la valeur spéciale `'baseline-widely-available'`, c'est-à-dire les fonctionnalités disponibles
+  depuis assez longtemps dans tous les navigateurs principaux ;
+- si un fichier de configuration PostCSS existe, Vite l'applique à tout le CSS importé ;
+- le reste du traitement passe par PostCSS ; confier **tout** le traitement à Lightning CSS
+  (`css.transformer: 'lightningcss'`) est encore marqué **expérimental**.
+
+<PredictionQuiz
+  client:load
+  id="vite-css-par-defaut"
+  code={code.quizVite}
+  question="Que contient le CSS construit ?"
+  options={[
+    { text: "Le même CSS, simplement minifié : sans configuration, Vite ne transforme rien", correct: false },
+    { text: "Le CSS minifié, l'imbrication dépliée et -webkit-user-select ajouté", correct: true },
+    { text: "Le CSS minifié et -webkit-user-select ajouté, l'imbrication intacte", correct: false },
+    { text: "Une erreur de build : l'imbrication demande postcss-nesting", correct: false }
+  ]}
+  explanation="La minification de Vite 8 passe par Lightning CSS, avec pour cibles build.cssTarget (par défaut 'baseline-widely-available'). Lightning CSS adapte donc le CSS à ces navigateurs en même temps qu'il le minifie. Résultat observé avec Vite 8.4.4 : .carte{-webkit-user-select:none;user-select:none}.carte .carte__titre{margin:0}. Le préfixe reste nécessaire pour Safari, et l'imbrication est dépliée. Ajouter Autoprefixer dans un postcss.config.js n'a rien changé au fichier produit pour cette feuille de style."
+/>
+
+Conséquence pratique : **n'ajoutez pas Autoprefixer par réflexe** dans un projet Vite récent.
+Partez de ce que produit `npm run build`, ouvrez le fichier de `dist/assets/`, et ne complétez la
+chaîne que si une cible réelle l'exige. Si votre public utilise de vieux navigateurs, dites-le à
+Vite plutôt que d'empiler un second outil :
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  build: {
+    // Cibles du CSS construit : ici, une borne d'accueil restée sous Safari 14
+    cssTarget: ['safari14'],
+  },
+});
+```
+
+Avec ce réglage, le même `oklch()` ressort accompagné des couleurs de repli vues plus haut. Notez
+que le serveur de développement (`npm run dev`) ne passe pas par cette étape : il sert le CSS tel
+que vous l'avez écrit, imbrication comprise. **Testez les vieux navigateurs sur le build**
+(`npm run build && npm run preview`), jamais sur le serveur de développement.
+
+<CommonError title="Un postcss.config.js qui traîne">
+  Un `postcss.config.js` hérité d'un ancien gabarit (avec `tailwindcss` en module PostCSS, alors que
+  Tailwind 4 s'installe avec `@tailwindcss/vite`), ou qui référence un module désinstallé, fait
+  échouer le traitement du CSS (`Failed to load PostCSS config`, au build comme sur le serveur de
+  développement), alors que personne dans l'équipe ne pense s'en servir. Vite applique ce fichier dès qu'il le trouve. Si le projet n'en a pas besoin,
+  supprimez-le, et vérifiez que le CSS construit n'a pas changé.
+</CommonError>
+
+## Publier un composant, en bref
+
+Tout ce chapitre vaut aussi dans l'autre sens : quand c'est **vous** qui publiez un paquet, le
+`package.json` devient une promesse faite à d'autres projets. Les différences essentielles :
+
+- `private` disparaît, le `name` doit être unique sur le registre (souvent avec une portée,
+  `@organisation/nom`) ;
+- `exports` liste les points d'entrée publics et `files` ce qui part dans l'archive ;
+  `npm pack --dry-run` montre la liste exacte avant de publier ;
+- chaque numéro de version publié est définitif, et le versionnage sémantique engage : renommer un
+  événement ou une propriété, c'est une version majeure ;
+- moins de `dependencies` vous déclarez, moins vous en imposez à vos utilisateurs.
+
+Le chapitre [Publier un composant](/05-autonomie-professionnelle/01-front-avance/08-publier-un-composant/)
+du S5 fait tout le parcours, du Web Component au paquet publié et documenté.
+
+## La chaîne d'approvisionnement : ce que vous installez s'exécute
+
+Chaque paquet déclaré dans `package.json` apporte ses propres dépendances, qui apportent les
+leurs : `npm ls --all` affiche l'arbre complet, souvent bien plus long qu'on ne l'imagine. Chacun
+de ces paquets est du code écrit par quelqu'un d'autre, qui s'exécute sur
+votre machine au build, et parfois dans le navigateur de vos utilisateurs. On parle de **chaîne
+d'approvisionnement** logicielle (*supply chain*) : la sécurité de votre projet dépend aussi de
+celle de chaque maillon.
+
+### `npm audit` : les vulnérabilités connues
+
+`npm install` termine par un résumé des vulnérabilités **connues et publiées** dans les versions
+installées ; `npm audit` en donne le détail. Exemple obtenu avec une ancienne version de lodash :
+
+```text
+$ npm audit
+# npm audit report
+
+lodash  <=4.17.23
+Severity: high
+Command Injection in lodash - https://github.com/advisories/GHSA-35jh-r3h4-6jhm
+…
+fix available via `npm audit fix`
+node_modules/lodash
+
+1 high severity vulnerability
+```
+
+Lisez-le comme un signal, pas comme un verdict :
+
+- **`npm audit fix`** met à jour vers une version corrigée **compatible avec vos plages** :
+  c'est en général sans risque, relisez quand même le *diff* du lockfile et relancez les tests.
+- **`npm audit fix --force`** accepte de changer de version **majeure** : c'est une migration, à
+  traiter comme telle (lire le journal des changements, tester), pas une commande de routine.
+- Une alerte sur un outil de développement qui ne reçoit jamais de données extérieures (un
+  serveur de développement, un générateur de documentation) n'a pas la gravité de la même alerte
+  sur une bibliothèque qui traite les saisies de vos utilisateurs. Évaluez **où** le code s'exécute.
+- Une absence d'alerte ne prouve rien : `npm audit` ne connaît que les problèmes déjà signalés.
+
+### Les scripts d'installation
+
+Un paquet peut déclarer un script `preinstall`, `install` ou `postinstall`, exécuté à son
+installation. Certains en ont un besoin légitime (compiler un module natif, télécharger un binaire
+pour votre système) ; c'est aussi la porte d'entrée classique d'un paquet malveillant, puisque le
+code s'exécute **avant** que vous l'ayez importé ou même lu. Les trois gestionnaires ont donc pris
+la même décision : **les scripts d'installation des dépendances ne s'exécutent plus par défaut**.
+Le blog officiel de GitHub, qui édite npm, l'a annoncé pour npm 12 en juillet 2026 ; Yarn 4 et
+pnpm faisaient déjà de même.
+
+```text
+$ npm install esbuild
+added 2 packages, and audited 3 packages in 2s
+found 0 vulnerabilities
+npm warn install-scripts 1 package had install scripts blocked because they are not covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+```
+
+Avant d'autoriser, cherchez **pourquoi** le paquet a besoin de ce script (son README, son dépôt).
+L'autorisation s'écrit dans `package.json`, avec le numéro de version : une nouvelle version du
+même paquet devra être autorisée à nouveau.
+
+```text
+$ npm install-scripts approve esbuild
+Approved esbuild:
+  added esbuild@0.28.2
+```
+
+```json
+"allowScripts": {
+  "esbuild@0.28.2": true
+}
+```
+
+pnpm, lui, arrête l'installation avec une erreur (`ERR_PNPM_IGNORED_BUILDS`) et propose
+`pnpm approve-builds`, qui écrit l'autorisation dans `pnpm-workspace.yaml`. Yarn signale le paquet
+(`lists build scripts, but all build scripts have been disabled`) ; on l'autorise dans le champ
+`dependenciesMeta` de `package.json`. Les noms changent, la démarche est la même : **une
+autorisation par paquet, commitée, relue en revue de code**.
+
+### Les paquets qui n'existent pas encore
+
+Un assistant de code qui vous propose `npm install un-nom-plausible` peut se tromper de nom, ou
+**inventer** un paquet qui n'a jamais existé. Une étude présentée au symposium USENIX Security 2025
+(Spracklen et al., *We Have a Package for You!*) a généré 576 000 exemples de code avec 16 modèles,
+en Python et en JavaScript : en moyenne, au moins 5,2 % des paquets suggérés par les modèles
+commerciaux et au moins 21,7 % de ceux des modèles libres n'existaient pas. Le risque vient de ce
+que ces noms inventés reviennent souvent d'une demande à l'autre : un attaquant peut publier un
+paquet malveillant sous un nom qu'il a vu « halluciné », et attendre qu'on l'installe. Le terme
+*slopsquatting* a été proposé en 2025 pour désigner cette attaque, par analogie avec le
+*typosquatting* (le nom piège qui ressemble à un nom connu, à une faute de frappe près).
+
+Les chiffres dépendent des modèles et de la date de l'étude ; les modèles changent, le geste de
+vérification reste. Avant d'installer un paquet que vous n'avez pas choisi vous-même :
+
+```bash
+npm view nom-du-paquet          # existe-t-il ? (E404 sinon)
+npm view nom-du-paquet time.created repository.url maintainers
+```
+
+- Un `E404` ne règle pas la question : le nom est **libre**, donc à la merci du premier venu. Ne
+  le réservez pas « pour voir », ne l'installez pas plus tard sans revérifier.
+- Un paquet qui existe peut être un piège : publié la semaine dernière, sans dépôt de code, avec un
+  nom proche d'un paquet connu, il mérite de la méfiance.
+- Le bon réflexe est de partir de la **documentation officielle** de l'outil (qui donne le nom
+  exact du paquet), pas de la suggestion.
+
+<CommonError title="Ajouter une dépendance pour trois lignes de code">
+  Chaque paquet ajouté, c'est du code de plus à mettre à jour, à auditer et à faire confiance, avec
+  ses propres dépendances. Avant `npm install`, demandez-vous si la plateforme ne le fait pas déjà :
+  `structuredClone` pour copier un objet, `Intl.DateTimeFormat` pour formater une date,
+  `crypto.randomUUID()` pour un identifiant, `fetch` pour une requête. Une dépendance se justifie
+  quand elle vous épargne un vrai problème : la gestion des fuseaux horaires, un éditeur de texte
+  riche, une carte interactive.
+</CommonError>
+
+## Exercice
+
+<ExerciseBlock title="Remettre d'aplomb l'outillage d'un projet hérité" difficulty={2}>
+
+  Vous reprenez le site d'une association. Voici son `package.json`. Le dépôt contient aussi un
+  `postcss.config.js` (avec Autoprefixer) et un `yarn.lock`, mais l'ancien développeur a laissé
+  dans le README : « installer avec npm install ».
+
+  ```json
+  {
+    "name": "site-asso",
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+      "dev": "vite",
+      "build": "rm -rf dist && vite build",
+      "postinstall": "node scripts/telecharger-polices.js"
+    },
+    "dependencies": {
+      "vite": "*",
+      "autoprefixer": "^10.0.0",
+      "postcss": "^8.0.0",
+      "react": "^19.0.0",
+      "react-dom": "^19.0.0",
+      "vitest": "^4.0.0"
+    }
+  }
+  ```
+
+  1. Relevez au moins cinq problèmes et dites, pour chacun, ce qui peut arriver.
+  2. Proposez le `package.json` corrigé et la liste des commandes pour repartir sur une base saine.
+  3. Comment vérifiez-vous que la suppression d'Autoprefixer ne change rien au CSS servi ?
+
+  <details>
+  <summary>Solution</summary>
+
+  1. Problèmes :
+     - **`"vite": "*"`** : la prochaine installation sans lockfile prendra n'importe quelle version
+       majeure, peut-être incompatible avec la configuration.
+     - **Deux gestionnaires** : le dépôt contient un `yarn.lock` mais le README dit npm. Avec
+       `npm install`, le `yarn.lock` est ignoré et un `package-lock.json` est créé : les deux ne
+       figent pas les mêmes versions, et chacun dans l'équipe obtient un arbre différent.
+     - **Outils de développement dans `dependencies`** (`vite`, `vitest`, `postcss`,
+       `autoprefixer`) : c'est trompeur pour le lecteur, et un serveur qui ferait
+       `npm ci --omit=dev` les installerait pour rien.
+     - **`rm -rf dist`** : échoue sous l'invite de commandes de Windows, et ne sert à rien, Vite
+       vidant `dist/` avant chaque build.
+     - **`postinstall` du projet** : il s'exécute à chaque installation, sur chaque poste et en CI,
+       et télécharge des fichiers depuis Internet. Les polices doivent plutôt être commitées ou
+       servies depuis le projet ; si le script reste utile, il devient un script ordinaire
+       (`"polices": "node scripts/telecharger-polices.js"`), lancé quand on en a besoin.
+     - **Autoprefixer et PostCSS** sans doute inutiles avec Vite 8 (minification par Lightning CSS,
+       avec ses cibles).
+     - Pas de `private: true` : une erreur de manipulation pourrait publier le site sur le registre.
+     - Pas de `engines` : rien n'indique la version de Node attendue.
+
+  2. Version corrigée (le choix de npm est une décision d'équipe : garder Yarn est tout aussi
+     valable, à condition de s'y tenir et de corriger le README) :
+
+     ```json
+     {
+       "name": "site-asso",
+       "private": true,
+       "version": "1.0.0",
+       "type": "module",
+       "engines": { "node": ">=22" },
+       "scripts": {
+         "dev": "vite",
+         "build": "vite build",
+         "preview": "vite preview",
+         "test": "vitest run"
+       },
+       "dependencies": {
+         "react": "^19.0.0",
+         "react-dom": "^19.0.0"
+       },
+       "devDependencies": {
+         "vite": "^8.0.0",
+         "vitest": "^4.0.0"
+       }
+     }
+     ```
+
+     ```bash
+     git rm yarn.lock postcss.config.js
+     rm -rf node_modules
+     npm install          # crée package-lock.json à partir des nouvelles plages
+     npm audit            # point de départ connu
+     npm run build && npm test
+     git add package.json package-lock.json && git commit
+     ```
+
+  3. Avant toute modification, lancez `npm run build` et copiez le fichier CSS de `dist/assets/`.
+     Après, relancez le build et comparez les deux fichiers (`diff` ou l'outil de comparaison de
+     l'éditeur). Si l'association a un public particulier, vérifiez aussi la cible : `npx
+     browserslist` pour la requête qu'utilisait Autoprefixer, et `build.cssTarget` si une
+     contrainte réelle l'exige.
+  </details>
+
+</ExerciseBlock>
+
+## Une IA dans la chaîne d'outils
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="professional"
+  title="Chaque paquet suggéré, prouvé avant d'être installé"
+>
+  <p>
+    Demandez à un assistant, ou à un agent sur une branche de votre projet de SAÉ, d'ajouter une
+    fonctionnalité qui demande des dépendances : un carrousel d'images accessible, un export PDF,
+    une carte. Laissez-le proposer les paquets, <strong>sans rien installer</strong>.
+  </p>
+  <ol>
+    <li>
+      <strong>Prédire</strong> : pour chaque paquet proposé, notez avant de vérifier si vous
+      pensez qu'il existe, qu'il est maintenu, et s'il fait quelque chose que la plateforme ou une
+      dépendance déjà présente fait déjà.
+    </li>
+    <li>
+      <strong>Prouver</strong> : <code>npm view</code> pour l'existence, la date de création, le
+      dépôt et les mainteneurs ; la documentation officielle pour le nom exact ; une installation
+      dans un dossier temporaire pour voir les scripts d'installation bloqués et la sortie de
+      <code>npm audit</code>.
+    </li>
+    <li>
+      Faites relire au même assistant la configuration CSS qu'il propose (PostCSS, Autoprefixer…),
+      puis vérifiez sur le build si elle change réellement le fichier produit.
+    </li>
+  </ol>
+  <p>
+    Livrable : un tableau « paquet suggéré, prédiction, preuve, décision » (garder, remplacer, ne
+    pas installer), et le <em>diff</em> final de <code>package.json</code> et du lockfile, que vous
+    devez pouvoir expliquer ligne par ligne en revue de code.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Outiller un projet front — R4.DWeb-DI.07 (2 h)">
+
+**Visée :** l'item « Découverte de méthodes d'intégration et développement front avancées
+(pré/post-processeurs CSS, composants, stockage local, npm, yarn…) » de la fiche R4.DWeb-DI.07
+(PN 2027, p. 291). Le chapitre en traite les outils (npm, yarn, post-processeurs) ; les composants
+et le stockage local sont dans les chapitres 3.1, 3.2 et 4.1.1, et Sass en 3.8.1. AC visés :
+<AC code="AC24.01" /> (le CSS construit, ses cibles et sa minification relèvent de pages
+« produites et optimisées ») et <AC code="AC24.05" court /> pour l'activité IA et la vérification
+des paquets suggérés.
+
+**Prérequis :** un projet Vite du S2 ou du S3 ; 4.3.2 pour `npm ci` (si le chapitre est fait avant
+4.3.2, la sous-section « Le lockfile et npm ci » suffit, et 4.3.2 y renverra).
+
+**Déroulé suggéré (TP de 2 h) :**
+1. `package.json` du projet de chaque binôme, lu à voix haute ; quiz `plages-de-versions`, puis le
+   playground — 15 min
+2. Lockfile : provoquer l'erreur de `npm ci` (dépendance ajoutée à la main), la corriger — 10 min
+3. Scripts : ajouter `preview` et `test` au projet, essayer `--` et `pre`/`post` — 10 min
+4. npm, pnpm, Yarn : chaque binôme installe le même petit projet avec pnpm (`npx pnpm@12 install`)
+   dans un dossier temporaire et compare `node_modules` ; quiz `dependance-fantome` — 20 min
+5. Chaîne CSS : quiz `autoprefixer-et-imbrication`, puis essais avec `npx lightningcss` et
+   `npm run build` ; quiz `vite-css-par-defaut` ; ouvrir le CSS de `dist/assets/` — 25 min
+6. Chaîne d'approvisionnement : `npm audit`, installation d'un paquet à script (esbuild),
+   autorisation explicite ; `npm view` sur un nom inventé — 15 min
+7. Exercice du projet hérité (questions 1 et 2), correction collective — 20 min
+8. Activité IA, à finir en autonomie sur le projet de SAÉ — 5 min
+
+**Points de vigilance pour l'équipe :** les numéros de version cités (npm 12, pnpm 12, Yarn 4,
+Vite 8) et les messages de commandes datent de décembre 2026 ; les vérifier en début d'année. npm
+12 n'est pas forcément la version fournie avec le Node des salles de TP (`npm -v`) : les
+messages sur les scripts d'installation n'apparaissent qu'à partir de npm 12, et
+`npx npm@12 install` permet de les montrer sans rien changer au poste. Les chiffres de l'étude
+sur les paquets inventés datent de modèles de 2024 : présenter le mécanisme, pas un taux actuel.
+
+**Erreurs fréquentes :**
+- Supprimer le lockfile pour régler un conflit ; ne pas le commiter.
+- Lancer `npm install` dans un projet pnpm ou Yarn ; deux lockfiles dans le même dépôt.
+- Importer un paquet non déclaré qui « marche » avec npm.
+- Ajouter Autoprefixer par habitude dans un projet Vite récent ; tester un vieux navigateur sur le
+  serveur de développement au lieu du build.
+- `npm audit fix --force` lancé sans lire ce qu'il change.
+- Autoriser tous les scripts d'installation d'un coup pour « faire taire l'avertissement ».
+
+</TeacherNote>

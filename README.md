@@ -440,8 +440,20 @@ PN 2022 (construite depuis le tag `pn-2022-2026`). Le contenu de chaque lot est 
   sujet d'épreuve pour R3.11 ; les sujets de R3.DWeb-DI.12, R3.DWeb-DI.13 et R3.14 à ajuster (voir leur en-tête) ;
   les 2 h libérées en R4.DWeb-DI.08 (S4), à réaffecter au lot 3 ; « Servir des médias lourds » (3.7.3) à déplacer
   au S5 (R5.DWeb-DI.10, lot 4).
-- [ ] **Lot 3 · S4** : section « Déployer et sécuriser » (DICP, cryptographie, conteneurs) ; « Codage créatif » ;
-  « Outillage front » (npm, yarn, PostCSS) ; ORM en R4.DWeb-DI.08 ; SAÉ et stage du S4.
+- [x] **Lot 3 · S4** : codes de la partie 4 au PN 2027 (R4.DWeb-DI.05 à R4.DWeb-DI.08, qui ont tourné depuis 2022)
+  et plans de séances aux heures et TP du PN ; section 4.3 « Déployer et sécuriser » (R4.DWeb-DI.06) :
+  « Introduction aux conteneurs » (4.3.3), « Sécurité : DICP et cryptographie » (4.3.4), authentification et
+  sécurité web déplacées du back (4.2.2 → 4.3.5, 4.2.4 → 4.3.6, redirigées), heures libérées par l'ancien 4.3.1
+  réaffectées aux conteneurs ; « Outiller un projet front » (4.1.6, R4.DWeb-DI.07) ; « Codage créatif » (4.4.4,
+  R4.DWeb-DI.05) ; « Au-delà de REST » passé du S3 au S4 (3.3.3 → 4.2.7, redirigé) car le PN 2027 met les services
+  web en R4.DWeb-DI.08 ; patrons en « découverte », Doctrine et composer rapprochés de Prisma et npm ;
+  écoconception de 4.1.2 allégée (renvoi à 3.8.3) ; tests (outil de la SAÉ), design systems (complément) et SEO
+  (compétence Communiquer) hors des plans ; SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 recodées, grilles en `<AC>`, encarts
+  PAÉ 4.13 et 4.14 ; sujets d'épreuve du S4 renommés (rotation des codes) et annotés ; « Réactiver » de 4.2 et 4.3
+  refaits ; AC de la partie 4 cités par `<AC>` (`check:ac --strict` passe sur `04-specialisation`). Reste : le
+  sujet d'épreuve de R4.DWeb-DI.06 à refaire (il évalue encore la configuration Nginx passée au S3), ceux de
+  R4.DWeb-DI.07 et R4.DWeb-DI.08 à ajuster (voir leur en-tête) ; les séances de R4.DWeb-DI.05 hors livre (7 h, avec
+  l'équipe de création) ; les mentions historiques des anciens chemins dans `docs/` (analyses, plan de révision IA).
 - [ ] **Lot 4 · S5** : section « Intégrer l'IA » (R5.DWeb-DI.08, AC34.05) ; « Architecture full stack » ; tests et
   documentation générés par l'IA ; IA dans la chaîne de déploiement (AC34.04) ; boucle UX du projet intégrateur ;
   compléments (OWASP, CSP, RGPD, PWA, Web Workers gardés).

@@ -476,25 +476,25 @@ export const reactiver: Record<string, Rappel[]> = {
   ],
   '4.2': [
     {
-      question: 'HTTP n\'a aucune mémoire d\'une requête à l\'autre. Comment le serveur reconnaît-il un utilisateur connecté, et pourquoi ne pas écrire `role=admin` dans un cookie ?',
+      question: 'Pour l\'API des avis d\'un produit, quelles routes REST écrire, et quel code renvoie une création réussie ?',
       reponse:
-        'Par une **session** : le serveur garde « cette session appartient à Alice, éditrice », et le cookie ne contient qu\'un identifiant long et aléatoire, renvoyé automatiquement à chaque requête. Un cookie est une donnée envoyée par le client, modifiable dans les DevTools : les droits se décident à partir des données du serveur, jamais d\'une valeur reçue.',
-      chapitre: '3.3.5 Sessions, cookies et droits d\'accès',
-      lien: `${S3}/03-serveur-et-donnees/05-sessions-et-droits/`,
+        'Des **noms** dans l\'URL, la méthode HTTP pour l\'action : `GET /api/produits/42/avis` pour lister, `POST /api/produits/42/avis` pour créer, `DELETE /api/avis/7` pour supprimer. Une création réussie répond `201` avec la ressource créée ; une note invalide, `400`. Jamais de verbe dans l\'URL (`/api/ajouterAvis`).',
+      chapitre: '3.3.2 API REST',
+      lien: `${S3}/03-serveur-et-donnees/02-api-rest/`,
     },
     {
-      question: 'Votre formulaire porte `required` et `maxlength`, et votre TypeScript vérifie tout avant l\'envoi. Le serveur est-il protégé ?',
+      question: 'Une page affiche 50 articles et, pour chacun, le nom de son auteur, demandé par une requête à part. Combien de requêtes, et quel remède ?',
       reponse:
-        'Non : n\'importe qui peut envoyer une requête **sans passer par votre page**, par exemple un `fetch` tapé dans la console des DevTools. Ces vérifications servent le confort de l\'utilisateur ; seule une **validation côté serveur** fait respecter les règles.',
-      chapitre: '2.6.1 Un premier serveur',
-      lien: `${S2}/06-cote-serveur/01-un-premier-serveur/`,
+        '**51** : une pour la liste, puis une par article, l\'une après l\'autre. C\'est le problème **N+1**. Le remède : une seule requête qui renvoie les articles avec leurs auteurs (une jointure SQL côté serveur), ou une route qui accepte plusieurs identifiants. Le même problème existe entre le serveur et la base : l\'ORM le rend facile à créer sans le voir.',
+      chapitre: '3.4.2 Complexité',
+      lien: `${S3}/04-structures-et-complexite/02-complexite/`,
     },
     {
-      question: 'Le S1 vous a donné une règle : `textContent` pour le texte, `createElement` pour la structure. Quelle faille évite-t-elle ?',
+      question: 'Que veut dire « injecter une dépendance », et qu\'est-ce que cela change pour les tests ?',
       reponse:
-        'Le **XSS** (*cross-site scripting*) : avec `innerHTML`, une saisie contenant du HTML, voire du code, est interprétée et insérée dans la page des autres visiteurs. `textContent` affiche la saisie comme du texte, chevrons compris.',
-      chapitre: '1.4.6 Le DOM',
-      lien: `${S1}/04-javascript-premiers-pas/06-le-dom/`,
+        'Recevoir la dépendance **en paramètre** au lieu d\'aller la chercher (`localStorage`, `fetch`, une base) à l\'intérieur de la fonction. L\'appelant branche les vraies dépendances en production, et des fausses en test, sans réseau ni navigateur. C\'est ce que fait un framework serveur à grande échelle quand il fournit un service à un contrôleur.',
+      chapitre: '3.5.2 Patterns de création',
+      lien: `${S3}/05-patterns-de-conception/02-patterns-de-creation/`,
     },
   ],
   '4.3': [
@@ -506,18 +506,18 @@ export const reactiver: Record<string, Rappel[]> = {
       lien: `${S3}/07-heberger-un-service/01-installer-un-service/`,
     },
     {
-      question: 'Quel est le réflexe en quatre temps pour modifier la configuration d\'un serveur ?',
-      reponse:
-        '**Sauvegarder** le fichier ; **modifier** ; **valider** (`sudo apache2ctl configtest`, `caddy validate`) ; **recharger** sans coupure (`sudo systemctl reload apache2`, `caddy reload`), puis tester.',
-      chapitre: '2.7.2 Exploiter un hébergement',
-      lien: `${S2}/07-heberger-et-reseaux/02-exploiter-un-hebergement/`,
-    },
-    {
       question: 'Sous quel compte tourne souvent un serveur web Linux, et pourquoi ne travaille-t-on pas en `root` ?',
       reponse:
         'Sous un compte dédié, avec le moins de droits possible (`www-data` sous Debian et Ubuntu). `root` a tous les droits : on n\'y travaille jamais en permanence, on emprunte ses droits pour une seule commande avec `sudo`, qui demande **votre** mot de passe.',
       chapitre: '1.5.1 Le terminal et le système',
       lien: `${S1}/05-heberger-son-site/01-terminal-et-systeme/`,
+    },
+    {
+      question: 'HTTP n\'a aucune mémoire d\'une requête à l\'autre. Comment le serveur reconnaît-il un utilisateur connecté, et pourquoi ne pas écrire `role=admin` dans un cookie ?',
+      reponse:
+        'Par une **session** : le serveur garde « cette session appartient à Alice, éditrice », et le cookie ne contient qu\'un identifiant long et aléatoire, renvoyé automatiquement à chaque requête. Un cookie est une donnée envoyée par le client, modifiable dans les DevTools : les droits se décident à partir des données du serveur, jamais d\'une valeur reçue.',
+      chapitre: '3.3.5 Sessions, cookies et droits d\'accès',
+      lien: `${S3}/03-serveur-et-donnees/05-sessions-et-droits/`,
     },
   ],
   '4.4': [
@@ -619,8 +619,8 @@ export const reactiver: Record<string, Rappel[]> = {
       question: 'Une route vérifie que l\'utilisateur est connecté, puis renvoie la commande demandée par `/api/commandes/:id`. Quelle faille ?',
       reponse:
         'Un **contrôle d\'accès défaillant**, première catégorie du Top 10 de l\'OWASP en 2021 comme en 2025 : la route ne vérifie pas que la commande appartient à l\'utilisateur, et changer `1042` en `1043` dans l\'URL suffit. On cherche la ressource par son id **et** par son propriétaire, et on répond 404 sinon.',
-      chapitre: '4.2.4 Sécurité web fondamentale',
-      lien: `${S4}/02-back-profondeur/04-securite/`,
+      chapitre: '4.3.6 Sécurité web fondamentale',
+      lien: `${S4}/03-deploiement/06-securite-web/`,
     },
     {
       question: 'Que protègent les attributs `HttpOnly` et `SameSite=Lax` d\'un cookie de session ?',

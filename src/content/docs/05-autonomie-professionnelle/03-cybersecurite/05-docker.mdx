@@ -1,76 +1,47 @@
 ---
 title: Conteneurs, cloud et mise à l'échelle
-description: "Dockerfile, Docker Compose, Kubernetes, architectures cloud, cache et mise à l'échelle"
+description: "Image de production multi-étapes, Docker Compose, l'image dans la CI, durcissement d'un conteneur, mise à l'échelle, Kubernetes et architectures cloud"
 sidebar:
   order: 12
   badge:
-    text: R5.DWeb-DI.08
+    text: R5.DWeb-DI.10
     variant: note
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
-import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
-import BugHunt from '@/components/interactive/BugHunt';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/05-docker';
 
-« Ça marche sur ma machine » — le problème que Docker résout. Un conteneur Docker empaquette votre application avec **toutes ses dépendances**, garantissant un fonctionnement identique partout.
+Au S4, [Introduction aux conteneurs](/04-specialisation/03-deploiement/03-conteneurs-introduction/)
+a mis votre API dans une image : un Dockerfile, un `.dockerignore`, `docker build`, `docker run`
+avec ses ports, ses variables et ses volumes. Ce chapitre part de là et monte d'un cran : une
+image prête pour la production, plusieurs services décrits ensemble avec Docker Compose, l'image
+dans la chaîne de déploiement, un conteneur durci, la mise à l'échelle, l'orchestration avec
+Kubernetes et le vocabulaire des grands fournisseurs de cloud.
 
-Au S4, votre API tournait sur un [serveur configuré à la
-main](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/) : une version de Node
-installée, des paquets, un gestionnaire de processus, des variables
-d'environnement. Ce serveur fonctionne, mais il est unique : personne ne saurait
-le reconstruire à l'identique après une panne, et votre machine de développement
-ne lui ressemble qu'à peu près. Un site statique n'a pas ce problème : une fois
-compilé, ce n'est qu'un dossier de fichiers qu'un serveur web distribue. Une API
-Express, elle, est un **processus** qui tourne en continu et dépend de
-beaucoup de choses. Docker fige tout cela dans un paquet unique, que vous
-pouvez lancer sur votre ordinateur, dans la CI, sur votre serveur ou chez un
-fournisseur de cloud.
+<Prerequisite items={[
+  "Prérequis : 4.3.3 Introduction aux conteneurs (Dockerfile, .dockerignore, build, run, -p, -e, --env-file, volumes)",
+  "La chaîne d'intégration continue du chapitre CI/CD (5.3.4)",
+  "Docker Desktop ou Docker Engine, avec Docker Compose"
+]} />
 
-Ce chapitre part du premier Dockerfile, puis monte d'un cran : plusieurs
-services avec Docker Compose, l'image dans la chaîne de déploiement, la mise à
-l'échelle, l'orchestration avec Kubernetes et le vocabulaire des grands
-fournisseurs de cloud.
+**En bref, ce que vous savez déjà.** Une **image** est une pile de **couches** construite depuis
+un Dockerfile ; un **conteneur** en est une instance jetable. Copier `package*.json` avant le
+reste garde `npm ci` en cache. `-p 8080:3000` se lit « hôte:conteneur ». Ce qui change d'un
+environnement à l'autre se passe au lancement (`-e`, `--env-file`), jamais dans une instruction
+`ENV`. Ce qui doit survivre au conteneur va dans un volume. Si l'un de ces points n'est pas clair,
+relisez le chapitre du S4 avant de continuer.
 
-## Le concept
+## Une image de production multi-étapes
 
-```
-Sans Docker :
-  "Node 22 sur ma machine, Node 18 en prod → bug mystérieux"
-
-Avec Docker :
-  "Le même conteneur tourne partout → comportement identique"
-```
-
-Un conteneur n'est pas une machine virtuelle. Une machine virtuelle embarque un
-système d'exploitation complet ; un conteneur partage le noyau du système hôte
-et n'isole que le nécessaire : ses fichiers, ses processus, son réseau. Il
-démarre donc en quelques instants et occupe beaucoup moins de place. Sur macOS
-et Windows, Docker Desktop fait tourner discrètement une petite machine Linux
-pour héberger vos conteneurs ; vous n'avez pas à vous en occuper.
-
-<KeyConcept title="Image ou conteneur">
-  L'**image** est la recette (le Dockerfile compilé). Le **conteneur** est le plat servi (une instance en cours d'exécution). On peut lancer plusieurs conteneurs depuis la même image.
-</KeyConcept>
-
-Deux autres mots reviennent sans cesse :
-
-- **Image de base** : le point de départ de votre image, déclaré par `FROM`.
-  Pour une application Node, on part de l'image officielle `node`, qui contient
-  déjà Node et npm.
-- **Registre** : l'équivalent de npm pour les images. Docker Hub héberge les
-  images officielles ; GitHub propose aussi son registre (`ghcr.io`). Un
-  hébergeur récupère votre image depuis un registre pour la lancer.
-
-## Un Dockerfile multi-stage
-
-Le Dockerfile ci-dessous vise une API Express écrite en TypeScript, dont le
-`npm run build` compile `src/` vers `dist/` et dont le point d'entrée compilé est
-`dist/server.js`. Adaptez ce dernier chemin à votre projet.
+L'image du S4 fonctionne, mais elle transporte tout ce qui a servi à la construire : le code
+source TypeScript, le compilateur, les outils de test, toutes les `devDependencies`. Rien de cela
+ne sert à l'exécution ; tout cela alourdit l'image et élargit la surface d'attaque. Un
+**build multi-étapes** (*multi-stage build*) sépare la construction de l'exécution :
 
 ```dockerfile
 # --- Étape 1 : construire (TypeScript a besoin des devDependencies) ---
@@ -100,159 +71,19 @@ EXPOSE 3000
 CMD ["node", "dist/server.js"]
 ```
 
-Deux étapes (*multi-stage build*) : la première installe tout et compile le TypeScript,
-la seconde ne garde que le JavaScript compilé (`dist/`) et les dépendances de production.
-L'image finale est plus légère et ne contient ni `tsc` ni le code source.
+La première étape, nommée `build`, installe tout et compile. La seconde repart d'une image de
+base propre, n'installe que les dépendances de production (`--omit=dev`) et récupère seulement le
+JavaScript compilé avec `COPY --from=build`. Tout ce qui reste dans la première étape est jeté.
 
-Reprenons les choix un par un :
+Sur l'API d'exemple du S4, l'image finale ne contient plus que `dist`, `node_modules`,
+`package.json` et `package-lock.json`, sans `typescript` ni `src/`, et elle perd une
+cinquantaine de mégaoctets. Le gain grandit avec le nombre d'outils de développement
+(tests, linters, bundlers) : sur un vrai projet, il se compte souvent en centaines de mégaoctets.
 
-- **`node:26-alpine`** : une version majeure explicite, une LTS (*Long Term
-  Support*), la même que dans la CI. Le tag `latest` changerait de version
-  majeure du jour au lendemain, sans que votre Dockerfile ait bougé. La variante
-  `alpine` est une distribution Linux minimale, donc une image plus petite.
-- **`WORKDIR /app`** : le dossier de travail dans l'image ; toutes les commandes
-  suivantes s'y exécutent.
-- **`ENV NODE_ENV=production`** : de nombreuses bibliothèques, dont Express,
-  adaptent leur comportement à cette variable (messages d'erreur moins bavards,
-  caches activés).
-- **`USER node`** : l'image officielle fournit un utilisateur `node` sans
-  privilèges. Par défaut, un conteneur s'exécute en `root` ; si une faille de
-  votre application est exploitée, l'attaquant hérite de ces droits. Les
-  fichiers copiés avant cette ligne appartiennent à `root` : l'application peut
-  les lire, pas les modifier, ce qui est exactement ce qu'on veut.
-- **`EXPOSE 3000`** : une documentation du port écouté. Elle n'ouvre rien à
-  elle seule ; c'est `docker run -p` qui publie le port.
-- **`CMD ["node", "dist/server.js"]`** : lancer Node directement plutôt que
-  `npm start` supprime un intermédiaire entre Docker et votre processus. Quand
-  Docker arrête le conteneur, le signal d'arrêt arrive directement à Node (à
-  votre code de l'écouter, avec `process.on('SIGTERM', …)`, pour s'arrêter
-  proprement).
-
-<PredictionQuiz
-  client:load
-  code={code.quiz1}
-  question="Pourquoi cette séparation en 2 COPY ?"
-  options={[
-    { text: "C'est une convention sans impact", correct: false },
-    { text: "Docker met en cache chaque étape : si le code change mais pas package.json, npm ci n'est pas relancé", correct: true },
-    { text: "Parce que COPY ne peut copier qu'un fichier à la fois", correct: false },
-    { text: "Pour des raisons de sécurité", correct: false }
-  ]}
-  explanation="Docker met en cache chaque couche (layer), c'est-à-dire chaque instruction. Si package.json et package-lock.json n'ont pas changé, l'étape « npm ci » est reprise du cache : un gain de temps important à chaque build. Si vous faites COPY . . d'abord, le moindre changement dans votre code invalide le cache de npm ci."
-/>
-
-## Le fichier .dockerignore
-
-`COPY . .` copie tout le dossier du projet… sauf ce que liste le fichier
-`.dockerignore`, placé à côté du Dockerfile. Il joue pour Docker le rôle du
-`.gitignore` pour Git.
-
-```text
-# .dockerignore
-node_modules
-dist
-.git
-.env
-.env.*
-npm-debug.log*
-```
-
-Chaque ligne a sa raison : `node_modules` et `dist` sont reconstruits dans
-l'image ; `.git` est lourd et inutile à l'exécution ; `.env` contient vos
-secrets locaux, qui n'ont rien à faire dans une image que d'autres pourront
-télécharger.
-
-<CommonError title="Ne pas copier node_modules dans l'image">
-  Ajoutez `node_modules` dans un `.dockerignore`. L'image doit installer ses propres dépendances avec `npm ci` pour garantir la cohérence.
-</CommonError>
-
-Le risque n'est pas qu'esthétique : certains paquets compilent du code natif
-pour le système sur lequel ils sont installés. Un `node_modules` construit sur
-macOS ou Windows peut ne pas fonctionner sur le Linux Alpine de l'image.
-
-## Construire et lancer
-
-```bash
-# Construire l'image et lui donner un nom
-docker build -t mon-app .
-
-# Lancer un conteneur : port 3000 de la machine → port 3000 du conteneur
-docker run -p 3000:3000 mon-app
-
-# Variante en arrière-plan, avec un nom
-docker run -d --name api -p 3000:3000 mon-app
-docker ps            # conteneurs en cours
-docker logs api      # sa sortie console
-docker stop api      # l'arrêter
-```
-
-L'option `-p hôte:conteneur` relie un port de votre machine à un port du
-conteneur. Le second nombre est celui qu'écoute votre application ; le premier,
-celui que vous ouvrez dans le navigateur. Ils n'ont aucune raison d'être égaux.
-
-<PredictionQuiz
-  client:load
-  code={code.quiz2}
-  question="Quelle adresse ouvrir dans le navigateur ?"
-  options={[
-    { text: "http://localhost:3000", correct: false },
-    { text: "http://localhost:8080", correct: true },
-    { text: "http://0.0.0.0:3000", correct: false },
-    { text: "Aucune : il faut d'abord retirer EXPOSE", correct: false }
-  ]}
-  explanation="-p 8080:3000 se lit « hôte:conteneur ». L'application écoute le port 3000 à l'intérieur du conteneur, et Docker le rend accessible sur le port 8080 de votre machine. localhost:3000 ne répond pas, sauf si autre chose tourne déjà sur ce port."
-/>
-
-## Configurer sans reconstruire
-
-Une même image doit pouvoir tourner en local, en préproduction et en
-production. Ce qui change d'un environnement à l'autre (adresse de la base de
-données, secret JWT, port) ne s'écrit donc **pas** dans l'image : on le passe au
-lancement.
-
-```bash
-# Une variable à la fois
-docker run -p 3000:3000 -e PORT=3000 -e NODE_ENV=production mon-app
-
-# Ou un fichier de variables, qui reste sur la machine qui lance le conteneur
-docker run -p 3000:3000 --env-file .env mon-app
-```
-
-Une instruction `ENV` dans le Dockerfile est gravée dans l'image : n'importe qui
-peut la relire avec `docker image inspect`. Elle convient pour `NODE_ENV`,
-jamais pour un mot de passe.
-
-<CommonError title="L'API écoute localhost : rien ne répond">
-  ```ts
-  // ❌ Dans un conteneur, localhost désigne le conteneur lui-même
-  app.listen(3000, 'localhost');
-
-  // ✅ Écouter toutes les interfaces du conteneur
-  app.listen(Number(process.env.PORT ?? 3000), '0.0.0.0');
-  ```
-  Le conteneur démarre, `docker logs` affiche « serveur lancé », mais le
-  navigateur ne reçoit rien : les connexions venues de `-p` arrivent par
-  l'interface réseau du conteneur, pas par son `localhost`. Le même piège
-  existe avec un serveur de développement Vite, qui écoute `localhost` par défaut.
-</CommonError>
-
-<BugHunt
-  client:load
-  title="Un Dockerfile écrit trop vite"
-  language="dockerfile"
-  code={code.bugHunt1}
-  bugs={[
-    { line: 1, description: "Tag latest : la version de Node change sans prévenir d'un build à l'autre. Fixez une version LTS (node:26-alpine).", hint: "Que deviendra cette image dans un an ?" },
-    { line: 3, description: "COPY . . avant l'installation : chaque modification du code invalide le cache de l'installation (et copie node_modules en l'absence de .dockerignore).", hint: "Quels fichiers faut-il copier en premier ?" },
-    { line: 4, description: "npm install peut résoudre d'autres versions que le lockfile : utilisez npm ci.", hint: "Quelle commande respecte strictement package-lock.json ?" },
-    { line: 5, description: "Secret gravé dans l'image, lisible avec docker image inspect : à passer au lancement (-e ou --env-file).", hint: "Qui peut lire une instruction ENV ?" },
-    { line: 8, description: "Serveur de développement en production : il faut lancer le JavaScript compilé (node dist/server.js).", hint: "À quoi sert le npm run build juste au-dessus ?" }
-  ]}
-/>
-
-Remarquez aussi ce qui **manque** : une seule étape, donc `tsc` et le code source
-restent dans l'image finale, et aucune ligne `USER` : l'application tourne en
-`root`.
+Les autres choix (`node:26-alpine`, `USER node`, `CMD` qui lance Node directement) sont ceux du
+S4. Un détail en plus pour la production : avec `CMD ["node", …]`, le signal d'arrêt envoyé par
+Docker arrive directement à Node ; à votre code de l'écouter, avec `process.on('SIGTERM', …)`,
+pour finir les requêtes en cours et fermer la connexion à la base avant de s'arrêter.
 
 ## Plusieurs services : Docker Compose
 
@@ -323,7 +154,8 @@ Quatre idées à retenir :
 
 <PredictionQuiz
   client:load
-  code={code.quiz3}
+  id="compose-localhost"
+  code={code.quizCompose}
   question="L'API se connecte-t-elle à la base ?"
   options={[
     { text: "Oui : les deux services tournent sur la même machine", correct: false },
@@ -375,6 +207,54 @@ précédente : elle est toujours dans le registre.
   `npm audit`.
 - **Reconstruire régulièrement**, même sans changement de code, pour récupérer
   les correctifs de l'image de base.
+
+## Durcir un conteneur
+
+Un conteneur isole moins qu'une machine virtuelle : tous partagent le noyau de l'hôte. Si une
+faille de votre API est exploitée, ce que l'attaquant peut faire dépend de ce que le conteneur a
+le droit de faire. L'ANSSI consacre une fiche technique à la question, les « Recommandations de
+sécurité relatives aux déploiements de conteneur Docker » (ANSSI-FT-082, 2020). Plusieurs de ses
+recommandations s'appliquent directement à une API Node :
+
+```bash
+docker run -d --name api \
+  --read-only --tmpfs /tmp \
+  --cap-drop=ALL \
+  --security-opt no-new-privileges \
+  --memory=512m --memory-swap=512m --cpus=1 \
+  -p 8080:3000 --env-file .env mon-api
+```
+
+| Option | Effet | Recommandation de l'ANSSI-FT-082 |
+|---|---|---|
+| `--read-only` | Le système de fichiers du conteneur est en lecture seule : un attaquant ne peut ni modifier le code ni déposer un outil | Monter le système de fichiers racine en lecture seule (R12) |
+| `--tmpfs /tmp` | Un dossier temporaire en mémoire, seul endroit inscriptible | |
+| `--cap-drop=ALL` | Retire toutes les *capabilities* Linux, ces morceaux des droits de `root` ; une API web n'en a besoin d'aucune pour écouter un port au-dessus de 1024 | Interdire les capabilities (R8) ; à défaut, n'ajouter que celles strictement nécessaires avec `--cap-add` (R8-) |
+| `--memory`, `--memory-swap`, `--cpus` | Un conteneur qui s'emballe ne fait pas tomber ses voisins ; `--memory-swap` égal à `--memory` lui interdit de déborder sur l'espace d'échange (*swap*) | Limiter la mémoire et le *swap* (R10) et le processeur (R11) |
+| `--security-opt no-new-privileges` | Un processus du conteneur ne peut pas obtenir plus de droits qu'au démarrage | Option de Docker, en complément de `USER node` |
+
+La fiche interdit aussi `--privileged`, qui donne au conteneur l'accès aux périphériques de l'hôte,
+et le partage de l'interface réseau de l'hôte (`--network host`, R4). Avec ces options, l'API d'exemple démarre et
+répond normalement ; `touch /app/x` échoue avec `Read-only file system`, et `touch /tmp/x` réussit.
+Avec Compose, les mêmes réglages s'écrivent dans le service :
+
+```yaml
+  api:
+    # … build, ports, environment, depends_on comme plus haut
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1
+```
+
+Le durcissement s'ajoute aux règles du S4 (version de base fixée, `USER node`, aucun secret dans
+l'image) et à l'analyse de l'image dans la CI ; il ne les remplace pas.
 
 ## Mise à l'échelle
 
@@ -432,6 +312,21 @@ docker stats      # consommation réelle de chaque conteneur
   application sans état peut, elle, passer d'une à dix instances sans changer
   une ligne de code. C'est une décision d'architecture à prendre tôt.
 </KeyConcept>
+
+<PredictionQuiz
+  client:load
+  id="sessions-en-memoire"
+  code={code.quizSansEtat}
+  question="Que voit Léa ?"
+  options={[
+    { text: "Ses réservations : les trois instances exécutent le même code", correct: false },
+    { text: "Selon l'instance qui répond, ses réservations ou une demande de connexion", correct: true },
+    { text: "Une erreur 500 : express-session refuse de tourner sur plusieurs instances", correct: false },
+    { text: "Ses réservations, car le cookie de session contient ses données", correct: false }
+  ]}
+  explanation="Le cookie ne contient qu'un identifiant de session ; les données de session vivent dans la mémoire de l'instance qui a traité la connexion. Si la requête suivante arrive sur une autre instance, celle-ci ne connaît pas cet identifiant : Léa paraît déconnectée, une fois sur deux ou trois, au hasard du répartiteur. Le code ne plante pas, ce qui rend le défaut difficile à reproduire en local avec une seule instance. Solution : un stockage de sessions partagé (Redis, base de données), et l'application devient sans état. (Le MemoryStore par défaut n'est de toute façon pas prévu pour la production, sa documentation le dit.)"
+/>
+
 
 ## Orchestrer : la notion de Kubernetes
 
@@ -562,37 +457,41 @@ savoir si elle fonctionne : c'est l'objet du chapitre suivant,
 
 ## Exercices
 
-<ExerciseBlock title="Conteneuriser l'API de votre projet" difficulty={2}>
-  Prenez l'API Express de votre projet (celle qui lit `PORT` et `DATABASE_URL`
-  dans ses variables d'environnement).
+<ExerciseBlock title="De l'image du S4 à une image de production durcie" difficulty={2}>
+  Partez de l'image de votre API construite au S4 (4.3.3).
 
-  1. Écrivez un `Dockerfile` multi-stage et un `.dockerignore`.
-  2. Construisez l'image sous le nom `mon-api`.
-  3. Lancez-la pour qu'elle réponde sur `http://localhost:8080`, en lui passant
-     vos variables par un fichier `.env` qui **n'est pas** dans l'image.
-  4. Vérifiez qu'une route répond, puis que le processus ne tourne pas en `root`.
+  1. Notez sa taille (`docker image ls`) et listez son contenu (`docker run --rm mon-api ls /app`).
+  2. Réécrivez le Dockerfile en deux étapes, sous le nom d'image `mon-api:prod`. Comparez taille
+     et contenu : `src/` et `typescript` ont-ils disparu ?
+  3. Lancez `mon-api:prod` avec les options de durcissement du chapitre. Vérifiez qu'une route
+     répond, que `/app` est en lecture seule et que le processus tourne sous `node`.
+  4. Si l'API ne démarre plus en lecture seule, lisez `docker logs` : qu'essaie-t-elle d'écrire,
+     et où devrait-elle l'écrire ?
 
   <details>
   <summary>Solution</summary>
 
-  Le Dockerfile et le `.dockerignore` sont ceux du chapitre, avec le bon point
-  d'entrée dans `CMD`. Ensuite :
+  Le Dockerfile est celui de la section « Une image de production multi-étapes ». Ensuite :
 
   ```bash
-  docker build -t mon-api .
-  docker run -d --name api -p 8080:3000 --env-file .env mon-api
+  docker build -t mon-api:prod .
+  docker image ls mon-api                  # comparer les tailles des deux étiquettes
+  docker run --rm mon-api:prod ls /app     # dist, node_modules, package.json, package-lock.json
 
-  curl http://localhost:8080/api/health     # ou une autre route de votre API
-  docker exec api whoami                    # doit afficher : node
-  docker logs api                           # en cas de problème
+  docker run -d --name api --read-only --tmpfs /tmp --cap-drop=ALL \
+    --security-opt no-new-privileges --memory=512m --memory-swap=512m --cpus=1 \
+    -p 8080:3000 --env-file .env mon-api:prod
+  curl http://localhost:8080/api/health
+  docker exec api whoami                   # node
+  docker exec api touch /app/x             # Read-only file system
   ```
 
-  Si `curl` ne reçoit rien alors que les journaux annoncent un serveur lancé,
-  vérifiez que l'API écoute `0.0.0.0` et que le second nombre de `-p` est bien
-  le port lu dans `PORT`. Si la base de données tourne sur votre machine, le
-  `localhost` de `DATABASE_URL` désigne le conteneur, pas votre ordinateur : avec
-  Docker Desktop, le nom `host.docker.internal` désigne la machine hôte. L'exercice
-  suivant supprime ce détour en plaçant la base dans un conteneur voisin.
+  Étape 4 : une API qui écrit des fichiers (journaux dans `/app/logs`, téléversements dans
+  `/app/uploads`) échoue au démarrage ou à la première écriture. Les journaux doivent aller sur la
+  sortie standard (`docker logs` les récupère, voir [Surveiller en
+  production](/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production/)) ; les
+  fichiers téléversés, dans un volume ou un stockage objet. Le durcissement révèle ainsi ce qui
+  empêcherait aussi la mise à l'échelle horizontale.
   </details>
 </ExerciseBlock>
 
@@ -664,40 +563,49 @@ savoir si elle fonctionne : c'est l'objet du chapitre suivant,
   commande et sa sortie.
 </LLMActivity>
 
-<TeacherNote title="Conteneurs, cloud et mise à l'échelle — S5, R5.DWeb-DI.08">
+<TeacherNote title="Conteneurs, cloud et mise à l'échelle — S5, R5.DWeb-DI.10 Déploiement continu">
 
-**Objectif S5 :** chaque projet intégrateur se lance avec `docker compose up` (API et base), et les étudiants savent justifier une architecture d'hébergement : quand un serveur avec Compose suffit, quand passer à un service managé, ce que Kubernetes apporterait. Couvre AC34.05 et, dans R5.DWeb-DI.08, les items « conteneurs logiciels (Docker, Kubernetes) », « présentation des architectures cloud (AWS, GCP, Azure…) » et « optimisation des applications Web et de leur hébergement (cache, mise à l'échelle, affectation de ressources) ». Mobilisé dans la SAÉ 5.DWeb-DI.01.
+**Prérequis : 4.3.3** [Introduction aux conteneurs](/04-specialisation/03-deploiement/03-conteneurs-introduction/)
+(R4.DWeb-DI.06 au PN 2027). Le concept, le premier Dockerfile, `.dockerignore`, `build` et `run`,
+les ports, les variables et les volumes y sont traités, avec leurs quiz et la chasse aux erreurs :
+ne pas les refaire, les rappeler en 5 minutes avec l'encadré « En bref ».
+
+**Objectif S5 :** chaque projet intégrateur se lance avec `docker compose up` (API et base), son
+image de production est multi-étapes et durcie, et les étudiants savent justifier une
+architecture d'hébergement : quand un serveur avec Compose suffit, quand passer à un service
+managé, ce que Kubernetes apporterait. Items de R5.DWeb-DI.10 (PN 2027, p. 308) : « Conteneurs
+logiciels (Docker, Kubernetes) », « Présentation des architectures cloud (AWS, GCP, Azure…) » et
+« Optimisation des applications web et de leur hébergement (cache, mise à l'échelle, affectation
+de ressources…) ». Mobilisé dans la SAÉ 5.DWeb-DI.01. Les AC de ce chapitre seront revus avec le
+reste du S5.
 
 **NE PAS aborder :** l'installation d'un cluster Kubernetes, ni un tutoriel pas à pas chez un fournisseur de cloud (comptes, facturation, cartes bancaires). Kubernetes et le cloud restent du vocabulaire et du jugement d'architecture.
 
-**Prérequis matériel :** vérifier avant la séance que Docker est installable sur les postes (droits administrateur, virtualisation activée). Prévoir des binômes si certains postes ne le permettent pas.
+**Vérifié le 19 décembre 2026** avec Docker Engine 29.9.3 et Docker Compose : image multi-étapes
+(contenu et taille), `compose.yaml` (service `db` « healthy », API joignable, base non publiée,
+volume conservé après `down`, supprimé par `down -v`), options de durcissement en `docker run`
+et en Compose.
 
 **Séance 1 (TP 2 h) :**
-1. Le serveur unique du S4, « ça marche sur ma machine », image/conteneur, conteneur/VM — 10 min
-2. Lecture ligne à ligne du Dockerfile multi-stage, quiz 1 — 20 min
-3. `.dockerignore`, premier `docker build` / `docker run`, quiz 2, variables — 20 min
-4. BugHunt en binôme, correction collective — 10 min
-5. Exercice « Conteneuriser l'API » — 30 min
-6. Compose : lecture du fichier, réseau et noms de service, quiz 3 — 15 min
-7. Début de l'exercice Compose — 15 min
+1. Rappel du S4 (encadré « En bref »), image multi-étapes, comparaison des tailles — 20 min
+2. Compose : lecture du fichier, réseau et noms de service, quiz `compose-localhost` — 20 min
+3. Exercice Compose : persistance, port de la base, `docker stats` — 40 min
+4. L'image dans la CI : registre, étiquette par commit, analyse de l'image — 15 min
+5. Durcissement : options, fiche ANSSI-FT-082, début de l'exercice « image de production durcie » — 25 min
 
 **Séance 2 (TD 2 h) :**
-1. Fin de l'exercice Compose : persistance, port de la base, `docker stats` — 25 min
-2. L'image dans la CI : registre, étiquette par commit, analyse de l'image — 20 min
-3. Mise à l'échelle : mesurer, cache, vertical/horizontal, application sans état — 25 min
-4. Kubernetes : lecture commentée du manifeste, correspondance avec Compose — 15 min
-5. Cloud : modèles IaaS à SaaS, table d'équivalences, souveraineté ; par groupes, choisir et justifier un hébergement pour trois projets (site vitrine, API de réservation, pic de trafic ponctuel) — 25 min
-6. Activité IA (spécifier : exigences de production et leurs preuves) et bilan — 10 min
+1. Fin de l'exercice de durcissement, ce que la lecture seule révèle — 15 min
+2. Mise à l'échelle : mesurer, cache, vertical/horizontal, application sans état, quiz `sessions-en-memoire` — 25 min
+3. Kubernetes : lecture commentée du manifeste, correspondance avec Compose — 20 min
+4. Cloud : modèles IaaS à SaaS, table d'équivalences, souveraineté ; par groupes, choisir et justifier un hébergement pour trois projets (site vitrine, API de réservation, pic de trafic ponctuel) — 40 min
+5. Activité IA (spécifier : exigences de production et leurs preuves) et bilan — 20 min
 
 **Erreurs fréquentes :**
-- Inverser l'ordre de `-p` (conteneur:hôte au lieu de hôte:conteneur).
-- API qui écoute `localhost` : le conteneur tourne, rien ne répond.
-- `.env` copié dans l'image faute de `.dockerignore`.
 - `localhost` dans `DATABASE_URL` au lieu du nom du service Compose.
 - Port de la base publié « pour tester » et oublié.
 - `docker compose down -v` lancé par réflexe : données de test perdues.
-- `CMD` qui pointe vers un fichier absent de `dist/` (chemin du `tsconfig` différent) : faire lire `docker logs`.
-- Croire que `EXPOSE` suffit à rendre l'application accessible.
+- `COPY --from=build` qui oublie un fichier nécessaire à l'exécution (gabarits, fichiers statiques hors de `dist/`).
+- API qui écrit ses journaux ou ses fichiers dans `/app` : elle casse en lecture seule.
 - Vouloir plusieurs instances d'une API qui garde ses sessions en mémoire.
 - Confondre le nom commercial d'un service et sa catégorie : faire classer chaque service de la table dans IaaS, CaaS, PaaS ou FaaS.
 
