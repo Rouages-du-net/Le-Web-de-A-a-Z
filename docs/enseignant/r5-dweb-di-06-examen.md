@@ -96,7 +96,7 @@ Barème : A1 0,5 + 0,5 ; A2 0,5 + 0,5 ; A3 0,5 prédiction, 0,5 correction ; A4 
 }
 ```
 
-`tsconfig.json` : celui de R2.13 (`ES2023`, `strict`), avec `"include": ["src"]`.
+`tsconfig.json` : celui de R2.12 (`ES2023`, `strict`), avec `"include": ["src"]`.
 
 `src/db.ts`
 ```ts

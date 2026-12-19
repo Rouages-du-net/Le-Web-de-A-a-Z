@@ -110,7 +110,7 @@ figurent jamais dans la recherche publique ; les commentaires sont publics.
 }
 ```
 
-`tsconfig.json` : celui de R2.13, avec `"include": ["src", "attaques.ts"]`. `.env` :
+`tsconfig.json` : celui de R2.12, avec `"include": ["src", "attaques.ts"]`. `.env` :
 `SESSION_SECRET=` suivi d'une valeur aléatoire (il sert après correction).
 
 Comptes de test : `ana@ecole-musique.test` / `violoncelle` (élève, prêt 1) ;

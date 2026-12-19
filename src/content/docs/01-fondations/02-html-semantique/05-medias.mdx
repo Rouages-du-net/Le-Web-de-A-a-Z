@@ -4,13 +4,14 @@ description: "Intégrer des images, du son et de la vidéo : performance, access
 sidebar:
   order: 8
   badge:
-    text: R1.11
+    text: R1.10
     variant: note
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
@@ -365,6 +366,78 @@ Pour vos projets :
 - **demandez l'accord des personnes reconnaissables** sur une photo ou
   une vidéo : c'est leur droit à l'image, distinct du droit d'auteur.
 
+## Mesurer le poids d'une page
+
+Chaque octet d'une page traverse le réseau, est stocké par des serveurs et décodé par l'appareil du
+visiteur. Sur une connexion lente, c'est de l'attente ; à l'échelle de millions de visites, c'est
+de l'énergie et du matériel. **L'écoconception** commence par une mesure : vous ne réduisez bien que
+ce que vous avez pesé. Les images et les vidéos sont presque toujours la plus grosse part.
+
+### La mesure, dans l'onglet Réseau
+
+1. Ouvrez la page, puis les DevTools (`F12`), onglet **Réseau** (*Network*).
+2. Cochez la case qui **désactive le cache** : sinon, au second chargement, le navigateur réutilise
+   ce qu'il a déjà et la page paraît plus légère qu'elle ne l'est pour un premier visiteur.
+3. Rechargez la page.
+4. Lisez la **barre de résumé**, en bas du panneau : le nombre de requêtes et deux poids. Le poids
+   **transféré** est ce qui a traversé le réseau (compressé) ; le poids des **ressources** est ce
+   que le navigateur a décompressé. Pour l'écoconception, notez le poids transféré.
+5. Cliquez sur l'en-tête de la colonne de taille pour trier : les plus gros fichiers remontent.
+   Les filtres par type (images, polices, scripts) disent où va le poids.
+
+### Les ordres de grandeur
+
+Ce qui compte, ce sont les rapports entre ces poids, plus que les chiffres exacts.
+
+| Ressource | Ordre de grandeur |
+|---|---|
+| Le HTML d'une page de texte | quelques Ko |
+| Une feuille de style écrite à la main | quelques Ko à quelques dizaines de Ko |
+| Une police au format WOFF2, une graisse | quelques dizaines de Ko |
+| Une photo de téléphone, telle quelle | plusieurs Mo |
+| La même photo redimensionnée pour une largeur d'affichage de 800 pixels, en WebP | quelques dizaines à une centaine de Ko |
+| Une vidéo intégrée depuis une plateforme | les scripts du lecteur avant même la lecture : mesurez-les, ils pèsent souvent plus que tout le reste de la page |
+
+Une seule photo non retouchée pèse donc autant que des centaines de pages de texte. C'est pour cela
+que les SAÉ du livre fixent un poids maximal ou demandent de le mesurer.
+
+### Les leviers, du plus rentable au moins rentable
+
+- **Redimensionner et convertir les images** (voir [Choisir un format](#choisir-un-format)) ; servir
+  plusieurs tailles avec `srcset` si l'affichage varie.
+- **Différer** ce qui n'est pas visible : `loading="lazy"` sur les images du bas de page,
+  `preload="none"` et une image `poster` sur une vidéo.
+- **Ne pas lancer de média tout seul** : une vidéo en lecture automatique se télécharge même si
+  personne ne la regarde.
+- **Remplacer une intégration lourde par un lien** quand la vidéo n'est pas l'essentiel de la page.
+- **Limiter les polices** : la police du système, ou une seule famille en WOFF2, avec les seules
+  graisses utilisées.
+
+Le poids ne dit pas tout de l'impact d'un site : la fabrication des appareils en représente une
+grande part, et c'est ce que la ressource « Transition écologique et numérique responsable » (R1.17)
+vous apprend à évaluer. Mais c'est la part que vous, intégrateur, contrôlez directement.
+
+<ExerciseBlock title="Exercice : peser, réduire, repeser" difficulty={1}>
+
+Sur une page que vous avez intégrée (la page du concert ci-dessous, ou votre portfolio) :
+
+1. Mesurez-la à cache désactivé et notez le nombre de requêtes et le poids transféré.
+2. Notez les trois fichiers les plus lourds et leur type.
+3. Appliquez un levier à chacun (redimensionner, convertir, différer, retirer).
+4. Mesurez de nouveau et remplissez le tableau :
+
+```md
+| Fichier | Avant | Après | Levier appliqué |
+|---|---|---|---|
+| concert.jpg | | | |
+| **Total transféré** | | | |
+```
+
+5. Vérifiez que la page n'a rien perdu : mêmes images visibles, même texte alternatif, même
+   lecture possible au clavier.
+
+</ExerciseBlock>
+
 ## À vous : la page du concert
 
 <ExerciseBlock title="Exercice : intégrer les médias du concert" difficulty={2}>
@@ -487,8 +560,9 @@ présentation avec [Sélecteurs et cascade](/01-fondations/03-css-les-bases/01-s
 
 <TeacherNote title="Images, audio et vidéo — TP S1">
 
-**Positionnement :** R1.11, item « intégration de contenus multimédia
-(image, audio, vidéo…) » et bases de l'accessibilité ; AC14.02. Réinvesti
+**Positionnement :** R1.10, items « intégration de contenus multimédia » et « découverte de
+l'accessibilité » ; <AC code="AC14.01" />. La section « Mesurer le poids d'une page » sert l'interface
+avec R1.17 (écoconception). Réinvesti
 en SAÉ 1.05, où les étudiants intègrent leurs propres productions : c'est
 le bon moment pour poser la question des droits.
 
@@ -499,11 +573,13 @@ de téléphone (10 min) → `figure`, `picture` présenté sans exercice
 (5 min) → `<video>` et `<audio>`, quiz de l'autoplay (15 min) →
 sous-titres : faire écrire à chaque binôme un fichier `.vtt` de trois
 blocs pour une vidéo de leur téléphone, l'ouvrir dans le navigateur
-avec un serveur local (15 min) → iframe, `title`, mode de
+avec un serveur local (10 min) → iframe, `title`, mode de
 confidentialité renforcée (5 min) → droits d'auteur et licences, en
 partant d'une image trouvée sur un moteur de recherche (5 min) →
-lancement de l'exercice du concert (10 min, à terminer hors séance).
-L'activité IA se fait hors séance.
+poids d'une page : démonstration dans l'onglet Réseau sur la page d'un
+site réel (5 min) → lancement de l'exercice du concert (10 min, à
+terminer hors séance) ; « Peser, réduire, repeser » se fait sur la page
+du concert terminée. L'activité IA se fait en séance dans IN12.
 
 **Matériel :** quelques fichiers de test (une photo, une courte vidéo
 MP4) à distribuer, pour ne pas dépendre du réseau de la salle. Le fichier

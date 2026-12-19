@@ -8,6 +8,7 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
@@ -91,6 +92,59 @@ Faites l'essai : désindentez quelques lignes d'un fichier HTML, enregistrez, l'
   terminal placé dans le dossier, `code .` fait la même chose (le point désigne « le dossier
   courant »).
 </CommonError>
+
+### Configurer un assistant IA dans l'éditeur
+
+Un **assistant de code** (GitHub Copilot, proposé dans VS Code, ou l'assistant d'un autre éditeur)
+s'utilise de trois façons, qui n'engagent pas la même chose :
+
+| Mode | Ce qu'il fait | Ce que vous gardez en main |
+|---|---|---|
+| **Complétion** | Propose la suite de la ligne en gris pendant que vous tapez ; `Tab` l'accepte, `Échap` la refuse | Chaque ligne acceptée, une par une |
+| **Chat** | Répond à une question dans un panneau, à partir du fichier ouvert | Ce que vous copiez dans vos fichiers |
+| **Agent** | Modifie lui-même vos fichiers et lance des commandes | Les validations qu'il vous demande, et la relecture du résultat |
+
+Le livre ne vous interdit aucun de ces modes (voir [Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/)).
+Il vous demande de savoir les **régler**, comme n'importe quel outil du poste. Quatre réglages
+comptent.
+
+1. **Activer, ou non.** L'assistant demande en général une connexion à un compte. Ses réglages se
+   trouvent en tapant son nom dans les paramètres (`Ctrl` + `,`) : vous pouvez l'y couper
+   complètement, ou seulement pour certains langages. Le nom exact des réglages change d'une
+   version à l'autre ; ce qui ne change pas, c'est l'endroit où chercher.
+2. **Régler par projet.** Les paramètres d'un dossier s'écrivent dans `.vscode/settings.json`,
+   à la racine du projet, et l'emportent sur vos réglages personnels. Pour Copilot, au moment où
+   ces lignes sont écrites, ce fichier coupe la complétion dans ce dossier seulement :
+
+   ```json
+   {
+     "github.copilot.enable": { "*": false }
+   }
+   ```
+
+   Vérifiez le nom du réglage dans les paramètres de votre version avant de vous y fier :
+   c'est l'expérience ci-dessous, pas ce livre, qui vous dira s'il fonctionne.
+3. **Savoir ce qui part.** Pour vous répondre, l'assistant envoie à un serveur le fichier ouvert et
+   souvent des fichiers voisins. N'ouvrez pas avec l'assistant actif un dossier qui contient un
+   secret (`.env`, clé d'API, mot de passe) ou des données personnelles qui ne sont pas les vôtres.
+   Lisez dans les réglages de votre compte chez le fournisseur ce qu'il fait de ces envois.
+4. **Choisir quand le couper.** Pendant un quiz de prédiction ou un exercice « prédire puis
+   comparer », la complétion prédit **à votre place** : il n'y a plus d'écart à retenir. Coupez-la
+   le temps de l'exercice, puis rallumez-la. Faites de même si la consigne d'une épreuve le demande.
+
+<ExerciseBlock title="Vérifier que le réglage agit" difficulty={1}>
+
+Si vous n'avez pas d'assistant, passez cet exercice : rien dans le livre n'en exige un.
+
+1. Dans un dossier d'essai, créez `essai.js` et tapez `function aireRectangle(`. Attendez deux
+   secondes : une suggestion grise apparaît-elle ?
+2. Créez `.vscode/settings.json` avec le réglage du point 2 (ou celui que vous avez trouvé dans les
+   paramètres de votre assistant). Fermez puis rouvrez le dossier.
+3. Recommencez l'étape 1. Notez ce que vous observez. Si une suggestion apparaît encore, le réglage
+   ne porte pas ce nom dans votre version : cherchez le bon dans les paramètres.
+4. Supprimez `.vscode/settings.json` et vérifiez que la complétion revient.
+
+</ExerciseBlock>
 
 ## Le navigateur et ses outils
 
@@ -366,10 +420,14 @@ Gardez cette liste ; un poste est prêt quand chaque point est vérifié.
 - `git --version` répond ; `git config --global --list` affiche votre nom et votre adresse.
 - `npx serve` lancé dans un dossier de site affiche votre page sur `localhost`.
 
-<TeacherNote title="Installer son poste — R1.13 (environnement de travail)">
+<TeacherNote title="Installer son poste — R1.10, R1.11 et R1.12 (environnement de travail)">
 
-**Visée :** AC14.01 « Exploiter de manière autonome un environnement de développement efficace et
-productif ». R1.13 : « gérer son poste de travail ». Cette page peut être faite seul par
+**Visée :** l'environnement de travail n'est plus un AC au PN 2027 : il devient la composante
+essentielle CE4.04 « en utilisant les outils, notamment les IA, permettant un développement efficace
+et productif ». Trois fiches s'y réfèrent : R1.10 « Configuration et utilisation de son environnement
+de développement (éditeur, plugins, assistants IA) », R1.11 « Présentation et configuration des outils
+de développement web » et R1.12, dont l'objectif est « l'administration d'un poste de travail ». La
+section sur l'assistant IA sert aussi <AC code="AC14.02" />. Cette page peut être faite seul par
 l'étudiant avant la rentrée ; en séance, elle sert surtout au dépannage.
 
 **Déroulé suggéré (TP 1 h 30, première semaine) :**
@@ -379,6 +437,10 @@ l'étudiant avant la rentrée ; en séance, elle sert surtout au dépannage.
 4. Git, `user.name`, `user.email`, `init.defaultBranch` — 10 min
 5. `npx serve` dans un dossier de site, quiz « mauvais dossier » — 10 min
 6. Exercice « Diagnostiquer quatre postes » en binômes, puis dépannage individuel — 20 min
+
+L'exercice « Vérifier que le réglage agit » (assistant IA, 15 min) se fait dans la séance « IA pour
+l'intégration » de R1.10 (IN12 du plan de la Partie 1), pas ici : les comptes des assistants ne
+sont pas toujours prêts en première semaine.
 
 **À préparer :** l'adresse et le port du proxy de l'établissement, et le certificat de son
 inspection TLS s'il y en a une. Vérifiez avant la séance qu'un `npx serve` passe sur le réseau

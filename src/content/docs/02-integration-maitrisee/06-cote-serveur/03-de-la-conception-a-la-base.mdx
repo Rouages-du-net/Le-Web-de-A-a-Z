@@ -4,13 +4,14 @@ description: "MCD, MLD et MPD formalisés, passage des cardinalités aux tables,
 sidebar:
   order: 3
   badge:
-    text: R2.14
+    text: R2.13
     variant: note
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CodePlayground from '@/components/interactive/CodePlayground';
@@ -648,31 +649,35 @@ l'ordre des clés étrangères (scènes et artistes, puis concerts, puis partici
   </ol>
 </LLMActivity>
 
-<TeacherNote title="De la conception à la base — R2.14">
+<TeacherNote title="De la conception à la base — R2.13">
 
-**Visée :** AC14.05 « Modéliser les données d'une application Web ». Items de R2.14 traités :
-« analyse et modélisation des données du modèle conceptuel au modèle physique » (MCD, MLD, MPD,
-règles de passage) ; « langage de définition et de manipulation de données » (LDD et LMD nommés,
-`UPDATE` et `DELETE` ajoutés au `SELECT`, `JOIN` et `INSERT` de 2.6.2) ; « exploitation de
-systèmes de gestion de base de données relationnelles et des outils liés (console, logiciel
-client, interface web) » ; « introduction aux formats d'échange (CSV, XML, JSON…) et sauvegarde /
-migration de bases de données ». R2.14 est un prérequis déclaré de R2.11 (CMS) et R2.13.
+**Visée :** <AC code="AC14.05" />. Thématiques de R2.13 (PN 2027, 15 h dont 5 h de TP)
+traitées : « modélisation des données : du modèle conceptuel au modèle physique » (MCD, MLD, MPD,
+règles de passage) ; « langage de définition et de manipulation de données (SQL) » (LDD et LMD
+nommés, `UPDATE` et `DELETE` ajoutés au `SELECT`, `JOIN` et `INSERT` de 2.6.2) ; « exploitation
+de systèmes de gestion de base de données relationnelles » (console, logiciel client) ;
+« introduction aux formats d'échange, sauvegarde et migration de bases de données ». Le PN 2027
+ne déclare pas de prérequis entre ressources ; R2.13 sert aussi R2.10 (sauvegarde et migration
+d'un CMS) et la SAÉ 2.01.
 
 **Placement :** les sections MCD et MLD peuvent précéder
 [Modéliser et stocker](/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker/) ; la
-suite suppose son SQL (`CREATE TABLE`, `SELECT`, `JOIN`, `INSERT`). Le PN donne 15 h à R2.14 ;
-ce chapitre et 2.6.2 en couvrent l'essentiel, le reste est à consacrer à des entraînements de
-modélisation et de requêtes sur d'autres domaines.
+suite suppose son SQL (`CREATE TABLE`, `SELECT`, `JOIN`, `INSERT`). Le plan de R2.13 (SI1 à SI9,
+dans l'[introduction de la partie](/02-integration-maitrisee/)) répartit ce chapitre et 2.6.2 sur
+15 h, avec des entraînements de modélisation sur d'autres domaines et la modélisation du projet de
+la SAÉ 2.01.
 
-**Déroulé suggéré (TD 2 h puis TP 2 h) :**
+**Déroulé suggéré (SI1 à SI6) :** le CM SI1 reprend les trois niveaux et les relations ; la
+partie TD ci-dessous correspond à SI2 (SI3 l'applique à deux autres domaines), la partie TP à SI4
+et SI6 ; le SQL sur papier de SI5 reprend les requêtes de 2.6.2 et de ce chapitre.
 
-*TD (sur papier) :*
+*TD (SI2, sur papier, 2 h) :*
 1. Trois niveaux, règles de gestion et dictionnaire des données du festival — 20 min
 2. MCD : entités, associations, propriété portée par l'association, cardinalités lues à voix haute ; erreur Merise/UML — 30 min
 3. Règles de passage au MLD, quiz du bénévole — 25 min
 4. Exercice du prêt de matériel, questions 1 à 4 (MLD inclus) — 45 min
 
-*TP (machine, `sqlite3` installé) :*
+*TP (SI4 puis SI6, machine, `sqlite3` installé) :*
 1. MPD du prêt de matériel, création de la base avec la console, `PRAGMA foreign_keys`, `UPDATE` et `DELETE` avec `WHERE` testé d'abord en `SELECT` — 30 min
 2. Client graphique : ouvrir la base, vérifier, provoquer puis lever le verrou « database is locked » — 15 min
 3. Formats d'échange : playground (CSV naïf, point-virgule, XML), exports et import par la console — 30 min

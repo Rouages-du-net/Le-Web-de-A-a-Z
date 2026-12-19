@@ -1,0 +1,598 @@
+---
+title: "Atelier : intégrer une maquette"
+description: "Quatre heures pour passer d'une maquette graphique à une page : lire les cotes, relire l'accessibilité de la maquette, extraire les variables CSS, exporter les ressources, intégrer en HTML sémantique et CSS, puis mesurer l'écart entre la maquette et le rendu"
+sidebar:
+  order: 11
+  badge:
+    text: R1.10
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/01-fondations/03-css-les-bases/06-integrer-une-maquette';
+import maquetteAccueil from '@/assets/maquettes/la-rustine-accueil.svg';
+import maquetteCalque from '@/assets/maquettes/la-rustine-accueil-calque.svg';
+import maquettePlanche from '@/assets/maquettes/la-rustine-planche.svg';
+
+« La Rustine » est un atelier vélo associatif : on y vient réparer son vélo soi-même, avec les
+outils et les conseils des bénévoles. Une graphiste bénévole a dessiné la nouvelle page d'accueil
+et vous en confie l'intégration. Elle vous envoie deux fichiers : la **maquette** de la page,
+avec ses cotes, et une **planche de styles** (couleurs, typographie, espacements, états des
+boutons et des liens).
+
+Jusqu'ici, vous avez construit vos pages à partir d'un texte et de vos propres choix. Dans une
+équipe, la page est le plus souvent dessinée avant d'être codée : votre travail consiste alors à
+la **traduire** fidèlement, à repérer ce que le dessin ne dit pas, et à **mesurer** ce qui
+sépare votre rendu de la maquette. C'est l'apprentissage critique
+<AC code="AC14.01" /> du programme national.
+
+Cet atelier n'utilise que ce que vous avez vu dans [CSS : les bases](/01-fondations/03-css-les-bases/01-selecteurs-cascade/) :
+sélecteurs, modèle de boîte, unités et Flexbox. Une seule notion est nouvelle, les **variables
+CSS**, et elle est présentée à l'étape 3.
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | Intégrer la page d'accueil de La Rustine à partir de sa maquette, et documenter chaque écart |
+| **Durée** | 4 h : deux séances de 2 h |
+| **Matériel** | Un navigateur avec ses DevTools, votre éditeur, les trois fichiers de la maquette (ci-dessous). Aucun outil de maquettage n'est nécessaire |
+| **Travail** | Seul ou en binôme ; chacun sait expliquer chaque règle CSS |
+| **Livrable** | Un dossier `la-rustine/` avec `index.html`, `styles.css`, `images/`, et un fichier `ecarts.md` : la liste des écarts entre la maquette et le rendu, et les questions posées à la graphiste |
+
+| Séance | Thème | Critère « terminé » |
+|---|---|---|
+| 1 | Lire, relire et préparer | Les variables CSS sont écrites dans `styles.css` ; les ressources sont exportées et pesées ; la note à la graphiste liste les trois défauts d'accessibilité de la maquette |
+| 2 | Intégrer et mesurer | La page passe le validateur W3C, se lit sans CSS, s'affiche sans défilement horizontal à 320 px, se parcourt au clavier ; superposée à la maquette, elle ne présente plus que des écarts listés et justifiés dans `ecarts.md` |
+
+## Ce que vous savez déjà
+
+<Prerequisite items={[
+  "Les balises sémantiques et la hiérarchie des titres (1.2.1 Balises et sens)",
+  "Les cinq réflexes d'accessibilité, le test du clavier et le contraste (1.2.2 Accessibilité)",
+  "Les formats d'image, width et height, le texte alternatif (1.2.5 Médias)",
+  "Le modèle de boîte, box-sizing et les unités rem (1.3.2)",
+  "Flexbox et la méthode en cinq étapes d'un layout (1.3.3 et 1.3.4)"
+]} />
+
+## La maquette
+
+Voici les deux fichiers. Ouvrez chacun dans un nouvel onglet pour le voir en taille réelle : la
+maquette fait 1 200 pixels de large.
+
+<figure>
+  <img src={maquetteAccueil.src} width="1200" height="1516" loading="lazy"
+       alt="Maquette de la page d'accueil de La Rustine, avec ses cotes en magenta. Son contenu est détaillé dans le tableau qui suit." />
+  <figcaption>
+    La page d'accueil, version bureau, avec ses cotes en magenta.
+    <a href={maquetteAccueil.src}>Ouvrir la maquette en taille réelle</a> ·
+    <a href={maquetteCalque.src}>la même sans les cotes</a>, pour la superposition de l'étape 7.
+  </figcaption>
+</figure>
+
+<figure>
+  <img src={maquettePlanche.src} width="1200" height="820" loading="lazy"
+       alt="Planche de styles de La Rustine : huit couleurs, six styles de texte, l'échelle des espacements, et les états normal, survol et focus des boutons et des liens. Les valeurs sont reprises dans le tableau qui suit." />
+  <figcaption>
+    La planche de styles. <a href={maquettePlanche.src}>Ouvrir la planche en taille réelle</a>.
+  </figcaption>
+</figure>
+
+Les deux fichiers sont des images **SVG** : du texte, que vous pouvez ouvrir dans votre éditeur.
+Chaque zone de la page y est un groupe commenté (`<g id="entete">`, `<g id="accueil">`…), et
+les cotes sont dans un groupe à part, `<g id="cotes">`. Dans un vrai projet, la maquette vivrait
+dans un outil de maquettage (Figma ou Penpot, par exemple) : en sélectionnant un élément, on y lit
+ses dimensions, ses couleurs et ses espacements. Ce que vous apprenez ici, lire et vérifier des
+valeurs, ne dépend pas de l'outil.
+
+Le tableau reprend toutes les spécifications : il suffit, à lui seul, pour faire l'atelier.
+
+| Zone | Ce que dit la maquette (valeurs en pixels CSS) |
+|---|---|
+| **Page** | Cadre de 1 200 ; contenu de **1 056 au plus**, centré (de x = 72 à x = 1 128) ; police système sans empattement ; texte courant 16 / 24 (taille / interligne), couleur « texte » sur « fond » |
+| **En-tête** | Hauteur 72, fond blanc, filet bas de 1 en couleur « bordure ». Logo : une roue de 32 et « La Rustine » en 22 gras. Menu : quatre liens en 16, espacés de 32, puis le bouton « Adhérer » (principal, 104 × 48) |
+| **Accueil** | Fond « fond doux », marges internes 64 en haut et en bas. Deux colonnes de 504 séparées de 48. À gauche : titre 1 (40 / 48, gras), 16 dessous, chapô (18 / 28), 32 dessous, deux boutons de 48 de haut séparés de 16, « Venir à l'atelier » (principal) et « Voir les horaires » (secondaire). À droite : une photo 16:9 de 504 × 284, rayon 12 |
+| **Ce que nous faisons** | Fond blanc, marges internes 64. Titre 2 (28 / 36, gras), 24 dessous, trois cartes de 336 × 220 séparées de 24 : marge interne 24, filet 1 « bordure », rayon 12 ; une icône de 48 (couleur « primaire »), 16 dessous, un titre 3 (20 / 28, gras), 8 dessous, un texte de 16 / 24 |
+| **Prochains ateliers** | Fond « fond doux », marges internes 64. Titre 2, 24 dessous, trois lignes de 80 de haut séparées par des filets de 1 : à gauche le titre de l'atelier (18 / 28, gras) et sa date (14 / 20, couleur « discret ») ; à droite un lien « S'inscrire » |
+| **Pied de page** | Fond « texte », texte « fond », marges internes 48. À gauche, nom, adresse et horaires (16 / 24), puis les liens légaux en 14. À droite, « Nous suivre » et trois icônes-liens de **18 × 18 séparées de 4** |
+| **Couleurs** | texte `#1f2933` · fond `#ffffff` · fond doux `#f4f1ea` · primaire `#1d6b4f` · primaire foncé `#14523c` · bordure `#d6d1c4` · discret `#8a8f98` · focus `#b45309` |
+| **États** | Bouton principal : fond « primaire » ; au survol, « primaire foncé » ; au focus clavier, un anneau de 3 en couleur « focus », décalé de 3. Bouton secondaire : filet de 2 et texte « primaire » ; au survol, fond « primaire » et texte blanc. Lien : « primaire », souligné ; au survol, « primaire foncé » |
+| **Ce que la maquette ne montre pas** | La version pour téléphone, les états des icônes du pied de page, et la photo elle-même (un aplat en tient la place) |
+
+## Séance 1 (2 h) : lire, relire et préparer
+
+**Objectif.** Avant d'écrire une ligne de HTML, savoir tout ce que la maquette dit, repérer ce
+qu'elle ne dit pas, et préparer les variables et les ressources.
+
+### Étape 1 : lire la maquette
+
+Lisez la maquette avec un crayon, dans cet ordre :
+
+1. **La grille.** Où commence et où finit le contenu ? Ici, toutes les zones s'alignent sur les
+   mêmes bords, x = 72 et x = 1 128 : c'est **une** largeur de contenu, que vous écrirez une seule
+   fois. Comptez les colonnes de chaque zone : deux dans l'accueil, trois cartes plus bas.
+2. **Les cotes et les espacements.** Relevez toutes les valeurs différentes : 4, 8, 16, 24, 32,
+   48, 64. C'est une **échelle** : la graphiste n'utilise que ces valeurs. Une cote qui n'y
+   figure pas (un 20, un 36) est soit une erreur de dessin, soit une exception à faire confirmer.
+3. **La typographie.** Six styles de texte, chacun avec sa taille, son interligne et sa graisse.
+   Notez à quel élément HTML chacun correspond : le titre 1 sera un `h1`, le chapô un paragraphe
+   d'une classe à part.
+4. **Les couleurs.** Huit couleurs nommées. Le nom compte autant que la valeur : « primaire »
+   dit à quoi sert la couleur, `#1d6b4f` ne le dit pas.
+5. **Les états.** Normal, survol, focus clavier : chaque élément interactif doit avoir les trois.
+   Cherchez ceux qui manquent.
+6. **Ce qui n'est pas dessiné.** Le téléphone, un titre plus long que prévu, une photo absente :
+   une maquette montre un cas, la page doit les supporter tous.
+
+Notez vos questions au fur et à mesure dans `ecarts.md`. Exemple : « La version téléphone n'est
+pas dessinée : je propose que les colonnes s'empilent, dans l'ordre de lecture. D'accord ? »
+
+### Étape 2 : relire l'accessibilité de la maquette
+
+Une maquette peut contenir des défauts d'accessibilité, et c'est bien moins cher de les corriger
+sur le dessin que dans le code. Relisez celle-ci sur trois points.
+
+**Les contrastes.** Mesurez chaque couple texte et fond de la planche avec un outil de contraste
+(celui des DevTools, vu dans [Premiers layouts](/01-fondations/03-css-les-bases/04-premiers-layouts/),
+ou tout calculateur de contraste WCAG). Les WCAG demandent au moins 4,5:1 pour un texte courant
+et 3:1 pour un grand texte (niveau AA), et 3:1 pour ce qui permet de repérer un composant ou son
+état, comme un anneau de focus (critère 1.4.11).
+
+| Couple | Ratio | Verdict |
+|---|---|---|
+| texte `#1f2933` sur fond doux `#f4f1ea` | 13,08:1 | conforme |
+| blanc sur primaire `#1d6b4f` (boutons) | 6,43:1 | conforme |
+| primaire `#1d6b4f` sur fond doux (bouton secondaire, liens) | 5,70:1 | conforme |
+| **discret `#8a8f98` sur fond doux (dates, en 14)** | **2,88:1** | **non conforme** : il faut 4,5:1 |
+| focus `#b45309` sur fond doux | 4,45:1 | conforme pour un anneau de focus (3:1) |
+| **focus `#b45309` sur texte `#1f2933` (pied de page)** | **2,94:1** | **non conforme** : l'anneau ne se verrait pas sur le fond sombre |
+
+**Les tailles de cible.** Une cible (lien, bouton) doit mesurer au moins 24 × 24 pixels CSS, ou
+être assez espacée de ses voisines (critère 2.5.8 des WCAG 2.2, niveau AA) : un cercle de 24 de
+diamètre centré sur chaque cible ne doit toucher aucune autre cible. Les icônes du pied de page
+font 18 × 18 et sont espacées de 4 : leurs centres sont à 22 l'un de l'autre, moins que 24. Elles
+ne passent pas.
+
+**L'ordre de lecture.** Numérotez les blocs dans l'ordre où vous les liriez : logo, menu, titre,
+chapô, boutons, photo, titre « Ce que nous faisons », cartes de gauche à droite, et ainsi de
+suite. Cet ordre sera celui de votre HTML, donc celui du lecteur d'écran et de la touche Tab.
+S'il ne correspond pas à l'ordre visuel, c'est la maquette qu'il faut discuter, pas le CSS qu'il
+faut tordre.
+
+<KeyConcept title="Une maquette se relit, comme du code">
+  Intégrer, ce n'est pas recopier : c'est aussi le premier contrôle de la maquette. Un contraste
+  insuffisant, une cible trop petite ou un état manquant repérés sur le dessin se corrigent en une
+  minute, d'un commun accord. Découverts après la mise en ligne, ils coûtent une correction, un
+  nouveau déploiement, et parfois une plainte. Ne corrigez pas en silence : proposez une
+  correction à la graphiste, puis notez sa réponse dans `ecarts.md`.
+</KeyConcept>
+
+Pour cet atelier, considérez que la graphiste a accepté vos trois propositions : la couleur
+« discret » devient `#5f6670` (5,14:1 sur le fond doux), les icônes du pied de page deviennent
+des cibles de 24 × 24 (l'icône reste dessinée en 18), et le pied de page reçoit un anneau de
+focus clair, `#f2b33d` (7,93:1 sur le fond sombre).
+
+### Étape 3 : extraire les variables CSS
+
+Les couleurs et l'échelle d'espacement reviendront des dizaines de fois dans votre feuille de
+style. Plutôt que de recopier `#1d6b4f` partout, déclarez-les une fois, avec le nom que leur a
+donné la graphiste, dans des **variables CSS** (le nom officiel est « propriétés
+personnalisées ») :
+
+```css
+:root {
+  --couleur-primaire: #1d6b4f;   /* déclarer : deux tirets, puis le nom */
+  --espace-4: 1.5rem;            /* 24 */
+}
+
+.bouton-principal {
+  background: var(--couleur-primaire);  /* utiliser : var(--nom) */
+  padding: 0.625rem var(--espace-4);
+}
+```
+
+`:root` désigne l'élément racine, `html` : toutes les règles de la page peuvent lire ses
+variables. Si la graphiste change la couleur principale, vous modifiez **une** ligne. Le chapitre
+[Variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/) du S2 ira plus loin
+(thème sombre, variables locales à un composant) ; ici, elles servent à une seule chose : porter
+les valeurs de la planche.
+
+Trois conversions à faire en écrivant vos variables :
+
+- **Les tailles en `rem`** : divisez par 16. 24 devient `1.5rem`, 18 devient `1.125rem`, 40
+  devient `2.5rem`. Le texte et les espacements suivront si l'utilisateur agrandit la police de
+  son navigateur.
+- **Les interlignes sans unité** : divisez l'interligne par la taille. 40 / 48 donne
+  `line-height: 1.2`, 16 / 24 donne `1.5`. Certains rapports ne tombent pas juste (36 / 28 =
+  1,2857…) : arrondir à `1.3` est un écart acceptable, d'une fraction de pixel par ligne.
+- **Les noms** : gardez ceux de la planche, en minuscules, avec des tirets, préfixés par leur
+  famille : `--couleur-…`, `--espace-…`, `--rayon-…`.
+
+<CodePlayground
+  client:load
+  title="Les variables de La Rustine"
+  template="static"
+  difficulty={1}
+  files={code.playgroundVariables}
+  activeFile="/styles.css"
+/>
+
+Changez la valeur de `--couleur-primaire` : les deux boutons et le lien changent ensemble.
+Passez la souris sur les boutons, puis cliquez dans l'aperçu et appuyez sur Tab pour voir l'anneau
+de focus.
+
+### Étape 4 : exporter les ressources
+
+La page a besoin de trois sortes de ressources. Pour chacune, choisissez un format, une taille,
+et pesez le fichier obtenu (voir [Médias](/01-fondations/02-html-semantique/05-medias/) pour les
+formats).
+
+| Ressource | Format | Taille du fichier exporté | Remarques |
+|---|---|---|---|
+| Logo (la roue) | SVG | — (vectoriel) | Écrit directement dans le HTML ou dans un fichier `images/logo.svg` |
+| Trois icônes des cartes, trois du pied de page | SVG | — (vectoriel) | Décoratives à côté d'un texte : `aria-hidden="true"` sur le `<svg>` |
+| Photo de l'accueil | WebP ou JPEG | 1 008 × 568 : deux fois la taille affichée, pour les écrans à haute densité | Attributs `width` et `height`, texte alternatif |
+
+Quelques règles valent pour toute maquette :
+
+- **N'exportez pas du texte en image.** Un titre en image ne s'agrandit pas, ne se traduit pas,
+  n'est pas lu par tous les lecteurs d'écran, et pèse plus lourd que le même texte en HTML.
+- **Nettoyez les SVG exportés.** Un outil de dessin y laisse souvent des métadonnées, des
+  identifiants générés et des groupes vides. Gardez l'attribut `viewBox` : c'est lui qui permet
+  de redimensionner le dessin.
+- **Pesez avant d'intégrer.** Ouvrez l'onglet Network des DevTools (voir
+  [DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/)), rechargez la page et
+  lisez la colonne de taille : la photo sera très probablement la ressource la plus lourde de
+  la page. Comparez plusieurs réglages de qualité et gardez le plus léger dont le rendu reste
+  net à l'œil. Notez le poids retenu dans `ecarts.md` : c'est la première mesure d'écoconception
+  de votre page.
+- **Nommez les fichiers** en minuscules, sans espaces ni accents : `atelier-derailleur.webp`.
+
+Pour l'atelier, prenez n'importe quelle photo libre de droits sur le thème du vélo, ou
+photographiez un vélo vous-même : la maquette n'en fournit qu'un aplat.
+
+**Terminé quand** : `styles.css` contient les variables de la planche (corrigées à l'étape 2),
+les ressources sont exportées dans `images/` avec leur poids noté, et `ecarts.md` contient la
+note à la graphiste avec les trois défauts d'accessibilité et vos questions.
+
+## Séance 2 (2 h) : intégrer et mesurer
+
+**Objectif.** Une page fidèle à la maquette là où c'est voulu, différente là où c'est justifié,
+et la preuve de l'un et de l'autre.
+
+### Étape 5 : traduire en HTML sémantique
+
+Reprenez la maquette et entourez chaque bloc en lui donnant un nom d'élément HTML. La structure
+vient du **sens**, pas de l'apparence : les trois cartes sont une liste (`ul`), parce qu'elles
+forment une énumération ; les prochains ateliers aussi.
+
+```html
+<header class="entete">            <!-- logo + nav (menu dans une liste) -->
+<main>
+  <section class="accueil">         <!-- h1, p.chapo, p.boutons, img -->
+  <section class="activites">       <!-- h2, ul.cartes > li.carte (svg, h3, p) -->
+  <section class="prochains">       <!-- h2, ul.seances > li.seance (h3, p.date, a) -->
+</main>
+<footer class="pied">               <!-- adresse, liens légaux, ul.reseaux -->
+```
+
+Les boutons de l'accueil, « Venir à l'atelier » et « Voir les horaires », mènent à une autre
+partie du site : ce sont des **liens** (`<a>`) qui ont l'apparence de boutons. Un `<button>` sert
+à déclencher une action dans la page (voir [Accessibilité](/01-fondations/02-html-semantique/02-accessibilite/)).
+Les icônes du pied de page n'ont pas de texte visible : chaque lien reçoit un nom
+(`aria-label="Lettre d'information"`), sinon un lecteur d'écran n'annoncerait que « lien ».
+
+Avant d'écrire la moindre règle CSS, affichez votre page **sans style** : elle doit se lire dans
+l'ordre numéroté à l'étape 2, et passer le validateur du W3C.
+
+### Étape 6 : écrire le CSS, du général au particulier
+
+Suivez la méthode de [Premiers layouts](/01-fondations/03-css-les-bases/04-premiers-layouts/) :
+base commune, typographie, conteneur, grandes zones, composants. Deux traductions demandent une
+attention particulière.
+
+**La largeur du contenu.** « 1 056 au plus, centré » se traduit par un conteneur avec
+`max-width` et `margin: 0 auto`, réutilisé dans chaque zone. Les fonds (blanc, fond doux, sombre)
+couvrent toute la largeur : ils sont sur la `section`, le conteneur est à l'intérieur.
+
+**Les colonnes et les cartes.** Ne recopiez pas les largeurs de la maquette (504, 336) : elles
+sont le **résultat** d'une largeur de contenu et d'un espacement. Avec Flexbox, `gap: 1.5rem` et
+`flex: 1 1 15rem` sur chaque carte donnent trois cartes de 336 dans un contenu de 1 056, et des
+cartes empilées sur un téléphone.
+
+<PredictionQuiz
+  client:load
+  id="largeur-carte"
+  code={code.quizCarte}
+  language="css"
+  question="Quelle largeur la carte occupe-t-elle à l'écran ?"
+  options={[
+    { text: "336 px, comme sur la maquette", correct: false },
+    { text: "384 px", correct: false },
+    { text: "386 px", correct: true },
+    { text: "288 px", correct: false }
+  ]}
+  explanation="Sans box-sizing, la valeur par défaut est content-box : width ne fixe que la largeur du contenu. Le navigateur ajoute la marge interne et le filet des deux côtés : 336 + 2 × 24 + 2 × 1 = 386 px. Trois cartes et deux espaces de 24 font alors 1 206 px au lieu de 1 056 : la troisième passe à la ligne. Avec box-sizing: border-box, la carte mesure bien 336 px. Mieux encore, n'écrivez pas de width : laissez flex calculer la largeur."
+/>
+
+<ExerciseBlock title="Exercice : la section « Ce que nous faisons »" difficulty={2}>
+
+Le HTML de la section est écrit, et la feuille de style contient déjà les variables. Écrivez le
+reste du CSS d'après la maquette, en n'utilisant que les variables pour les couleurs et les
+espacements. Élargissez puis réduisez l'aperçu : trois cartes côte à côte, puis empilées.
+
+<CodePlayground
+  client:load
+  title="Exercice : les cartes de La Rustine"
+  template="static"
+  difficulty={2}
+  files={code.exerciceCartes}
+  activeFile="/styles.css"
+/>
+
+<details>
+<summary>Solution</summary>
+
+```css
+.activites {
+  padding: var(--espace-7) 0;
+}
+
+.conteneur {
+  /* 1056 de contenu + 2 × 24 de marge interne, comptée dans max-width (border-box) */
+  max-width: calc(var(--largeur-contenu) + 2 * var(--espace-4));
+  margin: 0 auto;
+  padding: 0 var(--espace-4);
+}
+
+h2 {
+  margin: 0 0 var(--espace-4);
+  font-size: 1.75rem;
+  line-height: 1.3;
+}
+
+.cartes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carte {
+  flex: 1 1 15rem;
+  padding: var(--espace-4);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-carte);
+}
+
+.icone {
+  display: block;
+  color: var(--couleur-primaire);
+}
+
+.carte h3 {
+  margin: var(--espace-3) 0 var(--espace-2);
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.carte p {
+  margin: 0;
+}
+```
+
+Les icônes sont dessinées avec `stroke="currentColor"` : elles prennent la couleur de texte de
+leur élément, d'où `color` sur `.icone`. Le `calc()` additionne la largeur du contenu et les deux
+marges internes : sans lui, avec `max-width: var(--largeur-contenu)`, le contenu ne ferait que
+1 008 pixels, et tout serait décalé de 24 vers la droite. C'est exactement le genre d'écart que
+révèle l'étape suivante.
+
+</details>
+
+</ExerciseBlock>
+
+Voici une intégration complète de la page, avec les corrections acceptées à l'étape 2.
+Comparez-la à la vôtre **après** avoir écrit la vôtre : chaque différence est une question à
+vous poser (laquelle suit le mieux la maquette ? laquelle résiste le mieux à un contenu
+imprévu ?).
+
+<CodePlayground
+  client:load
+  title="La page d'accueil de La Rustine : une intégration possible"
+  template="static"
+  difficulty={2}
+  files={code.playgroundPage}
+/>
+
+### Étape 7 : mesurer l'écart entre la maquette et le rendu
+
+« Ça ressemble » n'est pas une mesure. Trois outils, du plus global au plus précis.
+
+**1. La superposition.** Affichez la maquette par-dessus votre page, à moitié transparente.
+Ouvrez votre page, passez en mode responsive des DevTools et réglez la largeur sur 1 200, celle
+de la maquette. Copiez dans votre dossier le fichier <a href={maquetteCalque.src}>sans les cotes</a> sous le nom
+`maquette.svg`, puis ajoutez **temporairement** cette règle à la fin de `styles.css` :
+
+```css
+/* Calque de contrôle : à retirer avant de rendre la page */
+html {
+  position: relative;
+}
+
+html::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1200px;
+  height: 1516px;
+  background: url("maquette.svg") no-repeat;
+  opacity: 0.5;
+  pointer-events: none; /* les clics traversent le calque */
+}
+```
+
+C'est un outil, pas une règle de la page : `position` sera expliqué au S2, dans
+[Positionner](/02-integration-maitrisee/01-css-avance/05-positionner/). Chaque bord dédoublé est
+un écart. Sans CSS, vous obtenez le même résultat en prenant une capture de la page entière
+(menu de commandes des DevTools, `Ctrl` + `Maj` + `P`, puis cherchez « screenshot » dans Chrome ;
+clic droit puis « Prendre une capture d'écran » dans Firefox) et en la superposant à la maquette
+dans un logiciel de dessin, avec une opacité de 50 %.
+
+**2. L'inspecteur.** Survolez un élément avec l'outil de sélection des DevTools : une infobulle
+donne sa largeur et sa hauteur, et la page colore son contenu, sa marge interne et sa marge.
+Le schéma du modèle de boîte, dans l'onglet des styles calculés, donne chaque valeur au pixel près.
+Comparez-les aux cotes : 24 de marge interne sur une carte, 64 au-dessus du titre de section.
+
+**3. La règle.** Pour mesurer la distance entre deux éléments qui ne sont pas parent et enfant,
+Firefox propose l'outil « Mesurer une portion de la page », à activer dans les paramètres des
+DevTools. Dans Chrome, à défaut, survolez les deux éléments et soustrayez leurs positions.
+
+Classez ensuite chaque écart trouvé :
+
+| Écart | Exemple dans La Rustine | Que faire |
+|---|---|---|
+| **Acceptable** : il vient du navigateur ou du contenu, pas de votre code | Les retours à la ligne diffèrent, parce que la police système n'est pas la même sur votre poste et sur celui de la graphiste ; un interligne arrondi décale le texte d'une fraction de pixel ; la largeur des boutons suit leur texte au lieu d'être fixée à 180 | Le noter dans `ecarts.md`, sans le corriger |
+| **À corriger** : votre code ne dit pas ce que dit la maquette | Tout le contenu décalé de 24 vers la droite (la marge interne comptée dans `max-width`, voir la solution de l'exercice) ; une ligne d'atelier de 81 au lieu de 80, parce que le filet s'ajoute à la hauteur ; un 16 au lieu d'un 24 ; une couleur hors de la planche ; un état focus absent | Corriger, puis superposer de nouveau |
+| **Voulu** : un écart décidé avec la graphiste | La couleur « discret », les cibles de 24 du pied de page, l'anneau de focus clair sur le fond sombre | Le noter avec sa raison et la date de l'accord |
+
+<CommonError title="Viser le pixel près à n'importe quel prix">
+  Pour faire coïncider un titre au pixel près, on est tenté de fixer des hauteurs, d'ajouter une
+  marge négative ou d'imposer un retour à la ligne avec `<br>`. La page colle à la maquette sur
+  votre écran, à 1 200 pixels, avec votre police… et casse ailleurs : un texte plus long déborde,
+  une autre police coupe le mot, le zoom superpose les blocs. Une maquette montre **un** cas.
+  Visez la fidélité aux **règles** de la maquette (l'échelle, la grille, les couleurs), pas à
+  la position de chaque lettre, et justifiez les écarts qui restent.
+</CommonError>
+
+### Étape 8 : au-delà de la maquette
+
+La maquette ne dessine qu'une largeur. Vérifiez ce qu'elle ne montre pas :
+
+1. **À 320 pixels de large** (mode responsive) : aucun défilement horizontal, les colonnes
+   s'empilent dans l'ordre de lecture, le menu passe à la ligne.
+2. **Au zoom de 200 %** (`Ctrl` + `+`) : aucun texte coupé ni superposé.
+3. **Au clavier seul** : chaque lien et chaque bouton reçoit un anneau de focus visible, dans
+   l'ordre de lecture, y compris sur le fond sombre du pied de page.
+4. **Avec un contenu imprévu** : remplacez un titre d'atelier par un titre deux fois plus long.
+
+**Terminé quand** : la page passe le validateur W3C ; elle se lit sans CSS ; elle s'affiche sans
+défilement horizontal à 320 pixels ; elle se parcourt entièrement au clavier ; superposée à la
+maquette, elle ne présente plus que des écarts listés et justifiés dans `ecarts.md` ; le calque
+de contrôle est retiré de `styles.css`.
+
+## L'IA en aide à l'intégration
+
+Un assistant d'IA à qui l'on donne une capture de maquette produit en quelques secondes un HTML
+et un CSS plausibles. Ce premier jet peut faire gagner du temps : à condition de le vérifier
+ligne à ligne, contre la maquette. Comprendre ce qu'apporte ce code et ce qu'il rate, c'est
+l'apprentissage critique <AC code="AC14.02" />.
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="discovery"
+  title="Un premier jet généré, vérifié contre la maquette"
+>
+  <p>
+    <strong>Après</strong> avoir fait vous-même l'étape 1 (votre relevé de la maquette),
+    donnez à un assistant une capture de la maquette et de la planche, et demandez-lui le HTML et
+    le CSS de la page.
+  </p>
+  <p>
+    Puis <strong>prouvez</strong>, ligne à ligne, que le code dit ce que dit la maquette. Pour
+    chaque règle CSS, notez la cote ou la valeur de la planche qui la justifie. Cherchez en
+    particulier : les valeurs qui n'existent pas dans la planche (un 20 là où l'échelle n'a que 16
+    et 24, une couleur approchée lue sur l'image), les largeurs fixes en pixels, les `div` à la
+    place des balises sémantiques, les liens sans nom, et les trois défauts d'accessibilité de
+    l'étape 2 : l'assistant les a-t-il repérés, ou reproduits ?
+  </p>
+  <p>
+    Livrable : le code généré, annoté (une ligne par règle : justifiée, corrigée ou supprimée), et
+    la superposition du rendu sur la maquette. Concluez en trois phrases : ce que l'assistant a
+    fait plus vite que vous, ce qu'il a raté, et ce qui vous a permis de le voir.
+  </p>
+</LLMActivity>
+
+## Pièges
+
+- **Recopier les largeurs de la maquette** (`width: 336px`) au lieu de laisser Flexbox les
+  calculer : la page ne tient plus sur un téléphone.
+- **Oublier `box-sizing: border-box`** : chaque carte gagne 50 pixels, la troisième passe à la
+  ligne.
+- **Lire une couleur à la pipette sur une capture** : la compression et l'affichage la modifient.
+  Prenez la valeur sur la planche.
+- **Intégrer les défauts d'accessibilité de la maquette sans rien dire**, ou les corriger sans
+  rien dire : dans les deux cas, la graphiste ne le saura pas pour la prochaine page.
+- **Exporter la photo à la taille du fichier d'origine** : plusieurs mégaoctets pour un affichage
+  de 504 pixels de large.
+- **Laisser le calque de contrôle** dans la feuille de style rendue.
+
+## Et ensuite ?
+
+Au S2, [CSS Grid](/02-integration-maitrisee/01-css-avance/01-grid/) alignera les blocs sur une
+grille de colonnes commune, et le [responsive](/02-integration-maitrisee/01-css-avance/03-responsive/)
+vous permettra d'intégrer une maquette dessinée pour plusieurs largeurs d'écran. Et quand le site
+doit être mis à jour par des personnes qui ne codent pas, d'autres outils entrent en jeu :
+c'est l'objet de [Construire avec des outils métiers](/02-integration-maitrisee/08-gerer-des-contenus/00-outils-metiers/).
+
+<TeacherNote title="Atelier « Intégrer une maquette » — R1.10 Intégration (4 h de TP)">
+
+**Visée :** <AC code="AC14.01" /> (« à partir de maquettes graphiques et de recommandations
+ergonomiques ») ; la dernière section sert <AC code="AC14.02" />. Items de R1.10 (PN 2027, p. 61)
+mobilisés : « Les bases du langage CSS », « Découverte de l'accessibilité », « Utilisation des
+outils d'inspection et de validation HTML / CSS », « Les bonnes pratiques (organisation des
+ressources, conventions d'écriture) » et « Découverte de l'IA pour l'intégration ». Se place
+après 1.3.4 Premiers layouts. Interface naturelle avec R1.03 Ergonomie et Accessibilité : la
+relecture de la maquette (étape 2) peut y être reprise, ou la maquette remplacée par une
+maquette produite par les étudiants dans une autre ressource.
+
+**Fichiers :** la maquette et la planche sont dans `src/assets/maquettes/` (SVG écrits à la main,
+lisibles dans un éditeur). Le tableau de spécifications du chapitre suffit à faire l'atelier sans
+les ouvrir, et sans aucun outil de maquettage.
+
+**Séance 1 (2 h, TP) :**
+1. Situation, livrables, lecture collective de la maquette au vidéoprojecteur : grille, échelle d'espacement — 20 min
+2. Étape 1 en autonomie, relevé dans `ecarts.md` — 20 min
+3. Étape 2 : mesure des contrastes, calcul de la taille de cible au tableau, ordre de lecture ; mise en commun des défauts trouvés — 30 min
+4. Étape 3 : variables CSS, conversions en `rem` et interlignes, playground — 25 min
+5. Étape 4 : export et pesée de la photo dans l'onglet Network — 20 min
+6. Bilan — 5 min
+
+**Séance 2 (2 h, TP) :**
+1. Étape 5 : HTML, page sans CSS, validateur — 25 min
+2. Étape 6 : quiz du `box-sizing`, exercice des cartes — 25 min
+3. Reste du CSS de la page — 30 min
+4. Étape 7 : superposition, inspecteur, classement des écarts — 25 min
+5. Étape 8 et critère « terminé » — 15 min
+
+L'activité IA se fait en autonomie après la séance 2 ; elle peut être reprise en début de
+séance suivante (10 min) pour comparer ce que les assistants ont raté.
+
+**Évaluation suggérée (sur 20) :** structure HTML sémantique et page lisible sans CSS /5 ;
+fidélité aux règles de la maquette (variables, échelle, typographie) /5 ; `ecarts.md` : écarts
+classés et justifiés, note à la graphiste /5 ; accessibilité vérifiée (320 px, clavier,
+contrastes) /5. La ressemblance au pixel près n'est **pas** un critère.
+
+**Erreurs fréquentes :**
+- Commencer par le CSS ; empiler des `div` pour reproduire le dessin.
+- Recopier les largeurs de colonnes et de cartes en pixels.
+- `max-width: 66rem` avec une marge interne en `border-box` : contenu de 1 008 et décalage de 24.
+- Filets qui s'ajoutent aux hauteurs, d'où une dérive d'un pixel par ligne.
+- Couleurs lues à la pipette sur une capture ; valeurs hors de l'échelle.
+- Défauts d'accessibilité de la maquette intégrés tels quels, ou corrigés sans le signaler.
+- Photo de plusieurs mégaoctets ; titre exporté en image.
+- Liens-icônes sans nom accessible ; boutons de navigation codés en `<button>`.
+- Calque de contrôle oublié dans le rendu.
+
+</TeacherNote>

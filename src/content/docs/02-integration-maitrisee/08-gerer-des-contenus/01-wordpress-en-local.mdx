@@ -1,16 +1,17 @@
 ---
 title: WordPress en local
-description: "Installer WordPress dans son labo (Apache, PHP, MariaDB), avec wp-env ou WordPress Playground, puis le découvrir par ses rôles : contenus, médias, thèmes, extensions, mises à jour et sauvegarde"
+description: "Installer WordPress dans son labo (Apache, PHP, MariaDB), avec wp-env ou WordPress Playground, puis le découvrir par ses rôles : contenus, médias, thèmes, extensions, mises à jour, sauvegarde et migration vers un hébergement"
 sidebar:
   order: 1
   badge:
-    text: R2.11
+    text: R2.10
     variant: note
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CodePlayground from '@/components/interactive/CodePlayground';
@@ -28,8 +29,10 @@ dans une interface d'administration, et qui les **affiche** à travers un thème
 Ce chapitre installe **WordPress**, le CMS le plus répandu, sur votre propre machine, puis le
 fait découvrir comme le vivront ses utilisateurs : par leurs **rôles**. Le
 [chapitre suivant](/02-integration-maitrisee/08-gerer-des-contenus/02-personnaliser-un-theme/)
-personnalise son apparence avec un thème enfant. L'installation chez un hébergeur, elle, est au
-S3, dans [Installer un service web](/03-front-moderne/07-heberger-un-service/01-installer-un-service/).
+personnalise son apparence avec un thème enfant. La dernière section du chapitre
+[migre le site vers un hébergement](#migrer-vers-un-hébergement) ; l'installation complète chez un
+hébergeur, avec sa sécurisation, est au S3, dans
+[Installer un service web](/03-front-moderne/07-heberger-un-service/01-installer-un-service/).
 
 <Reactiver groupe="2.8" />
 
@@ -375,6 +378,61 @@ Avec wp-env, l'environnement est **jetable** : ce qui doit durer, c'est votre th
 Git) et, si besoin, vos contenus (fichier d'export XML). La politique de sauvegarde d'un site en
 production, hors du serveur et testée, est celle du S3.
 
+## Migrer vers un hébergement
+
+Le site du club est prêt en local ; il doit maintenant vivre chez un hébergeur. Un site WordPress
+est fait de **deux moitiés**, qui doivent arriver ensemble : les **fichiers** (le cœur,
+`wp-content/` et `wp-config.php`) et la **base**. Migrer, c'est la sauvegarde de la section
+précédente, restaurée ailleurs, plus deux ajustements.
+
+1. **Sauvegarder** en local : le dump de la base et l'archive des fichiers, comme ci-dessus.
+2. **Créer la base et son utilisateur** chez l'hébergeur, dans son panneau
+   ([Le panneau d'hébergement](/02-integration-maitrisee/07-heberger-et-reseaux/02-exploiter-un-hebergement/#le-panneau-dhébergement-cpanel-plesk)).
+   Notez le nom de la base, l'utilisateur, le mot de passe et l'**hôte** : ce n'est pas toujours
+   `localhost`.
+3. **Déposer les fichiers** par SFTP dans le dossier du domaine.
+4. **Importer le dump** dans la nouvelle base : par l'outil web de gestion des bases du panneau,
+   ou en SSH avec `mariadb -h hôte -u utilisateur -p base < sentiers-base.sql`.
+5. **Adapter `wp-config.php`** aux identifiants de l'hébergeur : les constantes `DB_NAME`,
+   `DB_USER`, `DB_PASSWORD` et `DB_HOST`. Le préfixe `$table_prefix` doit rester celui des tables
+   importées.
+6. **Remplacer les adresses.** WordPress enregistre l'adresse du site **dans la base** : dans ses
+   réglages, mais aussi dans chaque lien et chaque image insérés dans les contenus. Après
+   l'import, ces adresses pointent encore vers `http://sentiers.test`.
+
+Pour le dernier point, ne modifiez pas le dump avec un « rechercher-remplacer » de traitement de
+texte : certaines valeurs sont stockées dans un format sérialisé qui contient la **longueur** de
+chaque chaîne, et un remplacement naïf les casse. L'outil en ligne de commande **WP-CLI** sait le
+faire proprement. Essayez d'abord à blanc, puis pour de bon :
+
+```bash
+# Sur le serveur, dans le dossier du site (adresse de destination : un exemple)
+wp search-replace 'http://sentiers.test' 'https://sentiers.example.org' --dry-run   # compte, ne change rien
+wp search-replace 'http://sentiers.test' 'https://sentiers.example.org'
+```
+
+Sans accès SSH ni WP-CLI chez l'hébergeur, faites le remplacement en local **avant** le dump (avec
+WP-CLI dans votre labo, ou `npx @wordpress/env run cli wp search-replace …` avec wp-env), sur une
+copie de la base. Certains panneaux et certaines extensions proposent aussi une migration
+WordPress tout en un : elle enchaîne les mêmes étapes, et se vérifie de la même façon.
+
+**Vérifier**, dans cet ordre, avant d'annoncer que le site est en ligne :
+
+- la page d'accueil s'affiche, et le code source ne contient plus aucune adresse en `sentiers.test` ;
+- la connexion à `/wp-admin/` fonctionne avec le compte administrateur ;
+- une image de la médiathèque et un article s'affichent ; si les articles renvoient une erreur
+  404, enregistrez à nouveau les réglages des permaliens, qui réécrit le `.htaccess` ;
+- le journal d'erreurs de l'hébergement ne signale rien de nouveau ;
+- une sauvegarde du site **en ligne** existe, faite par vous ou par l'hébergeur, et vous savez la
+  restaurer.
+
+<CommonError title="Migrer la moitié du site">
+  Les fichiers sans la base donnent un assistant d'installation tout neuf ; la base sans
+  `wp-content/` donne des articles sans images ni thème. Et la base importée sans remplacement des
+  adresses donne un site qui s'affiche… en renvoyant chaque lien vers votre machine. Ce dernier cas
+  passe inaperçu sur votre poste, où `sentiers.test` répond : vérifiez depuis un autre appareil.
+</CommonError>
+
 ## Exercice
 
 <ExerciseBlock title="Le site du club, prêt pour ses bénévoles" difficulty={2}>
@@ -458,24 +516,26 @@ production, hors du serveur et testée, est celle du S3.
   </ol>
 </LLMActivity>
 
-<TeacherNote title="WordPress en local — R2.11">
+<TeacherNote title="WordPress en local — R2.10">
 
-**Visée :** AC14.06 « Déployer et personnaliser une application Web en utilisant un CMS ou un
-framework MVC » (niveau 1). Items de R2.11 traités ici : « découverte des fonctionnalités
-basiques d'un CMS via les différents rôles », « installation et personnalisation d'extensions
-existantes », « intégration de contenus (textes, vidéos, etc.) », et l'installation de thèmes
-existants ; leur personnalisation est au chapitre suivant. Prérequis déclaré : R2.14 (la base de
-données et ses sauvegardes, chapitre
-[De la conception à la base](/02-integration-maitrisee/06-cote-serveur/03-de-la-conception-a-la-base/)).
-La ressource se mobilise dans la SAÉ 2.02 (« Concevoir un produit ou un service et sa
-communication »).
+**Visée :** <AC code="AC14.06" /> (niveau 1). Thématiques de R2.10 (PN 2027, 10 h dont 5 h de
+TP) traitées ici : « découverte des fonctionnalités basiques d'un ou plusieurs outils » (par les
+rôles), « intégration de contenus (textes, vidéos, etc.) », « installation et personnalisation
+d'extensions existantes », l'installation de thèmes existants (leur personnalisation est au
+chapitre suivant) et « sauvegarde, restauration ou migration des contenus ». Le chapitre
+[Outils métiers](/02-integration-maitrisee/08-gerer-des-contenus/00-outils-metiers/) traite le
+no-code et le low-code, et le choix entre ces familles d'outils. La base de données et ses
+sauvegardes s'appuient sur R2.13
+([De la conception à la base](/02-integration-maitrisee/06-cote-serveur/03-de-la-conception-a-la-base/)).
+R2.10 se mobilise dans les SAÉ 2.01, 2.02 (« Concevoir une campagne de communication et en
+produire les contenus ») et 2.03 (« Construire sa présence en ligne »).
 
 **Préparation :** décider de la voie pour le groupe. La voie A suppose le labo Apache du S1 et
 un accès `sudo` (WSL ou Linux) ; la voie B suppose un moteur Docker installable sur les postes ;
 la voie C ne demande qu'un navigateur et convient comme solution de repli. Tester la voie choisie
 sur un poste de la salle avant la séance (téléchargements, proxy éventuel).
 
-**Déroulé suggéré (TD 1 h puis TP 2 h) :**
+**Déroulé suggéré (CMS1 : TD 1 h puis TP 2 h ; GC3 : TP 1 h) :**
 
 *TD :*
 1. Ce que fait un CMS, les trois couches, les trois voies d'installation — 15 min
@@ -489,6 +549,14 @@ sur un poste de la salle avant la séance (téléchargements, proxy éventuel).
 
 L'activité IA se fait en autonomie.
 
+*GC3 (TP 1 h), après CMS2 :* section « Migrer vers un hébergement ». Il faut un hébergement de TP
+(mutualisé de l'établissement, ou un second hôte virtuel du labo qui joue ce rôle, avec une autre
+base et une autre adresse). Le second hôte virtuel suffit pour faire tous les gestes, y compris
+`wp search-replace` ; vérifier avant la séance que WP-CLI est installé dans le labo.
+1. Sauvegarde, création de la base cible, dépôt des fichiers — 20 min
+2. Import, `wp-config.php`, remplacement des adresses (`--dry-run` d'abord) — 25 min
+3. Liste de vérification, depuis un autre appareil si possible — 15 min
+
 **Erreurs fréquentes :**
 - Page blanche ou « Erreur lors de la connexion à la base de données » : MariaDB non démarré,
   mauvais mot de passe, ou paquet `php-mysql` absent ; le journal d'erreurs d'Apache le dit.
@@ -499,5 +567,8 @@ L'activité IA se fait en autonomie.
 - Faux titres en gras, images sans texte alternatif ou de plusieurs mégaoctets.
 - Personnalisation faite en modifiant les fichiers du thème installé.
 - Export XML pris pour une sauvegarde complète ; sauvegarde jamais restaurée.
+- Migration : `DB_HOST` laissé à `localhost` alors que l'hébergeur en donne un autre ; adresses
+  remplacées dans le fichier SQL avec un éditeur de texte (données sérialisées cassées) ; site
+  vérifié seulement depuis le poste où `sentiers.test` répond encore.
 
 </TeacherNote>

@@ -1,382 +1,350 @@
-# R1.12 Développement web (S1) : épreuve, sujet, corrigé, barème
+# R1.12 Hébergement (S1) : épreuve, sujet, corrigé, barème
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
 | | |
 |---|---|
-| **Ressource** | R1.12 Développement web (AC14.01, AC14.03) |
-| **Chapitres évalués** | 1.4.1 Variables et types · 1.4.2 Conditions · 1.4.3 Boucles · 1.4.4 Fonctions · 1.4.5 Algorithmes pas à pas · 1.4.6 Le DOM · 1.4.7 Premiers événements · 1.1.3 DevTools (console, débogueur) |
-| **Format** | Prédiction et trace sur papier (30 min), programmation sur machine (1 h 20), oral au poste avec modification en direct (10 min) |
-| **Durée totale** | 1 h 50 de composition, plus 10 min d'oral par étudiant |
-| **Note** | /20 : A papier /6, B machine /10, C oral /4 |
+| **Ressource** | R1.12 Hébergement, PN 2027 (AC14.04 « Déployer un site web en utilisant une solution d'hébergement standard » ; l'environnement de travail relève de la composante essentielle CE4.04). Au PN 2022 : R1.13 |
+| **Chapitres évalués** | 1.5.1 Le terminal et le système · 1.5.2 Internet et ses protocoles · 1.5.3 Serveur local et déploiement · rappels de 1.1.1 Le navigateur et les requêtes et 1.1.4 Git, premiers pas (GitHub Pages) |
+| **Format** | Questions de lecture et de prédiction sur papier (30 min) ; diagnostic et réparation d'un serveur sur machine (1 h), avec un journal d'intervention ; oral au poste (10 min) |
+| **Durée totale** | 1 h 30 de composition, plus 10 min d'oral |
+| **Note** | /20 : A papier /7, B machine /9, C oral /4 |
 
 ## Conditions
 
-- **Documents autorisés** : le livre, MDN, les DevTools. **IA non autorisée** pendant l'épreuve.
-- **Pourquoi** : au S1, le livre demande de comprendre avant de demander (niveau 1 du prologue
-  [Apprendre avec l'IA](../../src/content/docs/00-prologue/04-apprendre-avec-ia.mdx)). Ce que
-  l'on évalue ici, c'est la lecture et l'écriture de code par l'étudiant : prédire une valeur,
-  tracer une boucle, traduire un énoncé en fonction, relier un événement à une mise à jour du DOM.
-  Un assistant écrit ces fonctions sans erreur ; il ne dira rien de ce que l'étudiant sait faire.
-- **Partie A** sur papier, sans machine, ramassée avant la partie B. Comme le recommandent les
-  notes enseignant de 1.4.4 et 1.4.5 : « faire prédire chaque résultat », « la trace compte
-  autant que le code ».
-- **Rendu** : `script.js` (et rien d'autre : le HTML et le CSS sont fournis et ne doivent pas être
-  modifiés, sauf indication).
+- **Documents autorisés** : le livre, les pages de manuel (`man`), la documentation officielle
+  d'Apache ou de Caddy. **IA non autorisée.**
+- **Pourquoi** : le chapitre 1.5.1 pose la règle « une commande qui supprime, déplace ou
+  s'exécute avec `sudo` ne se lance que si vous savez l'expliquer seul ». L'épreuve vérifie
+  précisément cela : lire des droits, un journal, une URL ; diagnostiquer couche par couche
+  (1.5.2, « Chaque couche a son travail ») ; corriger sans `chmod 777`. Un assistant donnerait la
+  commande ; l'épreuve note la preuve et l'explication.
+- **Labo** : le labo du chapitre 1.5.3, voie B (Apache sous Linux ou WSL). Pour les postes macOS
+  ou Windows sans WSL, la voie A (Caddy) est fournie plus bas, avec des pannes équivalentes.
+  L'étudiant doit avoir les droits `sudo` sur son poste (ou sur la machine virtuelle de TP).
+- **Préparation** : l'enseignant (ou l'étudiant, en début d'épreuve, sur consigne) lance le
+  script de préparation. Il ne doit pas être lu avant l'épreuve : il contient les pannes.
 
-## Partie A : prédire et tracer (papier, 30 min, /6)
+## Partie A : lire et prédire (papier, 30 min, /7)
 
-Pour chaque question, écrivez ce qu'affiche la console, **puis une phrase d'explication**.
+**A1 (1,5 pt).** Sur un serveur Debian, Apache tourne sous le compte `www-data`, qui n'appartient
+à aucun autre groupe que `www-data`. Le site est dans `/home/lea/site/`.
 
-**A1 (1 pt).**
-```js
-console.log('3' + 2);
-console.log('3' * 2);
-console.log(Number('3') + 2);
-console.log('10' > '9');
-console.log(10 > '9');
+```
+$ ls -ld /home/lea /home/lea/site
+drwxr-x--- 5 lea lea       4096 janv. 12 09:10 /home/lea
+drwxr-xr-x 2 lea lea       4096 janv. 12 09:11 /home/lea/site
+$ ls -l /home/lea/site
+-rw-r----- 1 lea www-data  2048 janv. 12 09:12 index.html
+-rw------- 1 lea lea       1024 janv. 12 09:12 contact.html
+-rwxr-xr-x 1 lea lea        300 janv. 12 09:12 deploie.sh
 ```
 
-**A2 (1 pt).**
-```js
-const notes = [12, 15, 9];
-let total = 0;
-for (let i = 0; i <= notes.length; i++) {
-  total += notes[i];
+1. Apache peut-il servir `index.html` ? Justifiez par **tous** les droits en jeu.
+2. Un compte `tom` (groupe `etudiants`) peut-il exécuter `deploie.sh` ? Lire `contact.html` ?
+3. Quelle commande **minimale** permet à Apache de servir `index.html`, sans donner à quiconque le
+   droit de lister `/home/lea` ?
+
+**A2 (1 pt).** Vous êtes dans `/home/lea/sites/festival/css`. Donnez le dossier courant après
+chaque commande (elles s'enchaînent) :
+
+```bash
+cd ../../archives-2025/images
+cd ~/sites/festival
+cd ./images/../css
+cd /
+```
+
+**A3 (1 pt).** Pour chaque adresse, donnez le nom de l'hôte, le port auquel le client se connecte
+et le chemin demandé.
+
+```
+http://localhost:8080/archives/
+https://festival-lumiere.example/programme.html
+http://festival.test/
+ssh lea@203.0.113.10
+```
+
+**A4 (1 pt).** Le site d'une association change d'hébergeur. L'enregistrement DNS avait un TTL de
+3600 secondes. Le résolveur de la box de Karim l'a mis en cache à 14 h 00. L'association modifie
+la zone à 14 h 30. À 14 h 45, quelle adresse obtient Karim ? Et Inès, dont le résolveur n'avait
+jamais demandé ce nom ? À partir de quelle heure, au plus tard, Karim obtient-il la nouvelle
+adresse ?
+
+**A5 (1,5 pt).** Extrait du journal d'accès d'Apache (format combiné, une ligne par requête) :
+
+```
+192.0.2.14 - - [12/Jan/2027:10:02:11 +0100] "GET /festival/ HTTP/1.1" 200 1532 "-" "Mozilla/5.0"
+192.0.2.14 - - [12/Jan/2027:10:02:11 +0100] "GET /festival/images/affiche.jpg HTTP/1.1" 200 84211 "http://localhost/festival/" "Mozilla/5.0"
+192.0.2.14 - - [12/Jan/2027:10:02:12 +0100] "GET /favicon.ico HTTP/1.1" 404 196 "http://localhost/festival/" "Mozilla/5.0"
+192.0.2.14 - - [12/Jan/2027:10:02:19 +0100] "GET /festival/programme.html HTTP/1.1" 403 199 "http://localhost/festival/" "Mozilla/5.0"
+192.0.2.14 - - [12/Jan/2027:10:02:25 +0100] "GET /archives HTTP/1.1" 301 238 "-" "Mozilla/5.0"
+192.0.2.14 - - [12/Jan/2027:10:02:25 +0100] "GET /archives/ HTTP/1.1" 200 367 "-" "Mozilla/5.0"
+```
+
+1. Combien de pages le visiteur a-t-il demandées en tapant l'adresse ou en cliquant ? Lesquelles ?
+2. Quelle ligne demande une intervention ? Dans quel autre fichier chercher la cause, et quelles
+   sont les deux causes possibles d'après le cours ?
+3. Que s'est-il passé entre les deux dernières lignes ?
+
+**A6 (1 pt).** Avec ce `Caddyfile`, lancé depuis le dossier `labo` :
+
+```text
+:8080 {
+	redir /archives /archives/
+	handle_path /archives/* {
+		root * sites/archives-2025
+		file_server
+	}
+	handle {
+		root * sites/festival
+		file_server
+	}
 }
-console.log(total);
-```
-Corrigez la boucle, puis réécrivez-la avec `for...of`.
-
-**A3 (1 pt).**
-```js
-const panier = ['pain', 'lait'];
-const copie = panier;
-copie.push('œufs');
-console.log(panier.length);
-
-let compteur = 0;
-function incrementer() {
-  let compteur = 10;
-  compteur++;
-  return compteur;
-}
-console.log(incrementer(), compteur);
 ```
 
-**A4 (1,5 pt).**
-```js
-function tarif(age, etudiant = false) {
-  if (age < 12) return 5;
-  if (etudiant || age >= 65) return 7;
-  return 10;
-}
-console.log(tarif(12));
-console.log(tarif(30, true));
-console.log(tarif(65));
-console.log(tarif('8'));
-console.log(tarif(20, 'non'));
-```
-Le dernier appel donne-t-il le résultat voulu par la personne qui l'a écrit ? Que faudrait-il
-changer, dans l'appel ou dans la fonction ?
-
-**A5 (1,5 pt).**
-```js
-function plusHaute(temperatures) {
-  let max = 0;
-  for (const t of temperatures) {
-    if (t > max) max = t;
-  }
-  return max;
-}
-```
-1. Tracez l'appel `plusHaute([3, 8, 5])` dans un tableau (une ligne par tour : `t`, `t > max`,
-   `max`).
-2. Donnez un appel pour lequel la fonction renvoie un résultat faux, et le résultat qu'elle
-   renvoie.
-3. Corrigez-la. Que doit-elle renvoyer pour un tableau vide ? Choisissez et justifiez.
+Quel fichier du disque est servi pour `http://localhost:8080/archives/photos/scene.jpg` ? Pour
+`http://localhost:8080/archives/` ? Que répond le serveur à `http://localhost:8080/archives` ?
+Vous modifiez le fichier et l'enregistrez : le serveur lancé par `caddy start` en tient-il compte ?
 
 ### Réponses attendues (A)
 
-Toutes les sorties ont été obtenues en exécutant le code (Node 22).
+| | Réponse | Chapitre |
+|---|---|---|
+| A1.1 | **Non.** `index.html` est lisible par le groupe `www-data` (`r--`), mais Apache doit d'abord **traverser** `/home/lea`, qui est `drwxr-x---` : `www-data` n'est ni `lea` ni dans le groupe `lea`, il a les droits des « autres », aucun. Refus 403 (`AH00035 … search permissions are missing`) | 1.5.1 « Lire les droits » ; 1.5.3 « Les permissions : le premier 403 » |
+| A1.2 | `tom` peut exécuter `deploie.sh` (autres : `r-x`) mais il lui faut aussi traverser `/home/lea` : **non** en pratique, pour la même raison. `contact.html` : non (`rw-------`). Accepter « oui pour les droits du fichier, mais bloqué par `/home/lea` » | 1.5.1 |
+| A1.3 | `chmod o+x /home/lea` : traverser sans lister. Refuser `chmod 755`, `chmod -R 777` | 1.5.3 |
+| A2 | `/home/lea/sites/archives-2025/images` ; `/home/lea/sites/festival` ; `/home/lea/sites/festival/css` ; `/` | 1.5.1 « Le système de fichiers » |
+| A3 | `localhost`, 8080, `/archives/` ; `festival-lumiere.example`, 443 (implicite pour `https`), `/programme.html` ; `festival.test`, 80, `/` ; `203.0.113.10`, 22 (SSH) | 1.1.1 « Lire une URL » ; 1.5.2 « Client, serveur et ports » |
+| A4 | Karim : l'**ancienne** adresse (cache du résolveur, valable jusqu'à 15 h 00) ; Inès : la **nouvelle** (son résolveur interroge le serveur faisant autorité). Karim l'obtient au plus tard à 15 h 00. « Le DNS met du temps à se propager » sans parler de cache et de TTL : 0,5 | 1.5.2 « Le DNS : de l'annuaire au cache » |
+| A5.1 | Trois : `/festival/`, `/festival/programme.html` (clic, d'où le *referer*), `/archives` (tapée, *referer* `-`) ; l'image et `favicon.ico` sont demandées par le navigateur, `/archives/` est la suite de la redirection | 1.5.3 « Les journaux » |
+| A5.2 | La ligne 403 de `programme.html`. Chercher dans `error.log`. Causes : un dossier du chemin non traversable (`AH00035`), ou le fichier non lisible par `www-data` (`AH00132`). Le 404 de `favicon.ico` n'empêche rien (accepter « ajouter une icône » comme amélioration) | 1.5.3 |
+| A5.3 | Redirection 301 de `/archives` vers `/archives/` (dossier demandé sans barre finale), que le navigateur a suivie aussitôt | 1.5.3 « S'entraîner sans serveur » |
+| A6 | `sites/archives-2025/photos/scene.jpg` (préfixe retiré) ; `sites/archives-2025/index.html` ; une redirection vers `/archives/` ; non : il faut `caddy reload` (le serveur lit sa configuration au démarrage) | 1.5.3 « Configurer », « Piloter le service », quiz « caddy-reload » |
 
-| | Sortie | Explication attendue | Chapitre |
-|---|---|---|---|
-| A1 | `32`, `6`, `5`, `false`, `true` | `+` avec une chaîne concatène ; `*` convertit en nombre ; deux chaînes se comparent caractère par caractère (`'1'` < `'9'`) ; une chaîne et un nombre : la chaîne est convertie | 1.4.1 « Quand le + colle au lieu d'additionner » ; 1.4.2 « Les opérateurs de comparaison » |
-| A2 | `NaN` | `i <= notes.length` fait un tour de trop : `notes[3]` vaut `undefined`, et `36 + undefined` donne `NaN`. Correction : `<`, ou `for (const note of notes) total += note;` | 1.4.3 « Le décalage d'une case » |
-| A3 | `3`, puis `11 0` | `copie` et `panier` désignent le même tableau ; `const` protège l'étiquette, pas le contenu. Le `compteur` de la fonction est une autre variable (portée de la fonction) : le `compteur` extérieur reste 0 | 1.4.1 « const protège l'étiquette » ; 1.4.4 « Portée » |
-| A4 | `10`, `7`, `7`, `5`, `7` | 12 n'est pas < 12 (limite) ; `'8' < 12` convertit la chaîne : 5. `'non'` est une chaîne non vide, donc « vraie » : 7, alors que l'auteur voulait 10. Correction : passer `false`, ou tester `etudiant === true` dans la fonction | 1.4.2 « Les opérateurs logiques », « Clauses de garde » ; 1.4.4 « Valeurs par défaut » |
-| A5 | Trace : `3` vrai `3` ; `8` vrai `8` ; `5` faux `8` → `8`. Appel faux : `plusHaute([-4, -2, -9])` renvoie `0` | L'initialisation à 0 suppose des valeurs positives. Correction : `let max = temperatures[0]` (ou `-Infinity`) et un choix explicite pour `[]` : renvoyer `null` (« pas de valeur ») ou `undefined`, à condition de le dire. `0` pour un tableau vide est un mauvais choix, car c'est une température possible | 1.4.5 « Problème 1 », « Tester les cas limites » |
+Barème : A1 0,5 par sous-question ; A2 0,25 par ligne ; A3 0,25 par adresse ; A4 0,5 + 0,25 +
+0,25 ; A5 0,5 par sous-question ; A6 0,25 par élément.
 
-Barème : A1 à A3, 0,5 pour la sortie, 0,5 pour l'explication ; A4 : 0,5 pour les cinq sorties
-justes, 1 pour l'analyse du dernier appel ; A5 : 0,5 trace, 0,5 cas faux, 0,5 correction et choix
-pour le tableau vide.
+## Partie B : diagnostiquer et réparer (machine, 1 h, /9)
 
-## Partie B : programmer (machine, 1 h 20, /10)
+### Préparation du labo (voie B, Apache)
 
-### Matériel distribué
+Sur le poste (Linux ou WSL, Apache installé comme au chapitre 1.5.3), avant l'épreuve :
 
-Trois fichiers dans un dossier `cine-club/`. L'étudiant ne modifie que `script.js`.
+```bash
+sudo bash preparer-examen.sh <compte-de-l-etudiant>
+```
 
-`index.html`
-```html
+`preparer-examen.sh` :
+
+```bash
+#!/usr/bin/env bash
+# Prépare le labo de l'épreuve R1.12 (Apache, Linux ou WSL). À lancer avec sudo :
+#   sudo bash preparer-examen.sh <compte-etudiant>
+set -euo pipefail
+ETU="${1:?usage : sudo bash preparer-examen.sh compte-etudiant}"
+RACINE="${RACINE:-/srv/examen}"
+CONF="${CONF:-/etc/apache2/conf-available}"
+
+mkdir -p "$RACINE/sites/festival/images" "$RACINE/sites/archives-2025"
+cat > "$RACINE/sites/festival/index.html" <<'HTML'
 <!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Billetterie du ciné-club</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="script.js" defer></script>
-</head>
-<body>
-  <main>
-    <h1>Ciné-club des Minimes : séances de la semaine</h1>
+<html lang="fr"><head><meta charset="utf-8"><title>Festival Lumière</title></head>
+<body><h1>Festival Lumière</h1>
+<p><a href="programme.html">Programme</a> · <a href="/archives/">Édition 2025</a></p>
+<img src="images/affiche.svg" alt="Affiche du festival : un phare sur fond bleu nuit" width="300" height="200">
+</body></html>
+HTML
+cat > "$RACINE/sites/festival/programme.html" <<'HTML'
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Programme</title></head>
+<body><h1>Programme</h1><p>Vendredi : ouverture. Samedi : concerts. Dimanche : clôture.</p></body></html>
+HTML
+cat > "$RACINE/sites/festival/images/affiche.svg" <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#1e3a8a"/><circle cx="150" cy="80" r="30" fill="#fde68a"/></svg>
+SVG
+cat > "$RACINE/sites/archives-2025/index.html" <<'HTML'
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Archives 2025</title></head>
+<body><h1>Édition 2025</h1></body></html>
+HTML
 
-    <p>Places restantes cette semaine : <strong id="total-places">?</strong></p>
-    <p>Séance la moins chère : <strong id="moins-chere">?</strong></p>
+chown -R "$ETU:$ETU" "$RACINE"
+chmod 755 "$RACINE/sites" "$RACINE/sites/festival" "$RACINE/sites/festival/images" "$RACINE/sites/archives-2025"
+chmod 644 "$RACINE/sites/festival/index.html" "$RACINE/sites/festival/images/affiche.svg" \
+          "$RACINE/sites/archives-2025/index.html"
+chmod 750 "$RACINE"                                 # panne : www-data ne traverse pas la racine
+chmod 600 "$RACINE/sites/festival/programme.html"   # panne : fichier illisible pour www-data
 
-    <button type="button" id="bouton-complets" aria-pressed="false">Masquer les séances complètes</button>
-    <ul id="liste"></ul>
-
-    <h2>Réserver</h2>
-    <form id="reservation">
-      <p>
-        <label for="seance">Séance</label>
-        <select id="seance" name="seance">
-          <option value="0">Le Voyage de Chihiro</option>
-          <option value="1">Les Glaneurs et la Glaneuse</option>
-          <option value="2">Paterson</option>
-          <option value="3">La Haine</option>
-        </select>
-      </p>
-      <p>
-        <label for="nombre">Nombre de places</label>
-        <input id="nombre" name="nombre" type="number" value="1">
-      </p>
-      <button type="submit">Réserver</button>
-    </form>
-    <p id="message" role="status"></p>
-  </main>
-</body>
-</html>
+cat > "$CONF/examen.conf" <<CONFIG
+# Épreuve R1.12 : le site du festival et ses archives
+Alias /festival $RACINE/sites/festival
+Alias /archives $RACINE/sites/archive-2025
+<Directory $RACINE/sites>
+    Require all granted
+</Directory>
+CONFIG
+# pannes : alias des archives faux (archive-2025) ; configuration écrite mais pas activée
+chown "$ETU" "$CONF/examen.conf"
+echo "Labo prêt."
 ```
 
-`styles.css`
-```css
-body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 40rem; margin: 0 auto; padding: 1rem; }
-.complet { color: #6b7280; text-decoration: line-through; }
-.masquer-complets .complet { display: none; }
-.erreur { color: #b91c1c; }
-```
+Remise à zéro après l'épreuve : `sudo a2disconf examen`, `sudo rm /etc/apache2/conf-available/examen.conf`,
+`sudo rm -r /srv/examen`, `sudo systemctl reload apache2`.
 
-`script.js` (départ)
-```js
-// Données de la semaine : ne modifiez pas leur forme.
-const seances = [
-  { titre: 'Le Voyage de Chihiro', jour: 'mardi', heure: '18 h 30', places: 12, prix: 5 },
-  { titre: 'Les Glaneurs et la Glaneuse', jour: 'mercredi', heure: '20 h', places: 0, prix: 4 },
-  { titre: 'Paterson', jour: 'jeudi', heure: '20 h 30', places: 3, prix: 6 },
-  { titre: 'La Haine', jour: 'samedi', heure: '17 h', places: 25, prix: 4 },
-];
+### Énoncé distribué
 
-// B1. Renvoie le nombre total de places restantes.
-function totalPlaces(liste) {
-  // à écrire
-}
-
-// B2. Renvoie la séance la moins chère qui a encore des places, ou null s'il n'y en a aucune.
-function moinsChere(liste) {
-  // à écrire
-}
-
-// B3. Affiche les séances dans <ul id="liste">.
-function afficherSeances(liste) {
-  // à écrire
-}
-
-// B4 et B5 : à écrire ci-dessous.
-```
-
-### Énoncé
-
-> 1. **B1.** Écrivez `totalPlaces(liste)`. Écrivez sous la fonction deux `console.assert` : un
->    avec les données, un avec un cas limite.
-> 2. **B2.** Écrivez `moinsChere(liste)`. Avant de coder, écrivez en commentaire le pseudo-code
->    (méthode de 1.4.5) et la réponse attendue pour les données fournies. En cas d'égalité de
->    prix, gardez la première séance rencontrée. Deux `console.assert` au moins, dont un cas
->    limite.
-> 3. **B3.** Écrivez `afficherSeances(liste)` : un `<li>` par séance, au format
->    `Paterson — jeudi à 20 h 30 — 3 places`, ou `… — complet` si `places` vaut 0 ; un `<li>`
->    complet porte la classe `complet`. La fonction met aussi à jour `#total-places` et
->    `#moins-chere` (format `La Haine (4 €)`, ou `aucune`). Appelez-la au chargement.
-> 4. **B4.** À l'envoi du formulaire : la page ne se recharge pas ; si le nombre de places
->    demandé n'est pas un entier de 1 à 6, ou dépasse les places restantes, `#message` l'explique
->    (et prend la classe `erreur`) et rien ne change ; sinon, les places sont décomptées, la
->    liste et les totaux sont mis à jour, et `#message` confirme la réservation.
-> 5. **B5.** Le bouton `#bouton-complets` masque ou réaffiche les séances complètes à chaque clic,
->    **sans modifier le style en JavaScript**, et son attribut `aria-pressed` reflète l'état.
+> Le site du festival est dans `/srv/examen/sites/festival`, ses archives dans
+> `/srv/examen/sites/archives-2025`. Un collègue a écrit la configuration
+> `/etc/apache2/conf-available/examen.conf`, puis est parti. On attend :
 >
-> Contraintes : pas d'`innerHTML` ; pas de `style.` en JavaScript ; des noms de variables qui
-> disent ce qu'elles contiennent.
+> - `http://localhost/festival/`, `http://localhost/festival/programme.html` et l'affiche : 200 ;
+> - `http://localhost/archives/` : 200, la page « Édition 2025 » ;
+> - `http://localhost/archives` : redirigé vers `/archives/`.
+>
+> Rien ne fonctionne. **Réparez**, en respectant trois règles : ne modifiez pas les fichiers HTML ;
+> pas de `chmod 777` ni de `chmod -R` sur `/srv` ; ne déplacez pas les dossiers.
+>
+> Tenez un **journal d'intervention** (`journal.md` dans votre dossier personnel). Pour chaque
+> panne : le symptôme (URL, code obtenu), la **preuve** de la cause (ligne de journal, sortie de
+> commande, copiée telle quelle), la commande de correction, et la vérification (code obtenu
+> ensuite). Une correction sans preuve de la cause ne rapporte que la moitié des points.
+>
+> Pour finir, écrivez en cinq lignes au plus la procédure que vous suivriez pour la prochaine
+> modification de cette configuration.
 
 ### Corrigé (B)
 
-Exécuté dans jsdom : les cinq assertions passent ; l'affichage initial donne 40 places et
-« La Haine (4 €) » ; réserver 4 places pour Paterson est refusé (« Il ne reste que 3 places ») ;
-3 places sont acceptées et Paterson passe en `complet` (37 places) ; `0`, `2.5` et un champ vide
-sont refusés ; le bouton bascule la classe et `aria-pressed`.
+Le scénario a été rejoué sur Apache 2.4.58 (Ubuntu), avec `www-data` comme compte du serveur. Les
+codes obtenus à chaque étape :
 
-```js
-// B1
-function totalPlaces(liste) {
-  let total = 0;
-  for (const seance of liste) {
-    total += seance.places;
-  }
-  return total;
+| Étape | `/festival/` | `programme.html` | affiche | `/archives/` | `/archives` |
+|---|---|---|---|---|---|
+| 0. Départ (configuration non activée) | 404 | 404 | 404 | 404 | 404 |
+| 1. `sudo a2enconf examen` sans rechargement | 404 | 404 | 404 | 404 | 404 |
+| 2. `configtest` puis `reload` | 403 | 403 | 403 | 403 | 403 |
+| 3. `sudo chmod o+x /srv/examen` | 200 | 403 | 200 | 404 | 404 |
+| 4. `chmod 644 …/programme.html` | 200 | 200 | 200 | 404 | 404 |
+| 5. Alias corrigé, `configtest`, `reload` | 200 | 200 | 200 | 200 | 301 |
+
+(Étape 0 : sans alias, `/festival/` est cherché dans `/var/www/html` : 404 sur une installation
+Debian ou Ubuntu par défaut.)
+
+**Panne 1 : configuration non activée.** Preuve : `ls /etc/apache2/conf-enabled/` ne contient pas
+`examen.conf` ; ou `apache2ctl -S` n'en dit rien. Correction : `sudo a2enconf examen`,
+`sudo apache2ctl configtest` (« Syntax OK »), `sudo systemctl reload apache2` (ou
+`sudo service apache2 reload`). Un étudiant qui active sans recharger et constate que rien ne
+change a trouvé le point du quiz « caddy-reload » : à valoriser s'il l'écrit.
+
+**Panne 2 : racine non traversable.** Symptôme : 403 partout. Preuve, dans
+`/var/log/apache2/error.log` :
+```
+AH00035: access to /festival/ denied (filesystem path '/srv/examen/sites') because search permissions are missing on a component of the path
+```
+puis `namei -l /srv/examen/sites/festival/index.html`, qui montre `drwxr-x--- … examen`.
+Correction : `sudo chmod o+x /srv/examen` (ou `chmod o+x` par l'étudiant, propriétaire). Accepter
+aussi `chgrp www-data /srv/examen` (le groupe a déjà `r-x`), à condition que ce soit expliqué.
+
+**Panne 3 : fichier illisible.** Symptôme : 403 sur `programme.html` seul. Preuve :
+```
+AH00132: file permissions deny server access: /srv/examen/sites/festival/programme.html
+```
+et `ls -l` : `-rw-------`. Correction : `chmod 644 /srv/examen/sites/festival/programme.html`
+(ou `chmod o+r`).
+
+**Panne 4 : alias faux.** Symptôme : 404 sur `/archives/` alors que le dossier existe. Preuve :
+`grep Alias /etc/apache2/conf-available/examen.conf` contre `ls /srv/examen/sites` :
+`archive-2025` au lieu de `archives-2025`. Le journal d'accès montre le 404 ; le journal
+d'erreurs, au niveau par défaut, n'en dit rien (1.5.3, « Les journaux »). Correction : éditer
+l'alias, `configtest`, `reload`. `/archives` répond ensuite 301 vers `/archives/`.
+
+**Procédure attendue** (1.5.3 et 2.7.2 « un réflexe en quatre temps », annoncé au S1 par le cycle
+modifier, valider, recharger, tester) : copier le fichier avant modification ; modifier ;
+`apache2ctl configtest` ; `systemctl reload apache2` ; tester chaque URL (`curl -I` ou navigateur
+DevTools ouverts) et lire les deux journaux.
+
+### Voie A (Caddy), pour les postes sans Linux ni WSL
+
+Dossier `labo/` distribué : `sites/festival/` et `sites/archives-2025/` (mêmes fichiers que
+ci-dessus), `logs/`, et ce `Caddyfile`, que l'étudiant lance avec `caddy start` **avant** la
+consigne :
+
+```text
+:8080 {
+	log {
+		output file logs/acces.log
+	}
+	redir /archives /archives/
+	handle_path /archives/* {
+		root * sites/archive-2025
+		file_server
+	}
+	handle {
+		root * sites/festival
+		file_server
+	}
 }
-
-// B2 — pour chaque séance : si elle est complète, passer ; si aucune n'est retenue
-// ou si elle est moins chère que la retenue, la retenir. Attendu : La Haine (4 €),
-// car les Glaneurs (4 €) sont complets.
-function moinsChere(liste) {
-  let meilleure = null;
-  for (const seance of liste) {
-    if (seance.places === 0) continue;
-    if (meilleure === null || seance.prix < meilleure.prix) {
-      meilleure = seance;
-    }
-  }
-  return meilleure;
-}
-
-// B3
-function afficherSeances(liste) {
-  const ul = document.querySelector('#liste');
-  ul.textContent = '';
-  for (const seance of liste) {
-    const li = document.createElement('li');
-    const texte = seance.places === 0 ? 'complet' : `${seance.places} places`;
-    li.textContent = `${seance.titre} — ${seance.jour} à ${seance.heure} — ${texte}`;
-    if (seance.places === 0) li.classList.add('complet');
-    ul.append(li);
-  }
-  document.querySelector('#total-places').textContent = totalPlaces(liste);
-  const moins = moinsChere(liste);
-  document.querySelector('#moins-chere').textContent =
-    moins === null ? 'aucune' : `${moins.titre} (${moins.prix} €)`;
-}
-
-// B4
-const formulaire = document.querySelector('#reservation');
-const message = document.querySelector('#message');
-
-formulaire.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const seance = seances[Number(document.querySelector('#seance').value)];
-  const nombre = Number(document.querySelector('#nombre').value);
-
-  message.classList.remove('erreur');
-  if (!Number.isInteger(nombre) || nombre < 1 || nombre > 6) {
-    message.textContent = 'Indiquez un nombre de places entre 1 et 6.';
-    message.classList.add('erreur');
-    return;
-  }
-  if (nombre > seance.places) {
-    message.textContent = `Il ne reste que ${seance.places} places pour ${seance.titre}.`;
-    message.classList.add('erreur');
-    return;
-  }
-  seance.places -= nombre;
-  message.textContent = `${nombre} place(s) réservée(s) pour ${seance.titre}.`;
-  afficherSeances(seances);
-});
-
-// B5
-const boutonComplets = document.querySelector('#bouton-complets');
-boutonComplets.addEventListener('click', () => {
-  const masque = document.querySelector('#liste').classList.toggle('masquer-complets');
-  boutonComplets.setAttribute('aria-pressed', String(masque));
-});
-
-console.assert(totalPlaces(seances) === 40, 'total');
-console.assert(totalPlaces([]) === 0, 'total vide');
-console.assert(moinsChere(seances).titre === 'La Haine', 'égalité de prix, la complète est ignorée');
-console.assert(moinsChere([]) === null, 'liste vide');
-console.assert(moinsChere([{ titre: 'X', places: 0, prix: 1 }]) === null, 'toutes complètes');
-
-afficherSeances(seances);
 ```
 
-Variantes acceptées : `reduce` ou `filter` (vus au S2, mais pas interdits) ; `while` ;
-`innerHTML = ''` pour **vider** la liste (toléré, ce n'est pas une injection) ; un test
-`!(nombre >= 1 && nombre <= 6)`. Non accepté : `nombre` laissé en chaîne (`'10' > '6'` vaut
-`false`, la garde laisse passer 10 places) ; `parseInt` sans traiter `2.5` (accepte 2 places
-pour une saisie de 2,5 : à signaler à l'oral, pas éliminatoire).
+Puis, sous macOS ou Linux, `chmod 000 sites/festival/programme.html` (Caddy tourne sous le compte
+de l'étudiant : un `600` resterait lisible). Pannes : alias faux (404 sur `/archives/`, 302 sur
+`/archives`), fichier illisible (403, `"status":403` dans `logs/acces.log`), et modification du
+`Caddyfile` sans effet tant que `caddy reload` n'est pas lancé. Vérifié avec Caddy 2 lancé sous un
+compte non administrateur : 403 sur le fichier en `000`, 404 puis 200 sur `/archives/` après
+`caddy reload`. Sous Windows sans WSL, la panne de droits n'existe pas : notez la question de
+droits de A1 sur 2,5 points au lieu de 1,5 et retirez la panne du barème B.
 
-### Barème B (/10)
+### Barème B (/9)
 
 | Critère | Points | Attendu |
 |---|---|---|
-| B1 total et ses tests | 1,5 | Boucle juste ; deux `console.assert` dont un cas limite (`[]`) |
-| B2 moins chère | 2 | Pseudo-code écrit avant ; complètes ignorées ; `null` si aucune ; égalité tranchée ; tests |
-| B3 affichage | 2,5 | `createElement`, `textContent`, `classList.add`, liste vidée avant d'être remplie (sinon doublons au 2e rendu), totaux mis à jour |
-| B4 formulaire | 2,5 | `submit` sur le `form` et `preventDefault` ; `Number()` ; clauses de garde ; message ; nouveau rendu après réservation |
-| B5 bouton | 1 | `classList.toggle` sur un parent, `aria-pressed` mis à jour, aucun `style.` |
-| Lisibilité | 0,5 | Noms explicites, pas de code mort, commentaires du « pourquoi » (P01, P04) |
+| Panne 1 : activation et rechargement | 1,5 | `a2enconf`, `configtest`, `reload` ; preuve que la configuration n'était pas chargée |
+| Panne 2 : traversée | 2 | Ligne `AH00035` citée, `namei -l` ou `ls -ld`, correction minimale |
+| Panne 3 : lecture | 1,5 | Ligne `AH00132` citée, `ls -l`, `chmod 644` ou `o+r` |
+| Panne 4 : alias | 1,5 | 404 relevé dans le journal d'accès, écart de nom prouvé, rechargement |
+| État final vérifié | 1 | Les cinq URL testées et leurs codes notés (`curl -I` ou DevTools) |
+| Procédure en cinq lignes | 1,5 | Sauvegarder, modifier, valider, recharger, tester et lire les journaux |
 
-## Partie C : expliquer et modifier (oral au poste, 10 min, /4)
+## Partie C : oral au poste (10 min, /4)
 
-Au poste, le code de l'étudiant ouvert, sans IA. Deux questions et une modification, différentes
-d'un étudiant à l'autre.
+Deux questions (1 pt chacune), une manipulation (2 pts). Sans IA, sans notes.
 
-**Questions (1 pt chacune)**
+- « Expliquez chaque caractère de `chmod o+x /srv/examen`. Pourquoi pas `chmod 777` ? Qu'est-ce
+  que `o+x` permet, et ne permet pas ? »
+- « Pourquoi Apache voyait-il un 403 alors que vous, vous ouvriez le fichier sans problème ? »
+  (Attendu : le serveur est un processus sous le compte `www-data`, avec ses propres droits.)
+- « Le navigateur affiche toujours l'ancienne page après votre correction. Citez deux causes et
+  comment les distinguer. » (Rechargement du serveur oublié, cache du navigateur : `curl -I`,
+  DevTools « Disable cache ».)
+- « Que fait `ss -tln` ? Montrez-moi qu'Apache écoute. » (1.5.2.)
+- « Vous devez déposer ce site sur un hébergement mutualisé : quel protocole, quels
+  renseignements demander, et qu'est-ce qui doit se trouver à la racine du dossier publié ? »
+  (SFTP, hôte, port, identifiant, dossier publié ; `index.html`, pas le dossier `festival`.)
 
-- « Posez un point d'arrêt dans votre fonction `moinsChere` et montrez-moi la valeur de
-  `meilleure` au troisième tour. » (1.4.5 « debugger et les DevTools ».)
-- « Pourquoi `textContent` et pas `innerHTML` pour le titre du film ? Que se passerait-il si un
-  titre valait `<img src=x onerror=alert(1)>` ? »
-- « Que se passe-t-il si vous retirez `event.preventDefault()` ? Prédisez, puis essayez. »
-- « Pourquoi le masquage passe-t-il par une classe sur le `ul` plutôt que par une boucle qui
-  change le style de chaque `li` ? »
-- « Votre script est chargé avec `defer`. Que se passerait-il sans, avec la balise dans le
-  `head` ? » (1.4.6 « Charger le script au bon moment ».)
-
-**Modification en direct (2 pts, 5 min, prédire avant d'exécuter)**
-
-- Afficher aussi la recette potentielle de la semaine (places restantes × prix).
-- Limiter la réservation à 6 places **par séance et par personne sur toute la session** : il faut
-  un état en plus ; lequel ?
-- Trier l'affichage par prix croissant sans modifier l'ordre du tableau `seances` (les options du
-  `select` reposent sur cet ordre).
-- Ajouter le texte « dernières places » quand il en reste 3 ou moins.
-
-Barème C : comme pour R1.11 (explication juste dans ses mots 1, partielle 0,5 ; modification
-réussie avec prédiction 2, après tâtonnement 1).
+**Manipulation (2 pts, 5 min)** : « Ajoutez l'adresse `/presse` qui sert un nouveau dossier
+`/srv/examen/sites/presse` contenant un `index.html` d'une ligne. Prouvez que ça marche, dans le
+navigateur et dans le journal. » Variante : « Faites tourner `/festival/` sur le port 8081 en plus
+du port 80 », ou « Arrêtez Apache, montrez que le port 80 n'écoute plus, relancez-le ».
 
 ## Règles de plafonnement
 
-1. **Code non expliqué** : 0 aux deux questions de C sur le code de l'étudiant, note finale
-   plafonnée à 10/20.
-2. **Page qui ne s'affiche pas** (erreur bloquante dans la console au chargement) : B plafonnée à
-   4/10. L'étudiant devait la voir : la console est un outil du chapitre 1.1.3.
-3. **`innerHTML` avec les données** (titre de film injecté) : B3 plafonné à 1/2,5.
-4. **Partie A** : une sortie juste sans explication rapporte au plus la moitié des points.
+1. **`chmod 777`, `chmod -R` sur `/srv` ou désactivation des contrôles** (`Require all granted`
+   sur `/`) : la panne concernée vaut 0, et la partie B est plafonnée à 4,5/9. Faire marcher en
+   ouvrant tout est l'erreur que le chapitre 1.5.3 apprend à éviter.
+2. **Correction sans preuve** : moitié des points de la panne au plus.
+3. **Commande non expliquée à l'oral** : si l'étudiant ne sait expliquer aucune des commandes de
+   correction qu'il a tapées, note finale plafonnée à 10/20.
 
 ## Variantes
 
-Gardez la structure (un tableau d'objets, un total, une recherche du « meilleur » avec un filtre
-et un cas `null`, un rendu de liste, un formulaire gardé, un bouton bascule) et changez le domaine
-et les valeurs :
-
-| Variante | Données | B2 | B4 |
-|---|---|---|---|
-| Covoiturage vers l'IUT | Trajets `{ depart, heure, places, prix }` | Le trajet le moins cher avec des places | Réserver 1 à 4 places |
-| Bibliothèque d'outils partagés | Outils `{ nom, categorie, disponibles, caution }` | L'outil disponible à la plus faible caution | Emprunter 1 à 2 exemplaires |
-| Inscriptions aux ateliers d'un festival | Ateliers `{ titre, jour, heure, places, duree }` | L'atelier le plus court avec des places | S'inscrire à 1 à 3 |
-
-En partie A, changez les valeurs (`'5' + 1`, `'20' > '3'`), la borne de la boucle (`<=` sur une
-autre longueur), les âges de `tarif` (limites 12 et 65 remplacées par 18 et 60), et remplacez
-`plusHaute` par `moinsCher` initialisé à `0` (même erreur, symétrique : tout prix positif est
-« plus cher » que 0). Exécutez chaque variante avant de la distribuer.
+- **Pannes permutées** : variables du script. Remplacez la panne de traversée par une panne de
+  `Directory` (retirez `Require all granted` : 403 avec `AH01630: client denied by server
+  configuration`), ou l'alias faux par un alias sans barre finale cohérente (`Alias /archives/
+  …` : `/archives` répond 404 au lieu de 301), ou ajoutez un deuxième fichier en `600` dans
+  `images/`.
+- **Domaine** : remplacez le festival par une médiathèque (`/catalogue`, `/archives-2024`) ou une
+  association sportive (`/club`, `/saison-2025`).
+- **Partie A** : changez les droits de A1 (groupe propriétaire `www-data` sur le dossier, ou
+  fichier en `640` avec un groupe qui n'est pas `www-data`), le TTL et les heures de A4 (TTL de
+  300 s : la question devient « combien de temps attendre au plus »), et les lignes de A5 (un 304,
+  une requête d'un robot).

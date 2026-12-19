@@ -4,13 +4,14 @@ description: "Chiffrement symétrique et asymétrique, signatures, certificats e
 sidebar:
   order: 3
   badge:
-    text: R2.15
+    text: R2.14
     variant: note
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CodePlayground from '@/components/interactive/CodePlayground';
@@ -345,25 +346,27 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub    # même empreinte qu'à la p
   </ol>
 </LLMActivity>
 
-<TeacherNote title="Sécurité : chiffrement et clés — R2.15">
+<TeacherNote title="Sécurité : chiffrement et clés — R2.14">
 
-**Visée :** AC14.04 ; R2.15 : « introduction à la sécurité : notions de chiffrement, certificats
-et mise en œuvre HTTPS, clés SSH, SFTP ». Niveau d'introduction : pas de mathématiques de RSA ni
+**Visée :** <AC code="AC14.04" /> ; R2.14 (PN 2027) : « introduction à la sécurité : notions de
+chiffrement, certificats et leur mise en œuvre ». HTTPS, les clés SSH et SFTP en sont la mise en
+œuvre. Niveau d'introduction : pas de mathématiques de RSA ni
 des courbes elliptiques ; la mise en œuvre de production (Certbot, HSTS, désactivation des mots
 de passe SSH) est au S4 et au S5.
 
-**Déroulé suggéré (CM 1 h, TD 1 h, TP 2 h, TP 1 h) :**
-- CM : les trois garanties ; symétrique (César, puis AES) ; asymétrique, chiffrer et signer ;
-  hybride ; certificats et chaîne de confiance (60 min).
-- TD :
+**Déroulé suggéré (HE8 CM 1 h, HE9 TP 2 h, HE10 TP 1 h) :** le plan de R2.14 ne prévoit pas
+de TD pour ce chapitre ; le TD ci-dessous passe dans HE8 (César au tableau) ou en autonomie.
+- HE8 (CM) : les trois garanties ; symétrique (César, puis AES) ; asymétrique, chiffrer et
+  signer ; hybride ; certificats et chaîne de confiance (60 min).
+- TD (en autonomie ou intégré à HE8) :
   1. César à la main, puis force brute dans le playground — 20 min
   2. Tableau « quelle clé pour quelle opération », exercice question 2 — 25 min
   3. Quiz « empreinte changée » et discussion sur les réseaux publics — 15 min
-- TP 1 :
+- HE9 :
   1. Playground Web Crypto, activité IA « prédire » — 40 min
   2. Certificats de trois sites réels (navigateur et `curl -v`) — 20 min
   3. HTTPS dans le labo : Caddy (autorité locale) puis Apache (`default-ssl`, avertissement) — 60 min
-- TP 2 :
+- HE10 :
   1. `ssh-keygen`, phrase de passe, dépôt de la clé, connexion `ssh` et `sftp` par clé — 40 min
   2. Vérification de l'empreinte du serveur, `known_hosts` — 20 min
 

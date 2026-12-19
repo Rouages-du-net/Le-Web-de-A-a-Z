@@ -1,0 +1,209 @@
+---
+title: "Votre présence en ligne"
+description: "Volet Développer de la SAÉ 2.03 « Construire sa présence en ligne » : choisir entre un site intégré à la main, un CMS et un outil no-code, argumenter ce choix, puis mettre en ligne un portfolio accessible, léger et réversible"
+sidebar:
+  order: 2
+  badge:
+    text: SAÉ 2.03
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import LLMActivity from '@/components/interactive/LLMActivity';
+
+La SAÉ 2.03 « Construire sa présence en ligne » vous place dans la peau d'un freelance ou d'un
+auto-entrepreneur débutant, avec cette question du programme national : « Comment puis-je construire
+mon image professionnelle sur Internet et utiliser le Web pour mon futur emploi ? »
+
+Elle réunit les quatre compétences. Analyser le marché de l'emploi, choisir ses réseaux
+professionnels, écrire ses textes, créer son identité visuelle et respecter le droit relèvent de vos
+autres enseignements (expression, production graphique, droit du numérique, PPP). Cette page traite
+le **volet Développer** : le PN propose de « concevoir et déployer un portfolio personnel, sous forme a
+minima d'un site web, en utilisant une technologie no-code, low-code, un CMS ou en intégrant
+eux-mêmes leurs contenus ». C'est l'apprentissage critique <AC code="AC14.06" />.
+
+Vous ne construisez donc pas seulement un site : vous **choisissez un outil et vous défendez ce
+choix**.
+
+## Trois façons de construire son portfolio
+
+| | Intégré à la main | CMS | No-code ou low-code |
+|---|---|---|---|
+| **Exemple** | HTML et CSS dans un dépôt Git, publié sur GitHub Pages | WordPress sur un hébergement | Un constructeur de site en ligne, avec ses modèles |
+| **Ce que vous maîtrisez** | Tout le code, chaque octet envoyé | Le contenu, le thème, les extensions ; le cœur est maintenu par d'autres | Le contenu et ce que l'outil permet de régler |
+| **Où vivent vos contenus** | Dans votre dépôt | Dans une base de données et un dossier de fichiers, chez votre hébergeur | Chez l'éditeur de l'outil |
+| **Coût** | Gratuit sur GitHub Pages ; un nom de domaine est payant | Hébergement, nom de domaine, temps de mise à jour | Souvent gratuit au départ, payant pour un domaine personnalisé ou pour retirer la marque de l'outil |
+| **Ce qu'il faut savoir faire** | [Git, premiers pas](/01-fondations/01-comment-fonctionne-le-web/04-git-premiers-pas/#publier-avec-github-pages), [Premiers layouts](/01-fondations/03-css-les-bases/04-premiers-layouts/), [Git au quotidien](/02-integration-maitrisee/05-outils-workflow/01-git/#mettre-en-ligne-avec-github-pages) | [WordPress en local](/02-integration-maitrisee/08-gerer-des-contenus/01-wordpress-en-local/), [Personnaliser un thème](/02-integration-maitrisee/08-gerer-des-contenus/02-personnaliser-un-theme/) | [Construire avec des outils métiers](/02-integration-maitrisee/08-gerer-des-contenus/00-outils-metiers/) |
+
+Aucune des trois n'est la bonne réponse en soi. Un portfolio de développeur intégré à la main montre
+votre code ; un portfolio de graphiste fait avec un outil no-code peut montrer d'abord les images.
+Ce qui est évalué, c'est la **justification**.
+
+## Cinq critères pour choisir
+
+Comparez au moins deux options sur ces cinq critères, **en mesurant** quand c'est possible.
+
+| Critère | La question | Comment le vérifier |
+|---|---|---|
+| **Accessibilité** | Une personne au clavier ou avec un lecteur d'écran peut-elle parcourir vos projets ? | Audit automatique (Lighthouse, WAVE ou axe) et parcours au clavier, comme dans [Accessibilité dès le départ](/01-fondations/02-html-semantique/02-accessibilite/) |
+| **Poids** | Combien pèse votre page d'accueil ? | Onglet Réseau des DevTools, méthode de [Mesurer le poids d'une page](/01-fondations/02-html-semantique/05-medias/#mesurer-le-poids-dune-page) |
+| **Réversibilité** | Si l'outil ferme ou devient payant, que récupérez-vous ? | Le test du déménagement, ci-dessous |
+| **Coût** | Combien coûte le site sur trois ans, nom de domaine compris ? | Les tarifs publiés par l'outil et par l'hébergeur, à la date de votre choix |
+| **Données** | Qui reçoit les données de vos visiteurs (statistiques, formulaire de contact) ? | La politique de confidentialité de l'outil ; les requêtes vers d'autres domaines, dans l'onglet Réseau |
+
+<KeyConcept title="Un choix argumenté tient en trois phrases">
+  « J'ai choisi X **parce que** (le critère qui a décidé, avec sa mesure). J'ai **renoncé** à (ce que
+  l'autre option faisait mieux). Si (telle condition change), je **passerai** à Y, et voici ce que
+  je récupérerai. » Une justification qui ne renonce à rien n'a pas comparé.
+</KeyConcept>
+
+## Le cahier des charges du volet Développer
+
+**Contenu minimal :**
+- une page d'accueil qui dit qui vous êtes et ce que vous cherchez (stage, alternance, missions) ;
+- trois à six projets, chacun avec sa propre page ou sa propre section : le contexte, votre rôle, ce
+  que vous avez appris, et un lien vers la réalisation ou le code quand c'est possible ;
+- un moyen de vous contacter, sans exposer votre numéro de téléphone ;
+- les mentions légales et les crédits des images (votre cours de droit du numérique dit lesquelles).
+
+**Exigences vérifiables :**
+- le site est en ligne à une adresse publique, notée dans votre dossier ;
+- aucun défaut bloquant à l'audit automatique d'accessibilité, et tout le site se parcourt au
+  clavier ;
+- la page d'accueil pèse moins de 1 Mo transféré, images comprises, mesuré à cache vide ;
+- les images sont redimensionnées à leur taille d'affichage et ont une alternative textuelle ;
+- si vous avez écrit le HTML, il passe le validateur du W3C ;
+- le test du déménagement est fait et son résultat noté.
+
+## Le test du déménagement
+
+<ExerciseBlock title="Faire sortir son portfolio de son outil" difficulty={2}>
+
+Avant de choisir définitivement, faites ce test sur l'option que vous préférez.
+
+1. **Exportez tout ce que l'outil permet d'exporter.** Site intégré à la main : clonez votre dépôt
+   dans un autre dossier. WordPress : faites l'export des contenus (voir
+   [Exporter et importer](/02-integration-maitrisee/08-gerer-des-contenus/01-wordpress-en-local/#exporter-et-importer))
+   et une sauvegarde de la base. Outil no-code : cherchez dans sa documentation officielle ce qu'il
+   propose d'exporter ; s'il ne propose rien, notez-le.
+2. **Ouvrez ce que vous avez obtenu.** Est-ce du HTML lisible, un fichier de données (XML, JSON,
+   CSV), des images d'origine, ou rien d'utilisable ?
+3. **Listez ce qui serait perdu** en changeant d'outil : mise en page, textes, images, adresses des
+   pages, statistiques.
+4. **Concluez en une phrase** dans votre dossier de choix : « En quittant cet outil, je récupère… et
+   je perds… ».
+
+<details>
+<summary>Ce que donne souvent le test</summary>
+
+- **Intégré à la main** : vous récupérez tout, puisque tout est dans le dépôt. Le coût est ailleurs :
+  vous faites vous-même chaque modification.
+- **WordPress** : les contenus sortent dans un fichier XML que WordPress sait réimporter ; la mise en
+  page dépend du thème, et les adresses des pages changent si le domaine change (voir
+  [Migrer vers un hébergement](/02-integration-maitrisee/08-gerer-des-contenus/01-wordpress-en-local/#migrer-vers-un-hébergement)).
+- **No-code** : selon l'outil, l'export va d'un site HTML complet à rien du tout. C'est la seule
+  réponse qu'on ne peut pas deviner : il faut aller la lire dans la documentation de l'outil.
+
+</details>
+
+</ExerciseBlock>
+
+<CommonError title="Choisir l'outil d'abord, le besoin ensuite">
+  « Je fais mon portfolio avec X parce que tout le monde l'utilise » n'est pas un choix argumenté.
+  Commencez par ce que le portfolio doit montrer, et à qui : un recruteur en agence web ouvrira votre
+  code ; une agence de communication regardera d'abord vos visuels. L'outil se choisit ensuite, sur
+  les cinq critères.
+</CommonError>
+
+## L'IA dans ce projet
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="guided"
+  title="Un portfolio généré, mesuré"
+>
+  <p>
+    Beaucoup d'outils de création de site proposent de générer une première version à partir d'une
+    description. Un assistant en mode chat peut aussi écrire une page HTML complète.
+  </p>
+  <ol>
+    <li>
+      <strong>Avant</strong> de générer, écrivez votre prédiction : la page obtenue passera-t-elle
+      l'audit d'accessibilité ? Combien pèsera-t-elle ? Quels contenus seront inventés ?
+    </li>
+    <li>
+      Faites générer une page d'accueil de portfolio à partir d'un texte de cinq lignes sur vous.
+    </li>
+    <li>
+      <strong>Mesurez</strong> : audit d'accessibilité, parcours au clavier, poids dans l'onglet
+      Réseau, requêtes vers d'autres domaines. Relevez chaque phrase ou chaque projet que vous n'aviez
+      pas écrits.
+    </li>
+    <li>
+      Comparez à votre prédiction et notez dans votre journal ce que vous gardez, ce que vous
+      corrigez et ce que vous retirez. Une présence en ligne ne peut contenir que ce que vous avez
+      vraiment fait.
+    </li>
+  </ol>
+</LLMActivity>
+
+## Livrables du volet Développer
+
+1. **Le site en ligne**, à son adresse publique.
+2. **Le dossier de choix** (une à deux pages) : les deux options comparées sur les cinq critères,
+   avec les mesures ; le résultat du test du déménagement ; le choix argumenté en trois phrases.
+3. **Les preuves** : audit d'accessibilité, mesure du poids, validation W3C si vous avez écrit le
+   HTML.
+4. **Le journal** : décisions, usages de l'IA et ce que vous avez vérifié.
+
+| Critère observable | AC |
+|---|---|
+| Le choix d'outil compare au moins deux options sur les cinq critères, avec des mesures, et dit à quoi il renonce | <AC code="AC14.06" court /> |
+| Le site est en ligne, complet, accessible au clavier, sans défaut bloquant à l'audit automatique | <AC code="AC14.06" court /> |
+| Le test du déménagement est fait et son résultat est honnête | <AC code="AC14.06" court /> |
+| Le contenu généré par une IA est relu, corrigé et signalé dans le journal | <AC code="AC12.03" court /> |
+
+## Votre portfolio et votre PAÉ
+
+Le site que vous construisez ici est une **vitrine**, destinée aux recruteurs et aux clients. Le
+**PAÉ** (Portfolio d'Apprentissage et d'Évaluation) est autre chose : le dossier dans lequel vous
+prouvez, pour l'évaluation, votre niveau dans chaque compétence. Les traces de vos SAÉ servent aux
+deux, mais pas avec le même argument : la vitrine montre un résultat, le PAÉ explique une démarche.
+Voir [Garder des traces pour le PAÉ](/02-integration-maitrisee/09-projets-du-semestre/01-sae-2-01/#garder-des-traces-pour-le-paé)
+dans la SAÉ 2.01.
+
+<TeacherNote title="Mener le volet Développer de la SAÉ 2.03">
+
+**PN visé :** SAÉ 2.03 « Construire sa présence en ligne » (PN 2027, p. 78), qui cible les quatre
+compétences et un seul AC de Développer, <AC code="AC14.06" court />. Ressources mobilisées par le
+PN : R2.06, R2.07, R2.10, R2.13, R2.17 et R2.18. Le livre en porte R2.10 (Gestion de contenus) ;
+R2.13 (Système d'information) n'intervient ici que si le portfolio repose sur un CMS et sa base. Au
+PN 2022, cette SAÉ (alors SAÉ 2.04) relevait de la seule compétence Entreprendre.
+
+**Volume :** à définir localement. Le volet Développer tient en deux séances encadrées de 3 h :
+comparaison des options et test du déménagement (séance 1, après GC2 de R2.10), mise en ligne et
+preuves (séance 2). Le reste est du travail personnel.
+
+**À coordonner :** avec l'enseignant de PPP (R2.18) pour le contenu et la cible du portfolio, avec
+celui de production graphique (R2.07) pour l'identité visuelle, avec celui de droit (R2.17) pour les
+mentions légales, les licences et le droit à l'image. Le livre ne recommande aucun outil no-code
+commercial : laissez les étudiants choisir et vérifier eux-mêmes les conditions d'utilisation.
+
+**Aucun compte n'est imposé :** la voie « intégré à la main » ne demande que le compte GitHub déjà
+utilisé au S1. Un étudiant qui ne veut pas créer de compte chez un éditeur de no-code peut faire la
+comparaison sur la documentation et les tarifs publiés.
+
+**Erreurs fréquentes :**
+- Choix justifié par l'habitude ou la mode, sans mesure.
+- Test du déménagement imaginé au lieu d'être fait.
+- Portfolio qui reprend tel quel un modèle, textes d'exemple compris.
+- Projets d'équipe présentés sans dire le rôle de l'étudiant.
+- Adresse personnelle ou numéro de téléphone publiés en clair.
+- Image de fond de plusieurs mégaoctets sur la page d'accueil.
+
+</TeacherNote>

@@ -8,6 +8,7 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 
 ## Partir de la réalité
@@ -43,6 +44,39 @@ Un GPS fiable à 99 % est extraordinairement utile. Mais celui qui ne sait pas l
 remarque pas le 1 % où il se trompe : la route fermée, le pont trop bas pour sa camionnette, le
 raccourci par un chemin privé. Plus le GPS est fiable, moins on regarde la route, et plus l'erreur
 rare coûte cher.
+
+## Comment un modèle de langage produit une réponse
+
+Pour juger une réponse, il aide de savoir comment elle a été fabriquée.
+
+<KeyConcept title="Un mot après l'autre, par probabilités">
+  Un modèle de langage découpe le texte en petits morceaux, les *tokens* (un mot, un bout de mot, un
+  signe). À partir de tout ce qui précède (votre question, la conversation, le début de sa réponse),
+  il calcule pour chaque token possible une **probabilité d'être le suivant**. Il en choisit un, en
+  général parmi les plus probables, avec une part de hasard réglable ; il l'ajoute au texte, puis
+  recommence. Une réponse entière, code compris, est construite ainsi, token par token.
+
+  Ces probabilités ont été **apprises** sur d'immenses quantités de textes et de code, puis
+  ajustées pour suivre des consignes. Le modèle ne consulte pas une base de faits vérifiés : il
+  produit la suite la plus vraisemblable, sauf s'il est relié à des outils (recherche, exécution de
+  code) dont il lit les résultats.
+</KeyConcept>
+
+Quatre conséquences, que vous retrouverez dans le tableau suivant :
+
+- **Vraisemblable n'est pas vrai.** Une suite très probable peut être fausse : un nom d'option, une
+  référence, un chiffre. Quand le modèle énonce avec assurance quelque chose qui n'existe pas, on
+  parle d'**hallucination**.
+- **Fréquent n'est pas recommandé.** Le modèle reproduit ce qui abonde dans ses données : des
+  pratiques anciennes, très répandues sur le web, peuvent ressortir avant la pratique actuelle. C'est
+  un **biais** d'apprentissage ; il en existe d'autres, sur les personnes et les cultures.
+- **La même question ne donne pas toujours la même réponse**, à cause de la part de hasard.
+- **Ce qui est récent peut manquer** : le modèle ne connaît que ce qui existait au moment de son
+  apprentissage, sauf s'il va le chercher.
+
+La ressource R1.18 « Intelligence artificielle » du S1 approfondit ces notions (probabilités,
+apprentissage automatique, qualité des données, biais et hallucinations). Ce livre en garde ce qui
+sert à juger du code : c'est l'apprentissage critique <AC code="AC14.02" />.
 
 ## Où les modèles se trompent encore
 
@@ -217,6 +251,14 @@ précisément ce que les modèles récents réussissent le mieux.
   limité, sans machine ;
 - à l'oral, faites **modifier une contrainte** (« et si la liste avait 100 000 éléments ? ») pour
   voir si l'étudiant raisonne ou récite.
+
+**PN 2027 :** cette page porte <AC code="AC14.02" court /> (bénéfices et limites des IA en génération
+de code), visé dès le S1 par R1.10 et la SAÉ 1.05, puis par R2.11 et la SAÉ 2.01 ; les grilles des
+projets du livre le citent pour le journal de décisions. La section « Comment un modèle de langage
+produit une réponse » fait le lien avec R1.18 « Intelligence artificielle » sans la remplacer : à
+traiter en séance IN12 (R1.10), après le cours de R1.18 si le calendrier le permet. Une expérience
+simple la rend concrète : poser trois fois la même question précise dans trois conversations
+nouvelles, comparer, puis demander une source et vérifier qu'elle existe.
 
 **Les activités IA du livre** sont en cours de migration vers les quatre gestes (prédire, prouver,
 spécifier, expliquer). Le plan et l'inventaire sont dans `docs/plan-revision-ia.md` (dépôt).

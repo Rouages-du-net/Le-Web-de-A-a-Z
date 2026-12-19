@@ -129,7 +129,7 @@ savez ni combien ni où.
 }
 ```
 
-`tsconfig.json` : celui de R2.13 (`ES2023`, `strict`, `allowImportingTsExtensions`), avec
+`tsconfig.json` : celui de R2.12 (`ES2023`, `strict`, `allowImportingTsExtensions`), avec
 `"include": ["src"]`.
 
 `src/store.ts`

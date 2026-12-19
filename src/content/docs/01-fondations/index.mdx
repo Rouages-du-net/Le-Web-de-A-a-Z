@@ -8,6 +8,7 @@ sidebar:
 import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 
 Bienvenue dans la première partie de votre parcours. Vous allez
 découvrir les trois langages fondamentaux du web : **HTML** pour
@@ -27,12 +28,13 @@ pour l'interactivité.
 
 - Comprendre comment un navigateur transforme du code en page web
 - Écrire du HTML sémantique et accessible
-- Styliser une page avec CSS (modèle de boîte, Flexbox)
+- Styliser une page avec CSS (modèle de boîte, Flexbox) et l'intégrer à partir d'une maquette
 - Écrire vos premiers scripts JavaScript : variables, conditions, boucles, fonctions
 - Résoudre un petit problème pas à pas : pseudo-code, trace à la main, cas limites
 - Manipuler le DOM et réagir aux événements
 - Utiliser les DevTools du navigateur pour inspecter et déboguer
 - Versionner et publier votre travail avec Git
+- Régler un assistant IA dans votre éditeur, et savoir quand le couper
 
 <KeyConcept title="S1 : faire fonctionner, mais proprement">
   En S1, l'objectif est de **produire des pages web qui marchent**.
@@ -48,7 +50,7 @@ pour l'interactivité.
 |---|---|---|
 | **1.1 Comment fonctionne le web** | 4 chapitres | Navigateur, HTML de base, DevTools, Git |
 | **1.2 HTML sémantique** | 5 chapitres | Balises, accessibilité, formulaires, tableaux de données, images, audio et vidéo |
-| **1.3 CSS, les bases** | 4 chapitres | Sélecteurs, boîte, Flexbox, premiers layouts |
+| **1.3 CSS, les bases** | 4 chapitres et 1 atelier | Sélecteurs, boîte, Flexbox, premiers layouts ; atelier [Intégrer une maquette](/01-fondations/03-css-les-bases/06-integrer-une-maquette/) |
 | **1.4 JavaScript, premiers pas** | 7 chapitres | Variables, conditions, boucles, fonctions, algorithmes pas à pas, DOM, événements |
 | **1.5 Héberger son site** | 3 chapitres | Terminal et système (processus, fichiers, droits), Internet et ses protocoles (IP, routage, ports, DNS), serveur web local (Caddy ou Apache), SSH, SFTP et déploiement |
 | **Projets du semestre** | 1 sujet | Piste de sujet et grille pour la SAÉ 1.05 « Produire un site Web » |
@@ -59,20 +61,24 @@ sur les bases posées ici.
 
 ## Ressources du PN
 
-*Cette section suit encore le PN 2022 : ses codes de ressources et d'AC, comme le plan de séances,
-passeront au PN 2027 avec le lot 1 (S1). La correspondance est dans l'annexe
-[Du PN 2022 au PN 2027](/annexes/du-pn-2022-au-pn-2027/).*
-
-**R1.11 (Intégration)** + **R1.12 (Développement Web)**
+**R1.10 (Intégration)** + **R1.11 (Développement Web)** + **R1.12 (Hébergement)**, au
+[PN 2027](/annexes/du-pn-2022-au-pn-2027/)
 
 **Compétence C4 — Développer pour le web et les médias numériques** (Niveau 1)
 
-Apprentissages critiques visés (R1.11 cible AC14.01 et AC14.02 ; R1.12 cible AC14.01 et AC14.03 ;
-AC14.04 relève de R1.13 Hébergement, abordé ici avec GitHub Pages) :
-- **AC14.01** — Exploiter de manière autonome un environnement de développement efficace et productif
-- **AC14.02** — Produire des pages Web fluides incluant un balisage sémantique efficace et des interactions simples
-- **AC14.03** — Générer des pages Web à partir de données structurées
-- **AC14.04** — Mettre en ligne une application Web en utilisant une solution d'hébergement standard
+Apprentissages critiques visés (R1.10 cible <AC code="AC14.01" court />, <AC code="AC14.02" court /> et <AC code="AC14.06" court /> ; R1.11 cible <AC code="AC14.03" court /> et
+<AC code="AC14.06" court /> ; R1.12 cible <AC code="AC14.04" court />) :
+- <AC code="AC14.01" />
+- <AC code="AC14.02" />
+- <AC code="AC14.03" />
+- <AC code="AC14.04" />
+- <AC code="AC14.06" /> : abordé au S1 par la SAÉ 1.05, traité au S2 dans
+  [Construire avec des outils métiers](/02-integration-maitrisee/08-gerer-des-contenus/00-outils-metiers/)
+
+Deux ressources nouvelles du S1, hors de ce livre, s'y appuient : R1.17 « Transition écologique et
+numérique responsable » (l'écoconception mesurée de [Images, audio et vidéo](/01-fondations/02-html-semantique/05-medias/#mesurer-le-poids-dune-page))
+et R1.18 « Intelligence artificielle » (l'encadré « Comment un modèle de langage produit une réponse »
+d'[Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/#comment-un-modèle-de-langage-produit-une-réponse)).
 
 > 🤖 **Niveau 1 · Comprendre avant de demander** — Utilisez l'IA pour vous faire *expliquer*
 > des concepts, après avoir essayé seul. Rien ne vous l'interdit, mais écrire vous-même le code des
@@ -80,61 +86,70 @@ AC14.04 relève de R1.13 Hébergement, abordé ici avec GitHub Pages) :
 
 <TeacherNote title="Vue d'ensemble Partie 1 — S1">
 
-**Positionnement :** Cette partie correspond au S1, avant R2.12.
+**Positionnement :** Cette partie correspond au S1 : R1.10 Intégration, R1.11 Développement Web et
+R1.12 Hébergement du PN 2027, mobilisées par la SAÉ 1.05.
 Le contenu est conçu pour être autoporteur (aucun support de cours
 spécifique requis) et servir de référence pour les étudiants qui
 arrivent en S2 avec des lacunes.
 
 **Plan de séances par ressource.** Tout le matériel est dans le livre (playgrounds, exercices
 corrigés, quiz, Bug Hunts) ; la note enseignant de chaque chapitre donne le déroulé minuté.
-Les durées ci-dessous reprennent ces déroulés, arrondies au créneau.
+Les durées ci-dessous reprennent ces déroulés, arrondies au créneau. Dans chaque plan, les heures
+hors TP comprennent le CM, le TD et l'épreuve.
 
-**R1.11 Intégration — 25 h au PN, dont 15 h de TP**
+**R1.10 Intégration — 25 h au PN, dont 20 h de TP**
 
 | Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
 |---|---|---|---|---|
 | IN1 | CM | 1 h | Les étapes d'une requête, URL, DNS et HTTP, démonstration dans l'onglet Réseau ; exercice « suivre une page à la trace » | 1.1.1 |
 | IN2 | TP | 2 h | Squelette HTML, validateur W3C, exercice « réparer une page » ; DevTools (Elements, Console, Network, Lighthouse), exercice « enquête sur un site » | 1.1.2 + 1.1.3 |
-| IN3 | TD | 1 h 30 | Balises et sens, repères, avant / après en `div` ; exercice « la page d'un événement » | 1.2.1 |
-| IN4 | TD | 1 h 30 | Accessibilité : arbre d'accessibilité, les 5 réflexes, clavier, chasse aux bugs ; lancement de l'exercice « auditer votre dernière page » | 1.2.2 |
+| IN3 | TP | 1 h 30 | Balises et sens, repères, avant / après en `div` ; exercice « la page d'un événement » | 1.2.1 |
+| IN4 | TP | 1 h 30 | Accessibilité : arbre d'accessibilité, les 5 réflexes, clavier, chasse aux bugs ; lancement de l'exercice « auditer votre dernière page » | 1.2.2 |
 | IN5 | TP | 1 h 30 | Formulaires : étiquettes, types, validation native, `fieldset` ; exercice « s'inscrire au tournoi de jeux » | 1.2.3 |
 | IN6 | TP | 1 h 30 | Tableaux de données : `caption`, en-têtes, `scope` ; exercice « les créneaux de la salle de musique » | 1.2.4 |
-| IN7 | TP | 1 h 30 | Images, audio, vidéo : `alt`, dimensions, formats, `figure` ; exercice « intégrer les médias du concert » | 1.2.5 |
-| IN8 | TD | 1 h 30 | Sélecteurs, héritage, cascade et spécificité, CSS Diner ; exercice « calculer et classer » | 1.3.1 |
+| IN7 | TP | 1 h 30 | Images, audio, vidéo : `alt`, dimensions, formats, `figure` ; mesurer le poids d'une page ; exercice « intégrer les médias du concert » | 1.2.5 |
+| IN8 | TP | 1 h 30 | Sélecteurs, héritage, cascade et spécificité, CSS Diner ; exercice « calculer et classer » | 1.3.1 |
 | IN9 | TP | 1 h 30 | Modèle de boîte, unités, `border-box` ; exercice « la carte de profil » | 1.3.2 |
 | IN10 | TP | 1 h 30 | Flexbox, Flexbox Froggy ; exercice « la barre de navigation » | 1.3.3 |
 | IN11 | TP | 2 h | Premiers layouts, méthode en cinq étapes, responsive à 320 px ; exercice « la page d'un festival » | 1.3.4 |
-| IN12 | TP | 3 h | Consolidation (hors contenu nouveau) : intégrer en autonomie une page d'un autre domaine avec la méthode de 1.3.4, la valider au W3C, l'auditer avec la grille de 1.2.2, ranger ses fichiers ; mise en ligne du portfolio (exercice de 1.1.4) | 1.2.2 + 1.3.4 + 1.1.4 |
-| IN13 | TD | 3 h | Revue croisée en binômes des pages d'IN12 : contrastes, clavier, ordre du document, test dans deux navigateurs ; reprise des quiz des chapitres 1.2 et 1.3 | 1.2 + 1.3 |
-| IN14 | Épreuve | 2 h | Épreuve de la ressource (partie papier, intégration sur machine, oral au poste) : sujet, corrigé et barème dans `docs/enseignant/r1-11-examen.md` (dépôt, non publié) | Évaluation |
-| | | **25 h** | | |
+| IN12 | TP | 2 h | **IA pour l'intégration** : régler son assistant (« Vérifier que le réglage agit »), comment un modèle de langage produit une réponse, puis les activités IA de 1.1.3, 1.2.2 (« Écrire un `alt` : vous d'abord, l'IA ensuite ») et 1.2.5 faites en séance ; chacun note dans son journal ce que l'IA a bien fait, ce qu'elle a manqué et comment il l'a vu | 0.4 + 0.5 + 1.1.3 + 1.2.2 + 1.2.5 |
+| IN13 | TP | 2 h | Atelier [Intégrer une maquette](/01-fondations/03-css-les-bases/06-integrer-une-maquette/) : lire la maquette, en tirer la structure et les mesures, intégrer, comparer le rendu à la maquette | atelier 1.3 |
+| IN14 | TD | 2 h | Revue croisée en binômes des pages d'IN13 : contrastes, clavier, ordre du document, validation W3C, test dans deux navigateurs ; reprise des quiz des chapitres 1.2 et 1.3 | 1.2 + 1.3 |
+| IN15 | Épreuve | 2 h | Épreuve de la ressource (partie papier, intégration sur machine, oral au poste) : sujet, corrigé et barème dans `docs/enseignant/r1-10-examen.md` (dépôt, non publié) | Évaluation |
+| | | **25 h** | **TP : 20 h** (IN2 à IN13) ; hors TP : 5 h (IN1, IN14, IN15) | |
 
-Les chapitres de R1.11 représentent environ 17 h de séance ; IN12 et IN13 (6 h) n'apportent pas de
-contenu nouveau : ce sont des heures de consolidation sur les exercices du livre, à remplacer
-localement si l'équipe préfère (par exemple une maquette fournie par l'enseignant de graphisme).
+Par rapport au PN 2022, la ressource gagne 5 h de TP : les séances de chapitre IN3, IN4 et IN8 passent
+en TP, et les 6 h de consolidation deviennent la séance IA (IN12), l'atelier maquette (IN13) et la
+revue croisée (IN14). Le PN 2027 ne demande plus les formulaires ni Flexbox au S1 (Flexbox est cité
+en R2.11) : le livre les garde, parce que la SAÉ 1.05 et la Partie 2 s'en servent. Le PN cible aussi
+<AC code="AC14.06" court /> en R1.10 : le chapitre [Construire avec des outils métiers](/02-integration-maitrisee/08-gerer-des-contenus/00-outils-metiers/)
+est au S2 (R2.10) ; une équipe qui veut l'aborder dès le S1 peut en faire la première partie à la
+place d'IN14.
 
-**R1.12 Développement Web — 20 h au PN, dont 15 h de TP**
+**R1.11 Développement Web — 20 h au PN, dont 15 h de TP**
 
 | Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
 |---|---|---|---|---|
-| DW1 | CM | 1 h | L'environnement du développeur : éditeur, Node, console, organisation des fichiers, méthode de débogage (console, points d'arrêt) | Prologue « Installer son poste » + 1.1.3 |
+| DW1 | CM | 1 h 30 | L'environnement du développeur : éditeur, Node, console, organisation des fichiers, méthode de débogage (console, points d'arrêt) ; **découverte de l'IA pour le développement web** : complétion, chat et agent, ce que l'assistant voit de votre projet, les quatre gestes | Prologue « Installer son poste » et « Apprendre avec l'IA » + 1.1.3 |
 | DW2 | TP | 1 h 30 | Git : les trois zones, premier dépôt, GitHub Pages ; exercice « votre portfolio S1 en ligne » | 1.1.4 |
 | DW3 | TD | 1 h 30 | Variables, types, opérateurs ; exercice « la fiche produit » | 1.4.1 |
 | DW4 | TP | 1 h 30 | Conditions, opérateurs logiques, `switch` ; exercice « la billetterie du cinéma » | 1.4.2 |
 | DW5 | TP | 2 h | Boucles, accumulateur, boucles imbriquées, activité débranchée ; exercice « le récapitulatif de commande » | 1.4.3 |
 | DW6 | TP | 1 h 30 | Fonctions, `return`, portée ; exercice « le récapitulatif en fonctions » | 1.4.4 |
-| DW7 | TP | 2 h | Algorithmes pas à pas : pseudo-code, trace, cas limites, `debugger` ; Bug Hunt ; exercice « la règle du mot de passe » | 1.4.5 |
+| DW7 | TP | 2 h | Algorithmes pas à pas : pseudo-code, trace, cas limites, `debugger` ; Bug Hunt ; exercice « la règle du mot de passe » ; activité IA « L'IA a une solution : la comprenez-vous ? » en séance | 1.4.5 |
 | DW8 | TP | 2 h | Le DOM : sélection, `textContent`, `classList`, `createElement` ; exercice « la carte de profil » | 1.4.6 |
 | DW9 | TP | 2 h | Premiers événements, `submit`, `aria-expanded` ; exercice « le compteur de caractères » | 1.4.7 |
-| DW10 | TP | 3 h | Des données à la page : générer une liste et des fiches depuis un tableau d'objets (exercices de 1.4.6 et 1.4.7 étendus), séparer données et vue ; préparation de la SAÉ 1.05 (section « Comprendre les données avant de coder ») | 1.4.6 + 1.4.7 + SAÉ 1.05 |
-| DW11 | Épreuve | 2 h | Épreuve de la ressource (trace et prédiction sur papier, programmation DOM sur machine, oral) : `docs/enseignant/r1-12-examen.md` (dépôt, non publié) | Évaluation |
-| | | **20 h** | | |
+| DW10 | TP | 2 h 30 | Des données à la page : générer une liste et des fiches depuis un tableau d'objets (exercices de 1.4.6 et 1.4.7 étendus), **séparer les vues, les données et les traitements** ; préparation de la SAÉ 1.05 (section « Comprendre les données avant de coder ») | 1.4.6 + 1.4.7 + SAÉ 1.05 |
+| DW11 | Épreuve | 2 h | Épreuve de la ressource (trace et prédiction sur papier, programmation DOM sur machine, oral) : `docs/enseignant/r1-11-examen.md` (dépôt, non publié) | Évaluation |
+| | | **20 h** | **TP : 15 h** (DW2, DW4 à DW10) ; hors TP : 5 h (DW1, DW3, DW11) | |
 
-Les chapitres couvrent environ 15 h 30 avec l'épreuve. DW1 et DW10 (4 h) assemblent du matériel
-existant. Le PN cite aussi l'approche MVC « avec focus sur les vues » et, éventuellement, un
-moteur de template : le livre ne les traite qu'au S3 (3.3.1) ; DW10 en donne l'idée sans outil.
+Les chapitres couvrent environ 15 h 30 avec l'épreuve. DW1 et DW10 assemblent du matériel existant.
+Le PN 2027 demande une « notion d'architecture (séparation des vues, données et traitements) » et,
+éventuellement, un moteur de template pour la SAÉ : DW10 sépare les trois dans un même script
+(données dans un tableau, traitements dans des fonctions, vues dans des fonctions qui produisent du
+HTML) ; les gabarits avec un moteur arrivent au S3 (3.3.1).
 
-**R1.13 Hébergement — 15 h au PN, dont 10 h de TP**
+**R1.12 Hébergement — 15 h au PN, dont 10 h de TP**
 
 | Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
 |---|---|---|---|---|
@@ -146,11 +161,13 @@ moteur de template : le livre ne les traite qu'au S3 (3.3.1) ; DW10 en donne l'i
 | HB5 | CM | 1 h | Serveur web, service, racine, journaux, alias ; SSH, SFTP, FTP ; le mutualisé | 1.5.3 |
 | HB6 | TP | 2 h 30 | Serveur local (Caddy ou Apache) : configuration, journaux, 404 et 403, permissions, nom local | 1.5.3 |
 | HB7 | TP | 2 h 30 | SSH, SFTP, exercice « TP : du labo au serveur », procédure écrite | 1.5.3 |
-| HB8 | Épreuve | 1 h 30 | Épreuve de la ressource, oral au poste pendant l'épreuve : `docs/enseignant/r1-13-examen.md` (dépôt, non publié) | Évaluation |
-| | | **15 h** | | |
+| HB8 | Épreuve | 1 h 30 | Épreuve de la ressource, oral au poste pendant l'épreuve : `docs/enseignant/r1-12-examen.md` (dépôt, non publié) | Évaluation |
+| | | **15 h** | **TP : 10 h** (HB2, HB4, HB6, HB7) ; hors TP : 5 h (HB1, HB3, HB5, HB8) | |
 
 Le volume proposé par la note de 1.5.1 (15 h, poste compris) ne laisse pas de place à l'épreuve :
 l'installation du poste passe donc en autonomie, ce qui tient le total à 15 h, dont 10 h de TP.
+Le livre va au-delà de la fiche 2027 de R1.12 (adressage, routage, ports, journaux, alias) : ces
+contenus préparent R2.14 et peuvent être allégés.
 
 **Principes craft introduits ce semestre (6) :**
 - P01 — Des noms qui racontent une histoire (1.4.1)

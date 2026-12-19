@@ -1,10 +1,10 @@
-# R2.15 Hébergement (S2) : épreuve, sujet, corrigé, barème
+# R2.14 Hébergement (S2) : épreuve, sujet, corrigé, barème
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
 | | |
 |---|---|
-| **Ressource** | R2.15 Hébergement (AC14.04) |
+| **Ressource** | R2.14 Hébergement, PN 2027 (AC14.04). Au PN 2022 : R2.15 |
 | **Chapitres évalués** | 2.7.1 Réseaux : adresses et accès · 2.7.2 Exploiter un hébergement · 2.7.3 Sécurité : chiffrement et clés · prérequis du S1 : 1.5.1 à 1.5.3 |
 | **Format** | Calculs et questions de lecture sur papier (40 min) ; exploitation d'un serveur dans le labo (1 h 15) ; oral au poste (10 min) |
 | **Durée totale** | 1 h 55 de composition, plus 10 min d'oral |

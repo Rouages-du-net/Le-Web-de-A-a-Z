@@ -1,26 +1,27 @@
 ---
 title: "Le catalogue de l'outilthèque"
-description: "Piste de sujet pour la SAÉ 2.03 « Concevoir un site web avec une source de données » : le catalogue en ligne d'une bibliothèque d'outils associative, avec réservations, avis, espace bénévoles et mise en ligne avec base de données"
+description: "Piste de sujet pour la SAÉ 2.01 « Conception et production d'un site ergonomique et visuellement efficace » : le catalogue en ligne d'une bibliothèque d'outils associative, de la conception (personas, arborescence, wireframes) au test utilisateur, avec réservations, avis, espace bénévoles et mise en ligne avec base de données"
 sidebar:
   order: 1
   badge:
-    text: SAÉ 2.03
+    text: SAÉ 2.01
     variant: note
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
-import * as code from '@/code/02-integration-maitrisee/09-projets-du-semestre/01-sae-2-03';
+import * as code from '@/code/02-integration-maitrisee/09-projets-du-semestre/01-sae-2-01';
 
-Cette page est une **piste de sujet complète** pour la SAÉ 2.03 « Concevoir un site web avec une
-source de données ». Le commanditaire, son besoin, les exports de données, les règles de
-fonctionnement, les jalons et la grille d'évaluation sont tous ici : un enseignant peut la
-distribuer telle quelle, un étudiant peut la mener seul. L'association et ses données sont
-**fictives**.
+Cette page est une **piste de sujet complète** pour la SAÉ 2.01 « Conception et production d'un site
+ergonomique et visuellement efficace ». Le commanditaire, son besoin, ses utilisateurs, les exports
+de données, les règles de fonctionnement, les jalons et la grille d'évaluation sont tous ici : un
+enseignant peut la distribuer telle quelle, un étudiant peut la mener seul. L'association, ses
+adhérents et ses données sont **fictifs**.
 
 Durée indicative : sept semaines, à raison d'une séance encadrée de trois heures par semaine et de
 travail personnel, puis un rendu oral. Équipes de deux ou trois.
@@ -51,12 +52,17 @@ cahier à spirale. Le président vous écrit :
 
 ## La problématique
 
-> Comment consulter de manière fluide des contenus stockés dans une base de données et permettre
-> aux utilisateurs d'interagir avec ces contenus ?
+> Comment présenter des informations pour le web, de manière fluide, expressive et ergonomique, à
+> partir de contenus pertinents. Comment développer à l'aide des technologies front et back
+> adaptées ?
 
-C'est la question que le programme national pose pour cette SAÉ. Ici, « consulter » veut dire
-parcourir un catalogue par catégorie et par mot-clé ; « interagir » veut dire réserver un outil et
-laisser un avis, en respectant des règles que le serveur doit faire appliquer.
+C'est la question que le programme national pose pour cette SAÉ. Ici, « présenter des
+informations » veut dire laisser chacun parcourir un catalogue par catégorie et par mot-clé, d'une
+façon pensée pour les vrais adhérents de l'association ; « développer » veut dire leur permettre de
+réserver un outil et de laisser un avis, en respectant des règles que le serveur doit faire
+appliquer. Le programme demande aussi que le site soit **évalué par ses utilisateurs finaux** : vous
+le ferez tester avant le rendu. Le PN en donne justement cet exemple : « développer un catalogue de
+produits ou services organisé par catégories ou mots-clés ».
 
 ## Cahier des charges
 
@@ -136,10 +142,10 @@ dépôt, dans un dossier `donnees/`.
 
 | Fichier | Contenu | Lignes |
 |---|---|---|
-| [outils.csv](/sae/sae-2-03/outils.csv) | Catalogue : référence, nom, catégorie, mots-clés séparés par une barre verticale, état, caution, poids, électrique, description, consignes | 31 |
-| [adherents.csv](/sae/sae-2-03/adherents.csv) | Adhérents : numéro, nom, prénom, adresse électronique (fictive), téléphone, fin de validité de l'adhésion, atelier sécurité suivi | 12 |
-| [reservations-historique.csv](/sae/sae-2-03/reservations-historique.csv) | Emprunts de mars à mai : outil, adhérent, retrait, retour prévu, retour réel, commentaire | 18 |
-| [avis.csv](/sae/sae-2-03/avis.csv) | Avis laissés après emprunt : outil, adhérent, date, note, texte | 7 |
+| [outils.csv](/sae/sae-2-01/outils.csv) | Catalogue : référence, nom, catégorie, mots-clés séparés par une barre verticale, état, caution, poids, électrique, description, consignes | 31 |
+| [adherents.csv](/sae/sae-2-01/adherents.csv) | Adhérents : numéro, nom, prénom, adresse électronique (fictive), téléphone, fin de validité de l'adhésion, atelier sécurité suivi | 12 |
+| [reservations-historique.csv](/sae/sae-2-01/reservations-historique.csv) | Emprunts de mars à mai : outil, adhérent, retrait, retour prévu, retour réel, commentaire | 18 |
+| [avis.csv](/sae/sae-2-01/avis.csv) | Avis laissés après emprunt : outil, adhérent, date, note, texte | 7 |
 
 Les premières lignes d'`outils.csv` :
 
@@ -161,6 +167,47 @@ l'import se note dans le journal.
   ou une requête envoyée à la main ne doivent pas pouvoir les contourner. L'interface, elle, aide à
   ne pas les enfreindre : elle ne propose que les permanences, grise les créneaux pris et affiche
   un message clair quand le serveur refuse.
+</KeyConcept>
+
+## Concevoir avant de coder
+
+Le site sera utilisé par des adhérents qui ne vous ressemblent pas forcément. Avant la première
+ligne de code, vous décidez **pour qui** vous concevez, **comment** les pages s'enchaînent et **ce
+que** chaque page montre.
+
+### Les utilisateurs : trois personas
+
+L'association vous a décrit trois profils types. Ils sont fictifs, mais tirés de ce que les
+bénévoles observent aux permanences.
+
+| Persona | Qui | Ce qu'il veut faire | Ce qui le gêne |
+|---|---|---|---|
+| **Mireille** | 67 ans, retraitée, jardine ; consulte le site sur son téléphone, police agrandie | Savoir si la tondeuse est libre samedi, la réserver | Les petits boutons, les menus qui se cachent, le jargon |
+| **Yanis** | 24 ans, étudiant, bricole le week-end ; ordinateur portable | Trouver « quelque chose pour poncer un parquet » sans connaître le nom de l'outil | Une recherche qui exige le nom exact |
+| **Sandrine** | Bénévole, prépare la permanence sur la tablette de l'association | Voir d'un coup d'œil les retraits et les retours du jour, noter un retour | Devoir ouvrir chaque réservation une par une |
+
+Si votre établissement le permet, complétez ces personas par deux ou trois entretiens courts avec de
+vrais usagers d'un service de prêt (médiathèque, ludothèque) : notez ce qui contredit les fiches.
+
+### L'arborescence et les wireframes
+
+1. **L'arborescence** : la liste des pages et leurs liens (accueil, catalogue, catégorie, fiche,
+   réservation, confirmation, avis, espace bénévoles). Dessinez-la sous forme d'arbre, et vérifiez
+   qu'on atteint une fiche en trois clics au plus depuis l'accueil.
+2. **Le zoning** de chaque page principale : des blocs nommés (« recherche », « liste des outils »,
+   « disponibilité ») sans contenu ni style.
+3. **Les wireframes** du catalogue, de la fiche et du formulaire de réservation, en version mobile
+   d'abord : boîtes grises, vrais libellés, vrais exemples tirés d'`outils.csv`.
+
+Faites-les sur papier ou dans un outil de maquettage ; ce qui compte, c'est de pouvoir les **montrer
+et les modifier** avant d'écrire du code. Si une maquette graphique est produite par vos collègues
+de graphisme, votre intégration part d'elle, avec la méthode de l'atelier
+[Intégrer une maquette](/01-fondations/03-css-les-bases/06-integrer-une-maquette/).
+
+<KeyConcept title="Chaque choix d'interface répond à un persona">
+  « La recherche accepte les mots-clés » répond à Yanis ; « la disponibilité tient dans un tableau
+  lisible à 320 px » répond à Mireille ; « la page des bénévoles liste toute la permanence » répond
+  à Sandrine. Un écran qu'aucun persona n'utilise est un écran à questionner.
 </KeyConcept>
 
 ## Une règle à préciser avant de coder
@@ -189,51 +236,85 @@ format ISO (`AAAA-MM-JJ`), ce qui permet de les comparer comme des textes.
   l'affichage.
 </CommonError>
 
+## Tester avec des utilisateurs
+
+Un test court, en fin de projet, suffit à trouver les plus gros points de friction. Il ne demande
+ni laboratoire ni logiciel.
+
+1. **Trois à cinq participants** qui n'ont pas travaillé sur le site : une autre équipe, des
+   proches, si possible quelqu'un qui ressemble à Mireille.
+2. **Trois tâches**, écrites à l'avance sans les mots de l'interface : « Vous voulez poncer un
+   vieux parquet samedi prochain. Trouvez un outil et réservez-le. » ; « Vous avez rendu la
+   perceuse hier : dites ce que vous en avez pensé. » ; pour un bénévole, « Qui doit rapporter un
+   outil ce mercredi ? ».
+3. **Observez sans aider.** Demandez au participant de penser à voix haute. Notez où il hésite, ce
+   qu'il cherche, ce qu'il dit, et s'il réussit.
+4. **Une ligne par friction**, et une recommandation par ligne :
+
+```md
+| Tâche | Participant | Ce qui s'est passé | Gravité (1-3) | Recommandation | Corrigé ? |
+|---|---|---|---|---|---|
+| Poncer un parquet | P2 | Cherche « ponceuse » dans la catégorie Jardin, revient deux fois à l'accueil | 2 | Afficher les catégories avec un exemple d'outil chacune | oui, commit a41c2e |
+```
+
+Corrigez ce que vous pouvez avant le rendu ; le reste devient des recommandations d'amélioration,
+comme le demande le programme.
+
 ## Livrables
 
 1. **Le dépôt Git** de l'équipe : script de création et d'import de la base, serveur, vues, CSS,
    scripts client, tests des règles métier, README (installation, import, lancement, déploiement).
-2. **Le dossier de conception** (un fichier Markdown dans le dépôt) : modèles conceptuel et
-   logique des données, liste commentée des requêtes SQL, schéma de l'enchaînement des pages et des
-   requêtes (quelle page appelle quelle route, qui lit ou écrit quelle table).
+2. **Le dossier de conception** (un fichier Markdown dans le dépôt) : personas retenus,
+   arborescence et wireframes ; modèles conceptuel et logique des données, liste commentée des
+   requêtes SQL, schéma de l'enchaînement des pages et des requêtes (quelle page appelle quelle
+   route, qui lit ou écrit quelle table).
 3. **Le site en ligne** avec sa base, et la description des droits d'accès appliqués.
 4. **Le plan de sauvegarde et de migration**, avec la trace d'une restauration réussie.
 5. **Les preuves** : tests des règles de réservation (au moins un cas accepté et un cas refusé par
-   règle), audit d'accessibilité, vérification qu'aucune donnée personnelle n'est exposée.
+   règle), audit d'accessibilité, vérification qu'aucune donnée personnelle n'est exposée, compte
+   rendu du test utilisateur.
 6. **Le journal de décisions** de l'équipe, avec les contributions de chacun.
 
 ## Jalons
 
 | Semaine | Objectif | Ce qui prouve que c'est terminé |
 |---|---|---|
-| **1** | Comprendre les exports, modéliser les données, questions au commanditaire | Modèles conceptuel et logique relus par une autre équipe ; liste des questions envoyée |
-| **2** | Base créée et remplie par le script d'import ; catalogue en lecture | `npm run import` recrée la base ; le catalogue affiche les 31 outils depuis la base |
+| **1** | Comprendre les utilisateurs et les exports ; arborescence ; modéliser les données ; questions au commanditaire | Arborescence et modèles conceptuel et logique relus par une autre équipe ; liste des questions envoyée |
+| **2** | Wireframes ; base créée et remplie par le script d'import ; catalogue en lecture | Wireframes du catalogue, de la fiche et de la réservation ; `npm run import` recrée la base ; le catalogue affiche les 31 outils depuis la base |
 | **3** | Fiches, catégories, recherche ; mise en page fluide | Recherche fonctionnelle avec et sans JavaScript ; schéma des traitements à jour |
 | **4** | Réservation : formulaire, règles métier, messages | Une fonction de validation testée, un cas accepté et un cas refusé par règle |
 | **5** | Avis, espace bénévoles protégé, animations | Retour enregistré par un bénévole ; avis affichés ; animations désactivées sous `prefers-reduced-motion` |
 | **6** | Mise en ligne avec la base ; droits ; sauvegarde | URL publique ; base non téléchargeable ; restauration testée sur une copie |
-| **7** | Recette, accessibilité, documentation, préparation de l'oral | Audit consigné ; README et dossier de conception complets |
+| **7** | Test utilisateur, corrections, accessibilité, documentation, préparation de l'oral | Compte rendu du test ; audit consigné ; README et dossier de conception complets |
 | **Rendu** | Oral, modification en direct, démonstration | — |
 
 ## Chapitres du livre mobilisés
 
-- **Intégration (R2.12)** : [CSS Grid](/02-integration-maitrisee/01-css-avance/01-grid/),
+- **Intégration (R2.11)** : [CSS Grid](/02-integration-maitrisee/01-css-avance/01-grid/),
   [Animations et transitions](/02-integration-maitrisee/01-css-avance/02-animations/),
   [Responsive design](/02-integration-maitrisee/01-css-avance/03-responsive/),
   [Variables CSS](/02-integration-maitrisee/01-css-avance/04-variables-css/),
   [Positionner et superposer](/02-integration-maitrisee/01-css-avance/05-positionner/),
   [Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/),
   [Formulaires](/01-fondations/02-html-semantique/03-formulaires/),
-  [Tableaux de données](/01-fondations/02-html-semantique/04-tableaux/).
-- **Développement (R2.13)** : [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/),
+  [Tableaux de données](/01-fondations/02-html-semantique/04-tableaux/),
+  [Intégrer une maquette](/01-fondations/03-css-les-bases/06-integrer-une-maquette/).
+- **Développement Web (R2.12)** : [TypeScript dans le navigateur](/02-integration-maitrisee/02-typescript/04-typescript-dans-le-navigateur/),
   [Tableaux et objets](/02-integration-maitrisee/03-js-evenementiel/03-tableaux-objets/),
   [API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/),
   [Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/).
-- **Système d'information (R2.14)** : [Modéliser et stocker](/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker/).
-- **Hébergement (R2.15)** : [Réseaux : adresses et accès](/02-integration-maitrisee/07-heberger-et-reseaux/01-reseaux-et-acces/),
+- **Système d'information (R2.13)** : [Modéliser et stocker](/02-integration-maitrisee/06-cote-serveur/02-modeliser-et-stocker/),
+  [De la conception à la base](/02-integration-maitrisee/06-cote-serveur/03-de-la-conception-a-la-base/).
+- **Hébergement (R2.14)** : [Réseaux : adresses et accès](/02-integration-maitrisee/07-heberger-et-reseaux/01-reseaux-et-acces/),
   [Exploiter un hébergement](/02-integration-maitrisee/07-heberger-et-reseaux/02-exploiter-un-hebergement/).
+- **Gestion de contenus (R2.10)** : ce sujet n'en a pas besoin ; un catalogue construit avec un CMS
+  est une variante possible (voir [Outils métiers](/02-integration-maitrisee/08-gerer-des-contenus/00-outils-metiers/)).
 - **Travail en équipe** : [Git au quotidien](/02-integration-maitrisee/05-outils-workflow/01-git/),
   [Travail collaboratif](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/).
+
+Les personas, l'arborescence, les wireframes et le test relèvent aussi de R2.03 Ergonomie et
+Accessibilité, et le design de l'interface de R2.07 Production graphique : ce livre ne les enseigne
+pas, il en donne le strict nécessaire pour mener le projet.
 
 ## Écrire les règles en exemples
 
@@ -296,6 +377,27 @@ format ISO (`AAAA-MM-JJ`), ce qui permet de les comparer comme des textes.
   </ol>
 </LLMActivity>
 
+## Garder des traces pour le PAÉ
+
+Au S2, le PN 2027 évalue la compétence Développer par la **démarche PAÉ** (PAÉ 2.14 « Démarche PAÉ
+(développer) », Portfolio d'Apprentissage et d'Évaluation) : vous montrez que vous avez atteint le
+niveau 1 en vous appuyant sur des « éléments de preuve argumentés et sélectionnés », tirés des SAÉ.
+Ce projet en fournit beaucoup, à condition de les garder au moment où ils existent.
+
+| Trace à garder | Où la trouver | Ce qu'elle peut prouver |
+|---|---|---|
+| Un commit ou une *pull request* dont vous êtes l'auteur, avec son message | Historique du dépôt | Ce que vous avez fait vous-même, et quand |
+| Le résultat du validateur W3C et l'audit d'accessibilité, avant et après correction | Dossier `preuves/` du dépôt | Des pages fluides et conformes |
+| Les tests des règles de réservation et leur exécution | Dépôt, sortie de `npm test` | Des vues et des règles tirées des données |
+| Une entrée du journal où l'IA s'est trompée ou est restée à côté, et comment vous l'avez vu | Journal de décisions | Les limites de l'IA en génération de code |
+| Le compte rendu du test utilisateur et les corrections qui ont suivi | Dossier de conception | Un recul critique sur votre travail |
+
+Une trace n'est pas encore une preuve : la preuve dit **la situation**, **ce que vous avez fait**,
+**le résultat vérifiable** et **ce que vous feriez autrement**. Le PN évalue le PAÉ du S2 sur cinq
+critères : qualité de la démarche, qualité des résultats, qualité des justifications, recul critique
+et capacité à s'adapter. La méthode complète, des traces aux preuves, est décrite pour le stage de
+fin d'études dans [Réussir le stage de fin de cursus](/06-vers-le-metier/03-livrer-en-pro/02-reussir-le-stage-final/#la-démarche-portfolio--des-traces-aux-preuves).
+
 ## Grille d'évaluation
 
 La note suit la pondération proposée dans le prologue
@@ -307,28 +409,35 @@ dans le dépôt et le journal.
 
 | Volet (poids) | Critères observables | AC |
 |---|---|---|
-| **Oral de justification (30 %)** | Explique le modèle de données et une cardinalité désignée · retrace le chemin d'une réservation, du formulaire à la table, et dit où chaque règle est vérifiée · explique ce qui empêche une injection SQL · justifie un choix d'intégration (grille, animation, positionnement) · répond à une contrainte modifiée en raisonnant | AC14.03, AC14.05 |
-| **Modification en direct (20 %)** | Sans assistant, en temps limité : la modification (nouvelle règle, nouveau champ, nouvelle colonne) est faite au bon endroit du modèle, du serveur ou de la vue · les tests existants passent encore · l'étudiant commente ce qu'il fait | AC14.01, AC14.03 |
-| **Preuves écrites (20 %)** | Tests des règles de réservation, un cas accepté et un refusé par règle · audit d'accessibilité automatique et manuel · vérification qu'aucune donnée personnelle n'est exposée · restauration de sauvegarde tracée · chaque preuve dit ce qu'elle ne couvre pas | AC14.02, AC14.04 |
-| **Journal de décisions (15 %)** | Décisions d'import (lignes douteuses, champs libres) · questions au commanditaire et réponses · prédictions et vérifications · usages de l'IA et corrections · contributions individuelles identifiables | AC14.01, AC14.05 |
-| **Résultat livré (15 %)** | Site en ligne avec sa base · catalogue, fiche, réservation, avis et espace bénévoles fonctionnels · droits d'accès appliqués · intégration fluide et animée · dossier de conception et plan de sauvegarde complets · IA autorisée | AC14.02 à AC14.05 |
+| **Oral de justification (30 %)** | Explique le modèle de données et une cardinalité désignée · retrace le chemin d'une réservation, du formulaire à la table, et dit où chaque règle est vérifiée · explique ce qui empêche une injection SQL · justifie un choix d'interface par un persona ou par le test · justifie un choix d'intégration (grille, animation, positionnement) · répond à une contrainte modifiée en raisonnant | <AC code="AC14.01" court />, <AC code="AC14.03" court />, <AC code="AC14.05" court /> |
+| **Modification en direct (20 %)** | Sans assistant, en temps limité : la modification (nouvelle règle, nouveau champ, nouvelle colonne) est faite au bon endroit du modèle, du serveur ou de la vue · les tests existants passent encore · l'étudiant commente ce qu'il fait | <AC code="AC14.03" court />, <AC code="AC14.05" court /> |
+| **Preuves écrites (20 %)** | Tests des règles de réservation, un cas accepté et un refusé par règle · audit d'accessibilité automatique et manuel · vérification qu'aucune donnée personnelle n'est exposée · restauration de sauvegarde tracée · compte rendu du test utilisateur · chaque preuve dit ce qu'elle ne couvre pas | <AC code="AC14.01" court />, <AC code="AC14.04" court /> |
+| **Journal de décisions (15 %)** | Décisions d'import (lignes douteuses, champs libres) · questions au commanditaire et réponses · frictions du test et suites données · prédictions et vérifications · usages de l'IA, corrections et limites constatées · contributions individuelles identifiables | <AC code="AC14.02" court />, <AC code="AC14.05" court /> |
+| **Résultat livré (15 %)** | Site en ligne avec sa base · catalogue, fiche, réservation, avis et espace bénévoles fonctionnels · interface conforme à l'arborescence et aux wireframes · droits d'accès appliqués · intégration fluide et animée · dossier de conception et plan de sauvegarde complets · IA autorisée | <AC code="AC14.01" court />, <AC code="AC14.03" court />, <AC code="AC14.04" court />, <AC code="AC14.05" court /> |
 
-**PN visé** : SAÉ 2.03 « Concevoir un site web avec une source de données » ; compétence
-« Développer pour le web et les médias numériques », niveau 1 : AC14.01 à AC14.05 ; ressources
-mobilisées R2.12 Intégration, R2.13 Développement Web, R2.14 Système d'information, R2.15
-Hébergement.
+**PN visé** : SAÉ 2.01 « Conception et production d'un site ergonomique et visuellement efficace »
+(PN 2027, p. 74-75) ; compétences « Concevoir des expériences utilisateurs », « Créer des contenus
+graphiques et audiovisuels pour informer et communiquer » et « Développer pour le web et les médias
+numériques », niveau 1. Ce sujet évalue les AC de Développer <AC code="AC14.01" court /> à
+<AC code="AC14.05" court /> ; <AC code="AC14.06" court /> (outils métiers) relève de la variante
+avec un CMS. Sa phase de conception touche <AC code="AC11.02" court /> et <AC code="AC11.03" court />,
+que l'équipe d'ergonomie évalue ; les AC de Créer (<AC code="AC13.01" court />, <AC code="AC13.02" court />, <AC code="AC13.04" court />, <AC code="AC13.05" court />) relèvent de
+l'équipe de graphisme. Ressources mobilisées dans ce livre : R2.10 à R2.14 ; hors du livre : R2.03,
+R2.04, R2.07, R2.08 et R2.15.
 
-<TeacherNote title="Mener la SAÉ 2.03 avec ce sujet">
+<TeacherNote title="Mener la SAÉ 2.01 avec ce sujet">
 
 **Positionnement :** au S2, après les groupes 2.1 à 2.3 et en parallèle de 2.6 et 2.7 ; la semaine
 de modélisation peut démarrer dès que 2.6.2 est vu. Le déroulé ci-dessous suppose sept séances
 encadrées de 3 h et un rendu de 2 h, à adapter au volume horaire local.
 
 **Déroulé suggéré (séances de 3 h) :**
-- **Séance 1** : lecture du sujet et des exports — 30 min ; modèle conceptuel en équipe — 1 h 15 ;
-  revue croisée des modèles entre deux équipes — 45 min ; questions au commanditaire — 30 min.
-- **Séance 2** : modèle logique et tables — 45 min ; script d'import (CSV, décimales, dates) —
-  1 h 30 ; route et vue du catalogue — 45 min.
+- **Séance 1** : lecture du sujet, des personas et des exports — 30 min ; arborescence — 30 min ;
+  modèle conceptuel en équipe — 1 h ; revue croisée de l'arborescence et des modèles entre deux
+  équipes — 45 min ; questions au commanditaire — 15 min.
+- **Séance 2** : wireframes du catalogue, de la fiche et de la réservation — 45 min ; modèle
+  logique et tables — 30 min ; script d'import (CSV, décimales, dates) — 1 h 15 ; route et vue du
+  catalogue — 30 min.
 - **Séance 3** : fiches et catégories — 1 h ; recherche avec et sans JavaScript — 1 h ; grille et
   positionnement du calendrier — 1 h.
 - **Séance 4** : quiz et table de cas (exercice) — 45 min ; fonction de validation et tests
@@ -336,10 +445,17 @@ encadrées de 3 h et un rendu de 2 h, à adapter au volume horaire local.
 - **Séance 5** : avis — 1 h ; espace bénévoles et protection — 1 h 15 ; animations — 45 min.
 - **Séance 6** : déploiement avec la base — 1 h 30 ; droits d'accès vérifiés — 45 min ; sauvegarde
   et restauration testée — 45 min.
-- **Séance 7** : recette croisée entre équipes — 1 h ; audit d'accessibilité — 1 h ; documentation et
-  répétition de l'oral — 1 h.
+- **Séance 7** : test utilisateur croisé (chaque équipe fait passer ses trois tâches à des membres
+  d'une autre équipe) — 1 h ; corrections des frictions les plus graves — 45 min ; audit
+  d'accessibilité — 45 min ; documentation et répétition de l'oral — 30 min.
 - **Rendu (2 h)** : créneaux par équipe (démonstration 5 min, puis oral et modification en direct
   individuels), à dimensionner selon l'effectif.
+
+**Avec les collègues d'ergonomie et de graphisme :** le PN 2027 fait de cette SAÉ un projet commun
+à Concevoir, Créer et Développer. Si R2.03 et R2.07 s'y associent, les personas peuvent venir
+d'entretiens réels, les wireframes être évalués en ergonomie et une maquette graphique remplacer les
+wireframes comme point de départ de l'intégration (<AC code="AC14.01" court />) ; sinon, les personas
+fournis suffisent. Le volume de la SAÉ est défini localement.
 
 **Le commanditaire :** jouez-le, en particulier sur les cas que les exports laissent ouverts (ligne
 « à supprimer ? », retour et retrait le même jour, consignes à structurer). Les réponses peuvent
