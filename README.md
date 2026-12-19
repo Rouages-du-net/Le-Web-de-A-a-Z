@@ -128,7 +128,7 @@ Le programme national (PN 2022) évolue. Le livre existe donc en deux éditions,
 | Édition | Adresse | Source | Évolue ? |
 |---|---|---|---|
 | **Courante** | `https://web-a-z.rouages.net/` | branche `main` | oui, vers le nouveau programme |
-| **PN 2022 (2022-2026)** | `https://web-a-z.rouages.net/2022-2026/` | tag git `pn-2022-2026` | non, figée |
+| **PN 2022** | `https://web-a-z.rouages.net/2022-2026/` | tag git `pn-2022-2026` | non, figée |
 
 Un bandeau en tête de chaque page (`src/components/overrides/Banner.astro`) relie les deux : l'édition courante
 annonce qu'elle évolue et renvoie vers l'édition PN 2022 ; l'édition PN 2022 précise qu'elle n'évolue plus et
