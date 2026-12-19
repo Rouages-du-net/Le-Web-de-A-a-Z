@@ -6,26 +6,17 @@
 // volontairement inaccessibles (« version fautive » à corriger par l'étudiant).
 // axe ne détecte qu'une partie des problèmes : il ne remplace pas un audit manuel.
 // Variable PW_CHROMIUM : chemin d'un Chromium déjà installé (facultatif).
+// Variables DIST et SITE_BASE : build dans un autre dossier, sous un sous-chemin (voir lib-serveur.mjs).
 import fs from 'node:fs';
-import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { DIST as dist, servir } from './lib-serveur.mjs';
 import { AxeBuilder } from '@axe-core/playwright';
 
-const dist = path.resolve(process.env.DIST ?? 'dist');
 const filtre = process.argv[2] ?? '';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp' };
-const serveur = http.createServer((req, res) => {
-  let p = path.join(dist, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
-  if (!p.startsWith(dist) || !fs.existsSync(p)) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'Content-Type': types[path.extname(p)] ?? 'application/octet-stream' });
-  fs.createReadStream(p).pipe(res);
-});
-await new Promise((ok) => serveur.listen(0, ok));
-const base = `http://localhost:${serveur.address().port}`;
+const { url: base, fermer } = await servir();
 
 const pages = fs.readdirSync(dist, { recursive: true })
   .filter((f) => f.endsWith('.html') && !f.startsWith('_') && !f.startsWith('pagefind'))
@@ -57,7 +48,7 @@ for (const theme of ['light', 'dark']) {
   await contexte.close();
 }
 await navigateur.close();
-serveur.close();
+fermer();
 
 if (process.env.A11Y_JSON) fs.writeFileSync(process.env.A11Y_JSON, JSON.stringify(Object.fromEntries(parRegle), null, 1));
 if (parRegle.size) {

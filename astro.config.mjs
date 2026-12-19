@@ -2,7 +2,17 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
+import { satteri } from '@astrojs/markdown-satteri';
 import { quizIndexPlugin } from './src/lib/quiz-index.mjs';
+import { liensBasePlugin } from './src/lib/liens-base.mjs';
+import { baseDepuis, editionDepuis, prefixerLien } from './src/edition.ts';
+import { htaccessEdition } from './src/lib/htaccess-edition.mjs';
+
+// Édition et sous-chemin (voir src/edition.ts et « Éditions » dans README.md).
+// Sans variable : édition courante, à la racine du site.
+const edition = editionDepuis(process.env.EDITION);
+const base = baseDepuis(process.env.SITE_BASE);
+const avecBase = (href) => prefixerLien(href, base);
 
 // Mesure d'audience Umami (auto-hébergé, sans cookie).
 // Activée seulement si les deux variables sont définies au moment du build.
@@ -11,6 +21,10 @@ const umamiWebsiteId = process.env.PUBLIC_UMAMI_WEBSITE_ID;
 const siteUrl = process.env.SITE_URL || 'https://web-a-z.rouages.net';
 
 const head = [];
+if (edition.archive) {
+  // Contenu dupliqué de l'édition courante : pas d'indexation par les moteurs de recherche.
+  head.push({ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } });
+}
 if (umamiScript && umamiWebsiteId) {
   head.push({
     tag: 'script',
@@ -96,28 +110,44 @@ const sidebar = [
   { label: 'Espace enseignant', collapsed: true, items: [{ autogenerate: { directory: 'enseignant' } }] },
 ];
 
-export default defineConfig({
-  site: siteUrl,
-  // Pages déplacées : les anciennes adresses (favoris, liens de cours) restent valables.
-  redirects: {
+// Pages déplacées : les anciennes adresses (favoris, liens de cours) restent valables.
+// (clé : adresse sans le sous-chemin ; cible : adresse complète, sous-chemin compris)
+const redirects = Object.fromEntries(
+  Object.entries({
     '/04-specialisation/03-deploiement/01-ci-cd/': '/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/',
     '/04-specialisation/03-deploiement/02-docker/': '/05-autonomie-professionnelle/03-cybersecurite/05-docker/',
     '/04-specialisation/03-deploiement/03-deploiement/': '/04-specialisation/03-deploiement/02-deploiement/',
-  },
+  }).map(([de, vers]) => [de, avecBase(vers)]),
+);
+
+export default defineConfig({
+  site: siteUrl,
+  base,
+  redirects,
+  // Sous un sous-chemin, les liens « /… » des pages MDX reçoivent le préfixe (src/lib/liens-base.mjs).
+  // À la racine, le compilateur Markdown garde sa configuration par défaut.
+  ...(base !== '/' && {
+    markdown: { processor: satteri({ hastPlugins: [liensBasePlugin(avecBase)] }) },
+  }),
   vite: {
     // quizIndexPlugin : numérote les <PredictionQuiz> de chaque page (identifiant des réponses enregistrées)
     plugins: [quizIndexPlugin(), tailwindcss()],
+    // édition lue par les pages (src/edition.ts)
+    define: { __WEB_A_Z_EDITION__: JSON.stringify(edition.id) },
   },
   integrations: [
     starlight({
-      title: 'Le Web de A à Z',
+      title: edition.titre,
       description: 'Parcours interactif du développement web — BUT MMI',
       head,
       components: {
         Head: './src/components/overrides/Head.astro',
         ThemeSelect: './src/components/overrides/ThemeSelect.astro',
         Footer: './src/components/overrides/Footer.astro',
+        Banner: './src/components/overrides/Banner.astro',
       },
+      // Liens des boutons d'accueil (hero) préfixés par le sous-chemin
+      routeMiddleware: './src/route-middleware.ts',
       locales: {
         root: { label: 'Français', lang: 'fr' },
       },
@@ -130,9 +160,12 @@ export default defineConfig({
       ],
       sidebar,
       customCss: ['./src/assets/styles/custom.css'],
-      editLink: {
-        baseUrl: 'https://github.com/Rouages-du-net/Le-Web-de-A-a-Z/edit/main/',
-      },
+      // Pas de lien « Modifier cette page » dans l'édition figée : main ne contient plus son texte.
+      ...(!edition.archive && {
+        editLink: {
+          baseUrl: 'https://github.com/Rouages-du-net/Le-Web-de-A-a-Z/edit/main/',
+        },
+      }),
       lastUpdated: true,
       // page 404 personnalisée dans src/pages/404.astro
       disable404Route: true,
@@ -140,5 +173,7 @@ export default defineConfig({
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
     }),
     react(),
+    // .htaccess de l'édition servie sous un sous-chemin (page 404, noindex)
+    htaccessEdition({ base, archive: edition.archive }),
   ],
 });

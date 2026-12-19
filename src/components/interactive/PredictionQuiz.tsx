@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { legacyQuizId, migrateQuiz, quizAnchor, quizId, recordQuiz } from '@/lib/progress';
+import { sansBase, withBase } from '@/lib/base';
 
 interface Option {
   text: string;
@@ -52,7 +53,8 @@ export default function PredictionQuiz({
 
   // Retrouver une réponse déjà donnée lors d'une visite précédente
   useEffect(() => {
-    const path = window.location.pathname;
+    // chemin sans le sous-chemin de l'édition : mêmes identifiants dans les deux éditions
+    const path = sansBase(window.location.pathname);
     if (explicitId && /^\d+$/.test(explicitId)) {
       console.warn(`PredictionQuiz : id "${explicitId}" numérique, risque de collision avec un rang.`);
     }
@@ -149,7 +151,7 @@ export default function PredictionQuiz({
             ↺ Réessayer
           </button>
           {reviewing && (
-            <a href="/progression/#a-revoir" style={{ marginLeft: '1rem' }}>
+            <a href={withBase('/progression/#a-revoir')} style={{ marginLeft: '1rem' }}>
               Retour à « À revoir »
             </a>
           )}

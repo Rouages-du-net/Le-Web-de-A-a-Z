@@ -11,6 +11,12 @@
 // - les champs inconnus du stockage sont conservés tels quels ; la clé v1 n'est pas effacée
 //   (sauvegarde), sauf par « Réinitialiser ma progression ».
 //
+// Éditions (src/edition.ts) : l'édition PN 2022, servie sous /2022-2026/ sur le même domaine,
+// range sa progression et l'identité sous des clés à elle (« web-a-z:2022-2026:progress:v2 »,
+// « web-a-z:2022-2026:identite ») ; les clés de l'édition courante ne changent pas. Les
+// identifiants de pages et de quiz, eux, ne contiennent pas le sous-chemin (« /01-fondations/… ») :
+// une sauvegarde exportée d'une édition se restaure dans l'autre.
+//
 // Révision espacée (ajout compatible au format v2, même clé) :
 // - chaque réponse garde `correct`, `choice` et `at` (dernière tentative), plus deux champs
 //   facultatifs : `history` (tentatives successives, les 20 dernières) et `box` (boîte de Leitner,
@@ -19,6 +25,8 @@
 //   history = [la réponse], box = 1 si juste, 0 sinon ; le résultat est réécrit une fois.
 // - `review` garde la sélection « À revoir » de la semaine (semaine ISO + identifiants), pour
 //   qu'elle reste la même d'une visite à l'autre jusqu'au lundi suivant.
+
+import { edition } from '@/edition';
 
 export interface QuizAttempt {
   at: string;
@@ -58,8 +66,10 @@ export interface Progress {
   review?: ReviewSelection;
 }
 
-const KEY = 'web-a-z:progress:v2';
-const KEY_V1 = 'web-a-z:progress:v1';
+/** Préfixe des clés de stockage : « web-a-z: » (édition courante) ou « web-a-z:2022-2026: ». */
+const STORE = `web-a-z:${edition.prefixeStockage}`;
+const KEY = `${STORE}progress:v2`;
+const KEY_V1 = `${STORE}progress:v1`;
 export const PROGRESS_EVENT = 'web-a-z:progress';
 
 const empty = (): Progress => ({ pages: {}, quizzes: {}, legacyQuizzes: {} });
@@ -339,7 +349,13 @@ export interface BackupFile {
   format: typeof BACKUP_FORMAT;
   version: 2;
   exportedAt: string;
+  /** hôte du site d'où vient le fichier (information : n'est pas vérifié à la restauration) */
   site: string;
+  /**
+   * édition d'où vient le fichier (« courante », « archive-2022-2026 ») ; absent des fichiers
+   * antérieurs. Information seulement : une sauvegarde se restaure dans l'une ou l'autre édition.
+   */
+  edition?: string;
   /** identité saisie par l'étudiant (facultative), pour l'enseignant qui ramasse les fichiers */
   student?: string;
   progress: Raw;
@@ -350,7 +366,7 @@ export interface BackupFile {
 // sauvegarde (champ `student`) : utile seulement si l'enseignant ramasse les fichiers
 // (page « Tableau de classe »). Clé séparée : la progression elle-même n'en dépend pas.
 
-const IDENTITY_KEY = 'web-a-z:identite';
+const IDENTITY_KEY = `${STORE}identite`;
 export const STUDENT_MAX_LENGTH = 200;
 
 /** Nettoie une identité : chaîne, sans caractères de contrôle, espaces réduits, 200 caractères au plus. */
@@ -392,6 +408,7 @@ export function exportProgress(now = new Date(), student: string | undefined = l
     version: 2,
     exportedAt: now.toISOString(),
     site: typeof location !== 'undefined' ? location.host : '',
+    edition: edition.id,
     ...(who ? { student: who } : {}),
     progress: { ...stored, version: 2 },
   };

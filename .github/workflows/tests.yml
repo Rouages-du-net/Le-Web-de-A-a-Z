@@ -54,3 +54,36 @@ jobs:
           name: lighthouse
           path: lighthouse-rapports/
           if-no-files-found: ignore
+
+  # Le code courant compilé comme l'édition PN 2022 (sous-chemin /2022-2026/, voir « Éditions »
+  # dans README.md), pour que le support du sous-chemin ne se dégrade pas : un lien « /… » sans
+  # préfixe (oubli de withBase()) fait échouer check:links.
+  edition-sous-chemin:
+    runs-on: ubuntu-24.04
+    env:
+      SITE_BASE: /2022-2026
+      EDITION: archive-2022-2026
+      DIST: dist-2022-2026
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+      - name: Compilation sous /2022-2026/
+        run: npm run build -- --outDir "$DIST"
+      - name: Projets de départ et corrigés (.zip)
+        run: npm run zip
+      - name: Navigateur pour les tests (Chromium)
+        run: npx playwright install --with-deps chromium
+      - name: Aide-mémoire en PDF
+        run: npm run pdf
+      - name: Liens internes (tous sous /2022-2026/)
+        run: npm run check:links
+      - name: Playgrounds (exécution dans Chromium)
+        run: npm run check:playgrounds
+      - name: Accessibilité, échantillon (bandeau d'édition, thèmes clair et sombre)
+        run: npm run check:a11y -- 00-prologue/

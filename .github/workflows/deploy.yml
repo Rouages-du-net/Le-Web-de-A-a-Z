@@ -42,6 +42,41 @@ jobs:
       - name: Liens internes
         run: npm run check:links
 
+      # Édition PN 2022 (2022-2026) : figée, construite depuis le tag git pn-2022-2026 et publiée
+      # sous /2022-2026/ (voir « Éditions » dans README.md). Elle est copiée dans dist/2022-2026/
+      # et part dans le même envoi que le site principal : la synchronisation ne supprime ni
+      # l'une ni l'autre. Tag absent : étape sautée (rien sous /2022-2026/). Tag présent mais
+      # compilation ou vérification en échec : le déploiement s'arrête, rien n'est envoyé.
+      - name: Édition PN 2022 (tag pn-2022-2026) sous /2022-2026/
+        env:
+          SITE_BASE: /2022-2026
+          EDITION: archive-2022-2026
+          PUBLIC_UMAMI_SRC: ${{ vars.PUBLIC_UMAMI_SRC }}
+          PUBLIC_UMAMI_WEBSITE_ID: ${{ vars.PUBLIC_UMAMI_WEBSITE_ID }}
+        run: |
+          TAG=pn-2022-2026
+          # Échec de ls-remote (réseau) : l'étape échoue, rien n'est envoyé (sinon la synchronisation
+          # effacerait /2022-2026/ du serveur). Réponse vide : le tag n'existe pas.
+          REF="$(git ls-remote --tags origin "refs/tags/$TAG")"
+          if [ -z "$REF" ]; then
+            echo "::notice title=Édition PN 2022::Tag $TAG absent : l'édition /2022-2026/ n'est pas construite ni envoyée."
+            exit 0
+          fi
+          git fetch --no-tags --depth=1 origin "+refs/tags/$TAG:refs/tags/$TAG"
+          ARCHIVE="$RUNNER_TEMP/edition-2022-2026"
+          git worktree add --detach "$ARCHIVE" "$TAG"
+          (
+            cd "$ARCHIVE"
+            npm ci
+            npm run build
+            npm run pdf
+            npm run zip
+            npm run check:links
+          )
+          rm -rf dist/2022-2026
+          cp -a "$ARCHIVE/dist" dist/2022-2026
+          echo "Édition PN 2022 ($(git rev-parse --short "$TAG^{commit}")) copiée dans dist/2022-2026/ : $(find dist/2022-2026 -name '*.html' | wc -l) pages."
+
       # Ne pas supprimer .ftp-deploy-sync-state.json du serveur : sans lui, tout est
       # renvoyé, et le premier envoi a échoué sur o2switch (« ECONNRESET (data socket) »
       # à la création de _astro/, la connexion FTPS restant fermée après l'échec du

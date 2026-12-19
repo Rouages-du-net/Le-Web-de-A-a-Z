@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { withBase } from '@/lib/base';
 import {
   BACKUP_MAX_BYTES,
   PROGRESS_EVENT,
@@ -104,7 +105,7 @@ function ReviewSection({ quizzes, progress }: { quizzes: QuizInfo[]; progress: P
                     : '';
               return (
                 <li key={q.id} data-quiz-id={q.id} data-done={redone ? '' : undefined}>
-                  <a href={`${q.path}#${q.anchor}`}>{q.question || 'Quiz'}</a>
+                  <a href={withBase(`${q.path}#${q.anchor}`)}>{q.question || 'Quiz'}</a>
                   <span className="progress-review-meta">
                     {semesterLabel(q.semester)} · {q.title} · <span className="progress-review-status">{status}</span>
                   </span>
@@ -261,7 +262,7 @@ export default function ProgressView({ parts, quizzes: catalogue = [] }: { parts
           </span>
         </div>
         {next && (
-          <a className="progress-next" href={next.path}>
+          <a className="progress-next" href={withBase(next.path)}>
             Continuer : <strong>{next.title}</strong> →
           </a>
         )}
@@ -287,7 +288,7 @@ export default function ProgressView({ parts, quizzes: catalogue = [] }: { parts
                 return (
                   <li key={page.path} data-read={progress.pages[page.path] ? '' : undefined}>
                     <span aria-hidden="true">{progress.pages[page.path] ? '✅' : '⬜'}</span>
-                    <a href={page.path}>{page.title}</a>
+                    <a href={withBase(page.path)}>{page.title}</a>
                     {page.quizzes > 0 && (
                       <span className="progress-quiz">
                         quiz {qs.filter((q) => q.correct).length}/{page.quizzes}

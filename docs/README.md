@@ -12,5 +12,6 @@ Le dépôt étant public, ils restent lisibles sur GitHub.
 | [`bibliotheque-developpeur.md`](bibliotheque-developpeur.md) | Avis critiques sur les 8 livres sources des principes craft | Référence |
 | [`RAPPORT-REVUE.md`](RAPPORT-REVUE.md) | Revue qualité du 25 juillet 2026 | Historique (le livre a beaucoup évolué depuis) |
 
-Texte officiel de référence : [programme national du BUT MMI](https://cache.media.education.gouv.fr/file/SP4-MESRI-26-5-2022/15/4/spe617_annexe19_1426154.pdf)
+Texte officiel de référence de l'édition PN 2022 (publiée sous `/2022-2026/`, tag `pn-2022-2026`,
+voir « Éditions » dans le [README](../README.md#éditions)) : [programme national du BUT MMI](https://cache.media.education.gouv.fr/file/SP4-MESRI-26-5-2022/15/4/spe617_annexe19_1426154.pdf)
 (PN 2022, annexe 19, *Bulletin officiel* spécial n° 4 du 26 mai 2022).

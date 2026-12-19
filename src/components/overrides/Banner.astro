@@ -1,0 +1,63 @@
+---
+// Bandeau d'édition, en tête du contenu de chaque page (avant le bandeau éventuel du frontmatter).
+// - édition courante (racine) : signale que le livre évolue et renvoie vers l'édition PN 2022 ;
+// - édition PN 2022 (sous /2022-2026/) : signale qu'elle est figée et renvoie vers l'édition en cours.
+// Ses liens sortent volontairement de l'édition : ils ne passent pas par withBase() et portent
+// data-hors-edition (scripts/check-links.mjs ne les vérifie pas dans le build).
+import Default from '@astrojs/starlight/components/Banner.astro';
+import { CHEMIN_ARCHIVE_PN_2022, edition } from '@/edition';
+---
+
+{
+  edition.archive ? (
+    <div class="edition-bandeau edition-bandeau--archive not-content" role="note" data-pagefind-ignore>
+      <p>
+        Édition conforme au programme national 2022 (BUT MMI, années 2022-2026). Cette édition n'évolue
+        plus. <a href="/" data-hors-edition>Voir l'édition en cours</a>
+      </p>
+    </div>
+  ) : (
+    <div class="edition-bandeau not-content" role="note" data-pagefind-ignore>
+      <p>
+        Le livre évolue vers le nouveau programme national. L'édition conforme au PN 2022 reste
+        consultable : <a href={CHEMIN_ARCHIVE_PN_2022} data-hors-edition>édition PN 2022 (2022-2026)</a>.
+      </p>
+    </div>
+  )
+}
+<Default />
+
+<style>
+  .edition-bandeau {
+    padding: 0.5rem var(--sl-content-pad-x, 1rem);
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    line-height: 1.5;
+  }
+  .edition-bandeau--archive {
+    border-bottom-color: var(--sl-color-orange);
+    background: var(--sl-color-orange-low);
+    color: var(--sl-color-orange-high);
+  }
+  .edition-bandeau p {
+    margin: 0;
+    max-width: var(--sl-content-width, 45rem);
+  }
+  .edition-bandeau a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+  .edition-bandeau a:hover,
+  .edition-bandeau a:focus-visible {
+    text-decoration-thickness: 2px;
+  }
+  @media print {
+    .edition-bandeau {
+      display: none;
+    }
+  }
+</style>
