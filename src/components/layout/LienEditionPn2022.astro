@@ -1,0 +1,23 @@
+---
+// Lien vers l'édition PN 2022 du livre, figée et publiée sous /2022-2026/ (voir « Éditions »
+// dans README.md). Comme le lien du bandeau (src/components/overrides/Banner.astro), il sort
+// volontairement de l'édition : il ne passe pas par withBase() et porte data-hors-edition, que
+// scripts/check-links.mjs ne vérifie pas (l'autre édition n'est pas dans le même build).
+//
+//   <LienEditionPn2022>édition PN 2022</LienEditionPn2022>
+//   <LienEditionPn2022 chemin="/annexes/mapping-ac-chapitres/">mapping du PN 2022</LienEditionPn2022>
+import { CHEMIN_ARCHIVE_PN_2022 } from '@/edition';
+
+interface Props {
+  /** page de l'édition PN 2022, sans le sous-chemin (« /annexes/… ») ; accueil par défaut */
+  chemin?: string;
+}
+
+const { chemin = '/' } = Astro.props;
+if (!chemin.startsWith('/') || chemin.startsWith('//')) {
+  throw new Error(`<LienEditionPn2022 chemin="${chemin}" /> : un chemin interne « /… » est attendu.`);
+}
+const href = `${CHEMIN_ARCHIVE_PN_2022.replace(/\/$/, '')}${chemin}`;
+---
+
+<a href={href} data-hors-edition><slot /></a>

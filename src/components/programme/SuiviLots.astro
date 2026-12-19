@@ -1,0 +1,100 @@
+---
+// Suivi du passage au PN 2027 : bilan de couverture des AC et plan par lot,
+// généré depuis src/data/couverture-pn-2027.ts.
+//   <SuiviLots vue="bilan" />   tableau état × compétence
+//   <SuiviLots vue="lots" />    liste des lots, avec les AC que chacun complète
+import AC from '@/components/pedagogy/AC.astro';
+import { acPn2027, COMPETENCES } from '@/data/pn-2027';
+import { COUVERTURE, ETATS, PLAN_LOTS, type Etat } from '@/data/couverture-pn-2027';
+
+interface Props {
+  vue: 'bilan' | 'lots';
+}
+const { vue } = Astro.props;
+
+const etats: Etat[] = ['couvert', 'partiel', 'a-venir', 'hors-perimetre'];
+const avecCompetence = COUVERTURE.map((c) => {
+  const ac = acPn2027(c.code);
+  if (!ac) throw new Error(`<SuiviLots> : ${c.code} absent de src/data/pn-2027.ts.`);
+  return { ...c, competence: ac.competence };
+});
+const competences = COMPETENCES.filter((comp) => avecCompetence.some((c) => c.competence === comp.id));
+const compte = (comp: string, etat: Etat) =>
+  avecCompetence.filter((c) => c.competence === comp && c.etat === etat).length;
+---
+
+{
+  vue === 'bilan' ? (
+    <table>
+      <caption>Nombre d’AC du PN 2027 suivis, par compétence et par état de couverture</caption>
+      <thead>
+        <tr>
+          <th scope="col">Compétence (AC suivis)</th>
+          {etats.map((e) => (
+            <th scope="col">{ETATS[e]}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {competences.map((comp) => (
+          <tr>
+            <th scope="row">
+              {comp.id} {comp.nom} ({avecCompetence.filter((c) => c.competence === comp.id).length})
+            </th>
+            {etats.map((e) => (
+              <td>{compte(comp.id, e)}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  ) : (
+    <ol class="suivi-lots" start="0">
+      {PLAN_LOTS.map((l) => {
+        const acs = l.lot === 0 ? [] : COUVERTURE.filter((c) => c.lot === l.lot && c.etat !== 'couvert');
+        const rattaches = l.lot === 0 ? [] : COUVERTURE.filter((c) => c.lot === l.lot && c.etat === 'couvert');
+        return (
+          <li>
+            <strong>
+              Lot {l.lot} · {l.titre}
+            </strong>{' '}
+            ({l.fait ? 'fait' : 'prévu'})
+            <ul>
+              {l.contenu.map((x) => (
+                <li>{x}</li>
+              ))}
+              {acs.length > 0 && (
+                <li>
+                  AC à compléter ou à écrire :{' '}
+                  {acs.map((c, i) => (
+                    <>
+                      {i > 0 && ', '}
+                      <AC code={c.code} court /> ({ETATS[c.etat]})
+                    </>
+                  ))}
+                </li>
+              )}
+              {rattaches.length > 0 && (
+                <li>
+                  AC déjà enseignés, à rattacher explicitement :{' '}
+                  {rattaches.map((c, i) => (
+                    <>
+                      {i > 0 && ', '}
+                      <AC code={c.code} court />
+                    </>
+                  ))}
+                </li>
+              )}
+            </ul>
+          </li>
+        );
+      })}
+    </ol>
+  )
+}
+
+<style>
+  .suivi-lots > li + li {
+    margin-top: 0.75rem;
+  }
+</style>

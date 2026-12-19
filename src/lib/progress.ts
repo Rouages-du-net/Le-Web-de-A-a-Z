@@ -25,8 +25,17 @@
 //   history = [la réponse], box = 1 si juste, 0 sinon ; le résultat est réécrit une fois.
 // - `review` garde la sélection « À revoir » de la semaine (semaine ISO + identifiants), pour
 //   qu'elle reste la même d'une visite à l'autre jusqu'au lundi suivant.
+//
+// Pages déplacées (src/data/chemins-deplaces.ts, la table qui produit aussi les redirections) :
+// au chargement et à la lecture d'une sauvegarde, les pages lues et les réponses enregistrées sous
+// un ancien chemin passent sous le nouveau (src/lib/chemins-deplaces.ts). Les clés de stockage ne
+// changent pas ; une table vide ne change rien.
 
 import { edition } from '@/edition';
+import { CHEMINS_DEPLACES, QUIZ_DEPLACES } from '@/data/chemins-deplaces';
+import { deplacerProgression, type TablesDeplacement } from '@/lib/chemins-deplaces';
+
+const DEPLACEMENTS: TablesDeplacement = { chemins: CHEMINS_DEPLACES, quiz: QUIZ_DEPLACES };
 
 export interface QuizAttempt {
   at: string;
@@ -118,20 +127,23 @@ export function loadProgress(): Progress {
       quizzes[id] = n;
     }
   }
-  if (migrated) {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ ...data, quizzes, version: 2 }));
-    } catch {
-      /* stockage indisponible : la migration sera refaite au prochain chargement */
-    }
-  }
   const review = data.review as ReviewSelection | undefined;
-  return {
+  const lu: Progress = {
     pages: obj<string>(data.pages),
     quizzes,
     legacyQuizzes: obj<QuizResult>(data.legacyQuizzes),
     ...(review && typeof review.week === 'string' && Array.isArray(review.ids) ? { review } : {}),
   };
+  // pages déplacées : même référence si rien ne bouge
+  const progress = deplacerProgression(lu, DEPLACEMENTS, mergeResult);
+  if (migrated || progress !== lu) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ ...data, ...progress, version: 2 }));
+    } catch {
+      /* stockage indisponible : la migration sera refaite au prochain chargement */
+    }
+  }
+  return progress;
 }
 
 /**
@@ -534,7 +546,8 @@ export function parseBackup(text: string): ParsedBackup {
   return {
     ...(student ? { student } : {}),
     ...(isDateString(d.exportedAt) ? { exportedAt: d.exportedAt } : {}),
-    progress: { pages, quizzes, legacyQuizzes },
+    // une sauvegarde ancienne (ou de l'édition PN 2022) suit les pages déplacées depuis
+    progress: deplacerProgression({ pages, quizzes, legacyQuizzes }, DEPLACEMENTS, mergeResult),
   };
 }
 

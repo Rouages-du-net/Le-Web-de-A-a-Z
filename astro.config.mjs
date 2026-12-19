@@ -7,6 +7,8 @@ import { quizIndexPlugin } from './src/lib/quiz-index.mjs';
 import { liensBasePlugin } from './src/lib/liens-base.mjs';
 import { baseDepuis, editionDepuis, prefixerLien } from './src/edition.ts';
 import { htaccessEdition } from './src/lib/htaccess-edition.mjs';
+import { CHEMINS_DEPLACES, QUIZ_DEPLACES, REDIRECTIONS_HISTORIQUES } from './src/data/chemins-deplaces.ts';
+import { redirectionsDepuis } from './src/lib/chemins-deplaces.ts';
 
 // Édition et sous-chemin (voir src/edition.ts et « Éditions » dans README.md).
 // Sans variable : édition courante, à la racine du site.
@@ -111,13 +113,13 @@ const sidebar = [
 ];
 
 // Pages déplacées : les anciennes adresses (favoris, liens de cours) restent valables.
+// Une seule table, src/data/chemins-deplaces.ts, pour ces redirections et pour la progression des
+// étudiants (src/lib/progress.ts) : ajouter une page déplacée là-bas suffit.
 // (clé : adresse sans le sous-chemin ; cible : adresse complète, sous-chemin compris)
-const redirects = Object.fromEntries(
-  Object.entries({
-    '/04-specialisation/03-deploiement/01-ci-cd/': '/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/',
-    '/04-specialisation/03-deploiement/02-docker/': '/05-autonomie-professionnelle/03-cybersecurite/05-docker/',
-    '/04-specialisation/03-deploiement/03-deploiement/': '/04-specialisation/03-deploiement/02-deploiement/',
-  }).map(([de, vers]) => [de, avecBase(vers)]),
+const redirects = redirectionsDepuis(
+  { chemins: CHEMINS_DEPLACES, quiz: QUIZ_DEPLACES },
+  REDIRECTIONS_HISTORIQUES,
+  avecBase,
 );
 
 export default defineConfig({
@@ -138,7 +140,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: edition.titre,
-      description: 'Parcours interactif du développement web — BUT MMI',
+      description: 'Parcours interactif du développement web — LP-BUT MMI',
       head,
       components: {
         Head: './src/components/overrides/Head.astro',
