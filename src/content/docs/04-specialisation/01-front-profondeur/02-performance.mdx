@@ -4,7 +4,7 @@ description: "Lighthouse, lazy loading, memoization — des sites rapides"
 sidebar:
   order: 2
   badge:
-    text: R4.DWeb-DI.06
+    text: R4.DWeb-DI.07
     variant: note
 ---
 
@@ -16,6 +16,7 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import * as code from '@/code/04-specialisation/01-front-profondeur/02-performance';
+import AC from '@/components/pedagogy/AC.astro';
 
 La performance n'est pas un luxe. Un chiffre souvent repris, tiré d'une étude
 publiée par Google en 2016, avançait que plus de la moitié des visites sur mobile
@@ -275,31 +276,20 @@ une `Map` à la place d'un `find` imbriqué (S3), une liste paginée plutôt que
 
 ## Éco-conception : la performance par la sobriété
 
-Une page plus légère est plus rapide, mais elle demande aussi moins d'énergie et de matériel : moins
-de données transférées, moins de calcul sur le téléphone, des appareils qui restent utilisables plus
-longtemps. C'est l'objet de l'**éco-conception** de services numériques. En France, la référence est
-le **RGESN** (Référentiel général d'écoconception de services numériques), publié par les pouvoirs
-publics ; sa version actuelle est portée par l'Arcep et l'Arcom. Il propose des critères, chacun avec
-son objectif et sa méthode de vérification, qui couvrent tout le cycle du service : stratégie,
-interface, contenus, front-end, back-end, hébergement. Consultez sa version en vigueur sur le site de
-l'Arcep plutôt qu'un résumé de seconde main.
+Une page plus légère est plus rapide, mais elle demande aussi moins d'énergie et de matériel. Le
+chapitre [Écoconcevoir une interface](/03-front-moderne/08-integration-avancee/03-ecoconception/)
+(3.8.3) a posé la démarche au S3 : mesurer le poids, les requêtes et la taille du DOM, puis agir du
+plus rentable au moins rentable (images, polices, JavaScript, CSS, cache, et d'abord les
+fonctionnalités elles-mêmes), dans le cadre du RGESN. Ne la refaites pas : appliquez-la à
+l'application de ce semestre, là où elle coûte le plus, c'est-à-dire **après** le premier écran :
 
-Pour un développeur front, il se traduit en quatre réflexes, dont trois prolongent ce chapitre :
-
-- **Sobriété des fonctionnalités.** La requête la plus légère est celle qu'on n'envoie pas. Avant
-  d'ajouter un carrousel automatique, une vidéo en fond ou un suivi d'audience de plus, demandez à
-  quel besoin il répond. C'est la question la plus efficace, et elle se pose avant d'écrire du code.
-- **Sobriété des images et des médias.** Les leviers vus plus haut (format moderne, dimensions
-  adaptées avec `srcset`, `loading="lazy"` sous la ligne de flottaison) réduisent aussi le poids
-  transféré. Une vidéo ne se lance pas toute seule ; une illustration décorative peut souvent devenir
-  un dégradé CSS ou un SVG.
-- **Sobriété des requêtes.** Pas de rechargement de l'API à chaque frappe (debounce), des réponses
-  paginées, des en-têtes de cache sur les fichiers versionnés par Vite, des polices limitées aux
-  graisses réellement utilisées, des bibliothèques importées fonction par fonction.
-- **Mesurer.** Comme pour la performance, on ne réduit que ce que l'on mesure : poids total de la page
-  et nombre de requêtes dans l'onglet Network, taille du DOM. Des outils comme EcoIndex calculent un
-  indicateur à partir de ces trois grandeurs ; ce n'est qu'une estimation, utile surtout pour comparer
-  deux versions d'une même page.
+- **Moins de requêtes.** Une application à l'état riche appelle souvent l'API plus que nécessaire :
+  une requête par frappe dans une recherche (attendez une courte pause), une liste rechargée à chaque
+  retour sur la page alors qu'elle est déjà dans le store, des réponses non paginées.
+- **Chargement différé.** `loading="lazy"` pour les images sous la ligne de flottaison (jamais
+  l'image LCP), et import dynamique pour les écrans rarement ouverts.
+- **Mesuré avant et après**, dans le même protocole qu'au S3 : poids transféré et nombre de
+  requêtes dans l'onglet Network, sur un parcours complet et pas seulement au chargement.
 
 Les deux démarches se renforcent, mais ne se confondent pas : un site peut obtenir un bon score
 Lighthouse en chargeant beaucoup de choses après l'affichage, et rester lourd. L'éco-conception
@@ -359,10 +349,12 @@ regarde aussi ce qui se passe après le premier écran, et ce qui aurait pu ne p
 5. Exercice « trois actions » sur papier — 15 min
 6. Audit du projet étudiant, plan de 3 actions, première action appliquée et re-mesurée — 40 min
 
-**Éco-conception :** la section se lit en autonomie, ou s'intègre à l'étape 6 : exiger
-qu'au moins une des trois actions du plan soit une action de sobriété (fonctionnalité retirée,
-média allégé, requêtes réduites), mesurée avant et après (poids, nombre de requêtes). Renvoyer
-au RGESN en vigueur sur le site de l'Arcep pour le vocabulaire et les critères.
+**Éco-conception :** la démarche et le RGESN sont enseignés au S3 (3.8.3, R3.11) ; la section
+ne fait qu'y renvoyer et l'appliquer à une application. Elle s'intègre à l'étape 6 : exiger
+qu'au moins une des trois actions du plan soit une action de sobriété (requêtes réduites,
+chargement différé, fonctionnalité retirée), mesurée avant et après sur un parcours complet. C'est
+l'item « éco-conception web (réduction du nombre de requêtes HTTP, lazy loading…) » de la fiche
+R4.DWeb-DI.07 du PN 2027, qui vise <AC code="AC24.01" court /> (produire **et optimiser**).
 
 **Erreurs fréquentes :**
 - Auditer le serveur de développement et conclure que « le site est lent ».

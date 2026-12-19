@@ -26,7 +26,7 @@ connexion à ce compte : c'est une **fédération d'identité**. Le jour où In�
 passe ou active un second facteur, elle le fait à un seul endroit, et aucun service ne voit jamais
 ce mot de passe.
 
-Au S4, le chapitre [Authentification et sessions](/04-specialisation/02-back-profondeur/02-authentification/#oauth2---se-connecter-avec-google-)
+Au S4, le chapitre [Authentification et sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/#oauth2---se-connecter-avec-google-)
 a présenté le principe d'OAuth 2 et d'OpenID Connect en quatre temps. Cet atelier le **met en
 œuvre**, sans compte chez un fournisseur extérieur : un fournisseur d'identité de test tourne sur
 votre machine, et vous écrivez le service cliente « Piscine » puis l'API qu'il appelle. Vous
@@ -52,8 +52,8 @@ verrez passer chaque redirection, chaque paramètre et chaque jeton.
 
 <Prerequisite items={[
   "Cookies, sessions côté serveur, express-session, 401 et 403 (3.3.5 Sessions, cookies et droits d'accès)",
-  "Jeton signé (JWT), session ou jeton, principe d'OAuth 2 (4.2.2 Authentification et sessions)",
-  "Hachage, signature, clé publique et clé privée (5.3.7 Cryptographie et authentification)",
+  "Jeton signé (JWT), session ou jeton, principe d'OAuth 2 (4.3.5 Authentification et sessions)",
+  "Hachage, signature, clé publique et clé privée (4.3.4 Sécurité : DICP et cryptographie)",
   "Cookies Secure, HttpOnly, SameSite, HTTPS (5.3.2 HTTPS, CORS, CSP)"
 ]} />
 
@@ -507,8 +507,8 @@ dans le stockage du navigateur.
 la signature du jeton d'identité avec les clés publiées, l'émetteur, l'audience (`piscine`),
 l'expiration, le `nonce`. Si une seule vérification échoue, il lève une erreur et la session ne
 s'ouvre pas. `regenerate` donne un nouvel identifiant de session au moment où l'utilisateur
-devient connecté, contre la fixation de session vue au
-[chapitre Cryptographie et authentification](/05-autonomie-professionnelle/03-cybersecurite/07-cryptographie-et-authentification/).
+devient connecté, contre la fixation de session vue au S4, dans
+[Authentification et sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/#le-cycle-de-vie-dune-session).
 
 Les jetons restent **dans la session, sur le serveur** : le navigateur n'a qu'un cookie de session.
 C'est le modèle recommandé pour une application web qui a un serveur (on parle parfois de

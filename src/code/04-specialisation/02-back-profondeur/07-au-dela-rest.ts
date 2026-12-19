@@ -1,4 +1,4 @@
-// Code des exemples interactifs de la page `03-front-moderne/03-serveur-et-donnees/03-au-dela-rest.mdx`.
+// Code des exemples interactifs de la page `04-specialisation/02-back-profondeur/07-au-dela-rest.mdx`.
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 

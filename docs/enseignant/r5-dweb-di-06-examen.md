@@ -5,7 +5,7 @@ Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 | | |
 |---|---|
 | **Ressource** | R5.DWeb-DI.06 Développement back avancé (AC34.02, AC34.05) |
-| **Chapitres évalués** | 5.2.2 Monolithe ou microservices · 5.2.3 Tâches asynchrones · rappels de 5.2.1 WebSockets (temps réel, reconnexion) et de 4.2 Back en profondeur |
+| **Chapitres évalués** | 5.2.2 Monolithe ou microservices · 5.2.3 Tâches asynchrones · rappels de 5.2.1 WebSockets (temps réel, reconnexion) et de 4.2 Développement back |
 | **Format** | Note d'architecture et prédictions sur papier (40 min) ; refonte d'une route synchrone en tâches asynchrones idempotentes, sur machine (1 h 40) ; oral au poste avec une contrainte qui change (15 min) |
 | **Durée totale** | 2 h 20 de composition, plus 15 min d'oral |
 | **Note** | /20 : A papier /6, B machine /9, C oral /5 |

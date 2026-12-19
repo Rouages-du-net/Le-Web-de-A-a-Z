@@ -4,7 +4,7 @@ description: "Structure, espaces de noms et schémas ; produire un flux RSS, con
 sidebar:
   order: 10
   badge:
-    text: R4.DWeb-DI.07
+    text: R4.DWeb-DI.08
     variant: note
 ---
 
@@ -16,13 +16,14 @@ import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/04-specialisation/02-back-profondeur/06-xml-et-services-web';
+import AC from '@/components/pedagogy/AC.astro';
 
 Vos API parlent JSON depuis le [S3](/03-front-moderne/03-serveur-et-donnees/02-api-rest/). Pourtant,
 dès que votre application sort de son propre périmètre, le XML revient : le flux RSS que lisent les
 agrégateurs et les applications de podcasts, le [plan du site](/04-specialisation/01-front-profondeur/05-seo-pour-developpeurs/#plan-du-site-et-robotstxt-générés)
 que lisent les moteurs, les taux de change publiés par la Banque centrale européenne, le service
 d'un transporteur, d'une banque ou d'une administration, un fichier SVG, un document bureautique.
-Le programme de R4.DWeb-DI.07 le dit en une ligne : les formats d'échange des services web sont
+Le programme de R4.DWeb-DI.08 le dit en une ligne : les formats d'échange des services web sont
 « JSON, XML… ».
 
 Ce chapitre fait de vous quelqu'un qui **produit** et **consomme** du XML côté serveur, en
@@ -589,7 +590,7 @@ export async function suivreColisSoap(): Promise<string> {
 
 Ce qu'il faut en retenir :
 
-- **Une seule adresse, des opérations** : SOAP ressemble au [RPC](/03-front-moderne/03-serveur-et-donnees/03-au-dela-rest/#rpc--appeler-des-fonctions-plutôt-que-des-ressources)
+- **Une seule adresse, des opérations** : SOAP ressemble au [RPC](/04-specialisation/02-back-profondeur/07-au-dela-rest/#rpc--appeler-des-fonctions-plutôt-que-des-ressources)
   plus qu'à REST. Le verbe HTTP est toujours `POST`, l'opération est nommée dans l'enveloppe.
 - **Un contrat formel, le WSDL** : un document XML (avec des schémas XSD) qui décrit chaque
   opération, ses paramètres et ses types. Des outils en génèrent le code client.
@@ -780,14 +781,15 @@ JSON n'est lu par aucun agrégateur courant.
   </ol>
 </LLMActivity>
 
-<TeacherNote title="XML et services web — R4.DWeb-DI.07">
+<TeacherNote title="XML et services web — R4.DWeb-DI.08">
 
-**Visée :** R4.DWeb-DI.07, item « Découverte des services web : objectifs, normes, API (REST...),
-formats d'échange (JSON, XML...) », pour sa partie XML (REST et JSON sont en 3.3.2 et dans les
-chapitres précédents du groupe). Le patron adaptateur, cité par la même fiche, est réinvesti sur un
-cas serveur réel. AC24.04 « Modéliser les traitements d'une application Web » ; AC24.02 pour la
-route qui reçoit des données d'un partenaire. Mobilisable en SAÉ 4.DWeb-DI.01 (flux RSS du projet,
-appel d'un service tiers).
+**Visée :** R4.DWeb-DI.08 (PN 2027), item « Découverte des services web : objectifs, normes, API
+REST, formats d'échange (JSON, XML…) », pour sa partie XML et normes (REST et JSON sont en 3.3.2 et
+dans les chapitres précédents du groupe ; les autres approches, GraphQL et RPC, en 4.2.7). La fiche
+parle de « découverte… de patrons de conception » : l'adaptateur du S3 est réinvesti sur un cas
+serveur réel. <AC code="AC24.02" /> pour l'adaptateur et le traitement du flux ;
+<AC code="AC24.03" court /> pour la route qui reçoit des données d'un partenaire. Mobilisable en
+SAÉ 4.DWeb-DI.01 (flux RSS du projet, appel d'un service tiers).
 
 **Prérequis :** 2.6.3 (syntaxe et échappement), 3.5.3 (Adapter), une route Express.
 

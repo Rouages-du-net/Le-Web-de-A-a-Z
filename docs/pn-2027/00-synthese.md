@@ -9,7 +9,12 @@
 > `03-dwebdi-s3-s6.md` § 5) : section 3.8 « Intégration avancée » (R3.11), chapitre 3.3.7 « Modéliser une
 > interface », configuration du serveur web passée de 4.3.1 à 3.7.3 (R3.14), SAÉ 3.01 et 3.03 ; les
 > déplacements sont dans `src/data/chemins-deplaces.ts`. Le SEO reste au S4 (4.1.5) : au PN 2027, il
-> relève de R3.06 (Communiquer), pas d'une ressource de développement. Les analyses ci-dessous datent d'avant le lot 0 : les chemins et numéros
+> relève de R3.06 (Communiquer), pas d'une ressource de développement. Le lot 3 « S4 » est fait (actions S4
+> de `03-dwebdi-s3-s6.md` § 5) : section 4.3 « Déployer et sécuriser » (R4.DWeb-DI.06 : déploiement, conteneurs,
+> DICP et cryptographie, authentification, sécurité web), « Outiller un projet front » (4.1.6), « Codage créatif »
+> (4.4.4), SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02. Les numéros diffèrent du plan de `03-dwebdi-s3-s6.md` : pour ne
+> réutiliser aucun ancien numéro, « Au-delà de REST » est 4.2.7 (et non 4.2.0), l'authentification 4.3.5 et la
+> sécurité web 4.3.6. Les analyses ci-dessous datent d'avant le lot 0 : les chemins et numéros
 > de ligne du livre qu'elles citent sont ceux du tag `pn-2022-2026`.
 
 Analyse du 19/12/2026 du programme national « LP-BUT Métiers du multimédia et de l'Internet », 2027

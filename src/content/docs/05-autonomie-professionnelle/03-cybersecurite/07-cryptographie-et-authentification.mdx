@@ -1,276 +1,42 @@
 ---
-title: Cryptographie et authentification
-description: "Des besoins DICP aux outils : hachage, HMAC, chiffrement authentifié, signatures et PKI ; authentification multifacteur, passkeys, sessions sûres et veille de sécurité"
+title: Authentification forte et veille
+description: "Authentification multifacteur, code TOTP, passkeys (WebAuthn), rappel du cycle de vie d'une session et veille de sécurité (CERT-FR, CVE)"
 sidebar:
   order: 14
   badge:
-    text: R5.DWeb-DI.08
+    text: R5.DWeb-DI.07
     variant: note
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
-import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/07-cryptographie-et-authentification';
 
-Trois chapitres ont posé les bases. Au S2, [Sécurité : chiffrement et clés](/02-integration-maitrisee/07-heberger-et-reseaux/03-securite-et-chiffrement/)
-a expliqué le chiffrement symétrique et asymétrique, la signature, les empreintes et les
-certificats. Au S4, [Authentification et sessions](/04-specialisation/02-back-profondeur/02-authentification/)
-a haché les mots de passe et configuré un cookie de session. Au S5,
-[Surveiller en production](/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production/#les-critères-dicp--ce-que-lon-surveille-et-pourquoi)
-a présenté les critères **DICP** de l'ANSSI et classé les besoins de Résa-Salles.
+Au S4, deux chapitres ont posé les bases. [Sécurité : DICP et
+cryptographie](/04-specialisation/03-deploiement/04-dicp-et-cryptographie/) a relié les besoins de
+sécurité aux outils (hachage, HMAC, AES-GCM, signatures, PKI) ; [Authentification et
+sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/) a haché les mots de
+passe et configuré un cookie de session. Ce chapitre va plus loin sur deux points : authentifier
+plus solidement qu'avec un mot de passe, et rester informé des failles qui touchent ce que vous
+avez déployé.
 
-Ce chapitre fait le lien entre ces besoins et les **outils** qui y répondent, côté code :
-quel outil cryptographique pour quel besoin, comment l'employer sans erreur dans Node, comment
-authentifier plus solidement qu'avec un mot de passe, et comment rester informé des failles qui
-touchent ce que vous avez déployé.
+<Prerequisite items={[
+  "Prérequis : 4.3.4 Sécurité : DICP et cryptographie (HMAC, signature, critères DICP)",
+  "4.3.5 Authentification et sessions (mot de passe haché, cookie HttpOnly, Secure, SameSite)",
+  "Une API Express avec express-session"
+]} />
 
-## Des besoins aux outils
-
-<KeyConcept title="Chaque outil répond à une question précise">
-  **Hachage** : « ce contenu est-il exactement celui attendu ? » (sans secret, n'importe qui peut
-  recalculer). **HMAC** : « ce message vient-il de quelqu'un qui connaît notre secret commun, et
-  est-il intact ? ». **Chiffrement** : « qui peut lire ? ». **Signature** : « qui a écrit, et
-  peut-on le prouver à un tiers ? ». Choisir l'outil, c'est d'abord formuler la question.
-</KeyConcept>
-
-| Critère DICP | Menace | Outil | Exemple dans une application web |
-|---|---|---|---|
-| Confidentialité | Lecture en transit | TLS | HTTPS partout ([HTTPS, CORS, CSP](/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/)) |
-| Confidentialité | Lecture d'une sauvegarde ou d'une base volée | Chiffrement symétrique authentifié (AES-GCM) | Un IBAN, un numéro de sécurité sociale, chiffrés en base |
-| Intégrité | Fichier modifié sur un CDN | Hachage | Attribut `integrity` d'un script tiers |
-| Intégrité, authenticité | Notification falsifiée | HMAC | Webhook d'un prestataire de paiement |
-| Intégrité, preuve | Document ou billet contrefait | Signature (Ed25519, ECDSA, RSA) | Billet électronique vérifié hors ligne ; mise à jour logicielle signée |
-| Authentification | Mot de passe volé ou hameçonné | MFA, passkeys (WebAuthn) | Connexion des administrateurs |
-| Disponibilité | Panne, surcharge | Pas la cryptographie : redondance, sauvegardes, supervision | Chapitres Docker et Surveiller |
-
-La cryptographie ne couvre pas tout : elle ne rend pas un service **disponible**, et elle ne
-protège rien si la clé est mal gardée. Les exemples ci-dessous utilisent le module `node:crypto`,
-intégré à Node ; dans le navigateur, l'API **Web Crypto** (`crypto.subtle`) offre les mêmes
-primitives.
-
-<CommonError title="Inventer sa cryptographie">
-  Un algorithme « maison » (un XOR avec une clé, un décalage, un encodage base64 présenté comme du
-  chiffrement), un mode mal choisi ou un paramètre aléatoire réutilisé donnent une protection
-  apparente et nulle. Utilisez des primitives standard, par des bibliothèques reconnues, avec les
-  paramètres recommandés. Le guide de l'ANSSI sur les mécanismes cryptographiques et la
-  documentation de votre langage indiquent les choix actuels ; votre travail est de les appliquer
-  correctement, pas de les réinventer.
-</CommonError>
-
-## Hachage : vérifier une empreinte
-
-Une fonction de hachage (SHA-256, SHA-384) produit une empreinte de taille fixe ; la moindre
-modification du contenu la change entièrement. Le S2 l'a utilisée pour reconnaître une clé SSH.
-Côté web, son usage le plus direct est la **Subresource Integrity** (SRI) : si vous chargez un
-script depuis un CDN, l'attribut `integrity` donne l'empreinte attendue, et le navigateur refuse
-d'exécuter un fichier qui ne correspond pas (CDN compromis, fichier remplacé).
-
-```ts
-// hachage.ts : empreinte d'un fichier, et attribut integrity pour un script servi par un CDN
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-
-const contenu = readFileSync('carte-salles.js');
-
-const empreinte = createHash('sha256').update(contenu).digest('hex');
-console.log(`SHA-256 : ${empreinte}`);
-
-// Subresource Integrity : algorithme, tiret, empreinte en base64
-const integrite = `sha384-${createHash('sha384').update(contenu).digest('base64')}`;
-console.log(`<script src="https://cdn.exemple/carte-salles.js" integrity="${integrite}" crossorigin="anonymous"></script>`);
-```
-
-Un hachage simple ne protège **pas** les mots de passe : il est trop rapide, et vous avez vu au S4
-pourquoi on utilise bcrypt ou argon2. Et il ne prouve pas l'**origine** : un attaquant qui modifie
-un fichier peut aussi recalculer son empreinte, si elle est publiée au même endroit. Pour prouver
-l'origine, il faut un secret.
-
-## HMAC : authentifier avec un secret partagé
-
-Un **HMAC** (*Hash-based Message Authentication Code*) est une empreinte calculée avec une **clé
-secrète**. Seul quelqu'un qui connaît la clé peut produire la bonne valeur. C'est l'outil des
-échanges entre deux parties qui partagent un secret : un prestataire de paiement qui prévient
-votre serveur qu'une réservation est payée (un *webhook*), un lien envoyé par courriel, la
-signature du cookie de session d'`express-session`, un JWT signé en `HS256`.
-
-Sans vérification, n'importe qui pourrait envoyer « la réservation 42 est payée » à votre route.
-Le prestataire signe donc chaque notification, et votre serveur vérifie :
-
-```ts
-// webhook.ts : vérifier qu'une notification vient bien du prestataire de paiement
-import express from 'express';
-import { createHmac, timingSafeEqual } from 'node:crypto';
-
-const SECRET = process.env.WEBHOOK_SECRET!; // partagé avec le prestataire, jamais commité
-const TOLERANCE_S = 300;                       // 5 minutes
-
-export function signatureValide(corpsBrut: Buffer, horodatage: string, signatureRecue: string): boolean {
-  const age = Math.abs(Date.now() / 1000 - Number(horodatage));
-  if (!Number.isFinite(age) || age > TOLERANCE_S) return false; // trop ancien : rejeu possible
-
-  const attendue = createHmac('sha256', SECRET).update(`${horodatage}.`).update(corpsBrut).digest();
-  const recue = Buffer.from(signatureRecue, 'hex');
-  // Comparaison en temps constant ; timingSafeEqual exige deux tampons de même longueur
-  return recue.length === attendue.length && timingSafeEqual(recue, attendue);
-}
-
-const app = express();
-
-// express.raw : on garde les octets exacts reçus, sans les analyser ni les réécrire
-app.post('/webhooks/paiement', express.raw({ type: 'application/json' }), (req, res) => {
-  const horodatage = req.get('X-Horodatage') ?? '';
-  const signature = req.get('X-Signature') ?? '';
-  if (!signatureValide(req.body as Buffer, horodatage, signature)) {
-    return res.status(401).end();
-  }
-  const evenement = JSON.parse((req.body as Buffer).toString('utf8')) as { type: string; reservationId: number };
-  // … marquer la réservation comme payée (en vérifiant qu'elle ne l'est pas déjà : idempotence)
-  res.status(204).end();
-});
-```
-
-Trois détails font la différence entre une vérification et une apparence de vérification :
-
-- l'**horodatage** est inclus dans le message signé, et refusé s'il est trop ancien : sans lui,
-  un attaquant qui a intercepté une notification valide pourrait la rejouer indéfiniment ;
-- la comparaison se fait **en temps constant** (`timingSafeEqual`) : une comparaison `===` s'arrête
-  au premier caractère différent, et le temps de réponse peut révéler, essai après essai, combien
-  de caractères étaient justes ;
-- le HMAC se calcule sur les **octets reçus**, pas sur un objet reconstruit.
-
-Essayé avec une vraie notification, ce code répond 204 ; avec un seul octet de signature changé,
-un horodatage vieux de 1 000 secondes ou un identifiant de réservation modifié, il répond 401.
-
-<PredictionQuiz
-  client:load
-  id="hmac-corps-reserialise"
-  code={code.quizHmac}
-  question="Le prestataire envoie une notification authentique. Que répond la route ?"
-  options={[
-    { text: "204 : le secret est le bon, donc la signature correspond", correct: false },
-    { text: "401 : JSON.stringify ne reproduit pas les octets exacts reçus, l'empreinte diffère", correct: true },
-    { text: "204, mais la comparaison !== permet une attaque par mesure du temps", correct: false },
-    { text: "500 : req.body est un Buffer, JSON.stringify échoue", correct: false }
-  ]}
-  explanation="express.json() analyse le corps, puis JSON.stringify(req.body) le réécrit sans espaces après les deux-points et les virgules. Le prestataire a signé le texte exact qu'il a envoyé, avec ses espaces. Ce ne sont pas les mêmes octets, donc pas le même HMAC : toutes les notifications authentiques sont rejetées en 401. (L'ordre des clés ou l'écriture des nombres peuvent aussi différer.) Il faut garder le corps brut avec express.raw et calculer le HMAC sur ces octets. La comparaison avec !== est un second défaut, réel, mais il ne change pas la réponse ici."
-/>
-
-## Chiffrer une donnée au repos : AES-GCM
-
-HTTPS protège les données **en transit**. Une fois en base, elles sont lisibles par quiconque
-obtient une copie de la base ou d'une sauvegarde. Pour les données les plus sensibles, on les
-chiffre **avant** de les enregistrer, avec un algorithme symétrique. Le choix courant est
-**AES-256-GCM** : un chiffrement **authentifié**, qui garantit à la fois la confidentialité et
-l'intégrité (une donnée modifiée est détectée au déchiffrement).
-
-```ts
-// chiffrement.ts : chiffrer un champ sensible avant de l'enregistrer (AES-256-GCM)
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-
-// 32 octets aléatoires, fournis par l'environnement (encodés en base64), jamais dans le code
-const CLE = Buffer.from(process.env.CLE_CHIFFREMENT_B64!, 'base64');
-if (CLE.length !== 32) throw new Error('CLE_CHIFFREMENT_B64 doit contenir 32 octets');
-
-export function chiffrer(texte: string): string {
-  const iv = randomBytes(12); // nouveau à CHAQUE chiffrement, jamais réutilisé avec la même clé
-  const chiffreur = createCipheriv('aes-256-gcm', CLE, iv);
-  const chiffre = Buffer.concat([chiffreur.update(texte, 'utf8'), chiffreur.final()]);
-  const etiquette = chiffreur.getAuthTag(); // 16 octets : garantit l'intégrité
-  // On stocke tout ce qu'il faudra pour déchiffrer : version du format, iv, étiquette, données
-  return ['v1', iv.toString('base64'), etiquette.toString('base64'), chiffre.toString('base64')].join(':');
-}
-
-export function dechiffrer(stocke: string): string {
-  const [version, iv, etiquette, chiffre] = stocke.split(':');
-  if (version !== 'v1') throw new Error(`Format inconnu : ${version}`);
-  const dechiffreur = createDecipheriv('aes-256-gcm', CLE, Buffer.from(iv, 'base64'));
-  dechiffreur.setAuthTag(Buffer.from(etiquette, 'base64'));
-  // final() lève une erreur si une seule donnée a été modifiée
-  return Buffer.concat([dechiffreur.update(Buffer.from(chiffre, 'base64')), dechiffreur.final()]).toString('utf8');
-}
-```
-
-Chiffrer deux fois le même IBAN donne deux résultats différents (l'IV, ou *nonce*, est aléatoire),
-et modifier un seul bit du texte chiffré fait échouer `final()` avec l'erreur
-`Unsupported state or unable to authenticate data`. La clé se génère une fois
-(`node -e "console.log(crypto.randomBytes(32).toString('base64'))"`) et se range comme les autres
-secrets ([Déployer une application](/04-specialisation/03-deploiement/02-deploiement/#variables-denvironnement)),
-ou mieux dans un **gestionnaire de secrets** du fournisseur cloud. Le préfixe `v1` prépare la
-**rotation** : le jour où la clé change, les nouvelles données passent en `v2` et l'on sait
-lesquelles rechiffrer.
-
-<CommonError title="Réutiliser un IV, ou chiffrer ce qu'il faut hacher">
-  Avec AES-GCM, deux messages chiffrés avec la **même clé et le même IV** laissent fuir des
-  informations sur les deux textes, et compromettent l'intégrité : un IV fixe « pour simplifier »
-  ruine tout. À l'inverse, un mot de passe ne se **chiffre** pas, il se **hache** (bcrypt, argon2) :
-  personne, pas même vous, n'a besoin de le relire. Et une donnée que vous n'avez pas besoin de
-  garder ne se chiffre pas : elle se supprime (minimisation du RGPD).
-</CommonError>
-
-## Signatures et infrastructure à clés publiques
-
-Le HMAC suppose un secret **partagé** : celui qui vérifie peut aussi signer. Quand le vérificateur
-ne doit **pas** pouvoir signer, on utilise une **signature** asymétrique : clé privée pour signer,
-clé publique pour vérifier (le principe est au S2). Exemple : la billetterie d'un festival signe
-chaque billet ; les téléphones des bénévoles à l'entrée vérifient le QR code **hors ligne**, avec la
-seule clé publique. Un téléphone perdu ne permet pas de fabriquer de faux billets.
-
-```ts
-// billet.ts : la billetterie signe chaque billet ; l'application du contrôle vérifie hors ligne
-import { generateKeyPairSync, sign, verify, type KeyObject } from 'node:crypto';
-
-interface Billet {
-  id: string;
-  evenement: string;
-  date: string;
-  categorie: 'plein' | 'reduit';
-}
-
-// Une fois, à l'installation : la clé privée reste sur le serveur de billetterie,
-// la clé publique est embarquée dans l'application de contrôle.
-const { privateKey, publicKey } = generateKeyPairSync('ed25519');
-
-export function emettre(billet: Billet, clePrivee: KeyObject): string {
-  const donnees = Buffer.from(JSON.stringify(billet), 'utf8');
-  const signature = sign(null, donnees, clePrivee); // Ed25519 : pas d'algorithme de hachage à choisir
-  return `${donnees.toString('base64url')}.${signature.toString('base64url')}`; // contenu du QR code
-}
-
-export function controler(qr: string, clePublique: KeyObject): Billet | null {
-  const [donnees, signature] = qr.split('.');
-  if (!donnees || !signature) return null;
-  const octets = Buffer.from(donnees, 'base64url');
-  if (!verify(null, octets, clePublique, Buffer.from(signature, 'base64url'))) return null;
-  return JSON.parse(octets.toString('utf8')) as Billet;
-}
-```
-
-Un billet dont on a changé la catégorie de `reduit` à `plein` est refusé (`null`) : la signature ne
-correspond plus. La signature ne règle pas tout : un billet **copié** reste valide, il faut donc
-aussi marquer chaque identifiant comme utilisé au premier passage (et synchroniser les
-téléphones dès que le réseau revient). C'est la structure d'un JWT signé en `EdDSA` ou `RS256`
-([chapitre Authentification](/04-specialisation/02-back-profondeur/02-authentification/)) : des
-données lisibles, et une signature. Côté vérification, fixez la liste des algorithmes acceptés au
-lieu de faire confiance à l'en-tête du jeton.
-
-Reste une question : comment savoir qu'une clé publique appartient bien à son propriétaire
-annoncé ? C'est le rôle d'une **PKI** (*infrastructure à clés publiques*) : des **autorités de
-certification** signent des **certificats** qui lient une clé publique à une identité (un nom de
-domaine, une organisation). Vous avez vu au S2 la chaîne de confiance d'un certificat HTTPS. Une
-PKI comprend aussi :
-
-- l'**émission automatisée** : le protocole ACME, utilisé par Let's Encrypt et d'autres autorités,
-  prouve que vous contrôlez le domaine et renouvelle les certificats sans intervention ;
-- la **révocation** d'un certificat dont la clé a fuité avant son expiration ; comme elle est mal
-  vérifiée en pratique, la tendance est aux certificats de **courte durée** ;
-- la **transparence des certificats** (*Certificate Transparency*) : chaque certificat émis est
-  inscrit dans des journaux publics ; des services permettent de surveiller ceux émis pour votre
-  domaine et de repérer un certificat que vous n'avez pas demandé.
+**En bref, ce que vous savez déjà.** Les critères **DICP** (disponibilité, intégrité,
+confidentialité, preuve) expriment les besoins de sécurité, par niveau. Un **HMAC** est une
+empreinte calculée avec un secret partagé : seul qui connaît le secret peut la produire. Une
+**signature** se fait avec une clé privée et se vérifie avec la clé publique, sans pouvoir signer.
+Un mot de passe se **hache** avec une fonction lente, il ne se chiffre pas. Les deux mécanismes de
+ce chapitre en découlent : le code TOTP est un HMAC, la passkey est une signature.
 
 ## Authentifier plus fort qu'un mot de passe
 
@@ -282,13 +48,14 @@ multifacteur** (MFA) exige au moins deux preuves de **natures différentes** :
 - ce que l'on **possède** : téléphone, clé de sécurité ;
 - ce que l'on **est** : empreinte digitale, visage (vérifiés localement par l'appareil).
 
-L'ANSSI publie des recommandations sur l'authentification multifacteur et les mots de passe ;
-toutes les méthodes ne se valent pas.
+Toutes les méthodes ne se valent pas. Le guide de l'ANSSI sur l'authentification multifacteur et
+les mots de passe (ANSSI-PG-078, 2021) recommande de privilégier la MFA, et de ne pas utiliser le
+SMS comme moyen de réception d'un facteur d'authentification (recommandation R8).
 
 ### Le code à usage unique (TOTP)
 
 L'application d'authentification du téléphone affiche un code à 6 chiffres qui change toutes les
-30 secondes. Le mécanisme, normalisé par la RFC 6238, est un HMAC : à l'inscription, le serveur et
+30 secondes. Le mécanisme, normalisé par la RFC 6238, est un HMAC (vu en 4.3.4) : à l'inscription, le serveur et
 l'application partagent un **secret** (transmis une seule fois par un QR code) ; ensuite, chacun
 calcule `HMAC-SHA1(secret, numéro de la fenêtre de 30 s)` et en extrait 6 chiffres. Aucun échange
 réseau n'est nécessaire, d'où le fonctionnement hors ligne.
@@ -308,10 +75,26 @@ exigerez de tout code de ce genre. En production, on n'écrit pas ce calcul soi-
 bibliothèque maintenue, et l'on stocke le secret TOTP **chiffré** (il permet de générer les codes),
 avec une limite de tentatives (un code à 6 chiffres se devine en 1 000 000 d'essais au plus).
 
+<PredictionQuiz
+  client:load
+  id="totp-relais"
+  code={code.quizRelais}
+  question="Le compte de Léa, protégé par mot de passe et code TOTP, est-il compromis ?"
+  options={[
+    { text: "Non : sans le téléphone de Léa, l'attaquant ne peut pas produire le code", correct: false },
+    { text: "Oui : la fausse page relaie le code au vrai site pendant sa fenêtre de validité", correct: true },
+    { text: "Non : le vrai site voit que le code arrive d'une autre adresse IP et le refuse", correct: false },
+    { text: "Oui, mais seulement si le secret TOTP était stocké en clair sur le serveur", correct: false }
+  ]}
+  explanation="L'attaquant n'a pas besoin de calculer le code : Léa le lui donne, et il le transmet au vrai site en quelques secondes, avant la fin de la fenêtre de 30 s. Le site ne sait pas qu'un intermédiaire est là (rien n'impose que le code vienne de la même adresse IP que le mot de passe, et l'intermédiaire relaie les deux). Le TOTP arrête le vol de mot de passe seul, pas l'hameçonnage en temps réel. Une passkey, liée à l'origine du vrai site, ne serait même pas proposée sur resa-salles-connexion.example."
+/>
+
+
 Le TOTP a une faiblesse : une fausse page de connexion peut demander le code et le relayer
 aussitôt au vrai site. Le code par SMS en a une de plus : le numéro peut être détourné (transfert
 frauduleux de la ligne vers une autre carte SIM). Ils restent bien meilleurs qu'un mot de passe
 seul.
+
 
 ### Les passkeys (WebAuthn)
 
@@ -470,90 +253,13 @@ que l'attaquant passera.
 
 ## Une session sûre, de la connexion à la déconnexion
 
-Le S4 a réglé le cookie (`HttpOnly`, `Secure`, `SameSite`). Une session sûre demande aussi de
-maîtriser son **cycle de vie** :
-
-```ts
-// session.ts : une session qui résiste à la fixation, au vol et à l'oubli
-import express, { type NextFunction, type Request, type Response } from 'express';
-import session from 'express-session';
-
-declare module 'express-session' {
-  interface SessionData {
-    utilisateurId?: number;
-    creeeLe?: number;        // début de la session, pour la durée absolue
-    authentifieLe?: number;  // dernière preuve d'identité, pour les actions sensibles
-  }
-}
-
-const INACTIVITE_MS = 30 * 60 * 1000;      // 30 min sans requête : déconnecté
-const DUREE_MAX_MS = 12 * 60 * 60 * 1000;  // 12 h au plus, même actif
-const REAUTH_MS = 5 * 60 * 1000;           // actions sensibles : preuve de moins de 5 min
-
-declare function verifierIdentifiants(email: string, motDePasse: string): Promise<number | null>;
-
-const app = express();
-app.set('trust proxy', 1); // derrière un proxy HTTPS (Nginx, PaaS)
-app.use(express.json());
-app.use(
-  session({
-    name: '__Host-session', // préfixe : cookie Secure, Path=/, sans Domain (pas de sous-domaines)
-    secret: process.env.SESSION_SECRET!,
-    resave: false,
-    saveUninitialized: false,
-    rolling: true,          // chaque requête repousse l'expiration : délai d'inactivité
-    cookie: { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: INACTIVITE_MS },
-    // store: en production, un stockage partagé (Redis, base de données)
-  }),
-);
-
-// Durée absolue : même active, une session finit par expirer
-app.use((req: Request, res: Response, next: NextFunction) => {
-  const debut = req.session.creeeLe;
-  if (debut && Date.now() - debut > DUREE_MAX_MS) {
-    return req.session.destroy(() => res.status(401).json({ erreur: 'Session expirée' }));
-  }
-  next();
-});
-
-app.post('/connexion', async (req, res) => {
-  const id = await verifierIdentifiants(req.body?.email, req.body?.motDePasse);
-  if (!id) return res.status(401).json({ erreur: 'Identifiants incorrects' });
-  // Nouvel identifiant de session : celui qu'un attaquant aurait pu imposer avant la connexion ne vaut plus rien
-  req.session.regenerate((erreur) => {
-    if (erreur) return res.status(500).end();
-    req.session.utilisateurId = id;
-    req.session.creeeLe = Date.now();
-    req.session.authentifieLe = Date.now();
-    res.status(204).end();
-  });
-});
-
-app.post('/deconnexion', (req, res) => {
-  // Supprimer la session CÔTÉ SERVEUR, pas seulement le cookie
-  req.session.destroy(() => res.clearCookie('__Host-session', { path: '/', secure: true }).status(204).end());
-});
-
-// Une action sensible exige une preuve récente (mot de passe ou passkey redemandés)
-function exigerAuthentificationRecente(req: Request, res: Response, next: NextFunction) {
-  const quand = req.session.authentifieLe ?? 0;
-  if (Date.now() - quand > REAUTH_MS) return res.status(401).json({ erreur: 'Confirmez votre identité' });
-  next();
-}
-app.post('/compte/email', exigerAuthentificationRecente, (_req, res) => res.status(204).end());
-```
-
-| Mesure | Contre quoi |
-|---|---|
-| `regenerate()` à la connexion (et à tout changement de droits) | **Fixation de session** : l'attaquant fait utiliser à la victime un identifiant qu'il connaît, puis attend qu'elle se connecte |
-| `destroy()` à la déconnexion | Un cookie volé reste valide tant que la session existe sur le serveur |
-| Délai d'inactivité **et** durée absolue | Un poste partagé laissé ouvert ; un cookie volé utilisé indéfiniment |
-| Réauthentification pour les actions sensibles | Changer l'e-mail ou le mot de passe, ajouter une passkey, supprimer le compte : un cookie volé ne suffit plus |
-| Préfixe `__Host-` | Un sous-domaine compromis ne peut pas écrire ce cookie |
-| Liste des sessions actives, révocables par l'utilisateur | Détecter et couper une connexion inconnue |
-
-Les durées ci-dessus sont des exemples : on les fixe selon les besoins DICP de l'application (une
-banque et un club de randonnée n'ont pas les mêmes).
+Le cycle de vie d'une session (`regenerate()` contre la fixation de session, `destroy()` à la
+déconnexion, délai d'inactivité et durée absolue, réauthentification pour les actions sensibles,
+préfixe `__Host-`) est vu au S4, dans
+[Authentification et sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/#le-cycle-de-vie-dune-session).
+Au S5, il s'articule avec les facteurs ci-dessus : une passkey ou un code TOTP servent aussi de
+**preuve récente** avant une action sensible, et ajouter ou retirer un facteur est lui-même une
+action sensible. La section suivante prouve ce cycle par des tests.
 
 ## Veille de sécurité
 
@@ -582,134 +288,106 @@ un délai fixé selon la gravité, et une trace écrite. Le chapitre
 [Veille technologique](/05-autonomie-professionnelle/04-projet-integrateur/03-veille/) donne les
 outils pour l'organiser.
 
+
 ## Exercice
 
-<ExerciseBlock title="Un lien de désinscription infalsifiable" difficulty={3}>
+<ExerciseBlock title="Une politique d'authentification par population" difficulty={3}>
 
-  Le club envoie sa lettre d'information par courriel. Chaque lettre contient un lien « Se
-  désinscrire » qui doit fonctionner **sans connexion**, mais ne doit pas permettre de désinscrire
-  quelqu'un d'autre en changeant un numéro dans l'adresse.
+  Résa-Salles a trois populations d'utilisateurs : les **étudiants** (réservent une salle pour
+  eux), le **secrétariat** (trois personnes, qui peuvent annuler ou modifier toute réservation) et
+  deux **administrateurs techniques** (accès à la base et aux sauvegardes).
 
-  1. Quel outil de ce chapitre utilisez-vous, et pourquoi pas un simple hachage de l'identifiant ?
-  2. Écrivez `lienDesinscription(adherentId)` et `verifierLien(url)` (qui renvoie l'identifiant, ou
-     `null`). Le lien expire au bout de 30 jours.
-  3. Vérifiez quatre cas : lien valide, identifiant modifié, lien expiré, date d'expiration
-     modifiée.
-  4. Pourquoi le mot « desinscription » fait-il partie du message signé ?
+  1. Pour chaque population, donnez le besoin DICP le plus élevé que ses droits mettent en jeu.
+  2. Choisissez les facteurs d'authentification de chaque population, et justifiez ce que vous
+     refusez (le SMS, notamment).
+  3. Quelles actions exigent une réauthentification récente ?
+  4. Décrivez la récupération d'un compte d'administrateur dont l'unique appareil est perdu.
 
   <details>
   <summary>Solution</summary>
 
-  1. Un **HMAC** : le serveur est à la fois émetteur et vérificateur, un secret partagé avec
-     lui-même suffit (une signature asymétrique fonctionnerait, mais n'apporte rien ici). Un
-     hachage sans secret ne protège rien : n'importe qui peut calculer `sha256('18')` et fabriquer
-     le lien d'un autre adhérent.
+  Une proposition, parmi d'autres défendables :
 
-  2. Code :
+  | Population | Besoin le plus élevé | Authentification | Réauthentification |
+  |---|---|---|---|
+  | Étudiants | Confidentialité moyenne (leurs horaires) | Mot de passe, ou mieux la connexion unique de l'université (OIDC, atelier 22) ; passkey proposée | Changer l'e-mail, supprimer le compte |
+  | Secrétariat | Intégrité élevée, preuve (annulations) | Comptes **nominatifs** (jamais un compte « secretariat » partagé), MFA obligatoire : passkey, ou TOTP à défaut | Annuler ou modifier la réservation d'un autre |
+  | Administrateurs | Confidentialité et intégrité de toute la base | Passkey ou clé de sécurité matérielle obligatoire, résistante à l'hameçonnage | Toute action sur la base, les sauvegardes ou les comptes |
 
-     ```ts
-     // desinscription.ts : un lien de désinscription qui ne se falsifie pas
-     import { createHmac, timingSafeEqual } from 'node:crypto';
+  Le SMS est refusé partout où une MFA est exigée : le guide de l'ANSSI sur l'authentification
+  multifacteur recommande de ne pas l'utiliser pour recevoir un facteur d'authentification (R8),
+  à cause du détournement de ligne et des faiblesses du réseau téléphonique.
 
-     const SECRET = process.env.SECRET_LIENS!;
-     const VALIDITE_S = 30 * 24 * 3600; // 30 jours
-
-     function signer(message: string): string {
-       return createHmac('sha256', SECRET).update(message).digest('base64url');
-     }
-
-     export function lienDesinscription(adherentId: number, maintenant = Date.now()): string {
-       const expire = Math.floor(maintenant / 1000) + VALIDITE_S;
-       const message = `desinscription:${adherentId}:${expire}`; // le but est dans le message signé
-       return `https://club-rando.example/desinscription?id=${adherentId}&exp=${expire}&sig=${signer(message)}`;
-     }
-
-     export function verifierLien(url: string, maintenant = Date.now()): number | null {
-       const p = new URL(url).searchParams;
-       const id = Number(p.get('id'));
-       const expire = Number(p.get('exp'));
-       const recue = Buffer.from(p.get('sig') ?? '', 'base64url');
-       if (!Number.isInteger(id) || !Number.isInteger(expire)) return null;
-       if (expire < Math.floor(maintenant / 1000)) return null; // expiré
-       const attendue = Buffer.from(signer(`desinscription:${id}:${expire}`), 'base64url');
-       if (recue.length !== attendue.length || !timingSafeEqual(recue, attendue)) return null;
-       return id;
-     }
-     ```
-
-  3. Résultats obtenus : le lien valide renvoie `17` ; avec `id=18`, `null` ; trente et un jours
-     plus tard, `null` ; avec une expiration repoussée, `null`, car elle fait partie du message
-     signé.
-
-  4. Pour que la signature ne serve qu'à **cet usage**. Si le même secret signait aussi
-     `${adherentId}:${expire}` pour un lien « confirmer mon adresse » ou « voir mes inscriptions »,
-     une signature valable pour l'un serait valable pour l'autre. Inclure le but (ou utiliser un
-     secret par usage) empêche ce détournement.
+  Récupération d'un administrateur : chacun enregistre **deux** passkeys ou clés dès le départ ;
+  si les deux sont perdues, l'autre administrateur vérifie l'identité en personne et réinitialise
+  le compte, et l'opération est journalisée. Une récupération par simple courriel serait la porte
+  d'entrée la plus faible, donc celle que choisirait un attaquant.
   </details>
 
 </ExerciseBlock>
 
-## Faire écrire du code cryptographique, et le prouver
+## Prouver qu'une session se comporte comme prévu
 
 <LLMActivity
   client:load
   type="prove"
   level="expert"
-  title="Du code de chiffrement généré, accepté seulement avec des preuves"
+  title="Des tests qui prouvent le cycle de vie d'une session"
 >
   <ol>
     <li>
-      Écrivez d'abord les exigences, sans aide : algorithme et mode (AES-256-GCM), IV aléatoire de
-      12 octets à chaque chiffrement, clé de 32 octets lue dans l'environnement et vérifiée au
-      démarrage, format stocké versionné, échec explicite si la donnée a été modifiée.
+      Écrivez d'abord, sans aide, les comportements attendus du serveur de 4.3.5, section « Le cycle de
+      vie d'une session » : identifiant de session différent avant et après la connexion ; ancien cookie refusé
+      après la déconnexion ; session expirée après le délai d'inactivité et après la durée absolue ;
+      action sensible refusée (401) si la dernière preuve d'identité date de plus de 5 minutes.
     </li>
     <li>
-      Demandez à un assistant les fonctions <code>chiffrer</code> et <code>dechiffrer</code>. Pour
-      chaque exigence, écrivez le test qui la prouve : deux chiffrements du même texte diffèrent ;
-      un octet modifié fait échouer le déchiffrement ; une clé de mauvaise longueur empêche le
-      démarrage ; un ancien format est refusé avec un message clair.
+      Demandez à un assistant les tests correspondants (avec Vitest et Supertest, par exemple).
+      Exigez qu'ils contrôlent le temps (horloge simulée) au lieu d'attendre 30 minutes.
     </li>
     <li>
-      Cherchez ensuite ce que les tests ne voient pas : la clé apparaît-elle dans un journal ou un
-      message d'erreur ? Le code utilise-t-il un algorithme ou un mode obsolète (ECB, CBC sans
-      authentification) ? Comparez avec la documentation de <code>node:crypto</code> et avec les
-      recommandations de l'ANSSI.
+      Prouvez que chaque test sert à quelque chose : retirez <code>regenerate()</code>, puis
+      <code>destroy()</code>, puis le contrôle de durée absolue ; chaque fois, au moins un test doit
+      échouer. Un test qui passe encore n'a rien vérifié.
     </li>
   </ol>
   <p>
-    Livrable : les exigences, le code retenu, les tests (qui passent), et la liste de ce que vous
-    avez corrigé dans la proposition initiale, avec la source qui justifie chaque correction.
+    Livrable : la liste des comportements, les tests retenus, et pour chaque défaut introduit le
+    test qui l'a détecté.
   </p>
 </LLMActivity>
 
-<TeacherNote title="Cryptographie et authentification — R5.DWeb-DI.08">
+<TeacherNote title="Authentification forte et veille — S5, R5.DWeb-DI.07">
 
-**Visée :** items « sécurité » de R5.DWeb-DI.08 : critères DICP et veille (CERT-FR, CVE) ; outils cryptographiques et architectures recommandées ; moyens d'authentification et gestion de session. AC34.02 et AC34.05 pour la mise en œuvre côté serveur. Ne pas refaire le cours du S2 (symétrique, asymétrique, certificats) ni celui du S4 (hachage des mots de passe, cookie de session) : les rappeler en 5 minutes et s'appuyer dessus.
+**Prérequis : 4.3.4** [Sécurité : DICP et cryptographie](/04-specialisation/03-deploiement/04-dicp-et-cryptographie/)
+et 4.3.5 [Authentification et sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/)
+(R4.DWeb-DI.06 au PN 2027). Critères DICP, hachage, HMAC, AES-GCM, signatures, PKI, architectures
+recommandées et l'exercice du lien de désinscription y sont traités : ne pas les refaire, les
+rappeler en 5 minutes avec l'encadré « En bref ».
 
-**Déroulé suggéré (2 séances) :**
+**Visée :** item « Système d'authentification et d'autorisation (JWT, modules d'authentification,
+fournisseurs externes, 2FA) » de R5.DWeb-DI.07 (PN 2027, p. 305), pour la 2FA ; l'atelier 22
+(OAuth et OpenID Connect) couvre les fournisseurs externes. La veille de sécurité n'a plus d'item
+dédié au PN 2027 : elle sert la surveillance en production de R5.DWeb-DI.10 et le projet
+intégrateur. Les AC de ce chapitre seront revus avec le reste du S5.
 
-*Séance 1 (TP de 3 h) : outils cryptographiques*
-1. Tableau DICP → outils, à compléter collectivement à partir des besoins de Résa-Salles — 20 min
-2. Hachage et SRI : calculer l'`integrity` d'un script, le modifier, observer le refus du navigateur — 20 min
-3. HMAC : webhook, quiz du corps réécrit, tests des quatre cas (valide, signature, horodatage, contenu) — 45 min
-4. AES-GCM : chiffrer un champ, provoquer l'échec d'intégrité, discuter du stockage de la clé et de la rotation — 40 min
-5. Signature Ed25519 du billet ; PKI, ACME, transparence des certificats (chercher les certificats émis pour le domaine de l'IUT) — 35 min
-6. Exercice du lien de désinscription, à finir en autonomie — 20 min
+**Sources :** recommandation R8 (« Ne pas utiliser le SMS comme moyen de réception d'un facteur
+d'authentification ») du guide ANSSI-PG-078 du 8 octobre 2021, consulté sur
+messervices.cyber.gouv.fr le 19 décembre 2026.
 
-*Séance 2 (TP de 3 h) : authentification, sessions, veille*
-1. Facteurs, faiblesses du SMS et du TOTP ; playground TOTP et vecteurs de test — 30 min
-2. Passkeys : principe, démonstration avec un téléphone ou l'authentificateur virtuel des DevTools de Chrome (panneau WebAuthn), mise en œuvre avec SimpleWebAuthn sur `localhost` — 75 min
-3. Session : `regenerate`, `destroy`, délais, réauthentification ; tester la fixation de session sur une version sans `regenerate` — 40 min
-4. Veille : s'abonner au flux du CERT-FR, qualifier deux avis récents pour la pile du projet, `npm audit` et `npm sbom` — 35 min
+**Déroulé suggéré (TP de 3 h) :**
+1. Rappel du S4 (encadré « En bref ») ; facteurs, faiblesses du SMS et du TOTP ; playground TOTP et vecteurs de test ; quiz `totp-relais` — 35 min
+2. Passkeys : principe, démonstration avec un téléphone ou l'authentificateur virtuel des DevTools de Chrome (panneau WebAuthn), mise en œuvre avec SimpleWebAuthn sur `localhost` — 70 min
+3. Session : rappel de 4.3.5 (le cycle de vie y est traité) ; tester la fixation de session sur une version sans `regenerate`, lancer l'activité de preuve par les tests — 25 min
+4. Veille : s'abonner au flux du CERT-FR, qualifier deux avis récents pour la pile du projet, `npm audit` et `npm sbom` — 40 min
+5. Exercice de politique d'authentification, à finir en autonomie ; activité IA en travail personnel — 10 min
 
 **Erreurs fréquentes :**
-- Confondre hacher, chiffrer et signer ; « chiffrer » les mots de passe.
-- HMAC calculé sur un corps JSON réécrit ; comparaison avec `===`.
-- IV fixe ou réutilisé ; clé écrite dans le code ; clé dérivée d'un mot de passe court sans fonction de dérivation.
-- Mode ECB ou CBC sans authentification copié d'un vieux tutoriel.
-- JWT dont l'algorithme n'est pas fixé côté vérification.
+- Croire que le TOTP arrête l'hameçonnage ; proposer le SMS comme second facteur.
+- Secret TOTP stocké en clair ; pas de limite de tentatives sur le code.
 - `regenerate` oublié à la connexion ; déconnexion qui ne supprime que le cookie.
 - Passkeys sans plan de récupération, ou récupération par simple courriel.
+- Comptes partagés : la MFA n'apporte alors aucune preuve.
 - Veille limitée à `npm audit` (le système, la base et Node sont oubliés).
 
 </TeacherNote>

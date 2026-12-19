@@ -10,7 +10,7 @@ import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import AC from '@/components/pedagogy/AC.astro';
 
-En S3, vous avez découvert les frameworks et le back-end. En S4, vous approfondissez : **tests**, **performance**, **sécurité**, **déploiement**. C'est le semestre où vous passez de « ça marche » à « c'est prêt pour la production ».
+En S3, vous avez découvert les frameworks et le back-end. En S4, vous approfondissez : **performance**, **services web**, **ORM**, **déploiement** et **sécurité**, puis vous explorez le **dispositif interactif**. C'est le semestre où vous passez de « ça marche » à « c'est prêt pour la production ».
 
 <Prerequisite items={[
   "Maîtriser un framework front (React, Vue ou Svelte)",
@@ -22,14 +22,16 @@ En S3, vous avez découvert les frameworks et le back-end. En S4, vous approfond
 ## Ce que vous allez apprendre
 
 - Gérer un **état global** partagé (*state management* : Zustand, Pinia)
-- Mesurer et améliorer la **performance** (Lighthouse, Core Web Vitals)
-- Écrire des **tests** (Vitest, Testing Library)
-- Créer un **design system** avec des composants documentés
-- Structurer un back-end **en couches** et accéder aux données avec un **ORM**
-- Sécuriser une application (**authentification**, **XSS**, **injection SQL**)
-- **Déployer** une application de façon reproductible, à la main et par script, sur le serveur web configuré au S3
-- Concevoir un **dispositif interactif** : mini-jeu en Canvas, entrées et capteurs, premiers pas en 3D
+- Mesurer et améliorer la **performance** après le premier écran (Lighthouse, Core Web Vitals, moins de requêtes, chargement différé)
+- **Outiller** un projet front : npm, pnpm ou Yarn, lockfile, scripts, PostCSS
+- Structurer un back-end **en couches**, découvrir les **patrons de conception** et accéder aux données avec un **ORM**
+- Construire des **services web** avec un framework serveur, en JSON comme en XML, et savoir ce qu'il existe **au-delà de REST**
+- **Déployer** une application de façon reproductible, puis la **conteneuriser** avec Docker
+- Exprimer les besoins de sécurité (**DICP**), choisir l'outil **cryptographique** adapté, **authentifier** et protéger une application (**XSS**, **injection SQL**, **CSRF**)
+- Concevoir un **dispositif interactif** : mini-jeu en Canvas, entrées et capteurs, premiers pas en 3D, codage créatif
 - Travailler en **méthode agile** et préparer votre **stage** sur un projet existant
+
+En compléments, utiles aux SAÉ : écrire des **tests** (Vitest, Testing Library), construire un **design system**, soigner le **référencement** côté code.
 
 <KeyConcept title="S4 = la qualité professionnelle">
   En S4, le critère n'est plus « ça marche » mais « c'est maintenable, sécurisé, testé et déployé ». C'est le saut vers la posture professionnelle.
@@ -39,33 +41,42 @@ En S3, vous avez découvert les frameworks et le back-end. En S4, vous approfond
 
 | Section | Chapitres | Contenu |
 |---|---|---|
-| **4.1 Front en profondeur** | 5 chapitres | State management, performance, tests, design systems, SEO pour développeurs |
-| **4.2 Back en profondeur** | 6 chapitres | Architecture, auth, ORM, sécurité web, framework serveur complet (NestJS), XML et services web |
-| **4.3 Déploiement** | 1 chapitre | Déployer une application (la configuration du serveur web est au S3, ch. 3.7.3) |
-| **4.4 Dispositifs interactifs** | 3 chapitres | Mini-jeu en Canvas, entrées et capteurs, premiers pas en 3D (prépare la SAÉ 4.DWeb-DI.02) |
+| **4.1 Développement front** | 6 chapitres | State management, performance, outillage front ; tests (outil de la SAÉ), design systems (complément) et SEO pour développeurs (compétence Communiquer) |
+| **4.2 Développement back** | 5 chapitres | Architecture et patrons, ORM, framework serveur complet (NestJS), XML et services web, au-delà de REST |
+| **4.3 Déployer et sécuriser** | 5 chapitres | Déployer une application, conteneurs, DICP et cryptographie, authentification et sessions, sécurité web (la configuration du serveur web est au S3, ch. 3.7.3) |
+| **4.4 Dispositifs interactifs créatifs** | 4 chapitres | Mini-jeu en Canvas, entrées et capteurs, premiers pas en 3D, codage créatif (prépare la SAÉ 4.DWeb-DI.02) |
 | **4.5 Vers le stage** | 2 chapitres | Travailler en agile, arriver sur un projet existant |
 | **Projets du semestre** | 2 sujets | Pistes de sujet et grilles pour les SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 |
 
+Les numéros suivent les fichiers : 4.2 commence à 4.2.1 puis saute à 4.2.3, car l'authentification
+(ancien 4.2.2) et la sécurité web (ancien 4.2.4) sont devenues 4.3.5 et 4.3.6 ; 4.3 commence à 4.3.2,
+car l'ancien 4.3.1 est au S3. Les anciennes adresses redirigent vers les nouvelles.
+
 ## Ressources du PN
 
-*Cette section suit encore le PN 2022 : ses codes de ressources et d'AC, comme le plan de séances,
-passeront au PN 2027 avec le lot 3 (S4). La correspondance est dans l'annexe
-[Du PN 2022 au PN 2027](/annexes/du-pn-2022-au-pn-2027/).*
+Quatre ressources de développement au PN 2027, toutes de la compétence C4 Développer, niveau 2,
+sauf la première (compétence C3 Créer) :
 
-**R4.DWeb-DI.05/06/07/08** (Création et design interactif, Développement front, Développement back, Déploiement de services) — Compétence C4 Niveau 2 (consolidation)
+- **R4.DWeb-DI.05 Dispositifs interactifs « créatifs »** (15 h dont 5 de TP) : section 4.4 —
+  <AC code="AC23.02" />, <AC code="AC23.03" />, <AC code="AC23.04" />, <AC code="AC23.06" />
+- **R4.DWeb-DI.06 Déploiement de services** (10 h dont 5 de TP) : section 4.3 — <AC code="AC24.06" />
+- **R4.DWeb-DI.07 Développement front** (15 h dont 10 de TP) : section 4.1 —
+  <AC code="AC24.01" />, <AC code="AC24.04" />, <AC code="AC24.05" />
+- **R4.DWeb-DI.08 Développement back** (15 h dont 10 de TP) : section 4.2 — <AC code="AC24.02" />,
+  <AC code="AC24.03" />
 
-- **AC24.01 à AC24.04** (consolidation : front, back office, interactions, traitements)
-- **AC24.05** — Optimiser une application web en termes de référencement et de temps de chargement (visé au S4 par la SAÉ 4.DWeb-DI.01 ; aucune ressource R4 ne le cible)
-- **AC24.06** — Configurer une solution d'hébergement adaptée aux besoins
-- **AC25.01** — Gérer un projet avec une méthode d'amélioration continue, par exemple une méthode agile (compétence Entreprendre du PN 2022, devenue <AC code="AC21.04" court /> de C1 Concevoir en 2027 ; visé par la SAÉ 4.DWeb-DI.01)
+Les codes ont tourné depuis le PN 2022 (le front était R4.DWeb-DI.06, le back R4.DWeb-DI.07, le
+déploiement R4.DWeb-DI.08) : la correspondance est dans l'annexe
+[Du PN 2022 au PN 2027](/annexes/du-pn-2022-au-pn-2027/).
 
 SAÉ préparées : **SAÉ 4.DWeb-DI.01** (Développer pour le Web), **SAÉ 4.DWeb-DI.02** (Concevoir un
-dispositif interactif) et le **stage** de fin de 2e année (STAGE.DWeb-DI). Le déploiement reste manuel
-et scripté, comme le demande R4.DWeb-DI.08 ; son automatisation (CI/CD, conteneurs) est au S5.
+dispositif interactif) et le **stage** de fin de 2e année (STAGE.DWeb-DI). La section 4.5 sert la
+méthode agile (<AC code="AC21.04" court />, compétence C1 Concevoir) et l'arrivée en stage. Le
+déploiement reste manuel et scripté ; son automatisation (CI/CD, Compose, Kubernetes) est au S5.
 
-Tests, performance et sécurité préparent aussi **AC35.02** (Maîtriser la
-qualité en projet Web ou multimédia), un AC de niveau 3 de la compétence Entreprendre du PN
-2022 (en 2027 : <AC code="AC31.06" court />, compétence C1 Concevoir).
+Tests, performance et sécurité préparent aussi <AC code="AC31.06" court /> (compétence C1
+Concevoir, niveau 3). Le référencement (4.1.5) relève de la compétence Communiquer
+(<AC code="AC22.03" court />, ressource R3.06 au S3).
 
 > 🤖 **Niveau 4 · Spécifier et superviser un agent** — Écrivez les critères d'acceptation et les
 > tests avant de confier une tâche à un agent, faites-le travailler sur une branche, relisez le
@@ -73,78 +84,81 @@ qualité en projet Web ou multimédia), un AC de niveau 3 de la compétence Entr
 
 <TeacherNote title="Partie 4 — le semestre de la rigueur">
 
-**Plan de séances par ressource.** Tout le matériel est dans le livre ; la note enseignant de
-chaque chapitre donne le déroulé minuté. Les durées ci-dessous reprennent ces déroulés.
+**Plan de séances par ressource (PN 2027).** Tout le matériel est dans le livre ; la note enseignant de
+chaque chapitre donne le déroulé minuté. Les durées ci-dessous reprennent ces déroulés et tombent
+exactement sur le volume du PN, TP compris.
 
-**R4.DWeb-DI.05 Création et design interactif — 15 h au PN, dont 5 h de TP**
+**R4.DWeb-DI.05 Dispositifs interactifs « créatifs » — 15 h au PN, dont 5 h de TP**
 
 | Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
 |---|---|---|---|---|
-| C1 | TD | 1 h 30 | Design systems, co-animé avec l'enseignant de design : inventaire, tokens, variantes ; exercice « un badge de statut de commande » | 4.1.4 |
+| C1 | TD | 2 h | Mini-jeu en Canvas : boucle, machine à états comme scénario, collisions, accessibilité ; exercice « un meilleur score qui survit au rechargement » | 4.4.1 |
 | C2 | TP | 2 h | Entrées et capteurs : Pointer Events, manette, orientation, vibration, test de couloir ; exercice « une couche d'actions pour Récolte » | 4.4.2 |
-| C3 | TD / TP | 11 h 30 | À construire par l'équipe de design (hors livre) : scénario et story-board, iconographie, design sonore, animation, appuyés sur le sujet de la SAÉ 4.DWeb-DI.02 | SAÉ 4.DWeb-DI.02 |
+| C3 | TD | 1 h | Premiers pas en 3D, en démonstration : scène, caméra, lumières | 4.4.3 |
+| C4 | TP | 1 h | Premiers pas en 3D : lancer de rayon, performance ; exercice « déplacer la forme choisie sur le sol » | 4.4.3 |
+| C5 | TP | 2 h | Codage créatif | 4.4.4 |
+| C6 | TD | 7 h | À construire avec l'équipe de création (hors livre) : scénarisation et story-board, conception graphique et sonore, design d'interface, démarche artistique avec l'IA, appuyés sur le sujet de la SAÉ 4.DWeb-DI.02 | SAÉ 4.DWeb-DI.02 |
 | | | **15 h** | | |
 
-**Écart :** R4.DWeb-DI.05 relève de la compétence « Exprimer » ; le livre n'en couvre que le volet
-développement (3 h 30). Il n'existe pas d'épreuve de cette ressource dans `docs/enseignant/` :
-évaluer sur production (prototype de C2 et page `/design` de C1), avec les critères des exercices.
+**Écart :** la fiche relève de la compétence Créer ; le livre en couvre le volet développement
+(8 h). Pas d'épreuve dans `docs/enseignant/` : évaluer sur production (prototypes de C1 à C5),
+avec les critères des exercices. Les questions sur 4.4.1 et 4.4.3 de
+`docs/enseignant/r4-dweb-di-07-examen.md` (épreuve du front de 2022) peuvent y être reprises.
 
-**R4.DWeb-DI.06 Développement front — 15 h au PN, dont 10 h de TP**
-
-| Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
-|---|---|---|---|---|
-| F1 | CM | 1 h | Reprise ciblée : promesses et `fetch` avec gestion d'erreurs, stockage local, cache et invalidation | 2.3.4 + 2.3.5 + 3.4.3 |
-| F2 | TD | 1 h 30 | State management : où ranger l'état, Context, store, Zustand ; exercice « quantités dans le panier » | 4.1.1 |
-| F3 | TP | 2 h | Performance : Lighthouse, Core Web Vitals, tâche longue, plan de trois actions ; exercice « trois actions, pas vingt » | 4.1.2 |
-| F4 | TP | 2 h | Tests : Vitest, jsdom, Testing Library, `user-event` ; exercice « compléter les tests de calculerTTC » | 4.1.3 |
-| F5 | TP | 2 h | SEO pour développeurs : en-tête, Open Graph, canonique, sitemap, JSON-LD, SPA ; exercice « la page d'un concert de l'école de musique » | 4.1.5 |
-| F6 | TP | 2 h | Mini-jeu en Canvas : boucle, machine à états, collisions, accessibilité ; exercice « un meilleur score qui survit au rechargement » | 4.4.1 |
-| F7 | TP | 2 h | Premiers pas en 3D : scène, caméra, lumières, lancer de rayon, performance ; exercice « déplacer la forme choisie sur le sol » | 4.4.3 |
-| F8 | Épreuve | 2 h 30 | Épreuve de la ressource (papier, « tests d'abord » sur machine, oral au poste) : `docs/enseignant/r4-dweb-di-06-examen.md` (dépôt, non publié) | Évaluation |
-| | | **15 h** | | |
-
-Le livre dépasse ici le volume : les chapitres 4.1 et 4.4 font 15 h, 17 h 30 avec l'épreuve. Le design system (4.1.4)
-et les capteurs (4.4.2) passent donc en R4.DWeb-DI.05, qui cite les dispositifs tactiles et la
-captation des mouvements. F1 couvre les items du PN déjà traités au S2 et au S3 (requêtes
-asynchrones, stockage local, cache).
-
-**R4.DWeb-DI.07 Développement back — 20 h au PN, dont 10 h de TP**
+**R4.DWeb-DI.06 Déploiement de services — 10 h au PN, dont 5 h de TP**
 
 | Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
 |---|---|---|---|---|
-| B1 | CM | 1 h | Services web au-delà de REST : GraphQL, RPC, Server Actions, Server Components, quand utiliser quoi ; exercice « choisir une approche » | 3.3.3 |
-| B2 | TD | 1 h 30 | Architecture en couches, règle de dépendance, erreurs métier ; exercice « la réservation de salle » | 4.2.1 |
-| B3 | TD | 1 h 30 | Les trois patrons du PN : patron de méthode (complément de 3.5.4, 45 min), reprise de l'adaptateur et de l'observateur | 3.5.4 + 3.5.3 |
-| B4 | TD | 2 h | Authentification : hachage, session ou JWT, middlewares, OAuth2 en principe ; exercice « la route d'inscription » | 4.2.2 |
-| B5 | TD | 1 h 30 | ORM : schéma, relations, N+1, transactions, migrations | 4.2.3 |
-| B6 | TP | 2 h | ORM sur le projet : exercice « l'historique d'un client », migration commitée | 4.2.3 |
-| B7 | TP | 2 h | Sécurité : XSS, injection SQL, CSRF, contrôle d'accès, Bug Hunt ; exercice « six failles dans la boutique » | 4.2.4 |
-| B8 | TP | 3 h | Framework serveur (NestJS) : modules, injection, DTO et validation, tests ; exercice « le module des salles » | 4.2.5 |
-| B9 | TP | 2 h | XML et services web : espaces de noms, schéma XSD, flux RSS, adaptateur d'un service tiers, DOMParser, XXE, SOAP en culture générale | 4.2.6 |
-| B10 | TP | 1 h | Temps de projet : couches, authentification et ORM appliqués au projet de la SAÉ 4.DWeb-DI.01 | 4.2 |
-| B11 | Épreuve | 2 h 30 | Épreuve de la ressource (papier, audit et correction sur machine, oral au poste) : `docs/enseignant/r4-dweb-di-07-examen.md` (dépôt, non publié) | Évaluation |
-| | | **20 h** | | |
-
-Les chapitres font environ 19 h avec l'épreuve ; B10 (1 h) est du temps de projet sans contenu nouveau.
-
-**R4.DWeb-DI.08 Déploiement de services — 10 h au PN, dont 5 h de TP**
-
-| Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
-|---|---|---|---|---|
-| D1 | CM | 1 h | Qui répond à une requête (rappel de 3.7.3 : hôte virtuel, proxy inverse, réécriture, certificats) ; IaaS, PaaS, SaaS | 4.3.2 + 3.7.3 |
-| D2 | TP | 2 h | **Heures libérées** : la configuration du serveur web est passée au S3 ([3.7.3](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/), R3.14 au PN 2027). À réaffecter au passage du S4 au PN 2027 ; d'ici là, TP de déploiement sur le serveur configuré au S3 | — |
-| D3 | TP | 2 h | Déployer : environnements, `npm ci`, script de déploiement, retour arrière ; exercice « le bon hébergement pour chaque projet » | 4.3.2 |
-| D4 | TD | 1 h 30 | Prendre en main un projet existant : installer, tester, `git log`, `git blame`, lire la CI | 4.5.2 |
-| D5 | TP | 1 h | Versionnage du déploiement : étiquettes, `git revert`, `.env.example` relu en binôme | 2.5.1 + 2.5.2 + 4.3.2 |
-| D6 | Épreuve | 2 h 30 | Épreuve de la ressource (papier, labo Nginx et déploiement, oral au poste) : `docs/enseignant/r4-dweb-di-08-examen.md` (dépôt, non publié) | Évaluation |
+| D1 | TP | 2 h | Déployer : environnements, `npm ci`, script de déploiement, retour arrière ; exercice « le bon hébergement pour chaque projet » | 4.3.2 |
+| D2 | TP | 2 h | Conteneurs : image, couches, Dockerfile, `.dockerignore`, variables, ports, volumes ; exercice « Conteneuriser l'API » | 4.3.3 |
+| D3 | TD + TP | 1 h + 1 h | DICP, besoins → outils, architectures recommandées par l'ANSSI (TD) ; HMAC et AES-GCM (TP) ; exercice du lien de désinscription | 4.3.4 |
+| D4 | TD | 1 h 30 | Authentification : hachage, session ou JWT, cycle de vie de la session, middlewares, OAuth2 en principe ; exercice « la route d'inscription » | 4.3.5 |
+| D5 | TD | 1 h | Sécurité web : XSS, injection SQL, CSRF, contrôle d'accès, Bug Hunt ; exercice « six failles dans la boutique » à finir en autonomie | 4.3.6 |
+| D6 | Épreuve | 1 h 30 | Épreuve de la ressource : `docs/enseignant/r4-dweb-di-06-examen.md` (dépôt, non publié ; à refaire, voir son en-tête) | Évaluation |
 | | | **10 h** | | |
 
-**Écart :** le chapitre de 4.3 fait 2 h et D2 (2 h) est libéré ; D4 et D5 (2 h 30) réemploient des chapitres
-existants pour les items « environnements collaboratifs » et « versionning » du PN. 4.5.2 peut
-aussi rester dans les heures de préparation au stage ; D4 devient alors un TP de déploiement.
+**Écart :** les heures de l'ancien D2, libérées par le passage de la configuration du serveur web
+au S3 ([3.7.3](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/), R3.14), vont aux
+conteneurs (D2). L'authentification et la sécurité web, venues du back de 2022, sont resserrées
+(2 h et 2 h au déroulé d'origine) : la fin des exercices passe en autonomie ou dans les heures de
+la SAÉ 4.DWeb-DI.01. Les items « environnements collaboratifs » et « versionnement » sont au S3
+(R3.14) ; 4.5.2 reste dans les heures de préparation au stage.
+
+**R4.DWeb-DI.07 Développement front — 15 h au PN, dont 10 h de TP**
+
+| Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
+|---|---|---|---|---|
+| F1 | TD | 1 h 30 | Reprise ciblée : requêtes asynchrones et synchrones, `fetch` avec gestion d'erreurs, stockage local, cache et invalidation | 2.3.4 + 2.3.5 + 3.4.3 |
+| F2 | TD | 1 h 30 | State management : où ranger l'état, Context, store, Zustand ; exercice « quantités dans le panier » | 4.1.1 |
+| F3 | TP | 2 h | Performance et écoconception après le premier écran : Lighthouse, Core Web Vitals, requêtes, chargement différé, mesure avant/après (les bases sont en [3.8.3](/03-front-moderne/08-integration-avancee/03-ecoconception/)) | 4.1.2 |
+| F4 | TP | 2 h | Outillage front : `package.json`, lockfile et `npm ci`, scripts, npm, pnpm et Yarn, PostCSS | 4.1.6 |
+| F5 | TP | 6 h | Temps de projet de la SAÉ 4.DWeb-DI.01 (trois séances de 2 h) : interface interactive qui s'adapte aux contenus, store, budget de performance mesuré, chaîne d'outillage, activité IA (<AC code="AC24.05" court />) | 4.1 + SAÉ |
+| F6 | Épreuve | 2 h | Épreuve de la ressource : `docs/enseignant/r4-dweb-di-07-examen.md` (dépôt, non publié ; à ajuster, voir son en-tête) | Évaluation |
+| | | **15 h** | | |
+
+**Hors plan :** 4.1.3 Tests est un outil de la SAÉ 4.DWeb-DI.01 (à placer dans ses heures, avant le
+premier sprint) ; 4.1.4 Design systems est un complément (R3.08 au S3, équipe de création) ;
+4.1.5 SEO relève de la compétence Communiquer (R3.06). Chacun garde sa note et son déroulé.
+
+**R4.DWeb-DI.08 Développement back — 15 h au PN, dont 10 h de TP**
+
+| Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
+|---|---|---|---|---|
+| B1 | TD | 1 h 30 | Architecture en couches, règle de dépendance, erreurs métier, patrons en découverte (rappels de 3.5) ; exercice « la réservation de salle » | 4.2.1 |
+| B2 | TD | 1 h 30 | ORM : schéma, relations, N+1, transactions, migrations | 4.2.3 |
+| B3 | TP | 2 h | ORM sur le projet : exercice « l'historique d'un client », migration commitée | 4.2.3 |
+| B4 | TP | 3 h | Framework serveur (NestJS) : modules, injection, DTO et validation, tests ; exercice « le module des salles » | 4.2.5 |
+| B5 | TP | 3 h | Services web : XML, schéma XSD, flux RSS, adaptateur d'un service tiers, XXE, SOAP en culture générale (2 h) ; au-delà de REST : GraphQL, RPC, Server Actions, quand utiliser quoi (1 h) | 4.2.6 + 4.2.7 |
+| B6 | TP | 2 h | Temps de projet : back office de la SAÉ 4.DWeb-DI.01 (couches, ORM, service web) | 4.2 + SAÉ |
+| B7 | Épreuve | 2 h | Épreuve de la ressource : `docs/enseignant/r4-dweb-di-08-examen.md` (dépôt, non publié ; à ajuster, voir son en-tête) | Évaluation |
+| | | **15 h** | | |
+
+**Calendrier :** le framework serveur (B4) suppose l'authentification (4.3.5, D4) : placez D4 avant
+B4. Les patrons de conception sont en « découverte » au PN 2027 : B1 les nomme et les reconnaît,
+sans exercice dédié.
 
 **Principes craft introduits ce semestre (5) :**
-- P19 — Ne programmez pas par coïncidence (4.1.1, 4.2.4)
+- P19 — Ne programmez pas par coïncidence (4.1.1, 4.3.6)
 - P20 — Le principe de moindre surprise (4.1.4)
 - P21 — Code review comme apprentissage mutuel (4.5.2)
 - P22 — Estimation : honnêteté plutôt que précision (4.3.2)
@@ -153,6 +167,9 @@ aussi rester dans les heures de préparation au stage ; D4 devient alors un TP d
 **Repris d'un semestre précédent :** P17 (4.1.3) · P23 (4.1.2)
 
 Correspondance complète dans `docs/integration-craft-principles.md` (dépôt).
+
+**PAÉ :** au S4, semestre pair, les PAÉ 4.13 (Créer) et 4.14 (Développer) sont évalués. Les sujets
+des SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 disent quelles traces garder.
 
 **Ce semestre prépare directement au stage.** L'étudiant qui sort du S4 doit être capable de prendre en main un projet existant, le tester, le sécuriser et le déployer.
 

@@ -11,6 +11,7 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
@@ -21,9 +22,12 @@ Le commanditaire, ses données, les entretiens, les jalons et la grille d'évalu
 coopérative, ses producteurs et ses produits sont **fictifs**.
 
 Durée indicative : huit semaines, à raison d'une séance encadrée de trois heures par semaine et de
-travail personnel, puis une soutenance. Équipes de trois ou quatre. Comme le demande le programme,
-**une partie significative du travail se fait en anglais** : la correspondance avec la cogérante,
-la documentation technique et une revue de sprint.
+travail personnel, puis une soutenance. Équipes de trois ou quatre. Le programme situe la SAÉ
+« dans un contexte international » et demande de **réaliser des tests utilisateurs** pour optimiser
+l'ergonomie : la cogérante est anglophone, les clients sont en partie des touristes, et un test
+utilisateurs sur le système fonctionnel fait partie des livrables. Dans ce sujet, **une partie du
+travail se fait en anglais** (la correspondance avec la cogérante, la documentation technique, une
+revue de sprint), sauf si l'équipe pédagogique en décide autrement.
 
 ## Le commanditaire
 
@@ -99,7 +103,7 @@ un stock depuis un champ, préparer les commandes sans erreur).
 ### Sécurité et performance
 
 - Protection contre les attaques étudiées au chapitre
-  [Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/) : injection, XSS,
+  [Sécurité web fondamentale](/04-specialisation/03-deploiement/06-securite-web/) : injection, XSS,
   CSRF, contrôle d'accès, en-têtes de sécurité.
 - Mots de passe hachés, sessions sécurisées, limitation des tentatives de connexion.
 - Pages du catalogue rendues côté serveur ou générées, référençables, avec titres et descriptions
@@ -121,6 +125,9 @@ un stock depuis un champ, préparer les commandes sans erreur).
 - Les créneaux et le catalogue sont mis en cache tant qu'ils ne changent pas.
 
 ### Juridique
+
+Le PN 2027 ne cite plus les contraintes juridiques dans cette SAÉ, mais une application de commande
+y est soumise : elles restent dans le cahier des charges.
 
 - Mentions légales, conditions générales de vente (retrait, annulation, paiement sur place),
   politique de confidentialité et gestion des cookies conformes au RGPD.
@@ -257,18 +264,23 @@ Notez les réponses telles quelles, avec l'accord des personnes et sans donnée 
 
 ## Chapitres du livre mobilisés
 
-- **Front** : [State management avancé](/04-specialisation/01-front-profondeur/01-state-management/),
+- **Front** (4.1) : [State management avancé](/04-specialisation/01-front-profondeur/01-state-management/),
   [Performance front-end](/04-specialisation/01-front-profondeur/02-performance/),
   [Tests front-end](/04-specialisation/01-front-profondeur/03-tests/),
+  [Outiller un projet front](/04-specialisation/01-front-profondeur/06-outillage-front/),
   [Design systems](/04-specialisation/01-front-profondeur/04-design-systems/),
+  [SEO pour développeurs](/04-specialisation/01-front-profondeur/05-seo-pour-developpeurs/),
   [Premiers pas framework](/03-front-moderne/02-du-vanilla-aux-frameworks/02-premiers-pas-framework/).
-- **Back** : [Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/),
-  [Authentification et sessions](/04-specialisation/02-back-profondeur/02-authentification/),
+- **Back** (4.2) : [Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/),
   [ORM et bases relationnelles](/04-specialisation/02-back-profondeur/03-orm-bdd/),
-  [Sécurité web fondamentale](/04-specialisation/02-back-profondeur/04-securite/),
+  [Un framework serveur complet](/04-specialisation/02-back-profondeur/05-framework-serveur/),
   [Un back office](/03-front-moderne/03-serveur-et-donnees/06-back-office/).
-- **Déploiement** : [Configurer un serveur web](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/),
-  [Déployer une application](/04-specialisation/03-deploiement/02-deploiement/).
+- **Déployer et sécuriser** (4.3) : [Configurer un serveur web](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/),
+  [Déployer une application](/04-specialisation/03-deploiement/02-deploiement/),
+  [Introduction aux conteneurs](/04-specialisation/03-deploiement/03-conteneurs-introduction/),
+  [Sécurité : DICP et cryptographie](/04-specialisation/03-deploiement/04-dicp-et-cryptographie/),
+  [Authentification et sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/),
+  [Sécurité web fondamentale](/04-specialisation/03-deploiement/06-securite-web/).
 - **Carte** : section Leaflet de [Graphiques interactifs](/03-front-moderne/06-visualiser-des-donnees/02-graphiques-interactifs/).
 - **Projet et organisation** : [Travailler en agile](/04-specialisation/05-vers-le-stage/01-travailler-en-agile/),
   [Arriver sur un projet](/04-specialisation/05-vers-le-stage/02-arriver-sur-un-projet/),
@@ -277,8 +289,10 @@ Notez les réponses telles quelles, avec l'accord des personnes et sans donnée 
 
 ## Documenter en anglais : README et ADR
 
-**Exigence.** Le README du dépôt et tous les ADR sont rédigés en anglais. C'est la langue que lira
-la cogérante, et celle de la plupart des dépôts que vous rejoindrez en stage. Le code (noms de
+**Exigence de ce sujet.** Le README du dépôt et tous les ADR sont rédigés en anglais. C'est la
+langue que lira la cogérante, et celle de la plupart des dépôts que vous rejoindrez en stage. (Le
+PN 2027 n'impose pas l'anglais dans cette SAÉ : si votre département ne le retient pas, écrivez-les
+en français, avec les mêmes critères.) Le code (noms de
 variables, clés du fichier de données, messages de commit) est déjà en anglais : la documentation
 suit. Les textes de l'interface, eux, existent dans les deux langues. Critère de réussite : une personne
 qui ne parle pas français installe et déploie l'application avec le seul README.
@@ -414,6 +428,30 @@ See `docs/adr/`. Start with ADR-001 (stack choice).
   </ol>
 </LLMActivity>
 
+## Garder des traces pour le PAÉ
+
+Au S4, le PN 2027 associe à la compétence Développer le **PAÉ 4.14** « Démarche PAÉ (développer) »
+(Portfolio d'Apprentissage et d'Évaluation). Aux semestres pairs, il est **évalué** : vous y
+démontrez que vous avez atteint le niveau 2 de la compétence, à partir de preuves sélectionnées et
+argumentées, en regardant tout le travail de l'année (les SAÉ du S3 comprises). Ce projet est la
+principale source de vos preuves ; gardez-les au moment où elles existent, dans un dossier
+`preuves/` du dépôt.
+
+| Trace à garder | Où la trouver | Ce qu'elle peut prouver |
+|---|---|---|
+| Les mesures Lighthouse et le poids de la page avant et après une optimisation | Dossier `preuves/` | Des pages responsives produites et optimisées (<AC code="AC24.01" court />) |
+| Le test de commandes simultanées et l'ADR de la gestion du stock | Dépôt, ADR | Des traitements modélisés qui restent justes (<AC code="AC24.02" court />) |
+| Le back office producteurs sur téléphone, et les tests de ses droits | Dépôt, captures | Un back office utilisable et sûr (<AC code="AC24.03" court />) |
+| Une entrée du journal où l'agent a produit un *diff* refusé, et pourquoi | Journal de décisions, pull request | Une IA utilisée pour accélérer, mais contrôlée (<AC code="AC24.05" court />) |
+| Le script de déploiement relancé par un autre membre de l'équipe | Dépôt, journal | Ce que vous avez fait vous-même dans une équipe |
+
+Une trace devient une preuve quand elle dit **la situation**, **ce que vous avez fait**, **le
+résultat vérifiable** et **ce que vous feriez autrement**. Le PN évalue les PAÉ sur cinq critères :
+qualité de la démarche, des résultats et des justifications, recul critique et capacité à
+s'adapter ; les deux derniers comptent de plus en plus au fil de la formation. La méthode complète
+est décrite pour le stage de fin d'études dans
+[Réussir le stage de fin de cursus](/06-vers-le-metier/03-livrer-en-pro/02-reussir-le-stage-final/#la-démarche-portfolio--des-traces-aux-preuves).
+
 ## Grille d'évaluation
 
 La note suit la pondération proposée dans le prologue
@@ -424,24 +462,31 @@ individuels ; les autres volets sont communs, modulés par les contributions vis
 
 | Volet (poids) | Critères observables | AC |
 |---|---|---|
-| **Oral de justification (30 %)** | Relie une décision d'interface à l'enquête de terrain et au test utilisateurs · justifie un ADR et dit ce qui le remettrait en cause · explique comment le stock et les créneaux restent justes sous concurrence · explique une protection de sécurité et ce qu'elle ne couvre pas · présente une partie du projet **en anglais** · traite une contrainte modifiée en raisonnant | AC21.04, AC22.01, AC24.04, AC25.05 |
-| **Modification en direct (20 %)** | Sans assistant, en temps limité, sur le code de l'équipe : la modification (règle métier, champ, traduction, droit) est faite au bon endroit · elle est testée · elle est déployée ou déployable par le script · l'étudiant commente ce qu'il fait | AC24.02, AC24.06 |
-| **Preuves écrites (20 %)** | Tests (règles, droits, concurrence, parcours de bout en bout) · revue de sécurité · budget de performance et mesures · audit d'accessibilité client et producteur · rapport de test utilisateurs · chaque preuve dit ce qu'elle ne couvre pas | AC22.02, AC24.01, AC24.05 |
-| **Journal et suivi (15 %)** | Backlog et revues de sprint · courriels d'avancement en anglais · décisions et ADR · traitement des retours de la cogérante · usages de l'IA et corrections · contributions individuelles | AC25.01, AC25.04, AC25.05 |
-| **Résultat livré (15 %)** | Application en ligne en HTTPS · parcours client bilingue avec carte · back office producteurs utilisable sur téléphone · documentation en anglais · pages juridiques et information sur les allergènes · carte de l'écosystème · IA autorisée | AC21.05, AC24.01, AC24.02, AC25.02, AC25.06 |
+| **Oral de justification (30 %)** | Relie une décision d'interface à l'enquête de terrain et au test utilisateurs · justifie un ADR et dit ce qui le remettrait en cause · explique comment le stock et les créneaux restent justes sous concurrence · explique une protection de sécurité et ce qu'elle ne couvre pas · présente une partie du projet **en anglais** (si le département l'a retenu) · traite une contrainte modifiée en raisonnant | <AC code="AC21.01" court />, <AC code="AC21.02" court />, <AC code="AC24.02" court />, <AC code="AC24.03" court /> |
+| **Modification en direct (20 %)** | Sans assistant, en temps limité, sur le code de l'équipe : la modification (règle métier, champ, traduction, droit) est faite au bon endroit · elle est testée · elle est déployée ou déployable par le script · l'étudiant commente ce qu'il fait | <AC code="AC24.02" court />, <AC code="AC24.03" court /> |
+| **Preuves écrites (20 %)** | Tests (règles, droits, concurrence, parcours de bout en bout) · revue de sécurité · budget de performance et mesures · audit d'accessibilité client et producteur · rapport de test utilisateurs et recommandation · chaque preuve dit ce qu'elle ne couvre pas | <AC code="AC21.03" court />, <AC code="AC24.01" court />, <AC code="AC24.05" court /> |
+| **Journal et suivi (15 %)** | Backlog et revues de sprint · courriels d'avancement (en anglais si retenu) · décisions et ADR · traitement des retours de la cogérante · usages de l'IA et corrections · contributions individuelles | <AC code="AC24.02" court />, <AC code="AC24.05" court /> |
+| **Résultat livré (15 %)** | Application en ligne en HTTPS · parcours client bilingue avec carte · back office producteurs utilisable sur téléphone · documentation technique · pages juridiques et information sur les allergènes · carte de l'écosystème · IA autorisée | <AC code="AC24.01" court />, <AC code="AC24.03" court /> |
 
-**PN visé** : SAÉ 4.DWeb-DI.01 ; AC21.04, AC21.05, AC22.01, AC22.02, AC24.01, AC24.02, AC24.04,
-AC24.05, AC24.06, AC25.01, AC25.02, AC25.04, AC25.05, AC25.06 ; ressources mobilisées
-R4.DWeb-DI.01 Anglais, R4.02 Économie, gestion et droit du numérique, R4.03 Design d'expérience,
-R4.04 Expression, communication, R4.DWeb-DI.06 Développement front, R4.DWeb-DI.07 Développement
-back, R4.DWeb-DI.08 Déploiement de services.
+**PN visé** : SAÉ 4.DWeb-DI.01 « Développer pour le Web » (PN 2027, p. 278), parcours DWeb-DI ;
+compétences « Concevoir des expériences utilisateurs », « Créer des contenus graphiques et
+audiovisuels pour informer et communiquer » et « Développer pour le web et les médias numériques »,
+niveau 2. Ce sujet évalue les AC de Développer <AC code="AC24.01" court />,
+<AC code="AC24.02" court />, <AC code="AC24.03" court /> et <AC code="AC24.05" court /> ; son
+enquête, ses maquettes et son test utilisateurs touchent <AC code="AC21.01" court /> à
+<AC code="AC21.03" court />, que l'équipe de design d'expérience évalue ; l'identité visuelle, la
+scénarisation et les éléments multimédia (<AC code="AC23.01" court />, <AC code="AC23.02" court />,
+<AC code="AC23.04" court />) relèvent de l'équipe de création. Le déploiement et la sécurité restent
+exigés par le cahier des charges, sans AC de la SAÉ : <AC code="AC24.06" court /> est évalué en
+ressource (R4.DWeb-DI.06). Ressources mobilisées dans ce livre : R4.DWeb-DI.06 Déploiement de
+services, R4.DWeb-DI.07 Développement front et R4.DWeb-DI.08 Développement back ; hors du livre :
+R4.01 Anglais, R4.02 Droit du travail et contrats professionnels et R4.03 Design d'expérience.
 
 <TeacherNote title="Mener la SAÉ 4.DWeb-DI.01 avec ce sujet">
 
-**Positionnement :** au S4, en parallèle des groupes 4.1 à 4.3 ; le groupe 4.3 (déploiement) doit
-être vu avant le sprint 1. Le déroulé suppose huit séances encadrées de 3 h et un rendu de 3 h ; les
-heures d'anglais (R4.DWeb-DI.01) et d'expression (R4.04) peuvent porter sur les courriels, l'ADR et
-la revue de sprint en anglais.
+**Positionnement :** au S4, en parallèle des groupes 4.1 à 4.3 ; 4.3.2 (déployer) doit être vu
+avant le sprint 1, 4.3.5 (authentification) et 4.3.6 (sécurité) avant le sprint 3 (back office). Le déroulé suppose huit séances encadrées de 3 h et un rendu de 3 h ; les
+heures d'anglais (R4.01) peuvent porter sur les courriels, l'ADR et la revue de sprint en anglais.
 
 **Déroulé suggéré (séances de 3 h) :**
 - **Séance 1** : lecture du sujet et des entretiens — 30 min ; carte de l'écosystème — 45 min ;
@@ -463,6 +508,16 @@ la revue de sprint en anglais.
   anglais — 1 h ; répétition de la soutenance — 1 h.
 - **Rendu (3 h)** : créneaux par équipe (démonstration, oral en partie en anglais, modification en
   direct individuelle), à dimensionner selon le nombre d'équipes.
+
+**Du PN 2022 au PN 2027 :** le code de la SAÉ ne change pas. Le PN 2027 ajoute « réaliser des tests
+utilisateurs pour optimiser l'ergonomie » (déjà au livrable 6 et à la séance 7), et retire la
+documentation en anglais et les contraintes juridiques : ce sujet les garde, l'anglais comme un
+choix du département (contexte international, commanditaire anglophone). Les AC passent de
+Concevoir et Entreprendre (2022) à Concevoir, Créer et Développer ; <AC code="AC24.06" court /> n'est
+plus un AC de la SAÉ, mais R4.DWeb-DI.06 y reste mobilisée.
+
+**PAÉ 4.14 :** au S4, le PAÉ est évalué. L'encart « Garder des traces pour le PAÉ » sert de point de
+départ à l'atelier PAÉ, en lien avec l'enseignant de PPP.
 
 **Le commanditaire :** jouez la cogérante, de préférence en anglais, en revue de sprint et par
 courriel. Les questions laissées ouvertes (stock « estimé » du pêcheur, commandes par téléphone des

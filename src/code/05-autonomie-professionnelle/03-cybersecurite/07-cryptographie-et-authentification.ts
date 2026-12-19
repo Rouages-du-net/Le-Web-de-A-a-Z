@@ -2,19 +2,16 @@
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 
-/** Quiz : vérifier un HMAC sur un corps JSON réécrit. */
-export const quizHmac = `// Le prestataire de paiement envoie :
-//   corps       : {"type": "paiement.reussi", "reservationId": 42}
-//   X-Signature : HMAC-SHA256(SECRET, corps), en hexadécimal, calculé sur ces octets exacts
+// Le quiz du HMAC sur un corps JSON réécrit (`hmac-corps-reserialise`) est passé au S4 :
+// src/code/04-specialisation/03-deploiement/04-dicp-et-cryptographie.ts.
 
-app.post('/webhooks/paiement', express.json(), (req, res) => {
-  const attendue = createHmac('sha256', SECRET)
-    .update(JSON.stringify(req.body))
-    .digest('hex');
-  if (attendue !== req.get('X-Signature')) return res.status(401).end();
-  marquerPayee(req.body.reservationId);
-  res.status(204).end();
-});`;
+/** Quiz `totp-relais` : une fausse page de connexion qui relaie le code TOTP. */
+export const quizRelais = `1. Léa reçoit un courriel « Votre réservation expire » avec un lien vers
+   https://resa-salles-connexion.example (une copie parfaite de la page de connexion).
+2. Elle saisit son e-mail et son mot de passe.
+3. La fausse page les transmet aussitôt au vrai site, qui demande le code TOTP.
+4. La fausse page affiche à son tour « Code de votre application d'authentification ».
+5. Léa ouvre son application et tape le code affiché, valable encore 20 secondes.`;
 
 /** Playground : un code TOTP calculé dans le navigateur avec Web Crypto. */
 export const playgroundTotp: Record<string, string> = {

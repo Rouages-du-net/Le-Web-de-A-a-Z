@@ -91,10 +91,12 @@ const sidebar = [
     '09-projets-du-semestre': 'Projets du semestre (SAÉ)',
   }),
   part('04-specialisation', '4. Spécialisation', { text: 'S4', variant: 'danger' }, {
-    '01-front-profondeur': 'Front en profondeur',
-    '02-back-profondeur': 'Back en profondeur',
-    '03-deploiement': 'Déploiement',
-    '04-dispositifs-interactifs': 'Dispositifs interactifs',
+    // PN 2027 : 4.1 = R4.DWeb-DI.07, 4.2 = R4.DWeb-DI.08, 4.3 = R4.DWeb-DI.06, 4.4 = R4.DWeb-DI.05.
+    // Dossiers gardés (adresses stables) ; seuls les libellés suivent les ressources.
+    '01-front-profondeur': 'Développement front (performance, outillage)',
+    '02-back-profondeur': 'Développement back (services web, ORM, framework)',
+    '03-deploiement': 'Déployer et sécuriser (conteneurs, DICP, authentification)',
+    '04-dispositifs-interactifs': 'Dispositifs interactifs créatifs (codage créatif, 3D)',
     '05-vers-le-stage': 'Vers le stage',
     '09-projets-du-semestre': 'Projets du semestre (SAÉ)',
   }),

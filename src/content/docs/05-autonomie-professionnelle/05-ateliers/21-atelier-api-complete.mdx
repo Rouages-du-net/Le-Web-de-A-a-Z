@@ -53,7 +53,7 @@ OpenAPI générée et des tests de bout en bout sur une vraie base.
 <Prerequisite items={[
   "Conventions REST, codes de statut, filtres et pagination par paramètres d'URL (3.3.2 API REST)",
   "Couches route, service, accès aux données, et où placer la validation (4.2.1 Architecture serveur)",
-  "Hacher un mot de passe, signer et vérifier un jeton, 401 ou 403 (4.2.2 Authentification et sessions)",
+  "Hacher un mot de passe, signer et vérifier un jeton, 401 ou 403 (4.3.5 Authentification et sessions)",
   "Schéma Prisma, relations, transactions, migrations (4.2.3 ORM et bases relationnelles)",
   "Modules, contrôleurs, services, DTO et ValidationPipe de NestJS (4.2.5 Un framework serveur complet)"
 ]} />
@@ -714,7 +714,7 @@ export class OutilsModule {}
 
 Le contrôleur du catalogue n'a pas de version : c'est une page pour des personnes, pas un contrat
 passé avec des programmes. Le texte vient de la base : la vue l'**échappe**, sinon un nom d'outil
-saisi `<script>…` s'exécuterait chez chaque visiteur ([XSS](/04-specialisation/02-back-profondeur/04-securite/)).
+saisi `<script>…` s'exécuterait chez chaque visiteur ([XSS](/04-specialisation/03-deploiement/06-securite-web/)).
 
 ### Étape 7 : le cache HTTP, gratuit
 
@@ -973,7 +973,7 @@ export class AuthModule {}
 
 Déclarées avec `APP_GUARD`, les gardes s'appliquent à **toutes** les routes : une route oubliée est
 protégée par défaut, et c'est l'ouverture qui doit être explicite (`@Public()`). C'est la règle
-« refuser par défaut » du chapitre [Sécurité](/04-specialisation/02-back-profondeur/04-securite/),
+« refuser par défaut » du chapitre [Sécurité](/04-specialisation/03-deploiement/06-securite-web/),
 appliquée par le framework.
 
 Ajoutez `AuthModule` aux `imports` d'`AppModule`, puis les décorateurs dans les contrôleurs :

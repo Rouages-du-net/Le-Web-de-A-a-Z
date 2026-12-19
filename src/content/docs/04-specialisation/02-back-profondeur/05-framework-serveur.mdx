@@ -4,7 +4,7 @@ description: "NestJS en TypeScript : modules, contrôleurs, injection de dépend
 sidebar:
   order: 9
   badge:
-    text: R4.DWeb-DI.07
+    text: R4.DWeb-DI.08
     variant: note
 ---
 
@@ -15,6 +15,7 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/04-specialisation/02-back-profondeur/05-framework-serveur';
+import AC from '@/components/pedagogy/AC.astro';
 
 Depuis le S2, vos serveurs reposent sur Express. Express est un **micro-framework** : il route
 les requêtes et enchaîne des middlewares, et vous laisse décider de tout le reste. Dans les
@@ -571,8 +572,8 @@ une petite API. Les différences portent sur **qui décide** :
 Les middlewares d'Express n'ont pas disparu : Nest les décompose en pièces spécialisées
 (*middleware*, *guard*, *pipe*, *interceptor*, *exception filter*), chacune appelée à une étape
 précise de la requête. Les sessions et la vérification d'identité du
-[chapitre Authentification](/04-specialisation/02-back-profondeur/02-authentification/) se
-transposent en un *guard* ; les règles de [sécurité](/04-specialisation/02-back-profondeur/04-securite/)
+[chapitre Authentification](/04-specialisation/03-deploiement/05-authentification-et-sessions/) se
+transposent en un *guard* ; les règles de [sécurité](/04-specialisation/03-deploiement/06-securite-web/)
 (Helmet, limitation des tentatives, contrôle d'accès par propriétaire) restent les mêmes.
 
 <CommonError title="Croire que le framework sécurise à votre place">
@@ -732,9 +733,17 @@ transposent en un *guard* ; les règles de [sécurité](/04-specialisation/02-ba
   </p>
 </LLMActivity>
 
-<TeacherNote title="Framework serveur — R4.DWeb-DI.07, AC34.02">
+<TeacherNote title="Framework serveur — R4.DWeb-DI.08">
 
-**Visée :** R4.DWeb-DI.07 « Découverte d'un framework côté serveur » et « Programmation orientée objet : réutiliser des composants logiciels, maintenir un code propre » ; AC24.02 et AC24.04 (structurer les traitements d'un back office) ; prépare AC34.02 « Développer à l'aide d'un framework de développement côté serveur », que le S5 (R5.DWeb-DI.06) approfondit : OAuth et OpenID par un module d'authentification, micro-services avec les transports de Nest, déploiement. Prérequis : Architecture serveur, Authentification, ORM (ce groupe), POO du S3.
+**Visée :** R4.DWeb-DI.08 (PN 2027), items « Découverte de méthodes de développement back avancées
+(framework, composants, composer…) » et « Développement d'API ou de services web » ;
+<AC code="AC24.02" court /> (structurer les traitements) et <AC code="AC24.03" court /> (un back
+office et ses règles) ; prépare <AC code="AC34.02" />, que le S5 approfondit (architecture full
+stack, R5.DWeb-DI.07 au PN 2027) : OAuth et OpenID par un module d'authentification, micro-services
+avec les transports de Nest, déploiement. Prérequis : Architecture serveur et ORM (ce groupe),
+[Authentification et sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/)
+(4.3.5, à placer avant ou à survoler), POO du S3. Le gestionnaire de paquets est npm, pendant
+TypeScript de composer.
 
 **Choix de NestJS :** expliqué en début de chapitre. Une équipe qui préfère AdonisJS (ou Laravel, Symfony) peut garder la même progression : projet, routes et contrôleurs, injection, validation, ORM, tests, comparaison avec Express.
 
