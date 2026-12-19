@@ -1,0 +1,83 @@
+---
+// Tableau de l'annexe « Mapping AC ↔ chapitres » pour une compétence et un niveau du PN 2027 :
+// chaque AC (cité par <AC>), son origine dans le PN 2022, les ressources 2027 qui le ciblent, les
+// chapitres actuels et l'état de la couverture (avec le lot qui la complète).
+// Données : src/data/pn-2027.ts, src/data/correspondance-pn.ts, src/data/couverture-pn-2027.ts.
+import AC from '@/components/pedagogy/AC.astro';
+import { APPRENTISSAGES_CRITIQUES, ressourcesCiblant, type CompetenceId, type Niveau } from '@/data/pn-2027';
+import { NATURES, originesAc2027 } from '@/data/correspondance-pn';
+import { COUVERTURE, ETATS, LOTS, couvertureDe } from '@/data/couverture-pn-2027';
+
+interface Props {
+  competence: CompetenceId;
+  niveau: Niveau;
+  /** ne garder que les AC dont la couverture est renseignée (C2 et C3) */
+  seulementCouverts?: boolean;
+}
+
+const { competence, niveau, seulementCouverts = false } = Astro.props;
+const lignes = APPRENTISSAGES_CRITIQUES.filter((a) => a.competence === competence && a.niveau === niveau)
+  .filter((a) => !seulementCouverts || COUVERTURE.some((c) => c.code === a.code))
+  .map((a) => {
+    const couverture = couvertureDe(a.code);
+    if (!couverture) throw new Error(`Couverture manquante pour ${a.code} (src/data/couverture-pn-2027.ts).`);
+    const origines = originesAc2027(a.code)
+      .map((o) => (o.de ? `${o.de} (${NATURES[o.nature]})` : NATURES[o.nature]))
+      .join(', ');
+    const ressources = ressourcesCiblant(a.code)
+      .filter((r) => r.perimetre !== 'interface')
+      .map((r) => r.code)
+      .join(', ');
+    return { a, couverture, origines, ressources };
+  });
+---
+
+<table class="mapping-ac">
+  <thead>
+    <tr>
+      <th scope="col">AC (PN 2027)</th>
+      <th scope="col">Ressources du livre</th>
+      <th scope="col">Chapitres du livre</th>
+      <th scope="col">État</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      lignes.map(({ a, couverture, origines, ressources }) => (
+        <tr id={`ac-${a.code.toLowerCase().replace('.', '-')}`}>
+          <th scope="row">
+            <AC code={a.code} />
+            <span class="mapping-ac-origine">PN 2022 : {origines || '—'}</span>
+          </th>
+          <td>{ressources || '—'}</td>
+          <td>{couverture.chapitres}</td>
+          <td>
+            <strong>{ETATS[couverture.etat]}</strong>
+            {couverture.lot && (
+              <>
+                {' '}
+                (lot {couverture.lot}, {LOTS[couverture.lot]})
+              </>
+            )}
+            {couverture.aFaire && <span class="mapping-ac-afaire">{couverture.aFaire}</span>}
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  .mapping-ac th[scope='row'] {
+    font-weight: normal;
+    text-align: start;
+    min-width: 14rem;
+  }
+  .mapping-ac-origine,
+  .mapping-ac-afaire {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-2);
+  }
+</style>

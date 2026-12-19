@@ -1,0 +1,77 @@
+---
+// Les quatre compétences du PN 2027 et leurs niveaux pour le parcours DWeb-DI,
+// générées depuis src/data/pn-2027.ts.
+//   <ReferentielCompetences />            compétences et niveaux
+//   <ReferentielCompetences avec2022 />   ajoute ce que devient chaque compétence du PN 2022
+import { COMPETENCES } from '@/data/pn-2027';
+import { COMPETENCES_2022 } from '@/data/correspondance-pn';
+
+interface Props {
+  avec2022?: boolean;
+}
+const { avec2022 = false } = Astro.props;
+const niveaux = [1, 2, 3] as const;
+---
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Compétence (PN 2027)</th>
+      {
+        niveaux.map((n) => (
+          <th scope="col">
+            Niveau {n} ({n === 1 ? 'S1-S2' : n === 2 ? 'S3-S4' : 'S5-S6'})
+          </th>
+        ))
+      }
+    </tr>
+  </thead>
+  <tbody>
+    {
+      COMPETENCES.map((c) => (
+        <tr>
+          <th scope="row">
+            {c.id} {c.nom}
+            <span class="referentiel-detail">{c.intitule} (p. {c.page})</span>
+          </th>
+          {niveaux.map((n) => {
+            const niv = c.niveaux.find((x) => x.niveau === n);
+            return <td>{niv ? niv.libelle : '—'}</td>;
+          })}
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+{
+  avec2022 && (
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Compétence (PN 2022)</th>
+          <th scope="col">Ce qu'elle devient en 2027</th>
+        </tr>
+      </thead>
+      <tbody>
+        {COMPETENCES_2022.map((c) => (
+          <tr>
+            <th scope="row">
+              {c.id} {c.nom}
+            </th>
+            <td>{c.devient}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+<style>
+  .referentiel-detail {
+    display: block;
+    font-weight: normal;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-2);
+  }
+</style>

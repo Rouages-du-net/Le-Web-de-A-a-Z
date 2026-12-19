@@ -1,0 +1,36 @@
+// Pages déplacées de l'édition courante : une seule table pour les redirections du site
+// (astro.config.mjs) et pour la progression des étudiants (src/lib/progress.ts).
+//
+// Quand une page change d'adresse (passage au PN 2027, lots 1 à 5), ajoutez une ligne à
+// CHEMINS_DEPLACES, « ancien chemin » → « nouveau chemin » :
+// - l'ancienne adresse redirige vers la nouvelle (redirections générées au build) ;
+// - la page lue et les réponses aux quiz enregistrées sous l'ancien chemin (« chemin#rang »,
+//   « chemin#id ») passent sous le nouveau, au chargement de la progression et à la restauration
+//   d'une sauvegarde (y compris une sauvegarde de l'édition PN 2022).
+//
+// Règles :
+// - chemins sans le sous-chemin de l'édition, avec la barre oblique finale (« /03-front-moderne/…/ ») ;
+// - une page déplacée DEUX fois : ajoutez la nouvelle ligne et laissez l'ancienne (A → B, B → C) ;
+//   les chaînes sont suivies, une boucle est refusée par le contrôle de la table ;
+// - si le déplacement change l'ordre des quiz dans la page, ou en ajoute avant les autres, les rangs
+//   ne correspondent plus : donnez un `id` aux quiz, ou ajoutez une ligne à QUIZ_DEPLACES pour un
+//   identifiant précis (« ancien chemin#rang » → « nouveau chemin#id »).
+// Rien n'est jamais effacé : une table vide ne change rien, et appliquer la table deux fois donne
+// le même résultat qu'une seule.
+
+/** Pages déplacées : ancien chemin → nouveau chemin. Vide au lot 0. */
+export const CHEMINS_DEPLACES: Record<string, string> = {};
+
+/** Quiz dont l'identifiant change autrement que par le chemin de sa page : ancien id → nouvel id. */
+export const QUIZ_DEPLACES: Record<string, string> = {};
+
+/**
+ * Redirections antérieures au passage au PN 2027 (pages déplacées en 2026). Elles restent des
+ * redirections du site, mais ne sont pas appliquées à la progression : les quiz de ces pages ont
+ * changé de rang lors du déplacement, et les réponses de l'époque ont été rattachées autrement.
+ */
+export const REDIRECTIONS_HISTORIQUES: Record<string, string> = {
+  '/04-specialisation/03-deploiement/01-ci-cd/': '/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/',
+  '/04-specialisation/03-deploiement/02-docker/': '/05-autonomie-professionnelle/03-cybersecurite/05-docker/',
+  '/04-specialisation/03-deploiement/03-deploiement/': '/04-specialisation/03-deploiement/02-deploiement/',
+};

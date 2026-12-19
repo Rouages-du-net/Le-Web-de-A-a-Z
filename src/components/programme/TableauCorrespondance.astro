@@ -1,0 +1,174 @@
+---
+// Tableaux de l'annexe « Du PN 2022 au PN 2027 », générés depuis src/data/correspondance-pn.ts
+// (aucune ligne recopiée à la main dans la page).
+//   <TableauCorrespondance type="ressources" semestre={3} />
+//   <TableauCorrespondance type="ac" competence2022="C4" />   (C5, ou « autres » pour C1 à C3)
+//   <TableauCorrespondance type="ac-nouveaux" />
+//   <TableauCorrespondance type="sae" />
+import AC from '@/components/pedagogy/AC.astro';
+import { acPn2027, type Semestre } from '@/data/pn-2027';
+import {
+  ac2022,
+  CORRESPONDANCE_AC,
+  CORRESPONDANCE_RESSOURCES,
+  CORRESPONDANCE_SAES,
+  NATURES,
+  ressource2022,
+  ressource2027,
+  sae2022,
+  sae2027,
+  type Correspondance,
+} from '@/data/correspondance-pn';
+
+interface Props {
+  type: 'ressources' | 'ac' | 'ac-nouveaux' | 'sae';
+  semestre?: Semestre;
+  competence2022?: 'C4' | 'C5' | 'autres';
+}
+
+const { type, semestre, competence2022 } = Astro.props;
+
+const h = (n: number, tp: number) => (tp ? `${n} h (${tp} h de TP)` : `${n} h`);
+
+interface Cote {
+  code: string;
+  intitule: string;
+  detail?: string;
+}
+interface Ligne {
+  avant: Cote | null;
+  apres: Cote[];
+  acs: string[];
+  c: Correspondance;
+}
+
+let lignes: Ligne[] = [];
+let titre2022 = 'PN 2022';
+let titre2027 = 'PN 2027';
+
+if (type === 'ressources') {
+  if (!semestre) throw new Error('<TableauCorrespondance type="ressources"> : semestre manquant.');
+  lignes = CORRESPONDANCE_RESSOURCES.map((c) => {
+    const r22 = c.de ? ressource2022(c.de) : undefined;
+    if (c.de && !r22) throw new Error(`Ressource 2022 inconnue : ${c.de}`);
+    const r27 = c.vers.map((v) => {
+      const r = ressource2027(v);
+      if (!r) throw new Error(`Ressource 2027 inconnue : ${v}`);
+      return r;
+    });
+    return { c, r22, r27 };
+  })
+    .filter(({ r22, r27 }) => (r22 ? r22.semestre === semestre : r27.some((r) => r.semestre === semestre)))
+    .map(({ c, r22, r27 }) => ({
+      c,
+      avant: r22 ? { code: r22.code, intitule: r22.intitule, detail: `${h(r22.heures, r22.heuresTP)}, p. ${r22.page}` } : null,
+      apres: r27.map((r) => ({
+        code: r.code,
+        intitule: r.intitule,
+        detail: `${r.semestre !== semestre ? `S${r.semestre}, ` : ''}${h(r.heures, r.heuresTP)}, p. ${r.page}`,
+      })),
+      acs: [],
+    }));
+} else if (type === 'ac' || type === 'ac-nouveaux') {
+  titre2022 = 'AC du PN 2022';
+  titre2027 = 'AC du PN 2027';
+  const garder = (c: Correspondance) => {
+    if (type === 'ac-nouveaux') return c.de === null;
+    if (!c.de) return false;
+    const comp = ac2022(c.de)!.competence;
+    return competence2022 === 'autres' ? !['C4', 'C5'].includes(comp) : comp === competence2022;
+  };
+  lignes = CORRESPONDANCE_AC.filter(garder).map((c) => {
+    const a = c.de ? ac2022(c.de) : undefined;
+    if (c.de && !a) throw new Error(`AC 2022 inconnu : ${c.de}`);
+    return {
+      c,
+      avant: a ? { code: a.code, intitule: a.intitule, detail: `p. ${a.page}` } : null,
+      apres: [],
+      acs: c.vers.filter((v) => acPn2027(v)),
+    };
+  });
+} else {
+  titre2022 = 'SAÉ du PN 2022';
+  titre2027 = 'SAÉ du PN 2027';
+  lignes = CORRESPONDANCE_SAES.map((c) => {
+    const s22 = c.de ? sae2022(c.de) : undefined;
+    return {
+      c,
+      avant: s22 ? { code: s22.code, intitule: s22.intitule, detail: `S${s22.semestre}, p. ${s22.page}` } : null,
+      apres: c.vers.map((v) => {
+        const s = sae2027(v);
+        if (!s) throw new Error(`SAÉ 2027 inconnue : ${v}`);
+        return { code: s.code, intitule: s.intitule, detail: `S${s.semestre}, p. ${s.page}` };
+      }),
+      acs: [],
+    };
+  });
+}
+if (!lignes.length) throw new Error(`<TableauCorrespondance type="${type}"> : aucune ligne.`);
+---
+
+<table class="correspondance">
+  <thead>
+    <tr>
+      <th scope="col">{titre2022}</th>
+      <th scope="col">{titre2027}</th>
+      <th scope="col">Changement</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      lignes.map(({ avant, apres, acs, c }) => (
+        <tr>
+          <td>
+            {avant ? (
+              <>
+                <strong>{avant.code}</strong> {avant.intitule}
+                {avant.detail && <span class="correspondance-detail">{avant.detail}</span>}
+              </>
+            ) : (
+              '—'
+            )}
+          </td>
+          <td>
+            {apres.map((x) => (
+              <span class="correspondance-item">
+                <strong>{x.code}</strong> {x.intitule}
+                {x.detail && <span class="correspondance-detail">{x.detail}</span>}
+              </span>
+            ))}
+            {acs.map((code) => (
+              <span class="correspondance-item">
+                <AC code={code} />
+              </span>
+            ))}
+            {!apres.length && !acs.length && '—'}
+          </td>
+          <td>
+            <strong>{NATURES[c.nature]}</strong>
+            {c.interpretation && <> (interprétation)</>}
+            {c.note && <span class="correspondance-detail">{c.note}</span>}
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  .correspondance td {
+    min-width: 11rem;
+  }
+  .correspondance-item {
+    display: block;
+  }
+  .correspondance-item + .correspondance-item {
+    margin-top: 0.5rem;
+  }
+  .correspondance-detail {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-2);
+  }
+</style>

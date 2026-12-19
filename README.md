@@ -1,8 +1,10 @@
 # Le Web de A à Z
 
-**Parcours interactif du développement web — BUT MMI, parcours DWeb-DI**
+**Parcours interactif du développement web — LP-BUT MMI, parcours DWeb-DI**
 
-Un livre-site couvrant les 6 semestres du développement web en BUT Métiers du Multimédia et de l'Internet : du premier `<h1>` au déploiement en production. Aligné avec le [programme national du BUT MMI](https://cache.media.education.gouv.fr/file/SP4-MESRI-26-5-2022/15/4/spe617_annexe19_1426154.pdf) (PN 2022, annexe 19, *Bulletin officiel* spécial n° 4 du 26 mai 2022), parcours DWeb-DI, à double lecture étudiant/enseignant, avec une intégration progressive et raisonnée des LLM.
+Un livre-site couvrant les 6 semestres du développement web en BUT Métiers du Multimédia et de l'Internet : du premier `<h1>` au déploiement en production, à double lecture étudiant/enseignant, avec une intégration progressive et raisonnée des LLM. Parcours DWeb-DI.
+
+L'édition courante passe au **programme national de la LP-BUT MMI de 2027** (PN 2027 : « Licence professionnelle « Bachelor Universitaire de Technologie » Métiers du multimédia et de l'Internet, programme national », annexe 19, *Programmes nationaux 2027*), semestre par semestre : voir [Passage au PN 2027](#passage-au-pn-2027). Le livre a été écrit pour le [programme national du BUT MMI de 2022](https://cache.media.education.gouv.fr/file/SP4-MESRI-26-5-2022/15/4/spe617_annexe19_1426154.pdf) (PN 2022, annexe 19, *Bulletin officiel* spécial n° 4 du 26 mai 2022), que suit l'édition figée publiée sous `/2022-2026/` (voir [Éditions](#éditions)).
 
 ## Chiffres clés
 
@@ -16,7 +18,7 @@ Un livre-site couvrant les 6 semestres du développement web en BUT Métiers du 
 - 📦 **5 projets** de départ et corrigés téléchargeables, **11 ateliers** guidés au S5, sujets de SAÉ avec grilles
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **9 annexes** : glossaire (197 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, legacy vs moderne, bibliothèque du développeur, spirales du livre
+- 📎 **10 annexes** : glossaire (197 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, du PN 2022 au PN 2027, legacy vs moderne, bibliothèque du développeur, spirales du livre
 
 ## Stack technique
 
@@ -43,6 +45,7 @@ npm run check:projets  # installe et teste chaque projet de projets/, vérifie q
 npm run check:links  # liens internes du build (après npm run build)
 npm run check:playgrounds  # exécute les playgrounds dans Chromium (après le build)
 npm run check:a11y   # audit axe WCAG 2.2 A/AA, thèmes clair et sombre (après le build)
+npm run check:ac     # codes d'AC cités en texte brut et ceux dont le sens change au PN 2027 (informatif, hors CI)
 npx @lhci/cli@0.16.1 autorun  # budgets Lighthouse (après le build ; CHROME_PATH si Chrome est ailleurs)
 ```
 
@@ -123,11 +126,11 @@ PUBLIC_UMAMI_SRC=https://stats.exemple.fr/script.js PUBLIC_UMAMI_WEBSITE_ID=xxxx
 
 ## Éditions
 
-Le programme national (PN 2022) évolue. Le livre existe donc en deux éditions, sur le même domaine :
+Le programme national change : au PN 2022 succède le PN 2027 (LP-BUT MMI). Le livre existe donc en deux éditions, sur le même domaine :
 
 | Édition | Adresse | Source | Évolue ? |
 |---|---|---|---|
-| **Courante** | `https://web-a-z.rouages.net/` | branche `main` | oui, vers le nouveau programme |
+| **Courante** | `https://web-a-z.rouages.net/` | branche `main` | oui, vers le PN 2027 (par lots) |
 | **PN 2022** | `https://web-a-z.rouages.net/2022-2026/` | tag git `pn-2022-2026` | non, figée |
 
 Un bandeau en tête de chaque page (`src/components/overrides/Banner.astro`) relie les deux : l'édition courante
@@ -190,8 +193,9 @@ corriger l'édition figée plus tard (lien mort, coquille), déplacer le tag sur
 
 - **Identifiants communs** : les pages et les quiz sont identifiés sans le sous-chemin (`/01-fondations/…`,
   `/01-fondations/…#0`). Une sauvegarde exportée d'une édition se restaure dans l'autre, avec les mêmes pages
-  et quiz cochés (sauf ce que le nouveau programme aura déplacé ou renuméroté). Le tableau de classe accepte
-  les fichiers des deux éditions.
+  et quiz cochés. Une page que le passage au PN 2027 déplace garde sa progression grâce à la table des pages
+  déplacées (voir « Pages déplacées » dans [Mode enseignant et progression](#mode-enseignant-et-progression)).
+  Le tableau de classe accepte les fichiers des deux éditions.
 - **Stockage séparé** : l'édition PN 2022 range sa progression et l'identité sous ses propres clés
   (`web-a-z:2022-2026:progress:v2`, `web-a-z:2022-2026:identite`) ; les clés de l'édition courante
   (`web-a-z:progress:v2`, `web-a-z:identite`) ne changent pas. Les deux éditions, sur le même domaine, ne
@@ -263,6 +267,18 @@ corriger l'édition figée plus tard (lien mort, coquille), déplacer le tag sur
     `{ at, correct, choice }`) et `box`. Une réponse enregistrée avant cet ajout est complétée à la lecture
     (`history` = cette réponse, `box` = 1 si juste, 0 sinon) puis réécrite ; une version plus ancienne du
     site relit sans erreur les champs qu'elle connaît.
+- **Pages déplacées** (`src/data/chemins-deplaces.ts`) : une seule table, « ancien chemin » → « nouveau
+  chemin », sert à la fois aux **redirections** du site (générées dans `astro.config.mjs` par
+  `redirectionsDepuis`) et à la **progression** : au chargement (`loadProgress`) et à la lecture d'une
+  sauvegarde (`parseBackup`, donc aussi à la restauration et dans le tableau de classe), les pages lues, les
+  réponses aux quiz (`chemin#rang`, `chemin#id`), les réponses v1 en attente et la sélection « À revoir »
+  passent sous le nouveau chemin (`src/lib/chemins-deplaces.ts`, fonctions pures). Les clés de stockage ne
+  changent pas ; une table vide ne change rien (même objet renvoyé, rien n'est réécrit) ; l'application est
+  idempotente ; en cas de doublon, pages : date la plus ancienne, quiz : fusion comme à la restauration. Les
+  chaînes (A → B puis B → C) sont suivies et une boucle fait échouer le build. Si un déplacement change le rang
+  des quiz dans la page, donnez-leur un `id` ou ajoutez une ligne à `QUIZ_DEPLACES` (identifiant exact). Les
+  trois redirections antérieures (`REDIRECTIONS_HISTORIQUES`) ne sont pas appliquées à la progression. **Toute
+  page déplacée passe par cette table**, jamais par l'objet `redirects` directement. La table est vide au lot 0.
 
 Ces fonctions passent par des surcharges de composants Starlight dans `src/components/overrides/`.
 
@@ -369,10 +385,12 @@ src/
 │   ├── pedagogy/                     # TeacherNote, KeyConcept, CraftPrinciple, Reactiver… (Astro)
 │   ├── interactive/                  # CodePlayground, PredictionQuiz, BugHunt, LLMActivity… (React)
 │   ├── progress/                     # « Ma progression », révision espacée, tableau de classe
-│   └── layout/                       # ExerciseBlock, ProjetTelechargeable
-└── lib/                              # Progression (localStorage), numérotation des quiz
+│   ├── programme/                    # Tableaux des annexes sur le PN (générés depuis src/data/)
+│   └── layout/                       # ExerciseBlock, ProjetTelechargeable, LienEditionPn2022
+├── data/                             # PN 2027, correspondance 2022 → 2027, couverture, pages déplacées
+└── lib/                              # Progression (localStorage), numérotation des quiz, pages déplacées
 projets/                              # Projets de départ et corrigés, archivés en .zip au déploiement
-docs/                                 # Documents internes (non publiés), voir docs/README.md
+docs/                                 # Documents internes (non publiés), voir docs/README.md ; analyses du PN 2027 dans docs/pn-2027/
 ```
 
 ## Principes éditoriaux
@@ -388,13 +406,53 @@ docs/                                 # Documents internes (non publiés), voir 
 
 ## Feuille de route
 
-### Fait (novembre-décembre 2026)
+### Passage au PN 2027
 
-- **Couverture du PN** : codes et intitulés vérifiés sur le [texte officiel](https://cache.media.education.gouv.fr/file/SP4-MESRI-26-5-2022/15/4/spe617_annexe19_1426154.pdf) ; toutes les ressources C4 du
+Le PN 2027 (LP-BUT MMI, annexe 19, *Programmes nationaux 2027*) remplace le PN 2022. Analyse et plan :
+[`docs/pn-2027/`](docs/pn-2027/00-synthese.md). Une pull request par lot ; aucun lot ne touche l'édition
+PN 2022 (construite depuis le tag `pn-2022-2026`). Le contenu de chaque lot est aussi dans
+`src/data/couverture-pn-2027.ts` (`PLAN_LOTS`), qui l'affiche dans l'annexe « Du PN 2022 au PN 2027 ».
+
+- [x] **Lot 0 · Fondations** : données du PN 2027 (`src/data/pn-2027.ts` : compétences, 60 AC, ressources et SAÉ
+  du périmètre) et correspondance 2022 → 2027 (`src/data/correspondance-pn.ts`), couverture par le livre
+  (`src/data/couverture-pn-2027.ts`) ; composant `<AC code="AC34.05" />` (variante `court`) ; annexes
+  « Mapping AC ↔ Chapitres » refaite et « Du PN 2022 au PN 2027 », générées depuis ces données ; quatre
+  compétences dans la carte du parcours et les introductions de partie ; table des pages déplacées pour la
+  progression et les redirections ; `npm run check:ac`.
+- [ ] **Lot 1 · S1-S2** : codes et plans de séances ; chapitre « CMS, no-code, low-code » ; atelier « Intégrer une
+  maquette » ; IA en génération de code et en documentation (AC14.02) ; panneaux d'hébergement ; SAÉ 2.01 et 2.03 ;
+  interfaces avec R1.17 et R1.18.
+- [ ] **Lot 2 · S3** : section R3.11 « Intégration avancée » (RGAA, écoconception, de la maquette au code) ; chapitre
+  « Modéliser une interface : automates, états, UML » ; configuration serveur remontée en R3.14 ; SAÉ 3.01 et 3.03.
+- [ ] **Lot 3 · S4** : section « Déployer et sécuriser » (DICP, cryptographie, conteneurs) ; « Codage créatif » ;
+  « Outillage front » (npm, yarn, PostCSS) ; ORM en R4.DWeb-DI.08 ; SAÉ et stage du S4.
+- [ ] **Lot 4 · S5** : section « Intégrer l'IA » (R5.DWeb-DI.08, AC34.05) ; « Architecture full stack » ; tests et
+  documentation générés par l'IA ; IA dans la chaîne de déploiement (AC34.04) ; boucle UX du projet intégrateur ;
+  compléments (OWASP, CSP, RGPD, PWA, Web Workers gardés).
+- [ ] **Lot 5 · S6 et PAÉ** : R6.DWeb-DI.03 en 20 h ; stage final et veille passés à la démarche PAÉ (AC35 → AC31).
+- [ ] **Lot 6 · Finitions** : spirales, glossaire, « Réactiver », aide-mémoire PDF, chiffres de ce README ;
+  relecture croisée de bout en bout.
+
+Règles pour les lots 1 à 5 :
+
+- **Citer les AC par le composant** `<AC code="…" />` (ou `court`) : un code inconnu du PN 2027 fait échouer le
+  build. `npm run check:ac` liste, fichier par fichier, les codes encore cités en texte brut et signale (⚠) ceux
+  qui ne désignent plus le même AC en 2027 (« sens changé », « disparu ») ; `-- --strict` sort en erreur s'il en
+  reste, `-- <chemins>` limite le rapport, `-- --lignes` donne les numéros de ligne. Le contrôle n'est **pas**
+  dans la CI tant que les citations brutes ne sont pas toutes passées au composant : à ajouter (avec `--strict`)
+  au lot 6.
+- **Ne jamais faire de rechercher-remplacer sur les codes** (ressources ou AC) : ils glissent avec des collisions
+  (R1.13, R4.DWeb-DI.06 à .08, AC24.03 et AC24.04…). Partir de `src/data/correspondance-pn.ts`.
+- **Déplacer une page** : ajouter la ligne dans `src/data/chemins-deplaces.ts` (voir « Pages déplacées »).
+- **Mettre à jour la couverture** (`src/data/couverture-pn-2027.ts`) à la fin du lot : les deux annexes suivent.
+
+### Fait (novembre-décembre 2026, PN 2022)
+
+- **Couverture du PN 2022** : codes et intitulés vérifiés sur le [texte officiel](https://cache.media.education.gouv.fr/file/SP4-MESRI-26-5-2022/15/4/spe617_annexe19_1426154.pdf) ; toutes les ressources C4 du
   parcours DWeb-DI ont leurs chapitres (S1 à S6), avec un plan de séances par ressource dont le total tombe sur
   le volume du PN ; sujets et grilles pour les SAÉ 1.05, 2.03, 3.DWeb-DI.01, 3.DWeb-DI.03, 4.DWeb-DI.01,
   4.DWeb-DI.02 ; TP de réalité virtuelle et 11 ateliers au S5 ; Partie 6 (R6.DWeb-DI.02). Détail :
-  [annexe Mapping AC ↔ chapitres](src/content/docs/annexes/mapping-ac-chapitres.mdx) et `docs/audit-completude.md`.
+  annexe Mapping AC ↔ chapitres de l'édition PN 2022 (tag `pn-2022-2026`) et `docs/audit-completude.md`.
 - **Livre autoporteur** : aucun renvoi à du matériel externe ; projets de départ et corrigés téléchargeables ;
   installer son poste et labo local (aucun compte d'hébergement requis) ; évaluations par ressource dans
   `docs/enseignant/` (non publiées).
@@ -430,7 +488,8 @@ docs/                                 # Documents internes (non publiés), voir 
 
 ### Hors champ (assumé)
 
-- AC35.03 (nom, identité, forme juridique d'une entreprise) : relève de R5.03 et R6.01 Entrepreneuriat.
+- AC35.03 du PN 2022 (nom, identité, forme juridique d'une entreprise), devenu en partie AC31.04 en 2027 : relève
+  des ressources d'entrepreneuriat et de gestion de projet, pas du livre.
 - Applications mobiles natives : présentées en ouverture (5.1.2), sans atelier dédié.
 
 ## Contexte
