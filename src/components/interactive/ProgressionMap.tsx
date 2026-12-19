@@ -92,6 +92,19 @@ const parts: Part[] = [
       { id: '5.7', title: 'Compléments', status: 'available', url: '/05-autonomie-professionnelle/07-complements/01-pwa/' },
     ],
   },
+  {
+    number: 6,
+    title: 'Vers le métier',
+    semester: 'S6',
+    llmLevel: '🟣 Expert',
+    llmColor: '#7e22ce',
+    description: 'Stratégie de test, réalité augmentée, microservices et livraison, stage de fin de cursus et PAÉ',
+    chapters: [
+      { id: '6.1', title: 'Qualité et stratégie de test', status: 'available', url: '/06-vers-le-metier/01-qualite-et-tests/02-strategie-de-test/' },
+      { id: '6.2', title: 'Réalité augmentée', status: 'available', url: '/06-vers-le-metier/02-realite-augmentee/01-webxr-immersive-ar/' },
+      { id: '6.3', title: 'Livrer en professionnel', status: 'available', url: '/06-vers-le-metier/03-livrer-en-pro/01-microservices-et-livraison/' },
+    ],
+  },
 ];
 
 export default function ProgressionMap() {

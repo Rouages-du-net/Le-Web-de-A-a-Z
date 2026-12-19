@@ -2,8 +2,8 @@
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 
-/** Quiz : trois brouillons de preuve pour le portfolio. */
-export const quizPreuve = `<!-- Trois brouillons de preuve pour AC35.02 « Maîtriser la qualité en projet Web ou multimédia » -->
+/** Quiz : trois brouillons de preuve pour le PAÉ 6.11 (Concevoir), AC de la qualité du projet. */
+export const quizPreuve = `<!-- Trois brouillons de preuve pour le PAÉ Concevoir : « Maîtriser la qualité d'un projet web ou multimédia » -->
 
 A. J'ai beaucoup progressé en qualité pendant mon stage. L'équipe était très
    exigeante et j'ai appris énormément de choses sur les tests.

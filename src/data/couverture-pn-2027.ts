@@ -52,7 +52,7 @@ export const COUVERTURE: Couverture[] = [
   },
   {
     code: 'AC14.02', etat: 'couvert',
-    chapitres: '0.4 Apprendre avec l’IA (« Comment un modèle de langage produit une réponse », « Où les modèles se trompent encore ») · 0.5 Installer son poste (« Configurer un assistant IA dans l’éditeur ») · 2.6.1 Un premier serveur (« Documenter son code avec l’IA, puis vérifier ») · activités IA des parties 1 et 2 (1.1.3, 1.2.2, 1.2.5, 1.4.5, 2.3.4, 2.6.1) · séances IN12 (R1.10), I5 (R2.11) et SV5 (R2.12) · prolongé au S3 par 3.8.4 De la maquette au composant (code généré relu de façon critique)',
+    chapitres: '0.4 Apprendre avec l’IA (« Comment un modèle de langage produit une réponse », « Où les modèles se trompent encore ») · 0.5 Installer son poste (« Configurer un assistant IA dans l’éditeur ») · 2.6.1 Un premier serveur (« Documenter son code avec l’IA, puis vérifier ») · activités IA des parties 1 et 2 (1.1.3, 1.2.2, 1.2.5, 1.4.5, 2.3.4, 2.6.1) · séances IN12 (R1.10), I5 (R2.11) et SV5 (R2.12) · 0.6 Le PAÉ (« L’IA et le PAÉ » : le journal de décisions comme trace) · prolongé au S3 par 3.8.4 De la maquette au composant (code généré relu de façon critique)',
   },
   {
     code: 'AC14.03', etat: 'couvert',
@@ -89,7 +89,7 @@ export const COUVERTURE: Couverture[] = [
   },
   {
     code: 'AC24.05', etat: 'couvert',
-    chapitres: '3.8.4 De la maquette au composant · activités IA de 3.8.2, 3.8.3 et 3.3.7 · activités IA des parties 3 et 4 (niveaux de supervision « Prouver par les tests » et « Spécifier et superviser un agent ») · SAÉ 3.01 (journal des usages de l’IA) · 4.1.3 Tests front-end (« Générer des tests avec l’IA ») · 4.1.6 Outiller un projet front (dépendances proposées par l’IA, vérifiées) · SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 (agent supervisé sur une branche, charte AGENTS.md, journal ; grilles et traces pour le PAÉ 4.14)',
+    chapitres: '3.8.4 De la maquette au composant · activités IA de 3.8.2, 3.8.3 et 3.3.7 · activités IA des parties 3 et 4 (niveaux de supervision « Prouver par les tests » et « Spécifier et superviser un agent ») · SAÉ 3.01 (journal des usages de l’IA) · 4.1.3 Tests front-end (« Générer des tests avec l’IA ») · 4.1.6 Outiller un projet front (dépendances proposées par l’IA, vérifiées) · SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 (agent supervisé sur une branche, charte AGENTS.md, journal ; grilles et traces pour le PAÉ 4.14) · 0.6 Le PAÉ (« L’IA et le PAÉ »)',
   },
   {
     code: 'AC24.06', etat: 'couvert',
@@ -98,7 +98,7 @@ export const COUVERTURE: Couverture[] = [
   // ── C4 Développer, niveau 3 ──
   {
     code: 'AC34.01', etat: 'couvert',
-    chapitres: '5.1.1 SSR, SSG, ISR · 5.2.1 WebSockets · 5.2.4 MVC et patrons · 5.3.10 Tests de bout en bout · ateliers 11 Composants natifs et 12 Application collaborative · compléments 5.7.1 PWA, 5.7.3 Optimisation bundle, 5.7.4 Web Workers et cartographie, 5.7.5 Publier un composant',
+    chapitres: '5.1.1 SSR, SSG, ISR · 5.2.1 WebSockets · 5.2.4 MVC et patrons · 5.3.10 Tests de bout en bout · 6.1.2 Stratégie de test (tests du front, repris sur le projet de l’étudiant) · ateliers 11 Composants natifs et 12 Application collaborative · compléments 5.7.1 PWA, 5.7.3 Optimisation bundle, 5.7.4 Web Workers et cartographie, 5.7.5 Publier un composant',
   },
   {
     code: 'AC34.02', etat: 'couvert',
@@ -106,19 +106,19 @@ export const COUVERTURE: Couverture[] = [
   },
   {
     code: 'AC34.03', etat: 'couvert',
-    chapitres: '4.4 Dispositifs interactifs · 5.8.1 Graphismes interactifs · 5.8.2 TP réalité virtuelle · 6.2.1 Réalité augmentée avec WebXR · ateliers 12, 31 à 34 (13 en complément)',
+    chapitres: '4.4 Dispositifs interactifs · 5.8.1 Graphismes interactifs · 5.8.2 TP réalité virtuelle · 6.2.1 Réalité augmentée avec WebXR · « 3D, jeux vidéo » de R6.DWeb-DI.03 par renvoi à 4.4.3, 5.8.1 et à l’atelier 31 (séance R4 du plan du S6) · ateliers 12, 31 à 34 (13 en complément)',
   },
   {
     code: 'AC34.04', etat: 'couvert',
-    chapitres: '5.2.5 Tests et documentation générés par l’IA · 5.3.4 Intégration et déploiement continus · 5.3.8 L’IA dans la chaîne de livraison · 5.3.10 Tests de bout en bout (tests générés, mis à l’épreuve) · 5.4.1 De l’idée au déploiement (agents dans le projet) · 6.3.1 Microservices et livraison',
+    chapitres: '5.2.5 Tests et documentation générés par l’IA · 5.3.4 Intégration et déploiement continus · 5.3.8 L’IA dans la chaîne de livraison · 5.3.10 Tests de bout en bout (tests générés, mis à l’épreuve) · 5.4.1 De l’idée au déploiement (agents dans le projet) · 0.6 Le PAÉ (« L’IA et le PAÉ ») · 6.1.2 Stratégie de test (tests spécifiés avant d’être générés) · 6.3.1 Microservices et livraison (livraison continue, contrat spécifié avant le code)',
   },
   {
     code: 'AC34.05', etat: 'couvert',
-    chapitres: '5.6.1 Choisir un modèle d’IA · 5.6.2 Modèle distant ou local · 5.6.3 Enrichir le contexte : documents, outils et agents · 5.6.4 Confidentialité et coûts d’un modèle d’IA · atelier 34 Captation du mouvement (modèle de vision embarqué)',
+    chapitres: '5.6.1 Choisir un modèle d’IA · 5.6.2 Modèle distant ou local · 5.6.3 Enrichir le contexte : documents, outils et agents · 5.6.4 Confidentialité et coûts d’un modèle d’IA · atelier 34 Captation du mouvement (modèle de vision embarqué) · 6.3.2 Réussir le stage (traces pour le PAÉ 6.14 si la mission intègre un modèle) ; pas de chapitre au S6, R6.DWeb-DI.03 renvoie à 5.6',
   },
   {
     code: 'AC34.06', etat: 'couvert',
-    chapitres: '4.1.2 Performance front-end · 5.1.1 SSR, SSG, ISR · 5.4.0 La boucle UX du projet (mesurer, tester, itérer) · 5.8.2 TP réalité virtuelle (test utilisateur) · 5.3.6 Surveiller en production · 5.3.9 Médias lourds et SaaS · compléments 5.7.1 PWA, 5.7.2 Accessibilité avancée',
+    chapitres: '4.1.2 Performance front-end · 5.1.1 SSR, SSG, ISR · 5.4.0 La boucle UX du projet (mesurer, tester, itérer) · 5.8.2 TP réalité virtuelle (test utilisateur) · 5.3.6 Surveiller en production · 5.3.9 Médias lourds et SaaS · 6.1.2 Stratégie de test (tests d’accessibilité et visuels) · 6.2.1 Réalité augmentée (support et repli) · 6.3.1 Microservices et livraison (objectifs de service) · compléments 5.7.1 PWA, 5.7.2 Accessibilité avancée',
   },
   // ── C1 Concevoir ──
   {
@@ -144,9 +144,9 @@ export const COUVERTURE: Couverture[] = [
   { code: 'AC31.01', etat: 'partiel', chapitres: 'sujets de SAÉ 3.01 et 4.DWeb-DI.01 (recommandations) · 5.4.0 La boucle UX du projet (recherche légère, test à cinq personnes, problèmes classés)', aFaire: 'la recommandation ergonomique elle-même relève de R5.05 et R5.06 (Design d’expérience) ; le livre en fait la pratique dans le projet intégrateur' },
   { code: 'AC31.02', etat: 'couvert', chapitres: '5.4.0 La boucle UX du projet (prototyper, mesurer avant et après, itérer) · 5.4.1 De l’idée au déploiement · 4.5.1 Travailler en agile (itérations)' },
   { code: 'AC31.03', etat: 'couvert', chapitres: '5.4.0 La boucle UX du projet (user flows traduits en critères d’acceptation et en tickets) · 4.5.1 Travailler en agile (récits, critères d’acceptation) · 6.3.1 Microservices et livraison (contrats)' },
-  { code: 'AC31.04', etat: 'partiel', lot: 5, chapitres: '5.4.4 Présenter et défendre son projet · R5.DWeb-DI.09 (séance DI10 : présenter le dispositif comme une offre) · 6.3.2 Réussir le stage de fin de cursus', aFaire: 'le volet entrepreneurial relève de R5.03 et R6.01' },
-  { code: 'AC31.05', etat: 'couvert', lot: 5, chapitres: '5.4.1 De l’idée au déploiement · 4.5.1 Travailler en agile · 6.3.2 Réussir le stage de fin de cursus', aFaire: 'rattachement explicite au S6 (ancien AC35.01) ; fait au S5' },
-  { code: 'AC31.06', etat: 'couvert', lot: 5, chapitres: '2.5.3 Accessibilité WCAG · 4.1.2 Performance · 4.1.3 Tests · 4.3.6 Sécurité · 5.2.6 Authentification forte · 5.3.6 Surveiller en production · 5.3.10 Tests de bout en bout · 5.4.2 Documentation · 6.1.2 Stratégie de test · 6.3.1 · 6.3.2', aFaire: 'rattachement explicite au S6 (ancien AC35.02) ; fait au S5' },
+  { code: 'AC31.04', etat: 'partiel', chapitres: '5.4.4 Présenter et défendre son projet · R5.DWeb-DI.09 (séance DI10 : présenter le dispositif comme une offre) · 6.3.2 Réussir le stage de fin de cursus (proposition argumentée et défendue, traces pour le PAÉ 6.11)', aFaire: 'le volet entrepreneurial relève de R5.03 et R6.01' },
+  { code: 'AC31.05', etat: 'couvert', chapitres: '5.4.1 De l’idée au déploiement · 4.5.1 Travailler en agile · 6.1.2 Stratégie de test (le plan de test comme outil de pilotage) · 6.3.2 Réussir le stage de fin de cursus (cadrage, point hebdomadaire, arbitrages)' },
+  { code: 'AC31.06', etat: 'couvert', chapitres: '2.5.3 Accessibilité WCAG · 4.1.2 Performance · 4.1.3 Tests · 4.3.6 Sécurité · 5.2.6 Authentification forte · 5.3.6 Surveiller en production · 5.3.10 Tests de bout en bout · 5.4.2 Documentation · 6.1.2 Stratégie de test · 6.3.1 Microservices et livraison (contrats, observabilité) · 6.3.2 Réussir le stage de fin de cursus (définition de terminé, preuves de qualité)' },
   // ── C2 Communiquer et C3 Créer : seuls les AC auxquels le livre touche ──
   { code: 'AC22.03', etat: 'couvert', chapitres: '4.1.5 SEO pour développeurs (rattaché à Communiquer : la part technique du référencement) · 3.7.1 Installer un service web · SAÉ 3.01 (référencement, avec R3.06) · SAÉ 4.DWeb-DI.01 (pages référençables) · 5.1.1 SSR, SSG, ISR' },
   { code: 'AC22.02', etat: 'hors-perimetre', chapitres: 'sujet de SAÉ 4.DWeb-DI.02 (légende, scénario et story-board, avec R4.04)' },
@@ -231,16 +231,21 @@ export const PLAN_LOTS: PlanLot[] = [
     ],
   },
   {
-    lot: 5, titre: 'S6 et PAÉ', fait: false,
+    lot: 5, titre: 'S6 et PAÉ', fait: true,
     contenu: [
-      'R6.DWeb-DI.03 en 20 h',
-      'stage final et veille passés à la démarche PAÉ (AC35 → AC31)',
+      'code de la ressource et plan de séances (R6.DWeb-DI.03, 20 h sans TP) ; préparation du stage et atelier PAÉ décrits à part, sur les heures de la SAÉ et du PAÉ',
+      '« 3D, jeux vidéo » couvert par renvoi (4.4.3, 5.8.1, atelier 31)',
+      'stage final : PAÉ 6.11 et 6.14, cinq critères, qui/quand/quoi/où puis pourquoi/comment, distinction avec le portfolio de présentation ; AC d’Entreprendre du PN 2022 remplacés par AC31.04 à AC31.06',
+      'page de prologue « Le PAÉ : des traces aux preuves », renvois depuis les encarts PAÉ des SAÉ, les introductions de partie et la veille',
+      'AC de la partie 6 cités par le composant <AC> ; carte du parcours, spirales, glossaire',
     ],
   },
   {
     lot: 6, titre: 'Finitions', fait: false,
     contenu: [
-      'spirales, glossaire, encadrés « Réactiver », aide-mémoire PDF, chiffres du README',
+      'spirales, glossaire, encadrés « Réactiver », aide-mémoire PDF, chiffres du README et des cartes de l’accueil',
+      'contrôle des codes d’AC dans la CI (les annexes de correspondance gardent des codes du PN 2022, à exclure ou à baliser)',
+      'sujets d’épreuve à refaire ou à ajuster (S4, S5), signalés dans docs/enseignant',
       'relecture croisée de bout en bout',
     ],
   },

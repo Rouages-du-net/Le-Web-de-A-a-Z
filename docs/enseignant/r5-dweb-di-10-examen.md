@@ -14,7 +14,7 @@ Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
 | | |
 |---|---|
-| **Ressource** | R5.DWeb-DI.10 Déploiement continu (PN 2027 : AC34.04, AC34.06 ; au PN 2022 : R5.DWeb-DI.08 Hébergement et cybersécurité, AC34.05 et AC35.02 en appui) |
+| **Ressource** | R5.DWeb-DI.10 Déploiement continu (PN 2027 : AC34.04, AC34.06, et AC31.06 en appui ; au PN 2022 : R5.DWeb-DI.08 Hébergement et cybersécurité, avec l'AC d'hébergement de l'époque et la qualité, alors dans la compétence Entreprendre) |
 | **Chapitres évalués** | 5.7.6 OWASP · 5.7.7 HTTPS, CORS, CSP · 5.7.8 RGPD · 5.3.4 Intégration et déploiement continus · 5.3.5 Conteneurs · 5.3.6 Surveiller en production |
 | **Format** | Prédiction et classement sur papier (35 min) ; audit de mise en production d'une API fournie, avec corrections prouvées (1 h 50) ; oral au poste (15 min) |
 | **Durée totale** | 2 h 25 de composition, plus 15 min d'oral |
