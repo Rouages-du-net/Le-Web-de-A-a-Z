@@ -28,8 +28,11 @@ est devenu `r3-dweb-di-12-examen.md` ; les fichiers de R3.DWeb-DI.13 et R3.14 ga
 en-tête signale ce qui change). Ceux du S4 suivent le PN 2027 depuis le lot 3 : les codes
 R4.DWeb-DI.06 à 08 ont tourné (le front de 2022, `r4-dweb-di-06`, est devenu `r4-dweb-di-07` ; le
 back, `r4-dweb-di-07`, est devenu `r4-dweb-di-08` ; le déploiement, `r4-dweb-di-08`, est devenu
-`r4-dweb-di-06`), et l'en-tête de chaque fichier dit ce qui est à revoir. Ceux du S5 sont encore
-ceux du PN 2022. R3.11 Intégration avancée, nouvelle au PN 2027, et R4.DWeb-DI.05 Dispositifs
+`r4-dweb-di-06`), et l'en-tête de chaque fichier dit ce qui est à revoir. Ceux du S5 suivent le PN
+2027 depuis le lot 4 (rotation des codes : l'ancien `r5-dweb-di-06` est devenu `r5-dweb-di-07`,
+l'ancien `r5-dweb-di-08`, `r5-dweb-di-10`). Le S6 n'a jamais eu de sujet dans ce dossier : au lot 5,
+R6.DWeb-DI.02 (38 h) est devenue R6.DWeb-DI.03 (20 h, sans TP), évaluée sur production (voir le
+tableau). R3.11 Intégration avancée, nouvelle au PN 2027, et R4.DWeb-DI.05 Dispositifs
 interactifs « créatifs » n'ont pas encore de sujet.
 
 | Sem. | Ressource | Fichier | Format | Durée de composition | IA pendant l'épreuve |
@@ -51,9 +54,12 @@ interactifs « créatifs » n'ont pas encore de sujet.
 | S5 | R5.DWeb-DI.08 Exploitation de modèles IA | Pas de sujet : évaluation sur production (banc d'évaluation, adaptateurs, audit de la fonctionnalité d'IA du projet), voir les notes de la section 5.6 | — | — | Oui |
 | S5 | R5.DWeb-DI.09 Dispositifs interactifs | Dans le livre : 5.8.2 « TP : une expérience en réalité virtuelle » (sujet, critères d'acceptation, grille) | Projet en équipe (17 h au plan, 20 h dans sa version complète) | 17 h | Selon la grille du TP |
 | S5 | R5.DWeb-DI.10 Déploiement continu | [r5-dweb-di-10-examen.md](r5-dweb-di-10-examen.md) (R5.DWeb-DI.08 au PN 2022) | Papier (CORS, CSP, OWASP, Dockerfile, RGPD) + audit de mise en production (en-têtes, journal, purge, image, CI) + oral. **À refaire en partie** : la sécurité est sortie de la ressource ; durée à ramener à 2 h (voir l'en-tête) | 2 h 25 + 15 min | Non (option locale : oui, avec un oral doublé) |
+| S6 | R6.DWeb-DI.03 Développement Web et dispositif interactif | Pas de sujet : évaluation sur production, le mini-projet de réalité augmentée (séances R2-R3) et la suite de tests du projet de l'étudiant (Q2-Q3), voir le plan de la Partie 6 et les notes de 6.1.2 et 6.2.1 | Production en TD sur machines | 5 h et 5 h au plan | Selon les activités IA des chapitres |
 
 Le projet intégrateur du S5 a son barème dans le livre (5.4.1, note enseignant « Projet
-intégrateur — barème type »).
+intégrateur — barème type »). Le stage de fin de cursus (STAGE.DWeb-DI) et les PAÉ 6.11 et 6.14 sont
+évalués par chaque département ; le chapitre 6.3.2 donne les cinq critères du PN et l'exercice
+« De la trace à la preuve ».
 
 ## Principes communs
 

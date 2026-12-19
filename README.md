@@ -366,7 +366,7 @@ le code compilé ou partager un exemple.
 ```
 src/
 ├── content/docs/
-│   ├── 00-prologue/                  # Comment utiliser le livre, philosophie, carte du parcours, IA, installer son poste
+│   ├── 00-prologue/                  # Comment utiliser le livre, philosophie, carte du parcours, IA, installer son poste, le PAÉ
 │   ├── 01-fondations/                # S1 — web, Git, HTML (tableaux, médias), CSS, JavaScript, héberger son site
 │   ├── 02-integration-maitrisee/     # S2 — CSS avancé, TypeScript, JS événementiel, algorithmique, outils,
 │   │                                 #      côté serveur (Express, SQL), hébergement et réseaux, CMS
@@ -376,7 +376,7 @@ src/
 │   │                                 #      dispositifs interactifs, vers le stage
 │   ├── 05-autonomie-professionnelle/ # S5 — architecture full stack, intégrer l'IA, dispositifs interactifs,
 │   │                                 #      déploiement continu, projet intégrateur, 11 ateliers, compléments
-│   ├── 06-vers-le-metier/            # S6 — stratégie de test, réalité augmentée, livrer, stage final
+│   ├── 06-vers-le-metier/            # S6 — stratégie de test, réalité augmentée, livrer, stage final et PAÉ
 │   ├── annexes/                      # Glossaire, aide-mémoire, boîte à outils, mapping AC, spirales…
 │   └── enseignant/                   # Espace enseignant : accueil, tableau de classe (progression du groupe)
 │   (chaque partie S1-S4 a aussi un groupe « Projets du semestre » : sujets de SAÉ et grilles)
@@ -475,7 +475,24 @@ PN 2022 (construite depuis le tag `pn-2022-2026`). Le contenu de chaque lot est 
   de sujet pour R5.DWeb-DI.08 et R5.DWeb-DI.09 (évaluation sur production) ; les applications mobiles de
   R5.DWeb-DI.09 sans chapitre ; l'index du S6 seulement retouché (plus de 6.1.1), son plan passe au lot 5 ; les
   mentions historiques des anciens numéros dans `docs/` (analyses du PN, plan de révision IA).
-- [ ] **Lot 5 · S6 et PAÉ** : R6.DWeb-DI.03 en 20 h ; stage final et veille passés à la démarche PAÉ (AC35 → AC31).
+- [x] **Lot 5 · S6 et PAÉ** : code de la partie 6 au PN 2027 (R6.DWeb-DI.02, 38 h → R6.DWeb-DI.03, 20 h sans
+  TP) et plan de séances aux heures du PN (tests 7 h, réalité augmentée 7 h, « 3D, jeux vidéo » 1 h par renvoi à
+  4.4.3, 5.8.1 et à l'atelier 31, microservices 5 h) ; préparation du stage et atelier PAÉ décrits à part, sur
+  les heures de la SAÉ et de la démarche PAÉ (volume local) ; aucun déplacement de page ; badges et notes des
+  chapitres recodés (6.3.2 porte le badge STAGE.DWeb-DI) ; stage final passé de la « démarche portfolio » aux
+  PAÉ 6.11 (Concevoir) et 6.14 (Développer) : cinq critères du PN, qui/quand/quoi/où puis pourquoi/comment,
+  distinction avec le portfolio de présentation (PPP), traces par AC pour les douze AC du stage ; AC
+  d'Entreprendre du PN 2022 remplacés un par un (pilotage → AC31.05, qualité → AC31.06, projet d'entreprise et
+  défense d'un projet → AC31.04 ; l'ancien AC d'hébergement, AC34.05, → AC34.04 dans l'exercice, devenu
+  « piloter des outils IA ») ; quiz conservés (même identifiant, question reformulée sans code) ; page de
+  prologue « Le PAÉ : des traces aux preuves » (0.6) et renvois depuis les encarts PAÉ des SAÉ, les
+  introductions de partie, la veille, le stage du S4 et la séance DW2 (portfolio de présentation) ; carte du
+  parcours (S6 et STAGE.DWeb-DI), carte de progression (Partie 6), spirales (lignes S6), glossaire (PAÉ) ;
+  AC de la partie 6 cités par `<AC>` (`check:ac --strict` passe sur `06-vers-le-metier` ; plus aucun AC35 dans
+  les pages). Reste : pas de sujet d'épreuve pour R6.DWeb-DI.03 (évaluation sur production) ; AC34.05 sans
+  chapitre au S6 (renvoi à 5.6) ; les codes du PN 2022 cités à dessein dans les annexes de correspondance,
+  qui empêchent `check:ac --strict` sur tout `src/content/docs` (à baliser au lot 6) ; la rubrique « Traces
+  pour le PAÉ » existe dans toutes les SAÉ mais n'a pas de gabarit commun.
 - [ ] **Lot 6 · Finitions** : spirales, glossaire, « Réactiver », aide-mémoire PDF, chiffres de ce README ;
   relecture croisée de bout en bout.
 
@@ -518,7 +535,7 @@ Règles pour les lots 1 à 5 :
   `tests` requise. Sans cela, un push direct est déployé sans les tests des playgrounds ni l'audit d'accessibilité.
 - [ ] **Relecture par un enseignant**, en priorité des pages ajoutées depuis le 30/11/2026 : 0.5 ; 1.2.4-1.2.5,
   1.5 ; 2.1.5-2.1.6, 2.3.5, 2.6, 2.7, 2.8 ; 3.1.4, 3.2.6, 3.3.5-3.3.7, 3.6, 3.7, 3.8 ; 4.1.5, 4.2.5-4.2.6, 4.3, 4.4,
-  4.5 ; 5.2.4-5.2.6, 5.3.4-5.3.10, 5.4.0, 5.4.4, 5.5 (ateliers), 5.6, 5.7.4-5.7.5, 5.8.2 ; Partie 6 ; projets du semestre (SAÉ) ; synthèses de partie.
+  4.5 ; 5.2.4-5.2.6, 5.3.4-5.3.10, 5.4.0, 5.4.4, 5.5 (ateliers), 5.6, 5.7.4-5.7.5, 5.8.2 ; 0.6 (PAÉ) ; Partie 6 ; projets du semestre (SAÉ) ; synthèses de partie.
 - [ ] **Essayer sur du vrai matériel** les ateliers du S5 vérifiés par simulation : Web Serial, Web MIDI,
   multi-écrans, MediaPipe ; et la réalité virtuelle et augmentée sur casque et téléphone.
 - [ ] **Vérifier à l'écran** les libellés d'interface cités de mémoire : volets des DevTools en français,
@@ -534,7 +551,7 @@ Règles pour les lots 1 à 5 :
 
 ### Hors champ (assumé)
 
-- AC35.03 du PN 2022 (nom, identité, forme juridique d'une entreprise), devenu en partie AC31.04 en 2027 : relève
+- L'AC du PN 2022 sur le nom, l'identité et la forme juridique d'une entreprise (compétence Entreprendre), devenu en partie AC31.04 en 2027 : relève
   des ressources d'entrepreneuriat et de gestion de projet, pas du livre.
 - Applications mobiles natives : présentées en ouverture (5.7.1, complément PWA), sans atelier dédié, alors que
   R5.DWeb-DI.09 les cite.

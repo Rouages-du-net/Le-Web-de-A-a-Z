@@ -20,7 +20,10 @@
 > en 5.8 (R5.DWeb-DI.09), déploiement continu (R5.DWeb-DI.10 : 5.3.4 à 5.3.6, « L'IA dans la chaîne de
 > livraison » 5.3.8, « Médias lourds et SaaS » 5.3.9, tests de bout en bout venus du S6 en 5.3.10, décision D5),
 > compléments en 5.7 et « La boucle UX du projet » (5.4.0). Les numéros diffèrent du plan : aucun ancien numéro
-> n'est réutilisé, d'où les trous de 5.1 et 5.3 ; les ateliers gardent les leurs. Les analyses ci-dessous datent d'avant le lot 0 : les chemins et numéros
+> n'est réutilisé, d'où les trous de 5.1 et 5.3 ; les ateliers gardent les leurs. Le lot 5 « S6 et PAÉ »
+> est fait : R6.DWeb-DI.03 planifiée sur 20 h (0 TP ; préparation du stage et atelier PAÉ hors ressource),
+> page de prologue 0.6 « Le PAÉ : des traces aux preuves », section PAÉ 6.11/6.14 du stage final, AC35
+> remplacés par AC31.04 à 06, mentions de « portfolio » corrigées. Les analyses ci-dessous datent d'avant le lot 0 : les chemins et numéros
 > de ligne du livre qu'elles citent sont ceux du tag `pn-2022-2026`.
 
 Analyse du 19/12/2026 du programme national « LP-BUT Métiers du multimédia et de l'Internet », 2027
