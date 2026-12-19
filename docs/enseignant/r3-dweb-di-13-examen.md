@@ -2,9 +2,15 @@
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
+> **Passage au PN 2027 (lot 2) :** le PN 2027 recentre la ressource sur la modélisation (3.3.7,
+> nouveau), le contrôleur et la route, le back office et les profils (rôles et droits). Les cookies
+> et la session passent en R3.14 ; le MVC, le téléversement et le traitement par lot deviennent des
+> options ; 3.5.3 à 3.5.5 sortent du plan. Retirez ou adaptez les questions qui portent sur ces
+> points, et ajoutez une question de modélisation (états, transitions) tirée de 3.3.7.
+
 | | |
 |---|---|
-| **Ressource** | R3.DWeb-DI.13 Développement back (AC24.02, AC24.04) |
+| **Ressource** | R3.DWeb-DI.13 Développement back (PN 2027 : AC24.02, AC24.03) |
 | **Chapitres évalués** | 3.1.4 Objets et classes · 3.3.1 Comprendre le back-end · 3.3.2 API REST · 3.3.4 Bases de données · 3.3.5 Sessions et droits · 3.3.6 Back office · 3.5.1 à 3.5.5 Patterns de conception |
 | **Format** | Prédiction et lecture de code sur papier (35 min) ; audit et développement d'une API fournie (1 h 50) ; oral au poste (15 min) |
 | **Durée totale** | 2 h 25 de composition, plus 15 min d'oral |

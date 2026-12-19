@@ -16,6 +16,7 @@ import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits';
+import AC from '@/components/pedagogy/AC.astro';
 
 L'équipe d'un festival veut mettre à jour sa programmation en ligne sans passer par un
 développeur : ajouter un concert, corriger un horaire, changer une affiche. Il lui faut un **back
@@ -567,7 +568,7 @@ mais c'est déjà une **preuve** qui se rejoue.
 <TeacherNote title="Sessions, cookies et droits : la version S3">
 
 **Place dans le parcours :** ce chapitre avance au S3 une version simple de l'authentification,
-nécessaire au back office de 3.3.6 (AC24.02). Il évite volontairement ce que le S4 traite
+nécessaire au back office de 3.3.6 (<AC code="AC24.03" court />). Il évite volontairement ce que le S4 traite
 (4.2.2 : bcrypt en détail, JWT, limitation des tentatives, OAuth2 ; 4.2.4 : CSRF, contrôle d'accès
 défaillant). Prérequis : API REST (3.3.2), bases de données (3.3.4), classes (3.1.4).
 
@@ -580,7 +581,17 @@ défaillant). Prérequis : API REST (3.3.2), bases de données (3.3.4), classes 
 6. Script `verifier-droits.ts` lancé contre le serveur — 10 min
 7. Exercice du rôle bénévole — 20 min
 
-L'activité IA (spécifier puis prouver) se fait en autonomie ; elle prépare la SAÉ 3.DWeb-DI.01.
+L'activité IA (spécifier puis prouver) se fait en autonomie ; elle prépare la SAÉ 3.01.
+
+**Deux ressources au PN 2027 :** le chapitre se partage. Les sections « HTTP oublie tout, le
+cookie s'en souvient » et « La session » relèvent de R3.14 (« sécurisation des cookies et des
+sessions »), où [Configurer un serveur web](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/#cookies-et-sessions--la-part-du-serveur)
+les reprend côté serveur (HTTPS, proxy, secret) ; « Rôles et droits d'accès » et « Prouver les
+droits sans navigateur » relèvent de R3.DWeb-DI.13 (« gestion des profils utilisateurs (rôles et
+droits) »). Le PN 2027 ne cite plus les sessions en R3.DWeb-DI.13 : dans son plan de séances,
+la mise en place d'`express-session` (étapes 3 et 4) est donnée et commentée, pas refaite, et le
+temps gagné va à la matrice des droits. Les plans de séances de la partie (introduction) font ce
+partage.
 
 **Erreurs fréquentes :**
 - Ranger le rôle ou l'identifiant de l'utilisateur dans un cookie lisible et lui faire confiance.
@@ -593,8 +604,8 @@ L'activité IA (spécifier puis prouver) se fait en autonomie ; elle prépare la
 - Déconnexion par un lien `GET`.
 - Messages d'erreur différents selon que l'email existe ou non.
 
-**PN visé :** R3.DWeb-DI.13, « Gestion des sessions et cookies : authentification et gestion des
-droits d'accès », et pour le parcours DWeb-DI « la gestion de différents rôles » ; AC24.02 (back
-office) et AC24.04 (modéliser les traitements : la matrice des droits).
+**PN visé :** R3.DWeb-DI.13, « Gestion des profils utilisateurs (rôles et droits) » :
+<AC code="AC24.03" /> et <AC code="AC24.02" /> (la matrice des droits modélise un traitement) ;
+R3.14, « Sécurisation des cookies et des sessions », qui vise aussi <AC code="AC24.03" court />.
 
 </TeacherNote>

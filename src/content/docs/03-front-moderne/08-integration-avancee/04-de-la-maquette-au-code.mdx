@@ -1,0 +1,491 @@
+---
+title: "De la maquette au composant"
+description: "Intégrer une maquette dessinée pour plusieurs largeurs : choisir les points de rupture, passer des jetons de design aux variables CSS, découper la page en composants, coder tous leurs états, vérifier le rendu sur plusieurs largeurs, et relire de façon critique un code généré par une IA"
+sidebar:
+  order: 4
+  badge:
+    text: R3.11
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/08-integration-avancee/04-de-la-maquette-au-code';
+import maquetteBureau from '@/assets/maquettes/la-rustine-ateliers-bureau.svg';
+import maquetteMobile from '@/assets/maquettes/la-rustine-ateliers-mobile.svg';
+import maquetteComposants from '@/assets/maquettes/la-rustine-composants.svg';
+
+Au S1, vous avez intégré la page d'accueil de La Rustine, l'atelier vélo associatif, à partir
+d'une maquette (voir l'atelier
+[Intégrer une maquette](/01-fondations/03-css-les-bases/06-integrer-une-maquette/)) : lire les
+cotes, extraire les variables, mesurer l'écart entre la maquette et le rendu. La graphiste revient
+avec une deuxième page, plus riche : **la liste des ateliers**, avec une recherche et des filtres.
+Cette fois, elle a dessiné **deux largeurs**, un téléphone et un ordinateur, et une **planche des
+composants** avec tous leurs états.
+
+Le travail change d'échelle. Il ne s'agit plus de reproduire une page, mais de construire des
+**composants** réutilisables, qui suivent la maquette à toutes les largeurs et dans tous leurs
+états, à partir de **jetons** partagés avec la graphiste. Produire et optimiser des pages
+responsives relève de l'apprentissage critique <AC code="AC24.01" /> ; le chapitre se termine par
+une génération assistée par IA et sa revue critique, qui relève de <AC code="AC24.05" />, dans la
+continuité de <AC code="AC14.02" /> au S1.
+
+<Prerequisite items={[
+  "L'atelier « Intégrer une maquette » du S1 : lire, relever, superposer, classer les écarts (1.3)",
+  "CSS Grid, le responsive et les variables CSS (2.1)",
+  "Décomposer une interface en composants (3.1.1)",
+  "Sass, un framework utilitaire et le responsive d'une application (3.8.1)",
+  "Auditer avec le RGAA (3.8.2)"
+]} />
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | Intégrer la page « Les ateliers » de La Rustine, en composants, à toutes les largeurs et dans tous les états de la planche, et le prouver |
+| **Durée** | 4 h de TP, en deux séances |
+| **Matériel** | Les trois fichiers de la maquette (ci-dessous), un navigateur et ses DevTools ; Playwright pour l'étape 5, si votre projet l'utilise |
+| **Livrable** | La page (HTML, CSS, TypeScript, ou les composants de votre framework), un fichier `ecarts.md` comme au S1, et des captures à trois largeurs |
+
+## La maquette
+
+La version bureau fait 1 200 pixels de large, la version téléphone 360. Ouvrez chaque fichier dans
+un nouvel onglet pour le voir en taille réelle.
+
+<figure>
+  <img src={maquetteBureau.src} width="1200" height="960" loading="lazy"
+       alt="Maquette bureau de la page « Les ateliers » : filtres dans une colonne à gauche, cinq cartes d'atelier sur trois colonnes à droite, cotes en magenta. Son contenu est détaillé dans le tableau qui suit." />
+  <figcaption>
+    La version bureau, avec ses cotes en magenta.
+    <a href={maquetteBureau.src}>Ouvrir la maquette bureau en taille réelle</a>.
+  </figcaption>
+</figure>
+
+<figure>
+  <img src={maquetteMobile.src} width="360" height="1180" loading="lazy"
+       alt="Maquette téléphone de la même page : bouton « Menu », bouton « Filtres » replié, cartes empilées en pleine largeur. Son contenu est détaillé dans le tableau qui suit." />
+  <figcaption>
+    La version téléphone. <a href={maquetteMobile.src}>Ouvrir la maquette téléphone en taille réelle</a>.
+  </figcaption>
+</figure>
+
+<figure>
+  <img src={maquetteComposants.src} width="1200" height="760" loading="lazy"
+       alt="Planche des composants : jetons ajoutés, et états du bouton bascule, des boutons, du champ de saisie et de la liste sans résultat. Les valeurs sont reprises dans le tableau qui suit." />
+  <figcaption>
+    La planche des composants et de leurs états. <a href={maquetteComposants.src}>Ouvrir la planche en taille réelle</a>.
+  </figcaption>
+</figure>
+
+Le tableau reprend les spécifications ; il suffit pour faire l'atelier. Les couleurs, la
+typographie et l'échelle d'espacement sont celles de la planche du S1.
+
+| Zone | Bureau (1 200) | Téléphone (360) |
+|---|---|---|
+| **Contenu** | 1 056 au plus, centré (de x = 72 à x = 1 128) | 312 : marges latérales de 24 |
+| **Titre de page** | Fond doux, hauteur 160 ; titre 1 en 40 / 48, chapô 18 / 28 | Fond doux ; titre 1 en 32 / 40, chapô 16 / 24 |
+| **Filtres** | Colonne de 264 à gauche, 24 avant les résultats. Titre « Filtrer » (20, gras), champ « Rechercher un atelier » (48 de haut), quatre boutons bascules de thème (40 de haut, rayon 20, 8 entre deux), une case « Places libres uniquement », un bouton secondaire « Réinitialiser les filtres » (264 × 48), désactivé tant qu'aucun filtre n'est actif | Repliés derrière un bouton secondaire « Filtres » pleine largeur (48 de haut) ; dépliés, même contenu en pleine largeur |
+| **Compteur** | « 5 ateliers », 16, couleur « discret » | Idem |
+| **Cartes** | Trois colonnes de 240, 24 entre deux, hauteur 232. Filet 1 « bordure », rayon 12, marge interne 24 : étiquette de thème (14, fond doux, rayon 12), titre 3 (20 / 28, gras), date (14, « discret »), places restantes (14), bouton « S'inscrire » (192 × 40) | Une colonne de 312, 16 entre deux ; bouton « S'inscrire » de 48 de haut, pleine largeur de la carte |
+| **Carte « complet »** | Étiquette « Complet » (fond « texte », texte blanc, gras) à la place des places restantes ; un lien « Liste d'attente » à la place du bouton | Idem |
+| **États** (planche) | Bascule : normal, survol (fond `#e8f3ee`), focus (anneau 3 « focus », décalé 3), actif (fond « primaire », texte blanc, gras, coche). Bouton : normal, survol (« primaire foncé »), focus, désactivé (fond `#ece8df`, texte « discret »). Champ : normal (filet 1 « discret »), focus (filet 2 « primaire » et anneau), erreur (filet 2 `#b42318` et message « Saisissez au moins deux lettres. »). Liste vide : message et lien « Réinitialiser les filtres » | |
+| **Ce qui n'est pas dessiné** | Les largeurs entre 360 et 1 200, le menu déplié, les filtres dépliés sur téléphone, le chargement des ateliers | |
+
+## Étape 1 : lire une maquette responsive
+
+Deux largeurs sont dessinées ; votre page devra fonctionner à **toutes**. Entre les deux, c'est à
+vous de décider, et de faire valider. Partez du **contenu**, pas d'une liste d'appareils : élargissez
+la fenêtre depuis 320 pixels, et placez un point de rupture là où la mise en page cesse de
+fonctionner (une ligne trop longue, un vide trop grand, une colonne trop étroite).
+
+Pour cette page, le raisonnement donne :
+
+| Largeur | Mise en page | Pourquoi |
+|---|---|---|
+| Moins de 40rem (640) | Une colonne de cartes ; filtres repliés | Dessiné sur la maquette téléphone |
+| De 40rem à 60rem | Deux colonnes de cartes ; filtres toujours repliés au-dessus | Non dessiné : une carte ne doit pas dépasser 30 à 35 caractères par ligne de titre, et la colonne de filtres prendrait trop de place |
+| 60rem (960) et plus | Filtres en colonne de 264 à gauche, cartes à droite | Dessiné sur la maquette bureau |
+
+Le premier point de rupture n'a même pas besoin d'une requête média : une grille en
+`repeat(auto-fill, minmax(15rem, 1fr))` crée autant de colonnes de 240 pixels au moins que la
+place le permet. Le second, qui change la **structure** (le panneau de filtres passe de replié à
+colonne), en demande une.
+
+<PredictionQuiz
+  client:load
+  id="colonnes-auto-fill"
+  code={code.quizColonnes}
+  language="css"
+  question="Combien de colonnes de cartes, et de quelle largeur ?"
+  options={[
+    { text: "3 colonnes de 240 px, comme sur la maquette", correct: false },
+    { text: "2 colonnes de 368 px", correct: true },
+    { text: "3 colonnes d'environ 237 px", correct: false },
+    { text: "1 colonne de 760 px", correct: false }
+  ]}
+  explanation="auto-fill place autant de colonnes que possible sans descendre sous le minimum de 15rem, soit 240 px. Trois colonnes demandent 3 × 240 + 2 × 24 = 768 px : c'est 8 px de trop. Le navigateur en place donc deux, puis 1fr partage la place restante : (760 − 24) ÷ 2 = 368 px. C'est pour cela que la maquette bureau fixe la zone de résultats à exactement 768 px. Le minimum n'est jamais rogné : il n'y a pas de colonne de 237 px."
+/>
+
+## Étape 2 : des jetons de design aux variables
+
+La graphiste ne vous envoie plus seulement une planche : son outil de maquettage exporte les
+valeurs dans un **fichier de jetons** (*design tokens*). Un jeton, c'est une valeur de design
+nommée : une couleur, un espacement, un rayon. Le format en JSON publié en octobre 2025 par le
+groupe de travail sur les jetons de design du W3C (*Design Tokens Community Group*, première
+version stable de son « Format Module ») ressemble à ceci :
+
+```json
+{
+  "couleur": {
+    "primaire": {
+      "$type": "color",
+      "$value": { "colorSpace": "srgb", "components": [0.114, 0.42, 0.31], "hex": "#1d6b4f" }
+    }
+  },
+  "espace": {
+    "4": { "$type": "dimension", "$value": { "value": 1.5, "unit": "rem" } }
+  },
+  "bouton": {
+    "fond": { "$type": "color", "$value": "{couleur.primaire}" }
+  }
+}
+```
+
+Les outils n'exportent pas tous ce format, et vous recevrez aussi des tableaux, des captures ou
+des fichiers Figma. Ce qui compte est la structure, qui se retrouve partout :
+
+- des **jetons primitifs**, qui portent les valeurs : `couleur.primaire`, `espace.4` ;
+- des **jetons sémantiques**, qui disent à quoi sert une valeur, et pointent vers un primitif :
+  `bouton.fond` vaut `{couleur.primaire}`. Si l'association change de couleur d'action, on modifie
+  une référence, pas trente règles.
+
+Les deux niveaux deviennent des **variables CSS**, dans le même ordre :
+
+```css
+:root {
+  /* primitifs */
+  --couleur-primaire: #1d6b4f;
+  --espace-4: 1.5rem;
+  /* sémantiques */
+  --action-fond: var(--couleur-primaire);
+}
+
+.bouton { background: var(--action-fond); }
+```
+
+**Variables CSS ou Sass ?** Le chapitre
+[Sass et frameworks CSS](/03-front-moderne/08-integration-avancee/01-sass-et-frameworks-css/) a
+montré les variables et les *maps* Sass. La différence tient au moment où la valeur est lue. Une
+variable Sass est remplacée **à la compilation** : elle n'existe plus dans le CSS livré. Une
+variable CSS vit **dans le navigateur** : on peut la redéfinir pour un thème sombre, un composant,
+une requête média, ou la lire en JavaScript. Pour des jetons, les deux se combinent bien : une
+*map* Sass peut générer les variables CSS en boucle. Sans Sass, écrivez-les directement, comme
+dans le playground ci-dessous.
+
+<PredictionQuiz
+  client:load
+  id="jeton-semantique"
+  code={code.quizJetons}
+  language="css"
+  question="De quelle couleur est le fond du bouton dans la carte ?"
+  options={[
+    { text: "Vert : #1d6b4f", correct: true },
+    { text: "Orange : #b45309", correct: false },
+    { text: "Aucun fond : la variable est invalide dans la carte", correct: false },
+    { text: "Cela dépend de l'ordre des règles dans la feuille", correct: false }
+  ]}
+  explanation="--action-fond est déclarée sur :root. C'est là que var(--couleur-primaire) est remplacée, avec la valeur de :root : vert. Les éléments descendants héritent de --action-fond déjà calculée, et non de la formule. Redéfinir --couleur-primaire dans .carte ne change donc rien pour --action-fond. Pour une variante de composant, redéfinissez le jeton sémantique lui-même : .carte { --action-fond: #b45309; }. Vérifiez-le dans l'onglet des styles calculés des DevTools, qui affiche la valeur résolue de chaque variable."
+/>
+
+## Étape 3 : découper en composants
+
+Avant d'écrire une ligne, entourez sur la maquette chaque **composant** et notez ses entrées (les
+données qu'il reçoit) et ses états. C'est la méthode de
+[Décomposer une interface](/03-front-moderne/01-penser-en-composants/01-decomposer/), appliquée à
+une maquette.
+
+| Composant | Entrées | États | Réutilisé ? |
+|---|---|---|---|
+| **Bouton bascule** | un libellé, actif ou non | normal, survol, focus, actif | Oui : quatre fois ici, et dans d'autres filtres du site |
+| **Champ de recherche** | une étiquette, une valeur | normal, focus, erreur | Oui : tout formulaire du site |
+| **Panneau de filtres** | les thèmes disponibles, les filtres actifs | replié, déplié (téléphone) ; bouton « Réinitialiser » désactivé ou non | Non, mais il a son propre état |
+| **Carte d'atelier** | un atelier (thème, titre, date, places) | disponible, complet | Oui : accueil, page d'un thème |
+| **Liste d'ateliers** | une liste filtrée | avec résultats, vide (et, non dessiné : chargement, erreur de chargement) | Non |
+
+Trois critères aident à trancher : un bloc devient un composant s'il **se répète**, s'il a **son
+propre état**, ou s'il se **teste** seul. L'étiquette de thème, elle, n'est qu'un élément stylé de la
+carte : en faire un composant n'apporterait rien.
+
+Dans votre framework, chaque ligne du tableau devient un fichier (`CarteAtelier.vue`,
+`CarteAtelier.tsx`…), et les entrées deviennent ses *props*. Le playground ci-dessous reste en
+TypeScript sans framework : la carte y est un élément `<template>` et une fonction
+`carteAtelier(atelier)` qui renvoie un élément. Le découpage est le même.
+
+## Étape 4 : coder tous les états
+
+Un composant n'est intégré que lorsque **tous** ses états le sont. Pour chacun, trois questions :
+quel attribut HTML le porte, quel sélecteur CSS le dessine, et comment un lecteur d'écran
+l'annonce-t-il ?
+
+| État | Porté par | Sélecteur CSS | Ce qu'entend un lecteur d'écran |
+|---|---|---|---|
+| Survol | la souris | `:hover` | rien : le survol n'existe pas au clavier ni au toucher |
+| Focus clavier | la touche Tab | `:focus-visible` | le nom de l'élément qui reçoit le focus |
+| Actif (bascule) | `aria-pressed="true"` | `[aria-pressed="true"]` | « Freins, bouton bascule, enfoncé » (selon le lecteur) |
+| Désactivé | l'attribut `disabled` | `:disabled` | « indisponible », ou rien : l'élément ne reçoit plus le focus |
+| Erreur (champ) | `aria-invalid="true"` et un message relié par `aria-describedby` | `[aria-invalid="true"]` | « invalide », puis le message |
+| Liste vide | le contenu lui-même | — | le texte du message, et le compteur mis à jour dans une zone `role="status"` |
+
+<CommonError title="Un état porté par une classe seule">
+  On écrit `<button class="bascule actif">` et `.bascule.actif { … }` : le bouton est vert pour
+  ceux qui le voient, et rien ne change pour un lecteur d'écran. Portez l'état par l'attribut
+  qui a un **sens** (`aria-pressed`, `aria-expanded`, `aria-invalid`, `disabled`, `aria-current`)
+  et stylez cet attribut. Une seule source de vérité : l'état annoncé et l'état dessiné ne peuvent
+  plus diverger. C'est aussi ce que vérifie le critère RGAA 7.1 sur les scripts compatibles avec
+  les technologies d'assistance.
+</CommonError>
+
+Deux états méritent une attention particulière. L'état **actif** de la bascule ne repose pas sur
+la seule couleur (critère RGAA 3.1) : la planche ajoute une coche, marquée `aria-hidden="true"`
+puisque `aria-pressed` donne déjà l'information. Et l'état **désactivé** du bouton
+« Réinitialiser » pose un problème de focus : si l'utilisateur vient de le cliquer, il devient
+désactivé et perd le focus. Le script renvoie donc le focus au champ de recherche.
+
+Voici la page complète, en composants, avec ses jetons et ses états. Le panneau de l'aperçu est
+étroit : vous y voyez la version téléphone, filtres repliés. Passez en plein écran (bouton du
+playground) pour voir la version bureau. Essayez au clavier : Tab, Espace sur une bascule,
+une seule lettre dans la recherche, puis deux.
+
+<CodePlayground
+  client:load
+  title="La page « Les ateliers » : jetons, composants et états"
+  template="static"
+  difficulty={3}
+  files={code.playgroundAteliers}
+  activeFile="/styles.css"
+/>
+
+<ExerciseBlock title="Exercice : l'état « complet » de la carte" difficulty={2}>
+
+Comparez la carte « Purger des freins hydrauliques » du playground à la maquette : elle affiche
+« 0 place restante » et un bouton « S'inscrire ». La maquette prévoit un autre état. Codez-le :
+
+1. Quand `places` vaut 0, la carte affiche une étiquette « Complet » (fond « texte », texte blanc,
+   gras, rayon 12) à la place des places restantes.
+2. Le bouton « S'inscrire » est remplacé par un lien souligné « Liste d'attente », dont le nom
+   accessible précise l'atelier.
+3. Vérifiez au clavier et avec la case « Places libres uniquement » : la carte complète disparaît
+   et revient.
+
+Ne désactivez pas le lien « S'inscrire » : un lien ne se désactive pas, et un élément qui ne
+mène nulle part n'a pas sa place dans la page.
+
+<details>
+<summary>Solution</summary>
+
+Dans `carteAtelier`, remplacez les lignes qui remplissent `.carte-places` et le lien par une
+condition sur le nombre de places :
+
+```ts
+const places = carte.querySelector<HTMLParagraphElement>('.carte-places')!;
+const lien = carte.querySelector<HTMLAnchorElement>('.bouton')!;
+
+if (atelier.places === 0) {
+  places.textContent = 'Complet';
+  places.classList.add('etiquette-complet');
+  lien.className = 'lien-attente';
+  lien.textContent = "Liste d'attente";
+  lien.href = `#attente-${atelier.id}`;
+  lien.setAttribute('aria-label', `Liste d'attente : ${atelier.titre}`);
+} else {
+  places.textContent = `${atelier.places} place${atelier.places > 1 ? 's' : ''} restante${atelier.places > 1 ? 's' : ''}`;
+  lien.href = `#inscription-${atelier.id}`;
+  lien.setAttribute('aria-label', `S'inscrire : ${atelier.titre}`);
+}
+```
+
+```css
+.etiquette-complet {
+  padding: 0.125rem 0.75rem;
+  border-radius: var(--rayon-carte);
+  background: var(--couleur-texte);
+  color: var(--couleur-fond);
+  font-weight: 700;
+}
+
+.lien-attente {
+  margin-top: auto;
+  color: var(--couleur-primaire);
+}
+```
+
+Le lien « Liste d'attente » garde `margin-top: auto` : il s'aligne en bas de la carte comme le
+bouton des cartes voisines, ce qui garde des cartes de même hauteur alignées. Dans un framework,
+l'état complet serait une condition dans le gabarit du composant (`v-if`, `{#if}`, ou un
+opérateur ternaire en JSX) ; la logique est la même.
+
+</details>
+
+</ExerciseBlock>
+
+## Étape 5 : vérifier sur plusieurs largeurs
+
+La vérification du S1 tient toujours ; elle se fait maintenant à plusieurs largeurs, et se
+répète à chaque modification.
+
+**1. Contre la maquette, aux largeurs dessinées.** En mode responsive des DevTools, réglez la
+largeur sur 1 200 puis sur 360, et superposez la maquette correspondante comme au S1 (calque à
+50 % d'opacité, ou capture superposée dans un logiciel de dessin). Classez chaque écart :
+acceptable, à corriger, ou voulu, dans `ecarts.md`.
+
+**2. Entre les largeurs dessinées.** Faites glisser la poignée du mode responsive de 320 à 1 400
+pixels, lentement. Arrêtez-vous à chaque saut de mise en page et juste avant : aucun défilement
+horizontal, aucun texte coupé, aucune colonne absurde. Testez aussi le zoom à 200 % (critère RGAA
+10.4) et le texte agrandi.
+
+**3. Dans tous les états.** Pour chaque état de la planche, produisez-le et comparez : survol,
+focus au clavier, bascule active, bouton désactivé, champ en erreur, liste vide.
+
+**4. À chaque modification : le test de régression visuelle.** Une fois la page validée, un outil
+de test peut la photographier à plusieurs largeurs et comparer chaque nouvelle version aux images
+de référence. Avec Playwright, que vous retrouverez au S5 :
+
+```ts
+// e2e/ateliers.spec.ts
+import { test, expect } from '@playwright/test';
+
+for (const largeur of [360, 768, 1200]) {
+  test(`la page des ateliers à ${largeur} px`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 900 });
+    await page.goto('/ateliers/');
+    await expect(page).toHaveScreenshot(`ateliers-${largeur}.png`, { fullPage: true });
+  });
+}
+```
+
+Un premier lancement avec `npx playwright test --update-snapshots` enregistre les images de
+référence ; les suivants échouent si un pixel de trop a bougé, et montrent la différence.
+
+<KeyConcept title="Deux comparaisons différentes">
+  La superposition compare votre rendu **à la maquette** : elle dit si vous avez intégré ce qui
+  était dessiné. Le test de régression compare votre rendu **à lui-même**, avant et après une
+  modification : il dit si vous avez cassé quelque chose. Le second ne remplace pas le premier :
+  une page fausse dès le départ produit des images de référence fausses, que le test protégera
+  fidèlement.
+</KeyConcept>
+
+## L'IA en aide à l'intégration, et sa revue
+
+Un assistant à qui l'on donne les captures des maquettes, ou une description précise, produit en
+quelques secondes une page plausible. Au S1, vous avez vérifié un tel premier jet ligne à ligne.
+Au S3, la revue porte sur ce qui distingue une intégration avancée : les jetons, les composants,
+les états, les largeurs.
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="collaborative"
+  title="Une page générée depuis la maquette, prouvée composant par composant"
+>
+  <p>
+    <strong>Après</strong> avoir fait les étapes 1 et 3 vous-même (points de rupture et
+    découpage), donnez à un assistant les trois images de la maquette, ou leur description par le
+    tableau de spécifications, et demandez la page en composants dans le framework de votre SAÉ.
+  </p>
+  <p>
+    Puis <strong>prouvez</strong>, avec une preuve par point :
+  </p>
+  <ul>
+    <li><strong>Jetons</strong> : cherchez dans le code toutes les couleurs écrites en dur
+      (`#`, `rgb(`) hors des déclarations de jetons ; chacune est une valeur à justifier ou à
+      remplacer par une variable. Comparez chaque valeur à la planche : une couleur lue sur une
+      capture est souvent approchée.</li>
+    <li><strong>Composants</strong> : le découpage proposé est-il le vôtre ? Pour chaque différence,
+      lequel des deux répond le mieux aux trois critères (se répète, a son état, se teste) ?</li>
+    <li><strong>États</strong> : produisez chaque état de la planche. Est-il porté par un attribut
+      qui a un sens (`aria-pressed`, `disabled`, `aria-invalid`), ou par une classe seule ? Les
+      états non dessinés (chargement, erreur de chargement) existent-ils ?</li>
+    <li><strong>Largeurs</strong> : captures à 360, 768 et 1 200 pixels, superposées aux maquettes
+      quand elles existent ; zoom à 200 %.</li>
+    <li><strong>Accessibilité</strong> : analyse axe, puis parcours au clavier.</li>
+  </ul>
+  <p>
+    Livrable : un tableau « point vérifié / preuve / verdict (gardé, corrigé, réécrit) », les
+    captures, et trois phrases dans votre journal de décisions : ce que l'assistant a fait plus vite
+    que vous, ce qu'il a raté, et ce qui vous a permis de le voir.
+  </p>
+</LLMActivity>
+
+## Pièges
+
+- **Intégrer seulement les deux largeurs dessinées** : la page casse à 800 pixels, sur une
+  tablette ou une fenêtre à moitié d'écran.
+- **Choisir les points de rupture d'après une liste d'appareils** plutôt que d'après le contenu.
+- **Recopier les valeurs au lieu des jetons** : `#1d6b4f` écrit en dur dans un composant ne suivra
+  pas le prochain changement de la planche.
+- **Redéfinir un jeton primitif dans un composant** en espérant que le jeton sémantique suive
+  (quiz de l'étape 2).
+- **Un état porté par une classe seule**, invisible aux technologies d'assistance.
+- **Désactiver un lien**, ou un bouton qui garde le focus sans le déplacer.
+- **Oublier les états non dessinés** : liste vide, chargement, erreur de chargement.
+- **Confondre test de régression et vérification contre la maquette.**
+
+## Et ensuite ?
+
+Les SAÉ du semestre vous demanderont d'intégrer des maquettes de ce type, souvent produites par
+vos camarades en design d'interface : discutez les jetons et les états **avant** de coder. Au S4,
+les systèmes de design généralisent les jetons et les composants à l'échelle d'un produit.
+
+<TeacherNote title="De la maquette au composant — R3.11 Intégration avancée (4 h de TP)">
+
+**Visée :** <AC code="AC24.01" /> ; la génération et la revue critique servent <AC code="AC24.05" />
+(prolongement de <AC code="AC14.02" />, vu au S1). Items de R3.11 (PN 2027, p. 267) :
+« Intégration responsive », « Intégrer avec une IA générative (prompt ou autocomplétion) »,
+« Vérification de l'adéquation entre la maquette et le site codé ». Le chapitre reprend l'univers
+La Rustine de l'atelier S1 (1.3, « Intégrer une maquette ») pour la progression en spirale ; les
+trois fichiers SVG sont dans `src/assets/maquettes/` (`la-rustine-ateliers-*.svg`,
+`la-rustine-composants.svg`), lisibles dans un éditeur.
+
+**Interface avec R3.08 Création et design interactif (UI) :** la planche des composants peut être
+remplacée par une planche produite par les étudiants dans cette ressource ; le fichier de jetons
+devient alors un livrable commun.
+
+**Sources :** format des jetons, Design Tokens Format Module 2025.10 (rapport final du Design
+Tokens Community Group du W3C, 28 octobre 2025), consulté le 19 décembre 2026. Les autres
+comportements cités (héritage des variables CSS résolues, `auto-fill`) ont été vérifiés dans
+Chromium.
+
+**Séance 1 (2 h) :**
+1. Lecture des trois fichiers au vidéoprojecteur ; ce qui n'est pas dessiné — 15 min
+2. Étape 1 : points de rupture, en faisant varier la largeur d'une page existante ; quiz `colonnes-auto-fill` — 20 min
+3. Étape 2 : jetons primitifs et sémantiques, variables CSS ou Sass ; quiz `jeton-semantique` — 25 min
+4. Étape 3 : découpage sur papier, par binômes, puis comparaison au tableau — 25 min
+5. Étape 4 : tableau des états, lecture commentée du playground — 35 min
+
+**Séance 2 (2 h) :**
+1. Exercice de l'état « complet » — 25 min
+2. Intégration dans le framework de la SAÉ (au moins la carte et les bascules) — 45 min
+3. Étape 5 : superposition aux deux largeurs, balayage des largeurs, états ; `ecarts.md` — 30 min
+4. Activité IA, à poursuivre en autonomie — 20 min
+
+**Évaluation suggérée (sur 20) :** jetons et variables (aucune valeur en dur hors jetons) /4 ;
+découpage justifié /4 ; tous les états, portés par les bons attributs /5 ; responsive vérifié
+(captures à trois largeurs, zoom) /4 ; `ecarts.md` /3.
+
+**Erreurs fréquentes :**
+- Deux mises en page dessinées, rien entre les deux.
+- Couleurs en dur dans les composants ; jeton primitif redéfini localement.
+- `.actif` au lieu de `aria-pressed` ; `aria-pressed` sur une case à cocher.
+- Bouton « Réinitialiser » désactivé qui garde le focus.
+- Lien « S'inscrire » désactivé par `pointer-events: none`.
+- Liste vide non prévue : page blanche sous le compteur.
+- Test de régression présenté comme preuve de conformité à la maquette.
+
+</TeacherNote>

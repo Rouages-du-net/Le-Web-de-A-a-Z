@@ -1,6 +1,6 @@
 ---
 title: "Partie 3 — Vers le front moderne"
-description: "Architecture composants, frameworks, serveur et données, structures de données, patterns de conception, visualisation de données, hébergement — Semestre 3"
+description: "Architecture composants, frameworks, intégration avancée (accessibilité, écoconception, maquette), serveur et données, structures de données, patterns de conception, visualisation de données, hébergement et configuration de serveur — Semestre 3"
 sidebar:
   order: 0
 ---
@@ -8,6 +8,7 @@ sidebar:
 import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 
 Le S2 vous a appris à structurer votre code TypeScript avec le modèle
 event → state → render. Le S3, c'est le moment où vous découvrez
@@ -32,7 +33,9 @@ que **les frameworks automatisent exactement ce que vous faisiez
 - Choisir la bonne **structure de données** et estimer la **complexité** d'un code
 - Reconnaître et appliquer les **patterns de conception** (création, structure, comportement, patterns du web)
 - Tirer des **indicateurs** d'un jeu de données et les **visualiser** dans un graphique interactif et accessible
-- **Héberger un service** web (CMS sur un mutualisé), le dimensionner et gérer son **nom de domaine**
+- **Auditer l'accessibilité** selon le RGAA, **écoconcevoir** une interface et passer **de la maquette au code**
+- **Modéliser** une interface (états, transitions) avant de la coder
+- **Héberger un service** web (CMS sur un mutualisé), le dimensionner, gérer son **nom de domaine** et **configurer un serveur web**
 
 Tout le code de cette partie est en **TypeScript** ; les composants
 React sont écrits **uniquement en TSX**.
@@ -49,13 +52,14 @@ React sont écrits **uniquement en TSX**.
 | Section | Approche | Contenu |
 |---|---|---|
 | **3.1 Penser en composants** | 100 % agnostique | Décomposition, props/état, communication, objets et classes (POO en TypeScript) |
-| **3.2 Du vanilla aux frameworks** | Tronc commun + branches | Templates vanilla → Web Components → React / Vue / Svelte ; Sass et frameworks CSS, responsive d'application ; audio et vidéo sur mesure |
-| **3.3 Le serveur et les données** | REST + au-delà | API REST classique, puis Server Components, RPC, BDD ; sessions et droits ; back office (CRUD, téléversement, sauvegarde) |
+| **3.2 Du vanilla aux frameworks** | Tronc commun + branches | Templates vanilla → Web Components → React / Vue / Svelte ; routage, état global ; audio et vidéo sur mesure |
+| **3.8 Intégration avancée** | CSS, audits, IA | Sass et frameworks CSS, responsive d'application ; accessibilité selon le RGAA ; écoconception ; de la maquette au composant |
+| **3.3 Le serveur et les données** | REST + au-delà | API REST classique, puis Server Components, RPC, BDD ; sessions et droits ; back office (CRUD, téléversement, sauvegarde) ; modéliser une interface (états, transitions) |
 | **3.4 Structures de données et complexité** | 100 % agnostique | Tableau/objet/Map/Set, piles, files, arbres, graphes ; complexité ; mémoïsation et cache |
 | **3.5 Patterns de conception** | Agnostique (+ hooks React) | Pourquoi des patterns ; création, structure, comportement ; patterns du web (middleware, hooks, flux, repository) |
-| **3.6 Visualiser des données** | TypeScript + SVG | Des données ouvertes aux indicateurs ; graphiques interactifs et accessibles (prépare la SAÉ 3.DWeb-DI.03) |
-| **3.7 Héberger un service** | Hébergement mutualisé | Installer et dimensionner un service web (WordPress sur cPanel) ; nom de domaine et DNS |
-| **Projets du semestre** | Sujets de SAÉ | Pistes de sujet et grilles pour les SAÉ 3.DWeb-DI.01 et 3.DWeb-DI.03 |
+| **3.6 Visualiser des données** | TypeScript + SVG | Des données ouvertes aux indicateurs ; graphiques interactifs et accessibles (prépare la SAÉ 3.03) |
+| **3.7 Héberger un service** | Mutualisé, puis serveur | Installer et dimensionner un service web (WordPress sur cPanel) ; nom de domaine et DNS ; configurer un serveur web (hôtes virtuels, réécriture, certificats, travail à plusieurs) |
+| **Projets du semestre** | Sujets de SAÉ | Pistes de sujet et grilles pour les SAÉ 3.01 et 3.03 |
 
 ## Philosophie : « tronc + branches »
 
@@ -79,24 +83,27 @@ le tronc peut apprendre n'importe quelle branche.
 
 ## Ressources du PN
 
-*Cette section suit encore le PN 2022 : ses codes de ressources et d'AC, comme le plan de séances,
-passeront au PN 2027 avec le lot 2 (S3). La correspondance est dans l'annexe
-[Du PN 2022 au PN 2027](/annexes/du-pn-2022-au-pn-2027/).*
+Cette partie couvre les quatre ressources de développement du S3 au
+[PN 2027](/annexes/du-pn-2022-au-pn-2027/) : **R3.11 (Intégration avancée)**, **R3.DWeb-DI.12
+(Développement front et événementiel)**, **R3.DWeb-DI.13 (Développement back)** et **R3.14
+(Déploiement de services)**.
 
-**R3.12 (Développement Front et intégration)** + **R3.DWeb-DI.13 (Développement Back)** + **R3.14 (Déploiement de services)**
-
-SAÉ préparées : **SAÉ 3.DWeb-DI.01** (Développer des parcours utilisateur au sein d'un système
-d'information) et **SAÉ 3.DWeb-DI.03** (Concevoir des visualisations de données pour le web et une
+SAÉ préparées : **SAÉ 3.01** (Développer des parcours utilisateur au sein d'un système
+d'information) et **SAÉ 3.03** (Concevoir des visualisations de données pour le web et une
 application interactive), avec le groupe 3.6.
 
 **Compétence C4 — Développer pour le web et les médias numériques** (Niveau 2)
 
-- **AC24.01** — Produire des pages et applications Web responsives
-- **AC24.02** — Mettre en place ou développer un back office
-- **AC24.03** — Intégrer, produire ou développer des interactions riches ou des dispositifs interactifs
-- **AC24.04** — Modéliser les traitements d'une application Web (structures de données, patterns)
-- **AC24.05** — Optimiser une application web en termes de référencement et de temps de chargement
-- **AC24.06** — Configurer une solution d'hébergement adaptée aux besoins
+Apprentissages critiques visés (R3.11 cible <AC code="AC24.01" court /> et <AC code="AC24.05" court /> ;
+R3.DWeb-DI.12, <AC code="AC24.04" court /> et <AC code="AC24.05" court /> ; R3.DWeb-DI.13,
+<AC code="AC24.02" court /> et <AC code="AC24.03" court /> ; R3.14, <AC code="AC24.03" court /> et
+<AC code="AC24.06" court />) :
+- <AC code="AC24.01" /> (responsive, frameworks CSS, accessibilité, écoconception : 3.8)
+- <AC code="AC24.02" /> (objets et classes, modéliser une interface, patterns : 3.1.4, 3.3.7, 3.5)
+- <AC code="AC24.03" /> (contrôleurs et routes, rôles et droits, back office : 3.3)
+- <AC code="AC24.04" /> (composants, événements, médias, graphiques interactifs : 3.1, 3.2, 3.6)
+- <AC code="AC24.05" /> (activités IA de chaque chapitre, code généré relu de façon critique : 3.8.4)
+- <AC code="AC24.06" /> (installer, nommer et configurer un service : 3.7)
 
 > 🤖 **Niveau 3 · Prouver par les tests** — Vous pouvez faire générer du code, à condition
 > d'avoir écrit les tests et les mesures qui distinguent un code juste d'un code plausible, et de
@@ -115,10 +122,40 @@ Web Components) comme pont entre le S2 et le framework choisi.
 Cela évite le « saut dans le vide » et montre que les concepts sont
 les mêmes.
 
-**Plan de séances par ressource.** Tout le matériel est dans le livre ; la note enseignant de
-chaque chapitre donne le déroulé minuté. Les durées ci-dessous reprennent ces déroulés.
+</TeacherNote>
 
-**R3.12 Développement Front et intégration — 35 h au PN, dont 20 h de TP**
+<TeacherNote title="Vue d'ensemble — R3.11, R3.DWeb-DI.12, R3.DWeb-DI.13 et R3.14 (75 h)">
+
+Quatre plans de séances, un par ressource : leurs totaux sont ceux du PN 2027, heures de TP
+comprises (les heures hors TP comprennent le CM, le TD et l'épreuve). Tout le matériel est dans le
+livre ; la note enseignant de chaque chapitre donne le déroulé minuté, et les durées ci-dessous
+reprennent ces déroulés.
+
+**R3.11 Intégration avancée — 15 h au PN, dont 10 h de TP**
+
+Nouvelle ressource du PN 2027 (le code R3.11 désignait l'audiovisuel au PN 2022). Le PN y place le
+responsive, les frameworks CSS, l'accessibilité (RGAA, WCAG), l'écoconception, l'IA générative et
+le passage de la maquette au code : c'est la section 3.8.
+
+| Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
+|---|---|---|---|---|
+| AV1 | TD | 1 h | Sass en bref (variables, maps, mixins, modules) et choix d'un framework CSS (utilitaire ou de composants) | 3.8.1 |
+| AV2 | TP | 2 h | Framework CSS dans le projet de 3.2.2, navigation adaptative, images `srcset`, tests sur téléphone ; exercice « les cartes de l'association, en modules Sass » | 3.8.1 |
+| AV3 | TD | 1 h | Du WCAG au RGAA : thématiques, critères, tests, échantillon, taux de conformité | 3.8.2 |
+| AV4 | TP | 2 h | Audit outillé puis manuel (clavier, zoom, lecteur d'écran), grille, corrections, déclaration d'accessibilité | 3.8.2 |
+| AV5 | TD | 1 h | Ce que coûte une page : poids, requêtes, DOM, code inutile ; RGESN | 3.8.3 |
+| AV6 | TP | 2 h | Mesurer puis alléger : images, polices, JavaScript, CSS, cache, fonctionnalités | 3.8.3 |
+| AV7 | TP | 2 h | De la maquette au composant (séance 1) : points de rupture, jetons de design, découpage, tableau des états | 3.8.4 |
+| AV8 | TP | 2 h | De la maquette au composant (séance 2) : intégration dans le framework de la SAÉ, vérification aux deux largeurs, activité IA (code généré relu de façon critique) | 3.8.4 |
+| AV9 | Épreuve | 2 h | Épreuve de la ressource (sujet local : audit et correction d'une page fournie) | Évaluation |
+| | | **15 h** | **TP : 10 h** (AV2, AV4, AV6 à AV8) ; hors TP : 5 h (AV1, AV3, AV5, AV9) | |
+
+AV3 à AV8 suivent les notes des chapitres 3.8.2 à 3.8.4. Le déroulé de 3.8.1 (un TP de 3 h) devient
+ici 1 h de TD et 2 h de TP : le PN 2027 place les préprocesseurs en R4.DWeb-DI.07 (S4), Sass peut
+donc être allégé au profit du framework CSS et du responsive. Le dépôt ne contient pas encore de
+sujet d'épreuve pour R3.11.
+
+**R3.DWeb-DI.12 Développement front et événementiel — 20 h au PN, dont 10 h de TP**
 
 | Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
 |---|---|---|---|---|
@@ -127,44 +164,50 @@ chaque chapitre donne le déroulé minuté. Les durées ci-dessous reprennent ce
 | F3 | TP | 2 h | Communication entre composants ; exercice « filtrer les réservations de salles » | 3.1.3 |
 | F4 | TP | 1 h 30 | Templates vanilla, `<template>`, Web Components ; exercice « un compteur en Web Component » | 3.2.1 |
 | F5 | TP | 2 h | Premiers pas dans le framework de l'IUT (React en TSX, Vue ou Svelte) : compteur, état ou valeur dérivée, exercice | 3.2.2 |
-| F6 | TP | 1 h 30 | Routage d'une SPA, référencement en bref | 3.2.3 |
-| F7 | TD | 1 h 30 | État global : quand le remonter, contexte, store (introduction, repris au S4) | 3.2.4 |
-| F8 | TP | 3 h | Sass (variables, maps, mixins, modules), framework CSS (Tailwind ou Bootstrap), navigation adaptative, images `srcset`, tests sur téléphone ; exercice « les cartes de l'association, en modules Sass » | 3.2.5 |
-| F8b | TP | 3 h | Audio et vidéo sur mesure : API des médias, lecteur accessible, sous-titres et chapitres par TextTrack, streaming et Web Audio en aperçu | 3.2.6 |
-| F9 | TP | 2 h | Structures de données : Map, Set, pile, file, arbre ; exercice « le total du panier, sans find » | 3.4.1 |
-| F10 | TD + TP | 2 h 30 | Complexité (TD 1 h 30) puis mesure et N+1 dans l'onglet Réseau (TP 1 h) ; exercice « les inscriptions en double » | 3.4.2 |
-| F11 | TP | 2 h | Mémoïsation, cache avec expiration, LRU, debounce et throttle ; exercice « le panier qui ne se met pas à jour » | 3.4.3 |
-| F12 | TD | 3 h | Patterns de comportement : Observer, Strategy, State, Command ; exercice « des frais de livraison en Strategy » | 3.5.4 |
-| F13 | TP | 2 h | Des données ouvertes aux indicateurs : agrégation, tris, filtres ; exercice « comparer deux trimestres complets » | 3.6.1 |
-| F14 | TP | 3 h | Graphiques interactifs et accessibles en SVG (deux séances de 1 h 30) ; exercice « parcourir les barres aux flèches » | 3.6.2 |
-| F15 | Épreuve | 2 h 30 | Épreuve de la ressource (papier, machine, oral au poste) : `docs/enseignant/r3-12-examen.md` (dépôt, non publié) | Évaluation |
-| | | **35 h** | | |
+| F6 | TP | 3 h | Audio et vidéo sur mesure : API des médias, lecteur accessible, sous-titres et chapitres par TextTrack, streaming et Web Audio en aperçu | 3.2.6 |
+| F7 | TD | 1 h | Complexité : estimer le coût d'une boucle, repérer le N+1 | 3.4.2 |
+| F8 | TD | 3 h | Patterns de comportement : Observer, Strategy, State, Command ; exercice « des frais de livraison en Strategy » | 3.5.4 |
+| F9 | TP | 1 h 30 | Graphiques interactifs et accessibles en SVG (première partie) ; exercice « parcourir les barres aux flèches » | 3.6.2 |
+| F10 | Épreuve | 2 h 30 | Épreuve de la ressource (papier, machine, oral au poste) : `docs/enseignant/r3-dweb-di-12-examen.md` (dépôt, non publié) | Évaluation |
+| | | **20 h** | **TP : 10 h** (F3 à F6, F9) ; hors TP : 10 h (F1, F2, F7, F8, F10) | |
 
-Les patterns de comportement (3.5.4) sont rattachés ici parce qu'ils servent les interactions
-riches (AC24.03). Les patterns du web (3.5.5 : middleware, MVC, repository) sont traités en
-R3.DWeb-DI.13, au plus près du back-end.
+**Hors plan :** les 35 h du R3.12 du PN 2022 sont partagées entre R3.11 (15 h) et R3.DWeb-DI.12
+(20 h), qui reçoit en plus les médias et les patterns de comportement. Restent hors plan,
+pour l'autonomie, les heures de SAÉ ou le S4 : [Routage côté client](/03-front-moderne/02-du-vanilla-aux-frameworks/03-routage/)
+et [État global](/03-front-moderne/02-du-vanilla-aux-frameworks/04-etat-global/) (le PN ne nomme
+pas de framework ; le S4 les reprend en développement front),
+[Structures de données](/03-front-moderne/04-structures-et-complexite/01-structures-de-donnees/) et
+[Mémoïsation et cache](/03-front-moderne/04-structures-et-complexite/03-memoisation-et-cache/)
+(compléments algorithmiques à lire en autonomie), la mesure de la complexité dans l'onglet Réseau
+(seconde partie de 3.4.2), [Des données aux indicateurs](/03-front-moderne/06-visualiser-des-donnees/01-des-donnees-aux-indicateurs/)
+et la seconde moitié de 3.6.2 (heures de la SAÉ 3.03). Les leviers d'écoconception cités par la
+fiche (concaténation, minification, chargement différé) sont traités en R3.11 (3.8.3) ;
+l'IA est travaillée dans les activités de chaque chapitre.
 
-**R3.DWeb-DI.13 Développement Back — 20 h au PN, dont 10 h de TP**
+**R3.DWeb-DI.13 Développement back — 20 h au PN, dont 10 h de TP**
 
 | Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
 |---|---|---|---|---|
 | B1 | TD | 2 h | Objets et classes : `this`, encapsulation, héritage, classes abstraites, composition ; exercice « la jauge d'une salle d'escalade » | 3.1.4 |
-| B2 | CM | 1 h | Back-end : démystification, MVC, CMS ; exercice « ranger le code, choisir l'outil » | 3.3.1 |
+| B2 | CM | 1 h 30 | Back-end : démystification, contrôleur et route, CMS ; MVC en rappel du S2 ou en option | 3.3.1 |
 | B3 | TP | 1 h 30 | API REST : ressources, verbes, codes ; exercice « concevoir l'API des avis » | 3.3.2 |
 | B4 | TP | 2 h | SQL : CRUD, jointures simples, index ; exercice « interroger la boutique » | 3.3.4 |
-| B5 | TP | 2 h | Sessions, cookies, rôles et droits ; exercice « un rôle bénévole en lecture seule » | 3.3.5 |
-| B6 | TP | 3 h | Back office : CRUD, téléversement, traitement par lot ; exercice « retirer une affiche, éviter les doublons » | 3.3.6 |
-| B7 | TD | 2 h | Pourquoi des patterns (lecture et exercice de refactoring en autonomie), puis patterns de création : Factory, Builder, Singleton, injection | 3.5.1 + 3.5.2 |
-| B8 | TD | 2 h | Patterns de structure : Adapter, Facade, Decorator, Proxy, Composite | 3.5.3 |
-| B9 | TD | 2 h | Patterns du web : module, middleware, hooks personnalisés, Flux et `useReducer`, repository (le middleware et MVC sont des rappels de 2.6.1 et 3.3.1) | 3.5.5 |
+| B5 | TD | 2 h | Modéliser une interface : automate fini, gardes et actions, table des transitions, diagrammes UML (1 h 30), puis le diagramme d'états d'un parcours de la SAÉ 3.01 (30 min) | 3.3.7 |
+| B6 | TP | 1 h 30 | Du diagramme au code : traduction en TypeScript, exercice du lecteur audio, activité IA sur une interface de la SAÉ | 3.3.7 |
+| B7 | TP | 2 h | Rôles et droits (la session est fournie) ; exercice « un rôle bénévole en lecture seule » | 3.3.5 |
+| B8 | TP | 3 h | Back office : CRUD et profils ; téléversement et traitement par lot en option | 3.3.6 |
+| B9 | TD | 2 h | Pourquoi des patterns (lecture et exercice de refactoring en autonomie), puis patterns de création : Factory, Builder, Singleton, injection | 3.5.1 + 3.5.2 |
 | B10 | Épreuve | 2 h 30 | Épreuve de la ressource (papier, machine, oral au poste) : `docs/enseignant/r3-dweb-di-13-examen.md` (dépôt, non publié) | Évaluation |
-| | | **20 h** | | |
+| | | **20 h** | **TP : 10 h** (B3, B4, B6, B7, B8) ; hors TP : 10 h (B1, B2, B5, B9, B10) | |
 
-Le livre dépasse ici le volume : 3.3.3 « Au-delà de REST » (1 h) est placé en
-R4.DWeb-DI.07 (Partie 4), comme sa note le prévoit pour la pratique, et la lecture et l'exercice
-de 3.5.1 se font en autonomie. B2 et B3 sont plus courts que la durée de leurs chapitres : le
-serveur et la validation y sont des rappels du S2 (2.6.1), la séance se concentre sur ce qu'ils
-ajoutent. Les patterns du web (3.5.5) sont ici plutôt qu'en R3.12, au plus près du back-end. Les TP font 9 h ; la partie sur machine de l'épreuve complète les 10 h.
+B5 et B6 suivent le déroulé de la note du chapitre 3.3.7 (1 h 30 de TD, 1 h 30 de TP), B5 y ajoute
+une application à la SAÉ 3.01. **Au-delà du PN 2027 :** le MVC (au S5 au PN 2027), le téléversement et le
+traitement par lot restent dans le livre comme options ; les cookies et la session sont travaillés
+en R3.14 (D8). [Au-delà de REST](/03-front-moderne/03-serveur-et-donnees/03-au-dela-rest/) est
+placé au S4, comme sa note le prévoit pour la pratique ;
+[Patterns de structure](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/) et
+[Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/) se lisent en
+autonomie ou au S4.
 
 **R3.14 Déploiement de services — 20 h au PN, dont 10 h de TP**
 
@@ -173,20 +216,28 @@ ajoutent. Les patterns du web (3.5.5) sont ici plutôt qu'en R3.12, au plus prè
 | D1 | TD | 2 h | Les cinq questions, types d'hébergement, dimensionnement et calculateur ; exercice « trois commanditaires, trois hébergements » | 3.7.1 |
 | D2 | TP | 2 h | WordPress sur un compte cPanel : base, droits, rôles, audit Lighthouse, sauvegarde et restauration | 3.7.1 |
 | D3 | TP | 2 h | Nom de domaine : acteurs, `dig`, simulateur, sous-domaine, certificat, redirection HTTPS ; exercice « écrire la zone d'un café associatif » | 3.7.2 |
-| D4 | TP | 3 h | Un deuxième service d'un autre type (wiki ou galerie, tableau des services de 3.7.1) installé avec le même protocole que D2 | 3.7.1 |
-| D5 | TP | 3 h | Une boutique (WooCommerce) : HTTPS, comptes, extensions, sauvegarde ; reprise des thèmes du S2 | 3.7.1 + 2.8 |
-| D6 | TD | 2 h | Dimensionnement comparé : trois offres réelles passées au calculateur, argumentaire écrit au commanditaire | 3.7.1 |
-| D7 | TD | 2 h | Gestion d'un domaine dans la durée : renouvellement, transfert, plan de déménagement, SPF ; zone du service de la SAÉ 3.DWeb-DI.01 | 3.7.2 |
-| D8 | TD | 2 h | Temps de chargement et référencement des services installés (AC24.05) : Lighthouse avant / après, cache, images, indexation | 3.7.1 |
-| D9 | Épreuve | 2 h | Épreuve de la ressource (étude de cas, zone DNS, oral de conseil) : `docs/enseignant/r3-14-examen.md` (dépôt, non publié) | Évaluation |
-| | | **20 h** | | |
+| D4 | TP | 2 h | Configurer un serveur web : hôtes virtuels, réécriture, redirections, droits, certificats (premier TP) | 3.7.3 |
+| D5 | TP | 2 h | Configurer un serveur web (second TP), appliqué au service de la SAÉ 3.01 | 3.7.3 |
+| D6 | TD | 1 h | Travailler à plusieurs sur un serveur : configuration versionnée, préproduction, un compte par personne | 3.7.3 + 2.5.2 |
+| D7 | TP | 2 h | Versionnement collaboratif sur le dépôt de la SAÉ 3.01 : branches, revue, déploiement depuis `main` | 2.5.2 + 3.7.3 |
+| D8 | TD | 1 h 30 | Sécurité des cookies et des sessions : attributs, durée, ce que le serveur doit faire | 3.3.5 + 3.7.3 |
+| D9 | TD | 2 h | Dimensionnement comparé : trois offres réelles passées au calculateur, argumentaire écrit au commanditaire | 3.7.1 |
+| D10 | TD | 1 h 30 | Gestion d'un domaine dans la durée : renouvellement, transfert, plan de déménagement, SPF ; zone du service de la SAÉ 3.01 | 3.7.2 |
+| D11 | Épreuve | 2 h | Épreuve de la ressource (étude de cas, zone DNS, oral de conseil) : `docs/enseignant/r3-14-examen.md` (dépôt, non publié) | Évaluation |
+| | | **20 h** | **TP : 10 h** (D2 à D5, D7) ; hors TP : 10 h (D1, D6, D8 à D11) | |
 
-**Écart :** les deux chapitres de 3.7 couvrent 6 h. D4 à D8 (12 h) réemploient leurs protocoles,
-leur calculateur et leur tableau des services sans contenu nouveau : prévoir les comptes de test
-et, si l'équipe le souhaite, remplacer ces séances par ses propres études de cas.
+La section « Servir des médias lourds » de 3.7.3 n'est dans aucune séance : elle relève de
+R5.DWeb-DI.10 au S5. Le temps de chargement et le référencement des services installés, qui
+occupaient une séance au PN 2022, relèvent désormais de R3.11 (3.8.3) et de R3.06 (communication).
 
-**Calendrier :** B1 (3.1.4) précède F4 (classes et `extends HTMLElement`) ; B7 et B8 précèdent
-F12 et F13 ; F14 et F15 précèdent la SAÉ 3.DWeb-DI.03.
+**Calendrier :** B1 (3.1.4) précède F4 (classes et `extends HTMLElement`) ; AV1 et AV2 suivent F5 (3.8.1
+installe Tailwind dans le projet de 3.2.2) ; AV1 à AV6 se placent tôt, parce qu'ils servent les deux
+SAÉ ; B5 et B6 précèdent B8 et la conception de la SAÉ 3.01 ; F8 (State) précède B5 ; B7 précède D8 ;
+D4 et D5 précèdent la mise en ligne de la SAÉ 3.01 ; F9 précède la SAÉ 3.03.
+
+**PAÉ :** les PAÉ 3.13 (créer) et 3.14 (développer) sont intermédiaires et formatifs. Les deux
+sujets de SAÉ ont un encart « Garder des traces pour le PAÉ » qui sert de point de départ, en lien
+avec R3.18 (PPP).
 
 **Principes craft introduits ce semestre (7) :**
 - P13 — Penser en composants = penser en interfaces (3.1.1)

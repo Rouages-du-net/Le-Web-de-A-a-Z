@@ -1,10 +1,10 @@
 ---
 title: "Ce que disent nos poubelles"
-description: "Piste de sujet pour la SAÉ 3.DWeb-DI.03 « Concevoir des visualisations de données pour le web et une application interactive » : deux ans de tonnages de collecte de dix communes, à analyser et à mettre en images pour une campagne de sensibilisation"
+description: "Piste de sujet pour la SAÉ 3.03 « Concevoir des visualisations de données pour le web et une application interactive » : deux ans de tonnages de collecte de dix communes, à comprendre, à mettre en images et à décliner pour une campagne de sensibilisation"
 sidebar:
   order: 2
   badge:
-    text: SAÉ 3.DWeb-DI.03
+    text: SAÉ 3.03
     variant: note
 ---
 
@@ -14,9 +14,10 @@ import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
-import * as code from '@/code/03-front-moderne/09-projets-du-semestre/02-sae-3-dweb-di-03';
+import AC from '@/components/pedagogy/AC.astro';
+import * as code from '@/code/03-front-moderne/09-projets-du-semestre/02-sae-3-03';
 
-Cette page est une **piste de sujet complète** pour la SAÉ 3.DWeb-DI.03 « Concevoir des
+Cette page est une **piste de sujet complète** pour la SAÉ 3.03 « Concevoir des
 visualisations de données pour le web et une application interactive ». Le commanditaire, son
 message, les jeux de données, les jalons et la grille d'évaluation sont ici. Le syndicat, ses
 communes et ses tonnages sont **fictifs** : ils ont été construits pour l'exercice et ne décrivent
@@ -49,16 +50,24 @@ cuisine distribué à chaque foyer. Sa chargée de communication vous écrit :
 
 ## La problématique
 
-> Comment concevoir des visualisations de données apportant une information pertinente et
-> appuyant une communication ?
+> Comment transformer des données en visualisations claires, interactives et adaptées à un
+> objectif de communication ?
 
-C'est la question du programme national pour cette SAÉ. Le mot clé est **appuyant** : une
+C'est la question du programme national pour cette SAÉ. Le mot clé est **adaptées** : une
 visualisation sert ici un message de campagne, mais elle ne doit jamais tordre les données pour lui.
 Votre première responsabilité est envers les chiffres ; la seconde envers le message.
+
+Le programme précise que les données peuvent vous être confiées **déjà analysées et
+interprétées** : votre rôle est alors surtout de les mettre en forme et de les valoriser. Ce sujet
+vous donne les données brutes, parce que c'est le cas le plus fréquent chez un petit commanditaire.
+Si votre équipe pédagogique choisit de fournir les indicateurs déjà calculés, la partie « Analyse »
+se réduit à leur vérification, et le reste du cahier des charges ne change pas.
 
 ## Cahier des charges
 
 ### Analyse
+
+Cette partie peut être allégée si les indicateurs vous sont fournis (voir ci-dessus).
 
 - Comprendre et **nettoyer** les données : ce qu'est chaque flux, ce que signifie une cellule vide,
   quelles lignes posent problème et ce que vous en faites.
@@ -89,7 +98,17 @@ Votre première responsabilité est envers les chiffres ; la seconde envers le m
   illustrations ou photographies), avec ses sources et ses licences.
 - Une **animation** au service de la compréhension : transition animée entre deux états d'un
   graphique, ou court contenu animé (30 à 60 secondes) pour les réseaux sociaux, construit à partir
-  des vrais chiffres.
+  des vrais chiffres. Il peut être réalisé ou généré avec une IA, à condition que chaque chiffre
+  affiché soit vérifié et que l'usage soit noté dans le journal.
+
+### Déclinaison multisupport
+
+- Le message et au moins une visualisation sont **déclinés** pour un autre support que le site :
+  une affiche A3 pour les mairies, une carte postale glissée dans les bacs, ou un format vertical
+  pour les réseaux. La déclinaison reprend l'identité visuelle et les mêmes chiffres, adaptés au
+  format (moins de données, lecture à distance, pas d'interaction).
+- Vous pouvez utiliser une IA pour explorer plusieurs pistes de mise en page ou d'illustration ;
+  gardez les pistes écartées et dites pourquoi vous les avez écartées.
 
 ### Technique
 
@@ -126,8 +145,8 @@ Votre première responsabilité est envers les chiffres ; la seconde envers le m
 
 | Fichier | Contenu | Lignes |
 |---|---|---|
-| [collecte-2024-2025.csv](/sae/sae-3-dweb-di-03/collecte-2024-2025.csv) | Tonnages mensuels collectés : `mois` (AAAA-MM), `code_commune`, `flux`, `tonnes` | un peu moins d'un millier |
-| [communes.csv](/sae/sae-3-dweb-di-03/communes.csv) | Les dix communes : code, nom, population, latitude, longitude, typologie (urbaine, périurbaine, rurale), mois de début de la collecte des biodéchets | 10 |
+| [collecte-2024-2025.csv](/sae/sae-3-03/collecte-2024-2025.csv) | Tonnages mensuels collectés : `mois` (AAAA-MM), `code_commune`, `flux`, `tonnes` | un peu moins d'un millier |
+| [communes.csv](/sae/sae-3-03/communes.csv) | Les dix communes : code, nom, population, latitude, longitude, typologie (urbaine, périurbaine, rurale), mois de début de la collecte des biodéchets | 10 |
 
 Les premières lignes de l'export de collecte :
 
@@ -204,7 +223,8 @@ nécessaire.
 3. **L'application interactive**, intégrée au site ou servie à part.
 4. **La planche iconographique** (pictogrammes, couleurs, typographie, illustrations) avec les
    sources et les licences.
-5. **L'animation** (transition de graphique ou contenu pour les réseaux) et son script ou story-board.
+5. **L'animation** (transition de graphique ou contenu pour les réseaux) et son script ou story-board,
+   et **la déclinaison** pour un autre support.
 6. **Le dépôt** : script de nettoyage et de calcul, tests, code du site et de l'application,
    README, journal de décisions.
 7. **La présentation au commanditaire** : quinze minutes, devant une personne qui joue la chargée de
@@ -219,7 +239,7 @@ nécessaire.
 | **3** | Choix des représentations, iconographie | Croquis des visualisations avec leur titre-message ; planche iconographique ; palette vérifiée |
 | **4** | Site de campagne | Trois visualisations en ligne, responsive, avec alternative textuelle et tableau ; page « méthode » |
 | **5** | Application interactive et carte | Recherche de sa commune, navigation dans le temps et les flux, carte ; utilisable au clavier |
-| **6** | Animation, recette, présentation | Animation livrée ; relecture croisée des chiffres par une autre équipe ; présentation répétée |
+| **6** | Animation, déclinaison, recette, présentation | Animation et déclinaison livrées ; relecture croisée des chiffres par une autre équipe ; présentation répétée |
 | **Rendu** | Présentation au commanditaire, oral, modification en direct | — |
 
 ## Chapitres du livre mobilisés
@@ -233,7 +253,11 @@ nécessaire.
 - **Intégrer et animer** : [Responsive design](/02-integration-maitrisee/01-css-avance/03-responsive/),
   [Animations et transitions](/02-integration-maitrisee/01-css-avance/02-animations/),
   [Images, audio et vidéo](/01-fondations/02-html-semantique/05-medias/),
-  [Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/).
+  [Accessibilité WCAG](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/),
+  [Médias riches](/03-front-moderne/02-du-vanilla-aux-frameworks/06-medias-riches/).
+- **Intégration avancée** : [Sass et frameworks CSS](/03-front-moderne/08-integration-avancee/01-sass-et-frameworks-css/),
+  [l'accessibilité selon le RGAA](/03-front-moderne/08-integration-avancee/02-accessibilite-rgaa/),
+  [Écoconception](/03-front-moderne/08-integration-avancee/03-ecoconception/).
 - **Application** : [Décomposer une interface](/03-front-moderne/01-penser-en-composants/01-decomposer/),
   [Props, état, cycle de vie](/03-front-moderne/01-penser-en-composants/02-props-etat-cycle/),
   [Communication entre composants](/03-front-moderne/01-penser-en-composants/03-communication/).
@@ -300,6 +324,22 @@ nécessaire.
   </ol>
 </LLMActivity>
 
+## Garder des traces pour le PAÉ
+
+Cette SAÉ relève de deux compétences, Créer et Développer : ses traces peuvent nourrir le **PAÉ 3.13**
+(créer) comme le **PAÉ 3.14** (développer), deux PAÉ intermédiaires et formatifs au S3. Le
+processus est celui décrit dans le sujet de la
+[SAÉ 3.01](/03-front-moderne/09-projets-du-semestre/01-sae-3-01/#garder-des-traces-pour-le-paé) :
+gardez les traces au moment où elles existent, dans un dossier `preuves/` du dépôt.
+
+| Trace à garder | Où la trouver | Ce qu'elle peut prouver |
+|---|---|---|
+| Un titre-message, le calcul qui le vérifie et l'objection à laquelle il a résisté | Journal de décisions | Des données mises en forme pour informer sans les tordre (<AC code="AC23.05" court />) |
+| La même visualisation sur le site et sur la déclinaison, avec ce qui a changé et pourquoi | Planche iconographique, déclinaison | Une identité et une interface déclinées (<AC code="AC23.01" court />, <AC code="AC23.03" court />) |
+| Le test d'un indicateur sur un jeu d'essai calculé à la main | Sortie des tests | Un calcul prouvé, pas seulement plausible |
+| L'application utilisée au clavier et la mise à jour annoncée par un lecteur d'écran | Courte vidéo, audit | Une interaction riche et accessible (<AC code="AC24.04" court />) |
+| Le poids de la page d'accueil, mesuré avant et après optimisation | Dossier `preuves/` | Une page responsive et optimisée (<AC code="AC24.01" court />) |
+
 ## Grille d'évaluation
 
 La note suit la pondération proposée dans le prologue
@@ -310,23 +350,39 @@ individuels ; les autres volets sont communs, modulés par les contributions vis
 
 | Volet (poids) | Critères observables | AC |
 |---|---|---|
-| **Oral de justification (30 %)** | Explique le calcul d'un indicateur désigné et ce qu'il ne mesure pas · justifie le choix d'une représentation contre une autre · défend un titre-message face à une objection · justifie l'iconographie et la palette · répond à une contrainte modifiée (nouvel export, nouvelle commune) en raisonnant | AC21.03, AC23.02, AC23.05 |
-| **Modification en direct (20 %)** | Sans assistant, en temps limité : la modification (nouvel indicateur, nouveau filtre, changement d'échelle ou de période) est faite dans le code de calcul ou de rendu, pas dans les données · elle reste accessible · l'étudiant commente ce qu'il fait | AC24.01, AC24.03 |
-| **Preuves écrites (20 %)** | Tests des indicateurs sur jeux d'essai · relecture croisée des chiffres publiés · audit d'accessibilité des visualisations et de l'application · vérification de la palette · poids de page mesuré · chaque preuve dit ce qu'elle ne couvre pas | AC21.03, AC24.01 |
-| **Journal de décisions (15 %)** | Anomalies trouvées et décisions · messages écartés et pourquoi · questions au commanditaire · usages de l'IA et corrections | AC21.03 |
-| **Résultat livré (15 %)** | Note d'analyse claire · site et application en ligne, responsive · carte · iconographie sourcée · animation au service du message · présentation au commanditaire · IA autorisée | AC23.02, AC23.05, AC23.06, AC24.01, AC24.03 |
+| **Oral de justification (30 %)** | Explique le calcul d'un indicateur désigné et ce qu'il ne mesure pas · justifie le choix d'une représentation contre une autre · défend un titre-message face à une objection · justifie l'iconographie, la palette et la déclinaison · répond à une contrainte modifiée (nouvel export, nouvelle commune) en raisonnant | <AC code="AC23.01" court />, <AC code="AC23.05" court /> |
+| **Modification en direct (20 %)** | Sans assistant, en temps limité : la modification (nouvel indicateur, nouveau filtre, changement d'échelle ou de période) est faite dans le code de calcul ou de rendu, pas dans les données · elle reste accessible · l'étudiant commente ce qu'il fait | <AC code="AC24.01" court />, <AC code="AC24.04" court /> |
+| **Preuves écrites (20 %)** | Tests des indicateurs sur jeux d'essai · relecture croisée des chiffres publiés · audit d'accessibilité des visualisations et de l'application · vérification de la palette · poids de page mesuré · chaque preuve dit ce qu'elle ne couvre pas | <AC code="AC23.05" court />, <AC code="AC24.01" court /> |
+| **Journal de décisions (15 %)** | Anomalies trouvées et décisions · messages écartés et pourquoi · pistes graphiques explorées avec l'IA et écartées · questions au commanditaire · usages de l'IA et corrections | <AC code="AC23.06" court /> |
+| **Résultat livré (15 %)** | Note d'analyse claire · site et application en ligne, responsive · carte · iconographie sourcée · animation au service du message · déclinaison multisupport · présentation au commanditaire · IA autorisée | <AC code="AC23.01" court />, <AC code="AC23.03" court />, <AC code="AC23.04" court />, <AC code="AC24.01" court />, <AC code="AC24.04" court /> |
 
-**PN visé** : SAÉ 3.DWeb-DI.03 ; AC21.03, AC23.02, AC23.05, AC23.06, AC24.01, AC24.03 ; ressources
-mobilisées R3.DWeb-DI.09 Création et design interactif (UI), R3.10 Culture artistique, R3.11
-Audiovisuel et motion design, R3.12 Développement front et intégration, R3.15 Représentation et
-traitement de l'information.
+**PN visé** (PN 2027, p. 251-252) : SAÉ 3.03, compétences Créer et Développer ; <AC code="AC23.01" />,
+<AC code="AC23.03" />, <AC code="AC23.04" />, <AC code="AC23.05" />, <AC code="AC23.06" />,
+<AC code="AC24.01" />, <AC code="AC24.04" /> ; ressources mobilisées R3.08 Création et design
+interactif (UI), R3.09 Culture artistique, R3.10 Audiovisuel et animation, R3.11 Intégration
+avancée, R3.DWeb-DI.12 Développement front et événementiel, R3.DWeb-DI.13 Développement back,
+R3.15 Culture scientifique. Dans ce livre : R3.11 (groupe 3.8), R3.DWeb-DI.12 (groupes 3.2 et 3.6)
+et R3.DWeb-DI.13 (si l'application est servie par un back-end).
 
-<TeacherNote title="Mener la SAÉ 3.DWeb-DI.03 avec ce sujet">
+<TeacherNote title="Mener la SAÉ 3.03 avec ce sujet">
 
 **Positionnement :** au S3, après le groupe 3.6 (ou en parallèle de 3.6.2). Les semaines 3 et 6
-mobilisent R3.DWeb-DI.09 et R3.11 ; si ces heures sont séparées, la planche iconographique et
-l'animation peuvent y être produites. Le déroulé suppose six séances encadrées de 3 h et un rendu de
-3 h, à adapter.
+mobilisent R3.08 (UI) et R3.10 (audiovisuel et animation) ; si ces heures sont séparées, la
+planche iconographique, l'animation et la déclinaison peuvent y être produites. Le déroulé suppose
+six séances encadrées de 3 h et un rendu de 3 h, à adapter.
+
+**Du PN 2022 au PN 2027 :** la SAÉ 3.DWeb-DI.03 devient la SAÉ 3.03, commune à tous les parcours.
+La problématique ne demande plus d'analyse statistique : les données peuvent être fournies
+« éventuellement pré-analysées et interprétées ». Deux options : garder les données brutes
+(analyse en semaines 1 et 2, comme ci-dessous, en lien avec R3.15 Culture scientifique), ou
+fournir les indicateurs calculés et réduire les semaines 1 et 2 à leur vérification, ce qui libère
+une séance pour la déclinaison multisupport, nouvelle au PN 2027 (<AC code="AC23.01" court />,
+<AC code="AC23.03" court />). Le prototypage de parcours et le back office, visés par la version
+2022 de cette SAÉ, ne le sont plus ; les éléments multimédia (<AC code="AC23.04" court />) et les
+interactions riches (<AC code="AC24.04" court />) le sont.
+
+**PAÉ 3.13 et 3.14 :** les traces de l'encart PAÉ servent aux deux PAÉ intermédiaires du S3 ;
+coordonnez-vous avec l'enseignant de PPP (R3.18).
 
 **Déroulé suggéré (séances de 3 h) :**
 - **Séance 1** : lecture du sujet et de la note du syndicat — 30 min ; chargement typé du CSV —
@@ -339,8 +395,8 @@ l'animation peuvent y être produites. Le déroulé suppose six séances encadr�
   — 1 h.
 - **Séance 5** : application, recherche et navigation — 1 h 30 ; carte — 1 h ; accessibilité clavier
   — 30 min.
-- **Séance 6** : animation — 1 h 15 ; relecture croisée des chiffres — 45 min ; répétition de la
-  présentation — 1 h.
+- **Séance 6** : animation et déclinaison — 1 h 15 ; relecture croisée des chiffres — 45 min ;
+  répétition de la présentation — 1 h.
 - **Rendu (3 h)** : présentation par équipe devant le commanditaire (joué par un enseignant), puis
   oral et modification en direct individuels, à dimensionner selon le nombre d'équipes.
 

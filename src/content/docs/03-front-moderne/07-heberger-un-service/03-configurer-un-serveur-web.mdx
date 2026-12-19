@@ -1,10 +1,10 @@
 ---
 title: Configurer un serveur web
-description: "Apache, Nginx, hôtes virtuels, réécriture, redirections, droits, certificats et médias lourds"
+description: "Apache, Nginx, hôtes virtuels, réécriture, redirections, droits, certificats ; travailler à plusieurs sur un serveur, cookies de session sécurisés ; médias lourds"
 sidebar:
-  order: 9
+  order: 3
   badge:
-    text: R4.DWeb-DI.08
+    text: R3.14
     variant: note
 ---
 
@@ -15,19 +15,19 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import LLMActivity from '@/components/interactive/LLMActivity';
-import * as code from '@/code/04-specialisation/03-deploiement/01-serveur-web';
-import Reactiver from '@/components/pedagogy/Reactiver.astro';
+import * as code from '@/code/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web';
+import AC from '@/components/pedagogy/AC.astro';
 
 Jusqu'ici, « mettre en ligne » voulait dire déposer des fichiers chez un hébergeur et laisser faire.
 Mais entre le navigateur et vos fichiers, un programme décide de tout : quelle adresse correspond à
 quel fichier, quelles adresses sont redirigées, quels en-têtes accompagnent la réponse, qui a le
-droit de lire quoi. Ce programme, c'est le **serveur web**. Au S3, en
+droit de lire quoi. Ce programme, c'est le **serveur web**. En
 [installant un service](/03-front-moderne/07-heberger-un-service/01-installer-un-service/), vous avez
 lu le `.htaccess` de ce livre. Ce chapitre vous apprend à écrire le vôtre sur un hébergement
-mutualisé, où ce fichier est votre seul levier, puis à configurer un serveur que vous administrez. Le [chapitre suivant](/04-specialisation/03-deploiement/02-deploiement/)
-s'occupe d'y envoyer votre code.
-
-<Reactiver groupe="4.3" />
+mutualisé, où ce fichier est votre seul levier, puis à configurer un serveur que vous administrez,
+à plusieurs et sans affaiblir les cookies de session de votre application. Au S4,
+[Déployer une application](/04-specialisation/03-deploiement/02-deploiement/) s'occupera d'y
+envoyer votre code par un script reproductible.
 
 ## Qui répond à la requête ?
 
@@ -284,8 +284,7 @@ sudo systemctl reload nginx    # appliquer sans couper les connexions en cours
 `try_files` essaie les candidats dans l'ordre : le fichier, puis le dossier, puis le dernier
 élément (une erreur 404 ou `index.html`). Côté Express, déclarez que vous êtes derrière un proxy
 (`app.set('trust proxy', 1)`), sinon `req.ip` vaut toujours l'adresse du proxy et les cookies
-`secure` ne sont pas posés (voir
-[Authentification](/04-specialisation/02-back-profondeur/02-authentification/)). Deux pièges de
+`secure` ne sont pas posés (voir [plus bas](#cookies-et-sessions--la-part-du-serveur)). Deux pièges de
 Nginx : un `add_header` placé dans un `location` **remplace** ceux déclarés au niveau du `server`
 au lieu de s'y ajouter, et `proxy_pass http://127.0.0.1:3000/;` (avec une barre oblique finale)
 retire le préfixe `/api/` de l'adresse transmise, contrairement à la version sans barre.
@@ -360,6 +359,58 @@ Un piège découle de l'ordre des opérations : la connexion chiffrée s'établi
 serveur ne lise la moindre règle. Si le certificat ne couvre pas `www.exemple.fr`, la redirection
 de `https://www.exemple.fr` vers `https://exemple.fr` ne s'exécute jamais : le navigateur affiche
 d'abord une alerte de sécurité.
+
+## Travailler à plusieurs sur un serveur
+
+Le serveur d'un projet est partagé : l'équipe y déploie, le commanditaire y relit la préproduction.
+Le versionnement en équipe (branches, *pull requests*, revue, conflits) a été vu au S2 dans
+[Travail collaboratif](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/) ; il ne
+s'arrête pas au code. Quatre règles évitent que la configuration du serveur devienne le fichier
+que personne n'ose plus toucher :
+
+1. **La configuration est versionnée.** Le `.htaccess`, le fichier du site Nginx et un
+   `.env.example` (jamais le `.env`) vivent dans le dépôt, à côté du code. Une modification passe
+   par une branche et une *pull request*, comme le reste. Si une urgence oblige à corriger un
+   fichier directement sur le serveur, la correction est reportée dans le dépôt le jour même ;
+   sinon le prochain déploiement l'efface.
+2. **Le serveur reçoit ce que contient la branche principale.** On déploie depuis le dépôt (un
+   `git pull` dans le dossier du site, ou une archive de `main`), pas en déposant par FTP des
+   fichiers venus du poste de chacun : personne ne saurait plus quelle version tourne. Le S4 en fait
+   un script, avec retour arrière.
+3. **Une préproduction par hôte virtuel.** `preprod.exemple.fr` est un second hôte virtuel, avec
+   sa propre racine et un certificat qui couvre son nom, protégé par un mot de passe comme au S2
+   ([protéger une préproduction](/02-integration-maitrisee/07-heberger-et-reseaux/02-exploiter-un-hebergement/#dans-le-navigateur--protéger-une-préproduction)).
+   Une branche y est vérifiée avant d'être fusionnée.
+4. **Un compte par personne, un groupe pour l'équipe.** Pas de mot de passe partagé : chacun se
+   connecte avec sa [clé SSH](/02-integration-maitrisee/07-heberger-et-reseaux/03-securite-et-chiffrement/#les-clés-ssh).
+   Les fichiers du site appartiennent au groupe de l'équipe, avec les droits de la
+   [section précédente](#droits-daccès-unix) : l'équipe écrit, le serveur web lit, les autres
+   comptes rien. L'historique Git dit qui a changé quoi.
+
+### Cookies et sessions : la part du serveur
+
+[Sessions, cookies et droits d'accès](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/)
+a posé les [attributs d'un cookie](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/#http-oublie-tout-le-cookie-sen-souvient)
+(`HttpOnly`, `Secure`, `SameSite`) et la
+[configuration d'`express-session`](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/#mettre-en-place-express-session).
+Une fois l'application en ligne, leur sécurité dépend aussi du serveur :
+
+- **`Secure` suppose HTTPS partout** : toute adresse `http://` redirigée, un certificat qui couvre
+  tous les noms servis. Derrière un proxy inverse, Express doit savoir qu'il y est
+  (`app.set('trust proxy', 1)`) : sinon il croit la connexion non chiffrée et ne pose jamais le
+  cookie, et la connexion « ne marche pas » en production seulement.
+- **HSTS** (`Strict-Transport-Security`, vu plus haut) empêche le navigateur de revenir en HTTP,
+  même quand l'utilisateur tape l'adresse sans `https://`.
+- **Le secret de session et l'accès à la base** sont des variables d'environnement, dans un
+  `.env` lisible par le seul compte de l'application (`chmod 600`) et rangé hors de la racine
+  servie : un `.env` placé dans `public/` se télécharge comme n'importe quel fichier.
+
+La preuve tient en une commande, à lancer sur la version en ligne :
+
+```bash
+curl -si -X POST -d "email=…&motDePasse=…" https://exemple.fr/connexion | grep -i '^set-cookie'
+# attendu : Set-Cookie: festival.sid=…; Path=/; HttpOnly; Secure; SameSite=Lax
+```
 
 ## Servir des médias lourds
 
@@ -471,21 +522,27 @@ l'accessibilité du lecteur : sous-titres (fichier `.vtt` et balise `<track>`), 
   </p>
 </LLMActivity>
 
-<TeacherNote title="Configurer un serveur web — R4.DWeb-DI.08">
+<TeacherNote title="Configurer un serveur web — R3.14">
 
-**Visée :** AC24.06 « Configurer une solution d'hébergement adaptée aux besoins », dans la ressource R4.DWeb-DI.08 (items « configurations particulières des serveurs web » et « hébergements spécifiques ») et en appui de la SAÉ 4.DWeb-DI.01. Le déploiement lui-même est au chapitre suivant ; l'automatisation (CI/CD, Docker) au S5.
+**Visée :** <AC code="AC24.06" />, dans la ressource R3.14 du PN 2027 (« configurations particulières des serveurs web : hôte virtuel, réécriture d'URL, redirection, droit d'accès, gestion de certificats », « travail collaboratif sur un projet de développement, versionnement », « sécurisation des cookies et des sessions ») ; la dernière section touche <AC code="AC24.03" court />, que R3.14 vise pour la sécurité du back office. Le chapitre était au S4 (R4.DWeb-DI.08 du PN 2022) : le PN 2027 remonte ces configurations au S3. Il sert la SAÉ 3.01 (« L'application conçue doit être hébergée de manière sécurisée »). Le déploiement par script reste au S4 ([Déployer une application](/04-specialisation/03-deploiement/02-deploiement/)), l'automatisation (CI/CD, Docker) au S5.
 
-**Matériel :** un compte cPanel de TP par binôme (ou un sous-domaine chacun), et si possible une machine Linux (VPS de TP, WSL ou conteneur) pour Nginx et les droits.
+**Matériel :** un compte cPanel de TP par binôme (ou un sous-domaine chacun), et si possible une machine Linux (VPS de TP, WSL ou conteneur) pour Nginx et les droits. Pour la section sur les cookies, l'application du [back office](/03-front-moderne/03-serveur-et-donnees/06-back-office/) ou celle de la SAÉ 3.01.
 
-**Déroulé suggéré (TP 2 h) :**
-1. Qui répond à une requête : Apache, Nginx, Node derrière un proxy inverse, hôte virtuel — 15 min
-2. `.htaccess` sur le mutualisé : réécriture contre redirection, quiz des redirections — 20 min
-3. Simulateur : suivre les adresses proposées, case « proxy », exercice du saut unique — 25 min
-4. En-têtes de cache et de sécurité, déposés sur l'hébergement de TP et vérifiés avec `curl -I` — 15 min
-5. Lecture comparée de la configuration Nginx — 10 min
-6. Droits Unix : quiz, puis `chmod` et `chown` sur une machine Linux — 15 min
-7. Certificats et médias lourds : requête partielle (statut 206) observée dans l'onglet Réseau sur une vidéo — 10 min
-8. Lancement de l'activité IA (prouver par `curl -I`), à terminer en autonomie — 10 min
+**Déroulé suggéré (deux TP de 2 h, plus 1 h de TD) :**
+- **TP 1 (2 h)**
+  1. Qui répond à une requête : Apache, Nginx, Node derrière un proxy inverse, hôte virtuel — 15 min
+  2. `.htaccess` sur le mutualisé : réécriture contre redirection, quiz des redirections — 20 min
+  3. Simulateur : suivre les adresses proposées, case « proxy », exercice du saut unique — 40 min
+  4. En-têtes de cache et de sécurité, déposés sur l'hébergement de TP et vérifiés avec `curl -I` — 25 min
+  5. Lancement de l'activité IA (prouver par `curl -I`), à terminer en autonomie — 20 min
+- **TP 2 (2 h)**
+  1. Lecture comparée de la configuration Nginx, `trust proxy` — 20 min
+  2. Droits Unix : quiz, puis `chmod` et `chown` sur une machine Linux — 25 min
+  3. Certificats : noms couverts, date d'expiration, piège du `www` — 20 min
+  4. Sur le service de la SAÉ 3.01 : hôte virtuel de préproduction protégé, redirections, en-têtes, cookie de session vérifié par `curl` — 55 min
+- **TD (1 h)** : « Travailler à plusieurs sur un serveur » — les quatre règles appliquées au dépôt de la SAÉ (fichiers de configuration versionnés, `.env.example`, comptes et groupe, préproduction), en reprenant [Travail collaboratif](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/) sans le refaire.
+
+**Servir des médias lourds :** cette section dépasse R3.14. Le PN 2027 place les « hébergements spécifiques (flux audio, vidéo) » en R5.DWeb-DI.10 (S5) ; elle y sera déplacée avec le passage du S5 au PN 2027. Elle reste ici d'ici là, en lecture pour les équipes qui publient des vidéos ([Audio et vidéo sur mesure](/03-front-moderne/02-du-vanilla-aux-frameworks/06-medias-riches/) y renvoie) ; elle n'est dans aucune séance du S3.
 
 **Erreurs fréquentes :**
 - Tester une redirection en 301 : le navigateur la mémorise, et la correction « ne marche pas ». Tester en 302 ou en navigation privée, avec `curl -I`.

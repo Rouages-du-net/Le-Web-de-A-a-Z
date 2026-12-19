@@ -52,7 +52,7 @@ export const COUVERTURE: Couverture[] = [
   },
   {
     code: 'AC14.02', etat: 'couvert',
-    chapitres: '0.4 Apprendre avec l’IA (« Comment un modèle de langage produit une réponse », « Où les modèles se trompent encore ») · 0.5 Installer son poste (« Configurer un assistant IA dans l’éditeur ») · 2.6.1 Un premier serveur (« Documenter son code avec l’IA, puis vérifier ») · activités IA des parties 1 et 2 (1.1.3, 1.2.2, 1.2.5, 1.4.5, 2.3.4, 2.6.1) · séances IN12 (R1.10), I5 (R2.11) et SV5 (R2.12)',
+    chapitres: '0.4 Apprendre avec l’IA (« Comment un modèle de langage produit une réponse », « Où les modèles se trompent encore ») · 0.5 Installer son poste (« Configurer un assistant IA dans l’éditeur ») · 2.6.1 Un premier serveur (« Documenter son code avec l’IA, puis vérifier ») · activités IA des parties 1 et 2 (1.1.3, 1.2.2, 1.2.5, 1.4.5, 2.3.4, 2.6.1) · séances IN12 (R1.10), I5 (R2.11) et SV5 (R2.12) · prolongé au S3 par 3.8.4 De la maquette au composant (code généré relu de façon critique)',
   },
   {
     code: 'AC14.03', etat: 'couvert',
@@ -73,29 +73,28 @@ export const COUVERTURE: Couverture[] = [
   // ── C4 Développer, niveau 2 ──
   {
     code: 'AC24.01', etat: 'couvert',
-    chapitres: '2.1.3 Responsive design · 3.2.5 Sass et frameworks CSS · 3.6.2 Graphiques interactifs · 4.1.2 Performance front-end · 4.1.4 Design systems · 3.7.1 Installer un service web',
+    chapitres: '2.1.3 Responsive design · 3.8 Intégration avancée (3.8.1 Sass et frameworks CSS · 3.8.2 Auditer et corriger avec le RGAA · 3.8.3 Écoconcevoir une interface · 3.8.4 De la maquette au composant) · 3.6.2 Graphiques interactifs · 4.1.2 Performance front-end · 4.1.4 Design systems · 3.7.1 Installer un service web · SAÉ 3.01 et 3.03',
   },
   {
-    code: 'AC24.02', etat: 'partiel', lot: 2,
-    chapitres: '3.1.4 Objets et classes · 3.4 Structures de données et complexité · 3.5 Patterns de conception · 4.2.1 Architecture serveur · 3.3.6 Un back office',
-    aFaire: 'modéliser un parcours utilisateur (automates, états-transitions, UML) : chapitre « Modéliser une interface »',
+    code: 'AC24.02', etat: 'couvert',
+    chapitres: '3.1.4 Objets et classes · 3.3.7 Modéliser une interface : automates, états et transitions, UML · 3.4 Structures de données et complexité · 3.5 Patterns de conception · 3.3.6 Un back office · 4.2.1 Architecture serveur · SAÉ 3.01 (diagramme d’états et choix d’architecture)',
   },
   {
     code: 'AC24.03', etat: 'couvert',
-    chapitres: '3.3.5 Sessions, cookies et droits d’accès · 3.3.6 Un back office · 4.2.1 à 4.2.3 Architecture, authentification, ORM · 4.2.6 XML et services web',
+    chapitres: '3.3.1 Comprendre le back-end (contrôleur et route) · 3.3.5 Sessions, cookies et droits d’accès (rôles) · 3.3.6 Un back office · 3.7.3 Configurer un serveur web (cookies et sessions côté serveur) · SAÉ 3.01 · 4.2.1 à 4.2.3 Architecture, authentification, ORM · 4.2.6 XML et services web',
   },
   {
     code: 'AC24.04', etat: 'couvert',
-    chapitres: '3.1.3 Communication entre composants · 3.2.4 État global · 3.2.6 Audio et vidéo sur mesure · 3.5.4 Patterns de comportement · 3.6 Visualiser des données · 4.1.1 State management avancé · 4.4 Dispositifs interactifs',
+    chapitres: '3.1.3 Communication entre composants · 3.2.4 État global · 3.2.6 Audio et vidéo sur mesure · 3.5.4 Patterns de comportement · 3.6 Visualiser des données · SAÉ 3.03 · 4.1.1 State management avancé · 4.4 Dispositifs interactifs',
   },
   {
-    code: 'AC24.05', etat: 'couvert', lot: 2,
-    chapitres: 'activités IA des parties 3 et 4 (niveaux de supervision « Prouver par les tests » et « Spécifier et superviser un agent ») · 4.1.3 Tests front-end (« Générer des tests avec l’IA »)',
-    aFaire: 'rendre explicites les volets « accélérer » et « optimiser », et rattacher les activités à l’AC (lots 2 et 3)',
+    code: 'AC24.05', etat: 'couvert', lot: 3,
+    chapitres: '3.8.4 De la maquette au composant · activités IA de 3.8.2, 3.8.3 et 3.3.7 · activités IA des parties 3 et 4 (niveaux de supervision « Prouver par les tests » et « Spécifier et superviser un agent ») · SAÉ 3.01 (journal des usages de l’IA) · 4.1.3 Tests front-end (« Générer des tests avec l’IA »)',
+    aFaire: 'volets « accélérer » et « optimiser » explicites au S3 (3.8) ; rattacher les activités du S4 à l’AC (lot 3)',
   },
   {
     code: 'AC24.06', etat: 'couvert',
-    chapitres: '3.7.1 Installer un service web · 3.7.2 Nom de domaine et DNS · 4.3.1 Configurer un serveur web · 4.3.2 Déployer une application',
+    chapitres: '3.7.1 Installer un service web · 3.7.2 Nom de domaine et DNS · 3.7.3 Configurer un serveur web (ancien 4.3.1) · 4.3.2 Déployer une application',
   },
   // ── C4 Développer, niveau 3 ──
   {
@@ -141,22 +140,25 @@ export const COUVERTURE: Couverture[] = [
   { code: 'AC11.05', etat: 'partiel', chapitres: '2.5.2 Travail collaboratif · SAÉ 1.05, SAÉ 2.01 et SAÉ 2.03 (livrables, jalons, journal de décisions, traces pour les PAÉ 1.14 et 2.14)', aFaire: 'la gestion de projet proprement dite relève des ressources de Concevoir' },
   { code: 'AC11.06', etat: 'hors-perimetre', chapitres: '— (PPP)' },
   { code: 'AC21.01', etat: 'partiel', lot: 3, chapitres: 'sujet de SAÉ 4.DWeb-DI.01 (enquête de terrain)' },
-  { code: 'AC21.02', etat: 'partiel', lot: 2, chapitres: 'sujets de SAÉ 3.DWeb-DI.01 et 4.DWeb-DI.01' },
-  { code: 'AC21.03', etat: 'partiel', lot: 2, chapitres: 'sujet de SAÉ 3.DWeb-DI.01 (maquette interactive et premier test) · 4.4.2 Entrées et capteurs · 5.1.6 TP réalité virtuelle' },
+  { code: 'AC21.02', etat: 'partiel', lot: 3, chapitres: 'sujets de SAÉ 3.01 et 4.DWeb-DI.01' },
+  { code: 'AC21.03', etat: 'partiel', lot: 3, chapitres: 'sujet de SAÉ 3.01 (maquette interactive et premier test) · 3.3.7 Modéliser une interface · 4.4.2 Entrées et capteurs · 5.1.6 TP réalité virtuelle' },
   { code: 'AC21.04', etat: 'couvert', chapitres: '4.5.1 Travailler en agile · 4.5.2 Arriver sur un projet · 2.5.2 Travail collaboratif · 5.3.4 Intégration et déploiement continus' },
   { code: 'AC21.05', etat: 'partiel', lot: 3, chapitres: '5.3.3 RGPD et données personnelles · 4.5.2 Arriver sur un projet', aFaire: 'droit du numérique côté données seulement ; droit d’auteur et contrats hors périmètre' },
   { code: 'AC21.06', etat: 'partiel', lot: 3, chapitres: '4.5.2 Arriver sur un projet (réseau, codes écrits)' },
-  { code: 'AC31.01', etat: 'partiel', lot: 4, chapitres: 'sujets de SAÉ 3.DWeb-DI.01 et 4.DWeb-DI.01 (recommandations)', aFaire: 'boucle UX du projet intégrateur' },
+  { code: 'AC31.01', etat: 'partiel', lot: 4, chapitres: 'sujets de SAÉ 3.01 et 4.DWeb-DI.01 (recommandations)', aFaire: 'boucle UX du projet intégrateur' },
   { code: 'AC31.02', etat: 'partiel', lot: 4, chapitres: '4.5.1 Travailler en agile (itérations) · sujets de SAÉ', aFaire: 'boucle UX du projet intégrateur' },
   { code: 'AC31.03', etat: 'partiel', lot: 4, chapitres: '4.5.1 Travailler en agile (récits, critères d’acceptation) · 6.3.1 Microservices et livraison (contrats)', aFaire: 'boucle UX du projet intégrateur' },
   { code: 'AC31.04', etat: 'partiel', lot: 5, chapitres: '5.4.4 Présenter et défendre son projet · 6.3.2 Réussir le stage de fin de cursus', aFaire: 'le volet entrepreneurial relève de R5.03 et R6.01' },
   { code: 'AC31.05', etat: 'couvert', lot: 5, chapitres: '5.4.1 De l’idée au déploiement · 4.5.1 Travailler en agile · 6.3.2 Réussir le stage de fin de cursus', aFaire: 'rattachement explicite (ancien AC35.01)' },
   { code: 'AC31.06', etat: 'couvert', lot: 5, chapitres: '2.5.3 Accessibilité WCAG · 4.1.2 Performance · 4.1.3 Tests · 4.2.4 Sécurité · 5.3.6 Surveiller en production · 5.4.2 Documentation · 6.1.1 et 6.1.2 Tests · 6.3.1 · 6.3.2', aFaire: 'rattachement explicite (ancien AC35.02)' },
   // ── C2 Communiquer et C3 Créer : seuls les AC auxquels le livre touche ──
-  { code: 'AC22.03', etat: 'couvert', lot: 2, chapitres: '4.1.5 SEO pour développeurs · 3.7.1 Installer un service web · 5.1.1 SSR, SSG, ISR', aFaire: 'rattacher le SEO à Communiquer (ancien AC24.05)' },
-  { code: 'AC13.05', etat: 'couvert', chapitres: '1.2.5 Images, audio et vidéo · 3.2.5 Sass et frameworks CSS (srcset, LCP)' },
-  { code: 'AC23.03', etat: 'partiel', lot: 3, chapitres: '4.1.4 Design systems' },
-  { code: 'AC23.05', etat: 'couvert', lot: 2, chapitres: '3.6.1 Des données aux indicateurs · 3.6.2 Graphiques interactifs', aFaire: 'codes AC23.xx de 2022 à revoir dans ces pages' },
+  { code: 'AC22.03', etat: 'couvert', lot: 3, chapitres: '4.1.5 SEO pour développeurs · 3.7.1 Installer un service web · SAÉ 3.01 (référencement, avec R3.06) · 5.1.1 SSR, SSG, ISR', aFaire: 'au S3, le SEO est rattaché à Communiquer (R3.06) ; 4.1.5 le sera au lot 3 (ancien AC24.05)' },
+  { code: 'AC13.05', etat: 'couvert', chapitres: '1.2.5 Images, audio et vidéo · 3.8.1 Sass et frameworks CSS (srcset, LCP)' },
+  { code: 'AC23.01', etat: 'hors-perimetre', chapitres: 'sujet de SAÉ 3.03 (iconographie, déclinaison de la charte)' },
+  { code: 'AC23.03', etat: 'partiel', lot: 3, chapitres: 'sujet de SAÉ 3.03 (déclinaison multisupport) · 4.1.4 Design systems' },
+  { code: 'AC23.04', etat: 'hors-perimetre', chapitres: 'sujet de SAÉ 3.03 (animation réalisée ou générée par IA)' },
+  { code: 'AC23.05', etat: 'couvert', chapitres: '3.6.1 Des données aux indicateurs · 3.6.2 Graphiques interactifs · SAÉ 3.03' },
+  { code: 'AC23.06', etat: 'hors-perimetre', chapitres: 'sujet de SAÉ 3.03 (pistes graphiques explorées avec une IA)' },
 ];
 
 export const couvertureDe = (code: string) => COUVERTURE.find((c) => c.code === code);
@@ -193,12 +195,15 @@ export const PLAN_LOTS: PlanLot[] = [
     ],
   },
   {
-    lot: 2, titre: 'S3', fait: false,
+    lot: 2, titre: 'S3', fait: true,
     contenu: [
-      'section R3.11 « Intégration avancée » : RGAA, écoconception, de la maquette au code',
-      'chapitre « Modéliser une interface : automates, états, UML » (AC24.02)',
-      'configuration des serveurs web remontée en R3.14',
-      'SAÉ 3.01 et 3.03 renommées',
+      'codes des ressources et plans de séances (R3.11, R3.DWeb-DI.12, R3.DWeb-DI.13, R3.14), heures et TP du PN',
+      'section R3.11 « Intégration avancée » : Sass et frameworks CSS (déplacé de 3.2), RGAA, écoconception, de la maquette au code',
+      'chapitre « Modéliser une interface : automates, états et transitions, UML » (AC24.02)',
+      'configuration des serveurs web remontée du S4 en R3.14 (3.7.3), travail à plusieurs sur un serveur, cookies et sessions',
+      'MVC, téléversement et sessions signalés comme options au-delà du PN 2027',
+      'SAÉ 3.01 et 3.03 renommées et recodées, encarts PAÉ 3.13 et 3.14',
+      'AC de la partie 3 cités par le composant <AC> ; sujets d’épreuve du S3 renommés ou annotés',
     ],
   },
   {

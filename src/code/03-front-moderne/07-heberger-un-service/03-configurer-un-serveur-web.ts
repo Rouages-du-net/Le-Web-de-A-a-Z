@@ -1,4 +1,4 @@
-// Code des exemples interactifs de la page `04-specialisation/03-deploiement/01-serveur-web.mdx`.
+// Code des exemples interactifs de la page `03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web.mdx`.
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 

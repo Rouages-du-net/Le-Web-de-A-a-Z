@@ -2,10 +2,14 @@
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
+> **Passage au PN 2027 (lot 2) :** la configuration du serveur web (ancien 4.3.1) est désormais au S3,
+> chapitre 3.7.3, en R3.14. Les références « 4.3.1 » ci-dessous désignent ce chapitre ; la partie Nginx
+> du labo devient un rappel du S3. Sujet à revoir avec le passage du S4 (lot 3).
+
 | | |
 |---|---|
 | **Ressource** | R4.DWeb-DI.08 Déploiement de services (AC24.06) |
-| **Chapitres évalués** | 4.3.1 Configurer un serveur web · 4.3.2 Déployer une application · rappels de 2.7.2 Exploiter un hébergement et de 3.7 Héberger un service |
+| **Chapitres évalués** | 4.3.2 Déployer une application · rappels de 3.7.3 Configurer un serveur web (le chapitre 4.3.1, passé au S3 au lot 2), de 2.7.2 Exploiter un hébergement et de 3.7 Héberger un service |
 | **Format** | Lecture et prédiction sur papier (30 min) ; TP noté dans un labo Linux : configurer Nginx, écrire un déploiement par versions avec retour arrière (1 h 45) ; oral au poste (15 min) |
 | **Durée totale** | 2 h 15 de composition, plus 15 min d'oral |
 | **Note** | /20 : A papier /6, B labo /10, C oral /4 |

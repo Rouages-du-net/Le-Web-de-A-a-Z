@@ -23,7 +23,10 @@ enseignants qui utilisent le livre, à l'IUT où il est écrit comme ailleurs.
 
 Les codes et les noms de fichiers des S1 et S2 suivent le PN 2027 (lot 1 du passage au PN 2027 :
 `r1-11-examen.md` est devenu `r1-10-examen.md`, et ainsi de suite ; correspondance dans
-`src/data/correspondance-pn.ts`). Ceux des S3 à S5 sont encore ceux du PN 2022.
+`src/data/correspondance-pn.ts`). Ceux du S3 suivent le PN 2027 depuis le lot 2 (`r3-12-examen.md`
+est devenu `r3-dweb-di-12-examen.md` ; les fichiers de R3.DWeb-DI.13 et R3.14 gardent leur nom, leur
+en-tête signale ce qui change). Ceux des S4 et S5 sont encore ceux du PN 2022. R3.11 Intégration
+avancée, nouvelle au PN 2027, n'a pas encore de sujet.
 
 | Sem. | Ressource | Fichier | Format | Durée de composition | IA pendant l'épreuve |
 |---|---|---|---|---|---|
@@ -33,7 +36,7 @@ Les codes et les noms de fichiers des S1 et S2 suivent le PN 2027 (lot 1 du pass
 | S2 | R2.11 Intégration | [r2-11-examen.md](r2-11-examen.md) | Examen sur machine (fragments : questions, barème accessibilité, plafond) | 1 h 30 | Non précisé |
 | S2 | R2.12 Développement web | [r2-12-examen.md](r2-12-examen.md) | Papier (TypeScript, tri, récursion, SQL) + API Express/SQLite à compléter + oral | 2 h 20 + 10 min | Non |
 | S2 | R2.14 Hébergement | [r2-14-examen.md](r2-14-examen.md) | Papier (sous-réseaux, cache, clés, statistiques) + labo hôtes virtuels, droits, journaux + oral | 1 h 55 + 10 min | Non |
-| S3 | R3.12 Développement front et intégration | [r3-12-examen.md](r3-12-examen.md) | Papier (état, complexité, échelles) + tableau de bord React accessible + oral | 2 h 25 + 15 min | Non |
+| S3 | R3.DWeb-DI.12 Développement front et événementiel | [r3-dweb-di-12-examen.md](r3-dweb-di-12-examen.md) | Papier (état, complexité, échelles) + tableau de bord React accessible + oral | 2 h 25 + 15 min | Non |
 | S3 | R3.DWeb-DI.13 Développement back | [r3-dweb-di-13-examen.md](r3-dweb-di-13-examen.md) | Papier (classes, middlewares, SQL, patterns) + audit des droits d'une API, pagination, statistiques + oral | 2 h 25 + 15 min | Non |
 | S3 | R3.14 Déploiement de services | [r3-14-examen.md](r3-14-examen.md) | Étude de cas (hébergement, dimensionnement, WordPress) + zone DNS et diagnostic + oral de conseil | 1 h 45 + 15 min | Non |
 | S4 | R4.DWeb-DI.06 Développement front | [r4-dweb-di-06-examen.md](r4-dweb-di-06-examen.md) | Papier (store, Web Vitals, tests, AABB, 3D) + « tests d'abord » sur un code défectueux + oral | 2 h 15 + 15 min | Non |
@@ -88,7 +91,7 @@ quand l'IA écrit du code juste ») :
 4. **Coupez ou filtrez le réseau** si possible (le site du livre et MDN seulement). Si c'est
    impossible, la partie papier et l'oral portent l'évaluation : appliquez strictement la règle
    « code non expliqué ».
-5. **Adaptez le framework** : R3.12 et R4.06 sont corrigés en React (TSX), la branche la plus
+5. **Adaptez le framework** : R3.DWeb-DI.12 et R4.06 sont corrigés en React (TSX), la branche la plus
    développée du livre ; les énoncés décrivent des comportements, un IUT Vue ou Svelte garde
    l'énoncé et adapte le corrigé.
 6. **Labo serveur** : R1.12, R2.14 et R4.08 demandent `sudo` sur une machine Linux ou WSL ; chaque

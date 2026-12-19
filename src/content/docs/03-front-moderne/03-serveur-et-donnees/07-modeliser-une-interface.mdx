@@ -1,0 +1,454 @@
+---
+title: "Modéliser une interface : automates, états et transitions, UML"
+description: "Décrire le comportement d'une interface avant de la coder : automate fini, diagramme d'états-transitions UML, table des transitions, traduction en TypeScript (union discriminée, fonction de transition pure, tests), et les autres diagrammes UML utiles au développeur web"
+sidebar:
+  order: 14
+  badge:
+    text: R3.DWeb-DI.13
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/03-serveur-et-donnees/07-modeliser-une-interface';
+import diagrammeReservation from '@/assets/diagrammes/reservation-etats.svg';
+
+La Rustine veut une réservation en ligne de ses ateliers. Sur le papier, c'est simple : on choisit
+un créneau, on donne son adresse e-mail, on valide. Puis les questions arrivent. Que se passe-t-il
+si l'on clique deux fois sur « Valider » ? Si le serveur répond que l'atelier est complet ? Si
+l'on revient en arrière après une erreur : le créneau choisi est-il conservé ? Chaque question
+ajoute un booléen (`enCours`, `aEchoue`, `estConfirme`…) et un `if`, jusqu'au jour où l'interface
+se retrouve dans une combinaison que personne n'avait prévue.
+
+Ce chapitre vous apprend à **décrire le comportement d'une interface avant de la coder**, avec un
+outil ancien et robuste : l'**automate fini**, dessiné sous la forme d'un **diagramme
+d'états-transitions** UML. Le dessin se traduit ensuite presque mot pour mot en TypeScript, et
+chaque flèche devient un test. Modéliser les traitements et les parcours d'une application est
+l'objet de l'apprentissage critique <AC code="AC24.02" />.
+
+<Prerequisite items={[
+  "Les types union et le rétrécissement de type en TypeScript (2.2)",
+  "Les événements du DOM et les formulaires (2.3)",
+  "La section « State : la machine à états » des patterns de comportement (3.5.4) est utile, pas indispensable"
+]} />
+
+## Pourquoi modéliser une interface
+
+Une interface réagit à des **événements** : un clic, une saisie, une réponse du serveur, la fin
+d'une minuterie. Ce qu'elle doit faire dépend de l'événement **et** de la situation où elle se
+trouve : un clic sur « Valider » envoie la demande pendant la saisie, mais ne doit rien faire
+pendant l'envoi. Cette « situation », c'est son **état**.
+
+Avec trois booléens, on peut écrire 2 × 2 × 2 = 8 combinaisons. Combien sont réelles ? Peut-on
+être à la fois « en cours d'envoi » et « confirmé » ? Le code ne le dit pas : il faut relire tous
+les `if` pour le savoir. Un modèle, lui, **liste** les états possibles et les passages autorisés
+entre eux. Tout le reste est interdit, par construction.
+
+## L'automate fini
+
+Un **automate fini** (ou machine à états finis) se définit par cinq éléments :
+
+| Élément | Définition | Pour la réservation |
+|---|---|---|
+| **États** | Un ensemble **fini** de situations, mutuellement exclusives : l'automate est toujours dans un, et un seul | `choix`, `coordonnees`, `envoi`, `confirmee`, `echec` |
+| **Événements** | Ce qui peut arriver (on dit aussi l'alphabet d'entrée) | `CHOISIR`, `SUIVANT`, `RETOUR`, `VALIDER`, `SUCCES`, `ECHEC`, `REESSAYER`, `MODIFIER` |
+| **Fonction de transition** | Pour un état et un événement, l'état suivant | `coordonnees` + `RETOUR` → `choix` |
+| **État initial** | L'état de départ | `choix`, sans créneau |
+| **États finaux** | Les états où le parcours est terminé | `confirmee` |
+
+L'automate est **déterministe** : pour un état et un événement donnés, il n'y a qu'un état
+suivant possible. C'est ce qui le rend prévisible, et testable.
+
+Deux notions complètent le modèle d'une interface :
+
+- une **garde** est une condition sur une transition : `SUIVANT` ne mène aux coordonnées que **si**
+  un créneau est choisi ;
+- une **action** est ce que l'on fait en franchissant une transition : envoyer la demande au
+  serveur, afficher un message d'erreur.
+
+Un état peut aussi porter des **données** : l'état `coordonnees` connaît le créneau choisi,
+l'état `echec` connaît le message d'erreur. Le nombre d'états reste fini ; ce sont les données
+qui varient.
+
+## Le diagramme d'états-transitions
+
+UML (*Unified Modeling Language*) est une notation standard pour décrire un logiciel par des
+diagrammes. Son **diagramme d'états-transitions** (*state machine diagram*) dessine un automate :
+
+- un **état** est un rectangle aux coins arrondis, avec son nom ;
+- l'**état initial** est un disque noir, d'où part une flèche vers le premier état ;
+- l'**état final** est un disque noir entouré d'un cercle ;
+- une **transition** est une flèche, étiquetée `ÉVÉNEMENT(paramètre) [garde] / action` ; la garde
+  et l'action sont facultatives ;
+- une flèche qui revient sur son état de départ est une transition **réflexive** : l'événement est
+  traité, l'état ne change pas de nom (ses données peuvent changer).
+
+Voici le modèle de la réservation de La Rustine.
+
+<figure>
+  <img src={diagrammeReservation.src} width="1160" height="420" loading="lazy"
+       alt="Diagramme d'états-transitions UML de la réservation d'un atelier, avec cinq états. Ses transitions sont détaillées dans le tableau qui suit." />
+  <figcaption>
+    Le diagramme d'états-transitions de la réservation.
+    <a href={diagrammeReservation.src}>Ouvrir le diagramme en taille réelle</a>.
+  </figcaption>
+</figure>
+
+La **table des transitions** dit exactement la même chose, sous une forme qui se lit sans voir le
+dessin, et qui se relit ligne à ligne.
+
+| État de départ | Événement | Garde | Action | État d'arrivée |
+|---|---|---|---|---|
+| (initial) | | | | `choix`, sans créneau |
+| `choix` | `CHOISIR(c)` | | mémoriser le créneau c | `choix` |
+| `choix` | `SUIVANT` | un créneau est choisi | | `coordonnees` |
+| `coordonnees` | `RETOUR` | | | `choix`, créneau conservé |
+| `coordonnees` | `VALIDER(e)` | e est une adresse invalide | afficher l'erreur | `coordonnees` |
+| `coordonnees` | `VALIDER(e)` | e est une adresse valide | envoyer la demande | `envoi` |
+| `envoi` | `SUCCES` | | | `confirmee` (état final) |
+| `envoi` | `ECHEC(m)` | | | `echec`, avec le message m |
+| `echec` | `REESSAYER` | | renvoyer la demande | `envoi` |
+| `echec` | `MODIFIER` | | | `coordonnees` |
+
+Tout couple (état, événement) absent de la table est **ignoré** : l'état ne change pas. C'est la
+réponse à la question du double clic : dans l'état `envoi`, `VALIDER` n'est pas dans la table, donc
+un deuxième clic ne renvoie rien.
+
+<KeyConcept title="Le modèle se discute avant le code">
+  Le diagramme se dessine au tableau ou sur papier, en dix minutes, avec la personne qui a conçu
+  le parcours. Il fait apparaître les questions oubliées : que faire après un échec ? Le créneau
+  est-il gardé au retour ? Un état sans flèche sortante (hors état final) est un piège pour
+  l'utilisateur ; un état sans flèche entrante n'est jamais atteint. Corriger un dessin ne coûte
+  rien ; corriger un parcours en production coûte cher.
+</KeyConcept>
+
+## Traduire en TypeScript
+
+La traduction suit le modèle élément par élément.
+
+**Les états deviennent une union discriminée.** Chaque état est un objet avec un champ `nom`
+différent, et porte exactement ses données. L'état « envoi sans e-mail » ne peut pas s'écrire :
+TypeScript le refuse.
+
+```ts
+type Etat =
+  | { nom: 'choix'; creneau: string | null }
+  | { nom: 'coordonnees'; creneau: string; erreur: string | null }
+  | { nom: 'envoi'; creneau: string; email: string }
+  | { nom: 'confirmee'; creneau: string; email: string }
+  | { nom: 'echec'; creneau: string; email: string; message: string };
+```
+
+**Les événements deviennent une deuxième union**, avec leurs paramètres :
+
+```ts
+type Evenement =
+  | { type: 'CHOISIR'; creneau: string }
+  | { type: 'SUIVANT' }
+  | { type: 'VALIDER'; email: string }
+  // … une ligne par événement du diagramme
+```
+
+**La table devient une fonction de transition pure** : elle reçoit un état et un événement et
+renvoie le nouvel état, sans rien modifier d'autre. Un `switch` sur l'état, un `if` par ligne de
+la table, et `return etat` pour tout ce qui n'y est pas :
+
+```ts
+function transition(etat: Etat, evt: Evenement): Etat {
+  switch (etat.nom) {
+    case 'choix':
+      if (evt.type === 'CHOISIR') return { nom: 'choix', creneau: evt.creneau };
+      if (evt.type === 'SUIVANT' && etat.creneau !== null) {   // la garde
+        return { nom: 'coordonnees', creneau: etat.creneau, erreur: null };
+      }
+      return etat;                                              // ignoré
+    // … un case par état
+  }
+}
+```
+
+**Les actions restent hors de la fonction.** « Envoyer la demande » est un effet sur le monde
+extérieur (le réseau) : `transition` ne fait que **décider** du nouvel état, et le code qui
+l'appelle **agit** en conséquence. C'est ce qui rend la fonction testable sans serveur ni DOM.
+
+```ts
+function envoyer(evt: Evenement): void {
+  const avant = etat;
+  etat = transition(etat, evt);
+  if (etat.nom === 'envoi' && avant.nom !== 'envoi') fauxServeur(etat.email); // l'action
+  afficher(avant);
+}
+```
+
+**Chaque ligne de la table devient un test.** La fonction étant pure, un test se résume à : un
+état de départ, un événement, l'état attendu. Et `reduce` rejoue un parcours entier :
+`evenements.reduce(transition, ETAT_INITIAL)`.
+
+Le playground réunit tout : la machine, ses tests (affichés sous le formulaire) et son
+branchement au DOM. Faites une réservation, puis une autre avec une adresse contenant
+« complet ». Ouvrez la console : chaque événement y affiche sa transition. Cliquez deux fois très
+vite sur « Valider » : un seul envoi part.
+
+<CodePlayground
+  client:load
+  title="La réservation, pilotée par sa machine à états"
+  template="static"
+  difficulty={3}
+  files={code.playgroundReservation}
+  activeFile="/script.ts"
+/>
+
+<PredictionQuiz
+  client:load
+  id="etat-apres-sequence"
+  code={code.quizSequence}
+  language="ts"
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "coordonnees", correct: true },
+    { text: "echec", correct: false },
+    { text: "envoi", correct: false },
+    { text: "choix", correct: false }
+  ]}
+  explanation="Rejouez la table, événement par événement. choix + CHOISIR(sam-14) → choix (créneau mémorisé). choix + SUIVANT, garde vraie → coordonnees. VALIDER('ines@exemple') : il manque le point du domaine, la garde « adresse valide » est fausse → coordonnees, avec une erreur. VALIDER('ines@exemple.fr') → envoi. ECHEC → echec. echec + SUIVANT n'est pas dans la table : ignoré, on reste en echec. echec + MODIFIER → coordonnees. reduce applique transition à chaque événement, en partant de l'état initial."
+/>
+
+<PredictionQuiz
+  client:load
+  id="garde-suivant"
+  code={code.quizGarde}
+  language="ts"
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "{ nom: 'coordonnees', creneau: 'mer-18', erreur: null }", correct: false },
+    { text: "{ nom: 'choix', creneau: 'mer-18' }", correct: true },
+    { text: "{ nom: 'coordonnees', creneau: null, erreur: null }", correct: false },
+    { text: "Une erreur : SUIVANT est impossible sans créneau", correct: false }
+  ]}
+  explanation="Le premier SUIVANT arrive dans l'état choix sans créneau : la garde (creneau !== null) est fausse, la transition n'est pas franchie et transition renvoie l'état tel quel. Aucune erreur n'est levée : un événement non prévu est ignoré, c'est une règle du modèle. CHOISIR mémorise ensuite mer-18, et l'on reste dans choix : il faudra un nouveau SUIVANT pour passer aux coordonnées."
+/>
+
+<CommonError title="Mettre l'appel réseau dans la fonction de transition">
+  Il est tentant d'écrire `fetch(...)` directement dans le `case 'coordonnees'` de `transition`.
+  La fonction n'est alors plus pure : chaque test envoie une vraie requête, et rejouer un parcours
+  avec `reduce` déclenche autant d'envois. Gardez `transition` sans effet : elle décide, et le
+  code d'interface exécute l'action quand il constate le changement d'état.
+</CommonError>
+
+## Le lien avec le pattern State
+
+Vous avez peut-être rencontré cette idée dans la section
+[State : la machine à états](/03-front-moderne/05-patterns-de-conception/04-patterns-de-comportement/#state--la-machine-à-états)
+des patterns de comportement. Les deux chapitres se complètent :
+
+- le pattern **State** répond à une question de **code** : comment éviter les booléens
+  incompatibles et les `if` dispersés ? Réponse : un état explicite et une fonction de transition ;
+- ce chapitre répond à une question de **conception** : quels états, quels événements, quelles
+  transitions ? Réponse : un modèle, dessiné et discuté avant d'écrire le code, puis vérifié par
+  des tests tirés de sa table.
+
+Dans la présentation classique du pattern, chaque état est une **classe** qui implémente les
+mêmes méthodes (`valider()`, `retour()`…) et renvoie l'état suivant. L'union discriminée et la
+fonction `transition` font le même travail, sans classe. Les deux traduisent le même diagramme.
+Quand les états se multiplient (sous-états, minuteries, états parallèles), une bibliothèque comme
+XState décrit la machine sous forme de configuration, et peut l'afficher en diagramme.
+
+## Les autres diagrammes UML
+
+UML compte d'autres diagrammes. Trois vous seront utiles dès ce semestre, pour un back office ou
+une SAÉ : sachez les lire et en esquisser un.
+
+| Diagramme | Ce qu'il montre | Exemple à La Rustine | Où le livre en parle |
+|---|---|---|---|
+| **Cas d'utilisation** | Les **acteurs** (des rôles, pas des personnes) et ce que chacun peut faire avec le système | L'adhérent réserve un atelier et annule sa réservation ; le bénévole crée un atelier et consulte les inscrits | Les rôles et les droits d'un back office : [Sessions et droits](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/) |
+| **Classes** | Les classes, leurs attributs et leurs méthodes, et les associations entre elles, avec leurs multiplicités | `Atelier` (titre, durée), `Creneau` (date, places), `Reservation` (email, statut) : un atelier a plusieurs créneaux, un créneau reçoit plusieurs réservations | [Objets et classes](/03-front-moderne/01-penser-en-composants/04-objets-et-classes/) ; au S2, la modélisation des données dans [De la conception à la base](/02-integration-maitrisee/06-cote-serveur/03-de-la-conception-a-la-base/) |
+| **Séquence** | Les **messages** échangés entre participants, dans l'ordre chronologique, de haut en bas | Le navigateur envoie `POST /reservations` ; la route appelle le contrôleur ; le contrôleur vérifie les places en base, enregistre, et répond `201` ou `409` | Route et contrôleur : [Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/) |
+
+Les diagrammes se complètent : le diagramme de séquence montre **un** déroulement, la machine à
+états montre **tous** les déroulements possibles d'un même objet. La réponse `409` (conflit : plus
+de place) du diagramme de séquence est l'événement `ECHEC` de la machine de l'interface.
+
+Les diagrammes UML se dessinent à la main, avec un outil de dessin, ou s'écrivent en texte avec
+des outils qui produisent l'image à partir d'une description (PlantUML ou Mermaid, par exemple).
+Le texte a un avantage : il se versionne avec le code, et l'on voit ses modifications dans un
+*diff*.
+
+## À vous : le lecteur audio
+
+<ExerciseBlock title="Exercice : modéliser puis coder un lecteur audio" difficulty={2}>
+
+La Rustine publie un podcast. Son lecteur audio se comporte ainsi :
+
+- au départ, il est **arrêté** ; `LIRE` lance le **chargement** du fichier ;
+- quand le fichier est prêt (`PRET`), la **lecture** commence ; si le chargement échoue
+  (`ERREUR`), le lecteur passe en **erreur**, avec un message ;
+- pendant la lecture, `PAUSE` met en **pause**, et `LIRE` reprend depuis la pause ;
+- `FIN` (fin du fichier) et `STOP` ramènent à l'état **arrêté**, depuis la lecture comme depuis
+  la pause ;
+- depuis l'erreur, `LIRE` relance le chargement ;
+- tout autre événement est ignoré.
+
+1. **Sur papier**, dessinez le diagramme d'états-transitions, puis écrivez sa table des
+   transitions. Vérifiez : chaque état est-il atteint ? Chaque état a-t-il une sortie ?
+2. **Dans le playground**, écrivez la fonction `transition`. Les tests sont fournis et
+   s'affichent dans l'aperçu : au départ, seuls ceux des événements ignorés passent.
+3. Ajoutez **un** test qui manque à la liste, et dites quelle ligne de votre table il vérifie.
+
+<CodePlayground
+  client:load
+  title="Exercice : la machine du lecteur audio"
+  template="static"
+  difficulty={2}
+  files={code.exerciceLecteur}
+  activeFile="/script.ts"
+/>
+
+<details>
+<summary>Solution</summary>
+
+La table des transitions :
+
+| État de départ | Événement | État d'arrivée |
+|---|---|---|
+| `arrete` | `LIRE` | `chargement` |
+| `chargement` | `PRET` | `lecture` |
+| `chargement` | `ERREUR(m)` | `erreur`, avec le message m |
+| `lecture` | `PAUSE` | `pause` |
+| `lecture` | `FIN` ou `STOP` | `arrete` |
+| `pause` | `LIRE` | `lecture` |
+| `pause` | `STOP` | `arrete` |
+| `erreur` | `LIRE` | `chargement` |
+
+La fonction :
+
+```ts
+function transition(etat: Etat, evt: Evenement): Etat {
+  switch (etat.nom) {
+    case 'arrete':
+      return evt.type === 'LIRE' ? { nom: 'chargement' } : etat;
+    case 'chargement':
+      if (evt.type === 'PRET') return { nom: 'lecture' };
+      if (evt.type === 'ERREUR') return { nom: 'erreur', message: evt.message };
+      return etat;
+    case 'lecture':
+      if (evt.type === 'PAUSE') return { nom: 'pause' };
+      if (evt.type === 'FIN' || evt.type === 'STOP') return { nom: 'arrete' };
+      return etat;
+    case 'pause':
+      if (evt.type === 'LIRE') return { nom: 'lecture' };
+      if (evt.type === 'STOP') return { nom: 'arrete' };
+      return etat;
+    case 'erreur':
+      return evt.type === 'LIRE' ? { nom: 'chargement' } : etat;
+  }
+}
+```
+
+Le diagramme n'a pas d'état final : un lecteur n'a pas de « fin de parcours », il revient à
+l'arrêt. Des tests qui manquent, par exemple : `STOP` pendant le chargement est ignoré (le modèle
+le dit ; est-ce le bon choix pour l'utilisateur ? C'est une question à poser), `FIN` en pause est
+ignoré, `ERREUR` pendant la lecture est ignorée. Ce dernier cas révèle un **oubli du modèle** :
+une coupure de réseau pendant la lecture devrait mener à l'erreur. Ajoutez la ligne
+`lecture` + `ERREUR(m)` → `erreur` à la table, au diagramme, au code et aux tests : c'est
+exactement à cela que sert un modèle.
+
+</details>
+
+</ExerciseBlock>
+
+## Spécifier pour une IA
+
+Un diagramme et sa table sont une **spécification** précise : c'est ce qu'il faut donner à un
+assistant si vous lui faites écrire la machine.
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="collaborative"
+  title="La table d'abord, le code ensuite, les tests pour trancher"
+>
+  <p>
+    Choisissez une interface de votre SAÉ qui a plusieurs étapes ou plusieurs situations (un
+    formulaire en plusieurs étapes, un panier, un lecteur, une carte avec un filtre et un détail).
+    <strong>Sans assistant</strong>, dessinez son diagramme d'états-transitions et écrivez sa table
+    des transitions, gardes et actions comprises.
+  </p>
+  <p>
+    Donnez ensuite la table, et seulement la table, à un assistant : demandez les types, la
+    fonction de transition et les tests. Puis vérifiez :
+  </p>
+  <ul>
+    <li>chaque ligne de votre table a-t-elle son test ? Et chaque couple (état, événement)
+      absent de la table, un test qui prouve qu'il est ignoré ?</li>
+    <li>la fonction est-elle pure, ou l'assistant y a-t-il glissé un appel réseau, un accès au
+      DOM, une variable globale ?</li>
+    <li>a-t-il ajouté des états ou des transitions que vous n'aviez pas spécifiés ? Si oui, votre
+      table était-elle incomplète, ou est-ce lui qui invente ?</li>
+  </ul>
+  <p>
+    Livrable : la table, le code, les tests qui passent, et la liste des écarts entre ce que vous
+    aviez spécifié et ce qui a été produit, avec votre décision pour chacun.
+  </p>
+</LLMActivity>
+
+## Pièges
+
+- **Confondre état et donnée.** Le créneau choisi n'est pas un état : c'est une donnée de l'état
+  `choix`. Un état par créneau ferait exploser le diagramme.
+- **Oublier les événements ignorés.** Ce qu'une interface ne doit **pas** faire (renvoyer pendant
+  l'envoi, valider sans créneau) se teste autant que ce qu'elle doit faire.
+- **Dessiner un état sans sortie**, hors état final : l'utilisateur y reste bloqué.
+- **Mettre l'action dans la fonction de transition** : elle n'est plus testable.
+- **Traduire le diagramme en booléens** après l'avoir dessiné : vous perdez ce que le modèle
+  garantissait.
+
+## Et ensuite ?
+
+Au S4, la boucle d'un [mini-jeu en canvas](/04-specialisation/04-dispositifs-interactifs/01-mini-jeu-canvas/)
+s'organise aussi autour d'une machine à états (accueil, partie, fin de partie). Et le diagramme de
+séquence vous servira dès que vous décrirez les échanges entre votre interface et votre back-end.
+
+<TeacherNote title="Modéliser une interface — R3.DWeb-DI.13 Développement back (3 h)">
+
+**Visée :** <AC code="AC24.02" /> (« modéliser les traitements et parcours utilisateurs ») ; l'activité
+IA sert <AC code="AC24.05" />. Item de R3.DWeb-DI.13 (PN 2027, p. 269) : « Modélisation d'interfaces
+interactives : automates, états, transitions, diagrammes UML ». Mots clés de la fiche : « POO – UML –
+contrôleur – route – CRUD ». La fiche ne nomme pas les diagrammes UML attendus : le chapitre
+détaille le diagramme d'états-transitions, qui découle de l'item, et présente les diagrammes de cas
+d'utilisation, de classes et de séquence comme repères, reliés aux autres chapitres de la ressource
+(rôles, POO, route et contrôleur).
+
+**Place dans la séquence :** après 3.3.6 Back office (le parcours de réservation peut devenir la
+partie publique du back office) ; peut aussi précéder 3.5.4 si l'on fait les patterns plus tard : la
+section State y renvoie alors à ce chapitre.
+
+**Déroulé suggéré (3 h : 1 h 30 de TD, 1 h 30 de TP) :**
+1. TD : le problème des booléens, au tableau (8 combinaisons, lesquelles sont absurdes ?) — 10 min
+2. TD : automate fini, gardes et actions ; dessin collectif du diagramme de la réservation **avant** de montrer celui du chapitre — 30 min
+3. TD : table des transitions, quiz `etat-apres-sequence` et `garde-suivant` — 15 min
+4. TD : les trois autres diagrammes UML, une esquisse de chacun sur le cas La Rustine, en groupes — 35 min
+5. TP : traduction en TypeScript, lecture commentée du playground — 25 min
+6. TP : exercice du lecteur audio, papier puis code — 45 min
+7. TP : activité IA sur une interface de la SAÉ (à poursuivre en autonomie) — 20 min
+
+**Évaluation suggérée :** un énoncé de parcours en dix lignes (un minuteur, un panier, un
+formulaire à étapes) ; produire le diagramme, la table et la fonction de transition testée.
+Barème indicatif : diagramme correct et lisible /6 ; table complète, gardes comprises /4 ;
+fonction pure et juste /6 ; tests, y compris les événements ignorés /4.
+
+**Erreurs fréquentes :**
+- Un état par valeur d'une donnée (un état par créneau).
+- Flèches sans événement, ou étiquetées par une action (« afficher l'erreur ») au lieu d'un événement.
+- Garde écrite comme un événement (`[créneau choisi]` sans `SUIVANT`).
+- États sans sortie ; transitions manquantes pour l'échec réseau.
+- `fetch` ou manipulation du DOM dans la fonction de transition.
+- Tests limités aux cas qui changent d'état.
+
+</TeacherNote>

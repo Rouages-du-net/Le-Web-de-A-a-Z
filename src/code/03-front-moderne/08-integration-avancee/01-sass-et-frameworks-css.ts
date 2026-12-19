@@ -1,4 +1,4 @@
-// Code des exemples interactifs de la page `03-front-moderne/02-du-vanilla-aux-frameworks/05-sass-et-frameworks-css.mdx`.
+// Code des exemples interactifs de la page `03-front-moderne/08-integration-avancee/01-sass-et-frameworks-css.mdx`.
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 

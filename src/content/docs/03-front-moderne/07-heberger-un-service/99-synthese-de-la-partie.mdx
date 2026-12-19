@@ -59,11 +59,12 @@ montre comment ces notions se répondent d'un semestre à l'autre.
      tests. Nommez un autre pattern que votre code utilise déjà, et dites ce qu'il vous apporte.
   8. **Montrer les chiffres** (1.2.4, 2.3.3, 3.6.1, 3.6.2). Un diagramme en barres SVG des échanges
      par mois, avec son alternative en tableau de données et une navigation au clavier.
-  9. **Rester accessible et lisible** (1.2.2, 2.1.3, 2.1.4, 2.5.3). Formulaires étiquetés, test du
+  9. **Rester accessible et lisible** (1.2.2, 2.1.3, 2.1.4, 2.5.3, 3.8.1, 3.8.2). Formulaires étiquetés, test du
      clavier sur les trois écrans, mise en page fluide, thème par variables CSS.
-  10. **Livrer et publier** (1.1.4, 2.5.2, 3.7.2). Branches et pull requests relues ; puis la zone
+  10. **Livrer et publier** (1.1.4, 2.5.2, 3.7.2, 3.7.3). Branches et pull requests relues ; puis la zone
       DNS qui publie le site statique (construit) sur `grelinette.example` et `www.grelinette.example`,
-      avec la méthode pour changer de serveur plus tard sans interruption.
+      avec la méthode pour changer de serveur plus tard sans interruption, et le `.htaccess` qui
+      redirige `www` et HTTP vers `https://grelinette.example` en un seul saut.
 
   **Livrables.** Le dépôt, la matrice des droits avec les requêtes qui la prouvent, le relevé de
   mesure (avant/après), la zone DNS commentée, et un `README.md` qui renvoie, critère par critère,
@@ -81,8 +82,8 @@ montre comment ces notions se répondent d'un semestre à l'autre.
   | La complexité est estimée **et** mesurée, avant et après l'index | 1.4.3, 3.4.1, 3.4.2 |
   | Le front et les tests ne connaissent que l'interface du repository | 3.5.1, 3.5.5 |
   | Le graphique a un titre, une description, un nom par barre et un tableau de données équivalent | 1.2.4, 3.6.1, 3.6.2 |
-  | Tout se fait au clavier, de 320px à un grand écran | 1.2.2, 2.1.3, 2.5.3 |
-  | La zone DNS est juste (pas de CNAME sur le domaine nu) ; la méthode de bascule mentionne le TTL | 1.5.2, 3.7.2 |
+  | Tout se fait au clavier, de 320px à un grand écran | 1.2.2, 2.1.3, 2.5.3, 3.8.1, 3.8.2 |
+  | La zone DNS est juste (pas de CNAME sur le domaine nu) ; la méthode de bascule mentionne le TTL ; une seule redirection vers l'adresse canonique | 1.5.2, 3.7.2, 3.7.3 |
 
   <details>
   <summary>Éléments de corrigé</summary>
@@ -162,7 +163,9 @@ montre comment ces notions se répondent d'un semestre à l'autre.
   serveur plus tard : abaisser le TTL un jour avant, attendre l'expiration de l'ancien, changer
   l'adresse, garder l'ancien serveur le temps que les caches se vident, remonter le TTL. Le site
   publié sur le mutualisé est la version construite du front, avec la réécriture vers `index.html`
-  sans laquelle un rechargement sur `/annonces/42` répond 404 (3.2.3) ; l'API Node, elle, demande
+  sans laquelle un rechargement sur `/annonces/42` répond 404 (3.2.3, 3.7.3), et une règle unique
+  `RewriteCond %{HTTPS} off [OR]` / `RewriteCond %{HTTP_HOST} ^www\. [NC]` vers
+  `https://grelinette.example%{REQUEST_URI}` (3.7.3) ; l'API Node, elle, demande
   un hébergement qui fait tourner un processus, traité au S4.
 
   </details>

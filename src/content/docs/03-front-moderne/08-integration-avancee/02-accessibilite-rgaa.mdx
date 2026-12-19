@@ -1,0 +1,401 @@
+---
+title: "Auditer et corriger avec le RGAA"
+description: "Passer des WCAG à la méthode d'audit française : la structure du RGAA (thématiques, critères, tests), l'échantillon de pages, l'audit outillé avec axe puis l'audit manuel (clavier, zoom, lecteur d'écran), la grille, le taux de conformité et la déclaration d'accessibilité"
+sidebar:
+  order: 2
+  badge:
+    text: R3.11
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/03-front-moderne/08-integration-avancee/02-accessibilite-rgaa';
+
+Au S1 et au S2, vous avez appris à **rendre** une page accessible : HTML sémantique, textes
+alternatifs, contrastes, clavier, et une première méthode de test (clavier, zoom, lecteur d'écran,
+outils automatiques). Au S3, la question change : un client, une collectivité ou votre maître
+d'apprentissage vous demande si son site **est** accessible, et de le prouver. La réponse attendue
+n'est pas une impression ni un score d'outil : c'est un **audit**, mené selon une méthode connue,
+dont un autre auditeur retrouverait les résultats.
+
+En France, cette méthode est celle du **RGAA**, le référentiel général d'amélioration de
+l'accessibilité. Ce chapitre vous apprend à le lire, à mener un audit sur un échantillon de pages,
+à corriger ce que l'audit trouve et à rédiger ce qu'il produit. Une interface conforme fait partie
+de ce que demande l'apprentissage critique <AC code="AC24.01" /> ; l'usage d'une IA pour corriger,
+à condition d'en vérifier le résultat, relève de <AC code="AC24.05" />.
+
+<Prerequisite items={[
+  "Les WCAG : niveaux A, AA, AAA et principes POUR (2.5.3 Accessibilité)",
+  "La méthode de test du S2 : clavier, zoom à 200 %, lecteur d'écran, axe ou Lighthouse (2.5.3)",
+  "Le nom accessible d'un champ ou d'un bouton, l'arbre d'accessibilité des DevTools (2.5.3)",
+  "Les formulaires HTML : label, fieldset, legend (1.2)",
+  "TypeScript dans le navigateur et le DOM (2.2)"
+]} />
+
+## Le RGAA en bref
+
+Le RGAA est publié par l'État sur
+[accessibilite.numerique.gouv.fr](https://accessibilite.numerique.gouv.fr/). À la date de rédaction
+de ce chapitre (décembre 2026), la version en vigueur est la **4.1.2** ; le site annonce qu'une
+**version 5** est en cours de rédaction. Vérifiez la version au moment de votre audit : un rapport
+d'audit indique toujours la version du référentiel appliquée.
+
+Le RGAA ne remplace pas les WCAG : il les **rend vérifiables**. Là où un critère WCAG décrit un
+résultat (« le texte a un contraste suffisant »), le RGAA dit précisément **quoi** examiner, **où**,
+et **quand** conclure. Il s'organise en trois niveaux emboîtés.
+
+| Niveau | Ce que c'est | Exemple |
+|---|---|---|
+| **Thématique** | Un domaine de la page. Il y en a 13 | Thématique 3, « Couleurs » |
+| **Critère** | Une question fermée, à laquelle on répond par oui, non ou « non applicable ». La version 4.1.2 en compte 106 | Critère 3.2 : « Dans chaque page web, le contraste entre la couleur du texte et la couleur de son arrière-plan est-il suffisamment élevé (hors cas particuliers) ? » |
+| **Test** | Une vérification précise, avec sa méthodologie pas à pas. Un critère est respecté si tous ses tests applicables sont validés | Test 3.2.1 : pour les textes de moins de 24 px sans graisse, « le rapport de contraste entre le texte et son arrière-plan est de 4.5:1, au moins », ou un mécanisme permet de l'obtenir |
+
+Les 13 thématiques : 1 Images, 2 Cadres, 3 Couleurs, 4 Multimédia, 5 Tableaux, 6 Liens,
+7 Scripts, 8 Éléments obligatoires, 9 Structuration de l'information, 10 Présentation de
+l'information, 11 Formulaires, 12 Navigation, 13 Consultation. Retenir les numéros vous fera
+gagner du temps : un critère se cite toujours par son numéro (« 11.1 non conforme sur la page
+Réserver »).
+
+Chaque test vient avec une **méthodologie** : la liste des éléments à retrouver dans la page et ce
+qu'il faut vérifier pour chacun. Lisez-la avant de conclure. Par exemple, la méthodologie du test
+11.1.1 énumère les façons acceptées de donner une étiquette à un champ : un `<label>` relié par
+`for`, `aria-label`, `aria-labelledby`, `title`, ou un bouton adjacent qui fournit une étiquette
+visible. Le `placeholder` n'est pas dans la liste.
+
+<KeyConcept title="Un critère est une question fermée, et la réponse doit se prouver">
+  Un audit RGAA ne note pas une page sur 20 : il répond à des questions par oui ou par non, page
+  par page, avec la preuve de chaque réponse (l'élément en cause, ce que dit la méthodologie du
+  test, ce que vous avez observé). Deux auditeurs qui suivent la même méthodologie doivent arriver
+  au même résultat. C'est ce qui distingue un audit d'un avis.
+</KeyConcept>
+
+## Auditer : la démarche
+
+Un audit suit toujours le même ordre. Les étapes 3 et 4 reprennent les outils du S2, mais rangés
+dans le cadre du RGAA.
+
+1. **Définir l'échantillon** de pages.
+2. **Fixer l'environnement de test** : navigateurs et technologies d'assistance.
+3. **Faire l'audit outillé** : axe, l'inspecteur, le contraste.
+4. **Faire l'audit manuel** : clavier, zoom, lecteur d'écran, et la lecture des critères que
+   les outils ne savent pas évaluer.
+5. **Remplir la grille** : un statut par critère et par page, avec sa preuve.
+6. **Calculer le taux de conformité** et rédiger la déclaration d'accessibilité.
+
+### 1. L'échantillon
+
+On n'audite pas toutes les pages d'un site : on en choisit un **échantillon représentatif**. La
+page « Évaluation de la conformité » du site du RGAA liste ce qu'il doit contenir, lorsque ces
+pages existent :
+
+- les pages d'accueil, de contact, des mentions légales, la page « accessibilité », le plan du
+  site, la page d'aide et la page d'authentification ;
+- au moins une page pour chaque type de service et chaque usage principal, recherche comprise ;
+- **toutes** les pages d'un processus (un formulaire en plusieurs étapes, un achat) ;
+- des pages d'aspect ou de contenu nettement différents (tableaux, médias, formulaires) ;
+- au moins un document téléchargeable pertinent par type de service ;
+- des pages tirées **au hasard**, qui représentent au moins 10 % de l'échantillon.
+
+Pour le site de La Rustine, un échantillon raisonnable : accueil, contact, mentions légales,
+accessibilité, liste des ateliers, les deux étapes de la réservation, la page de confirmation, et
+une page d'atelier tirée au hasard.
+
+### 2. L'environnement de test
+
+Le résultat d'un audit dépend du navigateur et du lecteur d'écran utilisés : le RGAA publie donc
+des **combinaisons de référence** (page « Environnement de test »). Sur ordinateur, elles
+associent par exemple NVDA à Firefox et VoiceOver à Safari ; sur mobile, TalkBack à Chrome sous
+Android et VoiceOver à Safari sous iOS. Notez dans le rapport les combinaisons et les versions
+réellement utilisées.
+
+### 3. L'audit outillé
+
+Commencez par ce que les outils font vite et bien. L'extension **axe DevTools** (vue au S2) range
+ses constats par règle ; chaque règle renvoie à un critère WCAG, que vous rattachez au critère
+RGAA correspondant. Exemples :
+
+| Règle axe | Critère WCAG | Critère RGAA |
+|---|---|---|
+| `html-has-lang` | 3.1.1 | 8.3 Langue par défaut |
+| `image-alt` | 1.1.1 | 1.1 Alternative des images porteuses d'information |
+| `color-contrast` | 1.4.3 | 3.2 Contraste du texte |
+| `label` | 4.1.2 | 11.1 Étiquette des champs |
+| `link-name` | 2.4.4, 4.1.2 | 6.2 Intitulé des liens |
+
+Un constat d'outil est un **indice**, pas encore un résultat : relisez la méthodologie du test
+avant de conclure. Et souvenez-vous de l'autre sens : une règle axe qui passe ne valide pas le
+critère RGAA, comme le montre le quiz suivant.
+
+<PredictionQuiz
+  client:load
+  id="placeholder-axe"
+  code={code.quizPlaceholder}
+  language="html"
+  question="axe (version 4.14, règles WCAG) analyse ces deux champs. Que conclut un audit RGAA sur le critère 11.1, « Chaque champ de formulaire a-t-il une étiquette ? »"
+  options={[
+    { text: "axe signale le champ e-mail et le critère 11.1 est non conforme", correct: false },
+    { text: "axe ne signale rien, et le critère 11.1 est non conforme", correct: true },
+    { text: "axe ne signale rien, et le critère 11.1 est conforme", correct: false },
+    { text: "axe signale les deux champs, faute d'attribut aria-label", correct: false }
+  ]}
+  explanation="axe accepte un placeholder non vide comme nom accessible : sa règle label passe. Mais la méthodologie du test RGAA 11.1.1 ne compte pas le placeholder parmi les étiquettes acceptées (label relié par for, aria-label, aria-labelledby, title, bouton adjacent). Le critère 11.1 est donc non conforme, à cause du champ e-mail. Et il y a une bonne raison : le placeholder disparaît dès que l'on tape, et il est souvent trop peu contrasté. L'outil et le référentiel ne posent pas la même question."
+/>
+
+### 4. L'audit manuel
+
+Le reste se fait à la main, dans l'ordre du moins coûteux au plus coûteux. Pour chaque test,
+notez le critère RGAA qu'il renseigne.
+
+| Test | Ce que vous faites | Critères RGAA renseignés (exemples) |
+|---|---|---|
+| **Clavier seul** | Tab, Maj + Tab, Entrée, Espace, Échap, flèches dans les groupes de boutons radio | 7.3 (scripts utilisables au clavier), 10.7 (focus visible), 12.8 (ordre de tabulation), 12.9 (pas de piège au clavier), 12.7 (lien d'évitement) |
+| **Zoom et largeur** | Texte à 200 %, puis fenêtre de 320 px de large | 10.4 (texte lisible à 200 %), 10.11 (pas de double défilement) |
+| **Sans CSS** | Désactiver les styles (Firefox : menu Affichage, Style de la page, Aucun style) | 10.2 et 10.3 (contenu présent et compréhensible) |
+| **Lecteur d'écran** | Parcourir par titres, par liens, par champs de formulaire ; déclencher les messages | 9.1 (titres), 6.1 (liens explicites), 11.2 (étiquettes pertinentes), 7.5 (messages de statut) |
+| **Lecture** | Relire chaque alternative, chaque intitulé, chaque titre, dans son contexte | 1.2 (images décoratives ignorées), 1.3 (alternatives pertinentes), 8.6 (titre de page pertinent), 3.1 (information pas donnée par la seule couleur) |
+
+Le protocole détaillé du clavier, du zoom et du lecteur d'écran est celui du S2 (voir
+[Accessibilité](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/), « Auditer une
+page : la méthode ») : il ne change pas. Ce qui change, c'est que chaque observation devient le
+statut d'un critère.
+
+### 5. La grille
+
+La grille d'audit est un tableau : une ligne par critère, une colonne par page de l'échantillon.
+Chaque case reçoit un statut, **conforme** (C), **non conforme** (NC) ou **non applicable** (NA,
+quand la page ne contient rien de ce que vise le critère : pas de tableau, pas de vidéo).
+Le site du RGAA fournit une grille au format tableur dans son « kit d'audit », avec un modèle de
+rapport et un modèle de déclaration.
+
+Pour chaque NC, notez dans le rapport l'élément en cause, ce qui ne va pas, et la correction
+proposée. Sans cela, l'équipe qui recevra l'audit ne pourra rien corriger.
+
+### 6. Le taux de conformité
+
+Le site du RGAA donne la règle de calcul :
+
+- un critère est **validé** s'il est conforme sur **toutes** les pages de l'échantillon où il
+  s'applique ;
+- il est **applicable** s'il s'applique à au moins une page ;
+- **taux de conformité = critères validés ÷ critères applicables × 100**.
+
+<PredictionQuiz
+  client:load
+  id="taux-conformite"
+  code={code.quizTaux}
+  language="text"
+  question="Sur ces six critères, quel est le taux de conformité du site ?"
+  options={[
+    { text: "95 %", correct: false },
+    { text: "80 %", correct: true },
+    { text: "66,7 %", correct: false },
+    { text: "100 %, car le défaut n'est que sur une page", correct: false }
+  ]}
+  explanation="Le critère 4.1 est NA sur toutes les pages : il n'est pas applicable. Restent cinq critères applicables. 1.1 est NC sur la page Réserver : il n'est pas validé, même s'il est conforme ailleurs. Les quatre autres (3.2, 6.1, 10.7, 11.1) sont conformes partout où ils s'appliquent. Taux : 4 ÷ 5 = 80 %. 66,7 % compte le critère non applicable (4 ÷ 6). 95 % est la moyenne des taux de chaque page (100, 100, 100 et 80) : le RGAA la nomme taux moyen, mais c'est le premier calcul qui dit si les critères sont respectés."
+/>
+
+Le taux détermine la mention à afficher. D'après la page « Déclaration d'accessibilité » du site
+du RGAA : **totalement conforme** si tous les critères sont respectés, **partiellement conforme**
+si au moins 50 % le sont, **non conforme** en dessous de 50 % ou en l'absence d'audit en cours de
+validité. Un seul critère non validé suffit donc à perdre la mention « totalement conforme ».
+
+<CommonError title="Corriger la page de l'échantillon au lieu du gabarit">
+  L'audit trouve un défaut sur une page ; on le corrige sur cette page, et le taux remonte. Mais le
+  défaut venait le plus souvent d'un **composant** ou d'un **gabarit** partagé (l'en-tête, la
+  carte d'atelier, le champ de formulaire) : il reste sur toutes les pages qui ne sont pas dans
+  l'échantillon. Pour chaque non-conformité, cherchez d'où vient le code, corrigez à la source,
+  et vérifiez une page hors échantillon. C'est aussi pour cela que l'échantillon contient des
+  pages tirées au hasard.
+</CommonError>
+
+## À vous : auditer la page de réservation
+
+<ExerciseBlock title="Exercice : audit RGAA de « Réserver un atelier »" difficulty={2}>
+
+La page de réservation de La Rustine a été intégrée vite. Elle contient **au moins dix**
+non-conformités, volontaires. Menez l'audit sur cette seule page :
+
+1. **Audit outillé.** Copiez les trois fichiers dans un dossier local, ouvrez `index.html` et
+   lancez axe DevTools : l'analyse d'une page ouverte directement est plus fiable que celle d'un
+   aperçu intégré dans une autre page. Notez chaque constat et son critère RGAA.
+2. **Audit manuel.** Clavier seul, puis zoom à 200 %, puis lecteur d'écran (NVDA avec Firefox,
+   ou VoiceOver avec Safari). Tentez de réserver le créneau du samedi 14 h sans souris.
+3. **Grille.** Remplissez une grille d'une colonne (cette page) avec, pour chaque critère non
+   conforme : l'élément, le constat, la correction proposée.
+4. **Correction.** Corrigez la page dans le playground, puis refaites les deux audits : axe et
+   clavier.
+
+<CodePlayground
+  client:load
+  title="Réserver un atelier : page à auditer"
+  template="static"
+  difficulty={2}
+  files={code.pageAAuditer}
+  activeFile="/index.html"
+/>
+
+<details>
+<summary>Solution : la grille</summary>
+
+Avec ses règles WCAG, axe-core 4.14 ne signale que **trois** de ces défauts : la langue, l'image
+sans alternative et le contraste. Si l'on ajoute ses règles de « bonnes pratiques », il signale en
+plus l'absence de `<main>`, de `<h1>` et de régions. Tout le reste ne se trouve qu'à la main.
+
+| Critère | Élément | Constat | Correction |
+|---|---|---|---|
+| 8.3 | `<html>` | Pas de langue par défaut | `<html lang="fr">` |
+| 8.6 | `<title>` | « Page » ne dit ni le site ni le contenu | `<title>Réserver un atelier · La Rustine</title>` |
+| 1.1 | Plan d'accès | Image porteuse d'information sans alternative | `alt="Plan : La Rustine est à l'angle de la rue des Ateliers et du quai"` |
+| 1.2 | Icône du logo | Image décorative avec un `alt` (« icône vélo ») : lue pour rien, avant le nom du site | `alt=""` |
+| 9.1 | « Réserver un atelier » | Titre principal en `<p>` ; la page commence par des `<h3>` | Un `<h1>`, puis des `<h2>` |
+| 6.1 | « cliquez ici » | Lien qui n'a de sens qu'avec la phrase qui l'entoure, et qui se lit mal dans une liste de liens | `<a href="#deroule">le déroulé d'un atelier</a>` |
+| 11.1 | Champ e-mail | Pas d'étiquette, seulement un `placeholder` | `<label for="email">E-mail</label>` et `id="email"` |
+| 11.5 et 11.6 | Créneaux | Boutons radio de même nature non regroupés, sans légende | `<fieldset>` et `<legend>Choisissez un créneau</legend>` |
+| 3.1 | « Nom », « E-mail » | Le caractère obligatoire n'est donné que par la couleur rouge | Mention « (obligatoire) » dans l'étiquette, et `required` |
+| 3.2 | Texte d'aide | `#a3a3a3` sur blanc : 2,52:1, il faut 4,5:1 | `#5f6670` (5,8:1) |
+| 10.7 | Tous les éléments | `outline: none` sur `:focus` : le focus est invisible | Supprimer la règle, ou un style de focus contrasté avec `:focus-visible` |
+| 7.3 | « Réserver » | Un `<div>` cliquable : impossible à atteindre et à activer au clavier | `<button type="submit">Réserver</button>` et l'événement `submit` du formulaire |
+| 7.5 | Message de confirmation | Le message s'affiche, mais un lecteur d'écran ne l'annonce pas | `role="status"` sur `#message`, présent dans la page dès le départ |
+| 12.6 et 12.7 | Structure | Pas de `<header>`, `<nav>`, `<main>`, ni de lien d'évitement | Les éléments de structure HTML, et un lien « Aller au contenu » en tête de page |
+
+Le corrigé du script, une fois le `<div>` remplacé par un vrai bouton de formulaire :
+
+```ts
+const formulaire = document.querySelector<HTMLFormElement>('#reservation')!;
+const message = document.querySelector<HTMLParagraphElement>('#message')!; // <p id="message" role="status">
+
+formulaire.addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  const choix = formulaire.querySelector('input[name="creneau"]:checked');
+  message.textContent = choix ? 'Votre place est réservée.' : 'Choisissez un créneau.';
+});
+```
+
+Le bouton reçoit le focus, s'active avec Entrée ou Espace, et la touche Entrée dans un champ
+soumet aussi le formulaire : tout ce que le `<div>` ne faisait pas.
+
+</details>
+
+</ExerciseBlock>
+
+## Faire corriger par une IA, et le prouver
+
+Donner une grille d'audit à un assistant et lui demander les corrections est rapide, et souvent
+efficace pour les défauts simples. Mais une correction plausible n'est pas une correction
+conforme : il faut la **prouver** critère par critère, avec la méthodologie du test.
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="collaborative"
+  title="Une correction proposée par une IA, validée test par test"
+>
+  <p>
+    Faites d'abord vous-même l'audit de l'exercice. Donnez ensuite à un assistant le code de la
+    page et <strong>votre</strong> grille (critère, élément, constat), et demandez-lui une version
+    corrigée.
+  </p>
+  <p>
+    Pour chaque ligne de la grille, <strong>prouvez</strong> que la correction rend le critère
+    conforme : ouvrez la méthodologie du test sur le site du RGAA et cochez chaque point, refaites
+    l'analyse axe, refaites le parcours au clavier et au lecteur d'écran. Cherchez en particulier :
+  </p>
+  <ul>
+    <li>des rôles ARIA ajoutés à un <code>&lt;div&gt;</code> au lieu d'un vrai <code>&lt;button&gt;</code>
+      (un <code>role="button"</code> sans gestion du clavier ne règle pas le critère 7.3) ;</li>
+    <li>un <code>aria-label</code> qui ne reprend pas le texte visible ;</li>
+    <li>une zone <code>role="status"</code> créée en même temps que son message, que certains
+      lecteurs d'écran n'annoncent pas ;</li>
+    <li>des défauts que l'assistant n'a pas corrigés parce qu'ils n'étaient pas dans votre grille,
+      ou qu'il a introduits ailleurs.</li>
+  </ul>
+  <p>
+    Livrable : la grille complétée d'une colonne « preuve » (le test RGAA vérifié, la sortie d'axe
+    ou ce que le lecteur d'écran a annoncé), et trois phrases sur ce que l'assistant a corrigé
+    juste, ce qu'il a corrigé à côté, et ce qui vous a permis de le voir.
+  </p>
+</LLMActivity>
+
+## Après l'audit : déclarer et planifier
+
+Pour un site soumis à l'obligation d'accessibilité (voir le S2, « Une obligation légale »),
+l'audit débouche sur deux documents publics.
+
+**La déclaration d'accessibilité.** Publiée sur la page « Accessibilité » du site, elle contient
+d'après le site du RGAA : l'**état de conformité** (la mention et le taux), la liste des
+**contenus non accessibles** (non-conformités, contenus exemptés, dérogations pour charge
+disproportionnée, avec les alternatives proposées), un **moyen de contact** accessible pour
+signaler un problème, et la mention du **Défenseur des droits**, à saisir en l'absence de réponse.
+Le kit d'audit en fournit un modèle.
+
+**Le schéma pluriannuel de mise en accessibilité.** D'une durée de trois ans au plus, il décrit la
+politique de l'organisme (référent, moyens, formation, clauses des contrats) et se décline en
+**plans d'action annuels** : quelles non-conformités seront corrigées, et quand. Le schéma et le
+plan de l'année en cours sont publiés et reliés à la déclaration. En tant qu'intégrateur, vous ne
+le rédigez pas ; mais vos estimations de correction en alimentent le calendrier.
+
+<KeyConcept title="L'audit est un instantané ; l'accessibilité est un processus">
+  Le jour où l'audit est rendu, la page change : un nouveau contenu, un nouveau composant, une
+  mise à jour de bibliothèque. C'est pour cela que l'obligation porte aussi sur un plan dans la
+  durée, et qu'une équipe sérieuse vérifie l'accessibilité à chaque livraison, pas une fois par an.
+</KeyConcept>
+
+## Et ensuite ?
+
+Ce chapitre audite des pages faites d'éléments HTML natifs. Au S5,
+[Accessibilité avancée](/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/)
+traite des composants que le HTML ne fournit pas (onglets, modales, listes de suggestions), du
+nom accessible en détail, et de l'automatisation des tests d'accessibilité dans la chaîne
+d'intégration continue. Dans ce semestre, le chapitre suivant,
+[Écoconcevoir une interface](/03-front-moderne/08-integration-avancee/03-ecoconception/), applique
+la même démarche de mesure à une autre qualité de la page.
+
+<TeacherNote title="Auditer et corriger avec le RGAA — R3.11 Intégration avancée (3 h)">
+
+**Visée :** <AC code="AC24.01" /> (interfaces responsives et optimisées, dont l'accessibilité) ;
+l'activité IA sert <AC code="AC24.05" />. Item de R3.11 (PN 2027, p. 267) : « Mise en œuvre des
+principes de l'accessibilité (référentiels RGAA, WCAG) ». Le S2 (2.5.3) a donné la méthode de test ;
+ce chapitre la range dans le cadre du RGAA. Le S5 (Accessibilité avancée) traite ARIA et
+l'automatisation : ne pas l'anticiper ici.
+
+**Sources :** version (4.1.2, version 5 annoncée), nombre de critères (106) et de thématiques (13),
+règles d'échantillonnage, de calcul du taux et de la déclaration : site
+accessibilite.numerique.gouv.fr, consulté le 19 décembre 2026. **À vérifier avant chaque rentrée** :
+si la version 5 est publiée, numéros et nombre de critères changeront ; le tableau des thématiques,
+la grille de la solution et le quiz `taux-conformite` (numéros de critères) sont à reprendre. Les
+constats d'axe de la solution ont été obtenus avec axe-core 4.14.1.
+
+**Déroulé suggéré (3 h : 1 h de TD, 2 h de TP) :**
+1. TD : du critère WCAG au test RGAA, lecture d'une méthodologie de test au vidéoprojecteur (11.1.1, 3.2.1) — 20 min
+2. TD : échantillon, environnement de test, quiz `placeholder-axe` — 15 min
+3. TD : grille et taux, quiz `taux-conformite`, mentions de conformité — 15 min
+4. TD : déclaration et schéma pluriannuel, présentés sur la page « Accessibilité » d'un site public réel — 10 min
+5. TP : exercice d'audit, outillé puis manuel, grille — 50 min
+6. TP : corrections, nouvel audit, mise en commun des défauts que l'outil n'a pas vus — 40 min
+7. TP : activité IA (peut être donnée en travail personnel) — 30 min
+
+**Prolongement en SAÉ :** demander pour la SAÉ 3.01 un audit RGAA de cinq à huit pages
+(échantillon justifié), une grille, un taux et un projet de déclaration d'accessibilité.
+
+**Évaluation suggérée :** un audit d'une page inconnue en 45 minutes, grille et corrections. Barème
+indicatif : critères correctement identifiés /8 ; preuves (élément, constat) /4 ; corrections
+justes /6 ; taux calculé /2.
+
+**Erreurs fréquentes :**
+- Confondre « axe ne signale rien » et « conforme ».
+- Mettre NC sur un critère qui ne s'applique pas à la page (pas de tableau : 5.x en NA).
+- Compter les critères non applicables dans le dénominateur du taux.
+- Citer un critère WCAG à la place du critère RGAA, ou l'inverse, sans le dire.
+- Corriger un `<div>` cliquable par `role="button"` sans `tabindex` ni gestion d'Entrée et d'Espace.
+- Tester au lecteur d'écran en regardant l'écran : faire écouter.
+- Corriger la page auditée et oublier le composant partagé.
+
+</TeacherNote>
