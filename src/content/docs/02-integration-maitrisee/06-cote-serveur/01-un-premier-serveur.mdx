@@ -4,7 +4,7 @@ description: "Le client et le serveur, des routes Express en TypeScript, la vali
 sidebar:
   order: 1
   badge:
-    text: R2.13
+    text: R2.12
     variant: note
 ---
 
@@ -19,6 +19,7 @@ import LLMActivity from '@/components/interactive/LLMActivity';
 import * as code from '@/code/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur';
 import ProjetTelechargeable from '@/components/layout/ProjetTelechargeable.astro';
 import Reactiver from '@/components/pedagogy/Reactiver.astro';
+import AC from '@/components/pedagogy/AC.astro';
 
 Dans le chapitre [API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/), vous
 avez lu `projets.json`, puis des API publiques. Quelqu'un, de l'autre côté, avait écrit le
@@ -767,31 +768,106 @@ et collez-la dans la console en modifiant le corps.
   </p>
 </LLMActivity>
 
-<TeacherNote title="Un premier serveur — R2.13">
+## Documenter son code avec l'IA, puis vérifier
 
-**Place dans R2.13 :** les groupes 2.2 (TypeScript) et 2.4 (algorithmique) prennent 14 h de
-R2.13 ; ce groupe 2.6 prend les 6 h restantes, 3 h par chapitre. Ce chapitre traite les items
-« échanges de données client / serveur et validation des données côté serveur », « introduction au
-modèle MVC (focus sur les modèles) » et « outils et méthodes de débogage ». L'accès à une base de
-données est au chapitre suivant. **AC visés :** AC14.03 (la vue `pageProjets` génère une page à
-partir de données structurées ; les routes JSON alimentent les pages du chapitre fetch) et
-AC14.05 en partie (types du modèle ; la modélisation proprement dite est au chapitre suivant).
-Prépare directement la SAÉ 2.03 (« Concevoir un site web avec une source de données »).
+Votre modèle tient en quatre fonctions. Dans trois semaines, quelqu'un d'autre (ou vous) devra
+savoir sans relire leur code ce qu'elles reçoivent, ce qu'elles renvoient et ce qu'elles ne font
+pas. C'est le rôle de la **documentation** : un commentaire TSDoc au-dessus de chaque fonction
+exportée, et un `README.md` qui dit comment installer, lancer et appeler l'API.
+
+Un assistant IA écrit ces textes très vite. Il les écrit aussi avec assurance, y compris quand il
+se trompe : il décrit ce qu'une fonction de ce nom fait *d'habitude*, pas ce que la vôtre fait.
+Le geste attendu est donc double : **faire générer, puis vérifier chaque phrase contre le code**.
+
+```ts
+/**
+ * Cherche un projet par son identifiant.
+ *
+ * @param id - identifiant numérique du projet (pas la chaîne lue dans l'URL)
+ * @returns le projet trouvé, ou `undefined` s'il n'existe pas : c'est à
+ *   l'appelant de répondre 404.
+ */
+export function trouverProjet(id: number): Projet | undefined {
+  return projets.find((p) => p.id === id);
+}
+```
+
+Chaque phrase de ce commentaire se vérifie : le type du paramètre est dans la signature,
+`undefined` est dans le type de retour, et la fonction ne lève pas d'erreur. Une phrase comme
+« lève une erreur si le projet est introuvable » serait plausible, et fausse.
+
+Trois vérifications, dans cet ordre :
+
+1. **Contre la signature.** Chaque `@param` correspond à un paramètre réel, avec le bon type ; le
+   `@returns` couvre tous les cas du type de retour (ici, `undefined` compris).
+2. **Contre le comportement.** Ce que le commentaire promet, vous le constatez en exécutant :
+   une requête vers un identifiant qui n'existe pas, par exemple. `npm run check` vérifie les
+   types, pas les phrases.
+3. **Dans l'éditeur.** Survolez un appel à `trouverProjet` dans le contrôleur : VS Code affiche
+   votre commentaire. C'est là qu'il sera lu.
+
+Pour le `README.md`, même méthode : chaque commande doit fonctionner telle quelle dans un
+terminal neuf, chaque route citée doit exister dans `server.ts`, chaque code de statut annoncé
+doit être celui que vous obtenez.
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="guided"
+  title="Une documentation générée, relue phrase par phrase"
+>
+  <ol>
+    <li>
+      Donnez à un assistant IA le fichier <code>src/models/projets.ts</code> et demandez-lui un
+      commentaire TSDoc pour chaque fonction exportée, puis un <code>README.md</code> pour le
+      serveur (installation, lancement, routes).
+    </li>
+    <li>
+      Relisez chaque phrase et classez-la : <strong>vérifiée</strong> (dites comment :
+      signature, exécution, lecture du code), <strong>fausse</strong> (corrigez-la) ou
+      <strong>invérifiable</strong> (supprimez-la ou reformulez-la).
+    </li>
+    <li>
+      Suivez le README dans un terminal neuf, sans rien ajouter. Notez la première étape qui
+      échoue, s'il y en a une.
+    </li>
+  </ol>
+  <p>
+    Gardez le tableau de classement dans votre journal de décisions : le nombre de phrases fausses
+    ou invérifiables dit davantage sur l'usage de l'IA que la documentation elle-même.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Un premier serveur — R2.12">
+
+**Place dans R2.12 (PN 2027, 20 h dont 15 h de TP) :** ce chapitre occupe SV1 (TD 1 h 30), SV2
+(TP 2 h) et SV5 (TP 1 h, documentation avec l'IA) ; voir le plan dans
+la note enseignant de l'[introduction de la partie](/02-integration-maitrisee/). Il
+traite les thématiques « gestion des échanges de données client / serveur et validation et
+sécurisation des données côté serveur », « introduction au modèle de conception MVC (focus sur les
+modèles et l'accès aux données) », « découverte des outils et méthodes de débogage », « initiation
+au développement web assisté par IA » et « génération automatique de la documentation assistée par
+l'IA ». L'accès à une base de données est au chapitre suivant. **AC visé :** <AC code="AC14.03" />
+(la vue `pageProjets` génère une page à partir de données structurées ; les routes JSON alimentent
+les pages du chapitre fetch). Les types du modèle préparent <AC code="AC14.05" court />, travaillé
+en R2.13. Prépare la SAÉ 2.01 (« Conception et production d'un site ergonomique et visuellement
+efficace »), dont le site lit une source de données.
 
 **Prérequis machine :** une version LTS récente de Node.js, et les droits d'installer des paquets
 npm. Préparer à l'avance un dépôt de départ en suivant la section « Installer et lancer » du
 chapitre (`package.json`, `tsconfig.json` et un `server.ts` vide) fait gagner un quart d'heure en TP. Choix d'Express 5 : continuité avec le S3 et le S4 (Express y est
 utilisé), documentation abondante. Hono est mentionné, pas pratiqué.
 
-**Déroulé suggéré (TD 1 h + TP 2 h) :**
+**Déroulé suggéré (SV1, TD 1 h 30 ; SV2, TP 2 h ; SV5, TP 1 h) :**
 
-TD (1 h), sans installation :
+SV1 (TD 1 h 30), sans installation :
 1. Client et serveur, les trois raisons d'un serveur — 10 min
 2. Playground du routeur simulé : lire le code, suivre une requête du formulaire à la réponse, ajouter une route — 20 min
 3. Quiz de l'ordre des routes et quiz du `Content-Type`, prédiction individuelle puis vote — 10 min
 4. Validation : pourquoi le formulaire ne suffit pas, `Resultat<T>`, codes de statut — 20 min
+5. Sécurisation : champ en trop, longueur maximale, échappement du HTML généré ; préparer à la main le tableau des huit requêtes de l'activité IA — 30 min
 
-TP (2 h) :
+SV2 (TP 2 h) :
 1. Installation, première route `GET`, test dans le navigateur et l'onglet Réseau — 20 min
 2. Relais Vite et `fetch` depuis la page (reprise du chapitre [API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/)) — 15 min
 3. `POST`, `express.json()`, validation, codes `201`/`400`/`404` — 25 min
@@ -799,8 +875,16 @@ TP (2 h) :
 5. Débogage : journal, pile d'un `500` provoqué, point d'arrêt avec `--inspect` — 15 min
 6. Exercice `POST /api/projets` — 20 min
 
-L'activité IA (huit requêtes) se fait en autonomie après le TP ; le tableau de huit requêtes
-peut être demandé en début de TP suivant.
+L'activité IA (huit requêtes) se fait en autonomie après le TP ; le tableau de huit requêtes,
+préparé en SV1, peut être demandé en début de TP suivant.
+
+SV5 (TP 1 h), de préférence après SV4 (le modèle est alors branché sur la base) :
+1. Lecture du commentaire TSDoc de `trouverProjet` et des trois vérifications — 10 min
+2. Activité « Une documentation générée, relue phrase par phrase » — 35 min
+3. Mise en commun : les phrases fausses les plus fréquentes — 15 min
+
+Sans compte IA dans l'établissement, l'enseignant fournit une documentation générée à l'avance (avec
+quelques phrases fausses glissées) ; la vérification est le cœur de l'activité.
 
 **Erreurs fréquentes :**
 - `req.body` à `undefined` : `express.json()` absent, ou `fetch` sans `Content-Type`.

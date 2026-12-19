@@ -47,14 +47,12 @@ export const ETATS: Record<Etat, string> = {
 export const COUVERTURE: Couverture[] = [
   // ── C4 Développer, niveau 1 ──
   {
-    code: 'AC14.01', etat: 'partiel', lot: 1,
-    chapitres: '1.1.2 HTML, structure du web · 1.2 HTML sémantique · 1.3 CSS : les bases · 2.1 CSS avancé · 2.5.3 Accessibilité WCAG · 3.1.1 Décomposer une interface (à partir d’une maquette)',
-    aFaire: 'intégrer une maquette graphique dès le S1-S2 et relier le code à des recommandations ergonomiques (atelier « Intégrer une maquette »)',
+    code: 'AC14.01', etat: 'couvert',
+    chapitres: '1.1.2 HTML, structure du web · 1.2 HTML sémantique · 1.3 CSS : les bases · 1.3 atelier « Intégrer une maquette » · 2.1 CSS avancé · 2.5.3 Accessibilité WCAG · SAÉ 2.01 (conception, test utilisateur) · 3.1.1 Décomposer une interface (à partir d’une maquette)',
   },
   {
-    code: 'AC14.02', etat: 'couvert', lot: 1,
-    chapitres: '0.4 Apprendre avec l’IA (« Où les modèles se trompent encore ») · activités IA des parties 1 et 2 (1.1.3, 1.2.2, 1.2.5, 1.4.5, 2.3.4, 2.6.1)',
-    aFaire: 'rattacher ces activités à l’AC et en faire une séance identifiable des plans',
+    code: 'AC14.02', etat: 'couvert',
+    chapitres: '0.4 Apprendre avec l’IA (« Comment un modèle de langage produit une réponse », « Où les modèles se trompent encore ») · 0.5 Installer son poste (« Configurer un assistant IA dans l’éditeur ») · 2.6.1 Un premier serveur (« Documenter son code avec l’IA, puis vérifier ») · activités IA des parties 1 et 2 (1.1.3, 1.2.2, 1.2.5, 1.4.5, 2.3.4, 2.6.1) · séances IN12 (R1.10), I5 (R2.11) et SV5 (R2.12)',
   },
   {
     code: 'AC14.03', etat: 'couvert',
@@ -62,16 +60,15 @@ export const COUVERTURE: Couverture[] = [
   },
   {
     code: 'AC14.04', etat: 'couvert',
-    chapitres: '1.1.4 Git, premiers pas (GitHub Pages) · 1.5.3 Serveur local et déploiement · 2.5.1 Git au quotidien et mise en ligne · 2.7.1 à 2.7.3 Hébergement et réseaux',
+    chapitres: '1.1.4 Git, premiers pas (GitHub Pages) · 1.5.3 Serveur local et déploiement · 2.5.1 Git au quotidien et mise en ligne · 2.7.1 à 2.7.3 Hébergement et réseaux (2.7.2 : « Le panneau d’hébergement ») · 2.8.1 WordPress en local (« Migrer vers un hébergement »)',
   },
   {
     code: 'AC14.05', etat: 'couvert',
     chapitres: '2.2.2 Objets et unions · 2.6.2 Modéliser et stocker · 2.6.3 De la conception à la base',
   },
   {
-    code: 'AC14.06', etat: 'partiel', lot: 1,
-    chapitres: '2.8.1 WordPress en local · 2.8.2 Personnaliser un thème',
-    aFaire: 'chapitre « CMS, no-code, low-code » : construire un site avec des outils métiers, IA comprise, et les comparer',
+    code: 'AC14.06', etat: 'couvert',
+    chapitres: '2.8 Construire avec des outils métiers : CMS, no-code, low-code · 2.8.1 WordPress en local (migration comprise) · 2.8.2 Personnaliser un thème · SAÉ 2.03 Construire sa présence en ligne · SAÉ 1.05 (encadré « Et un outil métier ? »)',
   },
   // ── C4 Développer, niveau 2 ──
   {
@@ -130,18 +127,18 @@ export const COUVERTURE: Couverture[] = [
   },
   // ── C1 Concevoir ──
   {
-    code: 'AC11.01', etat: 'partiel', lot: 1,
-    chapitres: '1.2.2 Accessibilité dès le départ (grille d’audit) · 2.5.3 Accessibilité WCAG · 1.1.3 DevTools (Lighthouse)',
-    aFaire: 'une grille de critères ergonomiques reconnus à côté de l’audit d’accessibilité',
+    code: 'AC11.01', etat: 'partiel',
+    chapitres: '1.2.2 Accessibilité dès le départ (grille d’audit) · 2.5.3 Accessibilité WCAG (dont l’obligation légale) · 1.1.3 DevTools (Lighthouse)',
+    aFaire: 'une grille de critères ergonomiques reconnus à côté de l’audit d’accessibilité ; l’ergonomie relève de R1.03 et R2.03',
   },
-  { code: 'AC11.02', etat: 'hors-perimetre', chapitres: 'personas dans les sujets de SAÉ des parties 3 et 4' },
+  { code: 'AC11.02', etat: 'hors-perimetre', chapitres: 'SAÉ 2.01 (« Concevoir avant de coder » : personas, interface avec l’équipe d’ergonomie) · personas dans les sujets de SAÉ des parties 3 et 4' },
   {
-    code: 'AC11.03', etat: 'partiel', lot: 1,
-    chapitres: '1.2.1 Balises et sens (repères, navigation) · 1.3.4 Premiers layouts',
-    aFaire: 'côté balisage seulement ; l’architecture de l’information relève de R2.03 et de la SAÉ 2.01',
+    code: 'AC11.03', etat: 'partiel',
+    chapitres: '1.2.1 Balises et sens (repères, navigation) · 1.3.4 Premiers layouts · SAÉ 2.01 (arborescence, zoning, wireframes, test utilisateur)',
+    aFaire: 'côté balisage et projet seulement ; la méthode d’architecture de l’information relève de R2.03',
   },
   { code: 'AC11.04', etat: 'hors-perimetre', chapitres: '—' },
-  { code: 'AC11.05', etat: 'partiel', lot: 1, chapitres: '2.5.2 Travail collaboratif · projets du semestre S1-S2', aFaire: 'rattachement dans les pages de projet' },
+  { code: 'AC11.05', etat: 'partiel', chapitres: '2.5.2 Travail collaboratif · SAÉ 1.05, SAÉ 2.01 et SAÉ 2.03 (livrables, jalons, journal de décisions, traces pour les PAÉ 1.14 et 2.14)', aFaire: 'la gestion de projet proprement dite relève des ressources de Concevoir' },
   { code: 'AC11.06', etat: 'hors-perimetre', chapitres: '— (PPP)' },
   { code: 'AC21.01', etat: 'partiel', lot: 3, chapitres: 'sujet de SAÉ 4.DWeb-DI.01 (enquête de terrain)' },
   { code: 'AC21.02', etat: 'partiel', lot: 2, chapitres: 'sujets de SAÉ 3.DWeb-DI.01 et 4.DWeb-DI.01' },
@@ -185,13 +182,14 @@ export const PLAN_LOTS: PlanLot[] = [
     ],
   },
   {
-    lot: 1, titre: 'S1-S2', fait: false,
+    lot: 1, titre: 'S1-S2', fait: true,
     contenu: [
-      'codes des ressources et plans de séances (R1.10 à R1.12, R2.10 à R2.14)',
-      'chapitre « CMS, no-code, low-code » (AC14.06)',
+      'codes des ressources et plans de séances (R1.10 à R1.12, R2.10 à R2.14), heures et TP du PN',
+      'chapitre « Construire avec des outils métiers : CMS, no-code, low-code » (AC14.06)',
       'atelier « Intégrer une maquette » (AC14.01)',
-      'IA en génération de code et en documentation (AC14.02), panneaux d’hébergement',
-      'projet du S2 renuméroté en SAÉ 2.01, fiche SAÉ 2.03 « Construire sa présence en ligne »',
+      'IA en génération de code et en documentation (AC14.02), panneaux d’hébergement, migration WordPress',
+      'projet du S2 renuméroté en SAÉ 2.01 (conception, test utilisateur), fiche SAÉ 2.03 « Construire sa présence en ligne », encarts PAÉ 1.14 et 2.14',
+      'AC des parties 0 à 2 cités par le composant <AC> ; sujets d’épreuve renommés',
     ],
   },
   {

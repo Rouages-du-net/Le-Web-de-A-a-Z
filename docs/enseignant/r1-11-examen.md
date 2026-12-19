@@ -1,285 +1,382 @@
-# R1.11 Intégration (S1) : épreuve sur machine, sujet, corrigé, barème
+# R1.11 Développement web (S1) : épreuve, sujet, corrigé, barème
 
-Contenu réservé aux enseignants, non publié (voir [README](README.md)). Ne le recopiez ni dans
-une page du livre ni dans une `<TeacherNote>`.
+Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
 | | |
 |---|---|
-| **Ressource** | R1.11 Intégration (AC14.01, AC14.02) |
-| **Chapitres évalués** | 1.1.2 HTML, structure du web · 1.1.3 DevTools · 1.2.1 à 1.2.5 HTML sémantique, accessibilité, formulaires, tableaux, médias · 1.3.1 à 1.3.4 CSS : sélecteurs et cascade, modèle de boîte, Flexbox, premiers layouts |
-| **Format** | Trois temps : prédiction sur papier (25 min), intégration sur machine (1 h 15), oral au poste avec modification en direct (10 min par étudiant, pendant ou après l'épreuve) |
-| **Durée totale** | 1 h 40 de composition, plus 10 min d'oral par étudiant |
-| **Note** | /20 : A prédiction /5, B intégration /11, C oral /4 |
+| **Ressource** | R1.11 Développement web, PN 2027 (AC14.03 « Générer des vues à partir de données structurées »). Au PN 2022 : R1.12 |
+| **Chapitres évalués** | 1.4.1 Variables et types · 1.4.2 Conditions · 1.4.3 Boucles · 1.4.4 Fonctions · 1.4.5 Algorithmes pas à pas · 1.4.6 Le DOM · 1.4.7 Premiers événements · 1.1.3 DevTools (console, débogueur) |
+| **Format** | Prédiction et trace sur papier (30 min), programmation sur machine (1 h 20), oral au poste avec modification en direct (10 min) |
+| **Durée totale** | 1 h 50 de composition, plus 10 min d'oral par étudiant |
+| **Note** | /20 : A papier /6, B machine /10, C oral /4 |
 
 ## Conditions
 
-- **Documents autorisés** : le livre (site), MDN, les DevTools. Ce sont les outils que
-  l'étudiant aura toujours ; l'épreuve ne mesure pas la mémoire des propriétés.
-- **IA non autorisée pendant l'épreuve** (assistant de code, chat, extension d'éditeur). Le livre
-  n'interdit pas l'IA pour apprendre (prologue, [Apprendre avec l'IA](../../src/content/docs/00-prologue/04-apprendre-avec-ia.mdx)),
-  mais cette épreuve évalue ce que l'étudiant sait faire **seul** : produire une page sémantique
-  et accessible, prédire le comportement du CSS, l'expliquer. Une page de ce niveau est
-  exactement ce qu'un modèle récent produit sans erreur ; la noter avec l'IA ne mesurerait rien.
-- **Mise en œuvre** : réseau coupé ou filtré (le site du livre et MDN seulement), ou à défaut
-  surveillance des écrans. Si le contrôle est impossible, l'oral (C) et la partie A sur papier
-  portent l'évaluation : appliquez strictement la règle de plafonnement n° 3.
-- **Partie A** : sur papier, sans machine, avant d'allumer les postes. Ramassée avant la partie B.
-- **Rendu** : un dossier `NOM-Prenom-R111/` (`index.html`, `styles.css`, l'image) déposé sur
-  l'espace de rendu de l'établissement, ou un dépôt Git si le cours l'a utilisé (1.1.4).
+- **Documents autorisés** : le livre, MDN, les DevTools. **IA non autorisée** pendant l'épreuve.
+- **Pourquoi** : au S1, le livre demande de comprendre avant de demander (niveau 1 du prologue
+  [Apprendre avec l'IA](../../src/content/docs/00-prologue/04-apprendre-avec-ia.mdx)). Ce que
+  l'on évalue ici, c'est la lecture et l'écriture de code par l'étudiant : prédire une valeur,
+  tracer une boucle, traduire un énoncé en fonction, relier un événement à une mise à jour du DOM.
+  Un assistant écrit ces fonctions sans erreur ; il ne dira rien de ce que l'étudiant sait faire.
+- **Partie A** sur papier, sans machine, ramassée avant la partie B. Comme le recommandent les
+  notes enseignant de 1.4.4 et 1.4.5 : « faire prédire chaque résultat », « la trace compte
+  autant que le code ».
+- **Rendu** : `script.js` (et rien d'autre : le HTML et le CSS sont fournis et ne doivent pas être
+  modifiés, sauf indication).
 
-## Partie A : prédire (papier, 25 min, /5)
+## Partie A : prédire et tracer (papier, 30 min, /6)
 
-Distribuez ce texte. Chaque réponse doit être **justifiée en une ou deux phrases** : une bonne
-réponse sans justification vaut la moitié des points.
+Pour chaque question, écrivez ce qu'affiche la console, **puis une phrase d'explication**.
 
-**A1 (1 pt).** Quelle est la largeur totale occupée à l'écran (bordures comprises) par chacune des
-deux boîtes ? Aucune autre règle ne s'applique.
-
-```css
-.boite      { width: 300px; padding: 20px; border: 5px solid; }
-.boite.bb   { box-sizing: border-box; }
-```
-```html
-<div class="boite"></div>
-<div class="boite bb"></div>
+**A1 (1 pt).**
+```js
+console.log('3' + 2);
+console.log('3' * 2);
+console.log(Number('3') + 2);
+console.log('10' > '9');
+console.log(10 > '9');
 ```
 
-**A2 (1 pt).** Quelle distance verticale sépare les deux paragraphes ?
-
-```css
-* { margin: 0; }
-.intro  { margin-bottom: 24px; }
-.suite  { margin-top: 16px; }
+**A2 (1 pt).**
+```js
+const notes = [12, 15, 9];
+let total = 0;
+for (let i = 0; i <= notes.length; i++) {
+  total += notes[i];
+}
+console.log(total);
 ```
-```html
-<p class="intro">Bienvenue.</p>
-<p class="suite">Voici le programme.</p>
-```
+Corrigez la boucle, puis réécrivez-la avec `for...of`.
 
-**A3 (1 pt).** De quelle couleur est le texte « 12 € » ?
+**A3 (1 pt).**
+```js
+const panier = ['pain', 'lait'];
+const copie = panier;
+copie.push('œufs');
+console.log(panier.length);
 
-```css
-.carte p.prix  { color: red; }
-article .prix  { color: blue; }
-p              { color: black !important; }
-.promo         { color: orange; }
-```
-```html
-<article class="carte">
-  <span><b class="prix promo">12 €</b></span>
-</article>
-```
-
-**A4 (1 pt).** Le conteneur mesure 40rem de large (1rem = 16px). Combien de cartes y a-t-il sur la
-première ligne, et quelle est la largeur de la dernière carte ?
-
-```css
-.cartes { display: flex; flex-wrap: wrap; gap: 1rem; width: 40rem; }
-.carte  { flex: 1 1 15rem; }
-```
-```html
-<div class="cartes">
-  <div class="carte"></div><div class="carte"></div><div class="carte"></div>
-</div>
+let compteur = 0;
+function incrementer() {
+  let compteur = 10;
+  compteur++;
+  return compteur;
+}
+console.log(incrementer(), compteur);
 ```
 
-**A5 (1 pt).** Qu'annonce un lecteur d'écran sur ce bouton, et comment le corriger sans changer
-l'apparence ?
-
-```html
-<button class="fermer"><img src="croix.svg" alt=""></button>
+**A4 (1,5 pt).**
+```js
+function tarif(age, etudiant = false) {
+  if (age < 12) return 5;
+  if (etudiant || age >= 65) return 7;
+  return 10;
+}
+console.log(tarif(12));
+console.log(tarif(30, true));
+console.log(tarif(65));
+console.log(tarif('8'));
+console.log(tarif(20, 'non'));
 ```
+Le dernier appel donne-t-il le résultat voulu par la personne qui l'a écrit ? Que faudrait-il
+changer, dans l'appel ou dans la fonction ?
+
+**A5 (1,5 pt).**
+```js
+function plusHaute(temperatures) {
+  let max = 0;
+  for (const t of temperatures) {
+    if (t > max) max = t;
+  }
+  return max;
+}
+```
+1. Tracez l'appel `plusHaute([3, 8, 5])` dans un tableau (une ligne par tour : `t`, `t > max`,
+   `max`).
+2. Donnez un appel pour lequel la fonction renvoie un résultat faux, et le résultat qu'elle
+   renvoie.
+3. Corrigez-la. Que doit-elle renvoyer pour un tableau vide ? Choisissez et justifiez.
 
 ### Réponses attendues (A)
 
-Toutes ces réponses ont été vérifiées dans Chromium (calcul de `getBoundingClientRect`).
+Toutes les sorties ont été obtenues en exécutant le code (Node 22).
 
-| | Réponse | Justification attendue | Chapitre |
+| | Sortie | Explication attendue | Chapitre |
 |---|---|---|---|
-| A1 | 350px, puis 300px | `content-box` par défaut : 300 + 2×20 + 2×5. Avec `border-box`, `width` inclut padding et bordure | 1.3.2, « box-sizing: border-box » |
-| A2 | 24px | Fusion des marges verticales : la plus grande des deux l'emporte, elles ne s'additionnent pas | 1.3.2, « La fusion des marges verticales » |
-| A3 | Bleu | `.carte p.prix` ne s'applique pas (l'élément est un `b`, pas un `p`) ; `p … !important` non plus (ce n'est pas un `p`, et la couleur héritée d'un parent perd toujours contre une règle qui cible l'élément) ; `article .prix` (0,1,1) bat `.promo` (0,1,0) | 1.3.1, « Calculer la spécificité » et « L'héritage » |
-| A4 | 2 cartes ; la 3e occupe toute la largeur (40rem, 640px) | 3 × 15rem + 2 × 1rem = 47rem > 40rem : la 3e passe à la ligne ; seule sur sa ligne, `flex-grow: 1` l'étire | 1.3.3, « Partager l'espace » ; 1.3.4, « Des cartes qui passent à la ligne » |
-| A5 | « bouton », sans nom | L'image a un `alt` vide (décorative) et le bouton n'a pas d'autre texte. Corrections acceptées : `alt="Fermer"` sur l'image, ou `aria-label="Fermer"` sur le bouton, ou un texte visuellement masqué | 1.2.2, réflexes 3 et 5 |
+| A1 | `32`, `6`, `5`, `false`, `true` | `+` avec une chaîne concatène ; `*` convertit en nombre ; deux chaînes se comparent caractère par caractère (`'1'` < `'9'`) ; une chaîne et un nombre : la chaîne est convertie | 1.4.1 « Quand le + colle au lieu d'additionner » ; 1.4.2 « Les opérateurs de comparaison » |
+| A2 | `NaN` | `i <= notes.length` fait un tour de trop : `notes[3]` vaut `undefined`, et `36 + undefined` donne `NaN`. Correction : `<`, ou `for (const note of notes) total += note;` | 1.4.3 « Le décalage d'une case » |
+| A3 | `3`, puis `11 0` | `copie` et `panier` désignent le même tableau ; `const` protège l'étiquette, pas le contenu. Le `compteur` de la fonction est une autre variable (portée de la fonction) : le `compteur` extérieur reste 0 | 1.4.1 « const protège l'étiquette » ; 1.4.4 « Portée » |
+| A4 | `10`, `7`, `7`, `5`, `7` | 12 n'est pas < 12 (limite) ; `'8' < 12` convertit la chaîne : 5. `'non'` est une chaîne non vide, donc « vraie » : 7, alors que l'auteur voulait 10. Correction : passer `false`, ou tester `etudiant === true` dans la fonction | 1.4.2 « Les opérateurs logiques », « Clauses de garde » ; 1.4.4 « Valeurs par défaut » |
+| A5 | Trace : `3` vrai `3` ; `8` vrai `8` ; `5` faux `8` → `8`. Appel faux : `plusHaute([-4, -2, -9])` renvoie `0` | L'initialisation à 0 suppose des valeurs positives. Correction : `let max = temperatures[0]` (ou `-Infinity`) et un choix explicite pour `[]` : renvoyer `null` (« pas de valeur ») ou `undefined`, à condition de le dire. `0` pour un tableau vide est un mauvais choix, car c'est une température possible | 1.4.5 « Problème 1 », « Tester les cas limites » |
 
-Barème : 1 pt par question (0,5 réponse, 0,5 justification). En A3, « bleu » justifié par « la
-dernière règle gagne » vaut 0 pour la justification.
+Barème : A1 à A3, 0,5 pour la sortie, 0,5 pour l'explication ; A4 : 0,5 pour les cinq sorties
+justes, 1 pour l'analyse du dernier appel ; A5 : 0,5 trace, 0,5 cas faux, 0,5 correction et choix
+pour le tableau vide.
 
-## Partie B : intégrer (machine, 1 h 15, /11)
+## Partie B : programmer (machine, 1 h 20, /10)
 
-### Énoncé distribué
+### Matériel distribué
 
-> **La Ressourcerie des Tilleuls** veut une page pour ses ateliers de réparation. Vous partez
-> d'un dossier vide. Écrivez `index.html` et `styles.css` à partir du contenu ci-dessous. La
-> mise en forme est libre ; le barème valorise la structure, l'accessibilité et le comportement
-> sur petit écran, **pas** la ressemblance à une maquette.
->
-> **Contenu (à reprendre tel quel, l'ordre est imposé)**
->
-> - Nom du site : La Ressourcerie des Tilleuls. Navigation : Ateliers, Horaires, Inscription
->   (liens vers les sections de la page).
-> - Titre de la page : Réparer plutôt que jeter.
-> - Texte d'introduction : « Chaque mois, des bénévoles vous aident à réparer vos objets : vélos,
->   petit électroménager, vêtements. Apportez l'objet, repartez avec, et avec la façon de le
->   réparer. »
-> - Une photo `atelier.jpg` (800 × 533 pixels, fournie) : deux bénévoles démontent la roue
->   arrière d'un vélo posé sur un pied d'atelier. Légende visible : « L'atelier vélo de mars.
->   Photo : Camille Roux, CC BY 4.0. »
-> - Section « Les prochains ateliers », trois ateliers :
->   - Atelier vélo, samedi 6 février, de 14 h à 17 h : « Crevaisons, freins, dérailleurs : on
->     répare ensemble. »
->   - Petit électroménager, samedi 13 février, de 10 h à 12 h : « Grille-pain, bouilloire,
->     sèche-cheveux : diagnostic et réparation. »
->   - Couture, samedi 20 février, de 14 h à 16 h : « Ourlets, fermetures éclair, accrocs :
->     machines à disposition. »
-> - Section « Horaires d'ouverture » : mercredi fermé le matin, 14 h – 18 h l'après-midi ;
->   vendredi 10 h – 12 h et 14 h – 18 h ; samedi 10 h – 12 h 30 et 14 h – 17 h. Hors jours fériés.
-> - Section « S'inscrire à un atelier », un formulaire : nom et prénom (obligatoire), adresse
->   e-mail (obligatoire), choix de l'atelier parmi les trois (obligatoire), « J'apporte un objet à
->   réparer » ou « Je viens apprendre sans objet » (un seul choix), nombre de personnes de 1 à 4,
->   bouton d'envoi. L'envoi réel n'est pas demandé (`action="#"`).
-> - Pied de page : La Ressourcerie des Tilleuls, 12 rue des Tilleuls, 86000 Poitiers.
->
-> **Exigences**
->
-> 1. HTML valide et sémantique : les éléments de structure et de texte qui ont un sens.
-> 2. Le formulaire est utilisable au clavier seul et chaque champ a un nom accessible.
-> 3. Les horaires sont un tableau de données lisible par un lecteur d'écran.
-> 4. Le contenu ne dépasse pas 60rem de large et reste centré ; sur un écran large, les trois
->    ateliers sont côte à côte ; à 320px de large, ils sont empilés et **la page ne défile pas
->    horizontalement**.
-> 5. Le focus clavier est visible sur tous les éléments interactifs.
-> 6. Pas de largeur fixe en pixels pour la mise en page.
->
-> **À rendre** : le dossier, et, en commentaire en tête de `styles.css`, trois lignes : ce que
-> vous avez vérifié, avec quel outil (validateur, onglet Éléments, Lighthouse, test du clavier,
-> mode responsive), et ce que vous n'avez pas eu le temps de vérifier.
+Trois fichiers dans un dossier `cine-club/`. L'étudiant ne modifie que `script.js`.
 
-Fournissez une image `atelier.jpg` quelconque de 800 × 533 pixels (une photo libre de droits, ou
-un aplat de couleur : la qualité n'est pas évaluée).
+`index.html`
+```html
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Billetterie du ciné-club</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Ciné-club des Minimes : séances de la semaine</h1>
 
-### Éléments de corrigé (B)
+    <p>Places restantes cette semaine : <strong id="total-places">?</strong></p>
+    <p>Séance la moins chère : <strong id="moins-chere">?</strong></p>
 
-Un corrigé complet (HTML et CSS) a été vérifié dans Chromium : aucun défilement horizontal à 320px,
-trois cartes alignées à 1280px, empilées à 320px, aucune violation axe (WCAG 2.2 A et AA). Points
-qu'il doit contenir, et que le correcteur cherche :
+    <button type="button" id="bouton-complets" aria-pressed="false">Masquer les séances complètes</button>
+    <ul id="liste"></ul>
 
-- **Structure** : `<html lang="fr">`, `<meta name="viewport">`, `<title>` qui décrit la page ;
-  `header` > `nav` > `ul` de liens ; un seul `h1` ; une `section` par bloc, chacune avec son `h2` ;
-  les ateliers en `article` (contenu autonome) avec `h3` ; `figure` et `figcaption` ;
-  `footer`. Les dates en `<time datetime="2027-02-06">` sont un bonus, pas une exigence.
-  (1.2.1 « Les balises structurantes », « section ou article ? », « Les titres ».)
-- **Image** : `alt` qui décrit ce que la photo apporte (pas « image de vélo », pas le nom du
-  fichier), `width="800" height="533"`, `max-width: 100%; height: auto` en CSS. La légende ne
-  répète pas l'`alt`. (1.2.5 « Les attributs essentiels », « Réserver la place ».)
-- **Tableau** : `caption`, `thead`, `th scope="col"` pour Jour, Matin, Après-midi,
-  `th scope="row"` pour chaque jour ; « Fermé » écrit dans la cellule (pas une cellule vide) ;
-  conteneur `overflow-x: auto` accepté. (1.2.4 « En-têtes et accessibilité ».)
-- **Formulaire** : chaque `input` et `select` a un `<label for>` relié ; `type="email"`,
-  `type="number" min="1" max="4"`, `required` ; les deux choix en `radio` de même `name` dans un
-  `fieldset` avec `legend` ; un `select` dont la première option vide oblige à choisir ;
-  `<button type="submit">` ; `autocomplete="name"` et `"email"` en bonus. (1.2.3 en entier.)
-- **CSS** : `box-sizing: border-box` ; `body` en colonne avec `min-height: 100vh` (et non
-  `height`) ; `main` avec `max-width: 60rem; margin: 0 auto; width: 100%` ; ateliers en
-  `display: flex; flex-wrap: wrap; gap` et `flex: 1 1 <base en rem>` ; menu en flex qui passe à
-  la ligne. Aucune media query n'est nécessaire : leur absence n'est pas pénalisée si le
-  comportement est correct. (1.3.4 « Une méthode en cinq étapes » et suivantes.)
-- **Focus** : `:focus-visible` avec un `outline` contrasté ; aucun `outline: none` sans
-  remplacement. (1.3.4 « Une navigation utilisable au clavier ».)
-
-Extrait du CSS de référence, pour la partie mise en page :
-
-```css
-*, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column;
-       font-family: system-ui, sans-serif; line-height: 1.6; }
-img { max-width: 100%; height: auto; }
-.entete { display: flex; flex-wrap: wrap; justify-content: space-between;
-          align-items: center; gap: 1rem; padding: 1rem 1.5rem; }
-.contenu { flex: 1; width: 100%; max-width: 60rem; margin: 0 auto; padding: 2rem 1.5rem; }
-.cartes { display: flex; flex-wrap: wrap; gap: 1rem; }
-.carte  { flex: 1 1 15rem; padding: 1.5rem; border: 1px solid #cbd5e1; border-radius: 8px; }
-.tableau-defilant { overflow-x: auto; }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
-  outline: 3px solid #f59e0b; outline-offset: 3px; }
+    <h2>Réserver</h2>
+    <form id="reservation">
+      <p>
+        <label for="seance">Séance</label>
+        <select id="seance" name="seance">
+          <option value="0">Le Voyage de Chihiro</option>
+          <option value="1">Les Glaneurs et la Glaneuse</option>
+          <option value="2">Paterson</option>
+          <option value="3">La Haine</option>
+        </select>
+      </p>
+      <p>
+        <label for="nombre">Nombre de places</label>
+        <input id="nombre" name="nombre" type="number" value="1">
+      </p>
+      <button type="submit">Réserver</button>
+    </form>
+    <p id="message" role="status"></p>
+  </main>
+</body>
+</html>
 ```
 
-### Procédure de correction (10 min par copie)
+`styles.css`
+```css
+body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 40rem; margin: 0 auto; padding: 1rem; }
+.complet { color: #6b7280; text-decoration: line-through; }
+.masquer-complets .complet { display: none; }
+.erreur { color: #b91c1c; }
+```
 
-1. Ouvrir la page, DevTools : mode responsive à 320px puis 1280px (défilement horizontal ?
-   cartes ?).
-2. Désactiver le CSS (ou lire l'onglet Éléments) : ordre et titres.
-3. Test du clavier : Tab de haut en bas, focus visible, formulaire rempli et envoyé sans souris.
-4. Arbre d'accessibilité ou Lighthouse (accessibilité) : noms des champs, `alt`, tableau.
-5. Validateur HTML du W3C (fichier envoyé) : erreurs bloquantes seulement.
+`script.js` (départ)
+```js
+// Données de la semaine : ne modifiez pas leur forme.
+const seances = [
+  { titre: 'Le Voyage de Chihiro', jour: 'mardi', heure: '18 h 30', places: 12, prix: 5 },
+  { titre: 'Les Glaneurs et la Glaneuse', jour: 'mercredi', heure: '20 h', places: 0, prix: 4 },
+  { titre: 'Paterson', jour: 'jeudi', heure: '20 h 30', places: 3, prix: 6 },
+  { titre: 'La Haine', jour: 'samedi', heure: '17 h', places: 25, prix: 4 },
+];
 
-### Barème B (/11)
+// B1. Renvoie le nombre total de places restantes.
+function totalPlaces(liste) {
+  // à écrire
+}
 
-| Critère | Points | Attendu pour le maximum |
+// B2. Renvoie la séance la moins chère qui a encore des places, ou null s'il n'y en a aucune.
+function moinsChere(liste) {
+  // à écrire
+}
+
+// B3. Affiche les séances dans <ul id="liste">.
+function afficherSeances(liste) {
+  // à écrire
+}
+
+// B4 et B5 : à écrire ci-dessous.
+```
+
+### Énoncé
+
+> 1. **B1.** Écrivez `totalPlaces(liste)`. Écrivez sous la fonction deux `console.assert` : un
+>    avec les données, un avec un cas limite.
+> 2. **B2.** Écrivez `moinsChere(liste)`. Avant de coder, écrivez en commentaire le pseudo-code
+>    (méthode de 1.4.5) et la réponse attendue pour les données fournies. En cas d'égalité de
+>    prix, gardez la première séance rencontrée. Deux `console.assert` au moins, dont un cas
+>    limite.
+> 3. **B3.** Écrivez `afficherSeances(liste)` : un `<li>` par séance, au format
+>    `Paterson — jeudi à 20 h 30 — 3 places`, ou `… — complet` si `places` vaut 0 ; un `<li>`
+>    complet porte la classe `complet`. La fonction met aussi à jour `#total-places` et
+>    `#moins-chere` (format `La Haine (4 €)`, ou `aucune`). Appelez-la au chargement.
+> 4. **B4.** À l'envoi du formulaire : la page ne se recharge pas ; si le nombre de places
+>    demandé n'est pas un entier de 1 à 6, ou dépasse les places restantes, `#message` l'explique
+>    (et prend la classe `erreur`) et rien ne change ; sinon, les places sont décomptées, la
+>    liste et les totaux sont mis à jour, et `#message` confirme la réservation.
+> 5. **B5.** Le bouton `#bouton-complets` masque ou réaffiche les séances complètes à chaque clic,
+>    **sans modifier le style en JavaScript**, et son attribut `aria-pressed` reflète l'état.
+>
+> Contraintes : pas d'`innerHTML` ; pas de `style.` en JavaScript ; des noms de variables qui
+> disent ce qu'elles contiennent.
+
+### Corrigé (B)
+
+Exécuté dans jsdom : les cinq assertions passent ; l'affichage initial donne 40 places et
+« La Haine (4 €) » ; réserver 4 places pour Paterson est refusé (« Il ne reste que 3 places ») ;
+3 places sont acceptées et Paterson passe en `complet` (37 places) ; `0`, `2.5` et un champ vide
+sont refusés ; le bouton bascule la classe et `aria-pressed`.
+
+```js
+// B1
+function totalPlaces(liste) {
+  let total = 0;
+  for (const seance of liste) {
+    total += seance.places;
+  }
+  return total;
+}
+
+// B2 — pour chaque séance : si elle est complète, passer ; si aucune n'est retenue
+// ou si elle est moins chère que la retenue, la retenir. Attendu : La Haine (4 €),
+// car les Glaneurs (4 €) sont complets.
+function moinsChere(liste) {
+  let meilleure = null;
+  for (const seance of liste) {
+    if (seance.places === 0) continue;
+    if (meilleure === null || seance.prix < meilleure.prix) {
+      meilleure = seance;
+    }
+  }
+  return meilleure;
+}
+
+// B3
+function afficherSeances(liste) {
+  const ul = document.querySelector('#liste');
+  ul.textContent = '';
+  for (const seance of liste) {
+    const li = document.createElement('li');
+    const texte = seance.places === 0 ? 'complet' : `${seance.places} places`;
+    li.textContent = `${seance.titre} — ${seance.jour} à ${seance.heure} — ${texte}`;
+    if (seance.places === 0) li.classList.add('complet');
+    ul.append(li);
+  }
+  document.querySelector('#total-places').textContent = totalPlaces(liste);
+  const moins = moinsChere(liste);
+  document.querySelector('#moins-chere').textContent =
+    moins === null ? 'aucune' : `${moins.titre} (${moins.prix} €)`;
+}
+
+// B4
+const formulaire = document.querySelector('#reservation');
+const message = document.querySelector('#message');
+
+formulaire.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const seance = seances[Number(document.querySelector('#seance').value)];
+  const nombre = Number(document.querySelector('#nombre').value);
+
+  message.classList.remove('erreur');
+  if (!Number.isInteger(nombre) || nombre < 1 || nombre > 6) {
+    message.textContent = 'Indiquez un nombre de places entre 1 et 6.';
+    message.classList.add('erreur');
+    return;
+  }
+  if (nombre > seance.places) {
+    message.textContent = `Il ne reste que ${seance.places} places pour ${seance.titre}.`;
+    message.classList.add('erreur');
+    return;
+  }
+  seance.places -= nombre;
+  message.textContent = `${nombre} place(s) réservée(s) pour ${seance.titre}.`;
+  afficherSeances(seances);
+});
+
+// B5
+const boutonComplets = document.querySelector('#bouton-complets');
+boutonComplets.addEventListener('click', () => {
+  const masque = document.querySelector('#liste').classList.toggle('masquer-complets');
+  boutonComplets.setAttribute('aria-pressed', String(masque));
+});
+
+console.assert(totalPlaces(seances) === 40, 'total');
+console.assert(totalPlaces([]) === 0, 'total vide');
+console.assert(moinsChere(seances).titre === 'La Haine', 'égalité de prix, la complète est ignorée');
+console.assert(moinsChere([]) === null, 'liste vide');
+console.assert(moinsChere([{ titre: 'X', places: 0, prix: 1 }]) === null, 'toutes complètes');
+
+afficherSeances(seances);
+```
+
+Variantes acceptées : `reduce` ou `filter` (vus au S2, mais pas interdits) ; `while` ;
+`innerHTML = ''` pour **vider** la liste (toléré, ce n'est pas une injection) ; un test
+`!(nombre >= 1 && nombre <= 6)`. Non accepté : `nombre` laissé en chaîne (`'10' > '6'` vaut
+`false`, la garde laisse passer 10 places) ; `parseInt` sans traiter `2.5` (accepte 2 places
+pour une saisie de 2,5 : à signaler à l'oral, pas éliminatoire).
+
+### Barème B (/10)
+
+| Critère | Points | Attendu |
 |---|---|---|
-| Structure sémantique | 3 | `header`, `nav`, `main`, `section` titrées, `article`, `footer`, un seul `h1`, titres sans saut de niveau |
-| Formulaire accessible | 2 | Tous les champs nommés (`label for`), bons types, `fieldset`/`legend` pour les radios, vrai bouton |
-| Tableau de données | 1,5 | `caption`, `th` avec `scope` en ligne et en colonne |
-| Image et légende | 1 | `alt` pertinent, `width`/`height`, `figure`/`figcaption` |
-| Mise en page et responsive | 2,5 | Largeur limitée et centrée, cartes en flex qui passent à la ligne, aucun défilement horizontal à 320px, aucune largeur fixe en px |
-| Focus visible et langue | 0,5 | `lang="fr"`, focus visible partout |
-| Commentaire de vérification | 0,5 | Trois lignes honnêtes : ce qui a été vérifié, avec quoi, ce qui ne l'a pas été |
+| B1 total et ses tests | 1,5 | Boucle juste ; deux `console.assert` dont un cas limite (`[]`) |
+| B2 moins chère | 2 | Pseudo-code écrit avant ; complètes ignorées ; `null` si aucune ; égalité tranchée ; tests |
+| B3 affichage | 2,5 | `createElement`, `textContent`, `classList.add`, liste vidée avant d'être remplie (sinon doublons au 2e rendu), totaux mis à jour |
+| B4 formulaire | 2,5 | `submit` sur le `form` et `preventDefault` ; `Number()` ; clauses de garde ; message ; nouveau rendu après réservation |
+| B5 bouton | 1 | `classList.toggle` sur un parent, `aria-pressed` mis à jour, aucun `style.` |
+| Lisibilité | 0,5 | Noms explicites, pas de code mort, commentaires du « pourquoi » (P01, P04) |
 
-## Partie C : expliquer et modifier en direct (oral au poste, 10 min, /4)
+## Partie C : expliquer et modifier (oral au poste, 10 min, /4)
 
-L'enseignant s'assoit au poste, la page de l'étudiant ouverte. Pas d'IA, pas d'aide. Choisissez
-**deux questions d'explication** et **une modification** dans les listes ; changez de choix d'un
-étudiant à l'autre.
+Au poste, le code de l'étudiant ouvert, sans IA. Deux questions et une modification, différentes
+d'un étudiant à l'autre.
 
-**Questions d'explication (1 pt chacune)**
+**Questions (1 pt chacune)**
 
-- « Pourquoi `article` pour un atelier et `section` pour le bloc ? Que perdrait-on avec des
-  `div` ? » (Attendu : autonomie du contenu, titres, repères pour les lecteurs d'écran.)
-- « Montrez-moi, dans l'arbre d'accessibilité, le nom du champ e-mail. D'où vient-il ? »
-- « Qu'annonce un lecteur d'écran sur la cellule "14 h – 18 h" du vendredi ? » (Attendu :
-  « Vendredi, Après-midi » grâce aux `th`.)
-- « Pourquoi vos trois cartes s'empilent-elles à 320px alors que vous n'avez pas écrit de media
-  query ? » (Attendu : `flex-wrap` + `flex-basis`.)
-- « Retirez `box-sizing: border-box`. Qu'est-ce qui change, et pourquoi ? » (Prédire avant de
-  le faire.)
-- « Supprimez `min-height: 100vh` du `body`. Que se passe-t-il pour le pied de page si la page
-  est courte ? »
+- « Posez un point d'arrêt dans votre fonction `moinsChere` et montrez-moi la valeur de
+  `meilleure` au troisième tour. » (1.4.5 « debugger et les DevTools ».)
+- « Pourquoi `textContent` et pas `innerHTML` pour le titre du film ? Que se passerait-il si un
+  titre valait `<img src=x onerror=alert(1)>` ? »
+- « Que se passe-t-il si vous retirez `event.preventDefault()` ? Prédisez, puis essayez. »
+- « Pourquoi le masquage passe-t-il par une classe sur le `ul` plutôt que par une boucle qui
+  change le style de chaque `li` ? »
+- « Votre script est chargé avec `defer`. Que se passerait-il sans, avec la balise dans le
+  `head` ? » (1.4.6 « Charger le script au bon moment ».)
 
-**Modification en direct (2 pts, 5 min maximum, l'étudiant prédit avant d'essayer)**
+**Modification en direct (2 pts, 5 min, prédire avant d'exécuter)**
 
-- Ajouter un quatrième atelier « Informatique » : où, et que devient la grille à 1280px ?
-- Faire que les cartes ne dépassent jamais 20rem de large.
-- Ajouter un champ facultatif « Objet à réparer (marque, modèle) » correctement étiqueté.
-- Ajouter la ligne « Jeudi : fermé toute la journée » au tableau.
-- Rendre visible le lien actif du menu au survol **et** au focus, sans dupliquer la règle.
+- Afficher aussi la recette potentielle de la semaine (places restantes × prix).
+- Limiter la réservation à 6 places **par séance et par personne sur toute la session** : il faut
+  un état en plus ; lequel ?
+- Trier l'affichage par prix croissant sans modifier l'ordre du tableau `seances` (les options du
+  `select` reposent sur cet ordre).
+- Ajouter le texte « dernières places » quand il en reste 3 ou moins.
 
-Barème C : explication juste et dans ses mots (1), partielle (0,5), récitée ou absente (0).
-Modification : réussie avec prédiction juste (2), réussie après tâtonnement (1), non réussie (0).
+Barème C : comme pour R1.10 (explication juste dans ses mots 1, partielle 0,5 ; modification
+réussie avec prédiction 2, après tâtonnement 1).
 
 ## Règles de plafonnement
 
-1. **Page non utilisable au clavier** (un champ ou un bouton inatteignable par Tab, ou focus
-   invisible partout) : partie B plafonnée à 5,5/11.
-2. **Formulaire sans aucun `label` relié** : critère « Formulaire » à 0, quelle que soit la
-   qualité visuelle.
-3. **Code non expliqué** : si l'étudiant ne sait expliquer aucune des deux questions portant sur
-   son propre code (0 aux deux), la note finale est plafonnée à 10/20. Une page que l'on ne
-   sait pas expliquer n'est pas une page que l'on sait faire.
-4. **Largeurs fixes en pixels** qui provoquent un défilement horizontal à 320px : critère « Mise
-   en page » plafonné à 1/2,5.
+1. **Code non expliqué** : 0 aux deux questions de C sur le code de l'étudiant, note finale
+   plafonnée à 10/20.
+2. **Page qui ne s'affiche pas** (erreur bloquante dans la console au chargement) : B plafonnée à
+   4/10. L'étudiant devait la voir : la console est un outil du chapitre 1.1.3.
+3. **`innerHTML` avec les données** (titre de film injecté) : B3 plafonné à 1/2,5.
+4. **Partie A** : une sortie juste sans explication rapporte au plus la moitié des points.
 
-## Variantes (pour éviter la circulation du sujet)
+## Variantes
 
-Changez le domaine et les valeurs ; gardez la structure (navigation, image, trois à quatre
-contenus autonomes, tableau à double entrée, formulaire avec un groupe de choix).
+Gardez la structure (un tableau d'objets, un total, une recherche du « meilleur » avec un filtre
+et un cas `null`, un rendu de liste, un formulaire gardé, un bouton bascule) et changez le domaine
+et les valeurs :
 
-| Variante | Contenu autonome | Tableau | Groupe de choix du formulaire |
+| Variante | Données | B2 | B4 |
 |---|---|---|---|
-| Médiathèque du Clain | Trois clubs de lecture (ados, polar, BD) | Horaires par jour et par étage | « Sur place » ou « En ligne » |
-| Club d'escalade Les Dévers | Trois créneaux de cours (débutant, perfectionnement, enfants) | Tarifs par public (adulte, étudiant, enfant) et par formule (séance, carnet, année) : en-têtes sur deux axes | « Je possède mon matériel » ou « Je loue le matériel » |
-| Jardin partagé du Pont-Neuf | Trois chantiers collectifs | Calendrier des semis par mois et par légume | « Parcelle individuelle » ou « Parcelle collective » |
+| Covoiturage vers l'IUT | Trajets `{ depart, heure, places, prix }` | Le trajet le moins cher avec des places | Réserver 1 à 4 places |
+| Bibliothèque d'outils partagés | Outils `{ nom, categorie, disponibles, caution }` | L'outil disponible à la plus faible caution | Emprunter 1 à 2 exemplaires |
+| Inscriptions aux ateliers d'un festival | Ateliers `{ titre, jour, heure, places, duree }` | L'atelier le plus court avec des places | S'inscrire à 1 à 3 |
 
-Pour la partie A, faites varier les nombres (A1 : `width`, `padding`, `border` ; A2 : marges ;
-A4 : largeur du conteneur, `flex-basis` et `gap`) et l'ordre des règles de A3 (par exemple
-`.carte .prix` contre `b.prix`, ou l'ajout d'un style en ligne). Recalculez chaque réponse dans
-les DevTools avant de distribuer.
+En partie A, changez les valeurs (`'5' + 1`, `'20' > '3'`), la borne de la boucle (`<=` sur une
+autre longueur), les âges de `tarif` (limites 12 et 65 remplacées par 18 et 60), et remplacez
+`plusHaute` par `moinsCher` initialisé à `0` (même erreur, symétrique : tout prix positif est
+« plus cher » que 0). Exécutez chaque variante avant de la distribuer.

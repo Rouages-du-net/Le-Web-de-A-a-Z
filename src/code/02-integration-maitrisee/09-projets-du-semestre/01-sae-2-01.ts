@@ -1,4 +1,4 @@
-// Code des exemples interactifs de la page `02-integration-maitrisee/09-projets-du-semestre/01-sae-2-03.mdx`.
+// Code des exemples interactifs de la page `02-integration-maitrisee/09-projets-du-semestre/01-sae-2-01.mdx`.
 
 export const quizChevauchement = `
 type Reservation = { outil: string; retrait: string; retour: string };

@@ -419,9 +419,16 @@ PN 2022 (construite depuis le tag `pn-2022-2026`). Le contenu de chaque lot est 
   « Mapping AC ↔ Chapitres » refaite et « Du PN 2022 au PN 2027 », générées depuis ces données ; quatre
   compétences dans la carte du parcours et les introductions de partie ; table des pages déplacées pour la
   progression et les redirections ; `npm run check:ac`.
-- [ ] **Lot 1 · S1-S2** : codes et plans de séances ; chapitre « CMS, no-code, low-code » ; atelier « Intégrer une
-  maquette » ; IA en génération de code et en documentation (AC14.02) ; panneaux d'hébergement ; SAÉ 2.01 et 2.03 ;
-  interfaces avec R1.17 et R1.18.
+- [x] **Lot 1 · S1-S2** : codes des parties 0 à 2 au PN 2027 (R1.10 à R1.12, R2.10 à R2.14) et plans de séances
+  aux heures et TP du PN ; chapitre « Construire avec des outils métiers : CMS, no-code, low-code » (2.8) ; atelier
+  « Intégrer une maquette » (1.3) ; IA dans l'éditeur, fonctionnement d'un LLM, documentation générée puis
+  vérifiée (AC14.02) ; panneau d'hébergement (2.7.2) ; migration WordPress (2.8.1) ; poids d'une page mesuré
+  (1.2.5, interface R1.17) ; obligation légale d'accessibilité (2.5.3, interface R2.17) ; projet du S2 renommé
+  SAÉ 2.01 (`01-sae-2-01`, redirigé) avec conception et test utilisateur, fiche SAÉ 2.03 « Construire sa présence
+  en ligne », encarts PAÉ 1.14 et 2.14 ; sujets d'épreuve de `docs/enseignant/` renommés ; AC des parties 0 à 2
+  cités par `<AC>` (`check:ac --strict` passe sur ces trois dossiers). Reste : les codes S1-S2 encore cités dans
+  `docs/` historiques (`docs/audit-completude.md`) ; les écrans de panneaux (cPanel, Plesk) sont décrits de façon
+  générique, à illustrer par l'établissement ; la place des épreuves R2.12 et R2.14, hors plan faute d'heures.
 - [ ] **Lot 2 · S3** : section R3.11 « Intégration avancée » (RGAA, écoconception, de la maquette au code) ; chapitre
   « Modéliser une interface : automates, états, UML » ; configuration serveur remontée en R3.14 ; SAÉ 3.01 et 3.03.
 - [ ] **Lot 3 · S4** : section « Déployer et sécuriser » (DICP, cryptographie, conteneurs) ; « Codage créatif » ;
@@ -495,10 +502,10 @@ Règles pour les lots 1 à 5 :
 ## Contexte
 
 Le livre est né de cours donnés en BUT MMI à l'IUT de Vichy (IUT Clermont Auvergne), notamment de ceux de R2.12
-au S2. Ces supports ont servi de point de départ mais ne sont **pas nécessaires** : le livre est **autoporteur**.
+(Intégration, PN 2022 ; R2.11 au PN 2027) au S2. Ces supports ont servi de point de départ mais ne sont **pas nécessaires** : le livre est **autoporteur**.
 Chaque exercice, projet ou TP part d'un playground, d'un bloc de code complet ou d'une commande de création de
 projet donnés dans la page, et les notes enseignant proposent des plans de séances construits uniquement avec les
-chapitres, exercices et playgrounds du livre (par exemple le plan de R2.12 dans l'introduction de la Partie 2).
+chapitres, exercices et playgrounds du livre (par exemple le plan de R2.11 dans l'introduction de la Partie 2).
 Un étudiant peut l'utiliser en autonomie, et un enseignant de n'importe quel IUT peut s'en servir tel quel.
 
 ## Contribuer

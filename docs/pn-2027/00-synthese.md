@@ -4,7 +4,8 @@
 > les données du PN 2027 et la correspondance 2022 → 2027 sont dans `src/data/pn-2027.ts`,
 > `src/data/correspondance-pn.ts` et `src/data/couverture-pn-2027.ts` ; elles produisent les annexes
 > « Mapping AC ↔ Chapitres » et « Du PN 2022 au PN 2027 ». Le suivi des lots est dans le README
-> (« Passage au PN 2027 »). Les analyses ci-dessous datent d'avant le lot 0 : les chemins et numéros
+> (« Passage au PN 2027 »). Le lot 1 « S1-S2 » est fait (actions de `02-s1-s2.md` § 5) : la page
+> `01-sae-2-03.mdx` y devient `01-sae-2-01.mdx`. Les analyses ci-dessous datent d'avant le lot 0 : les chemins et numéros
 > de ligne du livre qu'elles citent sont ceux du tag `pn-2022-2026`.
 
 Analyse du 19/12/2026 du programme national « LP-BUT Métiers du multimédia et de l'Internet », 2027

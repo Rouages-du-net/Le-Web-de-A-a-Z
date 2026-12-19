@@ -1,0 +1,404 @@
+---
+title: "Construire avec des outils métiers : CMS, no-code, low-code"
+description: "Choisir entre intégrer soi-même, un CMS, un constructeur no-code, une plateforme low-code ou une IA qui génère le site : les critères (besoin, budget, compétences, réversibilité, accessibilité, poids, RGPD, coût dans la durée), la même page faite deux fois et mesurée, et le moment où il faut un développeur"
+sidebar:
+  order: 0
+  badge:
+    text: R2.10
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/02-integration-maitrisee/08-gerer-des-contenus/00-outils-metiers';
+
+Au S1, vous avez intégré à la main la page d'accueil de La Rustine, un atelier vélo associatif
+(voir l'atelier [Intégrer une maquette](/01-fondations/03-css-les-bases/06-integrer-une-maquette/)).
+L'association revient vers vous : les bénévoles veulent publier eux-mêmes les prochains ateliers,
+les horaires d'été et des photos. Une adhérente propose un constructeur de sites « où l'on fait
+tout à la souris » ; un autre bénévole a fait générer un site entier par une IA en dix minutes ;
+la trésorière demande ce que tout cela coûtera dans trois ans.
+
+Toutes ces solutions peuvent convenir. Votre rôle n'est pas de défendre le code écrit à la main,
+mais de **choisir** l'outil adapté au besoin, de le **mettre en œuvre** correctement, et de
+savoir **mesurer** ce qu'il produit. C'est l'apprentissage critique <AC code="AC14.06" />, qui
+nomme explicitement l'IA, les CMS, le low-code et le no-code.
+
+Ce chapitre donne la carte et la méthode de comparaison. Les deux suivants passent à la
+pratique avec un CMS précis, [WordPress](/02-integration-maitrisee/08-gerer-des-contenus/01-wordpress-en-local/).
+
+## Le paysage
+
+Cinq façons de construire un site, de celle où vous décidez de tout à celle où l'outil décide
+presque de tout. Les produits cités le sont **à titre d'exemple** : ils évoluent vite, et aucun
+n'est recommandé ici.
+
+| Famille | Ce que c'est, avec des exemples | Ce que vous maîtrisez | Ce que l'outil décide |
+|---|---|---|---|
+| **Intégration à la main** | Vous écrivez le HTML et le CSS, éventuellement avec un générateur de site statique. *Exemples : vos pages du S1 ; ce livre, construit avec Astro* | Tout : le HTML produit, le poids, l'hébergement | Rien, mais chaque modification de contenu passe par vous |
+| **CMS** (*Content Management System*) | Une application installée sur un serveur, qui sépare les contenus (en base de données), la présentation (le thème) et les fonctions (les extensions). *Exemples : WordPress, Drupal, Joomla* | Le serveur, le thème, les extensions, la base : vous pouvez tout lire et tout exporter | Le modèle de contenu de base et le HTML produit par le cœur et les extensions |
+| **Constructeur no-code** | Un service en ligne : on compose les pages dans un éditeur visuel, à partir de modèles ; l'hébergement est compris. *Exemples : Wix, Squarespace, Webflow* | Les contenus et la mise en page, dans les limites de l'éditeur | Le HTML, le CSS, les scripts, l'hébergement, les formats d'export |
+| **Plateforme low-code** | Un outil visuel qui laisse ajouter du code là où l'éditeur ne suffit pas : un script, une requête, un composant. *Exemples : certains constructeurs de sites, ou des plateformes d'applications internes (formulaires et tableaux reliés à une base)* | Ce que vous codez dans les zones prévues | Tout le reste |
+| **Génération par IA** | Un assistant produit le site à partir d'une description : soit du **code** que vous récupérez, soit des pages **dans** un constructeur. *Exemples : un assistant de code à qui l'on décrit la page ; les fonctions de génération des constructeurs* | Selon le cas : tout le code généré, ou seulement ce que le constructeur vous laisse | Le premier jet : structure, textes, styles. Vous en répondez comme d'un code écrit par vous |
+
+Les frontières sont floues. WordPress propose un éditeur visuel par blocs qui ressemble à un
+constructeur ; plusieurs constructeurs no-code ajoutent un CMS, une boutique, une zone de code ;
+presque tous intègrent désormais une IA. Pour classer un outil, posez plutôt la question qui suit.
+
+<KeyConcept title="La vraie question : qui détient quoi ?">
+  Pour chaque solution, demandez-vous qui détient **les contenus** (et sous quel format on peut
+  les récupérer), **la présentation** (peut-on corriger le HTML produit ?), **l'hébergement**
+  (peut-on changer d'hébergeur ?) et **le nom de domaine** (est-il au nom de l'association ?).
+  Plus l'outil détient de choses, plus il est rapide au départ, et plus il est difficile d'en
+  sortir.
+</KeyConcept>
+
+## Quand choisir quoi
+
+Aucun outil ne gagne sur tous les critères. Voici les huit à examiner, avec les questions à
+poser avant de choisir.
+
+| Critère | Questions à poser |
+|---|---|
+| **Le besoin** | Un site vitrine qui bouge peu ? Des contenus publiés chaque semaine par des personnes qui ne codent pas ? Une fonction spécifique (réservation avec des règles propres à l'association, lien avec un autre logiciel) ? |
+| **Le budget** | Combien au départ (temps de création, thème, extensions payantes) ? Combien chaque mois (abonnement, hébergement, domaine) ? |
+| **Les compétences de l'équipe** | Qui mettra à jour le site, et qui le maintiendra dans deux ans, quand vous ne serez plus là ? |
+| **La réversibilité et la sortie des données** | Peut-on exporter **tous** les contenus, les médias et les comptes ? Dans quel format ouvert ? Peut-on les réimporter ailleurs ? Peut-on partir avec le nom de domaine ? |
+| **L'accessibilité** | Le modèle choisi produit-il des titres, des liens et des formulaires corrects ? Si un défaut vient de l'outil, peut-on le corriger ? |
+| **Le poids et l'écoconception** | Combien de scripts, de polices et de requêtes l'outil ajoute-t-il à chaque page, y compris pour ses propres fonctions ? |
+| **Le RGPD et l'hébergement des données** | Où sont hébergées les données (contenus, formulaires, comptes) ? Le fournisseur est-il un sous-traitant au sens du RGPD, avec un contrat ? L'outil dépose-t-il des traceurs dès la première visite ? |
+| **Le coût dans la durée** | Abonnement × années, mises à jour et sécurité, et le coût d'une migration le jour où l'outil ne convient plus ou augmente ses prix |
+
+Quelques tendances aident à lire ce tableau, sans le remplacer :
+
+- **L'intégration à la main** est imbattable sur le poids, l'accessibilité et la réversibilité ;
+  elle coûte le plus en temps de développeur, et chaque modification de contenu en demande.
+- **Un CMS** que l'on héberge soi-même laisse tout exporter et tout corriger, mais il faut
+  l'installer, le mettre à jour et le sauvegarder (c'est l'objet des deux chapitres suivants).
+- **Un constructeur no-code** est le plus rapide à mettre en ligne et ne demande aucune
+  maintenance technique. En échange, le HTML, le poids et l'hébergement sont ceux de l'outil,
+  et la sortie des données dépend de ce qu'il propose.
+- **Une IA qui génère du code** donne vite un premier jet ; elle ne règle ni l'hébergement, ni la
+  mise à jour des contenus par des non-codeurs, et vous rend responsable d'un code que vous
+  n'avez pas écrit.
+
+Pour les données personnelles, revoyez le chapitre [RGPD](/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/) :
+un formulaire de contact ou d'inscription collecte des données dès sa première utilisation, quel
+que soit l'outil qui l'affiche.
+
+<ExerciseBlock title="Exercice : trois demandes, trois choix" difficulty={2}>
+
+Pour chaque demande, proposez une famille d'outils et justifiez-la avec **trois** critères du
+tableau. Indiquez aussi le principal risque de votre choix et comment vous le limitez.
+
+1. **La Rustine** : publier les prochains ateliers et des photos chaque semaine, par trois
+   bénévoles qui ne codent pas ; budget mensuel très faible ; une ou un étudiant en MMI parmi les
+   adhérents, pour un an.
+2. **Une céramiste** : cinq pages de présentation de son travail, modifiées deux fois par an ;
+   elle veut s'en occuper seule et ne pas gérer de serveur.
+3. **Un réseau de jardins partagés** : réserver des parcelles selon des règles propres (une
+   parcelle par foyer, priorité aux habitants du quartier, liste d'attente), et transmettre la
+   liste des réservations au logiciel de gestion de la mairie.
+
+<details>
+<summary>Solution possible</summary>
+
+Plusieurs réponses se défendent : c'est la justification qui compte.
+
+1. **Un CMS** (WordPress, par exemple), chez un hébergeur mutualisé. Besoin : des contenus
+   publiés souvent par des non-codeurs, avec des rôles (relecture avant publication). Budget :
+   un hébergement mutualisé et un thème gratuit restent peu coûteux. Réversibilité : export
+   complet de la base et des fichiers. Risque : personne pour faire les mises à jour quand
+   l'étudiant ou l'étudiante partira ; on le limite avec peu d'extensions, une procédure de mise
+   à jour écrite, et des sauvegardes automatiques testées.
+
+2. **Un constructeur no-code.** Besoin : un site stable, peu de pages. Compétences : elle veut
+   s'en occuper seule, sans serveur. Coût dans la durée : un abonnement prévisible, sans
+   maintenance technique. Risque : la sortie des données et le coût de l'abonnement sur plusieurs
+   années ; on le limite en gardant les textes et les photos originales hors de l'outil, et le
+   nom de domaine au nom de la céramiste. Un site écrit à la main et hébergé gratuitement serait
+   plus léger, mais elle ne pourrait pas le modifier seule.
+
+3. **Un développement sur mesure**, ou un CMS avec un développement spécifique. Besoin : des
+   règles métier précises et un échange de données avec un autre logiciel, qu'aucun modèle ne
+   prévoit. Une plateforme low-code peut convenir pour un prototype, à condition de vérifier
+   qu'elle sait appliquer **toutes** les règles et exporter les réservations dans un format que
+   la mairie accepte. Risque : un outil choisi sur une démonstration, qui bloque à la troisième
+   règle ; on le limite en écrivant les règles et les échanges de données **avant** de choisir.
+
+</details>
+
+</ExerciseBlock>
+
+## La même page, faite deux fois
+
+Le meilleur argument dans une discussion sur les outils, c'est une mesure. Refaites la page
+d'accueil de La Rustine avec un outil métier, puis comparez les deux versions dans les mêmes
+conditions.
+
+### 1. Les deux versions
+
+- **À la main** : votre page de l'atelier
+  [Intégrer une maquette](/01-fondations/03-css-les-bases/06-integrer-une-maquette/), ou
+  l'intégration complète proposée à la fin de cet atelier, mise en ligne ou servie en local.
+- **Avec un outil** : au choix, WordPress (le
+  [chapitre suivant](/02-integration-maitrisee/08-gerer-des-contenus/01-wordpress-en-local/)
+  explique comment l'avoir en local ou dans le navigateur), un constructeur no-code dans sa
+  version d'essai gratuite, ou une IA qui génère le site. Reproduisez les mêmes contenus : les
+  textes, la photo, les trois cartes, les trois prochains ateliers, les liens du pied de page.
+  Utilisez les fonctions de l'outil telles qu'il les propose, sans écrire de code.
+
+Ne créez pas de compte avec des données réelles de l'association pour un essai, et lisez les
+conditions d'utilisation de la version gratuite : certaines interdisent un usage commercial ou
+ajoutent une mention publicitaire.
+
+### 2. Mesurer dans les mêmes conditions
+
+Pour chaque version : navigation privée (aucune extension ni cache de session), onglet Network
+avec **Disable cache** coché, puis un rechargement. Même largeur de fenêtre, même connexion.
+
+| Mesure | Comment | À la main | Avec l'outil |
+|---|---|---|---|
+| Nombre de requêtes | Barre du bas de l'onglet Network | | |
+| Poids transféré et poids des ressources | Même barre | | |
+| Ressources les plus lourdes | Trier la colonne de taille | | |
+| Scripts tiers | Filtre JS, regarder les domaines appelés | | |
+| Traceurs déposés à la première visite | Onglet Application (Chrome) ou Stockage (Firefox), rubrique des cookies | | |
+| Audit automatique d'accessibilité | Lighthouse (catégorie Accessibilité) et axe DevTools ; nombre et nature des problèmes | | |
+| Contrôles manuels | Test du clavier ; plan des titres ; textes alternatifs ; zoom à 200 % ; largeur de 320 px | | |
+| Validité du HTML | Validateur du W3C | | |
+| Export du contenu | Chercher la fonction d'export de l'outil ; noter le format et ce qu'il contient (textes, images, mise en page, comptes) | | |
+| Réimport ailleurs | Réimporter l'export dans un autre outil, ou en tirer une page HTML | | |
+
+Les scores de Lighthouse varient d'une exécution à l'autre : lancez l'audit trois fois et gardez
+la valeur médiane. Les tests automatiques ne détectent qu'une partie des problèmes
+d'accessibilité, d'où la ligne des contrôles manuels (voir
+[Accessibilité](/01-fondations/02-html-semantique/02-accessibilite/)).
+
+<PredictionQuiz
+  client:load
+  id="deux-poids"
+  code={code.quizPoids}
+  language="text"
+  question="Pourquoi deux poids différents, et lequel compte ?"
+  options={[
+    { text: "« transferred » est ce qui a circulé sur le réseau, compressé et avec les en-têtes ; « resources » est la taille des fichiers une fois décompressés, que le navigateur doit lire et exécuter. Les deux comptent, pour des raisons différentes", correct: true },
+    { text: "« resources » compte deux fois les fichiers déjà en cache : seul « transferred » est fiable", correct: false },
+    { text: "« transferred » ne compte que les images ; « resources » ajoute le HTML, le CSS et le JavaScript", correct: false },
+    { text: "La différence vient des scripts tiers, que Chrome ne compte que dans « resources »", correct: false }
+  ]}
+  explanation="Les serveurs compressent le texte (HTML, CSS, JavaScript) avant de l'envoyer : « transferred » mesure les octets reçus, en-têtes compris. C'est ce que paie le réseau, et la personne sur une connexion lente. « resources » mesure les fichiers décompressés : ces 620 kB doivent être lus par le navigateur, et le JavaScript qu'ils contiennent analysé et exécuté, ce qui coûte du temps de processeur et de la batterie, même si 180 kB seulement ont circulé. Le cache étant désactivé, rien n'est compté deux fois. Comparez les deux colonnes entre vos deux versions."
+/>
+
+<PredictionQuiz
+  client:load
+  id="score-parfait"
+  code={code.quizScore}
+  language="text"
+  question="Que pouvez-vous en conclure sur l'accessibilité de la page ?"
+  options={[
+    { text: "La page est conforme aux WCAG niveau AA", correct: false },
+    { text: "La page ne présente aucun des défauts que ces outils savent détecter ; il reste à faire les contrôles manuels", correct: true },
+    { text: "La page est accessible, sauf peut-être aux lecteurs d'écran", correct: false },
+    { text: "Rien : ces deux outils ne testent pas l'accessibilité", correct: false }
+  ]}
+  explanation="Un outil automatique vérifie ce qu'une machine peut décider : un contraste, un attribut alt présent, un champ sans étiquette. Il ne sait pas si le texte alternatif décrit l'image, si l'ordre de lecture a du sens, si tout se fait au clavier ou si un titre annonce bien la section. Un score de 100 veut dire « aucun défaut détecté », pas « accessible ». C'est vrai de la page faite à la main comme de celle de l'outil."
+/>
+
+### 3. Conclure
+
+Rédigez une demi-page pour le bureau de l'association : vos mesures, ce qu'elles montrent, et
+votre recommandation. Distinguez ce qui vient **de l'outil** (impossible à corriger sans en
+changer) de ce qui vient **de votre usage** (un modèle mal choisi, une image trop lourde, un titre
+sauté), que vous pouvez corriger. Une recommandation honnête peut très bien être l'outil : un
+site un peu plus lourd que les bénévoles mettent à jour vaut mieux qu'un site léger qui n'est
+jamais à jour.
+
+## Sortir ses données : à tester le premier jour
+
+Le jour où l'on veut quitter un outil (prix, fermeture, besoins nouveaux), il est souvent trop
+tard pour découvrir ce que l'export contient. Testez-le **avant** de remplir le site :
+
+1. **Exportez** un site d'essai avec trois contenus, deux images et une page.
+2. **Ouvrez** le fichier : quel format (XML, CSV, JSON, HTML, archive) ? Les textes sont-ils
+   complets ? Les images sont-elles dans l'export, ou seulement leurs adresses chez l'outil ? La
+   mise en page, les catégories, les comptes, les réponses aux formulaires sont-ils présents ?
+3. **Réimportez** dans un autre outil, ou transformez l'export en pages : c'est la seule preuve
+   qu'une migration est possible.
+4. **Notez** ce qui ne sort pas, et gardez une copie de ces éléments ailleurs.
+
+Avec un CMS installé chez vous ou chez un hébergeur, la sauvegarde complète (base de données et
+fichiers) se restaure ailleurs : c'est ce que vous ferez dans
+[WordPress en local](/02-integration-maitrisee/08-gerer-des-contenus/01-wordpress-en-local/).
+Une **migration** vers un autre hébergeur suit le même chemin (sauvegarder, transférer,
+restaurer, vérifier), avec en plus le nom de domaine à faire pointer vers le nouveau serveur.
+
+<CommonError title="Choisir un outil sur sa démonstration">
+  Une démonstration montre ce que l'outil fait bien : un beau modèle, rempli de contenus
+  choisis pour lui. Le choix se fait sur **vos** contenus et **vos** critères : votre page la plus
+  difficile reproduite, l'export testé, l'accessibilité mesurée, le coût calculé sur trois ans.
+  Une heure d'essai sérieux évite une migration.
+</CommonError>
+
+## Les limites, et le moment où il faut un développeur
+
+Les outils métiers ne suppriment pas le besoin de compétences de développement : ils le
+déplacent. Faites appel à un développeur, ou jouez ce rôle vous-même, quand :
+
+- **le besoin sort du catalogue** : des règles métier propres, un échange de données avec un
+  autre logiciel, un calcul ou un affichage qu'aucun module ne propose ;
+- **un défaut vient de l'outil** : un HTML inaccessible que l'éditeur ne permet pas de corriger,
+  un script tiers lourd impossible à retirer ;
+- **la sécurité et la maintenance** deviennent un sujet : un CMS et ses extensions doivent être
+  mis à jour, sauvegardés, surveillés ; une extension abandonnée devient une faille ;
+- **les données doivent sortir** : un export à transformer, une migration à écrire et à
+  vérifier ;
+- **le volume grandit** : beaucoup de contenus, de visiteurs ou de personnes qui publient.
+
+Même quand l'outil suffit, le développeur reste celui qui **choisit et configure** l'outil,
+**audite** ce qu'il produit, **étend** ce qui manque sans toucher au cœur (le
+[thème enfant](/02-integration-maitrisee/08-gerer-des-contenus/02-personnaliser-un-theme/) de
+WordPress en est un exemple), et **documente** pour l'équipe qui prendra la suite.
+
+## Spécifier avant de faire générer
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="guided"
+  title="Faire générer la page de La Rustine, contre un cahier des charges écrit avant"
+>
+  <p>
+    <strong>Avant</strong> d'ouvrir un outil de génération (assistant de code ou fonction IA d'un
+    constructeur), écrivez une demi-page de cahier des charges pour la page d'accueil de La
+    Rustine : les contenus, les contraintes (couleurs et typographie de la planche, contrastes
+    corrigés, cibles d'au moins 24 × 24) et des <strong>critères d'acceptation vérifiables</strong>.
+    Par exemple : « aucun problème détecté par axe », « tout se fait au clavier, avec un focus
+    visible », « pas de défilement horizontal à 320 px », « poids transféré inférieur à celui de
+    la version faite à la main », « contenus exportables dans un format ouvert ».
+  </p>
+  <p>
+    Faites générer la page, puis jugez le résultat critère par critère, avec les mesures de ce
+    chapitre. Pour chaque critère non atteint, notez si vous pouvez le corriger dans l'outil, et
+    comment.
+  </p>
+  <p>
+    Livrable : le cahier des charges, le tableau des critères (atteint, corrigé, impossible) et
+    une conclusion en trois phrases : qu'est-ce que l'écriture des critères vous a fait voir que
+    vous n'auriez pas vu en regardant simplement la page générée ?
+  </p>
+</LLMActivity>
+
+## Vérifier que c'est compris
+
+Répondez sans relire le chapitre, puis dépliez la réponse.
+
+<details>
+<summary>1. Citez deux différences entre un CMS installé chez un hébergeur et un constructeur no-code, du point de vue de la réversibilité.</summary>
+
+Avec un CMS installé, vous avez accès à la base de données et aux fichiers : une sauvegarde
+complète se restaure chez un autre hébergeur, et vous pouvez lire et transformer toutes les
+données. Avec un constructeur no-code, vous ne récupérez que ce que l'export de l'outil propose,
+dans son format ; la mise en page et certaines données peuvent rester chez lui.
+
+</details>
+
+<details>
+<summary>2. Pourquoi tester l'export d'un outil avant de remplir le site ?</summary>
+
+Parce que c'est la seule façon de savoir ce qui pourra en sortir (textes, images, comptes, mise en
+page) pendant qu'il est encore facile de changer d'outil. Découvrir les limites de l'export au
+moment de partir oblige à tout ressaisir.
+
+</details>
+
+<details>
+<summary>3. Votre page faite avec l'outil obtient 100 en accessibilité dans Lighthouse. Que faites-vous ensuite ?</summary>
+
+Les contrôles manuels : test du clavier et du focus, plan des titres, pertinence des textes
+alternatifs, zoom à 200 %, affichage à 320 px de large. Un audit automatique ne détecte qu'une
+partie des problèmes.
+
+</details>
+
+<details>
+<summary>4. Donnez deux situations où un constructeur no-code ne suffit plus.</summary>
+
+Par exemple : des règles métier propres (réservations avec priorités et liste d'attente), un
+échange de données avec un autre logiciel, un défaut d'accessibilité ou de poids que l'éditeur ne
+permet pas de corriger, ou un export insuffisant pour une migration.
+
+</details>
+
+<details>
+<summary>5. Quelles questions posez-vous sur le RGPD avant d'adopter un outil hébergé ?</summary>
+
+Où les données (contenus, formulaires, comptes) sont-elles hébergées ? Le fournisseur agit-il
+comme sous-traitant, avec un contrat qui l'encadre ? Des traceurs sont-ils déposés dès la
+première visite, et peut-on les désactiver ou demander le consentement ? Qui peut accéder aux
+réponses des formulaires ?
+
+</details>
+
+## Et ensuite ?
+
+Passez à la pratique avec un CMS que vous installez vous-même :
+[WordPress en local](/02-integration-maitrisee/08-gerer-des-contenus/01-wordpress-en-local/),
+puis [Personnaliser un thème](/02-integration-maitrisee/08-gerer-des-contenus/02-personnaliser-un-theme/).
+
+<TeacherNote title="Outils métiers : CMS, no-code, low-code — R2.10 Gestion de contenus (4 h)">
+
+**Visée :** <AC code="AC14.06" />, avec ses quatre familles d'outils (IA, CMS, low-code,
+no-code). Item de R2.10 (PN 2027, p. 93) : objectif « créer et déployer un site web en exploitant
+un CMS ou des outils no-code / low-code », « découverte des fonctionnalités basiques d'un ou
+plusieurs outils », « sauvegarde, restauration ou migration des contenus ». Cet AC est aussi
+ciblé au S1 par R1.10 et R1.11 (p. 61-62) : le paysage, les critères et la comparaison mesurée
+peuvent y être traités en version courte, en comparant la page de l'atelier
+[Intégrer une maquette](/01-fondations/03-css-les-bases/06-integrer-une-maquette/) à la même
+page faite avec un constructeur. Prépare la SAÉ 2.03 « Construire sa présence en ligne » du PN
+2027 (p. 78), qui demande un portfolio « en utilisant une technologie no-code, low-code, un CMS
+ou en intégrant eux-mêmes leurs contenus ». Interface avec R1.17 (numérique responsable) pour
+le poids et les traceurs.
+
+**Durée :** 4 h, à côté des deux chapitres WordPress dans les 10 h de R2.10 : 1 h de TD, 3 h de
+TP ou de travail en autonomie, selon la répartition locale des heures.
+
+**Déroulé suggéré :**
+
+*TD (1 h) :*
+1. La demande de La Rustine ; le paysage et la question « qui détient quoi ? » — 15 min
+2. Les huit critères, appliqués collectivement à une demande de la salle (association étudiante, BDE) — 20 min
+3. Exercice « trois demandes, trois choix » en binômes, mise en commun des justifications — 25 min
+
+*TP (3 h) :*
+1. Choix de l'outil par binôme, en veillant à ce que les trois familles (CMS, no-code, IA) soient représentées dans le groupe — 10 min
+2. Réalisation de la page avec l'outil — 75 min
+3. Mesures dans les mêmes conditions sur les deux versions ; quiz des deux poids et du score — 45 min
+4. Test d'export et de réimport — 20 min
+5. Restitution croisée : chaque binôme présente ses mesures en 3 minutes, la salle compare les familles d'outils — 30 min
+
+L'activité IA (« spécifier ») peut remplacer la réalisation de la page pour les binômes qui
+choisissent la génération par IA ; le cahier des charges est alors évalué.
+
+**Préparation :** vérifier quels constructeurs no-code proposent une version d'essai sans moyen
+de paiement, et si le réseau de l'établissement y donne accès ; demander de ne jamais saisir de
+données réelles ni personnelles. WordPress Playground, sans installation, permet aux binômes
+« CMS » de commencer tout de suite.
+
+**Erreurs fréquentes :**
+- Défendre une famille d'outils par principe (« le no-code, ce n'est pas du vrai travail », ou
+  l'inverse) au lieu d'argumenter sur les critères.
+- Comparer des pages aux contenus différents, ou des mesures prises dans des conditions
+  différentes (cache actif, extensions, fenêtre différente).
+- Prendre un score Lighthouse unique, ou un score de 100, pour une preuve d'accessibilité.
+- Oublier les traceurs déposés à la première visite et l'hébergement des données des formulaires.
+- Confondre l'export des articles avec une sauvegarde complète du site.
+- Attribuer à l'outil un défaut qui vient du modèle choisi ou des contenus (image trop lourde,
+  titres sautés).
+
+</TeacherNote>

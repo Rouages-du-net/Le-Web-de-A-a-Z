@@ -11,6 +11,7 @@ sidebar:
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
@@ -135,7 +136,8 @@ fs.writeFileSync("site/essai.html", `<p>${donnees.documents.length} documents</p
   visuels (vignettes de rubrique, pictogrammes), préférez le SVG et justifiez chaque fichier ajouté.
 - Pas de police téléchargée, ou une seule, au format WOFF2.
 - Chaque page pèse moins de 100 Ko transférés : c'est l'exigence du commanditaire, pour la tablette
-  de l'accueil reliée à une connexion lente. Mesurez-le dans l'onglet Réseau des DevTools.
+  de l'accueil reliée à une connexion lente. Mesurez-le dans l'onglet Réseau des DevTools, avec la
+  méthode de [Mesurer le poids d'une page](/01-fondations/02-html-semantique/05-medias/#mesurer-le-poids-dune-page).
 
 ### Hébergement
 
@@ -254,7 +256,9 @@ votre générateur : si le nombre de fichiers écrits ne correspond pas, quelque
    du poids des pages ; chaque preuve dit ce qu'elle couvre et ce qu'elle ne couvre pas.
 4. **Le journal de décisions** (`JOURNAL.md`) : choix de la voie A ou B, traitement des avis vides
    et du document mal rangé, questions posées au commanditaire, usages de l'IA (voir le
-   [prologue](/00-prologue/04-apprendre-avec-ia/)).
+   [prologue](/00-prologue/04-apprendre-avec-ia/)). Si vous avez utilisé l'IA, le programme national
+   demande d'en « expliquer le cheminement suivi » : ce que vous avez demandé, ce que vous avez
+   gardé, ce que vous avez vérifié et corrigé.
 5. **La démonstration** : ajout en direct d'un document au JSON, régénération et mise en ligne.
 
 ## Jalons
@@ -286,6 +290,18 @@ votre générateur : si le nombre de fichiers écrits ne correspond pas, quelque
   [Premiers événements](/01-fondations/04-javascript-premiers-pas/07-premiers-evenements/).
 - **Mettre en ligne** : [Le terminal et le système](/01-fondations/05-heberger-son-site/01-terminal-et-systeme/),
   [Serveur local et déploiement](/01-fondations/05-heberger-son-site/03-serveur-local-et-deploiement/).
+- **Sobriété** : [Images, audio et vidéo](/01-fondations/02-html-semantique/05-medias/#mesurer-le-poids-dune-page)
+  (mesurer le poids d'une page), en lien avec R1.17 « Transition écologique et numérique
+  responsable ».
+
+<KeyConcept title="Et un outil métier ?">
+  Le programme cite aussi pour cette SAÉ <AC code="AC14.06" /> : un CMS ou un générateur de site
+  aurait pu produire ces 36 pages. Ce sujet vous fait écrire le générateur vous-même, pour comprendre
+  ce que ces outils font à votre place. Comparez, dans votre journal, ce que votre générateur fait
+  et ce qu'un outil métier aurait fait (gabarits, données, régénération). Le chapitre
+  [Construire avec des outils métiers](/02-integration-maitrisee/08-gerer-des-contenus/00-outils-metiers/)
+  du S2 reprend la question.
+</KeyConcept>
 
 ## Première séance : l'inventaire des gabarits
 
@@ -355,6 +371,23 @@ votre générateur : si le nombre de fichiers écrits ne correspond pas, quelque
   </p>
 </LLMActivity>
 
+## Garder des traces pour le PAÉ
+
+Le PN 2027 associe à chaque semestre une **démarche PAÉ** (Portfolio d'Apprentissage et
+d'Évaluation) par compétence. Au S1, le PAÉ 1.14 « Démarche PAÉ (développer) » ne note pas : il vous
+apprend à vous positionner vous-même sur la compétence Développer, en « collectant, sélectionnant,
+mobilisant et analysant des traces » de vos SAÉ. Ce projet est votre première source de traces.
+Gardez-les au moment où elles existent, dans un dossier `preuves/` de votre dépôt :
+
+- le commit où votre générateur a écrit ses 36 pages pour la première fois ;
+- un rapport du validateur W3C et un audit d'accessibilité, avant et après correction ;
+- la mesure du poids d'une page ;
+- l'entrée du journal où vous avez constaté une limite de l'IA, et comment vous l'avez vue.
+
+Pour chaque trace, notez **qui, quand, quoi, où** (le contexte), puis **pourquoi** et **comment**
+(ce que vous avez compris en la produisant) : ce sont les questions que le PN propose pour passer
+d'une trace à une preuve.
+
 ## Grille d'évaluation
 
 La note suit la pondération proposée dans le prologue
@@ -365,15 +398,18 @@ critères rapportée à son poids.
 
 | Volet (poids) | Critères observables | AC |
 |---|---|---|
-| **Oral de justification (30 %)** | Explique le rôle de chaque partie du générateur et ce qui se passe si l'on retire une ligne désignée · justifie la séparation gabarit / données · explique un choix de balisage et d'accessibilité sur une page tirée au sort · dit comment il saurait qu'une page générée est fausse | AC14.02, AC14.03 |
-| **Modification en direct (20 %)** | Sans assistant, en temps limité : la modification demandée (ajout d'un champ, d'un document ou d'un élément de gabarit) est faite dans le gabarit ou les données et non dans une page produite · le site est régénéré et republié · l'étudiant commente ce qu'il fait | AC14.01, AC14.03, AC14.04 |
-| **Preuves écrites (20 %)** | Rapports du validateur W3C par modèle de page · audit d'accessibilité automatique **et** manuel (clavier, zoom, lecteur d'écran sur une page) · poids des pages mesuré · chaque preuve précise ce qu'elle ne couvre pas | AC14.02 |
-| **Journal de décisions (15 %)** | Décisions sur les cas particuliers des données · questions posées au commanditaire · prédictions et vérifications · usages de l'IA avec ce qui a été vérifié et comment | AC14.01 |
-| **Résultat livré (15 %)** | 36 pages en ligne, valides, navigables · filtre fonctionnel et accessible · régénération en une commande documentée dans le README · historique Git régulier · IA autorisée | AC14.01 à AC14.04 |
+| **Oral de justification (30 %)** | Explique le rôle de chaque partie du générateur et ce qui se passe si l'on retire une ligne désignée · justifie la séparation gabarit / données · explique un choix de balisage et d'accessibilité sur une page tirée au sort · dit comment il saurait qu'une page générée est fausse | <AC code="AC14.01" court />, <AC code="AC14.03" court /> |
+| **Modification en direct (20 %)** | Sans assistant, en temps limité : la modification demandée (ajout d'un champ, d'un document ou d'un élément de gabarit) est faite dans le gabarit ou les données et non dans une page produite · le site est régénéré et republié · l'étudiant commente ce qu'il fait | <AC code="AC14.03" court />, <AC code="AC14.04" court /> |
+| **Preuves écrites (20 %)** | Rapports du validateur W3C par modèle de page · audit d'accessibilité automatique **et** manuel (clavier, zoom, lecteur d'écran sur une page) · poids des pages mesuré · chaque preuve précise ce qu'elle ne couvre pas | <AC code="AC14.01" court /> |
+| **Journal de décisions (15 %)** | Décisions sur les cas particuliers des données · questions posées au commanditaire · prédictions et vérifications · usages de l'IA : cheminement suivi, ce qui a été vérifié et comment, limites constatées | <AC code="AC14.02" court /> |
+| **Résultat livré (15 %)** | 36 pages en ligne, valides, navigables · filtre fonctionnel et accessible · régénération en une commande documentée dans le README · historique Git régulier · IA autorisée | <AC code="AC14.01" court />, <AC code="AC14.03" court />, <AC code="AC14.04" court /> |
 
-**PN visé** : SAÉ 1.05 « Produire un site Web » ; compétence « Développer pour le web et les
-médias numériques », niveau 1 : AC14.01, AC14.02, AC14.03, AC14.04 ; ressources mobilisées R1.11
-Intégration, R1.12 Développement Web, R1.13 Hébergement.
+**PN visé** : SAÉ 1.05 « Produire un site Web » (PN 2027, p. 47) ; compétence « Développer pour le
+web et les médias numériques », niveau 1 : <AC code="AC14.01" court />, <AC code="AC14.02" court />,
+<AC code="AC14.03" court /> et <AC code="AC14.04" court /> sont évalués par cette grille ;
+<AC code="AC14.06" court /> est abordé par la comparaison avec un outil métier. Ressources
+mobilisées : R1.10 Intégration, R1.11 Développement Web, R1.12 Hébergement, et hors de ce livre
+R1.17 Transition écologique et numérique responsable et R1.18 Intelligence artificielle.
 
 <TeacherNote title="Mener la SAÉ 1.05 avec ce sujet">
 
@@ -403,6 +439,10 @@ pris sur la première étape.
 vous être posées ; répondez différemment d'un groupe à l'autre si vous le souhaitez, c'est la trace
 de la question dans le journal qui compte. Pour la modification en direct, préparez plusieurs
 variantes de même difficulté portant sur le gabarit ou les données, et ne les publiez pas.
+
+**PAÉ 1.14 :** le PAÉ du S1 n'est pas noté ; il vérifie que l'étudiant s'approprie la démarche.
+L'encart « Garder des traces pour le PAÉ » peut servir de point de départ à l'atelier PAÉ, en lien
+avec l'enseignant de PPP (R1.16).
 
 **Voie B :** acceptable, mais elle déplace la difficulté (lecture de l'adresse, chargement
 asynchrone du JSON) vers des notions vues au S2. Elle convient à un étudiant déjà à l'aise ; exigez

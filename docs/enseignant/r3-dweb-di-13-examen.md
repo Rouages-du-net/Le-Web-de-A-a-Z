@@ -142,7 +142,7 @@ L'API de gestion des bénévoles d'un festival. Deux rôles : `benevole` et `coo
 }
 ```
 
-`tsconfig.json` : celui de R2.13 (chapitre 2.6.1, `target` et `lib` en `ES2023`), avec
+`tsconfig.json` : celui de R2.12 (chapitre 2.6.1, `target` et `lib` en `ES2023`), avec
 `"include": ["src", "verifier-droits.ts"]`.
 
 `.env` (labo uniquement ; jamais commité)

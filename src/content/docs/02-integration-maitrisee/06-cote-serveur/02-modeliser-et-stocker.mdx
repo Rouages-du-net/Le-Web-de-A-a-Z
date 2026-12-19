@@ -4,13 +4,14 @@ description: "Entités et relations, du schéma au type TypeScript, SQL de base,
 sidebar:
   order: 2
   badge:
-    text: R2.13
+    text: R2.12
     variant: note
 ---
 
 import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
 import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
@@ -47,7 +48,7 @@ PROJET ──0..n───────────0..n── TAG (id, nom)
 La première est une relation **un-à-plusieurs** (« 1-n ») ; la seconde, **plusieurs-à-plusieurs**
 (« n-n »). Cette distinction décide de la forme des tables.
 
-La ressource R2.14 (Système d'information) enseigne la méthode complète : modèle conceptuel
+La ressource R2.13 (Système d'information) enseigne la méthode complète : modèle conceptuel
 (entités, relations), modèle logique (tables, clés), modèle physique (le SQL d'un moteur précis).
 Ce chapitre l'applique à votre serveur ; le chapitre suivant,
 [De la conception à la base](/02-integration-maitrisee/06-cote-serveur/03-de-la-conception-a-la-base/),
@@ -580,17 +581,20 @@ client.
   </p>
 </LLMActivity>
 
-<TeacherNote title="Modéliser et stocker — R2.13">
+<TeacherNote title="Modéliser et stocker — R2.12">
 
-**Place dans R2.13 :** second chapitre du groupe 2.6 (3 h). Items de la fiche traités : « découverte
-d'une librairie permettant l'accès à une base de données » (better-sqlite3, requêtes préparées),
-« introduction au modèle MVC (focus sur les modèles et l'accès aux données) » (le modèle encapsule
-la base, contrôleur inchangé), « compléments algorithmiques » (la jointure comme double boucle,
-coût n × m, `filter`/`map`/`sort` face à `WHERE`/`SELECT`/`ORDER BY`). **AC visés :** AC14.05
-(modéliser les données d'une application web : entités, cardinalités, tables, types) et AC14.03
-(pages et réponses construites à partir de plusieurs tables). **Lien R2.14 :** R2.14 est le
-prérequis déclaré de R2.13 dans le PN ; si son cours sur le MCD et le SQL a déjà eu lieu, réduire
-les parties 2 et 4 du TD et allonger le TP. Sinon, ce chapitre en donne le strict nécessaire, sans
+**Place dans R2.12 (PN 2027) :** second chapitre du groupe 2.6, séances SV3 et SV4 (TP 1 h 30
+chacune) du plan de l'[introduction de la partie](/02-integration-maitrisee/). Thématiques de la
+fiche traitées : « découverte d'une bibliothèque permettant l'accès à une base de données »
+(better-sqlite3, requêtes préparées), « introduction au modèle de conception MVC (focus sur les
+modèles et l'accès aux données) » (le modèle encapsule la base, contrôleur inchangé),
+« compléments algorithmiques » (la jointure comme double boucle, coût n × m,
+`filter`/`map`/`sort` face à `WHERE`/`SELECT`/`ORDER BY`) et « validation et sécurisation des
+données côté serveur » (injection SQL, requêtes préparées). **AC visé :** <AC code="AC14.03" />
+(pages et réponses construites à partir de plusieurs tables). La modélisation (entités,
+cardinalités, tables, types) prépare <AC code="AC14.05" court />, qui relève de R2.13. **Lien
+R2.13 :** si le cours de R2.13 sur le MCD et le SQL (SI1 à SI5) a déjà eu lieu, réduire les
+parties 2 et 4 du TD et allonger le TP. Sinon, ce chapitre en donne le strict nécessaire, sans
 le vocabulaire Merise complet. Le SQL va volontairement moins loin qu'au S3 (pas de `GROUP BY`,
 `LEFT JOIN`, `UPDATE`, `DELETE`, index), qui le reprend et l'approfondit.
 
@@ -600,16 +604,16 @@ avant le TP que l'installation fonctionne sur les postes (module natif) ; à dé
 offre une API très proche (`new DatabaseSync('carnet.db')`, puis `prepare`, `all`, `get`, `run`)
 et peut servir de solution de repli, avertissement compris.
 
-**Déroulé suggéré (TD 1 h 30 + TP 1 h 30) :**
+**Déroulé suggéré (SV3 puis SV4, TP 1 h 30 chacune) :**
 
-TD (1 h 30) :
+SV3 (1 h 30), la machine peut rester fermée pour les parties 2 à 5 :
 1. Pourquoi une base : redémarrer le serveur, constater la perte — 5 min
 2. Entités, attributs, relations, cardinalités ; quiz étudiants-projets — 25 min
 3. Des relations aux tables, puis aux types TypeScript — 15 min
 4. SQL : `CREATE TABLE`, `INSERT`, `SELECT`, `JOIN` ; quiz `JOIN` ; playground (insertion refusée, auteur vide accepté) — 25 min
 5. Exercice, questions 1 et 2 sur papier — 20 min
 
-TP (1 h 30) :
+SV4 (1 h 30) :
 1. Installer better-sqlite3, `schema.sql`, `npm run db:init` — 15 min
 2. Réécrire les quatre fonctions du modèle ; rejouer les requêtes du chapitre précédent ; redémarrer et constater la persistance — 30 min
 3. Contraintes : faire échouer un `INSERT` (clé étrangère, `UNIQUE`) — 10 min

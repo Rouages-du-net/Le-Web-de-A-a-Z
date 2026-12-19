@@ -18,8 +18,12 @@
 // Rien n'est jamais effacé : une table vide ne change rien, et appliquer la table deux fois donne
 // le même résultat qu'une seule.
 
-/** Pages déplacées : ancien chemin → nouveau chemin. Vide au lot 0. */
-export const CHEMINS_DEPLACES: Record<string, string> = {};
+/** Pages déplacées : ancien chemin → nouveau chemin. */
+export const CHEMINS_DEPLACES: Record<string, string> = {
+  // Lot 1 : le projet du S2 devient la SAÉ 2.01 du PN 2027 ; « SAÉ 2.03 » y désigne désormais
+  // « Construire sa présence en ligne » (nouvelle page 02-sae-2-03). Même page, même quiz.
+  '/02-integration-maitrisee/09-projets-du-semestre/01-sae-2-03/': '/02-integration-maitrisee/09-projets-du-semestre/01-sae-2-01/',
+};
 
 /** Quiz dont l'identifiant change autrement que par le chemin de sa page : ancien id → nouvel id. */
 export const QUIZ_DEPLACES: Record<string, string> = {};

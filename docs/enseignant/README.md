@@ -21,14 +21,18 @@ enseignants qui utilisent le livre, à l'IUT où il est écrit comme ailleurs.
 
 ## Index des évaluations
 
+Les codes et les noms de fichiers des S1 et S2 suivent le PN 2027 (lot 1 du passage au PN 2027 :
+`r1-11-examen.md` est devenu `r1-10-examen.md`, et ainsi de suite ; correspondance dans
+`src/data/correspondance-pn.ts`). Ceux des S3 à S5 sont encore ceux du PN 2022.
+
 | Sem. | Ressource | Fichier | Format | Durée de composition | IA pendant l'épreuve |
 |---|---|---|---|---|---|
-| S1 | R1.11 Intégration | [r1-11-examen.md](r1-11-examen.md) | Papier (prédiction CSS) + intégration sur machine + oral au poste | 1 h 40 + 10 min d'oral | Non |
-| S1 | R1.12 Développement web | [r1-12-examen.md](r1-12-examen.md) | Papier (trace, prédiction JS) + programmation DOM sur machine + oral | 1 h 50 + 10 min | Non |
-| S1 | R1.13 Hébergement | [r1-13-examen.md](r1-13-examen.md) | Papier (droits, URL, DNS, journaux) + réparation d'un serveur Apache ou Caddy + oral | 1 h 30 + 10 min | Non |
-| S2 | R2.12 Intégration | [r2-12-examen.md](r2-12-examen.md) | Examen sur machine TD4 (fragments : questions, barème accessibilité, plafond) | 1 h 30 | Non précisé |
-| S2 | R2.13 Développement web | [r2-13-examen.md](r2-13-examen.md) | Papier (TypeScript, tri, récursion, SQL) + API Express/SQLite à compléter + oral | 2 h 20 + 10 min | Non |
-| S2 | R2.15 Hébergement | [r2-15-examen.md](r2-15-examen.md) | Papier (sous-réseaux, cache, clés, statistiques) + labo hôtes virtuels, droits, journaux + oral | 1 h 55 + 10 min | Non |
+| S1 | R1.10 Intégration | [r1-10-examen.md](r1-10-examen.md) | Papier (prédiction CSS) + intégration sur machine + oral au poste | 1 h 40 + 10 min d'oral | Non |
+| S1 | R1.11 Développement web | [r1-11-examen.md](r1-11-examen.md) | Papier (trace, prédiction JS) + programmation DOM sur machine + oral | 1 h 50 + 10 min | Non |
+| S1 | R1.12 Hébergement | [r1-12-examen.md](r1-12-examen.md) | Papier (droits, URL, DNS, journaux) + réparation d'un serveur Apache ou Caddy + oral | 1 h 30 + 10 min | Non |
+| S2 | R2.11 Intégration | [r2-11-examen.md](r2-11-examen.md) | Examen sur machine (fragments : questions, barème accessibilité, plafond) | 1 h 30 | Non précisé |
+| S2 | R2.12 Développement web | [r2-12-examen.md](r2-12-examen.md) | Papier (TypeScript, tri, récursion, SQL) + API Express/SQLite à compléter + oral | 2 h 20 + 10 min | Non |
+| S2 | R2.14 Hébergement | [r2-14-examen.md](r2-14-examen.md) | Papier (sous-réseaux, cache, clés, statistiques) + labo hôtes virtuels, droits, journaux + oral | 1 h 55 + 10 min | Non |
 | S3 | R3.12 Développement front et intégration | [r3-12-examen.md](r3-12-examen.md) | Papier (état, complexité, échelles) + tableau de bord React accessible + oral | 2 h 25 + 15 min | Non |
 | S3 | R3.DWeb-DI.13 Développement back | [r3-dweb-di-13-examen.md](r3-dweb-di-13-examen.md) | Papier (classes, middlewares, SQL, patterns) + audit des droits d'une API, pagination, statistiques + oral | 2 h 25 + 15 min | Non |
 | S3 | R3.14 Déploiement de services | [r3-14-examen.md](r3-14-examen.md) | Étude de cas (hébergement, dimensionnement, WordPress) + zone DNS et diagnostic + oral de conseil | 1 h 45 + 15 min | Non |
@@ -87,7 +91,7 @@ quand l'IA écrit du code juste ») :
 5. **Adaptez le framework** : R3.12 et R4.06 sont corrigés en React (TSX), la branche la plus
    développée du livre ; les énoncés décrivent des comportements, un IUT Vue ou Svelte garde
    l'énoncé et adapte le corrigé.
-6. **Labo serveur** : R1.13, R2.15 et R4.08 demandent `sudo` sur une machine Linux ou WSL ; chaque
+6. **Labo serveur** : R1.12, R2.14 et R4.08 demandent `sudo` sur une machine Linux ou WSL ; chaque
    fichier donne une adaptation (Caddy sous macOS ou Windows, Apache au lieu de Nginx).
 
 ## Contribuer
