@@ -614,27 +614,28 @@ export const reactiver: Record<string, Rappel[]> = {
       lien: `${S4}/02-back-profondeur/01-architecture/`,
     },
   ],
+  // Déploiement continu (R5.DWeb-DI.10) : en tête de 5.3.4 Intégration et déploiement continus.
   '5.3': [
     {
-      question: 'Une route vérifie que l\'utilisateur est connecté, puis renvoie la commande demandée par `/api/commandes/:id`. Quelle faille ?',
+      question: 'Sur le serveur d\'un projet d\'équipe, d\'où vient la version qui tourne, et où vivent les secrets (mot de passe de la base, clé d\'API) ?',
       reponse:
-        'Un **contrôle d\'accès défaillant**, première catégorie du Top 10 de l\'OWASP en 2021 comme en 2025 : la route ne vérifie pas que la commande appartient à l\'utilisateur, et changer `1042` en `1043` dans l\'URL suffit. On cherche la ressource par son id **et** par son propriétaire, et on répond 404 sinon.',
-      chapitre: '4.3.6 Sécurité web fondamentale',
-      lien: `${S4}/03-deploiement/06-securite-web/`,
+        'Le serveur reçoit ce que contient la **branche principale** du dépôt, jamais des fichiers déposés depuis le poste de chacun. Les secrets restent hors du dépôt, dans un `.env` non versionné ; le dépôt contient seulement un `.env.example` qui liste les variables attendues, sans leurs valeurs. Une configuration corrigée en urgence sur le serveur est reportée dans le dépôt le jour même.',
+      chapitre: '3.7.3 Configurer un serveur web',
+      lien: `${S3}/07-heberger-un-service/03-configurer-un-serveur-web/`,
     },
     {
-      question: 'Que protègent les attributs `HttpOnly` et `SameSite=Lax` d\'un cookie de session ?',
+      question: 'Sur un serveur, pourquoi installer les paquets avec `npm ci` plutôt qu\'avec `npm install` ?',
       reponse:
-        '`HttpOnly` : le JavaScript de la page ne peut pas lire le cookie, donc une faille XSS ne permet pas de le voler. `SameSite=Lax` : le cookie n\'est pas envoyé avec un formulaire `POST` venu d\'un autre site, ce qui protège contre la plupart des requêtes forgées (CSRF). `Secure` le réserve à HTTPS.',
-      chapitre: '3.3.5 Sessions, cookies et droits d\'accès',
-      lien: `${S3}/03-serveur-et-donnees/05-sessions-et-droits/`,
+        '`npm ci` efface `node_modules/` et installe **exactement** ce que dit `package-lock.json` ; il échoue si le lockfile ne correspond pas à `package.json`. L\'installation est donc la même sur toutes les machines. `npm install` peut, lui, mettre à jour le lockfile : à réserver au poste de développement, quand on ajoute ou met à jour une dépendance.',
+      chapitre: '4.3.2 Déployer une application',
+      lien: `${S4}/03-deploiement/02-deploiement/`,
     },
     {
-      question: 'En cryptographie asymétrique, avec quelle clé chiffre-t-on un message pour Léa ? Avec quelle clé signe-t-on ?',
+      question: 'Quelle différence entre une image et un conteneur ?',
       reponse:
-        'On chiffre avec la clé **publique** de Léa : seule sa clé privée déchiffre. On signe avec sa propre clé **privée** : tout le monde vérifie avec la clé publique correspondante, ce qui garantit l\'origine du message et qu\'il n\'a pas été modifié. TLS et SSH s\'en servent pour authentifier le serveur et convenir d\'une clé symétrique, plus rapide.',
-      chapitre: '2.7.3 Sécurité : chiffrement et clés',
-      lien: `${S2}/07-heberger-et-reseaux/03-securite-et-chiffrement/`,
+        'L\'**image** est la recette, construite à partir du Dockerfile ; le **conteneur** est une instance de cette image en cours d\'exécution. On lance plusieurs conteneurs depuis la même image, et un conteneur est jetable : ce qui doit survivre à sa suppression va dans un volume.',
+      chapitre: '4.3.3 Introduction aux conteneurs',
+      lien: `${S4}/03-deploiement/03-conteneurs-introduction/`,
     },
   ],
   '5.4': [
@@ -658,6 +659,31 @@ export const reactiver: Record<string, Rappel[]> = {
         'Par une **règle de protection** de la branche dans les réglages du dépôt GitHub : tout changement passe par une pull request avec au moins une approbation, et la règle peut aussi exiger que les vérifications automatiques réussissent avant la fusion.',
       chapitre: '2.5.2 Travail collaboratif',
       lien: `${S2}/05-outils-workflow/02-collaboratif/`,
+    },
+  ],
+
+  // Compléments (hors ressource du PN 2027) : en tête de 5.7.6 OWASP, premier chapitre de sécurité.
+  '5.7': [
+    {
+      question: 'Une route vérifie que l\'utilisateur est connecté, puis renvoie la commande demandée par `/api/commandes/:id`. Quelle faille ?',
+      reponse:
+        'Un **contrôle d\'accès défaillant**, première catégorie du Top 10 de l\'OWASP en 2021 comme en 2025 : la route ne vérifie pas que la commande appartient à l\'utilisateur, et changer `1042` en `1043` dans l\'URL suffit. On cherche la ressource par son id **et** par son propriétaire, et on répond 404 sinon.',
+      chapitre: '4.3.6 Sécurité web fondamentale',
+      lien: `${S4}/03-deploiement/06-securite-web/`,
+    },
+    {
+      question: 'Que protègent les attributs `HttpOnly` et `SameSite=Lax` d\'un cookie de session ?',
+      reponse:
+        '`HttpOnly` : le JavaScript de la page ne peut pas lire le cookie, donc une faille XSS ne permet pas de le voler. `SameSite=Lax` : le cookie n\'est pas envoyé avec un formulaire `POST` venu d\'un autre site, ce qui protège contre la plupart des requêtes forgées (CSRF). `Secure` le réserve à HTTPS.',
+      chapitre: '3.3.5 Sessions, cookies et droits d\'accès',
+      lien: `${S3}/03-serveur-et-donnees/05-sessions-et-droits/`,
+    },
+    {
+      question: 'En cryptographie asymétrique, avec quelle clé chiffre-t-on un message pour Léa ? Avec quelle clé signe-t-on ?',
+      reponse:
+        'On chiffre avec la clé **publique** de Léa : seule sa clé privée déchiffre. On signe avec sa propre clé **privée** : tout le monde vérifie avec la clé publique correspondante, ce qui garantit l\'origine du message et qu\'il n\'a pas été modifié. TLS et SSH s\'en servent pour authentifier le serveur et convenir d\'une clé symétrique, plus rapide.',
+      chapitre: '2.7.3 Sécurité : chiffrement et clés',
+      lien: `${S2}/07-heberger-et-reseaux/03-securite-et-chiffrement/`,
     },
   ],
 
@@ -690,8 +716,8 @@ export const reactiver: Record<string, Rappel[]> = {
       question: 'Que faut-il pour ouvrir une session WebXR immersive ?',
       reponse:
         'Un **geste de l\'utilisateur** (l\'ouverture se fait au clic, par exemple sur le bouton « Enter VR ») et un **contexte sécurisé** : HTTPS, ou `localhost` en développement. Dans une iframe, la page parente doit en plus l\'autoriser (`allow="xr-spatial-tracking"`).',
-      chapitre: '5.1.5 Graphismes interactifs',
-      lien: `${S5}/01-front-avance/05-graphismes-interactifs/`,
+      chapitre: '5.8.1 Graphismes interactifs',
+      lien: `${S5}/08-dispositifs-interactifs/01-graphismes-interactifs/`,
     },
     {
       question: 'Quelles sont les six briques d\'une scène Three.js ?',

@@ -39,6 +39,25 @@ export const CHEMINS_DEPLACES: Record<string, string> = {
   // - Les services web au-delà de REST quittent le back du S3 (R3.DWeb-DI.13 2027 n'en parle plus)
   //   pour le back du S4 (R4.DWeb-DI.08 2027 : « services web : objectifs, normes, API REST »).
   '/03-front-moderne/03-serveur-et-donnees/03-au-dela-rest/': '/04-specialisation/02-back-profondeur/07-au-dela-rest/',
+  // Lot 4 (S5). Pages entières déplacées, quiz dans le même ordre : les rangs restent valables.
+  // - Sans ressource au PN 2027 (ni R5.DWeb-DI.07 à 10, ni R4.DWeb-DI.06) : section 5.7 « Compléments ».
+  '/05-autonomie-professionnelle/01-front-avance/02-pwa/': '/05-autonomie-professionnelle/07-complements/01-pwa/',
+  '/05-autonomie-professionnelle/01-front-avance/03-accessibilite-avancee/': '/05-autonomie-professionnelle/07-complements/02-accessibilite-avancee/',
+  '/05-autonomie-professionnelle/01-front-avance/04-optimisation-bundle/': '/05-autonomie-professionnelle/07-complements/03-optimisation-bundle/',
+  '/05-autonomie-professionnelle/01-front-avance/07-web-workers-et-cartes/': '/05-autonomie-professionnelle/07-complements/04-web-workers-et-cartes/',
+  '/05-autonomie-professionnelle/01-front-avance/08-publier-un-composant/': '/05-autonomie-professionnelle/07-complements/05-publier-un-composant/',
+  '/05-autonomie-professionnelle/03-cybersecurite/01-owasp/': '/05-autonomie-professionnelle/07-complements/06-owasp/',
+  '/05-autonomie-professionnelle/03-cybersecurite/02-https-cors-csp/': '/05-autonomie-professionnelle/07-complements/07-https-cors-csp/',
+  '/05-autonomie-professionnelle/03-cybersecurite/03-rgpd/': '/05-autonomie-professionnelle/07-complements/08-rgpd/',
+  // - Les dispositifs interactifs quittent le front avancé de 2022 pour leur section (R5.DWeb-DI.09).
+  '/05-autonomie-professionnelle/01-front-avance/05-graphismes-interactifs/': '/05-autonomie-professionnelle/08-dispositifs-interactifs/01-graphismes-interactifs/',
+  '/05-autonomie-professionnelle/01-front-avance/06-tp-realite-virtuelle/': '/05-autonomie-professionnelle/08-dispositifs-interactifs/02-tp-realite-virtuelle/',
+  // - La double authentification (« 2FA ») est un item de R5.DWeb-DI.07, l'architecture full stack.
+  //   Le quiz du HMAC, descendu au S4 au lot 3, garde sa ligne dans QUIZ_DEPLACES ; `totp-relais` suit la page.
+  '/05-autonomie-professionnelle/03-cybersecurite/07-cryptographie-et-authentification/': '/05-autonomie-professionnelle/02-back-avance/06-authentification-forte/',
+  // - Les tests de bout en bout passent du S6 au S5 : R5.DWeb-DI.10 « Automatisation de l'exécution des
+  //   tests backend et frontend (E2E) » (décision D5 de docs/pn-2027/00-synthese.md).
+  '/06-vers-le-metier/01-qualite-et-tests/01-tests-de-bout-en-bout/': '/05-autonomie-professionnelle/03-cybersecurite/10-tests-de-bout-en-bout/',
 };
 
 /** Quiz dont l'identifiant change autrement que par le chemin de sa page : ancien id → nouvel id. */

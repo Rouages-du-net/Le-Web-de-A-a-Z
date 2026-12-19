@@ -61,7 +61,7 @@ de départ et, sauf exception, un corrigé. Ils sont téléchargeables depuis le
 |---|---|---|---|
 | `asso-mmi` | 2.1.1 CSS Grid à 2.1.4 Variables CSS | HTML fourni, `style.css` vide | CSS complet (étape 2, thème sombre), `rapport.md` |
 | `carnet-projets-api` | 2.6.1 Un premier serveur, 2.6.2 Modéliser et stocker | section « Installer et lancer » | Express 5 + better-sqlite3, MVC, exercice `POST /api/projets`, tests |
-| `visite-xr` | 5.1.6 TP réalité virtuelle | séance 1 : Vite, TypeScript, Three.js, HTTPS local | aucun (projet d'équipe) |
+| `visite-xr` | 5.8.2 TP réalité virtuelle | séance 1 : Vite, TypeScript, Three.js, HTTPS local | aucun (projet d'équipe) |
 | `tableau-collaboratif` | Atelier 12 (R5.05) : application collaborative | serveur `ws` fourni, protocole, `src/main.ts` à écrire | client complet (état optimiste, reconnexion, conflits), tests unitaires et d'intégration |
 | `compte-citoyen-oidc` | Atelier 22 (R5.06) : OAuth 2 et OpenID Connect | fournisseur d'identité local complet, application et API à compléter, 3 tests | flux code + PKCE, session côté serveur, API protégée par JWT, 9 tests de bout en bout |
 
@@ -374,9 +374,9 @@ src/
 │   │                                 #      données, structures, patterns, visualisation, héberger un service
 │   ├── 04-specialisation/            # S4 — front et back en profondeur, déploiement,
 │   │                                 #      dispositifs interactifs, vers le stage
-│   ├── 05-autonomie-professionnelle/ # S5 — front et back avancés, hébergement et cybersécurité,
-│   │                                 #      projet intégrateur, 11 ateliers (R5.05, R5.06, R5.07)
-│   ├── 06-vers-le-metier/            # S6 — tests de bout en bout, réalité augmentée, livrer, stage final
+│   ├── 05-autonomie-professionnelle/ # S5 — architecture full stack, intégrer l'IA, dispositifs interactifs,
+│   │                                 #      déploiement continu, projet intégrateur, 11 ateliers, compléments
+│   ├── 06-vers-le-metier/            # S6 — stratégie de test, réalité augmentée, livrer, stage final
 │   ├── annexes/                      # Glossaire, aide-mémoire, boîte à outils, mapping AC, spirales…
 │   └── enseignant/                   # Espace enseignant : accueil, tableau de classe (progression du groupe)
 │   (chaque partie S1-S4 a aussi un groupe « Projets du semestre » : sujets de SAÉ et grilles)
@@ -454,9 +454,27 @@ PN 2022 (construite depuis le tag `pn-2022-2026`). Le contenu de chaque lot est 
   sujet d'épreuve de R4.DWeb-DI.06 à refaire (il évalue encore la configuration Nginx passée au S3), ceux de
   R4.DWeb-DI.07 et R4.DWeb-DI.08 à ajuster (voir leur en-tête) ; les séances de R4.DWeb-DI.05 hors livre (7 h, avec
   l'équipe de création) ; les mentions historiques des anciens chemins dans `docs/` (analyses, plan de révision IA).
-- [ ] **Lot 4 · S5** : section « Intégrer l'IA » (R5.DWeb-DI.08, AC34.05) ; « Architecture full stack » ; tests et
-  documentation générés par l'IA ; IA dans la chaîne de déploiement (AC34.04) ; boucle UX du projet intégrateur ;
-  compléments (OWASP, CSP, RGPD, PWA, Web Workers gardés).
+- [x] **Lot 4 · S5** : codes de la partie 5 au PN 2027 (R5.DWeb-DI.07 à R5.DWeb-DI.10, avec les collisions de
+  codes : R5.DWeb-DI.07 était les dispositifs, R5.DWeb-DI.08 l'hébergement et la cybersécurité) et plans de séances
+  aux heures et TP du PN (130 h) ; barre latérale par ressource (un groupe peut réunir plusieurs dossiers) ;
+  section 5.6 « Intégrer l'IA » (R5.DWeb-DI.08, AC34.05 : choisir un modèle, distant ou local, contexte et agents,
+  confidentialité et coûts) ; « Architecture full stack » (R5.DWeb-DI.07) : « MVC et patrons » (5.2.4), « Tests et
+  documentation générés par l'IA » (5.2.5), authentification forte déplacée de la cybersécurité (5.3.7 → 5.2.6) ;
+  « Déploiement continu » (R5.DWeb-DI.10) : « L'IA dans la chaîne de livraison » (5.3.8, AC34.04), « Médias lourds
+  et services en ligne (SaaS) » (5.3.9, la section de 3.7.3 réduite à un renvoi), tests de bout en bout venus du S6
+  (6.1.1 → 5.3.10, décision D5) ; dispositifs interactifs (R5.DWeb-DI.09) en section 5.8 (5.1.5-5.1.6 → 5.8.1-5.8.2),
+  TP de réalité virtuelle resserré à 17 h ; compléments 5.7 (5.1.2-5.1.4, 5.1.7-5.1.8, 5.3.1-5.3.3 → 5.7.1 à 5.7.8,
+  badge « Complément ») ; tous ces déplacements redirigés, progression et quiz conservés ; SAÉ 5.DWeb-DI.01
+  recodée, « La boucle UX du projet » (5.4.0, AC31.01 à AC31.03, AC34.06), encarts PAÉ 5.11 et 5.14 ; ateliers
+  recodés par ressource (11, 12, 21, 22 : full stack ; 24 : déploiement continu ; 31 à 34 : un au choix pour les
+  dispositifs ; 13 et 23 : compléments), **sans renumérotation** (les numéros 1x, 2x, 3x suivent les ressources du
+  PN 2022) ; « Réactiver » 5.3 refait (5.7 pour la sécurité) ; sujets d'épreuve du S5 renommés (rotation des codes)
+  et annotés ; AC de la partie 5 cités par `<AC>` (`check:ac --strict` passe sur `05-autonomie-professionnelle`).
+  Reste : le sujet de R5.DWeb-DI.10 à ramener à 2 h et à recentrer (il évalue encore OWASP, CSP et cryptographie,
+  passés au S4 ou en compléments), celui de R5.DWeb-DI.07 à ajuster (injection et ORM sortis de la ressource), pas
+  de sujet pour R5.DWeb-DI.08 et R5.DWeb-DI.09 (évaluation sur production) ; les applications mobiles de
+  R5.DWeb-DI.09 sans chapitre ; l'index du S6 seulement retouché (plus de 6.1.1), son plan passe au lot 5 ; les
+  mentions historiques des anciens numéros dans `docs/` (analyses du PN, plan de révision IA).
 - [ ] **Lot 5 · S6 et PAÉ** : R6.DWeb-DI.03 en 20 h ; stage final et veille passés à la démarche PAÉ (AC35 → AC31).
 - [ ] **Lot 6 · Finitions** : spirales, glossaire, « Réactiver », aide-mémoire PDF, chiffres de ce README ;
   relecture croisée de bout en bout.
@@ -500,7 +518,7 @@ Règles pour les lots 1 à 5 :
   `tests` requise. Sans cela, un push direct est déployé sans les tests des playgrounds ni l'audit d'accessibilité.
 - [ ] **Relecture par un enseignant**, en priorité des pages ajoutées depuis le 30/11/2026 : 0.5 ; 1.2.4-1.2.5,
   1.5 ; 2.1.5-2.1.6, 2.3.5, 2.6, 2.7, 2.8 ; 3.1.4, 3.2.6, 3.3.5-3.3.7, 3.6, 3.7, 3.8 ; 4.1.5, 4.2.5-4.2.6, 4.3, 4.4,
-  4.5 ; 5.1.6-5.1.8, 5.3.4-5.3.7, 5.4.4, 5.5 (ateliers) ; Partie 6 ; projets du semestre (SAÉ) ; synthèses de partie.
+  4.5 ; 5.2.4-5.2.6, 5.3.4-5.3.10, 5.4.0, 5.4.4, 5.5 (ateliers), 5.6, 5.7.4-5.7.5, 5.8.2 ; Partie 6 ; projets du semestre (SAÉ) ; synthèses de partie.
 - [ ] **Essayer sur du vrai matériel** les ateliers du S5 vérifiés par simulation : Web Serial, Web MIDI,
   multi-écrans, MediaPipe ; et la réalité virtuelle et augmentée sur casque et téléphone.
 - [ ] **Vérifier à l'écran** les libellés d'interface cités de mémoire : volets des DevTools en français,
@@ -518,7 +536,8 @@ Règles pour les lots 1 à 5 :
 
 - AC35.03 du PN 2022 (nom, identité, forme juridique d'une entreprise), devenu en partie AC31.04 en 2027 : relève
   des ressources d'entrepreneuriat et de gestion de projet, pas du livre.
-- Applications mobiles natives : présentées en ouverture (5.1.2), sans atelier dédié.
+- Applications mobiles natives : présentées en ouverture (5.7.1, complément PWA), sans atelier dédié, alors que
+  R5.DWeb-DI.09 les cite.
 
 ## Contexte
 

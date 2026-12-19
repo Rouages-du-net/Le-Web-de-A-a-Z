@@ -1,0 +1,431 @@
+---
+title: La boucle UX du projet
+description: "Recherche utilisateur légère, user flows, prototype, tests avec cinq personnes, mesure avant et après, itération ; côté développeur : instrumenter, flags de fonctionnalité, accessibilité testée avec de vrais utilisateurs"
+sidebar:
+  order: 0
+  badge:
+    text: SAÉ 5.DWeb-DI.01
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/05-autonomie-professionnelle/04-projet-integrateur/00-boucle-ux';
+
+La SAÉ du S5 ne vous demande pas seulement une application qui fonctionne. Le programme demande
+une « conception centrée utilisateur », avec « des tests utilisateurs », et veut que ces
+compétences alimentent « une boucle d'amélioration et de déploiement continu de l'application ».
+Autrement dit : ce que vous observez chez de vrais utilisateurs doit **changer le code**, et vous
+devez pouvoir **montrer** que le changement a amélioré quelque chose.
+
+Ce chapitre ouvre le projet intégrateur parce que cette boucle commence avant la première ligne de
+code et tourne jusqu'à la soutenance. Les méthodes du design d'expérience sont enseignées dans les
+ressources dédiées du semestre (R5.05 et R5.06) ; ici, on en garde une version légère, celle qu'une
+équipe de développement sait tenir en quatre semaines, et on y ajoute ce qui revient au
+développeur : instrumenter, déployer par étapes, mesurer.
+
+Vous avez déjà fait passer des tests utilisateurs dans les SAÉ du S2 au S4 (comptes rendus,
+recommandations ergonomiques). La différence au S5 est le **rythme** : un test à chaque itération,
+branché sur les tranches du [chapitre suivant](/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement/),
+et un avant-après mesuré.
+
+<Prerequisite items={[
+  "Un test utilisateur déjà mené en SAÉ (S2 à S4) : tâches, observation, compte rendu",
+  "Un déploiement continu en place (5.3.4) : chaque itération peut partir en ligne",
+  "Les bases du RGPD et du consentement (compléments du S5)"
+]} />
+
+## La boucle en six étapes
+
+| Étape | Ce que vous produisez | Durée indicative | Apprentissage critique |
+|---|---|---|---|
+| 1. **Recueillir** le besoin | 5 entretiens courts, une synthèse des besoins et des irritants | semaine 1 | <AC code="AC31.01" court /> |
+| 2. **Structurer** | Les *user flows* des tâches principales, l'architecture d'information, des wireframes | semaine 1 | <AC code="AC31.03" court /> |
+| 3. **Prototyper** | Un prototype interactif, ou la première tranche en ligne | semaines 1 et 2 | <AC code="AC31.02" court /> |
+| 4. **Tester** | Un test avec 5 personnes, protocole et grilles d'observation | fin de chaque itération | <AC code="AC31.01" court /> |
+| 5. **Mesurer** | Tâches réussies, temps, SUS, comparés à l'itération précédente | avec chaque test | <AC code="AC34.06" court /> |
+| 6. **Itérer** | Problèmes classés, traduits en tickets et critères d'acceptation, déployés | itération suivante | <AC code="AC31.02" court />, <AC code="AC31.03" court /> |
+
+Les quatre apprentissages critiques visés, dans les termes du programme :
+
+- <AC code="AC31.01" /> ;
+- <AC code="AC31.02" /> ;
+- <AC code="AC31.03" /> ;
+- <AC code="AC34.06" />.
+
+<KeyConcept title="Une boucle, pas une phase">
+  Une « phase UX » en début de projet, suivie de trois semaines de code sans utilisateur, produit un
+  rapport et une application qui l'ignore. La boucle tient en une règle : **à la fin de chaque
+  itération, quelqu'un qui n'est pas dans l'équipe utilise ce qui est en ligne**, et ce qu'on observe
+  décide d'une partie de l'itération suivante.
+</KeyConcept>
+
+## 1. Une recherche utilisateur légère
+
+Cinq entretiens de vingt à trente minutes, avec des personnes du public visé, suffisent pour
+démarrer. Le but n'est pas de faire valider votre idée, mais de comprendre **comment les gens font
+aujourd'hui**, sans votre application.
+
+- Interrogez sur le **passé** et le concret (« La dernière fois que vous avez acheté des légumes à
+  un producteur, comment cela s'est-il passé ? »), pas sur l'hypothétique (« Utiliseriez-vous une
+  application qui… ? ») : tout le monde répond oui à une question polie.
+- Notez les **irritants** (ce qui fait perdre du temps, ce qui inquiète) et les **contournements**
+  (le tableur, le groupe de messagerie) : ce sont vos meilleures pistes.
+- Demandez le **consentement** pour la prise de notes ou l'enregistrement, n'enregistrez que ce dont
+  vous avez besoin, et anonymisez la synthèse : ce sont des données personnelles (voir le chapitre
+  [RGPD](/05-autonomie-professionnelle/07-complements/08-rgpd/)).
+
+La synthèse tient en une page : trois à cinq besoins, les irritants rangés par fréquence, et les
+citations qui les illustrent. C'est la première **recommandation ergonomique** du projet.
+
+## 2. Des user flows aux critères d'acceptation
+
+Un *user flow* décrit le chemin d'une personne vers un objectif : point d'entrée, écrans, décisions,
+cas d'erreur, sortie. Écrivez-le avant les wireframes, en texte si besoin :
+
+```text
+Objectif : commander un panier pour un retrait vendredi (Panier Local)
+
+Accueil ──► Paniers de la semaine ──► Fiche d'un panier ──► Ajouter
+                                                             │
+          ┌──────────────────────────────────────────────────┘
+          ▼
+      Mon panier ──► Choisir le point relais et le créneau ──► Payer ──► Confirmation
+          │                    │                                 │
+          │                    └─ aucun créneau libre :          └─ paiement refusé :
+          │                       proposer le jour suivant          garder le panier, réessayer
+          └─ panier vide : renvoyer vers « Paniers de la semaine »
+```
+
+Chaque branche d'erreur est un écran ou un message qu'il faudra coder et tester : un flow sans
+branche d'erreur est un flow incomplet. C'est ici que se joue <AC code="AC31.03" /> : traduire une
+préconisation UX en une contrainte qu'un développeur, un testeur ou un commanditaire peut vérifier.
+
+| Préconisation UX | Contrainte fonctionnelle | Comment on la vérifie |
+|---|---|---|
+| « Le choix du créneau ne doit pas faire perdre le panier » | Le panier est conservé côté serveur pendant 30 min, même si l'on quitte la page | Test d'intégration : panier relu après une nouvelle session |
+| « On doit voir tout de suite si un créneau est complet » | Un créneau complet est affiché, désactivé, avec le texte « complet » (pas seulement une couleur) | Test de composant ; audit d'accessibilité |
+| « Commander depuis un téléphone, d'une main » | Les cibles d'action principales mesurent au moins 24 × 24 px CSS (critère WCAG 2.2 « Target Size (Minimum) ») | Test de bout en bout en vue mobile ; vérification manuelle |
+
+Ces lignes deviennent les critères d'acceptation des tickets du [backlog
+priorisé](/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement/) : la recommandation
+n'est plus un paragraphe d'un rapport, c'est une case de la définition de terminé.
+
+## 3. Prototyper ce qui fait peur
+
+Ne prototypez pas tout. Prototypez la partie dont vous n'êtes **pas sûrs** qu'elle sera comprise :
+le choix du créneau, une navigation inhabituelle, un formulaire long. Selon le risque :
+
+- un **prototype interactif** (outil de maquettage) se jette après le test ; il sert à essayer
+  deux ou trois variantes en une après-midi ;
+- une **tranche verticale** en ligne (la méthode des balles traçantes) se garde ; elle teste aussi
+  la vraie latence, les vrais messages d'erreur, le vrai téléphone de la personne.
+
+Au S5, combinez les deux : prototype pour la partie risquée en semaine 1, tranches en ligne ensuite.
+
+## 4. Tester avec cinq personnes
+
+Jakob Nielsen a défendu en 2000 l'idée qu'un test avec **environ cinq personnes** révèle l'essentiel
+des problèmes d'utilisabilité d'une interface, et qu'il vaut mieux plusieurs petits tests successifs
+qu'un grand. Deux conditions accompagnent ce chiffre dans son article : les cinq personnes
+appartiennent à **un même profil** (avec des publics très différents, on teste chaque groupe), et le
+test **se répète** après chaque correction. Le même auteur recommande davantage de participants pour
+des mesures chiffrées : cinq personnes servent à **trouver** des problèmes, pas à établir des
+statistiques.
+
+<PredictionQuiz
+  client:load
+  id="consigne-de-tache"
+  code={code.quizConsigne}
+  language="text"
+  question="Quelle consigne donner au participant ?"
+  options={[
+    { text: "A : elle est précise, le participant ne se perd pas", correct: false },
+    { text: "B : elle met le participant à l'aise", correct: false },
+    { text: "C", correct: true },
+    { text: "D : elle recueille directement son avis", correct: false }
+  ]}
+  explanation="A donne le chemin et les mots de l'interface (« Mon panier », « Valider ») : on teste la lecture de la consigne, pas l'application. B oriente le jugement, et un participant hésitera à dire qu'il est perdu. D demande une opinion, qui dit peu de ce que la personne sait faire : on observe des comportements, on recueille les avis après. C donne un objectif réaliste, avec ses contraintes (quatre personnes, retrait vendredi), sans aucun mot de l'interface : la personne doit trouver le chemin, et c'est ce qu'on veut observer."
+/>
+
+Pendant le test, l'animateur lit les consignes et se tait ; l'observateur note. On demande au
+participant de **penser à voix haute**. On n'aide pas : quand la personne est bloquée, on note le
+blocage, on attend, puis on passe à la tâche suivante si elle le demande. « Je vois que vous
+hésitez : qu'est-ce que vous cherchez ? » est une relance ; « c'est en haut à droite » est une aide,
+et la tâche devient « réussie avec aide ».
+
+### Gabarit : le protocole de test
+
+```md
+# Protocole de test — itération 2 — Panier Local
+
+Objectif : vérifier qu'une personne commande un panier avec retrait, sans aide,
+depuis son propre téléphone.
+Version testée : https://panier-local.example (commit 3f2a9c1, flag nouveau-creneau activé)
+Participants : 5, clients de l'AMAP, jamais venus sur l'application ;
+au moins une personne qui navigue avec un lecteur d'écran ou un zoom fort.
+Rôles : animation (Inès), observation (Tom). Durée : 30 min par personne.
+
+## Avant
+- Accord écrit : notes sans nom, pas d'enregistrement vidéo du visage.
+- Phrase d'accueil : « On teste l'application, pas vous. Si vous bloquez,
+  c'est notre faute, et c'est exactement ce qu'on cherche. »
+
+## Tâches (lues telles quelles, une à la fois)
+1. Vous recevez trois amis samedi soir. Commandez de quoi préparer une salade
+   pour quatre personnes, à retirer vendredi après le travail.
+2. Finalement, vous ne pourrez passer que jeudi. Modifiez votre retrait.
+3. Retrouvez combien vous avez payé votre dernière commande.
+
+Critère de réussite de chaque tâche : écran de confirmation atteint, sans aide.
+Temps : du début de la lecture de la consigne à l'écran de confirmation.
+
+## Après
+- Questionnaire SUS (10 questions).
+- Deux questions ouvertes : « Qu'est-ce qui vous a le plus gêné ? »,
+  « Qu'est-ce qui vous a surpris ? »
+```
+
+### Gabarit : la grille d'observation
+
+```md
+# Grille d'observation — participant P3 — tâche 1
+
+| Heure | Écran | Ce que la personne fait ou dit | Type |
+|-------|-------|--------------------------------|------|
+| 0:20  | Accueil | « Je cherche où on voit les légumes » | hésitation |
+| 0:55  | Paniers | ouvre la fiche, revient, ouvre une autre | exploration |
+| 2:10  | Créneau | fait défiler la liste des créneaux, ne trouve pas vendredi | blocage |
+| 2:40  | Créneau | trouve l'onglet des jours : « ah, c'était là » | contournement |
+| 3:30  | Confirmation | — | réussite sans aide |
+
+Résultat : réussie sans aide · Temps : 3 min 30 · Problèmes : P-04 (jours peu visibles)
+Citation : « Je pensais que vendredi n'était pas proposé. »
+```
+
+Une ligne de grille décrit un **fait** (ce que la personne fait ou dit), pas une interprétation
+(« elle n'a pas compris le menu »). L'interprétation vient ensuite, à plusieurs, sur la base des
+cinq grilles.
+
+## 5. Mesurer avant et après
+
+Pour savoir si une itération a amélioré l'expérience, mesurez la **même tâche**, avec le **même
+protocole**, avant et après le changement :
+
+- **Tâche réussie** : réussie sans aide, réussie avec aide, échouée. C'est la mesure qui compte le plus.
+- **Temps sur la tâche**, pour les réussites : donnez la **médiane**, moins sensible qu'une moyenne à
+  la personne qui a mis trois fois plus longtemps.
+- **Erreurs et blocages** observés, rattachés aux problèmes de la liste.
+- **Satisfaction perçue**, avec un questionnaire standard. Le plus répandu est le **SUS** (*System
+  Usability Scale*), publié par John Brooke en 1996 : dix affirmations, cinq niveaux d'accord de 1 à
+  5, en alternant formulations positives et négatives. Le score va de 0 à 100 : on retire 1 à chaque
+  réponse impaire, on retire chaque réponse paire de 5, on additionne et on multiplie par 2,5. Ce
+  n'est **pas un pourcentage** : un SUS de 70 ne veut pas dire « 70 % de satisfaits ». Utilisez une
+  traduction française et la même à chaque itération.
+
+Le playground fait ces calculs sur deux itérations fictives. Changez une réponse au SUS ou un temps
+et regardez ce qui bouge, puis remplacez les données par celles de votre propre test.
+
+<CodePlayground
+  client:load
+  title="Réussite, temps médian et SUS, avant et après"
+  template="static"
+  difficulty={1}
+  showConsole
+  activeFile="/script.ts"
+  files={code.playgroundMesure}
+/>
+
+<PredictionQuiz
+  client:load
+  id="avant-apres-cinq"
+  code={code.quizAvantApres}
+  language="text"
+  question="Quelle phrase pouvez-vous écrire honnêtement dans le rapport d'itération ?"
+  options={[
+    { text: "« Le taux de réussite progresse de 33 % : l'amélioration est démontrée. »", correct: false },
+    { text: "« 4 personnes sur 5 réussissent, contre 3 sur 5 ; le blocage sur le créneau, vu chez 3 personnes, ne l'est plus que chez 1. À confirmer à l'itération 3. »", correct: true },
+    { text: "« Avec cinq personnes, on ne peut rien conclure : le test n'a servi à rien. »", correct: false },
+    { text: "« Le temps médian baisse de 80 secondes : la nouvelle version fait gagner 32 % de temps à tous les utilisateurs. »", correct: false }
+  ]}
+  explanation="Passer de 3 à 4 réussites sur 5, c'est une personne de plus : présenter « +33 % » donne une précision que l'échantillon n'a pas, et une seule personne différente aurait changé le chiffre. Le temps médian (250 s puis 170 s, soit 80 s de moins) est un indice, mais ces cinq personnes ne représentent pas « tous les utilisateurs ». Dire que le test n'a servi à rien serait faux aussi : il a permis de trouver le problème du créneau, de le corriger, et de constater qu'il gêne beaucoup moins. La phrase juste donne les effectifs, relie le résultat au problème observé et au changement fait, et annonce la vérification suivante."
+/>
+
+<CommonError title="Mesurer après sans avoir mesuré avant">
+  « Après la refonte, 4 personnes sur 5 réussissent » ne dit rien si l'on ignore combien
+  réussissaient avant. Mesurez la tâche **avant** de la modifier, même avec un prototype. Et ne
+  changez pas les consignes entre deux itérations : une tâche reformulée n'est plus la même tâche.
+</CommonError>
+
+## 6. Côté développeur : instrumenter, déployer par étapes
+
+Les tests utilisateurs disent **pourquoi** les gens bloquent, sur cinq personnes. Les mesures en
+production disent **combien** de personnes bloquent, sans savoir pourquoi. Les deux se complètent.
+
+### Instrumenter les étapes du parcours
+
+Pour suivre un parcours en production, envoyez un événement aux étapes clés du *user flow*, et à
+elles seulement : début de commande, créneau choisi, paiement, confirmation. Chaque événement porte
+un nom stable et quelques propriétés **sans donnée personnelle** :
+
+```ts
+// src/lib/mesure.ts : une seule porte pour la mesure, facile à couper ou à remplacer
+type Etape = 'commande_debut' | 'creneau_choisi' | 'paiement_debut' | 'commande_confirmee';
+
+export function suivreEtape(etape: Etape, proprietes: Record<string, string | number> = {}): void {
+  // Ni identifiant, ni courriel, ni contenu du panier : des étapes et des comptes
+  window.umami?.track(etape, proprietes); // l'outil de mesure choisi par l'équipe
+}
+
+// Dans le composant du créneau
+suivreEtape('creneau_choisi', { tentative: nombreDeChangements, vue: 'liste-par-jour' });
+```
+
+Le rapport d'entonnoir (combien commencent une commande, combien choisissent un créneau, combien
+paient) montre **où** les gens abandonnent ; le test utilisateur suivant cherche **pourquoi**. Cette
+mesure est un traitement de données : vérifiez qu'elle relève de l'exemption de consentement pour
+la mesure d'audience, ou recueillez le consentement (voir [Cookies et
+consentement](/05-autonomie-professionnelle/07-complements/08-rgpd/#cookies-et-consentement)).
+
+### Flags de fonctionnalité
+
+Un **flag de fonctionnalité** (*feature flag*) est un interrupteur lu à l'exécution : le nouveau
+code part en production **éteint**, puis on l'allume pour l'équipe, pour les participants d'un test,
+puis pour tout le monde. Il découple le **déploiement** (le code est en ligne) de la **mise à
+disposition** (les gens le voient).
+
+```ts
+// src/lib/flags.ts : version minimale, lue depuis la configuration du serveur
+const FLAGS = { nouveauCreneau: process.env.FLAG_NOUVEAU_CRENEAU === 'on' } as const;
+
+export const flagActif = (nom: keyof typeof FLAGS): boolean => FLAGS[nom];
+
+// Dans la page
+{flagActif('nouveauCreneau') ? <ChoixCreneauParJour /> : <ChoixCreneauListe />}
+```
+
+Pour un projet de SAÉ, une variable d'environnement suffit souvent. Des services et des
+bibliothèques dédiés gèrent les flags par groupe d'utilisateurs ; **OpenFeature**, projet incubé par
+la CNCF, propose une interface standard pour ne pas dépendre de l'un d'eux. Deux règles : chaque
+flag a une **date de retrait** (un flag oublié devient une branche morte du code), et les deux
+versions sont **testées** tant que le flag existe.
+
+Un **test A/B** va plus loin : il montre deux versions à deux groupes tirés au hasard et compare une
+mesure. Il faut assez de trafic pour que la différence ne soit pas due au hasard ; c'est rarement le
+cas d'un projet de SAÉ. Le test utilisateur sur cinq personnes, répété, y est plus utile.
+
+### L'accessibilité testée avec de vrais utilisateurs
+
+Les audits automatiques ne détectent qu'une partie des défauts, et l'audit manuel du
+[RGAA](/03-front-moderne/08-integration-avancee/02-accessibilite-rgaa/) vérifie la conformité, pas
+l'usage. Recrutez au moins une personne qui utilise un lecteur d'écran, la navigation au clavier, un
+fort zoom ou une commande vocale dans son quotidien, sur **son** matériel et avec **ses** réglages.
+Ne simulez pas un handicap au sein de l'équipe pour remplacer ce test : vous ne connaissez pas les
+habitudes et les raccourcis d'une personne qui s'en sert tous les jours.
+
+## L'IA dans la boucle, explicitée
+
+Le programme autorise et encourage l'IA dans la SAÉ, « à condition d'être explicité[e] et
+argumenté[e] dans les livrables (choix des outils, périmètre d'usage, apports et limites) ». Dans la
+boucle UX, elle aide à **préparer** (guide d'entretien, variantes de wireframes, premier jet des
+consignes) et à **trier** (regrouper des notes déjà anonymisées). Elle ne remplace ni l'entretien ni
+l'observation : des personas ou des réponses de participants générés ne sont pas une recherche
+utilisateur, puisque personne n'a été écouté.
+
+```md
+## Usage de l'IA dans la démarche UX (extrait du dossier)
+
+| Étape | Outil et usage | Données fournies | Vérification | Apport et limite |
+|---|---|---|---|---|
+| Guide d'entretien | Assistant conversationnel : reformuler 12 questions | Aucune donnée de participant | Questions relues : 3 hypothétiques réécrites au passé | Gain de temps ; tendance aux questions fermées |
+| Synthèse des grilles | Regrouper 41 observations en thèmes | Grilles anonymisées (sans nom ni âge) | Chaque thème vérifié contre les grilles ; 2 regroupements défaits | Rapide ; a fusionné deux problèmes distincts |
+```
+
+## Exercice
+
+<ExerciseBlock title="Préparer le test de votre prochaine itération" difficulty={2}>
+
+  Pour votre projet de SAÉ (ou, à défaut, pour Panier Local) :
+
+  1. Choisissez **une** tâche critique et écrivez son *user flow*, branches d'erreur comprises.
+  2. Écrivez le protocole de test à partir du gabarit : objectif, version testée, profil des cinq
+     participants, consignes des tâches (relisez-les avec le quiz `consigne-de-tache`), critère de
+     réussite, mesure du temps.
+  3. Traduisez deux préconisations UX que vous attendez en contraintes fonctionnelles vérifiables.
+  4. Dites quel événement de mesure vous ajouterez dans le code, et sous quel flag partira le
+     changement.
+
+  <details>
+  <summary>Ce qu'on attend, avec l'exemple de Panier Local</summary>
+
+  - Le flow est celui de la section 2 ; il contient au moins une branche d'erreur par écran où une
+    décision est prise (créneau complet, paiement refusé, panier vide).
+  - La consigne de tâche ne contient aucun mot de l'interface, et le critère de réussite est
+    observable (« écran de confirmation atteint sans aide »), pas une impression.
+  - Les participants correspondent au public visé et ne connaissent pas le projet : pas de membres
+    de l'équipe ni de la promotion qui ont suivi les revues de sprint.
+  - Une contrainte vérifiable cite son moyen de vérification (test, audit, mesure), comme dans le
+    tableau de la section 2.
+  - La mesure : `creneau_choisi` avec le nombre de changements ; le changement de l'écran des
+    créneaux part sous `nouveauCreneau`, activé d'abord pour la session de test, et retiré à la
+    fin de l'itération suivante si le test le confirme.
+
+  </details>
+</ExerciseBlock>
+
+<TeacherNote title="La boucle UX du projet — SAÉ 5.DWeb-DI.01">
+
+**Visée :** SAÉ 5.DWeb-DI.01 « Développer pour le web ou Concevoir un dispositif interactif » (PN 2027,
+p. 295-296) : « conception centrée utilisateur », « tests utilisateurs », « boucle d'amélioration et
+de déploiement continu », et le descriptif générique (recueil du besoin ; user flows, architecture
+de l'information et wireframes ; prototype codé en démarche agile et itérative ; évaluation par
+tests sur prototype interactif, tri de cartes, entretiens ; exploitation des résultats pour les
+itérations suivantes). AC : <AC code="AC31.01" />, <AC code="AC31.02" />, <AC code="AC31.03" /> et
+<AC code="AC34.06" />. Le paragraphe IA reprend la condition du PN (« explicité et argumenté dans
+les livrables »), à relier à la charte `AGENTS.md` du chapitre suivant.
+
+**Partage avec R5.05 et R5.06 (Design d'expérience) :** ce chapitre ne remplace pas ces ressources.
+Il donne aux étudiants de DWeb-DI une boucle minimale tenable en quatre semaines et le versant
+développeur (instrumentation, flags, critères d'acceptation). Le tri de cartes, les ateliers de
+co-conception et l'analyse qualitative approfondie relèvent de R5.05 et R5.06 : se coordonner avec
+leurs enseignants pour ne pas faire deux fois les entretiens.
+
+**Sources vérifiées (19 décembre 2026) :** Jakob Nielsen, « Why You Only Need to Test with 5 Users »,
+Nielsen Norman Group, 18 mars 2000 (formule de découverte des problèmes, plusieurs petits tests
+plutôt qu'un grand, 3 à 4 personnes par groupe quand les publics diffèrent, davantage de
+participants pour des mesures quantitatives) ; John Brooke, « SUS: a "quick and dirty" usability
+scale », dans *Usability Evaluation in Industry*, Taylor & Francis, 1996 (10 items, échelle à 5
+niveaux ; calcul 2,5 × (20 + somme des items impairs − somme des items pairs), équivalent à celui de
+la page). OpenFeature : projet en incubation à la CNCF (site openfeature.dev). Le critère WCAG 2.2
+2.5.8 « Target Size (Minimum) » fixe 24 × 24 px CSS, avec des exceptions. Aucune moyenne de
+référence du SUS n'est citée : les valeurs qui circulent viennent de jeux de données particuliers,
+à sourcer si un étudiant en utilise une.
+
+**Déroulé suggéré (séance de lancement de 2 h, puis 1 h 15 de test par itération) :**
+1. Lecture du descriptif de la SAÉ, tableau de la boucle, place des tests dans le calendrier du projet — 15 min
+2. Entretiens : questions au passé, exercice de réécriture de questions hypothétiques — 15 min
+3. User flow d'une tâche du projet, en équipe, avec ses branches d'erreur ; tableau préconisation → contrainte — 30 min
+4. Quiz `consigne-de-tache`, puis rédaction du protocole à partir du gabarit — 25 min
+5. Mesure : quiz `avant-apres-cinq`, playground, place de l'instrumentation et du flag dans le code — 20 min
+6. Planification : dates des tests, recrutement des participants (dont une personne utilisatrice d'aides techniques) — 15 min
+
+Par itération : test croisé (chaque équipe fait passer ses tâches à des participants recrutés hors de
+la promotion si possible, sinon à une autre équipe qui ne connaît pas le projet), puis 30 min de
+synthèse en équipe : problèmes classés par gravité et fréquence, tickets, avant-après.
+
+**Erreurs fréquentes :**
+- Consignes qui donnent le chemin ou les mots de l'interface.
+- Animateur qui aide, puis compte la tâche comme réussie.
+- Pourcentages et « gains » calculés sur cinq personnes.
+- Mesure seulement après le changement ; consignes modifiées entre deux itérations.
+- Événements de mesure avec identifiant ou courriel ; mesure ajoutée sans vérifier le consentement.
+- Flags jamais retirés ; ancienne version plus testée.
+- Personas générés par IA présentés comme une recherche utilisateur.
+
+</TeacherNote>

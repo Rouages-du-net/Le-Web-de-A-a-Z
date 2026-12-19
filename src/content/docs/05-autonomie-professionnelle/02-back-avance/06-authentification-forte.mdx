@@ -1,0 +1,396 @@
+---
+title: Authentification forte et veille
+description: "Authentification multifacteur, code TOTP, passkeys (WebAuthn), rappel du cycle de vie d'une session et veille de sécurité (CERT-FR, CVE)"
+sidebar:
+  order: 10
+  badge:
+    text: R5.DWeb-DI.07
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/02-back-avance/06-authentification-forte';
+import AC from '@/components/pedagogy/AC.astro';
+
+Au S4, deux chapitres ont posé les bases. [Sécurité : DICP et
+cryptographie](/04-specialisation/03-deploiement/04-dicp-et-cryptographie/) a relié les besoins de
+sécurité aux outils (hachage, HMAC, AES-GCM, signatures, PKI) ; [Authentification et
+sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/) a haché les mots de
+passe et configuré un cookie de session. Ce chapitre va plus loin sur deux points : authentifier
+plus solidement qu'avec un mot de passe, et rester informé des failles qui touchent ce que vous
+avez déployé.
+
+<Prerequisite items={[
+  "Prérequis : 4.3.4 Sécurité : DICP et cryptographie (HMAC, signature, critères DICP)",
+  "4.3.5 Authentification et sessions (mot de passe haché, cookie HttpOnly, Secure, SameSite)",
+  "Une API Express avec express-session"
+]} />
+
+**En bref, ce que vous savez déjà.** Les critères **DICP** (disponibilité, intégrité,
+confidentialité, preuve) expriment les besoins de sécurité, par niveau. Un **HMAC** est une
+empreinte calculée avec un secret partagé : seul qui connaît le secret peut la produire. Une
+**signature** se fait avec une clé privée et se vérifie avec la clé publique, sans pouvoir signer.
+Un mot de passe se **hache** avec une fonction lente, il ne se chiffre pas. Les deux mécanismes de
+ce chapitre en découlent : le code TOTP est un HMAC, la passkey est une signature.
+
+## Authentifier plus fort qu'un mot de passe
+
+Un mot de passe, même bien haché, se vole : réutilisé sur un autre site qui a fuité, saisi sur une
+fausse page de connexion (hameçonnage), capturé par un logiciel malveillant. L'**authentification
+multifacteur** (MFA) exige au moins deux preuves de **natures différentes** :
+
+- ce que l'on **sait** : mot de passe, code ;
+- ce que l'on **possède** : téléphone, clé de sécurité ;
+- ce que l'on **est** : empreinte digitale, visage (vérifiés localement par l'appareil).
+
+Toutes les méthodes ne se valent pas. Le guide de l'ANSSI sur l'authentification multifacteur et
+les mots de passe (ANSSI-PG-078, 2021) recommande de privilégier la MFA, et de ne pas utiliser le
+SMS comme moyen de réception d'un facteur d'authentification (recommandation R8).
+
+### Le code à usage unique (TOTP)
+
+L'application d'authentification du téléphone affiche un code à 6 chiffres qui change toutes les
+30 secondes. Le mécanisme, normalisé par la RFC 6238, est un HMAC (vu en 4.3.4) : à l'inscription, le serveur et
+l'application partagent un **secret** (transmis une seule fois par un QR code) ; ensuite, chacun
+calcule `HMAC-SHA1(secret, numéro de la fenêtre de 30 s)` et en extrait 6 chiffres. Aucun échange
+réseau n'est nécessaire, d'où le fonctionnement hors ligne.
+
+<CodePlayground
+  client:load
+  title="Un code TOTP calculé avec Web Crypto"
+  template="static"
+  difficulty={2}
+  showConsole
+  files={code.playgroundTotp}
+/>
+
+Le playground vérifie d'abord son calcul avec les **vecteurs de test** publiés dans la RFC (la
+console l'indique) : c'est ainsi qu'on vérifie une implémentation cryptographique, et ce que vous
+exigerez de tout code de ce genre. En production, on n'écrit pas ce calcul soi-même : on utilise une
+bibliothèque maintenue, et l'on stocke le secret TOTP **chiffré** (il permet de générer les codes),
+avec une limite de tentatives (un code à 6 chiffres se devine en 1 000 000 d'essais au plus).
+
+<PredictionQuiz
+  client:load
+  id="totp-relais"
+  code={code.quizRelais}
+  question="Le compte de Léa, protégé par mot de passe et code TOTP, est-il compromis ?"
+  options={[
+    { text: "Non : sans le téléphone de Léa, l'attaquant ne peut pas produire le code", correct: false },
+    { text: "Oui : la fausse page relaie le code au vrai site pendant sa fenêtre de validité", correct: true },
+    { text: "Non : le vrai site voit que le code arrive d'une autre adresse IP et le refuse", correct: false },
+    { text: "Oui, mais seulement si le secret TOTP était stocké en clair sur le serveur", correct: false }
+  ]}
+  explanation="L'attaquant n'a pas besoin de calculer le code : Léa le lui donne, et il le transmet au vrai site en quelques secondes, avant la fin de la fenêtre de 30 s. Le site ne sait pas qu'un intermédiaire est là (rien n'impose que le code vienne de la même adresse IP que le mot de passe, et l'intermédiaire relaie les deux). Le TOTP arrête le vol de mot de passe seul, pas l'hameçonnage en temps réel. Une passkey, liée à l'origine du vrai site, ne serait même pas proposée sur resa-salles-connexion.example."
+/>
+
+
+Le TOTP a une faiblesse : une fausse page de connexion peut demander le code et le relayer
+aussitôt au vrai site. Le code par SMS en a une de plus : le numéro peut être détourné (transfert
+frauduleux de la ligne vers une autre carte SIM). Ils restent bien meilleurs qu'un mot de passe
+seul.
+
+
+### Les passkeys (WebAuthn)
+
+Une **passkey** remplace le mot de passe par une **paire de clés** propre à chaque site, créée et
+gardée par l'appareil (téléphone, ordinateur, gestionnaire de mots de passe, clé de sécurité). Le
+standard du W3C s'appelle **WebAuthn**. Le serveur ne stocke que la **clé publique** ; à chaque
+connexion, il envoie un défi aléatoire (*challenge*) que l'appareil signe avec la clé privée,
+après avoir vérifié l'utilisateur localement (empreinte, visage, code de l'appareil).
+
+<KeyConcept title="Pourquoi les passkeys résistent à l'hameçonnage">
+  Le navigateur lie chaque passkey à l'**origine** du site (`resa-salles.example`) et inclut cette
+  origine dans ce qui est signé. Sur une fausse page `resa-salles-connexion.example`, la passkey
+  n'est tout simplement pas proposée, et une signature relayée ne passerait pas la vérification
+  d'origine du serveur. Il n'y a rien à taper, donc rien à voler, et une fuite de la base ne livre
+  que des clés publiques.
+</KeyConcept>
+
+Le protocole comporte de nombreux détails (formats binaires, attestations, compteurs) : on le met
+en œuvre avec une bibliothèque, ici SimpleWebAuthn, côté serveur et côté navigateur.
+
+```ts
+// passkeys.ts : inscription et connexion par passkey (bibliothèque SimpleWebAuthn)
+import express from 'express';
+import session from 'express-session';
+import {
+  generateAuthenticationOptions,
+  generateRegistrationOptions,
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse,
+  type WebAuthnCredential,
+} from '@simplewebauthn/server';
+
+declare module 'express-session' {
+  interface SessionData {
+    utilisateurId?: number;
+    defi?: string; // le challenge en cours, à usage unique
+  }
+}
+
+// Le « relying party » : votre site. L'origine est vérifiée à chaque cérémonie.
+const RP_ID = 'resa-salles.example';
+const ORIGINE = 'https://resa-salles.example';
+
+interface Passkey extends WebAuthnCredential {
+  utilisateurId: number;
+}
+interface DepotPasskeys {
+  pourUtilisateur(utilisateurId: number): Promise<Passkey[]>;
+  parId(id: string): Promise<Passkey | null>;
+  ajouter(passkey: Passkey): Promise<void>;
+  majCompteur(id: string, compteur: number): Promise<void>;
+}
+declare const depot: DepotPasskeys; // implémenté avec l'ORM, comme les autres dépôts
+declare function emailDe(utilisateurId: number): Promise<string>;
+
+const app = express();
+app.use(express.json());
+app.use(session({ secret: process.env.SESSION_SECRET!, resave: false, saveUninitialized: false }));
+
+// 1. Inscription (l'utilisateur est déjà connecté par un autre moyen)
+app.post('/passkeys/inscription/options', async (req, res) => {
+  const id = req.session.utilisateurId;
+  if (!id) return res.status(401).end();
+  const existantes = await depot.pourUtilisateur(id);
+  const options = await generateRegistrationOptions({
+    rpName: 'Résa-Salles',
+    rpID: RP_ID,
+    userName: await emailDe(id),
+    excludeCredentials: existantes.map((p) => ({ id: p.id, transports: p.transports })),
+    authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
+  });
+  req.session.defi = options.challenge;
+  res.json(options);
+});
+
+app.post('/passkeys/inscription/verification', async (req, res) => {
+  const id = req.session.utilisateurId;
+  const defi = req.session.defi;
+  delete req.session.defi; // un challenge ne sert qu'une fois
+  if (!id || !defi) return res.status(400).end();
+  try {
+    const { verified, registrationInfo } = await verifyRegistrationResponse({
+      response: req.body,
+      expectedChallenge: defi,
+      expectedOrigin: ORIGINE,
+      expectedRPID: RP_ID,
+    });
+    if (!verified) return res.status(400).end();
+    await depot.ajouter({ ...registrationInfo.credential, utilisateurId: id }); // clé PUBLIQUE seulement
+    res.status(201).end();
+  } catch {
+    res.status(400).end();
+  }
+});
+
+// 2. Connexion
+app.post('/passkeys/connexion/options', async (req, res) => {
+  const options = await generateAuthenticationOptions({ rpID: RP_ID, userVerification: 'preferred' });
+  req.session.defi = options.challenge;
+  res.json(options);
+});
+
+app.post('/passkeys/connexion/verification', async (req, res) => {
+  const defi = req.session.defi;
+  delete req.session.defi;
+  const passkey = await depot.parId(req.body?.id);
+  if (!defi || !passkey) return res.status(401).end();
+  try {
+    const { verified, authenticationInfo } = await verifyAuthenticationResponse({
+      response: req.body,
+      expectedChallenge: defi,
+      expectedOrigin: ORIGINE,
+      expectedRPID: RP_ID,
+      credential: passkey,
+    });
+    if (!verified) return res.status(401).end();
+    await depot.majCompteur(passkey.id, authenticationInfo.newCounter);
+    req.session.regenerate((erreur) => {   // nouvel identifiant de session à la connexion
+      if (erreur) return res.status(500).end();
+      req.session.utilisateurId = passkey.utilisateurId;
+      res.status(204).end();
+    });
+  } catch {
+    res.status(401).end();
+  }
+});
+```
+
+```ts
+// passkeys-navigateur.ts : le côté page, avec @simplewebauthn/browser
+import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
+
+async function postJson(url: string, corps?: unknown): Promise<Response> {
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps ?? {}) });
+}
+
+export async function creerPasskey(): Promise<boolean> {
+  const optionsJSON = await (await postJson('/passkeys/inscription/options')).json();
+  const reponse = await startRegistration({ optionsJSON }); // le système demande l'empreinte, le visage ou le code
+  return (await postJson('/passkeys/inscription/verification', reponse)).ok;
+}
+
+export async function seConnecterParPasskey(): Promise<boolean> {
+  const optionsJSON = await (await postJson('/passkeys/connexion/options')).json();
+  const reponse = await startAuthentication({ optionsJSON });
+  return (await postJson('/passkeys/connexion/verification', reponse)).ok;
+}
+```
+
+WebAuthn exige un contexte sécurisé (HTTPS, ou `localhost` en développement) et un `rpID` égal au
+domaine du site ou à l'un de ses domaines parents. Le point délicat n'est pas le protocole, c'est
+la **récupération** : que fait un utilisateur qui a perdu son seul appareil ? Proposez
+d'enregistrer plusieurs passkeys (beaucoup se synchronisent entre les appareils d'un même compte),
+et une procédure de récupération aussi solide que la connexion elle-même, sinon c'est par elle
+que l'attaquant passera.
+
+## Une session sûre, de la connexion à la déconnexion
+
+Le cycle de vie d'une session (`regenerate()` contre la fixation de session, `destroy()` à la
+déconnexion, délai d'inactivité et durée absolue, réauthentification pour les actions sensibles,
+préfixe `__Host-`) est vu au S4, dans
+[Authentification et sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/#le-cycle-de-vie-dune-session).
+Au S5, il s'articule avec les facteurs ci-dessus : une passkey ou un code TOTP servent aussi de
+**preuve récente** avant une action sensible, et ajouter ou retirer un facteur est lui-même une
+action sensible. La section suivante prouve ce cycle par des tests.
+
+## Veille de sécurité
+
+Une application déployée vieillit même si personne n'y touche : chaque semaine, des failles sont
+découvertes dans des bibliothèques, des serveurs et des systèmes. La **veille** consiste à savoir
+lesquelles vous concernent, avant un attaquant.
+
+- **CVE** (*Common Vulnerabilities and Exposures*) : l'identifiant unique d'une faille publiée,
+  de la forme `CVE-année-numéro`. Il permet de parler sans ambiguïté de la même faille dans un avis,
+  un outil d'audit ou un correctif.
+- **CVSS** : un score de gravité de 0 à 10, calculé à partir de critères (attaque à distance ou
+  locale, complexité, privilèges nécessaires, impact). C'est une indication générique ; la gravité
+  **pour vous** dépend de votre usage (une faille dans une fonction que vous n'appelez pas).
+- **CERT-FR** : le centre gouvernemental de veille, d'alerte et de réponse aux incidents, rattaché
+  à l'ANSSI. Il publie des **alertes** (failles activement exploitées, à traiter en urgence), des
+  **avis** (failles et correctifs disponibles) et des bulletins d'actualité, avec des flux RSS.
+- Les bases et outils de l'écosystème : la base NVD du NIST, les avis de sécurité de GitHub, et
+  côté projet `npm audit` et les mises à jour automatiques (Dependabot, Renovate), vus avec la
+  [chaîne d'approvisionnement de l'OWASP](/05-autonomie-professionnelle/07-complements/06-owasp/#a03-en-détail--la-chaîne-dapprovisionnement).
+
+Une veille utile tient en un processus court : un **inventaire** de ce qui est déployé (versions
+de Node, de la base, du système, des dépendances : `npm sbom` produit cette liste pour un projet
+npm) ; un **abonnement** aux sources qui le concernent (flux du CERT-FR filtré, alertes du dépôt) ;
+une **qualification** de chaque avis (sommes-nous concernés ? exposés ?) ; une **correction** avec
+un délai fixé selon la gravité, et une trace écrite. Le chapitre
+[Veille technologique](/05-autonomie-professionnelle/04-projet-integrateur/03-veille/) donne les
+outils pour l'organiser.
+
+
+## Exercice
+
+<ExerciseBlock title="Une politique d'authentification par population" difficulty={3}>
+
+  Résa-Salles a trois populations d'utilisateurs : les **étudiants** (réservent une salle pour
+  eux), le **secrétariat** (trois personnes, qui peuvent annuler ou modifier toute réservation) et
+  deux **administrateurs techniques** (accès à la base et aux sauvegardes).
+
+  1. Pour chaque population, donnez le besoin DICP le plus élevé que ses droits mettent en jeu.
+  2. Choisissez les facteurs d'authentification de chaque population, et justifiez ce que vous
+     refusez (le SMS, notamment).
+  3. Quelles actions exigent une réauthentification récente ?
+  4. Décrivez la récupération d'un compte d'administrateur dont l'unique appareil est perdu.
+
+  <details>
+  <summary>Solution</summary>
+
+  Une proposition, parmi d'autres défendables :
+
+  | Population | Besoin le plus élevé | Authentification | Réauthentification |
+  |---|---|---|---|
+  | Étudiants | Confidentialité moyenne (leurs horaires) | Mot de passe, ou mieux la connexion unique de l'université (OIDC, atelier 22) ; passkey proposée | Changer l'e-mail, supprimer le compte |
+  | Secrétariat | Intégrité élevée, preuve (annulations) | Comptes **nominatifs** (jamais un compte « secretariat » partagé), MFA obligatoire : passkey, ou TOTP à défaut | Annuler ou modifier la réservation d'un autre |
+  | Administrateurs | Confidentialité et intégrité de toute la base | Passkey ou clé de sécurité matérielle obligatoire, résistante à l'hameçonnage | Toute action sur la base, les sauvegardes ou les comptes |
+
+  Le SMS est refusé partout où une MFA est exigée : le guide de l'ANSSI sur l'authentification
+  multifacteur recommande de ne pas l'utiliser pour recevoir un facteur d'authentification (R8),
+  à cause du détournement de ligne et des faiblesses du réseau téléphonique.
+
+  Récupération d'un administrateur : chacun enregistre **deux** passkeys ou clés dès le départ ;
+  si les deux sont perdues, l'autre administrateur vérifie l'identité en personne et réinitialise
+  le compte, et l'opération est journalisée. Une récupération par simple courriel serait la porte
+  d'entrée la plus faible, donc celle que choisirait un attaquant.
+  </details>
+
+</ExerciseBlock>
+
+## Prouver qu'une session se comporte comme prévu
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Des tests qui prouvent le cycle de vie d'une session"
+>
+  <ol>
+    <li>
+      Écrivez d'abord, sans aide, les comportements attendus du serveur de 4.3.5, section « Le cycle de
+      vie d'une session » : identifiant de session différent avant et après la connexion ; ancien cookie refusé
+      après la déconnexion ; session expirée après le délai d'inactivité et après la durée absolue ;
+      action sensible refusée (401) si la dernière preuve d'identité date de plus de 5 minutes.
+    </li>
+    <li>
+      Demandez à un assistant les tests correspondants (avec Vitest et Supertest, par exemple).
+      Exigez qu'ils contrôlent le temps (horloge simulée) au lieu d'attendre 30 minutes.
+    </li>
+    <li>
+      Prouvez que chaque test sert à quelque chose : retirez <code>regenerate()</code>, puis
+      <code>destroy()</code>, puis le contrôle de durée absolue ; chaque fois, au moins un test doit
+      échouer. Un test qui passe encore n'a rien vérifié.
+    </li>
+  </ol>
+  <p>
+    Livrable : la liste des comportements, les tests retenus, et pour chaque défaut introduit le
+    test qui l'a détecté.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="Authentification forte et veille — S5, R5.DWeb-DI.07">
+
+**Prérequis : 4.3.4** [Sécurité : DICP et cryptographie](/04-specialisation/03-deploiement/04-dicp-et-cryptographie/)
+et 4.3.5 [Authentification et sessions](/04-specialisation/03-deploiement/05-authentification-et-sessions/)
+(R4.DWeb-DI.06 au PN 2027). Critères DICP, hachage, HMAC, AES-GCM, signatures, PKI, architectures
+recommandées et l'exercice du lien de désinscription y sont traités : ne pas les refaire, les
+rappeler en 5 minutes avec l'encadré « En bref ».
+
+**Visée :** item « Système d'authentification et d'autorisation (JWT, modules d'authentification,
+fournisseurs externes, 2FA) » de R5.DWeb-DI.07 (PN 2027, p. 305), pour la 2FA ; l'atelier 22
+(OAuth et OpenID Connect) couvre les fournisseurs externes. La veille de sécurité n'a plus d'item
+dédié au PN 2027 : elle sert la surveillance en production de R5.DWeb-DI.10 et le projet
+intégrateur. Au PN 2022, ce chapitre était 5.3.7, dans Hébergement et cybersécurité ; il rejoint
+l'architecture full stack (séance FS9 du plan de la partie). <AC code="AC34.02" /> ; la veille
+sert aussi <AC code="AC31.06" court />.
+
+**Sources :** recommandation R8 (« Ne pas utiliser le SMS comme moyen de réception d'un facteur
+d'authentification ») du guide ANSSI-PG-078 du 8 octobre 2021, consulté sur
+messervices.cyber.gouv.fr le 19 décembre 2026.
+
+**Déroulé suggéré (TP de 3 h) :**
+1. Rappel du S4 (encadré « En bref ») ; facteurs, faiblesses du SMS et du TOTP ; playground TOTP et vecteurs de test ; quiz `totp-relais` — 35 min
+2. Passkeys : principe, démonstration avec un téléphone ou l'authentificateur virtuel des DevTools de Chrome (panneau WebAuthn), mise en œuvre avec SimpleWebAuthn sur `localhost` — 70 min
+3. Session : rappel de 4.3.5 (le cycle de vie y est traité) ; tester la fixation de session sur une version sans `regenerate`, lancer l'activité de preuve par les tests — 25 min
+4. Veille : s'abonner au flux du CERT-FR, qualifier deux avis récents pour la pile du projet, `npm audit` et `npm sbom` — 40 min
+5. Exercice de politique d'authentification, à finir en autonomie ; activité IA en travail personnel — 10 min
+
+**Erreurs fréquentes :**
+- Croire que le TOTP arrête l'hameçonnage ; proposer le SMS comme second facteur.
+- Secret TOTP stocké en clair ; pas de limite de tentatives sur le code.
+- `regenerate` oublié à la connexion ; déconnexion qui ne supprime que le cookie.
+- Passkeys sans plan de récupération, ou récupération par simple courriel.
+- Comptes partagés : la MFA n'apporte alors aucune preuve.
+- Veille limitée à `npm audit` (le système, la base et Node sont oubliés).
+
+</TeacherNote>

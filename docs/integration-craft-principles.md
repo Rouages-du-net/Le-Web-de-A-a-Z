@@ -582,7 +582,7 @@ au back. Si vous faites du web, essayez le mobile.
 
 **P29 — Prenez la responsabilité de votre code**
 Source : 📗 Pragmatic Programmer, tip #3
-Chapitre : 5.3.1 OWASP Top 10 en profondeur
+Chapitre : 5.7.6 OWASP Top 10 en profondeur (complément du S5)
 
 > « Donnez des options, pas des excuses. »
 
@@ -647,7 +647,7 @@ maintenant suffisamment de bagage pour exercer votre jugement.
 | 26 | YAGNI | 📗 PP | 5 | 3.5.1, 5.2.2 |
 | 27 | Good Enough Software | 📗 PP | 5 | 5.4.2 |
 | 28 | Investir en soi | 📗 PP | 5 | 5.4.3 |
-| 29 | Responsabilité du code | 📗 PP | 5 | 5.3.1 |
+| 29 | Responsabilité du code | 📗 PP | 5 | 5.7.6 |
 | 30 | Les règles sont un point de départ | 📙 PSD + 📗 PP | 5 | 5.4.3, 5.4.4, Annexe |
 
 ### Répartition par source :

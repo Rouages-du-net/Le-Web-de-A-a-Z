@@ -1,0 +1,714 @@
+---
+title: "Modèle distant ou local"
+description: "Appeler un modèle par l'API d'un fournisseur depuis le serveur (clé secrète, erreurs, quotas, délais, réponse diffusée), l'exécuter sur sa machine avec un serveur local ou dans le navigateur, et cacher ce choix derrière une interface TypeScript"
+sidebar:
+  order: 2
+  badge:
+    text: R5.DWeb-DI.08
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/06-integrer-l-ia/02-modele-distant-ou-local';
+
+Votre banc d'évaluation a désigné un modèle (chapitre précédent). Reste à l'appeler depuis votre
+application. Deux voies s'offrent à vous :
+
+- **à distance**, par l'API HTTP d'un fournisseur ou d'un hébergeur de modèles : rien à
+  installer, les plus grands modèles à disposition, une facture à l'usage, et vos données qui
+  partent chez un tiers ;
+- **en local**, sur votre poste, votre serveur ou même dans le navigateur de l'utilisateur, avec
+  un modèle à poids ouverts : les données restent chez vous, mais le matériel, la mise à jour et
+  la qualité deviennent votre affaire.
+
+Ce chapitre montre les deux, derrière **une seule interface TypeScript** : changer de modèle doit
+être une ligne de configuration, pas une réécriture. Intégrer ainsi une fonctionnalité enrichie
+par l'IA relève de <AC code="AC34.05" />, et la réponse diffusée au fil de l'eau sert
+<AC code="AC34.06" />.
+
+<Prerequisite items={[
+  "Une API Express en TypeScript, ses variables d'environnement et la différence entre variable publique et secret (S4)",
+  "Limiter le débit d'une route avec express-rate-limit (S4, Authentification et sessions)",
+  "Server-Sent Events et lecture d'un flux (S5, WebSockets et temps réel)",
+  "Choisir un modèle et le mesurer avec un banc d'évaluation (chapitre précédent)"
+]} />
+
+Les documentations citées ont été consultées en décembre 2026. Les noms d'options et les routes
+changent : vérifiez-les dans la documentation de l'outil que vous utilisez, et pour un service
+payant, dans sa grille tarifaire.
+
+## Appeler un modèle distant
+
+Une requête à un modèle de langage est une requête HTTP ordinaire : un `POST` avec un corps JSON
+qui contient l'identifiant du modèle et une liste de **messages**, chacun avec un rôle :
+
+- `system` : la consigne générale, écrite par vous (chapitre suivant) ;
+- `user` : ce que l'utilisateur, ou votre code, demande ;
+- `assistant` : les réponses précédentes du modèle, si la conversation continue.
+
+Le modèle ne se souvient de rien entre deux requêtes : pour une conversation, c'est **votre code**
+qui renvoie tout l'historique à chaque appel, et vous payez ce texte à chaque fois (chapitre 4).
+
+Chaque fournisseur a sa propre API, mais un format est devenu courant : celui des routes
+`/chat/completions`, que de nombreux fournisseurs, hébergeurs et serveurs locaux proposent, au
+moins en option. Le SDK officiel d'un fournisseur reste souvent le plus complet pour ses propres
+fonctionnalités. Ici, on écrit les appels avec `fetch` : vous voyez ce qui passe sur le réseau, et
+le code ne dépend d'aucun paquet.
+
+### La clé reste sur le serveur
+
+Un fournisseur vous identifie, et vous facture, par une **clé d'API**. Quiconque la possède dépense
+votre crédit à votre place.
+
+<PredictionQuiz
+  client:load
+  id="cle-dans-le-front"
+  code={code.quizCleFront}
+  question="Une fois l'application déployée, qui peut utiliser cette clé ?"
+  options={[
+    { text: "Personne : elle est dans le fichier .env, qui n'est pas commité", correct: false },
+    { text: "Seulement les visiteurs qui utilisent le bouton « Résumer »", correct: false },
+    { text: "N'importe qui : elle est écrite en clair dans le JavaScript envoyé au navigateur, et visible dans chaque requête", correct: true },
+    { text: "Personne, car la requête part en HTTPS", correct: false }
+  ]}
+  explanation="Au build, Vite remplace import.meta.env.VITE_CLE_IA par sa valeur dans le bundle : la clé est publiée avec le site. Elle apparaît aussi dans l'en-tête Authorization de chaque requête, lisible dans l'onglet Réseau des DevTools. HTTPS protège le transport contre un tiers, pas contre l'utilisateur lui-même. N'importe qui peut donc copier la clé et appeler le modèle à vos frais, pour un tout autre usage, jusqu'à épuiser votre quota. La clé ne doit exister que sur votre serveur ; le navigateur appelle votre route, qui appelle le modèle."
+/>
+
+L'architecture est donc toujours la même : le **navigateur parle à votre serveur**, et seul votre
+serveur parle au modèle. Cette route relais ne se contente pas de cacher la clé, elle est l'endroit
+où vous **contrôlez** l'usage :
+
+- qui a le droit d'appeler (utilisateur connecté, rôle) ;
+- combien de fois (limite de débit par utilisateur ou par adresse) ;
+- quelle taille de texte est acceptée en entrée, et combien de jetons au plus en sortie ;
+- quel modèle répond, avec quelle consigne (l'utilisateur n'envoie que son texte) ;
+- ce qui est journalisé : le nombre de jetons pour suivre les coûts, pas le contenu des messages
+  s'il contient des données personnelles (chapitre 4).
+
+La clé elle-même se range comme les autres secrets (voir [Variable publique ou
+secret ?](/04-specialisation/03-deploiement/02-deploiement/#variable-publique-ou-secret-)) : dans
+l'environnement du serveur, jamais dans le dépôt, avec un plafond de dépense réglé chez le
+fournisseur quand il le permet.
+
+### Erreurs, quotas et délais
+
+Un appel à un modèle échoue plus souvent qu'un appel à votre base de données, et il est lent. Il
+faut prévoir chaque cas :
+
+| Situation | Réponse typique | Que faire ? |
+|---|---|---|
+| Requête invalide (modèle inconnu, paramètre refusé, texte trop long) | `400` | Corriger le code : réessayer ne changera rien |
+| Clé absente, invalide ou révoquée | `401`, `403` | Alerter l'équipe ; ne pas réessayer |
+| Trop de requêtes, quota ou budget atteint | `429` | Attendre, en respectant l'en-tête `Retry-After` s'il est présent, puis réessayer un nombre limité de fois |
+| Service surchargé ou en panne | `500`, `502`, `503`… | Réessayer après une attente croissante, puis basculer sur un autre modèle ou renoncer proprement |
+| Pas de réponse | (délai dépassé) | Interrompre la requête au bout d'un délai fixé, puis comme une panne |
+
+<PredictionQuiz
+  client:load
+  id="reessai-sans-limite"
+  code={code.quizReessai}
+  question="Que se passe-t-il ce matin ?"
+  options={[
+    { text: "Les requêtes finissent par passer une à une, simplement un peu plus tard", correct: false },
+    { text: "Chaque appel refusé repart aussitôt : la boucle aggrave la surcharge et le quota, et une erreur définitive ferait tourner la boucle sans fin", correct: true },
+    { text: "fetch lève une exception sur le 429, la boucle s'arrête", correct: false },
+    { text: "Le fournisseur met les requêtes en file d'attente : il n'y a rien à faire côté client", correct: false }
+  ]}
+  explanation="fetch ne lève pas d'exception sur un statut d'erreur HTTP : reponse.ok vaut false et la boucle repart immédiatement. 200 utilisateurs qui bouclent ainsi envoient des milliers de requêtes par seconde : le fournisseur refuse encore plus, et les tentatives peuvent compter dans votre quota. Pire, une erreur qui ne changera jamais (400, 401) fait tourner la boucle indéfiniment, et la requête de l'utilisateur ne répond jamais. Il faut ne réessayer que les erreurs temporaires (429, 5xx, délai dépassé), attendre de plus en plus longtemps entre deux essais, avec une part aléatoire pour que les clients ne se resynchronisent pas, s'arrêter après quelques essais, et borner chaque essai par un délai."
+/>
+
+Ce qu'il faut à la place tient en une fonction, utilisable avec n'importe quel modèle :
+
+```ts
+// reessais.ts : un délai par essai, quelques essais, et seulement quand cela a un sens
+import { ErreurModele } from './modele.js';
+
+const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function avecReessais<T>(
+  appel: (signal: AbortSignal) => Promise<T>,
+  { essais = 3, delaiMs = 20_000 } = {},
+): Promise<T> {
+  for (let essai = 1; ; essai++) {
+    try {
+      return await appel(AbortSignal.timeout(delaiMs)); // au-delà, fetch est interrompu
+    } catch (erreur) {
+      const delaiDepasse = erreur instanceof DOMException && erreur.name === 'TimeoutError';
+      const reessayable = delaiDepasse || (erreur instanceof ErreurModele && erreur.reessayable);
+      if (!reessayable || essai >= essais) throw erreur;
+      // Attente exponentielle avec une part aléatoire (1 s, 2 s, 4 s… ± 50 %),
+      // ou ce que le service demande (en-tête Retry-After)
+      const attente = erreur instanceof ErreurModele && erreur.attenteMs
+        ? erreur.attenteMs
+        : 1000 * 2 ** (essai - 1) * (0.5 + Math.random());
+      await attendre(attente);
+    }
+  }
+}
+```
+
+`AbortSignal.timeout()` interrompt la requête au bout du délai. Pour une fonctionnalité qui peut
+attendre (résumer cent documents la nuit), on sort l'appel du cycle requête-réponse et on le
+confie à une file de tâches (voir [Tâches
+asynchrones](/05-autonomie-professionnelle/02-back-avance/03-taches-asynchrones/)) : l'utilisateur
+n'attend plus, et les essais se répartissent dans le temps.
+
+### Diffuser la réponse au fil de l'eau
+
+Un modèle produit sa réponse jeton par jeton (prologue). Attendre la fin pour tout afficher peut
+laisser l'utilisateur plusieurs secondes devant un écran vide. Presque toutes les API proposent
+donc une réponse **diffusée** (*streaming*) : avec l'option `stream`, le serveur envoie chaque
+morceau dès qu'il est produit. Le temps qui compte pour l'utilisateur devient le temps jusqu'au
+**premier jeton**.
+
+Le format `/chat/completions` diffuse en **Server-Sent Events** (vu au chapitre [WebSockets et temps
+réel](/05-autonomie-professionnelle/02-back-avance/01-websockets/)) : une ligne
+`data: {...}` par morceau, une ligne vide entre deux événements, et `data: [DONE]` à la fin. Le
+piège est dans le réseau : il livre des **morceaux d'octets** de taille quelconque, qui coupent les
+lignes n'importe où. Le playground rejoue un flux enregistré, coupé en morceaux, avec deux lecteurs.
+
+<CodePlayground
+  client:load
+  title="Lire une réponse diffusée, morceau par morceau"
+  template="static"
+  difficulty={2}
+  showConsole
+  files={code.playgroundFlux}
+  activeFile="/script.ts"
+/>
+
+Le lecteur naïf perd la plupart des jetons : chaque ligne coupée en deux donne un JSON invalide.
+Le lecteur avec **tampon** garde le début d'une ligne jusqu'à ce que la fin arrive. C'est ce que
+fait la fonction `lignes()` des adaptateurs ci-dessous. Une bibliothèque de lecture SSE, ou le SDK
+d'un fournisseur, le fait pour vous ; savoir pourquoi vous évite d'en écrire une version fausse.
+
+<CommonError title="Diffuser sans pouvoir arrêter">
+  L'utilisateur ferme l'onglet au milieu d'une réponse longue : si votre serveur continue de lire
+  le flux du modèle jusqu'au bout, vous payez des jetons que personne ne lira. Reliez la requête au
+  modèle à la connexion du client (`AbortController`, déclenché quand la réponse au client se
+  ferme), et plafonnez toujours la longueur de la réponse.
+</CommonError>
+
+## Une interface, plusieurs modèles
+
+Votre application n'a pas besoin de savoir quel modèle répond. Elle a besoin de trois choses :
+**générer** une réponse complète, la **diffuser** morceau par morceau, et savoir **combien de
+jetons** elle a coûté. On l'écrit sous forme d'interface :
+
+```ts
+// modele.ts : ce dont l'application a besoin, indépendamment du fournisseur
+export interface Message {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+export interface OptionsGeneration {
+  maxJetons?: number;    // plafond de la réponse : coût et durée bornés
+  temperature?: number;  // part de hasard (basse pour classer ou extraire)
+  signal?: AbortSignal;  // pour abandonner : délai dépassé, utilisateur parti
+}
+
+export interface Generation {
+  texte: string;
+  jetonsEntree?: number; // pour suivre les coûts (chapitre 4)
+  jetonsSortie?: number;
+}
+
+export interface ModeleTexte {
+  readonly nom: string;
+  generer(messages: Message[], options?: OptionsGeneration): Promise<Generation>;
+  diffuser(messages: Message[], options?: OptionsGeneration): AsyncIterable<string>;
+}
+
+/** Une erreur qui dit si un nouvel essai a une chance de réussir. */
+export class ErreurModele extends Error {
+  constructor(message: string, readonly statut: number, readonly reessayable: boolean,
+              readonly attenteMs?: number) {
+    super(message);
+  }
+}
+
+export function erreurHttp(reponse: Response): ErreurModele {
+  // 429 : quota ou débit dépassé ; 5xx : panne ou surcharge du service. Le reste ne changera pas.
+  const reessayable = reponse.status === 429 || reponse.status >= 500;
+  const retryAfter = Number(reponse.headers.get('retry-after'));
+  return new ErreurModele(`Modèle : HTTP ${reponse.status}`, reponse.status, reessayable,
+    Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : undefined);
+}
+
+/** Découpe un flux d'octets en lignes complètes, même si une ligne arrive en plusieurs morceaux. */
+export async function* lignes(corps: ReadableStream<Uint8Array>): AsyncIterable<string> {
+  const decodeur = new TextDecoder();
+  let tampon = '';
+  for await (const morceau of corps) {
+    tampon += decodeur.decode(morceau, { stream: true });
+    let fin: number;
+    while ((fin = tampon.indexOf('\n')) >= 0) {
+      yield tampon.slice(0, fin).trimEnd();
+      tampon = tampon.slice(fin + 1);
+    }
+  }
+  if (tampon.trim()) yield tampon.trim();
+}
+```
+
+Chaque fournisseur ou serveur devient un **adaptateur** qui implémente cette interface (le patron
+[Adapter](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/) du S3). Le premier parle le format
+`/chat/completions` ; il sert pour une API distante comme pour un serveur local qui propose ce
+format :
+
+```ts
+// compatible.ts : adaptateur pour les API au format « chat completions »,
+// proposé par de nombreux fournisseurs et par les serveurs locaux (Ollama, llama.cpp)
+import { erreurHttp, lignes, type Generation, type Message, type ModeleTexte,
+  type OptionsGeneration } from './modele.js';
+
+interface Config {
+  urlBase: string;  // ex. « https://api.fournisseur.example/v1 » ou « http://localhost:11434/v1 »
+  modele: string;   // identifiant exact, version comprise
+  cle?: string;     // lue dans process.env par l'appelant, jamais écrite ici
+}
+
+export class ModeleCompatible implements ModeleTexte {
+  readonly nom: string;
+  constructor(private readonly config: Config) {
+    this.nom = config.modele;
+  }
+
+  private requete(messages: Message[], options: OptionsGeneration, stream: boolean) {
+    return fetch(`${this.config.urlBase}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(this.config.cle && { Authorization: `Bearer ${this.config.cle}` }),
+      },
+      body: JSON.stringify({
+        model: this.config.modele,
+        messages,
+        max_tokens: options.maxJetons,
+        temperature: options.temperature,
+        stream,
+      }),
+      signal: options.signal,
+    });
+  }
+
+  async generer(messages: Message[], options: OptionsGeneration = {}): Promise<Generation> {
+    const reponse = await this.requete(messages, options, false);
+    if (!reponse.ok) throw erreurHttp(reponse);
+    const json = await reponse.json() as {
+      choices: { message: { content: string } }[];
+      usage?: { prompt_tokens: number; completion_tokens: number };
+    };
+    return {
+      texte: json.choices[0]?.message.content ?? '',
+      jetonsEntree: json.usage?.prompt_tokens,
+      jetonsSortie: json.usage?.completion_tokens,
+    };
+  }
+
+  async *diffuser(messages: Message[], options: OptionsGeneration = {}): AsyncIterable<string> {
+    const reponse = await this.requete(messages, options, true);
+    if (!reponse.ok || !reponse.body) throw erreurHttp(reponse);
+    // Server-Sent Events : des lignes « data: {...} », terminées par « data: [DONE] »
+    for await (const ligne of lignes(reponse.body)) {
+      if (!ligne.startsWith('data:')) continue;
+      const donnees = ligne.slice(5).trim();
+      if (donnees === '[DONE]') return;
+      const morceau = JSON.parse(donnees) as { choices: { delta?: { content?: string } }[] };
+      const texte = morceau.choices[0]?.delta?.content;
+      if (texte) yield texte;
+    }
+  }
+}
+```
+
+Le second parle l'API native d'Ollama, un serveur de modèles local présenté plus bas. Le streaming
+y prend une autre forme : une ligne JSON par morceau (format NDJSON), la dernière portant
+`"done": true`.
+
+```ts
+// ollama.ts : adaptateur pour l'API native d'Ollama, un serveur de modèles local
+import { erreurHttp, lignes, type Generation, type Message, type ModeleTexte,
+  type OptionsGeneration } from './modele.js';
+
+export class ModeleOllama implements ModeleTexte {
+  constructor(readonly nom: string, private readonly url = 'http://localhost:11434') {}
+
+  private requete(messages: Message[], options: OptionsGeneration, stream: boolean) {
+    return fetch(`${this.url}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: this.nom,
+        messages,
+        stream,
+        options: { num_predict: options.maxJetons, temperature: options.temperature },
+      }),
+      signal: options.signal,
+    });
+  }
+
+  async generer(messages: Message[], options: OptionsGeneration = {}): Promise<Generation> {
+    const reponse = await this.requete(messages, options, false);
+    if (!reponse.ok) throw erreurHttp(reponse);
+    const json = await reponse.json() as {
+      message: { content: string }; prompt_eval_count?: number; eval_count?: number;
+    };
+    return { texte: json.message.content, jetonsEntree: json.prompt_eval_count,
+      jetonsSortie: json.eval_count };
+  }
+
+  async *diffuser(messages: Message[], options: OptionsGeneration = {}): AsyncIterable<string> {
+    const reponse = await this.requete(messages, options, true);
+    if (!reponse.ok || !reponse.body) throw erreurHttp(reponse);
+    // JSON délimité par des sauts de ligne (NDJSON) : un objet par ligne, le dernier a done: true
+    for await (const ligne of lignes(reponse.body)) {
+      if (!ligne) continue;
+      const morceau = JSON.parse(ligne) as { message?: { content?: string }; done: boolean };
+      if (morceau.message?.content) yield morceau.message.content;
+      if (morceau.done) return;
+    }
+  }
+}
+```
+
+Ces deux adaptateurs ont été essayés contre de faux serveurs qui imitent les deux formats, avec
+des flux coupés au milieu des lignes, un `429` suivi d'un succès, un `404` (non réessayé) et un
+délai dépassé.
+
+La route relais choisit l'adaptateur selon la configuration, valide l'entrée, limite le débit,
+borne la sortie, et ne renvoie jamais le détail d'une erreur au navigateur :
+
+```ts
+// serveur.ts : la route qui relaie au modèle. Le navigateur ne parle qu'à elle.
+import express from 'express';
+import rateLimit from 'express-rate-limit';
+import { ModeleCompatible } from './compatible.js';
+import { ModeleOllama } from './ollama.js';
+import type { ModeleTexte } from './modele.js';
+import { avecReessais } from './reessais.js';
+
+// Le choix du modèle est une configuration, pas du code
+const modele: ModeleTexte = process.env.MODELE_LOCAL
+  ? new ModeleOllama(process.env.MODELE_LOCAL)
+  : new ModeleCompatible({
+      urlBase: process.env.IA_URL_BASE!,
+      modele: process.env.IA_MODELE!,
+      cle: process.env.IA_CLE, // secret : uniquement sur le serveur
+    });
+
+const CONSIGNE = 'Tu résumes en trois phrases, en français, le compte rendu fourni. '
+  + "N'ajoute aucune information absente du texte.";
+
+const app = express();
+// Chaque appel coûte : on limite par client (ici 30 résumés par heure et par adresse IP)
+const limiteurIA = rateLimit({ windowMs: 60 * 60 * 1000, limit: 30 });
+
+app.post('/api/resume', limiteurIA, express.json({ limit: '20kb' }), async (req, res) => {
+  const texte: unknown = req.body?.texte;
+  if (typeof texte !== 'string' || texte.trim().length === 0 || texte.length > 8000) {
+    return res.status(400).json({ erreur: 'Texte absent ou trop long (8 000 caractères au plus).' });
+  }
+  try {
+    const { texte: resume, jetonsEntree, jetonsSortie } = await avecReessais((signal) =>
+      modele.generer(
+        [{ role: 'system', content: CONSIGNE }, { role: 'user', content: texte }],
+        { maxJetons: 300, temperature: 0.2, signal },
+      ));
+    console.info(JSON.stringify({ route: 'resume', modele: modele.nom, jetonsEntree, jetonsSortie }));
+    res.json({ resume, genereParIA: true });
+  } catch (erreur) {
+    console.error('resume', erreur); // le détail dans le journal du serveur…
+    res.status(503).json({ erreur: 'Le résumé est indisponible, réessayez plus tard.' }); // …pas chez l'utilisateur
+  }
+});
+
+app.post('/api/resume/flux', limiteurIA, express.json({ limit: '20kb' }), async (req, res) => {
+  const texte: unknown = req.body?.texte;
+  if (typeof texte !== 'string' || texte.trim().length === 0 || texte.length > 8000) {
+    return res.status(400).end();
+  }
+  const abandon = new AbortController();
+  res.on('close', () => abandon.abort()); // l'utilisateur ferme la page : on arrête de payer
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  try {
+    for await (const morceau of modele.diffuser(
+      [{ role: 'system', content: CONSIGNE }, { role: 'user', content: texte }],
+      { maxJetons: 300, temperature: 0.2, signal: abandon.signal },
+    )) {
+      res.write(morceau);
+    }
+  } catch (erreur) {
+    if (!abandon.signal.aborted) console.error('resume/flux', erreur);
+  }
+  res.end();
+});
+
+app.listen(3000);
+```
+
+Côté navigateur, la version diffusée se lit avec l'API Streams :
+
+```ts
+// resume.ts (front) : afficher le résumé au fil de l'eau
+export async function afficherResume(texte: string, sortie: HTMLElement): Promise<void> {
+  sortie.textContent = '';
+  const reponse = await fetch('/api/resume/flux', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ texte }),
+  });
+  if (!reponse.ok || !reponse.body) {
+    sortie.textContent = 'Le résumé est indisponible.';
+    return;
+  }
+  const lecteur = reponse.body.pipeThrough(new TextDecoderStream()).getReader();
+  for (;;) {
+    const { value, done } = await lecteur.read();
+    if (done) break;
+    sortie.textContent += value;
+  }
+}
+```
+
+<KeyConcept title="La configuration choisit le modèle, le code ne le sait pas">
+  `MODELE_LOCAL=…` dans l'environnement, et la même route répond avec un modèle sur votre
+  machine ; retirez la variable, et elle répond avec l'API distante. Le banc d'évaluation du
+  chapitre précédent utilise la même interface : comparer deux modèles, c'est lancer le même banc
+  avec deux configurations. Le reste de l'application ne change pas.
+</KeyConcept>
+
+## Exécuter un modèle localement
+
+### Avec un serveur de modèles
+
+Un **serveur de modèles** télécharge un modèle à poids ouverts, le charge en mémoire et l'expose
+par une API HTTP sur votre machine. Deux projets libres sont très utilisés :
+
+- **Ollama** installe et gère les modèles avec quelques commandes (`ollama pull` pour télécharger,
+  `ollama run` pour discuter dans le terminal). Son API écoute par défaut sur
+  `http://localhost:11434` : une API native (`/api/chat`, utilisée par `ModeleOllama`), et une API
+  compatible avec le format `/chat/completions` sous `http://localhost:11434/v1`. Avec cette
+  dernière, `ModeleCompatible` fonctionne sans changement : seule l'URL change, et la clé est
+  ignorée (certaines bibliothèques clientes exigent tout de même une valeur quelconque).
+- **llama.cpp**, avec son programme `llama-server`, sert des modèles au format de fichier GGUF. Sa
+  documentation annonce des routes compatibles avec le format `/chat/completions`, des routes
+  d'embeddings, et une route compatible avec l'API Messages d'Anthropic.
+
+Les modèles distribués pour ces outils existent souvent en plusieurs versions **quantifiées** : les
+nombres qui composent le modèle sont stockés avec moins de précision, pour qu'il tienne dans la
+mémoire d'une machine ordinaire et réponde plus vite, au prix d'une perte de qualité variable. Votre
+banc d'évaluation dira si cette perte compte pour votre tâche.
+
+Le modèle doit tenir dans la mémoire de la machine (celle de la carte graphique de préférence), et
+sa vitesse dépend du matériel : un petit modèle répond vite sur un ordinateur portable récent, un
+grand demande une carte graphique dédiée, ou ne tient pas du tout. En production, le serveur de
+modèles tourne sur **votre serveur**, derrière votre API, et n'est jamais exposé directement sur
+Internet : l'API d'Ollama, par exemple, n'a pas d'authentification intégrée, c'est votre
+route qui contrôle l'accès.
+
+### Dans le navigateur
+
+Avec **WebGPU**, l'API qui donne au JavaScript l'accès à la carte graphique, un modèle peut aussi
+tourner **dans le navigateur de l'utilisateur**. Deux bibliothèques le permettent :
+**Transformers.js** de Hugging Face (paquet `@huggingface/transformers`), qui exécute de nombreux
+modèles (classification, embeddings, transcription, petits modèles de texte), et **WebLLM** du
+projet MLC (paquet `@mlc-ai/web-llm`), consacré aux modèles de langage. Les données ne quittent
+pas l'appareil et vous ne payez aucun appel. En contrepartie, chaque visiteur télécharge le modèle,
+souvent volumineux, à la première utilisation ; la vitesse dépend de son appareil ; et WebGPU
+n'est pas disponible partout : vérifiez sa prise en charge sur MDN avant d'en faire une
+fonctionnalité essentielle, et prévoyez une solution de repli. C'est un bon choix pour une tâche
+légère sur des données sensibles (classer un texte, rechercher dans des notes personnelles), moins
+pour un grand modèle de conversation.
+
+## Quand choisir quoi
+
+| Critère | Modèle distant (API) | Modèle local (votre serveur) | Dans le navigateur |
+|---|---|---|---|
+| **Confidentialité** | Les données partent chez le fournisseur : conditions à lire (chapitre 4) | Les données restent sur votre infrastructure | Les données ne quittent pas l'appareil |
+| **Coût** | À l'usage, par jeton ; aucun matériel | Matériel, énergie et maintenance, quel que soit l'usage | Aucun pour vous ; batterie et données mobiles pour l'utilisateur |
+| **Latence** | Réseau + file d'attente du fournisseur ; rapide en général | Dépend de votre matériel ; pas de réseau externe | Téléchargement initial, puis dépend de l'appareil |
+| **Qualité** | Les plus grands modèles disponibles | Limitée par la taille que votre matériel peut faire tourner | Petits modèles seulement |
+| **Disponibilité** | Pannes, quotas et retraits de modèles chez le fournisseur | Vous êtes responsable des pannes | Dépend du navigateur et de l'appareil |
+| **Maintenance** | Faible ; suivre les versions et les tarifs | Installer, mettre à jour, surveiller | Mettre à jour la bibliothèque et le modèle servis |
+
+Les choix se combinent. Un modèle local pour les données sensibles et un modèle distant pour le
+reste ; un petit modèle rapide pour trier, un grand pour rédiger ; un modèle de secours quand le
+principal est indisponible (l'exercice ci-dessous). Dans tous les cas, c'est votre banc
+d'évaluation qui tranche sur la qualité, pas l'intuition.
+
+## Exercice
+
+<ExerciseBlock title="Un modèle de secours" difficulty={3}>
+
+  Le résumé de comptes rendus de l'association utilise un modèle distant. Quand le fournisseur est
+  en panne ou que le quota est atteint, l'association préfère un résumé moins bon, produit par un
+  petit modèle local, à pas de résumé du tout.
+
+  1. Écrivez une classe `ModeleAvecRepli` qui implémente `ModeleTexte` à partir de deux modèles,
+     `principal` et `secours`.
+  2. Dans quels cas faut-il basculer sur le secours, et dans quels cas faut-il propager l'erreur ?
+  3. Pour `diffuser()`, que faire si le principal tombe en panne **après** avoir envoyé une partie
+     de la réponse ?
+  4. Quelle information l'utilisateur et l'équipe doivent-ils recevoir quand le secours a répondu ?
+
+  <details>
+  <summary>Solution</summary>
+
+  1. et 3. Code :
+
+     ```ts
+     // repli.ts : un modèle principal, et un modèle de secours s'il est indisponible
+     import { ErreurModele, type Generation, type Message, type ModeleTexte,
+       type OptionsGeneration } from './modele.js';
+
+     export class ModeleAvecRepli implements ModeleTexte {
+       readonly nom: string;
+       constructor(private readonly principal: ModeleTexte, private readonly secours: ModeleTexte) {
+         this.nom = `${principal.nom} (secours : ${secours.nom})`;
+       }
+
+       private static basculer(erreur: unknown): boolean {
+         // Panne, quota, délai : le secours a une chance. Requête invalide : il échouera aussi.
+         return (erreur instanceof ErreurModele && erreur.reessayable)
+           || (erreur instanceof DOMException && erreur.name === 'TimeoutError')
+           || erreur instanceof TypeError; // fetch : service injoignable
+       }
+
+       async generer(messages: Message[], options?: OptionsGeneration): Promise<Generation> {
+         try {
+           return await this.principal.generer(messages, options);
+         } catch (erreur) {
+           if (!ModeleAvecRepli.basculer(erreur)) throw erreur;
+           console.warn(`Repli sur ${this.secours.nom}`, erreur);
+           return this.secours.generer(messages, options);
+         }
+       }
+
+       async *diffuser(messages: Message[], options?: OptionsGeneration): AsyncIterable<string> {
+         let recu = false;
+         try {
+           for await (const morceau of this.principal.diffuser(messages, options)) {
+             recu = true;
+             yield morceau;
+           }
+         } catch (erreur) {
+           // Si une partie de la réponse est déjà partie chez l'utilisateur, on ne recommence pas
+           // avec un autre modèle : le texte affiché serait un mélange des deux.
+           if (recu || !ModeleAvecRepli.basculer(erreur)) throw erreur;
+           yield* this.secours.diffuser(messages, options);
+         }
+       }
+     }
+     ```
+
+  2. On bascule sur les erreurs **temporaires ou propres au principal** : `429`, `5xx`, délai
+     dépassé, service injoignable (`fetch` lève alors une `TypeError`). On propage une requête
+     invalide (`400`) : le secours la refuserait aussi, et l'erreur doit être corrigée dans le code.
+
+  3. On ne bascule pas. L'utilisateur a déjà lu le début de la réponse ; repartir avec un autre
+     modèle produirait un texte composé de deux réponses différentes. On propage l'erreur, et
+     l'interface propose de relancer.
+
+  4. L'équipe : un journal (ici `console.warn`, en production l'outil de supervision) qui permet
+     de compter les replis et de savoir combien de résumés ont été produits par le secours.
+     L'utilisateur : si la qualité diffère sensiblement, une mention discrète (« résumé produit par
+     le modèle de secours ») ; c'est aussi l'occasion de vérifier, avec le banc d'évaluation, que le
+     secours est acceptable pour cette tâche.
+
+     Essayé avec des modèles factices : un principal en `503` donne la réponse du secours, un
+     principal injoignable aussi, un `400` est propagé, et un flux coupé après deux caractères
+     n'est pas complété par le secours.
+  </details>
+
+</ExerciseBlock>
+
+## Spécifier la route, puis la faire écrire
+
+<LLMActivity
+  client:load
+  type="specify"
+  level="expert"
+  title="La route relais de votre projet, spécifiée avant d'être générée"
+>
+  <ol>
+    <li>
+      Écrivez la spécification de la route qui relaiera votre fonctionnalité de SAÉ au modèle :
+      qui peut l'appeler, limites de débit et de taille, délai et nombre d'essais, plafond de
+      jetons, format de la réponse et des erreurs, ce qui est journalisé (et ce qui ne l'est pas).
+      Pour chaque point, un critère d'acceptation vérifiable.
+    </li>
+    <li>
+      Confiez l'écriture de la route à un assistant ou à un agent, avec l'interface
+      <code>ModeleTexte</code> et votre spécification.
+    </li>
+    <li>
+      Écrivez les tests qui prouvent chaque critère, avec un modèle factice qui implémente
+      l'interface : il répond, il échoue en <code>429</code> puis réussit, il ne répond jamais, il
+      renvoie un <code>400</code>. Aucun test ne doit appeler un vrai modèle ni avoir besoin d'une
+      clé.
+    </li>
+  </ol>
+  <p>
+    Livrable : la spécification, la route, les tests qui passent, et la liste de ce que vous avez
+    modifié dans la proposition, avec la raison. Vérifiez en particulier que la clé n'apparaît dans
+    aucun journal ni message d'erreur.
+  </p>
+</LLMActivity>
+
+## Et ensuite ?
+
+Votre application sait appeler un modèle. Le chapitre suivant, [Enrichir le contexte, outils et
+agents](/05-autonomie-professionnelle/06-integrer-l-ia/03-enrichir-le-contexte-et-agents/), décide
+**quoi lui envoyer** : la consigne, des exemples, vos documents, et les outils qu'il peut
+demander à utiliser.
+
+<TeacherNote title="Modèle distant ou local — R5.DWeb-DI.08 Exploitation de modèles IA (5 h)">
+
+**Visée :** <AC code="AC34.05" /> (seul AC visé par la ressource, PN 2027 p. 306) ; le streaming et
+la gestion des attentes touchent <AC code="AC34.06" />, visé par d'autres ressources du S5.
+Thématique de la fiche : « Utilisation de modèles distants ou locaux » ; changements attendus :
+« savent les exploiter localement ou à distance ».
+
+**Sources vérifiées le 19 décembre 2026 :** documentation d'Ollama (docs.ollama.com) pour l'API
+native `/api/chat` (`stream` vrai par défaut, flux NDJSON, `prompt_eval_count` et `eval_count`) et
+la compatibilité `/v1` (`/v1/chat/completions`, `/v1/embeddings`, clé ignorée en local, port
+11434) ; README de `llama-server` dans le dépôt ggml-org/llama.cpp pour les routes compatibles
+`/v1/chat/completions`, `/v1/embeddings` et `/v1/messages` (le port par défaut y a changé : ne pas
+le citer de mémoire) ; registre npm pour les noms de paquets `@huggingface/transformers` (4.x) et
+`@mlc-ai/web-llm`. Le code des adaptateurs, de `avecReessais` et de `ModeleAvecRepli` a été
+compilé (TypeScript strict, Node 22) et exécuté contre de faux serveurs. Aucun appel à un vrai
+fournisseur n'a été fait : refaites l'essai avec la configuration de l'IUT avant la séance.
+
+**Déroulé suggéré (5 h : 2 h de TD, 3 h de TP) :**
+1. TD : anatomie d'une requête (messages, rôles, absence de mémoire) ; quiz `cle-dans-le-front`, architecture avec route relais — 30 min
+2. TD : erreurs, quotas, délais ; quiz `reessai-sans-limite` et lecture de `avecReessais` — 35 min
+3. TD : streaming, playground du flux, piège des lignes coupées — 25 min
+4. TD : serveur local et navigateur (démonstration d'Ollama si disponible) ; tableau « quand choisir quoi » — 30 min
+5. TP : interface `ModeleTexte` et les deux adaptateurs, essai avec un serveur local ou la clé de l'IUT — 60 min
+6. TP : route relais (validation, limiteur, délai, journal des jetons) et front diffusé — 60 min
+7. TP : exercice du modèle de secours — 30 min
+8. TP : activité IA (spécification et tests de la route du projet), commencée en séance — 30 min
+
+**NE PAS aborder :** le déploiement de serveurs de modèles sur GPU en production, l'orchestration
+(Kubernetes), le détail des formats de quantification. Les SDK officiels des fournisseurs : une
+mention suffit, le code reste en `fetch` pour ne dépendre de personne.
+
+**Erreurs fréquentes :**
+- Clé d'API dans le front (`VITE_…`), dans le dépôt ou dans un journal.
+- Réessayer toutes les erreurs, sans attente ni limite ; aucun délai sur l'appel.
+- Renvoyer au navigateur le message d'erreur brut du fournisseur.
+- Lecture du flux sans tampon ; flux non interrompu quand le client part.
+- Serveur de modèles local exposé directement sur Internet.
+- Croire qu'un modèle local est forcément moins cher : le matériel et l'énergie se paient aussi.
+
+</TeacherNote>

@@ -73,7 +73,7 @@ const parts: Part[] = [
     chapters: [
       { id: '4.1', title: 'Front en profondeur', status: 'available', url: '/04-specialisation/01-front-profondeur/01-state-management/' },
       { id: '4.2', title: 'Back en profondeur', status: 'available', url: '/04-specialisation/02-back-profondeur/01-architecture/' },
-      { id: '4.3', title: 'Déploiement', status: 'available', url: '/04-specialisation/03-deploiement/01-ci-cd/' },
+      { id: '4.3', title: 'Déploiement', status: 'available', url: '/04-specialisation/03-deploiement/02-deploiement/' },
     ],
   },
   {
@@ -82,12 +82,14 @@ const parts: Part[] = [
     semester: 'S5',
     llmLevel: '🟣 Expert',
     llmColor: '#7e22ce',
-    description: 'SSR, PWA, cybersécurité, projet intégrateur',
+    description: 'Architecture full stack, IA, dispositifs, déploiement continu, projet intégrateur',
     chapters: [
-      { id: '5.1', title: 'Front avancé', status: 'available', url: '/05-autonomie-professionnelle/01-front-avance/01-rendering-moderne/' },
-      { id: '5.2', title: 'Back avancé', status: 'available', url: '/05-autonomie-professionnelle/02-back-avance/01-websockets/' },
-      { id: '5.3', title: 'Cybersécurité', status: 'available', url: '/05-autonomie-professionnelle/03-cybersecurite/01-owasp/' },
-      { id: '5.4', title: 'Projet intégrateur', status: 'available', url: '/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement/' },
+      { id: '5.1-5.2', title: 'Architecture full stack', status: 'available', url: '/05-autonomie-professionnelle/01-front-avance/01-rendering-moderne/' },
+      { id: '5.6', title: "Intégrer l'IA", status: 'available', url: '/05-autonomie-professionnelle/06-integrer-l-ia/01-choisir-un-modele/' },
+      { id: '5.8', title: 'Dispositifs interactifs', status: 'available', url: '/05-autonomie-professionnelle/08-dispositifs-interactifs/01-graphismes-interactifs/' },
+      { id: '5.3', title: 'Déploiement continu', status: 'available', url: '/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/' },
+      { id: '5.4', title: 'Projet intégrateur', status: 'available', url: '/05-autonomie-professionnelle/04-projet-integrateur/00-boucle-ux/' },
+      { id: '5.7', title: 'Compléments', status: 'available', url: '/05-autonomie-professionnelle/07-complements/01-pwa/' },
     ],
   },
 ];

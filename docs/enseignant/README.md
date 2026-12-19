@@ -46,10 +46,11 @@ interactifs « créatifs » n'ont pas encore de sujet.
 | S4 | R4.DWeb-DI.06 Déploiement de services | [r4-dweb-di-06-examen.md](r4-dweb-di-06-examen.md) | Papier (Nginx, Bash, droits) + labo Nginx, déploiement par versions et retour arrière + oral. **À refaire** : évalue encore la configuration serveur passée au S3 (voir l'en-tête) | 2 h 15 + 15 min | Non |
 | S4 | R4.DWeb-DI.07 Développement front | [r4-dweb-di-07-examen.md](r4-dweb-di-07-examen.md) | Papier (store, Web Vitals, tests, AABB, 3D) + « tests d'abord » sur un code défectueux + oral. À ajuster : questions de 4.4 vers R4.DWeb-DI.05 | 2 h 15 + 15 min | Non |
 | S4 | R4.DWeb-DI.08 Développement back | [r4-dweb-di-08-examen.md](r4-dweb-di-08-examen.md) | Papier (couches, hachage, JWT, N+1) + audit, preuve d'exploitation, correction, découpage en couches + oral. À ajuster : authentification et sécurité vers R4.DWeb-DI.06 | 2 h 20 + 15 min | Non |
-| S5 | R5.DWeb-DI.05 Développement front avancé | [r5-dweb-di-05-examen.md](r5-dweb-di-05-examen.md) | **Projet court en binôme** (PWA, onglets ARIA, WebSocket) puis épreuve individuelle : prédiction, modification en direct, oral | 2 × 4 h de projet ; 1 h individuelle | Oui pour le projet, non pour l'épreuve individuelle |
-| S5 | R5.DWeb-DI.06 Développement back avancé | [r5-dweb-di-06-examen.md](r5-dweb-di-06-examen.md) | Papier (architecture, disponibilité, idempotence) + refonte en tâches asynchrones idempotentes + oral avec contrainte qui change | 2 h 20 + 15 min | Non |
-| S5 | R5.DWeb-DI.07 Dispositifs interactifs | Dans le livre : 5.1.6 « TP : une expérience en réalité virtuelle » (sujet, critères d'acceptation, grille) | Projet de 20 h en équipe | 20 h | Selon la grille du TP |
-| S5 | R5.DWeb-DI.08 Hébergement et cybersécurité | [r5-dweb-di-08-examen.md](r5-dweb-di-08-examen.md) | Papier (CORS, CSP, OWASP, Dockerfile, RGPD) + audit de mise en production (en-têtes, journal, purge, image, CI) + oral | 2 h 25 + 15 min | Non (option locale : oui, avec un oral doublé) |
+| S5 | R5.DWeb-DI.07 Architecture full stack | [r5-dweb-di-07-examen.md](r5-dweb-di-07-examen.md) (R5.DWeb-DI.06 au PN 2022) | Papier (architecture, disponibilité, idempotence) + refonte en tâches asynchrones idempotentes + oral avec contrainte qui change. À compléter : MVC (5.2.4), tests générés (5.2.5) | 2 h 20 + 15 min | Non |
+| S5 | R5.DWeb-DI.07 Architecture full stack (variante) | [r5-dweb-di-07-projet-court.md](r5-dweb-di-07-projet-court.md) (R5.DWeb-DI.05 au PN 2022) | **Projet court en binôme** (PWA, onglets ARIA, WebSocket) puis épreuve individuelle : prédiction, modification en direct, oral. À recentrer : PWA, accessibilité avancée et bundle sont des compléments (voir l'en-tête) | 2 × 4 h de projet ; 1 h individuelle | Oui pour le projet, non pour l'épreuve individuelle |
+| S5 | R5.DWeb-DI.08 Exploitation de modèles IA | Pas de sujet : évaluation sur production (banc d'évaluation, adaptateurs, audit de la fonctionnalité d'IA du projet), voir les notes de la section 5.6 | — | — | Oui |
+| S5 | R5.DWeb-DI.09 Dispositifs interactifs | Dans le livre : 5.8.2 « TP : une expérience en réalité virtuelle » (sujet, critères d'acceptation, grille) | Projet en équipe (17 h au plan, 20 h dans sa version complète) | 17 h | Selon la grille du TP |
+| S5 | R5.DWeb-DI.10 Déploiement continu | [r5-dweb-di-10-examen.md](r5-dweb-di-10-examen.md) (R5.DWeb-DI.08 au PN 2022) | Papier (CORS, CSP, OWASP, Dockerfile, RGPD) + audit de mise en production (en-têtes, journal, purge, image, CI) + oral. **À refaire en partie** : la sécurité est sortie de la ressource ; durée à ramener à 2 h (voir l'en-tête) | 2 h 25 + 15 min | Non (option locale : oui, avec un oral doublé) |
 
 Le projet intégrateur du S5 a son barème dans le livre (5.4.1, note enseignant « Projet
 intégrateur — barème type »).
@@ -68,7 +69,8 @@ quand l'IA écrit du code juste ») :
   modification en direct. Au S5, le poids de l'oral augmente et une **contrainte qui change** teste
   le raisonnement.
 - **IA non autorisée pendant l'épreuve**, pour une raison donnée dans chaque fichier ; le livre, MDN
-  et les documentations officielles restent autorisés. L'exception est le projet court de R5.05,
+  et les documentations officielles restent autorisés. L'exception est le projet court de R5.07
+  (`r5-dweb-di-07-projet-court.md`, ancien R5.05),
   noté selon la pondération du prologue (résultat 15 %, oral 30 %, modification en direct 20 %,
   preuves 20 %, journal 15 %).
 - **Des preuves exigées** : une correction sans preuve exécutée (test, requête, sortie de commande)

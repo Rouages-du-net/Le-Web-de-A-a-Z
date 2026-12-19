@@ -1,0 +1,353 @@
+---
+title: MVC et patrons au niveau 3
+description: "Lire l'architecture d'un framework full stack réel (où sont le modèle, la vue et le contrôleur, quels patrons il impose), choisir un découpage en modules et défendre ce choix dans un ADR"
+sidebar:
+  order: 3
+  badge:
+    text: R5.DWeb-DI.07
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/05-autonomie-professionnelle/02-back-avance/04-mvc-et-patrons';
+
+Vous connaissez déjà le MVC et les patrons de conception. Ce chapitre ne les réexplique pas : il
+vous demande de vous en **servir** pour lire une architecture que vous n'avez pas écrite, celle
+d'un framework, puis pour décider de la vôtre et l'écrire de façon qu'une équipe, un jury ou
+vous-même dans six mois puissiez la discuter.
+
+Le parcours jusqu'ici :
+
+- **S2** : vous avez rangé un serveur Express en modèle, vue et contrôleur, en commençant par le
+  modèle ([Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/)).
+- **S3** : vous avez retrouvé ce découpage dans les grands frameworks, avec un moteur de templates
+  ([Comprendre le back-end](/03-front-moderne/03-serveur-et-donnees/01-comprendre-backend/)), puis
+  appris à nommer les patrons ([Pourquoi des patterns](/03-front-moderne/05-patterns-de-conception/01-pourquoi-des-patterns/)
+  et [Patterns du web](/03-front-moderne/05-patterns-de-conception/05-patterns-du-web/), où MVC est
+  décrit comme un assemblage d'Observer et de Strategy).
+- **S4** : vous avez découpé une API en couches, route, contrôleur, service, repository, avec la
+  règle de dépendance ([Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/)).
+- **S5** : le [monolithe modulaire](/05-autonomie-professionnelle/02-back-avance/02-microservices/)
+  découpe d'abord par domaine ; l'[atelier « API complète »](/05-autonomie-professionnelle/05-ateliers/21-atelier-api-complete/)
+  montre le MVC dans une API NestJS.
+
+Ce qui s'ajoute au niveau 3 tient en trois verbes : **lire** l'architecture imposée par un
+framework, **choisir** un découpage, **justifier** ce choix par écrit. C'est le sens de la
+thématique « Maîtrise d'une architecture MVC » de la ressource, au service de
+<AC code="AC34.02" /> : un framework côté serveur se maîtrise quand on sait ce qu'il décide à votre
+place, et ce qu'il vous laisse décider.
+
+<Prerequisite items={[
+  "Le découpage MVC d'un serveur Express (2.6.1) et les vues EJS (3.3.1)",
+  "Les patrons du S3 : Module, Middleware, Repository, injection de dépendances (3.5)",
+  "Les couches et la règle de dépendance (4.2.1), le monolithe modulaire (5.2.2)",
+  "Un framework full stack ou serveur pratiqué en projet : Next.js, NestJS, ou un équivalent"
+]} />
+
+## Quatre questions pour lire un framework
+
+Un framework est une architecture déjà écrite. Avant de coder dedans, posez-lui quatre questions,
+et cherchez la réponse dans sa documentation, pas dans un tutoriel :
+
+1. **Par où entre une requête, et qui la route ?** Un fichier de routes, des décorateurs, ou
+   l'arborescence des dossiers.
+2. **Où vit le modèle ?** Les données **et leurs règles** : le framework impose-t-il un endroit, ou
+   vous laisse-t-il libre ?
+3. **Qu'est-ce qui produit la vue ?** Un template HTML, un composant, un objet JSON.
+4. **Quels patrons le framework impose-t-il**, et lesquels vous restent à appliquer vous-même ?
+
+La quatrième question est celle du niveau 3. Ce qu'un framework impose, vous n'avez pas à le
+justifier : il faut seulement le respecter. Ce qu'il laisse libre, en revanche, vous devez le
+décider, et c'est là que les projets se dégradent.
+
+### NestJS : une architecture imposée
+
+La documentation de NestJS annonce dès sa page d'accueil une architecture fournie d'emblée, « fortement
+inspirée d'Angular ». Ses briques sont les **contrôleurs**, les **providers** (services, repositories),
+les **modules**, puis une chaîne de traitements autour de chaque requête : *middleware*, *guards*,
+*pipes*, *interceptors*, *exception filters*.
+
+| Question | Réponse dans NestJS |
+|---|---|
+| Entrée et routage | Décorateurs sur les classes et les méthodes : `@Controller('outils')`, `@Get(':id')` |
+| Modèle | Les **providers** : services (règles) et accès aux données (ORM, repository), injectés dans le contrôleur |
+| Vue | Le plus souvent la représentation JSON renvoyée (un objet de sortie choisi champ par champ) ; un template HTML avec `@Render()` si l'on sert des pages (la documentation a une page « Model-View-Controller ») |
+| Patrons imposés | **Module** (`@Module` déclare ce qu'il fournit et ce qu'il exporte), **injection de dépendances** (le conteneur crée les providers et les passe aux constructeurs), **chaîne de responsabilité** (middleware, guards, pipes, interceptors, chacun peut arrêter ou transformer la requête) |
+| Laissé libre | Le découpage des modules par domaine ; la frontière entre service et repository ; le contenu des règles |
+
+<CommonError title="Confondre les décorateurs TypeScript et le patron Decorator">
+  `@Controller()` ou `@Get()` sont des **décorateurs TypeScript** : ils attachent des métadonnées à
+  une classe ou à une méthode, que Nest lit au démarrage. Ce n'est pas le patron **Decorator** du S3
+  ([Patterns de structure](/03-front-moderne/05-patterns-de-conception/03-patterns-de-structure/)),
+  qui enveloppe un objet pour lui ajouter un comportement. Dans Nest, ce sont plutôt les
+  *interceptors* qui jouent ce rôle : ils s'exécutent avant et après le gestionnaire de la route.
+</CommonError>
+
+### Next.js : le routage imposé, le modèle à votre charge
+
+Next.js (App Router) impose surtout le **routage** : l'arborescence du dossier `app/` donne les
+adresses (`page.tsx` pour une page, `route.ts` pour une API, `layout.tsx` pour l'interface partagée).
+Sur le reste, sa documentation est explicite : Next.js « n'a pas d'avis » sur l'organisation des
+fichiers du projet (*unopinionated*), et propose plusieurs stratégies, au choix de l'équipe.
+
+| Question | Réponse dans Next.js |
+|---|---|
+| Entrée et routage | Les dossiers de `app/` ; `proxy.ts` (appelé `middleware.ts` avant la version 16) s'exécute avant le rendu des routes |
+| Modèle | **Rien d'imposé** : à vous de créer un dossier de modules, ou de laisser les requêtes et les règles se disperser dans les pages |
+| Vue | Les composants React, rendus côté serveur par défaut |
+| Contrôleur | Partagé entre le composant serveur de la page (il lit les données), les **Server Functions** (`'use server'`, appelées depuis un formulaire) et les *route handlers* |
+| Patrons imposés | **Composite** (les `layout` s'emboîtent : chaque niveau enveloppe ses sous-routes) ; séparation composants serveur et composants client, proche du *container / presentational* du S3 |
+| Laissé libre | Le modèle, les règles métier, la séparation des couches |
+
+<PredictionQuiz
+  client:load
+  id="mvc-next-modele"
+  code={code.quizModeleNext}
+  language="typescript"
+  question="Dans ce code, où est le modèle (les données et leurs règles) ?"
+  options={[
+    { text: "Dans Prisma : le schéma et le client Prisma sont le modèle", correct: false },
+    { text: "Dans la page : c'est elle qui lit la séance", correct: false },
+    { text: "Nulle part en propre : la règle de jauge vit dans la Server Function, les requêtes sont réparties entre la page et l'action", correct: true },
+    { text: "Dans le framework : Next.js range automatiquement les règles dans actions.ts", correct: false }
+  ]}
+  explanation="Prisma donne l'accès aux données, pas les règles : il ne sait pas qu'une séance a une jauge à ne pas dépasser. Cette règle est écrite dans reserver(), une Server Function, c'est-à-dire du côté contrôleur ; la page fait aussi sa propre requête. Si une deuxième entrée apparaît (un route handler pour l'application des bénévoles, un import de réservations), il faudra recopier la règle de jauge, ou l'oublier. Next.js n'impose aucun endroit pour le modèle : c'est exactement ce que l'équipe doit décider. Remarquez aussi que le comptage puis la création ne sont pas atomiques : deux réservations simultanées peuvent dépasser la jauge, ce qu'un modèle qui porte la règle (transaction ou contrainte en base) traiterait en un seul endroit."
+/>
+
+## Ce que le framework ne vérifie pas pour vous
+
+Lire l'architecture d'un framework, c'est aussi savoir **où passent les requêtes**. Une règle
+placée au mauvais étage paraît protéger l'application, et ne protège qu'une partie des chemins.
+
+<PredictionQuiz
+  client:load
+  id="proxy-server-function"
+  code={code.quizProxy}
+  language="typescript"
+  question="Une personne sans session de modération peut-elle supprimer un avis ?"
+  options={[
+    { text: "Non : proxy.ts redirige vers /connexion toute requête sans session de modération", correct: false },
+    { text: "Non : le bouton « Supprimer » n'est affiché qu'aux modérateurs", correct: false },
+    { text: "Oui : l'action est appelée par une requête POST vers /avis, que le matcher ne couvre pas, et elle ne vérifie rien elle-même", correct: true },
+    { text: "Oui, mais seulement si elle connaît l'adresse /admin", correct: false }
+  ]}
+  explanation="La documentation de Next.js le précise : les Server Functions ne sont pas des routes à part, elles sont traitées comme des requêtes POST vers la route où elles sont utilisées. Ici, c'est /avis, que le matcher '/admin/:path*' ne couvre pas : proxy.ts ne s'exécute pas. Cacher le bouton ne change rien, car la requête peut être rejouée sans l'interface. La même documentation recommande de vérifier l'authentification et les droits dans chaque Server Function. C'est la règle du S4 vue sous un autre angle : le contrôleur vérifie les droits de sa propre entrée, au lieu de compter sur un filtre placé ailleurs."
+/>
+
+<KeyConcept title="Imposé, libre, et à vérifier">
+  Pour chaque framework, tenez trois listes : ce qu'il **impose** (vous le respectez sans le
+  rejustifier), ce qu'il laisse **libre** (vous le décidez et l'écrivez), et ce qu'il ne **vérifie
+  pas** (vous le testez). Une architecture se dégrade dans la deuxième liste, et une faille se cache
+  souvent dans la troisième.
+</KeyConcept>
+
+## Choisir un découpage en modules
+
+Au S4, vous avez découpé **par couche** : `routes/`, `controllers/`, `services/`, `repositories/`.
+Au S5, le monolithe modulaire découpe **par domaine**, chaque module gardant ses couches à
+l'intérieur. Ni l'un ni l'autre n'est « le bon » : ils répondent à des tailles de projet
+différentes.
+
+| Signal dans le projet | Découpage plutôt adapté |
+|---|---|
+| Une API de quelques ressources, une personne ou deux | Par couche : simple, conforme aux tutoriels du framework |
+| Plusieurs domaines métier qui évoluent à des rythmes différents (billetterie, programmation, bénévoles) | Par domaine : chaque module a sa porte d'entrée (`index.ts`, ou les `exports` d'un module Nest) |
+| Deux entrées sur la même règle (pages et API mobile, interface et import de fichiers) | Un module qui porte la règle, appelé par chaque entrée |
+| Une partie qui devra peut-être tourner à part (envoi de courriels, traitement d'images) | Un module dont la frontière ne laisse passer que des données sérialisables, pour pouvoir l'extraire en service plus tard |
+
+Un découpage n'existe que s'il est **vérifié**. Écrire « on passe par l'`index.ts` » dans le README
+ne coûte rien ; une règle de lint qui fait échouer la CI quand un module importe le repository d'un
+autre, si. Pour les micro-services, le chapitre [Microservices et
+architecture](/05-autonomie-professionnelle/02-back-avance/02-microservices/) donne les critères ;
+retenez qu'au niveau 3, on attend de vous de savoir dire **pourquoi pas** des micro-services autant
+que pourquoi.
+
+<CommonError title="Choisir l'architecture du tutoriel, puis la justifier après coup">
+  « On a fait des micro-services parce que c'est ce qui se fait » n'est pas une justification, c'est
+  une description. Une justification cite une contrainte du projet (équipe, charge, domaines,
+  hébergement) et une alternative écartée, avec la raison. Si vous ne trouvez aucune alternative
+  sérieuse, c'est que la décision n'en était pas une : elle n'a pas besoin d'ADR.
+</CommonError>
+
+## L'ADR, livrable du niveau 3
+
+Le chapitre [Documentation et maintenabilité](/05-autonomie-professionnelle/04-projet-integrateur/02-documentation/)
+présente l'**ADR** (*Architecture Decision Record*) : une fiche courte par décision importante,
+numérotée, rangée dans `docs/decisions/`, jamais modifiée après coup (une nouvelle décision la
+remplace). Le format vient d'un billet de Michael Nygard (2011) : titre, statut, contexte, décision,
+conséquences.
+
+Pour une décision d'architecture, ajoutez trois éléments qui font la différence entre un ADR décoratif
+et un ADR utile :
+
+- **ce que le framework impose** et qui n'est donc pas en discussion (cela évite de débattre du
+  routage de Next.js ou des modules de Nest) ;
+- **les alternatives écartées**, chacune avec sa raison, rattachée au contexte ;
+- **comment on saura qu'on s'est trompé** : le signal concret qui obligerait à écrire un nouvel ADR
+  (« plus de deux entrées dupliquent une règle », « le module X doit être déployé à part »).
+
+Un bon ADR tient en une page. S'il en faut trois, c'est souvent qu'il mélange plusieurs décisions :
+découpez-le.
+
+## Exercice
+
+<ExerciseBlock title="L'ADR de la billetterie du festival" difficulty={2}>
+
+  Un festival de courts-métrages vend ses places en ligne. L'application est en **Next.js** (App
+  Router), avec **Prisma** et PostgreSQL. Deux personnes la développent. Il existe :
+
+  - des pages publiques (programme, fiche d'une séance, réservation par formulaire) ;
+  - une application mobile pour les bénévoles, qui scanne les billets à l'entrée et doit appeler
+    une API ;
+  - des règles : une séance a une jauge, un billet « tarif réduit » demande un justificatif, un
+    billet scanné ne peut plus être annulé.
+
+  Aujourd'hui, les règles sont écrites dans les Server Functions des pages, comme dans le premier
+  quiz. Il faut ajouter l'API des bénévoles.
+
+  1. Répondez aux quatre questions de lecture pour Next.js **dans ce projet** : qu'est-ce qui est
+     imposé, qu'est-ce qui est libre ?
+  2. Proposez un découpage en modules, et dites comment la CI le vérifiera.
+  3. Écrivez l'ADR de cette décision : une page au plus, avec deux alternatives écartées et le
+     signal qui vous ferait changer d'avis.
+
+  <details>
+  <summary>Un corrigé possible</summary>
+
+  1. **Imposé** : le routage par `app/` (pages, `route.ts` pour l'API des bénévoles), le rendu par
+     composants React, l'appel des Server Functions par POST sur la route de la page. **Libre** :
+     l'emplacement des règles et des requêtes, le découpage du code hors de `app/`. **À vérifier
+     soi-même** : les droits dans chaque Server Function et chaque route handler.
+  2. Un dossier `src/modules/` hors de `app/`, un module par domaine (`billetterie`, `programme`),
+     chacun avec un `index.ts` public, un service (les règles) et un repository (Prisma). Les pages,
+     les Server Functions et les route handlers n'importent que les `index.ts`. Une règle
+     `no-restricted-imports` d'ESLint interdit d'importer `@/lib/prisma` depuis `app/` et
+     d'importer un fichier interne d'un module depuis un autre ; `npm run lint` tourne dans la CI.
+  3. L'ADR :
+
+  ```md
+  # ADR 004 — Les règles de la billetterie dans un module, hors de app/
+
+  Date : semaine 3 · Statut : acceptée
+
+  ## Contexte
+  Les règles (jauge, tarif réduit, billet scanné non annulable) sont écrites dans
+  les Server Functions des pages. L'application des bénévoles doit appeler une API
+  (route handlers) qui applique les mêmes règles. Deux développeurs, une seule
+  base PostgreSQL, un seul déploiement.
+  Imposé par Next.js : le routage par app/, les Server Functions appelées en POST
+  sur la route de leur page. Non imposé : l'emplacement du modèle.
+
+  ## Décision
+  Nous créons src/modules/billetterie (service, repository Prisma, index.ts public).
+  Les Server Functions et les route handlers de app/ ne contiennent que la lecture
+  de la requête, la vérification des droits, l'appel au module et la réponse.
+  ESLint (no-restricted-imports) interdit @/lib/prisma dans app/ et les imports
+  internes d'un module depuis un autre ; la CI exécute le lint.
+
+  ## Alternatives écartées
+  - Garder les règles dans les Server Functions et les recopier dans les route
+    handlers : deux versions de la jauge à tenir à jour, l'une finira fausse.
+  - Une API NestJS séparée, appelée par le front Next.js et par l'application mobile :
+    séparation nette, mais un deuxième service à déployer et à superviser, pour
+    deux développeurs et un seul domaine qui change souvent.
+
+  ## Conséquences
+  + Une règle se teste une fois (tests Vitest du service), quelle que soit l'entrée.
+  + La réservation peut devenir atomique au même endroit (transaction Prisma).
+  − Un aller-retour de plus à écrire pour chaque nouvelle fonction (page → module).
+  − Les droits restent vérifiés dans chaque entrée de app/ : à relire en revue.
+
+  ## Ce qui nous ferait changer d'avis
+  Si la billetterie doit être déployée ou mise à l'échelle séparément (pic de
+  ventes à l'ouverture de la billetterie), nous écrirons un nouvel ADR sur son
+  extraction en service : la frontière index.ts rend ce changement local.
+  ```
+
+  Ce qui rend cet ADR défendable : la décision suit du contexte (deux entrées sur les mêmes
+  règles), chaque alternative est écartée pour une raison du projet et non par principe, la
+  décision est **vérifiable** (le lint), et une condition de révision est écrite.
+
+  </details>
+</ExerciseBlock>
+
+## Faire défendre une architecture par une IA, et la contredire
+
+<LLMActivity
+  client:load
+  type="predict"
+  level="expert"
+  title="Votre ADR d'abord, celui de l'IA ensuite"
+>
+  <ol>
+    <li>
+      Choisissez une décision d'architecture réelle de votre projet du semestre (découpage en
+      modules, place des règles, séparation front et API). <strong>Sans aide</strong>, écrivez
+      votre ADR, avec ses alternatives et son signal de révision.
+    </li>
+    <li>
+      Donnez ensuite le même contexte à un assistant, <strong>sans</strong> votre décision, et
+      demandez-lui un ADR. Comparez : quelles alternatives a-t-il vues que vous n'aviez pas vues ?
+      Lesquelles de ses raisons dépendent d'un fait sur votre projet qu'il ne pouvait pas connaître
+      (taille de l'équipe, hébergement, calendrier) ?
+    </li>
+    <li>
+      Vérifiez dans la documentation de votre framework chaque affirmation de son ADR sur ce que le
+      framework impose ou permet. Notez celles qui sont fausses ou périmées, avec la page qui le
+      montre.
+    </li>
+  </ol>
+  <p>
+    Livrable : votre ADR, éventuellement corrigé, et trois lignes dans votre journal de décisions
+    sur ce que la comparaison a changé. L'ADR final est le vôtre : à l'oral, c'est vous qui le
+    défendez.
+  </p>
+</LLMActivity>
+
+<TeacherNote title="MVC et patrons au niveau 3 — R5.DWeb-DI.07 Architecture de développement full stack (2 h)">
+
+**Visée :** items « Maîtrise d'une architecture MVC », « Modélisation à l'aide de patrons de
+conception » et « Architecture (composants, modules, micro-services) » de R5.DWeb-DI.07 (PN 2027,
+p. 305) ; <AC code="AC34.02" /> principalement, <AC code="AC34.01" /> pour la partie Next.js. Le
+chapitre est volontairement court : il ne refait pas les cours du S2 (2.6.1), du S3 (3.3.1, 3.5.1 à
+3.5.5) ni du S4 (4.2.1), il les mobilise.
+
+**Sources vérifiées (19 décembre 2026) :** documentation NestJS (accueil, « Philosophy » :
+architecture « heavily inspired by Angular » ; page « Model-View-Controller ») ; documentation
+Next.js, « Project structure and organization » (Next.js *unopinionated* sur l'organisation) et
+référence `proxy.js` (renommage de `middleware` en `proxy` en v16.0.0 ; Server Functions traitées en
+POST sur la route où elles sont utilisées, et recommandation de vérifier les droits dans chacune) ;
+billet de Michael Nygard, « Documenting Architecture Decisions », 15 novembre 2011. Next.js change
+vite : vérifier les noms de fichiers et la note sur les Server Functions avant chaque rentrée.
+
+**Articulation :** 5.2.2 pour monolithe et micro-services (critères) ; 5.4.2 pour le format de base
+de l'ADR et le journal de décisions ; atelier 21 pour le MVC dans une API NestJS ; le prochain
+chapitre pour les tests et la documentation générés.
+
+**NE PAS aborder :** l'historique détaillé de MVC (fait en 3.5.5), SOLID et GRASP (nommés en 3.5.1,
+retirés de la SAÉ 5 au PN 2027), l'architecture hexagonale ou *clean architecture* en détail (une
+phrase si la question vient : c'est la règle de dépendance du S4 poussée plus loin).
+
+**Déroulé suggéré (2 h : 1 h de TD, 1 h de TP) :**
+1. Rappel éclair : chaque binôme dessine le trajet d'une requête dans son projet du S4, sans notes — 10 min
+2. Les quatre questions sur NestJS, puis sur Next.js, tableaux construits avec la classe — 20 min
+3. Quiz `mvc-next-modele` et `proxy-server-function`, débat sur « imposé, libre, à vérifier » — 15 min
+4. Découpage en modules : tableau des signaux appliqué au projet de chaque équipe — 15 min
+5. TP : exercice de la billetterie (questions 1 et 2), puis ADR, échange entre binômes et relecture croisée — 45 min
+6. Activité IA en travail personnel, sur le projet de la SAÉ ; lancement en fin de séance — 15 min
+
+**Erreurs fréquentes :**
+- Désigner l'ORM comme « le modèle » : il donne l'accès aux données, pas les règles.
+- Prendre les décorateurs de Nest pour le patron Decorator.
+- Protéger une route dans `proxy.ts` et oublier les Server Functions et les route handlers.
+- ADR sans alternative, ou avec des alternatives de paille écartées « parce que c'est moins bien ».
+- Découpage affirmé dans le README, jamais vérifié par la CI.
+
+</TeacherNote>
