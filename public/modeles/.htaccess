@@ -1,0 +1,28 @@
+# /modeles/ : poids des modèles exécutés dans le navigateur (composant ModeleLocal).
+# Ce dossier n'est PAS envoyé par le déploiement principal (deploy.yml l'exclut) : il est publié
+# par le workflow manuel « Déployer le modèle local » (.github/workflows/deployer-modele.yml).
+#
+# Le nom de chaque fichier contient le modèle et sa quantification, et ne change jamais de contenu :
+# un nouveau modèle = un nouveau nom (voir src/data/modele-local.ts). On peut donc le garder en
+# cache un an, sans revalidation.
+Options -Indexes
+
+AddType application/octet-stream .gguf
+AddType text/plain .txt
+AddCharset utf-8 .txt
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.gguf$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+    # Lu par la page du livre (même origine) ; pas de réutilisation directe par d'autres sites
+    Header set Cross-Origin-Resource-Policy "same-origin"
+    Header set X-Robots-Tag "noindex"
+  </FilesMatch>
+</IfModule>
+
+# Pas de compression : un .gguf est déjà compact (poids quantifiés), et il est lu par plages
+# (en-tête Range) pour un téléchargement en plusieurs connexions, reprenable.
+<FilesMatch "\.gguf$">
+  SetEnv no-gzip 1
+  SetEnv no-brotli 1
+</FilesMatch>

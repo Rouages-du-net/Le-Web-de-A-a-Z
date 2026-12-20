@@ -82,6 +82,25 @@ jobs:
       # à la création de _astro/, la connexion FTPS restant fermée après l'échec du
       # téléchargement de ce fichier). Il est passé le 28/11/2026 avec log-level: verbose ;
       # en cas de nouvel échec, ajouter temporairement cette option et relancer.
+      #
+      # /modeles/ (poids du modèle local, 237 Mo) est publié À PART par le workflow manuel
+      # « Déployer le modèle local » (deployer-modele.yml) : cet envoi ne doit ni l'envoyer ni
+      # l'effacer. Ce que l'action supprime réellement (dist/index.js de la v4.4.0) :
+      # - la liste « serveur » est le fichier d'état .ftp-deploy-sync-state.json, pas le contenu
+      #   réel du serveur (getServerFiles → downloadFileList) ; un fichier envoyé par un autre moyen
+      #   n'y figure pas, il n'est donc jamais comparé ni supprimé ;
+      # - est supprimé ce qui est dans l'état et plus dans dist/ (HashDiff.getDiffs :
+      #   « else if (fileNameCompare > 0) { deleteList.push(serverFile) » ) ;
+      # - MAIS un DOSSIER supprimé l'est récursivement (removeFolder → client.removeDir, qui vide
+      #   tout le dossier sur le serveur, fichiers hors état compris). Si modeles/ entrait un jour
+      #   dans l'état (dist/modeles/ contient .htaccess et la licence), puis disparaissait de dist/,
+      #   le .gguf partirait avec lui.
+      # `exclude` est appliqué aux DEUX listes, locale (getLocalFiles) et état du serveur
+      # (getServerFiles : « apply exclude options to server ») : modeles/ n'est donc jamais envoyé,
+      # jamais enregistré dans l'état, jamais supprimé. Les trois premiers motifs reprennent les
+      # exclusions par défaut de l'action (excludeDefaults), remplacées dès qu'on donne `exclude`.
+      # « modeles/** » est ancré à la racine : il ne touche pas 2022-2026/ (vérifié avec multimatch
+      # et les options de l'action, matchBase et dot).
       - name: Envoi FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
@@ -91,3 +110,8 @@ jobs:
           protocol: ftps
           local-dir: ./dist/
           server-dir: ${{ secrets.FTP_SERVER_DIR || './' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            modeles/**

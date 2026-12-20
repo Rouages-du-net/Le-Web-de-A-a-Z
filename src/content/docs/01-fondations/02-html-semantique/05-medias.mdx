@@ -16,6 +16,8 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
+import ModeleLocal from '@/components/interactive/ModeleLocal';
+import { ACTIVITES_MODELE_LOCAL as modele } from '@/code/modele-local/activites';
 import * as code from '@/code/01-fondations/02-html-semantique/05-medias';
 
 Une affiche, un extrait de concert, un épisode de podcast : les médias
@@ -552,6 +554,47 @@ teaser. Dans votre CSS, n'oubliez pas
   </ul>
 </LLMActivity>
 
+## Prendre un petit modèle en défaut
+
+L'activité précédente se fait avec un grand modèle, dont le code sera le plus souvent valide. En
+voici l'inverse : un modèle minuscule, qui tourne dans votre navigateur (le même que dans
+[Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/#le-voir-sur-un-petit-modèle)), et qui
+répond avec la même assurance, qu'il ait raison ou non. Le but n'est pas de constater qu'il se
+trompe : c'est de **le prouver**, avec les outils de ce chapitre, comme vous devrez le faire le
+jour où un grand modèle se trompera.
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="discovery"
+  title="Une affirmation, puis la preuve"
+>
+  <p>
+    Posez au modèle ci-dessous les questions proposées. Pour chaque réponse, notez
+    <strong>avant de vérifier</strong> si vous la croyez juste, fausse ou incomplète.
+  </p>
+  <ul>
+    <li>Trouvez au moins une affirmation fausse, ou un code qui ne fait pas ce qui est
+      demandé.</li>
+    <li><strong>Prouvez-le</strong> : la fiche de l'élément ou de l'attribut sur MDN, les exemples
+      de ce chapitre (« Pas de son imposé », « Sous-titres et transcription », l'`alt` d'une image
+      décorative), le validateur W3C, ou le code du modèle collé dans une page et testé dans le
+      navigateur.</li>
+    <li>Écrivez deux lignes dans votre journal : « Le modèle affirme… ; c'est faux, la preuve :… »,
+      avec le lien ou la capture qui le montre.</li>
+    <li>Dans l'onglet Comparer, relancez une question à température 0, puis à 1,3 : la réponse
+      est-elle stable ? Une réponse juste une fois l'est-elle toujours ?</li>
+  </ul>
+</LLMActivity>
+
+<ModeleLocal
+  client:visible
+  id="labo-medias"
+  titre="Un petit modèle à prendre en défaut"
+  fonctions={modele.medias.fonctions}
+  prompts={modele.medias.prompts}
+/>
+
 ## Et ensuite ?
 
 Vous savez structurer une page, la rendre accessible, recueillir des
@@ -580,6 +623,15 @@ poids d'une page : démonstration dans l'onglet Réseau sur la page d'un
 site réel (5 min) → lancement de l'exercice du concert (10 min, à
 terminer hors séance) ; « Peser, réduire, repeser » se fait sur la page
 du concert terminée. L'activité IA se fait en séance dans IN12.
+
+**« Prendre un petit modèle en défaut »** (<AC code="AC14.02" />) se fait aussi en IN12, en
+15 min, juste après le laboratoire du prologue (le modèle est alors déjà chargé, depuis le cache) ;
+à défaut, en autonomie. Le petit modèle tourne dans le navigateur ; ce qui est attendu, c'est la
+preuve écrite (source ou test), pas le constat. Pour une salle : faites charger le modèle en début
+de séance (237 Mo par poste au premier clic, puis le cache du navigateur), ou déposez le fichier
+`.gguf` sur un lecteur réseau (« Ou choisir un fichier .gguf ») ; si les postes ne suivent pas
+(mémoire, navigateur bloqué), « Voir les réponses enregistrées » donne les réponses datées du même
+modèle à chaque question, et l'activité de preuve reste entière.
 
 **Matériel :** quelques fichiers de test (une photo, une courte vidéo
 MP4) à distribuer, pour ne pas dépendre du réseau de la salle. Le fichier

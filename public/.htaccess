@@ -29,3 +29,21 @@ DirectorySlash On
   </FilesMatch>
   ExpiresByType text/html "access plus 0 seconds"
 </IfModule>
+
+# OPTION DÉSACTIVÉE : plusieurs fils d'exécution pour le petit modèle du composant ModeleLocal.
+# Sans « isolation cross-origin », le modèle tourne sur un seul fil : c'est le mode normal du site,
+# suffisant pour les activités (≈ 18 tokens/s mesurés sur 4 cœurs). Avec les deux en-têtes
+# ci-dessous, SharedArrayBuffer devient disponible et wllama utilise la moitié des cœurs (mesuré :
+# 2 fils, ≈ 27 tokens/s, soit 1,5 fois plus vite ; npm run test:modele-local -- --isole).
+# On ne les met JAMAIS sur tout le site : COEP « require-corp » bloque toute
+# ressource d'une autre origine qui ne l'autorise pas explicitement (statistiques Umami, iframes
+# des démos, CodePen, vidéos, polices externes) et COOP coupe le lien avec les fenêtres ouvertes
+# par la page. Seulement sur les pages qui contiennent le composant, après avoir vérifié que rien
+# n'y casse (console du navigateur : « blocked by Cross-Origin-Embedder-Policy »). Pour activer :
+# retirer les « # » des lignes ci-dessous (Apache ≥ 2.4.29, mod_headers).
+#<IfModule mod_headers.c>
+#  <If "%{REQUEST_URI} =~ m#^/(00-prologue/04-apprendre-avec-ia|01-fondations/02-html-semantique/05-medias|05-autonomie-professionnelle/06-integrer-l-ia/02-modele-distant-ou-local)/#">
+#    Header always set Cross-Origin-Opener-Policy "same-origin"
+#    Header always set Cross-Origin-Embedder-Policy "require-corp"
+#  </If>
+#</IfModule>

@@ -10,6 +10,8 @@ import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import AC from '@/components/pedagogy/AC.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
+import ModeleLocal from '@/components/interactive/ModeleLocal';
+import { ACTIVITES_MODELE_LOCAL as modele } from '@/code/modele-local/activites';
 
 ## Partir de la réalité
 
@@ -77,6 +79,36 @@ Quatre conséquences, que vous retrouverez dans le tableau suivant :
 La ressource R1.18 « Intelligence artificielle » du S1 approfondit ces notions (probabilités,
 apprentissage automatique, qualité des données, biais et hallucinations). Ce livre en garde ce qui
 sert à juger du code : c'est l'apprentissage critique <AC code="AC14.02" />.
+
+### Le voir sur un petit modèle
+
+Le laboratoire ci-dessous fait tourner un vrai modèle de langage **dans votre navigateur** : un
+modèle minuscule (350 millions de paramètres, des milliers de fois moins que les modèles que vous
+utilisez au quotidien), choisi parce qu'il tient dans une page web. Rien de ce que vous tapez ne
+quitte votre ordinateur. Il ne sert pas à travailler : il sert à **voir** ce que l'encadré
+décrit.
+
+1. **Voir les tokens.** Découpez la première phrase proposée, puis sa version anglaise. Combien de
+   tokens pour chacune ? Quels mots français sont coupés en plusieurs morceaux ?
+2. **Token suivant.** Avant de cliquer, écrivez le mot que vous attendez après « La capitale de
+   l'Australie est ». Regardez ensuite les candidats et leur probabilité : votre mot est-il en
+   tête ? Avec « Ajouter », choisissez vous-même la suite, token par token.
+3. **Comparer.** Lancez les tirages : que remarquez-vous à température 0 ? Et à température 1,3 ?
+   Reliez ce que vous voyez à la troisième conséquence ci-dessus.
+4. **Générer.** Posez les questions proposées, puis une question dont vous connaissez la réponse
+   avec certitude. Quand une réponse est fausse, notez ce qui la rendait crédible, et comment vous
+   l'avez vérifiée.
+
+<ModeleLocal
+  client:visible
+  id="labo-prologue"
+  titre="Laboratoire : un petit modèle dans votre navigateur"
+  fonctions={modele.prologue.fonctions}
+  prompts={modele.prologue.prompts}
+/>
+
+Un grand modèle se trompe beaucoup moins souvent, mais il fabrique ses réponses **de la même
+façon**. Ce qui change, c'est la fréquence des erreurs, pas leur nature : d'où le tableau suivant.
 
 ## Où les modèles se trompent encore
 
@@ -259,6 +291,22 @@ produit une réponse » fait le lien avec R1.18 « Intelligence artificielle » 
 traiter en séance IN12 (R1.10), après le cours de R1.18 si le calendrier le permet. Une expérience
 simple la rend concrète : poser trois fois la même question précise dans trois conversations
 nouvelles, comparer, puis demander une source et vérifier qu'elle existe.
+
+**Le laboratoire « petit modèle dans votre navigateur »** (section « Le voir sur un petit modèle »)
+se fait en IN12, dans le temps de la partie « comment un modèle de langage produit une réponse »
+(une vingtaine de minutes ; il peut remplacer l'expérience des trois conversations). Il télécharge
+237 Mo par poste au premier clic, puis lit le cache du navigateur. Pour une salle :
+- **préchargez** : faites cliquer « Charger le modèle » en début de séance, ou la veille sur des
+  postes dont le profil n'est pas effacé ; sur des postes « gelés », le téléchargement est à refaire
+  à chaque séance (à vérifier avec la DSI) ;
+- **lecteur réseau** : déposez le fichier `granite-4.0-350m-Q4_K_M.gguf` (lien de téléchargement
+  dans `src/data/modele-local.ts` du dépôt) sur un partage de l'IUT ; chaque étudiant le choisit
+  par « Ou choisir un fichier .gguf » : rien ne passe par Internet, l'empreinte est vérifiée ;
+- **si la salle ne suit pas** (postes à 4 Go de mémoire, navigateur bloqué, réseau saturé) : le
+  bouton « Voir les réponses enregistrées » affiche les réponses du même modèle à chaque prompt
+  proposé, datées ; l'activité reste entière, on perd seulement la manipulation libre.
+Les réponses du modèle varient d'une machine à l'autre à température non nulle : ne corrigez pas
+« la » réponse, mais l'observation et la vérification.
 
 **Les activités IA du livre** sont en cours de migration vers les quatre gestes (prédire, prouver,
 spécifier, expliquer). Le plan et l'inventaire sont dans `docs/plan-revision-ia.md` (dépôt).

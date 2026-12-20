@@ -39,3 +39,13 @@ en cours et à des fins commerciales, à deux conditions :
   appartiennent à leurs auteur·rices.
 - **Dépendances** : les bibliothèques installées par npm (Astro, Starlight,
   React, CodeMirror, sucrase…) gardent leurs propres licences.
+  Parmi elles, le moteur [wllama](https://github.com/ngxson/wllama) (`@wllama/wllama` et
+  `@wllama/wllama-compat`, licence MIT, © Xuan Son Nguyen et contributeurs, llama.cpp inclus sous licence MIT),
+  compilé dans `/_astro/` pour le composant `ModeleLocal`.
+- **Modèle de langage du composant `ModeleLocal`** : les poids
+  [Granite 4.0 350M](https://huggingface.co/ibm-granite/granite-4.0-350m-GGUF) (© IBM, licence Apache 2.0),
+  servis sans modification depuis `/modeles/` mais absents du dépôt (téléchargés par
+  `npm run modele:telecharger`). Le texte de la licence et la provenance exacte (révision, empreinte sha256)
+  sont dans `public/modeles/LICENSE-granite.txt`, publié à côté du fichier ; le dépôt d'origine ne fournit
+  pas de fichier NOTICE. Les réponses enregistrées (`src/code/modele-local/reponses-enregistrees.ts`) sont
+  des sorties brutes de ce modèle, gardées comme exemples (y compris leurs erreurs) sous la licence du code.
