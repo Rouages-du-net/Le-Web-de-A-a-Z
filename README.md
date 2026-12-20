@@ -4,21 +4,25 @@
 
 Un livre-site couvrant les 6 semestres du développement web en BUT Métiers du Multimédia et de l'Internet : du premier `<h1>` au déploiement en production, à double lecture étudiant/enseignant, avec une intégration progressive et raisonnée des LLM. Parcours DWeb-DI.
 
-L'édition courante passe au **programme national de la LP-BUT MMI de 2027** (PN 2027 : « Licence professionnelle « Bachelor Universitaire de Technologie » Métiers du multimédia et de l'Internet, programme national », annexe 19, *Programmes nationaux 2027*), semestre par semestre : voir [Passage au PN 2027](#passage-au-pn-2027). Le livre a été écrit pour le [programme national du BUT MMI de 2022](https://cache.media.education.gouv.fr/file/SP4-MESRI-26-5-2022/15/4/spe617_annexe19_1426154.pdf) (PN 2022, annexe 19, *Bulletin officiel* spécial n° 4 du 26 mai 2022), que suit l'édition figée publiée sous `/2022-2026/` (voir [Éditions](#éditions)).
+L'édition courante suit le **programme national de la LP-BUT MMI de 2027** (PN 2027 : « Licence professionnelle « Bachelor Universitaire de Technologie » Métiers du multimédia et de l'Internet, programme national », annexe 19, *Programmes nationaux 2027*), depuis un passage semestre par semestre achevé en décembre 2026 : voir [Passage au PN 2027](#passage-au-pn-2027). Le livre a été écrit pour le [programme national du BUT MMI de 2022](https://cache.media.education.gouv.fr/file/SP4-MESRI-26-5-2022/15/4/spe617_annexe19_1426154.pdf) (PN 2022, annexe 19, *Bulletin officiel* spécial n° 4 du 26 mai 2022), que suit l'édition figée publiée sous `/2022-2026/` (voir [Éditions](#éditions)).
 
 ## Chiffres clés
 
-- **169 pages** de contenu (~72 000 lignes MDX)
-- 🎮 **177 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **280 quiz prédictifs**
-- 🤖 **105 activités LLM** (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+Comptés sur le contenu par `npm run chiffres` (`scripts/chiffres-livre.mjs`, qui donne aussi le détail par
+partie et les règles de comptage), espace enseignant exclu.
+
+- **191 pages** de contenu (~84 000 lignes MDX), dont **160 chapitres** (ateliers et synthèses compris) et
+  7 pages de SAÉ
+- 🎮 **197 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **327 quiz prédictifs**
+- 🤖 **126 activités LLM** (composant `LLMActivity`) (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes) et **plans de séances** par ressource du PN
 - 🧭 **Parcours en spirale** : encadrés « Réactiver », révision espacée des quiz, synthèses cumulatives
 - 📦 **5 projets** de départ et corrigés téléchargeables, **11 ateliers** guidés au S5, sujets de SAÉ avec grilles
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **10 annexes** : glossaire (197 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, du PN 2022 au PN 2027, legacy vs moderne, bibliothèque du développeur, spirales du livre
+- 📎 **10 annexes** : glossaire (211 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, du PN 2022 au PN 2027, legacy vs moderne, bibliothèque du développeur, spirales du livre
 
 ## Stack technique
 
@@ -45,7 +49,9 @@ npm run check:projets  # installe et teste chaque projet de projets/, vérifie q
 npm run check:links  # liens internes du build (après npm run build)
 npm run check:playgrounds  # exécute les playgrounds dans Chromium (après le build)
 npm run check:a11y   # audit axe WCAG 2.2 A/AA, thèmes clair et sombre (après le build)
-npm run check:ac     # codes d'AC cités en texte brut et ceux dont le sens change au PN 2027 (informatif, hors CI)
+npm run check:ac     # codes d'AC cités en texte brut (-- --strict : en erreur s'il en reste, comme en CI)
+npm run check:numeros  # numéros de chapitre cités (« voir 4.3.5 ») comparés aux pages (en erreur s'il y en a un faux)
+npm run chiffres     # chiffres du livre par partie (pages, chapitres, playgrounds, quiz, activités IA)
 npx @lhci/cli@0.16.1 autorun  # budgets Lighthouse (après le build ; CHROME_PATH si Chrome est ailleurs)
 ```
 
@@ -425,7 +431,7 @@ PN 2022 (construite depuis le tag `pn-2022-2026`). Le contenu de chaque lot est 
   vérifiée (AC14.02) ; panneau d'hébergement (2.7.2) ; migration WordPress (2.8.1) ; poids d'une page mesuré
   (1.2.5, interface R1.17) ; obligation légale d'accessibilité (2.5.3, interface R2.17) ; projet du S2 renommé
   SAÉ 2.01 (`01-sae-2-01`, redirigé) avec conception et test utilisateur, fiche SAÉ 2.03 « Construire sa présence
-  en ligne », encarts PAÉ 1.14 et 2.14 ; sujets d'épreuve de `docs/enseignant/` renommés ; AC des parties 0 à 2
+  en ligne », encarts PAÉ 1.14 et 2.14 (2.11 ajouté au lot 6) ; sujets d'épreuve de `docs/enseignant/` renommés ; AC des parties 0 à 2
   cités par `<AC>` (`check:ac --strict` passe sur ces trois dossiers). Reste : les codes S1-S2 encore cités dans
   `docs/` historiques (`docs/audit-completude.md`) ; les écrans de panneaux (cPanel, Plesk) sont décrits de façon
   générique, à illustrer par l'établissement ; la place des épreuves R2.12 et R2.14, hors plan faute d'heures.
@@ -449,7 +455,7 @@ PN 2022 (construite depuis le tag `pn-2022-2026`). Le contenu de chaque lot est 
   web en R4.DWeb-DI.08 ; patrons en « découverte », Doctrine et composer rapprochés de Prisma et npm ;
   écoconception de 4.1.2 allégée (renvoi à 3.8.3) ; tests (outil de la SAÉ), design systems (complément) et SEO
   (compétence Communiquer) hors des plans ; SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 recodées, grilles en `<AC>`, encarts
-  PAÉ 4.13 et 4.14 ; sujets d'épreuve du S4 renommés (rotation des codes) et annotés ; « Réactiver » de 4.2 et 4.3
+  PAÉ 4.13 et 4.14 (4.11 ajouté au lot 6) ; sujets d'épreuve du S4 renommés (rotation des codes) et annotés ; « Réactiver » de 4.2 et 4.3
   refaits ; AC de la partie 4 cités par `<AC>` (`check:ac --strict` passe sur `04-specialisation`). Reste : le
   sujet d'épreuve de R4.DWeb-DI.06 à refaire (il évalue encore la configuration Nginx passée au S3), ceux de
   R4.DWeb-DI.07 et R4.DWeb-DI.08 à ajuster (voir leur en-tête) ; les séances de R4.DWeb-DI.05 hors livre (7 h, avec
@@ -493,17 +499,56 @@ PN 2022 (construite depuis le tag `pn-2022-2026`). Le contenu de chaque lot est 
   chapitre au S6 (renvoi à 5.6) ; les codes du PN 2022 cités à dessein dans les annexes de correspondance,
   qui empêchent `check:ac --strict` sur tout `src/content/docs` (à baliser au lot 6) ; la rubrique « Traces
   pour le PAÉ » existe dans toutes les SAÉ mais n'a pas de gabarit commun.
-- [ ] **Lot 6 · Finitions** : spirales, glossaire, « Réactiver », aide-mémoire PDF, chiffres de ce README ;
-  relecture croisée de bout en bout.
+- [x] **Lot 6 · Finitions** : codes du PN 2022 cités à dessein dans les annexes de correspondance balisés par
+  `<AC code="…" pn="2022" />` (code vérifié dans `src/data/correspondance-pn.ts`, intitulé de 2022 en infobulle
+  et pour les lecteurs d'écran), et `check:ac --strict` dans la CI, étape rapide avant le build ; spirales
+  complétées des chapitres des lots 2 à 5 (3.3.7, 3.8.1 à 3.8.4, 5.2.4, 5.4.0, 5.7.4, 5.8.2, 0.6), glossaire
+  (RGAA, RGESN, écoconception, jeton de design, lockfile, codage créatif, ADR, RAG, flag de fonctionnalité,
+  test utilisateur ; renvois vers 3.3.7, 3.8.2, 4.1.6, 5.2.4, 5.6) ; « Réactiver » des groupes 3.8, 5.6 et 5.8 ;
+  boîte à outils (et son PDF) recalée sur la structure 2027 (RGAA, écoconception, outillage, tests de bout en
+  bout, CI au S5) ; cartes de l'accueil et chiffres de ce README recomptés par `npm run chiffres`
+  (`scripts/chiffres-livre.mjs`) ; `npm run check:numeros` (`scripts/check-numeros.mjs`, dans la CI) compare
+  les numéros de chapitre cités en texte aux pages ; annexes de correspondance et couverture passées à l'état « fait » ;
+  relecture croisée des chapitres (dont les encarts PAÉ de Concevoir dans les SAÉ : 2.11, 3.11, 4.11) ;
+  sujets d'épreuve refaits au PN 2027 dans `docs/enseignant/` : R3.11 (nouveau, 1 h 50), R3.DWeb-DI.12,
+  R3.DWeb-DI.13, R3.14, R4.DWeb-DI.06 (1 h 30), R4.DWeb-DI.07 (2 h, sans le groupe 4.4), R4.DWeb-DI.08
+  (2 h), R5.DWeb-DI.07 (2 h 20) et R5.DWeb-DI.10 (1 h 50, recentré sur le déploiement continu) ; grilles
+  d'évaluation sur production pour R5.DWeb-DI.08 et R6.DWeb-DI.03 (celle de R5.DWeb-DI.09 est dans 5.8.2) ;
+  séances FS6 à FS8 du S5 réordonnées (5.2.3 avant l'atelier 12, qui la demande) ; « Réactiver » 5.2 posé en
+  tête de 5.2.4, premier chapitre du dossier dans la barre latérale.
+  Reste : voir « Bilan du passage » ci-dessous.
 
-Règles pour les lots 1 à 5 :
+#### Bilan du passage au PN 2027
+
+Le livre suit le PN 2027 sur les six semestres : chaque ressource C4 du parcours DWeb-DI (et R3.11, R3.14 du tronc
+commun) a ses chapitres et un plan de séances aux heures et TP du PN ; les SAÉ sont recodées, avec leurs encarts
+PAÉ ; tous les AC sont cités par `<AC>` avec leur intitulé 2027, et la CI refuse un code en texte brut. Les pages
+déplacées (27 lignes dans `src/data/chemins-deplaces.ts`) redirigent et gardent la progression et les quiz des
+étudiants ; l'édition PN 2022 reste en ligne sous `/2022-2026/`, inchangée. Les numéros de chapitre ont des
+trous (aucun ancien numéro n'est réutilisé : 4.3 commence à 4.3.2, 5.1 ne garde que 5.1.1, 5.3 commence à 5.3.4).
+Ce qui reste :
+
+- **Sujets d'épreuve** : le projet court de R5.DWeb-DI.07 (`r5-dweb-di-07-projet-court.md`, variante) est à
+  recentrer (il évalue des compléments hors ressource) ; R4.DWeb-DI.05 n'a pas de sujet (évaluation sur
+  production, avec l'équipe de création) ; les sujets du S1 et du S2 (R1.10 à R2.14) n'ont pas été revus au
+  lot 6. R5.DWeb-DI.08, R5.DWeb-DI.09 et R6.DWeb-DI.03 s'évaluent sur production, avec une grille, par choix.
+- **Contenus hors livre** : applications mobiles de R5.DWeb-DI.09 sans chapitre ; séances de R4.DWeb-DI.05 avec
+  l'équipe de création (7 h) ; AC34.05 sans chapitre au S6 (renvoi à 5.6) ; la place des épreuves R2.12 et
+  R2.14, hors plan faute d'heures ; écrans de panneaux d'hébergement (cPanel, Plesk) à illustrer par
+  l'établissement.
+- **Gabarit** : la rubrique « Traces pour le PAÉ » existe dans toutes les SAÉ, sans gabarit commun.
+- **Historique** : les analyses de `docs/` (`docs/pn-2027/`, `docs/audit-completude.md`, plan de révision IA)
+  citent encore les chemins, numéros et codes du PN 2022, à dessein ou faute de mise à jour.
+
+Règles, toujours valables après le passage :
 
 - **Citer les AC par le composant** `<AC code="…" />` (ou `court`) : un code inconnu du PN 2027 fait échouer le
-  build. `npm run check:ac` liste, fichier par fichier, les codes encore cités en texte brut et signale (⚠) ceux
-  qui ne désignent plus le même AC en 2027 (« sens changé », « disparu ») ; `-- --strict` sort en erreur s'il en
-  reste, `-- <chemins>` limite le rapport, `-- --lignes` donne les numéros de ligne. Le contrôle n'est **pas**
-  dans la CI tant que les citations brutes ne sont pas toutes passées au composant : à ajouter (avec `--strict`)
-  au lot 6.
+  build. Un code du PN 2022 cité à dessein (correspondance, historique) s'écrit `<AC code="…" pn="2022" />` :
+  il est vérifié dans `src/data/correspondance-pn.ts` et affiché avec son intitulé de 2022. `npm run check:ac`
+  liste, fichier par fichier, les codes encore cités en texte brut et signale (⚠) ceux qui ne désignent plus le
+  même AC en 2027 (« sens changé », « disparu ») ; `-- --strict` sort en erreur s'il en reste (c'est l'étape
+  de la CI, sur tout `src/content/docs` et `src/code`), `-- <chemins>` limite le rapport, `-- --lignes` donne
+  les numéros de ligne.
 - **Ne jamais faire de rechercher-remplacer sur les codes** (ressources ou AC) : ils glissent avec des collisions
   (R1.13, R4.DWeb-DI.06 à .08, AC24.03 et AC24.04…). Partir de `src/data/correspondance-pn.ts`.
 - **Déplacer une page** : ajouter la ligne dans `src/data/chemins-deplaces.ts` (voir « Pages déplacées »).

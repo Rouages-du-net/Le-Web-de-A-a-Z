@@ -20,6 +20,12 @@ jobs:
           cache: npm
 
       - run: npm ci
+      # Rapide, sans build : tout code d'AC cité en texte brut fait échouer (voir scripts/check-ac.mjs)
+      - name: AC cités par <AC> (PN 2027)
+        run: npm run check:ac -- --strict
+      # Rapide, sans build : numéros de chapitre cités en texte (« voir 4.3.5 ») comparés aux pages
+      - name: Numéros de chapitre cités
+        run: npm run check:numeros
       - name: Types et diagnostics Astro
         run: npm run check
       - name: Pages MDX (syntaxe, imports, exemples)

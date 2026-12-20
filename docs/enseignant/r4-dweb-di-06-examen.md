@@ -1,67 +1,45 @@
-# R4.DWeb-DI.06 Déploiement de services (S4 ; R4.DWeb-DI.08 au PN 2022) : épreuve, sujet, corrigé, barème
+# R4.DWeb-DI.06 Déploiement de services (S4) : épreuve, sujet, corrigé, barème
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
-> **Passage au PN 2027 (lot 2) :** la configuration du serveur web (ancien 4.3.1) est désormais au S3,
-> chapitre 3.7.3, en R3.14. Les références « 4.3.1 » ci-dessous désignent ce chapitre ; la partie Nginx
-> du labo devient un rappel du S3.
->
-> **Lot 3 :** ce fichier s'appelait `r4-dweb-di-08-examen.md` : au PN 2027, le déploiement de services
-> est R4.DWeb-DI.06 (10 h dont 5 de TP, AC24.06), et R4.DWeb-DI.08 désigne le développement back. Ce
-> sujet **évalue encore l'ancien 4.3.1** (labo Nginx), passé au S3 : il ne correspond plus à la
-> ressource. R4.DWeb-DI.06 couvre désormais 4.3.2 (déployer), 4.3.3 (conteneurs), 4.3.4 (DICP et
-> cryptographie), 4.3.5 (authentification) et 4.3.6 (sécurité web). À refaire, en 1 h 30 (plan de
-> séances) : garder le déploiement par versions et le retour arrière de la partie B ; remplacer la
-> configuration Nginx par un Dockerfile à écrire et à expliquer ; reprendre de
-> `r4-dweb-di-08-examen.md` (ancien sujet du back) les questions de hachage et de JWT et l'audit avec
-> preuve d'exploitation ; ajouter une question DICP (quel critère une mesure protège-t-elle ?).
+Conforme au PN 2027 (lot 6). Sujet refait : l'ancien sujet (R4.DWeb-DI.08 au PN 2022) évaluait la
+configuration de Nginx, passée au S3 (3.7.3, R3.14). Celui-ci garde le déploiement par versions et le
+retour arrière, et ajoute les conteneurs, les critères DICP et l'authentification. Les questions de
+hachage, de JWT et de CSRF viennent de l'ancien sujet du back de 2022.
 
 | | |
 |---|---|
-| **Ressource** | R4.DWeb-DI.06 Déploiement de services (PN 2027 ; R4.DWeb-DI.08 au PN 2022) (AC24.06) |
-| **Chapitres évalués** | 4.3.2 Déployer une application · rappels de 3.7.3 Configurer un serveur web (le chapitre 4.3.1, passé au S3 au lot 2), de 2.7.2 Exploiter un hébergement et de 3.7 Héberger un service |
-| **Format** | Lecture et prédiction sur papier (30 min) ; TP noté dans un labo Linux : configurer Nginx, écrire un déploiement par versions avec retour arrière (1 h 45) ; oral au poste (15 min) |
-| **Durée totale** | 2 h 15 de composition, plus 15 min d'oral |
+| **Ressource** | R4.DWeb-DI.06 Déploiement de services, PN 2027 (10 h dont 5 de TP) ; AC24.06 « Configurer une solution d’hébergement adaptée aux besoins ». Au PN 2022 : R4.DWeb-DI.08 |
+| **Chapitres évalués** | 4.3.2 Déployer une application · 4.3.3 Conteneurs : premiers pas · 4.3.4 Sécurité : DICP et cryptographie · 4.3.5 Authentification et sessions · 4.3.6 Sécurité web fondamentale (CSRF) |
+| **Format** | Lecture et prédiction sur papier (25 min) ; labo sur machine : conteneuriser une API, compléter un déploiement par versions avec retour arrière, mesurer ce que vaut une table de mots de passe volée (1 h 05) ; oral au poste (10 min par étudiant, pendant la partie B) |
+| **Durée totale** | 1 h 30 de composition (séance D6 du plan), oral compris dans la partie B |
 | **Note** | /20 : A papier /6, B labo /10, C oral /4 |
 
 ## Conditions
 
-- **Documents autorisés** : le livre, `man`, la documentation de Nginx et de Bash. **IA non
+- **Documents autorisés** : le livre, `man`, la documentation de Docker et de Bash. **IA non
   autorisée.**
-- **Pourquoi** : le chapitre 4.3.2 se termine par « Vérifier un script généré », 4.3.1 par
-  « Vérifier une configuration générée ». Un script de déploiement est l'endroit où une ligne
-  plausible (`rm -r` sur une variable vide, `rsync --delete` vers la mauvaise destination, `chmod
-  777`) coûte le plus cher. L'épreuve vérifie que l'étudiant sait écrire, tester et expliquer ces
-  lignes, et revenir en arrière.
-- **Labo** : une machine virtuelle Linux ou WSL avec Nginx et Node.js, droits `sudo`. Le livre
-  traite Apache et Nginx ; le corrigé est en Nginx, l'équivalent Apache est indiqué pour les
-  directives principales. Aucun accès réseau extérieur nécessaire.
-- **Rendu** : `deployer.sh`, `revenir.sh`, le fichier de site Nginx, `preuves.md`.
+- **Pourquoi** : les chapitres 4.3.2 et 4.3.3 se terminent par « Vérifier un script généré » et
+  « Un Dockerfile généré, accepté sur preuves », 4.3.5 par « Prouver qu'un code d'authentification est
+  sûr ». Un script de déploiement et un Dockerfile sont les endroits où une ligne plausible (`rm -r`
+  sur une variable vide, un secret dans une instruction `ENV`, un conteneur qui tourne en `root`)
+  coûte le plus cher. L'épreuve vérifie que l'étudiant sait écrire ces lignes, les prouver par une
+  commande, et revenir en arrière.
+- **Postes** : Linux ou WSL, Node.js LTS, Docker (moteur démarré, image `node:26-alpine` **déjà
+  téléchargée** : l'épreuve ne dépend pas du réseau). Pas besoin de `sudo` : tout se passe dans le
+  dossier personnel. Le dossier `fuite/` est fourni avec `node_modules` (`tsx`, `bcryptjs`).
+- **Rendu** : `boutique-api/Dockerfile`, `boutique-api/.dockerignore`, `deployer.sh`, `revenir.sh`,
+  `fuite/attaque.ts`, `preuves.md`.
+- **Oral** : l'enseignant appelle les étudiants un par un pendant la partie B (dix minutes, au
+  poste). Avec plus de neuf étudiants par surveillant, prévoyez un second examinateur, ou l'oral au
+  début de la séance suivante.
 
-## Partie A : lire et prédire (papier, 30 min, /6)
+## Partie A : lire et prédire (papier, 25 min, /6)
 
-**A1 (1 pt).** L'API Express reçoit-elle `/api/commandes` ou `/commandes` pour une requête
-`GET /api/commandes`, dans chaque cas ?
+Chaque réponse est justifiée en une ou deux phrases : une réponse juste sans justification vaut la
+moitié des points.
 
-```nginx
-location /api/ { proxy_pass http://127.0.0.1:3000/; }    # (a)
-location /api/ { proxy_pass http://127.0.0.1:3000; }     # (b)
-```
-
-**A2 (1 pt).** Quels en-têtes reçoit le navigateur pour `/` et pour `/assets/app.js` ?
-
-```nginx
-server {
-  listen 80;
-  root /srv/boutique/current/dist;
-  add_header X-Content-Type-Options "nosniff" always;
-  location /assets/ {
-    add_header Cache-Control "public, max-age=31536000, immutable";
-  }
-}
-```
-
-**A3 (1 pt).** Qu'affiche chaque script, et avec quel code de sortie ?
+**A1 (1 pt).** Qu'affiche chaque script, et avec quel code de sortie ?
 
 ```bash
 #!/usr/bin/env bash
@@ -76,81 +54,87 @@ false | tee journal.txt
 echo "Déployé"
 ```
 
-**A4 (1 pt).** `/srv/boutique` appartient à `deploy:www-data`. Que permettent `chmod 640 .env`,
-`chmod 750 /srv/boutique` et `chmod 2750 /srv/boutique/releases` ? Pourquoi le `2` ?
-
-**A5 (1 pt).** Le site est servi depuis `/srv/boutique/current`, un lien symbolique vers
+**A2 (1 pt).** Le site est servi depuis `~/boutique/current`, un lien symbolique vers
 `releases/20270312-101500`. On le fait pointer vers la version précédente. Le site statique
 revient-il en arrière ? L'API Node lancée depuis `current/api/` aussi ? Et la base de données, si
 la nouvelle version avait supprimé une colonne ?
 
-**A6 (1 pt).** Dans un projet Vite, on trouve `.env.production` :
+**A3 (1,5 pt).** L'API ci-dessous écoute `process.env.HOTE ?? '127.0.0.1'`, port 3000. On construit
+l'image, puis on lance `docker run -d --name api -p 8081:3000 boutique-api`.
 
-```
-VITE_API_URL=https://boutique.example/api
-VITE_CLE_PAIEMENT_SECRETE=sk_live_…
+```dockerfile
+FROM node:26-alpine
+WORKDIR /app
+COPY . .
+RUN npm ci
+ENV NODE_ENV=production JWT_SECRET=s3cr3t-boutique
+EXPOSE 3000
+CMD ["node", "serveur.mjs"]
 ```
 
-Qu'est-ce qui pose problème, et où doit vivre la clé secrète ? Pourquoi le script de déploiement
-lance-t-il `npm ci` et pas `npm install` ?
+1. On modifie une ligne de `serveur.mjs` et on reconstruit : quelles étapes sont refaites ?
+2. Que répond `curl http://localhost:8081/api/sante` ? Pourquoi ?
+3. Qui peut lire la valeur de `JWT_SECRET`, et comment ?
+4. Sous quel utilisateur tourne le processus Node ? Pourquoi est-ce un problème ?
+
+**A4 (1 pt).** L'application de réservation de salles d'un IUT applique quatre mesures. Pour chacune,
+quel critère DICP protège-t-elle d'abord ?
+
+1. Les mots de passe sont stockés avec bcrypt.
+2. La base est sauvegardée chaque nuit sur une autre machine, et la restauration est testée chaque
+   mois.
+3. Chaque suppression de réservation est inscrite dans un journal, avec le compte et l'heure.
+4. Le prestataire de paiement signe ses notifications par un HMAC, que le serveur vérifie.
+
+**A5 (0,75 pt).** Une application range un JWT dans `localStorage` et l'envoie dans l'en-tête
+`Authorization`. Citez deux conséquences par rapport à une session dans un cookie `HttpOnly` : une
+sur le vol par XSS, une sur la déconnexion d'un compte compromis.
+
+**A6 (0,75 pt).** Le cookie de session est `SameSite=Lax`. L'application ajoute une route qui annule
+une réservation. Une page piégée, sur un autre site, envoie automatiquement un formulaire vers cette
+route. L'annulation réussit-elle si la route est en `POST` ? Si elle est en `GET` et que la page
+piégée redirige le navigateur vers son adresse ? Quelle règle en tirer ?
 
 ### Réponses attendues (A)
 
-A1 à A3 ont été vérifiés dans le labo (Nginx 1.24, Bash 5).
+A1 et A3 ont été exécutés (Bash 5 ; Docker 29, image `node:26-alpine`).
 
 | | Réponse | Chapitre |
 |---|---|---|
-| A1 | (a) `/commandes` : avec une barre finale, le préfixe `/api/` est remplacé ; (b) `/api/commandes`, transmis tel quel | 4.3.1 « Le même travail avec Nginx » (deux pièges) |
-| A2 | `/` : `X-Content-Type-Options` seulement. `/assets/app.js` : `Cache-Control` **seulement** : un `add_header` dans un `location` remplace ceux du `server` au lieu de s'y ajouter | 4.3.1, idem |
-| A3 | Premier : `Déployé`, code 0 (le statut d'un tube est celui de la **dernière** commande, `tee`). Second : rien, code 1 (`pipefail`) | 4.3.2 « Le script de déploiement », quiz `set -e` |
-| A4 | `.env` : `deploy` lit et écrit, le serveur (groupe `www-data`) lit, les autres rien. `750` : `deploy` tout, le groupe liste et traverse, les autres rien. `2750` : idem, plus le bit **setgid** : ce qui est créé dans `releases/` hérite du groupe `www-data`, sinon les fichiers extraits par `deploy` auraient son groupe personnel et le serveur ne pourrait pas les lire | 4.3.1 « Droits d'accès Unix » ; 2.7.2 « Sur le disque » |
-| A5 | Le statique : oui, dès la bascule. L'API : **non**, tant que le processus n'est pas redémarré (il a chargé l'ancien code en mémoire). La base : non, une migration ne se défait pas en changeant de code ; d'où « ajouter d'abord, retirer plus tard » et la sauvegarde avant migration | 4.3.2 « Prévoir le retour arrière » |
-| A6 | Toute variable `VITE_` est **copiée dans le bundle**, lisible par tous dans les DevTools : la clé secrète ne doit jamais être côté front, elle vit dans l'environnement de l'API (`process.env`), qui appelle le service. `npm ci` installe exactement le lockfile et échoue s'il ne correspond pas à `package.json` : la production reçoit ce qui a été testé | 4.3.2 « Variable publique ou secret ? », « npm install ou npm ci ? » |
+| A1 | Premier : `Déployé`, code 0 (le statut d'un tube est celui de sa **dernière** commande, `tee`, qui réussit). Second : rien, code 1 (`pipefail` : le tube échoue si l'une de ses commandes échoue) | 4.3.2 « Le script de déploiement » (quiz `set -e`) |
+| A2 | Le statique : oui, dès la bascule. L'API : **non**, tant que le processus n'est pas redémarré (il a chargé l'ancien code en mémoire). La base : non, une migration ne se défait pas en changeant de code ; d'où « ajouter d'abord, retirer plus tard » et la sauvegarde avant migration | 4.3.2 « Une API sur un VPS », « Prévoir le retour arrière » |
+| A3 | 1. `COPY . .` **et** `RUN npm ci`, puis tout ce qui suit : le code est copié avant l'installation, donc toute modification invalide le cache de `npm ci` (observé : `WORKDIR` seul en `CACHED`). 2. Aucune réponse (`Connection reset by peer`) : l'API écoute `127.0.0.1`, le `localhost` du conteneur ; les connexions venues de `-p` arrivent par son interface réseau. Il faut `HOTE=0.0.0.0`. 3. Toute personne qui a l'image : `docker image inspect boutique-api` affiche `JWT_SECRET=s3cr3t-boutique` ; le secret se passe au lancement (`--env-file`, `-e`). 4. `root` (aucune ligne `USER`) : si une faille de l'API est exploitée, l'attaquant a tous les droits dans le conteneur | 4.3.3 « Un premier Dockerfile », « Construire et lancer » (« L'API écoute localhost »), « Configurer sans reconstruire », « Chasse aux erreurs » |
+| A4 | 1. Confidentialité (des mots de passe d'une base volée). 2. Disponibilité (une sauvegarde **restaurable**). 3. Preuve (traçabilité : qui a supprimé, et quand). 4. Intégrité, et authenticité de l'origine (une notification falsifiée ou modifiée est rejetée). Accepter « intégrité » pour 2 si l'étudiant parle de restaurer des données altérées, à condition de citer aussi la disponibilité | 4.3.4 « Les critères DICP », « Des besoins aux outils » |
+| A5 | Un script injecté (XSS) **lit** le jeton dans `localStorage` et l'envoie ailleurs ; un cookie `HttpOnly` n'est pas lisible par le script. Un JWT reste valable jusqu'à son expiration : pour déconnecter un compte compromis, il faut une expiration courte ou une liste de révocation ; une session se détruit côté serveur | 4.3.5 « Se souvenir de l'utilisateur : session ou jeton » |
+| A6 | `POST` : non, `SameSite=Lax` n'envoie pas le cookie sur un `POST` venu d'un autre site. `GET` avec navigation de haut niveau (redirection, lien) : **oui**, `Lax` envoie le cookie dans ce cas. Règle : une action qui modifie n'est jamais en `GET` (et un jeton CSRF pour les actions sensibles) | 4.3.6 « 3. CSRF » |
 
-Barème : 1 point par question (A1 et A2 : 0,5 par cas ; A3 : 0,5 par script ; A4 : 0,25 par
-élément plus 0,25 pour le setgid ; A5 : 0,33 par élément ; A6 : 0,5 + 0,5).
+Barème : A1 0,5 par script ; A2 0,33 par élément ; A3 0,25, 0,5, 0,5, 0,25 ; A4 0,25 par mesure ;
+A5 et A6 0,375 + 0,375.
 
-## Partie B : configurer et déployer (labo, 1 h 45, /10)
+## Partie B : labo (machine, 1 h 05, /10)
 
 ### Préparation (enseignant, avant l'épreuve)
 
-Sur chaque poste, en remplaçant `etudiant` par le compte de l'étudiant :
+Sur chaque poste : Node.js LTS, Docker, `docker pull node:26-alpine`. Dans le dossier personnel de
+l'étudiant, trois dossiers et quelques archives.
 
-```bash
-sudo apt install nginx nodejs           # si absents
-sudo mkdir -p /srv/boutique/releases
-sudo chown -R etudiant:www-data /srv/boutique
-sudo chmod 750 /srv/boutique
-sudo chmod 2750 /srv/boutique/releases
-echo "127.0.0.1 boutique.test" | sudo tee -a /etc/hosts
-```
-
-Les archives de version sont fabriquées par ce script (à lancer une fois, sur la machine de
-l'enseignant), puis copiées dans le dossier personnel de chaque étudiant :
+**Les archives de version** sont fabriquées par ce script (une fois, sur la machine de
+l'enseignant), puis copiées sur les postes :
 
 ```bash
 #!/usr/bin/env bash
-# Fabrique une archive de version de la boutique (fournie aux étudiants : ./fabriquer-version.sh v1)
+# Fabrique une archive de version du site (fournie aux étudiants) : ./fabriquer-version.sh v1
 set -euo pipefail
 V="${1:?usage : ./fabriquer-version.sh <version>}"
 T="$(mktemp -d)"
-mkdir -p "$T/dist/assets" "$T/api"
+mkdir -p "$T/dist/assets"
 cat > "$T/dist/index.html" <<HTML
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Boutique</title>
 <script type="module" src="/assets/app-$V.js"></script></head><body><div id="app"></div></body></html>
 HTML
 echo "console.log('boutique $V');" > "$T/dist/assets/app-$V.js"
 echo "$V" > "$T/dist/version.txt"
-cat > "$T/api/serveur.mjs" <<'JS'
-import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
-const version = readFileSync(new URL('../dist/version.txt', import.meta.url), 'utf8').trim();
-createServer((req, res) => {
-  res.setHeader('Content-Type', 'application/json');
-  res.end(JSON.stringify({ chemin: req.url, version, transmisPour: req.headers['x-forwarded-for'] ?? null }));
-}).listen(Number(process.env.PORT ?? 3000), '127.0.0.1');
-JS
-tar -czf "boutique-$V.tar.gz" -C "$T" dist api
+tar -czf "boutique-$V.tar.gz" -C "$T" dist
 rm -r "$T"
 echo "boutique-$V.tar.gz"
 ```
@@ -162,92 +146,97 @@ mkdir -p t/dist && echo '<!doctype html><title>?</title>' > t/dist/index.html
 tar -czf casse.tar.gz -C t dist && rm -r t
 ```
 
-Chaque archive contient `dist/` (le site : `index.html`, `assets/app-vN.js`, `version.txt`) et
-`api/serveur.mjs` (une API qui répond en JSON son chemin, sa version et l'en-tête
-`X-Forwarded-For` reçu, sur `127.0.0.1:3000`).
+**Le serveur du site**, `servir.mjs` (fourni, à ne pas modifier) : il remplace Nginx, dont la
+configuration a été évaluée au S3. Il relit le lien `current` à chaque requête.
 
-### Énoncé distribué
+```js
+// servir.mjs : sert le dossier RACINE/current/dist sur http://localhost:8080 (fourni, à ne pas modifier).
+// Le lien current est relu à chaque requête : une bascule est visible immédiatement.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join, normalize, extname } from 'node:path';
+import { homedir } from 'node:os';
 
-> Vous déployez la boutique d'un festival sur un serveur Linux (votre labo). Le site est une
-> application monopage ; l'API tourne sous Node.js sur `127.0.0.1:3000`. Vous disposez de
-> `boutique-v1.tar.gz`, `boutique-v2.tar.gz`, `boutique-v3.tar.gz` et `casse.tar.gz`. Le dossier
-> `/srv/boutique` est prêt (`ls -ld /srv/boutique /srv/boutique/releases` pour voir ses droits).
->
-> 1. **Nginx.** Écrivez `/etc/nginx/sites-available/boutique.test` : port 8080, nom
->    `boutique.test` ; racine `/srv/boutique/current/dist` ; toute adresse inconnue renvoie
->    `index.html` (routes de l'application), **sauf** sous `/assets/` où un fichier absent est un
->    404 ; `/assets/` en cache un an, `immutable` ; `index.html` et `version.txt` jamais servis
->    périmés ; `/api/` transmis à l'API avec son préfixe, l'hôte et l'adresse du client ;
->    `X-Content-Type-Options: nosniff` et `Referrer-Policy: strict-origin-when-cross-origin` sur
->    **toutes** les réponses statiques. Activez, validez, rechargez.
-> 2. **`deployer.sh <archive>`** : extrait l'archive dans un **nouveau** dossier
->    `releases/<date-heure>` sans toucher au site en ligne ; refuse de basculer si l'archive est
->    incomplète (`dist/index.html` et `dist/version.txt` non vide) ; bascule `current` en une seule
->    opération ; vérifie par HTTP que la version servie est la bonne ; ne garde que les trois
->    dernières versions, jamais celle en ligne. Il s'arrête à la première erreur.
-> 3. **`revenir.sh`** : rebascule sur la version précédente et affiche la version servie.
-> 4. **Démonstration**, à copier dans `preuves.md` (commande et sortie) : déployez v1, v2, v3 ;
->    montrez les en-têtes de `/`, `/produits/12`, `/assets/app-v3.js`, `/assets/absent.js`,
->    `/version.txt` ; appelez `/api/commandes?page=2` (API lancée depuis `current/api/`) ;
->    tentez `casse.tar.gz` ; revenez en arrière ; montrez la liste des versions gardées.
-> 5. En trois lignes dans `preuves.md` : ce que votre retour arrière ne ramène **pas**.
+const RACINE = process.env.RACINE ?? join(homedir(), 'boutique');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.txt': 'text/plain; charset=utf-8' };
 
-### Corrigé (B)
-
-Rejoué dans un labo (Nginx 1.24, Bash 5, Node 22), avec le compte de déploiement et le groupe
-`www-data` comme dans la préparation : tous les résultats ci-dessous sont ceux obtenus.
-
-```nginx
-# /etc/nginx/sites-available/boutique.test
-server {
-  listen 8080 default_server;
-  server_name boutique.test;
-
-  root /srv/boutique/current/dist;
-  index index.html;
-
-  # En-têtes de sécurité, répétés dans chaque location qui ajoute ses propres en-têtes
-  add_header X-Content-Type-Options "nosniff" always;
-  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-
-  location / {
-    try_files $uri $uri/ /index.html;           # application monopage
+createServer(async (req, res) => {
+  const chemin = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  const fichier = join(RACINE, 'current', 'dist', chemin.endsWith('/') ? chemin + 'index.html' : chemin);
+  try {
+    const contenu = await readFile(fichier);
+    res.writeHead(200, { 'Content-Type': TYPES[extname(fichier)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(contenu);
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Introuvable\n');
   }
+}).listen(8080, '127.0.0.1', () => console.log(`Sert ${RACINE}/current/dist sur http://localhost:8080`));
+```
 
-  location /assets/ {
-    try_files $uri =404;                         # un fichier absent reste un 404
-    add_header Cache-Control "public, max-age=31536000, immutable";
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-  }
+**L'API à conteneuriser**, dossier `boutique-api/` :
 
-  location = /index.html {
-    add_header Cache-Control "no-cache";
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-  }
+`serveur.mjs`
+```js
+// serveur.mjs : l'API de la boutique (fournie, à ne pas modifier)
+import { createServer } from 'node:http';
+import { userInfo } from 'node:os';
 
-  location = /version.txt {
-    add_header Cache-Control "no-store";
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-  }
+const PORT = Number(process.env.PORT ?? 3000);
+const HOTE = process.env.HOTE ?? '127.0.0.1';
 
-  location /api/ {
-    proxy_pass http://127.0.0.1:3000;            # sans barre finale : /api/… est transmis tel quel
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
+createServer((req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+  if (req.url === '/api/sante') {
+    res.end(JSON.stringify({
+      ok: true,
+      env: process.env.NODE_ENV ?? 'development',
+      utilisateur: userInfo().username,
+      secretConfigure: Boolean(process.env.JWT_SECRET),
+    }));
+    return;
   }
+  res.statusCode = 404;
+  res.end(JSON.stringify({ erreur: 'Introuvable' }));
+}).listen(PORT, HOTE, () => console.log(`API sur ${HOTE}:${PORT}`));
+```
+
+`package.json` (aucune dépendance : `npm ci` fonctionne sans réseau)
+```json
+{
+  "name": "boutique-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node serveur.mjs" }
 }
 ```
 
-```bash
-sudo ln -s /etc/nginx/sites-available/boutique.test /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
+`package-lock.json` : produit par `npm install --package-lock-only`. `.env` (labo seulement) :
+`JWT_SECRET=labo-r406-valeur-aleatoire-a-changer`.
+
+**La table volée**, dossier `fuite/` : `package.json` (`{ "type": "module" }`), `node_modules`
+(`tsx`, `bcryptjs`), `dictionnaire.txt` (vingt mots, un par ligne : `azerty`, `123456`,
+`motdepasse`, `soleil`, `musique`, `piano`, `guitare`, `violon`, `violoncelle`, `trompette`,
+`batterie`, `solfege`, `doremi`, `bonjour`, `liberte`, `2027`, `iut2027`, `chocolat`, `football`,
+`marseille`) et `comptes.json`, produit par ce script (les mots de passe ne sont pas distribués) :
+
+```js
+// fabriquer-fuite.mjs (enseignant) : produit comptes.json, la table « volée » de l'épreuve
+import { createHash } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+const sha256 = (s) => createHash('sha256').update(s).digest('hex');
+const comptes = [
+  ['ana@ecole-musique.test', 'violoncelle'],
+  ['ben@ecole-musique.test', 'Tr0mb0ne!2027-ben'],
+  ['chloe@ecole-musique.test', 'soleil'],
+  ['david@ecole-musique.test', 'soleil'],
+  ['prof@ecole-musique.test', 'Sol-Fa-Si-2027!prof'],
+].map(([email, mdp]) => ({ email, empreinte: sha256(mdp) }));
+writeFileSync('comptes.json', JSON.stringify(comptes, null, 2) + '\n');
 ```
 
-`deployer.sh`
+**Le script de déploiement à compléter**, `deployer.sh` :
+
 ```bash
 #!/usr/bin/env bash
 # deployer.sh : installe une archive de version et bascule le site dessus.
@@ -255,8 +244,8 @@ sudo nginx -t && sudo systemctl reload nginx
 set -euo pipefail
 
 ARCHIVE="${1:?usage : ./deployer.sh <archive.tar.gz>}"
-RACINE="${RACINE:-/srv/boutique}"
-URL="${URL:-http://boutique.test:8080}"
+RACINE="${RACINE:-$HOME/boutique}"
+URL="${URL:-http://localhost:8080}"
 GARDER=3
 
 [ -f "$ARCHIVE" ] || { echo "Archive introuvable : $ARCHIVE" >&2; exit 1; }
@@ -265,21 +254,127 @@ GARDER=3
 NOM="$(date +%Y%m%d-%H%M%S)"
 CIBLE="$RACINE/releases/$NOM"
 mkdir -p "$RACINE/releases"
-mkdir "$CIBLE"      # sans -p : échoue si le dossier existe déjà (deux déploiements dans la même seconde)
+mkdir "$CIBLE"
 tar -xzf "$ARCHIVE" -C "$CIBLE"
 
+# 2. À écrire : refuser une archive incomplète (dist/index.html absent, ou dist/version.txt
+#    absent ou vide), sans laisser de dossier derrière soi. Lire la version dans VERSION.
+
+# 3. À écrire : faire pointer current vers releases/$NOM en une seule opération.
+
+# 4. À écrire : vérifier par HTTP que $URL/version.txt renvoie $VERSION.
+
+# 5. À écrire : ne garder que les $GARDER dernières versions, jamais celle en ligne.
+
+echo "Version $VERSION en ligne ($NOM)"
+```
+
+### Énoncé distribué
+
+> Vous mettez en service la boutique d'un festival. Le site statique est déployé par versions dans
+> `~/boutique` et servi par `node servir.mjs` (laissez-le tourner dans un terminal) ; l'API part dans
+> un conteneur. On vous remet aussi une copie de la table des comptes d'une ancienne application de
+> l'école de musique partenaire, trouvée sur un serveur de sauvegarde ouvert à tous.
+>
+> - **B1. Conteneuriser l'API** (`boutique-api/`, sans modifier `serveur.mjs`). Écrivez le
+>   `Dockerfile` et le `.dockerignore`. Exigences : version de Node fixée ; une modification du code
+>   ne relance pas l'installation des paquets ; processus sans privilèges ; aucun secret dans
+>   l'image ; l'API répond sur `http://localhost:8081/api/sante`. Le secret est passé au lancement
+>   par le fichier `.env`. Dans `preuves.md`, une commande et sa sortie par exigence.
+> - **B2. Déployer par versions.** Complétez les étapes 2 à 5 de `deployer.sh`, écrivez
+>   `revenir.sh` (rebascule sur la version précédente et affiche la version servie). Démonstration
+>   dans `preuves.md`, commande et sortie : déployez v1, v2, v3 ; tentez `casse.tar.gz` (le site doit
+>   rester en v3) ; revenez en arrière ; montrez la liste des versions gardées après un quatrième
+>   déploiement. En trois lignes : ce que votre retour arrière ne ramènerait **pas** si le site avait
+>   une API et une base.
+> - **B3. La table volée** (`fuite/`). Écrivez `attaque.ts`, lancé par `npx tsx attaque.ts`, qui
+>   établit ce que vaut cette table pour un attaquant : les comptes qui partagent un mot de passe ;
+>   les mots de passe retrouvés avec `dictionnaire.txt`, et le temps mis ; puis le temps d'un essai
+>   contre une empreinte **bcrypt de coût 12** (fabriquez-en une avec `bcrypt.hash`), extrapolé à un
+>   dictionnaire d'un million de mots. Dans `preuves.md` : la sortie, le critère DICP atteint, et ce
+>   que vous faites dès aujourd'hui pour les comptes concernés (trois mesures).
+>
+> Les attaques se font uniquement sur les fichiers fournis. La même démarche contre un service réel
+> sans autorisation est une infraction.
+
+### Corrigé (B)
+
+Rejoué dans un labo (Docker 29 et `node:26-alpine` ; Bash 5 ; Node 22 ; bcryptjs 3) : les sorties
+ci-dessous sont celles obtenues.
+
+**B1**
+
+```dockerfile
+# Dockerfile : l'API de la boutique (aucune étape de compilation)
+FROM node:26-alpine
+WORKDIR /app
+
+# 1. Les dépendances d'abord : couche gardée en cache tant que package*.json ne change pas
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+# 2. Le code ensuite
+COPY . .
+
+# 3. L'exécution : production, sans privilèges, sur toutes les interfaces du conteneur
+ENV NODE_ENV=production HOTE=0.0.0.0
+USER node
+EXPOSE 3000
+CMD ["node", "serveur.mjs"]
+```
+
+```text
+# .dockerignore
+node_modules
+.git
+.env
+.env.*
+```
+
+```text
+$ docker build -t boutique-api .
+$ docker run -d --name api -p 8081:3000 --env-file .env boutique-api
+$ docker logs api
+API sur 0.0.0.0:3000
+$ curl -s http://localhost:8081/api/sante
+{"ok":true,"env":"production","utilisateur":"node","secretConfigure":true}
+$ docker exec api whoami
+node
+$ docker exec api ls -a /app
+.  ..  .dockerignore  Dockerfile  package-lock.json  package.json  serveur.mjs
+$ docker image inspect boutique-api --format '{{json .Config.Env}}'
+["PATH=…","NODE_VERSION=26.15.1","NODE_ENV=production","HOTE=0.0.0.0"]
+$ docker run --rm boutique-api node -e "console.log(process.env.JWT_SECRET ?? 'absent')"
+absent
+```
+
+Après une modification de `serveur.mjs`, `docker build` affiche `CACHED` pour `WORKDIR`,
+`COPY package*.json` et `RUN npm ci`, et ne refait que `COPY . .`.
+
+Le piège du sujet est `HOTE` : sans `HOTE=0.0.0.0` (dans le Dockerfile, ou `-e HOTE=0.0.0.0` au
+lancement), le journal affiche `API sur 127.0.0.1:3000` et `curl` reçoit `Connection reset by peer`
+(observé). Les deux emplacements sont justes : ce n'est pas un secret. Accepter `npm ci` sans
+`--omit=dev` (il n'y a aucune dépendance), et l'ajout de `Dockerfile` au `.dockerignore`. Le port
+8081 est imposé parce que `servir.mjs` occupe déjà le 8080 : un étudiant qui lance `-p 8080:3000`
+reçoit `address already in use`, et doit savoir lire ce message.
+
+**B2** (étapes 2 à 5 de `deployer.sh`)
+
+```bash
 # 2. Vérifier la version extraite AVANT de basculer
-[ -f "$CIBLE/dist/index.html" ] && [ -s "$CIBLE/dist/version.txt" ] || {
-  echo "Archive incomplète : bascule annulée" >&2; rm -r "$CIBLE"; exit 1; }
+if [ ! -f "$CIBLE/dist/index.html" ] || [ ! -s "$CIBLE/dist/version.txt" ]; then
+  echo "Archive incomplète : bascule annulée" >&2
+  rm -r "$CIBLE"
+  exit 1
+fi
 VERSION="$(cat "$CIBLE/dist/version.txt")"
-chmod -R u=rwX,g=rX,o= "$CIBLE"
 
 # 3. Basculer : un nouveau lien, puis un renommage (atomique) à la place de l'ancien
 ln -sfn "releases/$NOM" "$RACINE/current.tmp"
 mv -T "$RACINE/current.tmp" "$RACINE/current"
 
 # 4. Vérifier ce que sert réellement le serveur
-EN_LIGNE="$(curl --fail --silent --show-error -H 'Cache-Control: no-cache' "$URL/version.txt")"
+EN_LIGNE="$(curl --fail --silent --show-error "$URL/version.txt")"
 if [ "$EN_LIGNE" != "$VERSION" ]; then
   echo "En ligne : $EN_LIGNE, attendu : $VERSION. Revenez en arrière avec ./revenir.sh" >&2
   exit 1
@@ -289,7 +384,6 @@ fi
 ls -1 "$RACINE/releases" | sort | head -n -"$GARDER" | while read -r ancienne; do
   [ "releases/$ancienne" = "$(readlink "$RACINE/current")" ] || rm -r "$RACINE/releases/$ancienne"
 done
-echo "Version $VERSION en ligne ($NOM)"
 ```
 
 `revenir.sh`
@@ -297,105 +391,172 @@ echo "Version $VERSION en ligne ($NOM)"
 #!/usr/bin/env bash
 # revenir.sh : rebascule sur la version précédente.
 set -euo pipefail
-RACINE="${RACINE:-/srv/boutique}"
-URL="${URL:-http://boutique.test:8080}"
+RACINE="${RACINE:-$HOME/boutique}"
+URL="${URL:-http://localhost:8080}"
 
 ACTUELLE="$(basename "$(readlink "$RACINE/current")")"
 PRECEDENTE="$(ls -1 "$RACINE/releases" | sort | grep -B1 -x "$ACTUELLE" | head -n 1)"
 if [ -z "$PRECEDENTE" ] || [ "$PRECEDENTE" = "$ACTUELLE" ]; then
-  echo "Aucune version antérieure à $ACTUELLE" >&2; exit 1
+  echo "Aucune version antérieure à $ACTUELLE" >&2
+  exit 1
 fi
 ln -sfn "releases/$PRECEDENTE" "$RACINE/current.tmp"
 mv -T "$RACINE/current.tmp" "$RACINE/current"
-echo "Retour à $PRECEDENTE : $(curl --fail --silent -H 'Cache-Control: no-cache' "$URL/version.txt")"
+echo "Retour à $PRECEDENTE : $(curl --fail --silent --show-error "$URL/version.txt")"
 ```
 
-Sorties obtenues (en-têtes filtrés) :
+Sorties obtenues (une seconde d'attente entre deux déploiements, voir plus bas) :
 
-```
-/                  200  Cache-Control: no-cache   nosniff  strict-origin-when-cross-origin
-/produits/12       200  Cache-Control: no-cache   nosniff  strict-origin-when-cross-origin
-/assets/app-v2.js  200  Cache-Control: public, max-age=31536000, immutable   nosniff  strict-origin…
-/assets/absent.js  404  nosniff  strict-origin-when-cross-origin
-/version.txt       200  Cache-Control: no-store   nosniff  strict-origin-when-cross-origin
-
-$ curl -s -H "X-Forwarded-For: 198.51.100.9" http://boutique.test:8080/api/commandes?page=2
-{"chemin":"/api/commandes?page=2","version":"v2","transmisPour":"198.51.100.9, 127.0.0.1"}
-
-$ ./revenir.sh
-Retour à 20261203-140310 : v1
-$ curl -s http://boutique.test:8080/api/x
-{"chemin":"/api/x","version":"v2","transmisPour":"127.0.0.1"}
-
-$ ./deployer.sh casse.tar.gz
-Archive incomplète : bascule annulée          (code 1, current inchangé)
+```text
+$ ./deployer.sh boutique-v1.tar.gz   → Version v1 en ligne (20261219-232208)
+$ ./deployer.sh boutique-v2.tar.gz   → Version v2 en ligne (20261219-232209)
+$ ./deployer.sh boutique-v3.tar.gz   → Version v3 en ligne (20261219-232210)
+$ ./deployer.sh casse.tar.gz         → Archive incomplète : bascule annulée   (code 1)
+$ readlink ~/boutique/current        → releases/20261219-232210
+$ ./revenir.sh                       → Retour à 20261219-232209 : v2
+$ ./revenir.sh                       → Retour à 20261219-232208 : v1
+$ ./revenir.sh                       → Aucune version antérieure à 20261219-232208   (code 1)
+$ ./deployer.sh boutique-v3.tar.gz   → Version v3 en ligne (20261219-232214)
+$ ls ~/boutique/releases             → 20261219-232209  20261219-232210  20261219-232214
 ```
 
-`/produits/12` reçoit `Cache-Control: no-cache` parce que `try_files` aboutit à `/index.html`,
-qui passe par `location = /index.html`. L'API répond encore `v2` après le retour à v1 : c'est la
-réponse attendue à la question 5 (il faut redémarrer le processus, par exemple par un service
-`systemd` dont le script appelle `systemctl restart`). Après un quatrième déploiement, le dossier
-de v1 a été supprimé, les trois derniers gardés.
+Limites attendues (trois lignes) : l'API garde l'ancien code tant que son processus n'est pas
+redémarré ; la base n'est pas restaurée (une migration ne se défait pas) ; les navigateurs et les
+proxys peuvent garder en cache d'anciens fichiers (ici `no-cache`, mais pas partout).
 
-**Défaut trouvé en préparant ce corrigé**, utile pour l'oral : avec `mkdir -p` pour le dossier de
-version, deux déploiements dans la même seconde extraient dans le **même** dossier ; une archive
-incomplète passe alors la garde, parce qu'elle trouve le `version.txt` de la version précédente.
-Le `mkdir` sans `-p` fait échouer le second déploiement (`File exists`). Un étudiant qui le repère
-seul mérite le bonus.
+**Défaut connu, utile pour l'oral** : deux déploiements dans la même seconde visent le même
+dossier. Avec `mkdir` **sans** `-p` (dans le squelette), le second échoue (`File exists`, observé)
+au lieu d'extraire par-dessus la version précédente ; avec `mkdir -p`, une archive incomplète
+passerait la garde en trouvant le `version.txt` de la version d'avant. Un étudiant qui l'explique
+seul a le bonus de l'oral.
 
-Équivalents Apache (pour un labo Apache) : `FallbackResource /index.html` (ou `RewriteRule` vers
-`index.html` si le fichier n'existe pas) ; `Header always set …` dans un `<Location "/assets/">`
-(les en-têtes du `VirtualHost` **s'ajoutent**, contrairement à Nginx) ;
-`ProxyPass "/api/" "http://127.0.0.1:3000/api/"` et `ProxyPreserveHost On` (modules `proxy` et
-`proxy_http`) ; `apache2ctl configtest` puis `systemctl reload apache2`.
+**B3**
+
+```ts
+// attaque.ts : ce que vaut la table comptes.json si elle a été volée.
+// Usage : npx tsx attaque.ts
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import bcrypt from 'bcryptjs';
+
+const comptes = JSON.parse(readFileSync('comptes.json', 'utf8')) as { email: string; empreinte: string }[];
+const mots = readFileSync('dictionnaire.txt', 'utf8').split('\n').filter(Boolean);
+const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
+
+// 1. Sans sel, deux mots de passe identiques donnent deux empreintes identiques
+const parEmpreinte = new Map<string, string[]>();
+for (const c of comptes) parEmpreinte.set(c.empreinte, [...(parEmpreinte.get(c.empreinte) ?? []), c.email]);
+for (const emails of parEmpreinte.values()) {
+  if (emails.length > 1) console.log(`Même mot de passe : ${emails.join(', ')}`);
+}
+
+// 2. Attaque par dictionnaire : une empreinte par mot, comparée à toute la table
+let debut = performance.now();
+const tombes: string[] = [];
+for (const m of mots) {
+  const e = sha256(m);
+  for (const c of comptes) if (c.empreinte === e) tombes.push(`${c.email} (${m})`);
+}
+let ms = performance.now() - debut;
+console.log(`SHA-256 : ${mots.length} mots essayés contre ${comptes.length} comptes en ${ms.toFixed(2)} ms ; tombés : ${tombes.join(', ')}`);
+
+// 3. Le même mot de passe sous bcrypt (coût 12) : temps d'un essai, extrapolé à un million de mots
+const empreinteBcrypt = await bcrypt.hash('violoncelle', 12);
+debut = performance.now();
+let trouve = '';
+for (const m of mots) if (await bcrypt.compare(m, empreinteBcrypt)) trouve = m;
+ms = performance.now() - debut;
+const parEssai = ms / mots.length;
+console.log(`bcrypt (coût 12) : ${parEssai.toFixed(0)} ms par essai ; un million de mots : ${((parEssai * 1e6) / 3.6e6).toFixed(0)} h ` +
+  `contre UNE empreinte ; mot retrouvé quand même : ${trouve || 'aucun'}`);
+```
+
+Sortie obtenue (`tsc --strict` sans erreur) :
+
+```text
+Même mot de passe : chloe@ecole-musique.test, david@ecole-musique.test
+SHA-256 : 20 mots essayés contre 5 comptes en 0.31 ms ; tombés : chloe@ecole-musique.test (soleil), david@ecole-musique.test (soleil), ana@ecole-musique.test (violoncelle)
+bcrypt (coût 12) : 344 ms par essai ; un million de mots : 96 h contre UNE empreinte ; mot retrouvé quand même : violoncelle
+```
+
+Les temps varient d'un poste à l'autre (rejouez avant l'épreuve) ; ce qui compte est le rapport, de
+l'ordre du million, et le fait que l'empreinte SHA-256 se calcule **une fois par mot pour toute la
+table**, alors que le sel de bcrypt oblige à recommencer pour chaque compte.
+
+Réponses attendues dans `preuves.md` : critère atteint, la **confidentialité** (des mots de passe,
+et de tout ce qu'ils protègent ailleurs, puisqu'ils sont souvent réutilisés) ; trois mesures parmi :
+réinitialiser les mots de passe des comptes concernés (tous, puisque la table a fuité), les prévenir
+pour qu'ils changent ce mot de passe là où ils l'ont réutilisé, migrer vers bcrypt (ou Argon2,
+scrypt) à la prochaine connexion, refuser les mots de passe de dictionnaire, limiter les tentatives
+de connexion, retirer la sauvegarde exposée et chercher depuis quand elle l'était (journaux : la
+preuve).
 
 ### Barème B (/10)
 
 | Critère | Points | Attendu |
 |---|---|---|
-| Nginx : statique et application monopage | 1,5 | `root` sur `current/dist`, `try_files … /index.html`, 404 réel sous `/assets/` |
-| Nginx : cache et en-têtes | 1,5 | `immutable` sur les assets, `no-cache` ou `no-store` sur `index.html` et `version.txt`, en-têtes de sécurité présents partout (piège `add_header` évité) |
-| Nginx : proxy inverse | 1 | Préfixe conservé, `Host`, `X-Forwarded-For`, `X-Forwarded-Proto` ; `nginx -t` avant `reload` |
-| `deployer.sh` | 3 | `set -euo pipefail` ; nouveau dossier sans écraser ; gardes avant bascule ; bascule atomique ; vérification HTTP ; ménage qui épargne `current` |
-| `revenir.sh` | 1 | Version précédente trouvée par l'ordre des dossiers, bascule, vérification |
-| Preuves | 1,5 | Toutes les démonstrations demandées, commande et sortie |
-| Limites | 0,5 | API non redémarrée, base non restaurée, caches |
+| B1 Dockerfile | 2 | Version fixée, `package*.json` copié et installé avant le code, `npm ci`, `USER node`, `HOTE=0.0.0.0`, `CMD` qui lance Node directement |
+| B1 secrets et preuves | 1,5 | `.dockerignore` qui exclut `.env` et `node_modules`, secret passé par `--env-file` ; une preuve exécutée par exigence (`curl`, `whoami`, `ls -a /app` ou `image inspect`, sortie de `build` avec `CACHED`) |
+| B2 `deployer.sh` | 2,5 | Garde avant bascule qui nettoie son dossier ; bascule atomique (`mv -T`) ; vérification HTTP ; ménage qui épargne `current` |
+| B2 `revenir.sh` et démonstration | 1,5 | Version précédente trouvée par l'ordre des dossiers, bascule et vérification ; démonstration complète, dont `casse.tar.gz` sans effet sur le site ; trois limites |
+| B3 attaque | 1,5 | Empreintes identiques repérées, mots de passe retrouvés, temps mesurés et extrapolés avec un calcul juste |
+| B3 analyse | 1 | Critère DICP justifié ; trois mesures dont la réinitialisation ; « bcrypt ralentit, il n'empêche pas de retrouver `violoncelle` » |
 
-## Partie C : oral au poste (15 min, /4)
+## Partie C : oral au poste (10 min, /4)
+
+Deux questions (1 pt chacune) et une manipulation (2 pts), sans IA. Changez de choix d'un étudiant à
+l'autre.
 
 - « Que fait `mv -T current.tmp current` que `ln -sfn … current` seul ne garantit pas ? » (Un
   renommage remplace le lien en une seule opération : aucune requête ne voit un lien absent.)
 - « Votre script contient `rm -r "$RACINE/releases/$ancienne"`. Que se passe-t-il si `RACINE` est
   vide ? Qu'est-ce qui l'empêche ici ? » (`set -u` et la valeur par défaut ; jamais de `rm -r` sur
   une variable non vérifiée.)
-- « Pourquoi `version.txt` en `no-store` et les assets en `immutable` ? Qu'est-ce qui rend cette
-  combinaison sûre ? » (Noms d'assets versionnés par le build : un nouveau contenu a un nouveau
-  nom.)
-- « Vous passez en HTTPS : qu'ajoutez-vous à ce fichier, et dans quel ordre ? » (4.3.1
-  « Certificats TLS ».)
-- « Après `revenir.sh`, l'API répond toujours v2 : pourquoi, et comment l'intégrer au script ? »
+- « Pourquoi `mkdir` sans `-p` pour le dossier de version ? » (Voir le défaut connu.)
+- « Votre API part en production derrière un proxy inverse en HTTPS. Faut-il publier le port du
+  conteneur sur toutes les interfaces ? » (Non : `-p 127.0.0.1:8081:3000`, seul le proxy y accède ;
+  4.3.3 « Garder des données : les volumes », même règle pour la base.)
+- « Vous choisissez un JWT pour l'API : quelle durée de vie, et où le rangez-vous ? » (Courte,
+  cookie `HttpOnly`, `Secure`, `SameSite` ; 4.3.5.)
+- « Classez les besoins DICP de la boutique (disponibilité, intégrité, confidentialité, preuve), du
+  plus fort au plus faible, et dites ce que ce classement change à votre déploiement. »
 
-**Manipulations (5 min)** : ajouter une redirection permanente de `/boutique` vers `/` ; faire
-garder cinq versions au lieu de trois et le prouver ; refuser le déploiement si l'archive contient
-un fichier `.env` (`tar -tzf`).
+**Manipulations (5 min, prédire d'abord)** : faire garder cinq versions au lieu de trois et le
+prouver ; refuser le déploiement si l'archive contient un fichier `.env` (`tar -tzf`) ; lancer le
+conteneur avec un port publié sur `127.0.0.1` seulement et montrer la différence avec
+`docker ps` ; passer bcrypt au coût 13 et prédire le nouveau temps (le double).
+
+Barème C : explication juste et dans ses mots (1), partielle (0,5), récitée ou absente (0).
+Manipulation : réussie avec prédiction juste (2), réussie après tâtonnement (1), non réussie (0).
 
 ## Règles de plafonnement
 
-1. **`chmod 777`, `chown -R www-data`** ou fichiers du site modifiables par le serveur : critère
-   concerné à 0, B plafonnée à 5/10.
+1. **Secret écrit dans le Dockerfile** (`ENV JWT_SECRET=…`) ou `.env` copié dans l'image : B1
+   plafonné à 1,5/3,5.
 2. **Script qui bascule avant de vérifier** (le site en ligne casse avec `casse.tar.gz`) :
-   `deployer.sh` plafonné à 1/3.
+   `deployer.sh` plafonné à 1/2,5.
 3. **`rm -r` sur un chemin construit sans garde** (variable qui peut être vide, sans `set -u` ni
-   valeur par défaut) : `deployer.sh` plafonné à 1,5/3.
-4. **`reload` sans `nginx -t`** dans les preuves : critère proxy inverse plafonné à 0,5.
-5. **Code non expliqué** à l'oral : note finale plafonnée à 10/20.
+   valeur par défaut) : `deployer.sh` plafonné à 1,5/2,5.
+4. **Attaque dirigée vers autre chose que les fichiers fournis** : épreuve annulée et signalement,
+   conformément au règlement de l'établissement.
+5. **Code non expliqué** à l'oral (0 aux deux questions) : note finale plafonnée à 10/20.
 
 ## Variantes
 
-- **Serveur** : Apache au lieu de Nginx (équivalents ci-dessus) ; Caddy (`try_files`, `header`,
-  `reverse_proxy`), qui gère HTTPS seul.
-- **Déploiement** : par `rsync` vers un second compte du labo (le script de 4.3.2 avec envoi à
-  blanc), au lieu d'archives ; ou retour arrière par `git revert` et redéploiement.
-- **Pièges de A** : `root` contre `alias` dans un `location` ; `try_files $uri /index.html` sans
-  `$uri/` ; `set -e` dans une fonction appelée dans un `if` (désactivé) ; `rsync dist` sans barre
-  finale (crée `www/dist/`). Vérifiez chaque piège dans le labo avant de le distribuer.
+- **Domaine** : billetterie d'un concert, réservation de vélos, prêt de matériel d'une
+  médiathèque ; changez les noms des archives, de l'API et des comptes.
+- **A3** : `CMD ["npm", "run", "dev"]` (serveur de développement en production), `FROM node:latest`,
+  `npm install` à la place de `npm ci` (la chasse aux erreurs de 4.3.3 en donne la liste) ; un
+  `.dockerignore` absent avec un `.env` dans le dossier (le secret est dans l'image : `docker run
+  --rm image cat /app/.env`).
+- **B1** : une API TypeScript avec une étape `npm run build` (le Dockerfile du chapitre 4.3.3) ; une
+  API qui écrit un fichier, à garder dans un volume nommé.
+- **B3** : changez les mots de passe et le dictionnaire (gardez deux comptes au même mot de passe et
+  un mot de passe fort qui résiste) ; remplacez bcrypt par `scrypt` de `node:crypto`, que l'ANSSI
+  cite parmi les fonctions recommandées (4.3.4 « Hachage : vérifier une empreinte »).
+- **A4** : d'autres mesures (chiffrement AES-GCM d'un IBAN en base, attribut `integrity` d'un
+  script tiers, compte par personne, conteneur relancé automatiquement). Gardez une mesure par
+  critère.
+
+Rejouez la partie B entière sur un poste de l'épreuve avant chaque session : versions de Docker et
+de Node, temps de bcrypt, port 8080 libre.

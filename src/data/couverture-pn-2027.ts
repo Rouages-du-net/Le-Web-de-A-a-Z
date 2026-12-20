@@ -6,8 +6,9 @@
 // État :
 // - couvert : le livre enseigne ce que l'AC demande (le rattachement explicite dans les pages,
 //   par le composant <AC>, se fait lot par lot) ;
-// - partiel : une partie de l'AC est enseignée, le reste est prévu par le lot indiqué ;
-// - a-venir : rien encore, le lot indiqué l'écrira ;
+// - partiel : une partie de l'AC est enseignée ; `aFaire` dit ce qui manque et qui le porte
+//   (une autre ressource du PN, ou un lot s'il en restait un) ;
+// - a-venir : rien encore, le lot indiqué l'écrira (plus aucun AC dans cet état depuis le lot 6) ;
 // - hors-perimetre : l'AC relève d'autres ressources (design d'expérience, communication,
 //   droit, économie, PPP) ; le livre peut y toucher sans le porter.
 //
@@ -133,7 +134,7 @@ export const COUVERTURE: Couverture[] = [
     aFaire: 'côté balisage et projet seulement ; la méthode d’architecture de l’information relève de R2.03',
   },
   { code: 'AC11.04', etat: 'hors-perimetre', chapitres: '—' },
-  { code: 'AC11.05', etat: 'partiel', chapitres: '2.5.2 Travail collaboratif · SAÉ 1.05, SAÉ 2.01 et SAÉ 2.03 (livrables, jalons, journal de décisions, traces pour les PAÉ 1.14 et 2.14)', aFaire: 'la gestion de projet proprement dite relève des ressources de Concevoir' },
+  { code: 'AC11.05', etat: 'partiel', chapitres: '2.5.2 Travail collaboratif · SAÉ 1.05, SAÉ 2.01 et SAÉ 2.03 (livrables, jalons, journal de décisions, traces pour les PAÉ 1.14, 2.14 et 2.11)', aFaire: 'la gestion de projet proprement dite relève des ressources de Concevoir' },
   { code: 'AC11.06', etat: 'hors-perimetre', chapitres: '— (PPP)' },
   { code: 'AC21.01', etat: 'partiel', chapitres: 'sujet de SAÉ 4.DWeb-DI.01 (enquête de terrain)', aFaire: 'la méthode d’enquête relève de R4.03 Design d’expérience' },
   { code: 'AC21.02', etat: 'partiel', chapitres: 'sujets de SAÉ 3.01 et 4.DWeb-DI.01 (parcours, maquettes, ADR)', aFaire: 'le cahier des charges UX relève de R3.03 et R4.03' },
@@ -189,7 +190,7 @@ export const PLAN_LOTS: PlanLot[] = [
       'chapitre « Construire avec des outils métiers : CMS, no-code, low-code » (AC14.06)',
       'atelier « Intégrer une maquette » (AC14.01)',
       'IA en génération de code et en documentation (AC14.02), panneaux d’hébergement, migration WordPress',
-      'projet du S2 renuméroté en SAÉ 2.01 (conception, test utilisateur), fiche SAÉ 2.03 « Construire sa présence en ligne », encarts PAÉ 1.14 et 2.14',
+      'projet du S2 renuméroté en SAÉ 2.01 (conception, test utilisateur), fiche SAÉ 2.03 « Construire sa présence en ligne », encarts PAÉ 1.14, 2.14 et 2.11',
       'AC des parties 0 à 2 cités par le composant <AC> ; sujets d’épreuve renommés',
     ],
   },
@@ -201,7 +202,7 @@ export const PLAN_LOTS: PlanLot[] = [
       'chapitre « Modéliser une interface : automates, états et transitions, UML » (AC24.02)',
       'configuration des serveurs web remontée du S4 en R3.14 (3.7.3), travail à plusieurs sur un serveur, cookies et sessions',
       'MVC, téléversement et sessions signalés comme options au-delà du PN 2027',
-      'SAÉ 3.01 et 3.03 renommées et recodées, encarts PAÉ 3.13 et 3.14',
+      'SAÉ 3.01 et 3.03 renommées et recodées, encarts PAÉ 3.14, 3.11 et 3.13',
       'AC de la partie 3 cités par le composant <AC> ; sujets d’épreuve du S3 renommés ou annotés',
     ],
   },
@@ -213,7 +214,7 @@ export const PLAN_LOTS: PlanLot[] = [
       'chapitres « Codage créatif » (R4.DWeb-DI.05) et « Outillage front » : npm, yarn, PostCSS (R4.DWeb-DI.07)',
       'services web au-delà de REST déplacés du S3 en R4.DWeb-DI.08 ; patrons en découverte, ORM et gestionnaire de paquets',
       'écoconception allégée (renvoi au S3), tests, design systems et SEO rattachés à la SAÉ, en compléments ou à Communiquer',
-      'SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 recodées, encarts PAÉ 4.13 et 4.14',
+      'SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 recodées, encarts PAÉ 4.14, 4.11 et 4.13',
       'AC de la partie 4 cités par le composant <AC> ; sujets d’épreuve du S4 renommés ou annotés',
     ],
   },
@@ -241,12 +242,14 @@ export const PLAN_LOTS: PlanLot[] = [
     ],
   },
   {
-    lot: 6, titre: 'Finitions', fait: false,
+    lot: 6, titre: 'Finitions', fait: true,
     contenu: [
-      'spirales, glossaire, encadrés « Réactiver », aide-mémoire PDF, chiffres du README et des cartes de l’accueil',
-      'contrôle des codes d’AC dans la CI (les annexes de correspondance gardent des codes du PN 2022, à exclure ou à baliser)',
-      'sujets d’épreuve à refaire ou à ajuster (S4, S5), signalés dans docs/enseignant',
-      'relecture croisée de bout en bout',
+      'spirales et glossaire complétés des chapitres des lots 2 à 5 ; encadrés « Réactiver » des groupes 3.8, 5.6 et 5.8',
+      'aide-mémoire PDF (boîte à outils) recalés sur la structure 2027 ; chiffres du README et des cartes de l’accueil, comptés par script',
+      'contrôle des codes d’AC dans la CI (`check:ac --strict`) ; codes du PN 2022 cités à dessein balisés comme tels',
+      'contrôle des numéros de chapitre cités en texte (`check:numeros`), lui aussi dans la CI',
+      'sujets d’épreuve refaits au PN 2027 (R3.11, nouveau ; R3.DWeb-DI.12, R3.DWeb-DI.13, R3.14 ; R4.DWeb-DI.06 à 08 ; R5.DWeb-DI.07 et 10) et grilles de production (R5.DWeb-DI.08, R6.DWeb-DI.03) ; restent le projet court de R5.DWeb-DI.07 à recentrer, R4.DWeb-DI.05 sans sujet, les sujets S1-S2 non revus',
+      'relecture croisée de bout en bout ; encarts PAÉ de Concevoir ajoutés aux SAÉ (2.11, 3.11, 4.11)',
     ],
   },
 ];

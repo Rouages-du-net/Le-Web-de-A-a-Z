@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import LienEditionPn2022 from '@/components/layout/LienEditionPn2022.astro';
 import TableauMappingAc from '@/components/programme/TableauMappingAc.astro';
 
@@ -15,17 +16,18 @@ l'Internet (LP-BUT MMI, annexe 19, *Programmes nationaux 2027*), parcours Dével
 dispositifs interactifs (DWeb-DI), avec les chapitres de ce livre. Il est destiné aux enseignants
 qui doivent justifier la couverture du programme.
 
-**Le livre est en cours de passage au PN 2027.** Il a été écrit pour le PN 2022, et ses chapitres
-seront réorganisés lot par lot. Ce tableau donne donc l'état honnête de l'édition en cours : un AC
-2027 que le livre ne couvre pas encore est marqué « à venir », avec le lot qui l'écrira. L'édition
-conforme au PN 2022 reste consultable et ne change plus :
+**Le livre suit le PN 2027.** Il a été écrit pour le PN 2022, puis ses chapitres ont été
+réorganisés semestre par semestre (lots 0 à 6, décembre 2026). Ce tableau donne l'état honnête de
+l'édition courante : un AC que le livre ne travaille qu'en partie est marqué « partiel », avec ce
+qui manque et la ressource du PN qui le porte. L'édition conforme au PN 2022 reste consultable et ne
+change plus :
 <LienEditionPn2022 chemin="/annexes/mapping-ac-chapitres/">mapping AC ↔ chapitres de l'édition PN 2022</LienEditionPn2022>.
 Ce qui change d'un programme à l'autre est détaillé dans l'annexe
 [Du PN 2022 au PN 2027](/annexes/du-pn-2022-au-pn-2027/).
 
-**Attention aux codes.** Un même code ne désigne pas le même AC dans les deux programmes : AC14.01
+**Attention aux codes.** Un même code ne désigne pas le même AC dans les deux programmes : <AC code="AC14.01" pn="2022" court />
 était l'environnement de développement en 2022, ce sont les pages produites à partir de maquettes
-en 2027. Chaque AC ci-dessous est donc cité avec son intitulé 2027 ; la mention « PN 2022 » donne
+en 2027 (<AC code="AC14.01" court />). Chaque AC ci-dessous est donc cité avec son intitulé 2027 ; la mention « PN 2022 » donne
 le code d'origine, quand il y en a un. Ces rapprochements sont une lecture des deux textes : le PN
 2027 ne contient pas de table de correspondance officielle.
 
@@ -109,9 +111,9 @@ PN 2022, utilisez celui de
 
 **Rattachements :** intitulés des AC recopiés du PN 2027 (référentiel de compétences, p. 32 à 35),
 AC ciblés relevés sur chaque fiche ressource, vérifiés en décembre 2026. Les chapitres sont
-rattachés par contenu. Depuis le lot 5, les pages des parties 1 à 6 citent les AC du PN 2027 avec
-leur intitulé ; seules les annexes de correspondance citent encore des codes du PN 2022, à dessein
-(`npm run check:ac` les liste). L'état « couvert » veut dire que le contenu existe et que les pages
-s'y rattachent.
+rattachés par contenu. Les pages citent les AC du PN 2027 avec leur intitulé ; les codes du PN 2022
+cités à dessein dans les annexes de correspondance sont marqués comme tels, avec leur intitulé de
+2022, et `npm run check:ac -- --strict`, lancé à chaque pull request, refuse tout code d'AC cité en
+texte brut. L'état « couvert » veut dire que le contenu existe et que les pages s'y rattachent.
 
 </TeacherNote>

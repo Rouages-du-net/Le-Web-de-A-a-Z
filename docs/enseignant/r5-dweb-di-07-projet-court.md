@@ -2,10 +2,10 @@
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
-> **Passage au PN 2027 (lot 4) :** ce fichier s'appelait `r5-dweb-di-05-examen.md`. Le développement
+> **Variante, non refaite au lot 6 (PN 2027) :** ce fichier s'appelait `r5-dweb-di-05-examen.md`. Le développement
 > front avancé (R5.DWeb-DI.05, 50 h) est fondu avec le back avancé dans R5.DWeb-DI.07 Architecture de
 > développement full stack (60 h dont 30 de TP, AC34.01, AC34.02, AC34.04, AC34.06). L'épreuve de la
-> ressource est désormais `r5-dweb-di-07-examen.md` (séance FS14 du plan, 2 h 30) ; ce projet court
+> ressource, refaite au lot 6, est `r5-dweb-di-07-examen.md` (séance FS14 du plan, 2 h 30) ; ce projet court
 > reste une **variante** d'évaluation, à condition de le recentrer : la PWA, l'accessibilité avancée et
 > l'optimisation du bundle (5.7.1 à 5.7.3) sont des compléments hors ressource, et le plan de
 > R5.DWeb-DI.07 n'a pas les 2 × 4 h du projet. Garder le rendu (5.1.1) et le WebSocket (5.2.1) ; remplacer
@@ -14,7 +14,7 @@ Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
 | | |
 |---|---|
-| **Ressource** | R5.DWeb-DI.07 Architecture de développement full stack (PN 2027 : AC34.01, AC34.06 ; au PN 2022 : R5.DWeb-DI.05, AC34.01 et AC34.04, ce dernier disparu) |
+| **Ressource** | R5.DWeb-DI.07 Architecture de développement full stack (PN 2027 : AC34.01 « Développer à l’aide d’un framework de développement côté client », AC34.06 « Optimiser l'expérience utilisateur d'une application » ; au PN 2022 : R5.DWeb-DI.05, AC34.01 et AC34.04, ce dernier disparu) |
 | **Chapitres évalués** | 5.1.1 Rendu moderne (SSR, SSG, ISR) · 5.7.1 PWA · 5.7.2 Accessibilité avancée · 5.7.3 Optimisation du bundle · 5.2.1 WebSockets |
 | **Format** | Projet court en binôme (deux séances de 4 h et travail personnel, **IA autorisée**), puis épreuve individuelle : prédiction sur papier (15 min), modification en direct sans assistant (30 min), oral (15 min) |
 | **Note** | /20, pondération du prologue : oral 6, modification en direct 4, preuves écrites 4, journal de décisions 3, résultat livré 3 |
