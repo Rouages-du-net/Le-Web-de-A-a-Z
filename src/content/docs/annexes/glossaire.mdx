@@ -7,9 +7,11 @@ sidebar:
 
 ## A
 
-**Accessibilité (a11y)** — Conception de sites utilisables par tous, y compris les personnes en situation de handicap (visuel, auditif, moteur, cognitif). Les normes WCAG définissent les critères. → Parties 1 (ch. 1.2.2), 2 (ch. 2.5.3), 5 (ch. 5.7.2)
+**Accessibilité (a11y)** — Conception de sites utilisables par tous, y compris les personnes en situation de handicap (visuel, auditif, moteur, cognitif). Les normes WCAG définissent les critères. → Parties 1 (ch. 1.2.2), 2 (ch. 2.5.3), 3 (ch. 3.8.2), 5 (ch. 5.7.2)
 
 **Accumulateur** — Variable initialisée avant une boucle et mise à jour à chaque tour (somme, compteur, meilleur élément trouvé). Le patron de boucle le plus fréquent. → Parties 1 (ch. 1.4.3) et 2 (ch. 2.4.1)
+
+**ADR (Architecture Decision Record)** — Fiche courte qui consigne une décision d'architecture : le contexte, les options envisagées, le choix et ses conséquences. Une décision sans alternative sérieuse n'en mérite pas. → Partie 5 (ch. 5.2.4)
 
 **Agent IA** — Outil d'IA qui, contrairement au mode chat, agit sur votre machine : il lit votre projet, modifie vos fichiers, lance des commandes et des tests, installe des paquets et itère seul (Claude Code, Cursor, mode agent de Copilot). Risques propres : commandes irréversibles, secrets lus, consignes malveillantes cachées dans le contenu qu'il lit (injection de prompt), dépendances ajoutées, *diffs* trop gros pour être relus. Le superviser exige de maîtriser les concepts qu'il manipule. → Prologue (ch. 0.4) et Partie 5 (ch. 5.6.3, 5.3.8)
 
@@ -77,6 +79,8 @@ sidebar:
 
 **CMS (Content Management System)** — Application déjà écrite (WordPress, Drupal) où l'on saisit des contenus dans une administration ; un thème décide de l'apparence, des extensions ajoutent des fonctions. → Parties 2 (ch. 2.8.1) et 3 (ch. 3.3.1)
 
+**Codage créatif** — Programmer pour produire une forme visuelle ou sonore plutôt qu'un service : aléa à graine (reproductible), bruit lissé pour des formes organiques, particules, interaction. → Partie 4 (ch. 4.4.4)
+
 **Comparaison stricte (`===`)** — Compare la valeur **et** le type, sans conversion : `'5' === 5` vaut `false`. À préférer systématiquement à `==`. → Partie 1 (ch. 1.4.2)
 
 **Comparateur** — Fonction `(a, b) => nombre` qui indique à `sort` lequel de deux éléments passe en premier (négatif : `a` avant, positif : `b` avant, zéro : égaux). Sans comparateur, `sort` trie comme du texte. → Partie 2 (ch. 2.4.2)
@@ -129,6 +133,8 @@ sidebar:
 
 ## E
 
+**Écoconception** — Concevoir un service numérique pour réduire son impact environnemental : mesurer ce que coûte une page (poids, requêtes, taille du DOM), puis alléger images, polices, scripts et fonctionnalités. Le RGESN en est le référentiel. → Partie 3 (ch. 3.8.3)
+
 **Encapsulation** — Cacher l'état interne d'un objet (champs `#`, `private`) et n'offrir que des méthodes qui respectent ses règles (invariants). → Partie 3 (ch. 3.1.4)
 
 **Espace de noms (XML)** — Couple préfixe et URI (`xmlns:atom="…"`) qui distingue deux vocabulaires dans un même document ; le vrai nom d'un élément est (URI, nom local). → Partie 4 (ch. 4.2.6)
@@ -144,6 +150,8 @@ sidebar:
 **Fetch** — API native du navigateur pour faire des requêtes HTTP. Successeur moderne de XMLHttpRequest. Renvoie une promesse (`Promise`). Toujours vérifier `response.ok` avant `.json()`. → Partie 2 (ch. 2.3.4)
 
 **File (FIFO)** — Structure où le premier élément ajouté est le premier retiré (*First In, First Out*) : file de notifications, d'impressions, de requêtes à rejouer. → Partie 3 (ch. 3.4.1)
+
+**Flag de fonctionnalité (feature flag)** — Interrupteur qui active une fonctionnalité déjà déployée pour une partie des utilisateurs seulement, ou la coupe sans redéployer : de quoi comparer avant et après, et revenir en arrière. → Partie 5 (ch. 5.4.0)
 
 **Flexbox** — Système de layout CSS sur un axe (horizontal ou vertical). `justify-content` pour l'axe principal, `align-items` pour l'axe croisé. Le premier outil de layout moderne à apprendre. → Partie 1 (ch. 1.3.3)
 
@@ -201,6 +209,8 @@ sidebar:
 
 **ISR (Incremental Static Regeneration)** — Stratégie de rendu hybride : pages pré-générées au build, puis régénérées en arrière-plan une fois leur délai de validité écoulé (ou à la demande). Idéal pour les contenus qui changent quotidiennement (e-commerce, actualités). → Partie 5 (ch. 5.1.1)
 
+**Jeton de design (design token)** — Décision de design nommée (couleur, espacement, typographie) partagée entre la maquette et le code, où elle devient une variable CSS. → Parties 3 (ch. 3.8.4) et 4 (ch. 4.1.4)
+
 **Jeton d'accès, jeton d'identité** — Le jeton d'identité (OpenID Connect) dit au client qui s'est connecté ; le jeton d'accès (OAuth 2) autorise un client à appeler une API. L'un ne remplace pas l'autre. → Partie 5 (atelier OAuth 2 et OpenID Connect)
 
 **JSON-LD** — Données structurées au format JSON (vocabulaire schema.org) dans une balise script, pour qu'un moteur comprenne la nature d'une page (recette, événement…). → Partie 4 (ch. 4.1.5)
@@ -223,13 +233,15 @@ sidebar:
 
 **Liste d'adjacence** — Représentation d'un graphe qui associe à chaque nœud la liste de ses voisins (souvent une `Map` de tableaux). → Partie 3 (ch. 3.4.1)
 
-**LLM (Large Language Model)** — Modèle d'IA générative capable de produire du texte et du code (ChatGPT, Claude, Gemini…). S'utilise en mode chat (conversation) ou via un agent (voir Agent IA). Ce livre organise leur usage autour de cinq niveaux de supervision et de quatre gestes : prédire, prouver, spécifier, expliquer. → Prologue (ch. 0.4)
+**LLM (Large Language Model)** — Modèle d'IA générative capable de produire du texte et du code (ChatGPT, Claude, Gemini…). S'utilise en mode chat (conversation) ou via un agent (voir Agent IA). Ce livre organise leur usage autour de cinq niveaux de supervision et de quatre gestes : prédire, prouver, spécifier, expliquer. → Prologue (ch. 0.4) et Partie 5 (ch. 5.6.1, 5.6.2)
 
 **localStorage, sessionStorage** — Stockages clé-valeur du navigateur, par origine, réservés aux chaînes (JSON) ; persistant ou limité à l'onglet ; jamais de secret. → Partie 2 (ch. 2.3.5)
 
+**Lockfile** — Fichier (`package-lock.json`) qui fige la version exacte de chaque dépendance, directe ou non. `npm ci` l'installe à l'identique : même arbre sur chaque poste et dans la CI. → Partie 4 (ch. 4.1.6)
+
 **Luhn (algorithme de)** — Somme de contrôle qui détecte la plupart des fautes de frappe dans un numéro de carte bancaire (tout chiffre erroné, la plupart des inversions de deux chiffres voisins). Vérifie la forme du numéro, pas l'existence de la carte. → Partie 2 (ch. 2.4.4)
 
-**Machine à états** — Modèle où un système n'est que dans un seul état à la fois, parmi une liste finie (`'idle' | 'chargement' | 'succes' | 'erreur'`), avec des transitions explicites. Pattern State, très naturel avec une union discriminée. → Partie 3 (ch. 3.5.4)
+**Machine à états** — Modèle où un système n'est que dans un seul état à la fois, parmi une liste finie (`'idle' | 'chargement' | 'succes' | 'erreur'`), avec des transitions explicites. Pattern State, très naturel avec une union discriminée. → Partie 3 (ch. 3.3.7, 3.5.4)
 
 **Masque de sous-réseau** — Nombre qui sépare la partie réseau et la partie machine d'une adresse IP (`255.255.255.0`, ou `/24` en notation CIDR). → Partie 2 (ch. 2.7.1)
 
@@ -241,7 +253,7 @@ sidebar:
 
 **Migration** — Script qui modifie le schéma de base de données de manière versionnée et reproductible. Comme Git pour la structure de votre BDD. → Partie 4 (ch. 4.2.3)
 
-**MVC (Modèle-Vue-Contrôleur)** — Découpage d'une application en trois rôles : le modèle accède aux données, la vue les met en forme (JSON, HTML), le contrôleur reçoit la requête et relie les deux. → Parties 2 (ch. 2.6.1) et 3 (ch. 3.3.1, 3.5.5)
+**MVC (Modèle-Vue-Contrôleur)** — Découpage d'une application en trois rôles : le modèle accède aux données, la vue les met en forme (JSON, HTML), le contrôleur reçoit la requête et relie les deux. → Parties 2 (ch. 2.6.1), 3 (ch. 3.3.1, 3.5.5) et 5 (ch. 5.2.4)
 
 ## N–O
 
@@ -299,6 +311,8 @@ sidebar:
 
 ## R
 
+**RAG (Retrieval-Augmented Generation)** — Fournir à un modèle d'IA, dans sa requête, les passages de vos documents les plus proches de la question (retrouvés par similarité d'*embeddings*), et lui demander de citer ses sources. → Partie 5 (ch. 5.6.3)
+
 **Récit utilisateur (user story)** — Besoin formulé du point de vue d'un utilisateur (« En tant que…, je veux…, afin de… »), avec des critères d'acceptation vérifiables. → Partie 4 (ch. 4.5.1)
 
 **Recherche dichotomique** — Recherche dans une liste **triée** qui compare l'élément du milieu et élimine la moitié des candidats à chaque étape : une vingtaine d'étapes suffisent pour un million d'éléments. → Parties 2 (ch. 2.4.1) et 3 (ch. 3.4.2)
@@ -314,6 +328,10 @@ sidebar:
 **Requête préparée** — Requête SQL dont les valeurs sont marquées par `?` et transmises à part (`db.prepare(sql).all(valeur)`) : une saisie n'est jamais lue comme du SQL. La protection contre l'injection SQL. → Parties 2 (ch. 2.6.2) et 3 (ch. 3.3.4)
 
 **REST (Representational State Transfer)** — Architecture pour concevoir des API. Les URL représentent des ressources (noms), les méthodes HTTP représentent les actions (verbes). `GET /api/utilisateurs/42` = lire l'utilisateur 42. → Partie 3 (ch. 3.3.2)
+
+**RGAA (Référentiel général d'amélioration de l'accessibilité)** — Méthode française de vérification des WCAG : thématiques, critères et tests, appliqués à un échantillon de pages ; donne un taux de conformité et la déclaration d'accessibilité. → Partie 3 (ch. 3.8.2)
+
+**RGESN (Référentiel général d'écoconception de services numériques)** — Référentiel français de bonnes pratiques d'écoconception, de la stratégie à l'hébergement. → Partie 3 (ch. 3.8.3)
 
 **RGPD** — Règlement général sur la protection des données (UE). Impose une base légale à chaque traitement (dont le consentement), la minimisation des données, le droit à l'effacement (« droit à l'oubli ») et la protection des données dès la conception. → Partie 5 (ch. 5.7.8)
 
@@ -379,6 +397,8 @@ sidebar:
 
 **Test de mutation** — Introduction volontaire de petits défauts (mutants) dans le code pour vérifier que les tests échouent ; mesure ce que la couverture ne dit pas. → Parties 5 (ch. 5.2.5) et 6 (ch. 6.1.2)
 
+**Test utilisateur** — Observer quelques personnes (cinq suffisent pour trouver l'essentiel) réaliser des tâches sur un prototype ou un produit, sans les aider, pour voir où elles butent. → Partie 5 (ch. 5.4.0)
+
 **TextTrack** — Objet JavaScript d'une piste de texte d'un média (sous-titres, chapitres) ; en mode `hidden`, il signale chaque repère par `cuechange` sans l'afficher. → Partie 3 (ch. 3.2.6)
 
 **Thème enfant** — Thème qui hérite d'un thème parent et ne contient que les différences (style.css, functions.php, theme.json, modèles) ; survit aux mises à jour du parent. → Partie 2 (ch. 2.8.2)
@@ -401,7 +421,7 @@ sidebar:
 
 **Union** — Type « A ou B », noté `A | B` : `string | null`, ou une union de littéraux `'cb' | 'paypal' | 'virement'` qui limite les valeurs autorisées. → Partie 2 (ch. 2.2.2)
 
-**Union discriminée** — Union d'objets distingués par un champ littéral commun (`type`, `statut`) : tester ce champ suffit à TypeScript pour savoir quelles autres propriétés existent. → Partie 2 (ch. 2.2.2)
+**Union discriminée** — Union d'objets distingués par un champ littéral commun (`type`, `statut`) : tester ce champ suffit à TypeScript pour savoir quelles autres propriétés existent. → Parties 2 (ch. 2.2.2) et 3 (ch. 3.3.7)
 
 **`unknown`** — Type d'une valeur dont on ne sait encore rien (réponse JSON, erreur d'un `catch` en mode strict) : il faut la vérifier avant de s'en servir. À préférer à `any`, qui désactive toute vérification. → Partie 2 (ch. 2.2.1)
 
@@ -411,13 +431,13 @@ sidebar:
 
 **Validation côté serveur** — Vérification par le serveur de toute donnée reçue, réponse `400` si elle est invalide. Indispensable : la validation du formulaire peut être contournée par n'importe quelle requête. → Parties 2 (ch. 2.6.1) et 3 (ch. 3.3.2)
 
-**Versionnage sémantique (semver)** — Numéro MAJEUR.MINEUR.CORRECTIF : une rupture d'API impose une version majeure. → Partie 5 (ch. 5.7.5)
+**Versionnage sémantique (semver)** — Numéro MAJEUR.MINEUR.CORRECTIF : une rupture d'API impose une version majeure. → Parties 4 (ch. 4.1.6) et 5 (ch. 5.7.5)
 
 **Visualisation de données** — Représentation graphique d'indicateurs tirés d'un jeu de données (barres, courbes, cartes…), choisie pour servir un message et rendue accessible par un tableau équivalent. → Partie 3 (ch. 3.6)
 
 **Vitest** — Framework de tests unitaires rapide, compatible Vite. Utilisé avec Testing Library pour tester les composants comme un utilisateur. → Partie 4 (ch. 4.1.3)
 
-**WCAG (Web Content Accessibility Guidelines)** — Recommandations du W3C pour l'accessibilité web. Niveau AA = niveau visé par la plupart des réglementations (le RGAA en France s'appuie sur lui). Couvre le contraste, la navigation clavier, les alternatives textuelles, les formulaires. → Parties 2 (ch. 2.5.3) et 5 (ch. 5.7.2)
+**WCAG (Web Content Accessibility Guidelines)** — Recommandations du W3C pour l'accessibilité web. Niveau AA = niveau visé par la plupart des réglementations (le RGAA en France s'appuie sur lui). Couvre le contraste, la navigation clavier, les alternatives textuelles, les formulaires. → Parties 2 (ch. 2.5.3), 3 (ch. 3.8.2) et 5 (ch. 5.7.2)
 
 **Web Component** — Standard du navigateur pour créer des balises HTML custom (`<carte-membre>`). Fonctionne sans framework ni dépendance. Lit (Google) les rend plus ergonomiques. → Partie 3 (ch. 3.2.1)
 

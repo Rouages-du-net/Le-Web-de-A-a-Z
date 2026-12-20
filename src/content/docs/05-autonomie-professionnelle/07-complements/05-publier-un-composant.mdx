@@ -319,9 +319,11 @@ documenté est une promesse.
   explanation="La plage ^1.4.2 accepte toute version 1.x.y supérieure ou égale à 1.4.2, donc la 1.5.0. Sans lockfile pour figer la version, npm prend la plus récente de la plage. npm ne sait rien du contenu : il fait confiance au numéro. Le composant fonctionne, mais l'événement porte désormais un autre nom, et l'écouteur de l'application ne se déclenche plus, sans aucune erreur. C'est pour cela qu'un renommage d'événement impose une version majeure (2.0.0), que ^1.4.2 n'aurait pas acceptée. Le lockfile commité protège les installations existantes, pas les mises à jour."
 />
 
-Avant 1.0.0, la règle est plus souple : la série `0.x` signale une API encore instable, et npm
-interprète `^0.3.1` comme « 0.3.x seulement » (une `0.4.0` peut tout casser). Passez en 1.0.0 dès
-que d'autres projets dépendent du composant.
+Les plages (`^`, `~`), le cas particulier des versions `0.x` et le lockfile sont expliqués du côté
+de celui qui installe, au S4, dans
+[Outiller un projet front](/04-specialisation/01-front-profondeur/06-outillage-front/#versions-sémantiques-et-plages).
+Du côté de celui qui publie, une seule règle en plus : la série `0.x` annonce une API instable ;
+passez en 1.0.0 dès que d'autres projets dépendent du composant.
 
 `npm version` met à jour le numéro, crée le commit et l'étiquette Git correspondants :
 

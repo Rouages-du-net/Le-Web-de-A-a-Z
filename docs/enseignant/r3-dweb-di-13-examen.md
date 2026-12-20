@@ -2,35 +2,43 @@
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
-> **Passage au PN 2027 (lot 2) :** le PN 2027 recentre la ressource sur la modélisation (3.3.7,
-> nouveau), le contrôleur et la route, le back office et les profils (rôles et droits). Les cookies
-> et la session passent en R3.14 ; le MVC, le téléversement et le traitement par lot deviennent des
-> options ; 3.5.3 à 3.5.5 sortent du plan. Retirez ou adaptez les questions qui portent sur ces
-> points, et ajoutez une question de modélisation (états, transitions) tirée de 3.3.7.
+Conforme au PN 2027 (lot 6). La question sur les attributs du cookie de session (désormais en
+R3.14) est remplacée par une question de modélisation (3.3.7 : table des transitions, garde,
+fonction de transition pure) ; les questions de patterns se limitent à 3.5.2 (Factory, Singleton,
+injection de dépendances), 3.5.3 et 3.5.5 étant sortis du plan. La session reste **fournie** dans
+le projet de la partie B, comme en séance B7.
 
 | | |
 |---|---|
-| **Ressource** | R3.DWeb-DI.13 Développement back (PN 2027 : AC24.02, AC24.03) |
-| **Chapitres évalués** | 3.1.4 Objets et classes · 3.3.1 Comprendre le back-end · 3.3.2 API REST · 3.3.4 Bases de données · 3.3.5 Sessions et droits · 3.3.6 Back office · 3.5.1 à 3.5.5 Patterns de conception |
-| **Format** | Prédiction et lecture de code sur papier (35 min) ; audit et développement d'une API fournie (1 h 50) ; oral au poste (15 min) |
-| **Durée totale** | 2 h 25 de composition, plus 15 min d'oral |
+| **Ressource** | R3.DWeb-DI.13 Développement back, PN 2027 (20 h dont 10 de TP) ; AC24.02 « Modéliser les traitements et parcours utilisateurs au sein d’une application web » ; AC24.03 « Mettre en place un back office ». Au PN 2022 : R3.13 |
+| **Chapitres évalués** | 3.1.4 Objets et classes · 3.3.1 Comprendre le back-end · 3.3.2 API REST · 3.3.4 Bases de données · 3.3.5 Sessions et droits (rôles et droits ; la session est fournie) · 3.3.6 Back office (CRUD et profils) · 3.3.7 Modéliser une interface · 3.5.1 et 3.5.2 Pourquoi des patterns, patterns de création |
+| **Format** | Prédiction, lecture de code et modélisation sur papier (30 min) ; audit et développement d'une API fournie (1 h 50) ; oral au poste (10 min par étudiant, pendant la partie B) |
+| **Durée totale** | 2 h 20 de composition (séance B10 du plan : 2 h 30, dix minutes de marge pour l'installation), oral compris dans la partie B |
 | **Note** | /20 : A papier /6, B machine /10, C oral /4 |
+
+Correspondance avec les AC : la table des transitions (A5), la matrice des droits et le parcours
+« ses créneaux » modélisent des traitements et des parcours (AC24.02) ; l'API de gestion des
+bénévoles, avec ses rôles, sa suppression réservée et ses statistiques, est un back office
+(AC24.03).
 
 ## Conditions
 
 - **Documents autorisés** : le livre, MDN, les documentations d'Express, d'express-session et de
   better-sqlite3. **IA non autorisée.**
-- **Pourquoi** : le chapitre 3.3.5 pose la méthode « Spécifier les droits, puis les prouver » et
-  3.3.6 « Attaquer le téléversement généré » : l'étudiant doit pouvoir écrire lui-même une matrice
-  des droits, la transformer en preuves exécutables, trouver une faille de contrôle d'accès et la
-  corriger. Ce sont des compétences de vérification ; elles s'évaluent sans l'outil que l'on
+- **Pourquoi** : le chapitre 3.3.5 pose la méthode « Spécifier les droits, puis les prouver », et
+  3.3.7 se termine par « Spécifier pour une IA » : l'étudiant doit pouvoir écrire lui-même une
+  matrice des droits ou une table des transitions, la transformer en preuves exécutables, trouver
+  une faille de contrôle d'accès et la corriger. Ce sont des compétences de vérification ; elles s'évaluent sans l'outil que l'on
   apprend à vérifier.
 - **Postes** : Node.js LTS ; projet fourni avec `node_modules` installé (pas de réseau nécessaire).
   La base est en mémoire, recréée à chaque démarrage : un étudiant qui casse ses données relance le
   serveur.
 - **Rendu** : `src/`, `verifier-droits.ts` et `reponses.md`.
+- **Oral** : l'enseignant appelle les étudiants un par un pendant la partie B (dix minutes, au
+  poste). Avec plus de dix étudiants par surveillant, prévoyez un second examinateur, ou l'oral au
+  début de la séance suivante.
 
-## Partie A : prédire et lire (papier, 35 min, /6)
+## Partie A : prédire, lire et modéliser (papier, 30 min, /6)
 
 **A1 (1 pt).** Une requête `GET /api/creneaux` arrive. Que se passe-t-il ? Proposez deux
 corrections.
@@ -56,7 +64,7 @@ app.use('/api', exigerConnexion);
 app.get('/api/mes-creneaux', mesCreneaux);
 ```
 
-**A3 (1,5 pt).** Le poste `bar` a 9 créneaux de 3 places. Huit n'ont aucun inscrit, le créneau 1
+**A3 (1,25 pt).** Le poste `bar` a 9 créneaux de 3 places. Huit n'ont aucun inscrit, le créneau 1
 en a deux. Que renvoie cette requête pour la ligne `bar` ? Quelles colonnes sont fausses, et
 comment les corriger ?
 
@@ -78,11 +86,28 @@ GROUP BY c.poste;
 4. Une bénévole s'inscrit à un créneau déjà complet.
 5. Une requête sans cookie de session demande `/api/mes-creneaux`.
 
-**A5 (0,5 pt).** Le cookie de session porte `HttpOnly`, `SameSite=Lax` et, en production,
-`Secure`. Contre quoi chacun protège-t-il ? Pourquoi appeler `req.session.regenerate` à la
-connexion ?
+**A5 (1 pt).** Dans le back office, une demande d'inscription d'un bénévole à un créneau suit
+cette table des transitions.
 
-**A6 (1 pt).** Nommez le pattern de chaque extrait et le problème qu'il règle.
+| État de départ | Événement | Garde | Action | État d'arrivée |
+|---|---|---|---|---|
+| (initial) | | | | `demandee` |
+| `demandee` | `ACCEPTER(p)` | p > 0 (il reste p places) | prévenir le bénévole | `acceptee` |
+| `demandee` | `ACCEPTER(p)` | p = 0 | | `liste_attente` |
+| `demandee` | `REFUSER(m)` | | prévenir le bénévole | `refusee`, avec le motif m |
+| `liste_attente` | `PLACE_LIBEREE` | | prévenir le bénévole | `acceptee` |
+| `liste_attente` | `ANNULER` | | | `annulee` |
+| `acceptee` | `ANNULER` | | libérer la place | `annulee` |
+
+1. Partant de l'état initial, on reçoit : `ACCEPTER(0)`, `REFUSER('doublon')`, `PLACE_LIBEREE`,
+   `ACCEPTER(2)`, `ANNULER`. Donnez l'état après chaque événement. Lesquels sont ignorés ?
+   Quelles actions ont été exécutées ?
+2. Écrivez le type `Etat` (union discriminée, chaque état avec ses données), puis le
+   `case 'demandee'` de la fonction `transition(etat, evt)`. Où l'action « prévenir le bénévole »
+   doit-elle être exécutée ?
+
+**A6 (0,75 pt).** Nommez le pattern de création de chaque extrait (chapitre 3.5.2) et le problème
+qu'il règle.
 
 ```ts
 // (a)
@@ -94,36 +119,61 @@ export class CreneauModele {
   constructor(private readonly db: Database) {}
   trouver(id: number): Creneau | undefined { /* … SQL … */ }
 }
-// (c)
-function avecCache(source: SourceMeteo, dureeMs: number): SourceMeteo {
-  const memoire = new Map<string, { valeur: Meteo; expire: number }>();
-  return {
-    async lire(ville) {
-      const deja = memoire.get(ville);
-      if (deja && deja.expire > Date.now()) return deja.valeur;
-      const valeur = await source.lire(ville);
-      memoire.set(ville, { valeur, expire: Date.now() + dureeMs });
-      return valeur;
-    },
-  };
-}
+const creneaux = new CreneauControleur(new CreneauModele(db));
+// (c) src/db.ts, importé par tous les modèles
+export const db = new Database(':memory:');
 ```
 
 ### Réponses attendues (A)
 
-A1, A2 et A3 ont été exécutés (Express 5, better-sqlite3, données de la partie B).
+A1, A2 et A3 ont été exécutés (Express 5, better-sqlite3, données de la partie B) ; le corrigé de
+A5 a été compilé (`tsc --strict`) et rejoué sur la séquence.
 
 | | Réponse | Chapitre |
 |---|---|---|
 | A1 | `TypeError: Cannot read properties of undefined (reading 'modele')`, réponse **500** : la méthode est passée sans son objet, `this` vaut `undefined`. Corrections : `creneaux.liste.bind(creneaux)`, une fonction fléchée `(req, res) => creneaux.liste(req, res)`, ou déclarer `liste` comme propriété fléchée dans la classe (ce que fait le projet de la partie B) | 3.1.4 « `this` : l'objet à gauche du point » |
-| A2 | **200** (déclarée avant le middleware : les statistiques fuient), **401**, **401** (le middleware répond avant le 404), **404** (hors `/api`) | 3.3.5, quiz sur l'ordre ; 3.5.5 « Middleware » |
+| A2 | **200** (déclarée avant le middleware : les statistiques fuient), **401**, **401** (le middleware répond avant le 404), **404** (hors `/api`) | 3.3.5, quiz sur l'ordre des middlewares |
 | A3 | `bar`, **10**, 2, **30**. `COUNT(*)` compte les lignes de la jointure (le créneau 1 apparaît deux fois) : `COUNT(DISTINCT c.id)`. `SUM(c.places)` additionne aussi deux fois le créneau 1 : sous-requête, ou agrégation des créneaux avant la jointure. `inscrits` est juste (`COUNT(colonne)` ignore les `NULL`) | 3.3.4 « Croiser et regrouper » |
 | A4 | 1. **403** ; 2. **204** (ou 200 avec un corps) ; 3. **400** ; 4. **409** ; 5. **401** | 3.3.2 « Valider les entrées, choisir le bon code » ; 3.3.5 « Rôles et droits d'accès » |
-| A5 | `HttpOnly` : le script de la page (et donc une injection XSS) ne lit pas le cookie ; `SameSite=Lax` : pas envoyé sur un `POST` venu d'un autre site (CSRF) ; `Secure` : jamais envoyé en HTTP clair. `regenerate` : contre la fixation de session | 3.3.5 « Mettre en place `express-session` », « Se connecter » |
-| A6 | (a) Factory (une fonction qui fabrique un middleware configuré), au service d'une chaîne de middlewares (Chain of responsibility) ; (b) Repository (les données derrière une interface de méthodes) avec injection de dépendances (la base est passée au constructeur, remplaçable par une base de test) ; (c) Decorator : même interface `SourceMeteo`, comportement ajouté (cache) en enveloppant. Accepter Proxy pour (c) si l'étudiant le justifie (interception des accès) | 3.5.2 « Factory », « Injection de dépendances » ; 3.5.3 « Decorator », « Proxy » ; 3.5.5 « Repository », « Middleware » |
+| A5 | 1. `liste_attente` ; `liste_attente` (**`REFUSER` ignoré** : absent de la table pour cet état) ; `acceptee` ; `acceptee` (**`ACCEPTER` ignoré**) ; `annulee`. Actions exécutées : « prévenir le bénévole » (à `PLACE_LIBEREE`), « libérer la place » (à `ANNULER`). 2. Voir ci-dessous. L'action se fait **hors** de `transition`, qui reste pure : le code appelant compare l'état avant et après, et agit | 3.3.7 « L'automate fini », « Le diagramme d'états-transitions », « Traduire en TypeScript » |
+| A6 | (a) **Factory** : une fonction fabrique un middleware configuré (un par liste de rôles) sans répéter son code ; (b) **injection de dépendances** : la base est passée au constructeur au lieu d'être importée, une base de test peut la remplacer ; (c) **Singleton**, sous sa forme naturelle en JavaScript, le **module ES** : évalué une seule fois, il partage la même connexion à tous ceux qui l'importent | 3.5.2 « Factory — une fonction qui choisit quoi fabriquer », « Injection de dépendances — passer plutôt qu'importer », « Singleton — une seule instance partagée » (« La forme naturelle en JS : le module ES ») |
 
-Barème : A1 0,5 + 0,5 ; A2 0,25 par requête ; A3 0,5 par colonne bien jugée (valeur et
-correction) ; A4 0,2 par cas ; A5 0,25 + 0,25 ; A6 0,33 par extrait.
+Corrigé de A5, question 2 (toute écriture équivalente est acceptée) :
+
+```ts
+type Etat =
+  | { nom: 'demandee' }
+  | { nom: 'liste_attente' }
+  | { nom: 'acceptee' }
+  | { nom: 'refusee'; motif: string }
+  | { nom: 'annulee' };
+
+type Evenement =
+  | { type: 'ACCEPTER'; placesRestantes: number }
+  | { type: 'REFUSER'; motif: string }
+  | { type: 'PLACE_LIBEREE' }
+  | { type: 'ANNULER' };
+
+function transition(etat: Etat, evt: Evenement): Etat {
+  switch (etat.nom) {
+    case 'demandee':
+      if (evt.type === 'ACCEPTER') {
+        return evt.placesRestantes > 0 ? { nom: 'acceptee' } : { nom: 'liste_attente' }; // la garde
+      }
+      if (evt.type === 'REFUSER') return { nom: 'refusee', motif: evt.motif };
+      return etat; // ignoré
+    // … un case par état ; refusee et annulee renvoient etat (états finaux)
+  }
+}
+```
+
+Erreurs à repérer : un `fetch` ou un envoi de courriel dans `transition` (3.3.7, « Mettre l'appel
+réseau dans la fonction de transition ») ; une exception levée pour un événement non prévu (le
+modèle l'ignore) ; deux booléens `acceptee` et `enAttente` au lieu d'une union.
+
+Barème : A1 0,5 + 0,5 ; A2 0,25 par requête ; A3 0,25 par colonne bien jugée, plus 0,25 par
+correction des deux colonnes fausses ; A4 0,2 par cas ; A5 0,5 (états, ignorés, actions) + 0,5
+(type, garde, action hors de la fonction) ; A6 0,25 par extrait.
 
 ## Partie B : auditer et développer (machine, 1 h 50, /10)
 
@@ -463,7 +513,8 @@ console.log('Matrice des droits respectée.');
 >   uniquement.
 > - **B5.** `statistiques()` : pour chaque poste, le nombre de créneaux, d'inscrits et le total des
 >   places. Écrivez dans `reponses.md`, **avant** de coder, les valeurs attendues pour `bar`.
-> - **B6.** Dans `reponses.md`, citez deux patterns du chapitre 3.5 présents dans ce projet, avec le
+> - **B6.** Dans `reponses.md`, citez deux patterns de création ou principes du chapitre 3.5.2
+>   (Factory, Builder, Singleton, injection de dépendances) présents dans ce projet, avec le
 >   fichier et la raison de leur présence (deux phrases chacun).
 >
 > À la fin : `npm run check` sans erreur, et `npm run droits` affiche « Matrice des droits
@@ -604,11 +655,12 @@ Avec `COUNT(*)` et `SUM(c.places)` (A3), `bar` donne 10 créneaux et 30 places :
 attendue écrite **avant** qui permet à l'étudiant de le voir. Accepter toute requête juste (deux
 requêtes assemblées en TypeScript, sous-requête dans le `FROM`).
 
-**B6** (exemples acceptés) : Repository (`CreneauModele`, `UtilisateurModele` : le SQL derrière des
-méthodes, les contrôleurs ne voient pas la base) ; injection de dépendances (`new CreneauModele(db)`
-dans `server.ts` : une base de test peut être passée à la place) ; Middleware ou Chain of
-responsibility (`exigerConnexion`, `exigerRole`, `express.json`, `sessions`) ; Factory
-(`exigerRole` fabrique un middleware configuré) ; MVC (modèles, contrôleurs, la vue est le JSON).
+**B6** (exemples acceptés) : injection de dépendances (`new CreneauModele(db)` dans `server.ts` : une
+base de test peut être passée à la place) ; Factory (`exigerRole` fabrique un middleware
+configuré) ; Singleton sous forme de module ES (`db` dans `src/db.ts`, `sessions` dans
+`src/session.ts` : une seule instance partagée par tous les imports). Accepter aussi, s'il est
+justifié, un pattern vu ailleurs (Repository pour les modèles, MVC en rappel du S2), sans que
+cela soit exigé.
 
 ### Barème B (/10)
 
@@ -621,7 +673,9 @@ responsibility (`exigerConnexion`, `exigerRole`, `express.json`, `sessions`) ; F
 | B5 statistiques | 1,5 | Valeurs attendues écrites avant, requête juste (pas de double comptage) |
 | B6 patterns | 1 | Deux patterns bien situés et justifiés |
 
-## Partie C : oral au poste (15 min, /4)
+## Partie C : oral au poste (10 min, /4)
+
+Deux questions (1 pt chacune), puis une modification en direct (2 pts).
 
 - « Votre script prouve-t-il que la faille B3 a disparu, ou seulement qu'elle a disparu pour Tom ?
   Que faudrait-il ajouter ? » (Ce que la preuve couvre, ce qu'elle ne couvre pas.)
@@ -629,7 +683,9 @@ responsibility (`exigerConnexion`, `exigerRole`, `express.json`, `sessions`) ; F
   (3.3.5 « Cacher le bouton ne protège rien ».)
 - « Pourquoi `liste` est-elle écrite `liste = (req, res) => …` dans la classe ? Que se passerait-il
   avec une méthode classique ? » (Lien avec A1.)
-- « Que deviennent les sessions quand le serveur redémarre ? Et en production ? »
+- « Dessinez les états d'un créneau vus par la coordination (ouvert, complet, annulé…) et la
+  transition que déclenche une inscription. Où vérifiez-vous la garde "il reste une place" :
+  dans le modèle, dans le contrôleur ? » (3.3.7, et le lien avec la route.)
 - « Montrez-moi l'injection de dépendances à l'œuvre : comment testeriez-vous `CreneauModele`
   sans toucher à la base de l'application ? »
 
@@ -663,5 +719,8 @@ responsibility (`exigerConnexion`, `exigerRole`, `express.json`, `sessions`) ; F
   `PATCH` qui modifie un créneau sans contrôle de rôle.
 - **A3** : changez le poste et le nombre d'inscrits du créneau doublé ; ajoutez un `AVG(places)`
   (faussé de la même façon). Exécutez la requête sur la base avant de distribuer.
-- **A6** : remplacez (c) par un Adapter (une API météo externe traduite vers l'interface du
-  projet) ou un Observer (abonnement aux changements d'un panier).
+- **A5** : la commande d'un atelier (`panier`, `payee`, `preparee`, `retiree`, `annulee`), ou le
+  lecteur audio de l'exercice de 3.3.7. Rejouez la séquence avec la fonction `transition` avant de
+  distribuer.
+- **A6** : remplacez (c) par un Builder (un objet d'options pour construire une requête de
+  recherche, 3.5.2 « En TypeScript, l'objet d'options suffit souvent »).

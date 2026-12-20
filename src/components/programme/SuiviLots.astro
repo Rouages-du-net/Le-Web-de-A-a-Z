@@ -12,7 +12,9 @@ interface Props {
 }
 const { vue } = Astro.props;
 
-const etats: Etat[] = ['couvert', 'partiel', 'a-venir', 'hors-perimetre'];
+// Un état qu'aucun AC n'a plus (« à venir » depuis la fin du lot 6) n'a pas de colonne.
+const etatsPossibles: Etat[] = ['couvert', 'partiel', 'a-venir', 'hors-perimetre'];
+const etats = etatsPossibles.filter((e) => COUVERTURE.some((c) => c.etat === e));
 const avecCompetence = COUVERTURE.map((c) => {
   const ac = acPn2027(c.code);
   if (!ac) throw new Error(`<SuiviLots> : ${c.code} absent de src/data/pn-2027.ts.`);

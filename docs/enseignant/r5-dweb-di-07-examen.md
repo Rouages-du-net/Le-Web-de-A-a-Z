@@ -2,26 +2,33 @@
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
-> **Passage au PN 2027 (lot 4) :** ce fichier s'appelait `r5-dweb-di-06-examen.md`. Le back avancé
-> (R5.DWeb-DI.06, 50 h) est fondu avec le front avancé dans R5.DWeb-DI.07 Architecture de développement
-> full stack (60 h dont 30 de TP, AC34.01, AC34.02, AC34.04, AC34.06) ; c'est l'épreuve de la ressource
-> (séance FS14 du plan, 2 h 30). Le sujet couvre l'architecture (5.2.2, 5.2.3) et le temps réel (5.2.1) :
-> il reste valable. À ajouter si possible : une question sur MVC et les patrons (5.2.4), une sur les
-> tests générés par l'IA (5.2.5, prouver un test). L'ancienne cible « AC34.05 » (hébergement au PN
-> 2022) ne s'applique plus : au PN 2027, ce code désigne l'intégration de fonctionnalités d'IA.
+Conforme au PN 2027 (lot 6). Ce fichier s'appelait `r5-dweb-di-06-examen.md` (R5.DWeb-DI.06 Back
+avancé, PN 2022). C'est l'épreuve de la ressource (séance FS14 du plan, 2 h 30). Le lot 6 ajoute une
+question sur MVC et les patrons (A6, 5.2.4) et une sur les tests générés par l'IA (A7, 5.2.5), et
+ramène l'ensemble à 2 h 20 de composition, oral compris pendant la partie B. L'ancienne cible
+« AC34.05 » (hébergement au PN 2022) ne s'applique plus : au PN 2027, ce code désigne l'intégration
+de fonctionnalités d'IA, qui relève de R5.DWeb-DI.08.
 
 | | |
 |---|---|
-| **Ressource** | R5.DWeb-DI.07 Architecture de développement full stack (PN 2027 : AC34.02 ; au PN 2022 : R5.DWeb-DI.06, AC34.02 et AC34.05) |
-| **Chapitres évalués** | 5.2.2 Monolithe ou microservices · 5.2.3 Tâches asynchrones · rappels de 5.2.1 WebSockets (temps réel, reconnexion) et de 4.2 Développement back |
-| **Format** | Note d'architecture et prédictions sur papier (40 min) ; refonte d'une route synchrone en tâches asynchrones idempotentes, sur machine (1 h 40) ; oral au poste avec une contrainte qui change (15 min) |
-| **Durée totale** | 2 h 20 de composition, plus 15 min d'oral |
+| **Ressource** | R5.DWeb-DI.07 Architecture de développement full stack, PN 2027 (60 h dont 30 de TP) ; AC évalués ici : AC34.02 « Développer à l’aide d’un framework de développement côté serveur » ; AC34.04 « Piloter et combiner des outils IA pour le développement et le déploiement en continu » ; AC34.06 « Optimiser l'expérience utilisateur d'une application ». Au PN 2022 : R5.DWeb-DI.06 |
+| **Chapitres évalués** | 5.2.2 Microservices et architecture · 5.2.3 Tâches asynchrones · 5.2.4 MVC et patrons au niveau 3 · 5.2.5 Tests et documentation générés par l'IA · rappels de 5.2.1 WebSockets (oral) et de 4.2 Développement back |
+| **Format** | Décisions, lecture de code et prédictions sur papier (40 min) ; refonte d'une route synchrone en tâches asynchrones idempotentes, sur machine (1 h 40) ; oral au poste avec une contrainte qui change (10 min par étudiant, pendant la partie B) |
+| **Durée totale** | 2 h 20 de composition (séance FS14 du plan : 2 h 30, dix minutes de marge pour l'installation), oral compris dans la partie B |
 | **Note** | /20 : A papier /6, B machine /9, C oral /5 |
+
+Correspondance avec les AC : la refonte de la partie B, la lecture d'une architecture NestJS (A6) et
+les décisions de découpage (A4, A5) relèvent de AC34.02 ; juger une suite de tests générés et le
+score d'un outil de mutation (A7) relève de AC34.04 (« piloter un outil, et combiner ses résultats
+avec d'autres outils qui les vérifient », 5.2.5) ; répondre en 202 avec un statut lisible, et en mode
+dégradé quand un service tarde (A1, B), relève de AC34.06. **AC34.01** (framework côté client)
+n'est pas évalué par cette épreuve : il l'est par le projet court, variante d'évaluation recentrée sur
+le rendu (5.1.1) et le WebSocket (5.2.1), ou dans la SAÉ du semestre.
 
 ## Conditions
 
-- **Documents autorisés** : le livre, MDN, la documentation d'Express, de better-sqlite3 et de
-  Vitest. **IA non autorisée pendant l'épreuve.**
+- **Documents autorisés** : le livre, MDN, la documentation d'Express, de better-sqlite3, de NestJS
+  et de Vitest. **IA non autorisée pendant l'épreuve.**
 - **Pourquoi** : le S5 du livre est celui du jugement (« Le S5 vous apprend de quoi ça dépend »).
   Cette épreuve porte sur des décisions (découper ou non, attendre ou déléguer, réessayer ou non)
   et sur la propriété la plus difficile à obtenir d'un code généré : qu'il reste juste quand il est
@@ -31,10 +38,16 @@ Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 - **Postes** : Node.js LTS, projet fourni avec `node_modules` ; aucun Redis nécessaire : la file
   est écrite dans SQLite (même principe que BullMQ, que le chapitre 5.2.3 présente).
 - **Rendu** : `src/`, `tests/` (ou `*.test.ts`), `decisions.md`.
+- **Oral** : l'enseignant appelle les étudiants un par un pendant la partie B (dix minutes, au
+  poste). Avec plus de neuf étudiants par surveillant, prévoyez un second examinateur, ou l'oral
+  au début de la séance suivante.
 
 ## Partie A : décider et prédire (papier, 40 min, /6)
 
-**A1 (1 pt).** Combien de temps prennent, environ, la version A puis la version B ? Laquelle
+Chaque réponse est justifiée en une ou deux phrases : une réponse juste sans justification vaut la
+moitié des points.
+
+**A1 (0,75 pt).** Combien de temps prennent, environ, la version A puis la version B ? Laquelle
 choisir si l'appel « avis » échoue une fois sur dix, et que faut-il ajouter ?
 
 ```ts
@@ -45,7 +58,7 @@ const a = await appel(120, 'client'); const b = await appel(80, 'stock'); const 
 const [x, y, z] = await Promise.all([appel(120, 'client'), appel(80, 'stock'), appel(200, 'avis')]);
 ```
 
-**A2 (1 pt).** Une page a besoin de quatre services, chacun disponible 99,5 % du temps, pannes
+**A2 (0,5 pt).** Une page a besoin de quatre services, chacun disponible 99,5 % du temps, pannes
 indépendantes. Quelle disponibilité pour la page ? Combien d'heures d'indisponibilité par mois de
 30 jours, contre combien pour un seul service ?
 
@@ -60,7 +73,7 @@ async function crediterEtNotifier(commande: Commande) {
 }
 ```
 
-**A4 (1,5 pt).** Pour chaque situation, monolithe modulaire ou services séparés ? Justifiez par
+**A4 (1 pt).** Pour chaque situation, monolithe modulaire ou services séparés ? Justifiez par
 les signaux du chapitre 5.2.2, pas par la mode.
 
 1. Une association, deux développeurs, une boutique et un agenda, 300 commandes par an.
@@ -68,25 +81,146 @@ les signaux du chapitre 5.2.2, pas par la mode.
    génération de billets PDF livré deux fois par an et gourmand en CPU les jours d'ouverture.
 3. Un projet étudiant de SAÉ : « on veut faire des microservices pour apprendre ».
 
-**A5 (1,5 pt).** Dans une boutique, classez chaque interaction en appel synchrone ou message
+**A5 (0,75 pt).** Dans une boutique, classez chaque interaction en appel synchrone ou message
 asynchrone, et dites ce qu'implique votre choix pour l'utilisateur : vérifier le stock avant
 d'ajouter au panier ; envoyer le reçu ; créditer les points de fidélité ; débiter la carte
 bancaire ; prévenir l'entrepôt.
 
+**A6 (1 pt).** Une application de réservation de séances, écrite avec NestJS. La séance 1 a une jauge
+de 50 places, dont 48 sont déjà réservées. Le `ValidationPipe` est installé globalement
+(`whitelist: true, transform: true`).
+
+```ts
+import { Body, ConflictException, Controller, Injectable, Module, NotFoundException, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { IsInt, IsPositive, IsString } from 'class-validator';
+
+export class CreerReservationDto {
+  @IsString() nom!: string;
+  @IsInt() @IsPositive() places!: number;
+}
+
+export class LigneImportDto extends CreerReservationDto {
+  @IsInt() @IsPositive() seanceId!: number;
+}
+
+// Accès aux données (en mémoire pour l'exemple)
+@Injectable()
+export class ReservationsDepot {
+  private seances = new Map([[1, { id: 1, jauge: 50 }]]);
+  private reservations: { seanceId: number; nom: string; places: number }[] = [
+    { seanceId: 1, nom: 'Groupe scolaire', places: 48 },
+  ];
+  seance(id: number) { return this.seances.get(id); }
+  placesPrises(seanceId: number) {
+    return this.reservations.filter((r) => r.seanceId === seanceId).reduce((s, r) => s + r.places, 0);
+  }
+  creer(seanceId: number, r: { nom: string; places: number }) {
+    this.reservations.push({ seanceId, nom: r.nom, places: r.places });
+    return { seanceId, nom: r.nom, places: r.places };
+  }
+}
+
+@Controller('seances/:id/reservations')
+export class ReservationsController {
+  constructor(private readonly depot: ReservationsDepot) {}
+
+  @Post()
+  creer(@Param('id', ParseIntPipe) seanceId: number, @Body() dto: CreerReservationDto) {
+    const seance = this.depot.seance(seanceId);
+    if (!seance) throw new NotFoundException('Séance inconnue');
+    if (this.depot.placesPrises(seanceId) + dto.places > seance.jauge) {
+      throw new ConflictException('Jauge atteinte');
+    }
+    return this.depot.creer(seanceId, dto);
+  }
+}
+
+// Ajouté plus tard : l'import du fichier envoyé par les établissements scolaires
+@Controller('imports')
+export class ImportsController {
+  constructor(private readonly depot: ReservationsDepot) {}
+
+  @Post('reservations')
+  importer(@Body() lignes: LigneImportDto[]) {
+    return lignes.map((l) => this.depot.creer(l.seanceId, l));
+  }
+}
+
+@Module({
+  controllers: [ReservationsController, ImportsController],
+  providers: [ReservationsDepot],
+})
+export class ReservationsModule {}
+```
+
+1. Répondez aux quatre questions du chapitre 5.2.4 pour ce module : par où entre une requête, où vit
+   le modèle, qu'est-ce qui produit la vue, quels patrons NestJS impose ici.
+2. Que répondent `POST /seances/1/reservations` avec `{ "nom": "Famille Diallo", "places": 3 }`,
+   puis `POST /imports/reservations` avec deux lignes de 3 places pour la séance 1 ? Combien de
+   places sont alors réservées ? Et une ligne d'import avec `"places": -5` ?
+3. Un camarade affirme : « `@Controller` est le patron Decorator ». Vrai ou faux ?
+4. Proposez la correction, en une phrase par élément modifié.
+
+**A7 (1 pt).** Un agent a généré ces tests pour une règle des conditions générales de vente :
+« livraison offerte à partir de 50 € d'achat, et toujours offerte aux adhérents ; sinon 4,90 € ».
+
+```ts
+// Règle (conditions générales de vente, article 4) : livraison offerte à partir de 50 € d'achat,
+// et toujours offerte aux adhérents ; sinon 4,90 €. Montants en centimes.
+export function fraisLivraison(totalCentimes: number, adherent: boolean): number {
+  if (adherent || totalCentimes > 5000) return 0;
+  return 490;
+}
+```
+
+```ts
+import { describe, it, expect } from 'vitest';
+import { fraisLivraison } from './livraison.ts';
+
+describe('fraisLivraison (tests générés)', () => {
+  it('A : offerte au-dessus du seuil', () => {
+    expect(fraisLivraison(6000, false)).toBe(0);
+  });
+  it('B : payante au seuil', () => {
+    expect(fraisLivraison(5000, false)).toBe(490);
+  });
+  it('C : un adhérent ne paie pas plus que le tarif', () => {
+    expect(fraisLivraison(1000, true)).toBeLessThanOrEqual(490);
+  });
+  it('D : payante sous le seuil', () => {
+    const attendu = 1000 > 5000 ? 0 : 490;
+    expect(fraisLivraison(1000, false)).toBe(attendu);
+  });
+});
+```
+
+Les quatre tests passent, et StrykerJS annonce un **score de mutation de 100 %** (7 mutants, 7 tués).
+
+1. Le code respecte-t-il la règle ? Quel test le cache, et comment l'agent l'a-t-il obtenu ?
+2. Classez C et D selon les formes de tests qui ne prouvent rien (5.2.5).
+3. Que dit, et que ne dit pas, ce score de 100 % ?
+4. Écrivez les trois cas (entrée et valeur attendue) qui manquent à la spécification.
+
 ### Réponses attendues (A)
 
-A1 et A2 ont été calculés et exécutés (Node 22).
+A1 et A2 ont été calculés et exécutés (Node 22). A6 a été exécuté avec NestJS 12.7 (code ci-dessus
+et corrigé) ; A7 avec Vitest 5.1 et StrykerJS 10.2 (`@stryker-mutator/vitest-runner`, `mutate`
+limité à `src/livraison.ts`).
 
 | | Réponse | Chapitre |
 |---|---|---|
 | A1 | A : environ **400 ms** (120 + 80 + 200) ; B : environ **200 ms** (le plus long). B, parce que les appels sont indépendants ; mais `Promise.all` rejette dès qu'un appel échoue : `Promise.allSettled` (afficher la page sans les avis), et un délai maximal par appel (`AbortSignal.timeout`) | 5.2.2 « Ce que coûte le réseau » |
 | A2 | 0,995⁴ ≈ **98,0 %**. Environ **14,3 h** par mois, contre **3,6 h** pour un seul service | 5.2.2, idem |
 | A3 | **20 points** et **deux** reçus : au rejeu, l'incrément et l'envoi recommencent. « 10 points » ou « un reçu » : 0. Correction : une tâche par effet, un état plutôt qu'un incrément (table des points crédités par commande, avec contrainte d'unicité, en transaction), une clé d'idempotence `recu-<commande>` transmise au prestataire | 5.2.3 « Échouer, réessayer, et ne pas le faire deux fois » |
-| A4 | 1. Monolithe (modulaire) : une équipe, faible charge. 2. Extraire la génération des billets (besoins de ressources et rythme de livraison différents), voire le paiement (équipe dédiée) ; le reste en monolithe modulaire, figuier étrangleur pour migrer. 3. Monolithe modulaire avec des frontières nettes ; « apprendre » justifie une expérience isolée, pas l'architecture d'un produit. Toute réponse argumentée par les signaux du chapitre est acceptée | 5.2.2 « Monolithe ou microservices », « Quand découper » |
+| A4 | 1. Monolithe (modulaire) : une équipe, faible charge. 2. Extraire la génération des billets (besoins de ressources et rythme de livraison différents), voire le paiement (équipe dédiée) ; le reste en monolithe modulaire, figuier étrangleur pour migrer. 3. Monolithe modulaire avec des frontières nettes ; « apprendre » justifie une expérience isolée, pas l'architecture d'un produit. Toute réponse argumentée par les signaux du chapitre est acceptée | 5.2.2 « Monolithe ou microservices », « Quand découper, et comment » |
 | A5 | Stock : synchrone (il faut la réponse), avec délai maximal et mode dégradé. Reçu, points, entrepôt : messages (peuvent attendre ; cohérence à terme : l'utilisateur voit « commande enregistrée », le reçu arrive ensuite). Débit : synchrone vis-à-vis du prestataire de paiement (l'utilisateur attend le verdict), avec une clé d'idempotence contre le double débit. Accepter un débit asynchrone s'il est assumé (commande « en attente de paiement ») | 5.2.2 « Communiquer : synchrone ou par messages » |
 
-Barème : A1 0,5 + 0,5 ; A2 0,5 + 0,5 ; A3 0,5 prédiction, 0,5 correction ; A4 0,5 par cas ; A5
-0,3 par interaction.
+| A6 | 1. Entrée et routage : les décorateurs `@Controller('seances/:id/reservations')`, `@Post()`. Modèle : **nulle part en propre** : la règle de jauge est dans le contrôleur, le dépôt ne porte que les données. Vue : l'objet JSON renvoyé. Patrons imposés : Module (`@Module`), injection de dépendances (le dépôt passé aux constructeurs), chaîne de responsabilité (pipes : `ParseIntPipe`, `ValidationPipe`). 2. **409** « Jauge atteinte » (48 + 3 > 50) ; l'import répond **201** et enregistre les deux lignes : **54** places pour 50 ; la ligne à −5 est aussi acceptée (201) : le `ValidationPipe` ne valide pas les éléments d'un tableau. 3. **Faux** : un décorateur TypeScript attache des métadonnées ; le rôle du patron Decorator est tenu par les *interceptors*. 4. Un `ReservationsService` porte la règle (le modèle), appelé par les deux contrôleurs ; `ParseArrayPipe({ items: LigneImportDto })` pour l'import ; idéalement, compter et créer dans une transaction (deux réservations simultanées) et décider si un import refusé en partie s'annule en entier | Mesuré : départ 409, 201, total 54, puis 201 pour −5 ; corrigé : 409 sur l'import, 400 « places must be a positive number ». La deuxième entrée qui recopie ou oublie la règle est le signal du chapitre (« Deux entrées sur la même règle ») | 5.2.4 « Quatre questions pour lire un framework », « Ce que le framework ne vérifie pas pour vous », « Choisir un découpage en modules » |
+| A7 | 1. **Non** : `> 5000` exclut 50 € pile (la règle dit « à partir de »). **B** le cache : sa valeur attendue (490 à 5 000) a été **lue dans le code**, elle fige le défaut. 2. C : **assertion faible** (un adhérent facturé 4,90 € la passe encore) ; D : **oracle recopié** (il refait le calcul du code, seuil compris). 3. Chaque mutant généré fait échouer au moins un test : les tests réagissent aux changements **du code**. Il ne dit pas que les valeurs attendues sont justes : le mutant `>=`, qui est la correction, est tué… par B. Et un oubli de la règle adhérent n'est pas parmi les mutants de l'outil. 4. 4 999 non adhérent → **490** ; 5 000 non adhérent → **0** ; 1 000 adhérent → **0**. Avec ces cas, le premier échoue sur le code ; une fois le code corrigé (`>=`), B échoue : on le **supprime**, il protégeait le défaut | Exécuté : 4/4 au vert ; Stryker 7/7 tués ; avec les trois cas, « 50 € : offerte » échoue ; après correction, seul B échoue | 5.2.5 « Spécifier avant de générer », « Un test qui n'a jamais échoué ne prouve rien », « Le test de mutation sur un vrai projet » |
+
+Barème : A1 0,5 durées + 0,25 choix et ajout ; A2 0,25 + 0,25 ; A3 0,5 prédiction, 0,5
+correction ; A4 1/3 par cas ; A5 0,15 par interaction ; A6 0,25 par sous-question ; A7 0,25 par
+sous-question.
 
 ## Partie B : rendre la commande asynchrone (machine, 1 h 40, /9)
 
@@ -525,9 +659,9 @@ Points de correction :
 | Tests | 2 | Les cinq preuves, dont le rejeu après « mort » du worker |
 | Garanties et limites | 0,5 | Justes et honnêtes |
 
-## Partie C : oral au poste (15 min, /5)
+## Partie C : oral au poste (10 min pendant la partie B, /5)
 
-Trois questions (1 pt chacune) et une contrainte qui change (2 pts).
+Deux questions au choix de l'examinateur (1,5 pt chacune) et une contrainte qui change (2 pts).
 
 - « Votre file garantit "au moins une fois". Montrez-moi la ligne qui fait qu'un job pris par un
   worker mort est repris. Que se passe-t-il si un traitement dure plus que `VERROU_MS` ? » (Deux
@@ -538,6 +672,11 @@ Trois questions (1 pt chacune) et une contrainte qui change (2 pts).
   envoyé pour la commande N » en base ; accepter qu'un plantage **pendant** l'appel puisse encore
   doubler l'envoi : exactement une fois n'existe pas.)
 - « Quand découperiez-vous l'envoi des courriels en un service séparé ? »
+- « Montrez-moi un de vos tests qui peut échouer. Si un agent l'avait écrit, comment sauriez-vous
+  que sa valeur attendue est juste ? » (Valeur venue de la règle, pas du code ; le voir échouer ;
+  5.2.5.)
+- « Écrivez en trois lignes l'ADR de votre choix "file dans SQLite plutôt que Redis" : alternative
+  écartée, et le signal qui vous ferait changer d'avis. » (5.2.4 « L'ADR, livrable du niveau 3 ».)
 
 **Contraintes qui changent (une au choix, 2 pts)** :
 
@@ -566,6 +705,11 @@ Trois questions (1 pt chacune) et une contrainte qui change (2 pts).
   d'images envoyées (miniatures).
 - **Effet non idempotent à corriger** : un appel à un prestataire de SMS facturé à l'envoi, un
   `stock = stock - 1`, une écriture dans un fichier.
+- **A6** : le même défaut dans Next.js (une règle dans une Server Function, une seconde entrée par un
+  *route handler*), à condition de ne pas reprendre le code des quiz du chapitre ; ou un découpage
+  par couche à transformer en découpage par domaine.
+- **A7** : une autre règle à seuil (tarif réduit jusqu'à 25 ans inclus, frais de retard à partir du
+  8ᵉ jour) ; rejouez le score de StrykerJS avant de l'annoncer dans l'énoncé.
 - **A1 et A2** : autres durées et autres disponibilités (99,9 % et trois services : 0,999³ ≈ 99,7 %,
   l'exemple du chapitre ; ne le réutilisez pas tel quel).
 - **Temps réel** : demander à la place du point 4 de pousser l'état des tâches par SSE, avec

@@ -10,13 +10,16 @@
 //   inconnu     code qui n'existe dans aucun des deux PN (coquille ?)
 // Il vérifie aussi que chaque <AC code="…" /> existe dans le PN 2027 (le build le vérifie aussi).
 //
+// Codes du PN 2022 cités à dessein (annexes de correspondance, historique) : <AC code="…" pn="2022" />
+// (ou `court`). Le code est vérifié dans les AC 2022 de src/data/correspondance-pn.ts et n'est pas
+// compté comme une citation en texte brut.
+//
 // Usage :
 //   npm run check:ac                    rapport, code de sortie 0
 //   npm run check:ac -- --strict        code de sortie 1 s'il reste une citation en texte brut
 //   npm run check:ac -- src/content/docs/01-fondations   limite le rapport à des chemins
 //   npm run check:ac -- --lignes        ajoute les numéros de ligne
-// Pas encore dans la CI : les 300 et quelques citations brutes sont remplacées lot par lot
-// (voir « Passage au PN 2027 » dans README.md).
+// Dans la CI depuis le lot 6 du passage au PN 2027 (étape « AC cités par <AC> », --strict).
 
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -54,6 +57,7 @@ async function* fichiers(dir, ext) {
 
 const RE_COMPOSANT = /<AC\b[^>]*?\/>/g;
 const RE_CODE_COMPOSANT = /\bcode=["']([^"']+)["']/;
+const RE_PN_COMPOSANT = /\bpn=["'](\d{4})["']/;
 const RE_AC = /\bAC\d{2}\.\d{2}\b/g;
 
 const LIBELLES = {
@@ -90,7 +94,9 @@ for (const { dir, ext } of DOSSIERS) {
     const sansComposants = texte.replace(RE_COMPOSANT, (m) => {
       composants++;
       const code = m.match(RE_CODE_COMPOSANT)?.[1];
-      if (!code || !acPn2027(code)) erreursComposant.push(`${rel} : ${m}`);
+      const pn = m.match(RE_PN_COMPOSANT)?.[1] ?? '2027';
+      const connu = pn === '2022' ? ac2022(code ?? '') : pn === '2027' ? acPn2027(code ?? '') : undefined;
+      if (!code || !connu) erreursComposant.push(`${rel} : ${m}`);
       return m.replace(/[^\n]/g, ' ');
     });
     const codes = new Map();
@@ -133,7 +139,7 @@ console.log(
 );
 
 if (erreursComposant.length) {
-  console.error(`\n${erreursComposant.length} composant(s) <AC> avec un code inconnu du PN 2027 :`);
+  console.error(`\n${erreursComposant.length} composant(s) <AC> avec un code inconnu du PN indiqué (2027 par défaut) :`);
   for (const e of erreursComposant) console.error(`  ${e}`);
   process.exit(1);
 }

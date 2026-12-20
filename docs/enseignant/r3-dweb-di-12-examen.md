@@ -1,30 +1,34 @@
-# R3.DWeb-DI.12 Développement front et événementiel (S3 ; R3.12 au PN 2022) : épreuve, sujet, corrigé, barème
+# R3.DWeb-DI.12 Développement front et événementiel (S3) : épreuve, sujet, corrigé, barème
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
-> **Passage au PN 2027 (lot 2) :** ce fichier s'appelait `r3-12-examen.md`. Le sujet a été écrit pour
-> le R3.12 du PN 2022 (35 h) ; R3.DWeb-DI.12 en a 20. Il évalue des chapitres sortis du plan de
-> séances (3.2.3 routage, 3.2.4 état global, 3.4.1 et 3.4.3, 3.6.1) : retirez les questions qui en
-> dépendent (A3 en partie, A5, A6, questions d'oral sur 3.4.1 et 3.4.3) ou traitez ces chapitres
-> avant l'épreuve. Il n'évalue ni Sass (passé en R3.11) ni les médias (3.2.6) ni les patterns de
-> comportement (3.5.4), désormais dans le plan.
+Conforme au PN 2027 (lot 6). Les questions qui dépendaient de chapitres sortis du plan de séances
+(3.2.3 routage, 3.4.1 structures de données, 3.4.3 mémoïsation, 3.6.1 nettoyage des données) sont
+remplacées par les médias (3.2.6) et les patterns de comportement (3.5.4). La fonction de
+nettoyage du CSV (3.6.1) est désormais **fournie** ; la partie B demande à la place un tri par
+stratégies. Sass est évalué en R3.11.
 
 | | |
 |---|---|
-| **Ressource** | R3.DWeb-DI.12 Développement front et événementiel (PN 2027 : AC24.04, AC24.05) |
-| **Chapitres évalués** | 3.1.1 à 3.1.3 Penser en composants · 3.2.1 à 3.2.4 Du vanilla aux frameworks · 3.4.1 à 3.4.3 Structures de données, complexité, mémoïsation · 3.6.1 Des données aux indicateurs · 3.6.2 Graphiques interactifs |
-| **Format** | Prédiction sur papier (35 min) ; développement sur machine dans un projet fourni (1 h 50) ; oral au poste (15 min) |
-| **Durée totale** | 2 h 25 de composition, plus 15 min d'oral |
+| **Ressource** | R3.DWeb-DI.12 Développement front et événementiel, PN 2027 (20 h dont 10 de TP) ; AC24.04 « Intégrer, produire ou développer des interactions riches ou des dispositifs interactifs » ; AC24.05 « Exploiter une IA pour accélérer, optimiser et contrôler ses développements ». Au PN 2022 : R3.12 |
+| **Chapitres évalués** | 3.1.1 à 3.1.3 Penser en composants · 3.2.1 et 3.2.2 Templates vanilla, premiers pas dans un framework · 3.2.6 Médias riches · 3.4.2 Complexité · 3.5.4 Patterns de comportement · 3.6.2 Graphiques interactifs (première partie : échelles, SVG, responsive, accessibilité) |
+| **Format** | Prédiction sur papier (30 min) ; développement sur machine dans un projet fourni (1 h 50) ; oral au poste (10 min par étudiant, pendant la partie B) |
+| **Durée totale** | 2 h 20 de composition (séance F10 du plan : 2 h 30, dix minutes de marge pour l'installation), oral compris dans la partie B |
 | **Note** | /20 : A papier /6, B machine /10, C oral /4 |
+
+Correspondance avec les AC : composants, lecteur de média, commandes annulables, graphique
+navigable au clavier relèvent de AC24.04 ; les valeurs attendues écrites **avant** de coder et
+confrontées aux valeurs obtenues (B2, B5), geste qui permet de contrôler un code généré, relèvent
+de AC24.05.
 
 ## Conditions
 
 - **Documents autorisés** : le livre (dont les playgrounds), MDN, la documentation du framework.
   **IA non autorisée pendant l'épreuve**, autocomplétion par IA comprise.
 - **Pourquoi** : le S3 est au niveau 3 de l'usage de l'IA dans le livre (« Spécifier et vérifier
-  ») ; les activités de 3.6 font justement « Vérifier du code généré » et « Prouver qu'un graphique
-  généré est juste ». Pour vérifier, il faut savoir faire : nettoyer des données sans transformer
-  un manque en zéro, choisir une structure, dériver un état, rendre un graphique accessible.
+  ») ; 3.2.6 se termine par « Faire générer un lecteur, puis le vérifier », 3.6.2 par « Prouver
+  qu'un graphique généré est juste ». Pour vérifier, il faut savoir faire : ne pas transformer un
+  manque en zéro, choisir une structure, dériver un état, rendre un graphique accessible.
   L'épreuve évalue ces gestes, et la capacité à les expliquer.
 - **Framework** : le corrigé de B3-B4 est en React (TSX), la branche la plus développée du livre.
   Un IUT qui enseigne Vue ou Svelte garde l'énoncé (il décrit un comportement, pas une syntaxe) et
@@ -33,8 +37,11 @@ Contenu réservé aux enseignants, non publié (voir [README](README.md)).
   `npm create vite@latest -- --template react-ts`, puis les fichiers ci-dessous). Vérifier
   `npm run dev` et `npx tsc -b` avant l'épreuve.
 - **Rendu** : le dossier `src/` et le fichier `preuves.md`.
+- **Oral** : l'enseignant appelle les étudiants un par un pendant la partie B (dix minutes, au
+  poste). Avec plus de dix étudiants par surveillant, prévoyez un second examinateur, ou l'oral au
+  début de la séance suivante.
 
-## Partie A : prédire (papier, 35 min, /6)
+## Partie A : prédire (papier, 30 min, /6)
 
 **A1 (1 pt).** On clique **une fois** sur « +2 », puis **une fois** sur « +2 vraiment », puis
 encore **une fois** sur « +2 ». Qu'affiche la console, et quel texte affiche le paragraphe après
@@ -90,7 +97,6 @@ function totalParPiscine(releves: Releve[], piscines: string[]) {
 1. Combien de comparaisons `r.piscine === p` pour 3 piscines et 18 relevés ? Pour 40 piscines et
    5 ans de relevés mensuels ?
 2. Proposez une version en un seul parcours. Quelle structure, et quelle complexité ?
-3. Ce code a un second défaut, sans rapport avec la complexité : lequel ?
 
 **A4 (1 pt).** Avec la fonction `echelleLineaire` du chapitre 3.6.2 :
 
@@ -101,41 +107,81 @@ const y = echelleLineaire([0, 2000], [300, 20]);
 Que valent `y(0)`, `y(500)`, `y(2000)` ? Quels attributs `y` et `height` aura le `<rect>` d'une
 barre de valeur 500 ? Pourquoi l'étendue est-elle « à l'envers » ?
 
-**A5 (1 pt).** Qu'affiche chaque ligne ?
+**A5 (1 pt).** Un audioguide a un fichier `episode.mp3` d'une minute.
 
 ```ts
-console.log(Number(''));
-console.log(Number('1 234,5'));
-console.log(parseFloat('12,5'));
-console.log(parseInt('2 410'));
+const media = new Audio('episode.mp3');
+console.log(media.duration);              // (1)
+
+const promesse = media.play();            // dans un écouteur de clic
+media.pause();
+promesse.catch((e) => console.log(e.name)); // (2)
 ```
 
-Lequel de ces résultats est le plus dangereux dans un tableau de bord, et pourquoi ?
+1. Qu'affichent (1) et (2) ?
+2. Le bouton du lecteur est géré ainsi :
 
-**A6 (1 pt).** Une application monopage utilise l'API History : un clic sur « Saint-Éloi » appelle
-`history.pushState({}, '', '/piscines/saint-eloi')` puis affiche la fiche. Le site est déployé
-comme un dossier statique.
+   ```ts
+   let enLecture = false;
+   bouton.addEventListener('click', () => {
+     enLecture ? media.pause() : media.play();
+     enLecture = !enLecture;
+     bouton.textContent = enLecture ? 'Pause' : 'Lecture';
+   });
+   ```
 
-1. L'événement `popstate` est-il déclenché par cet appel ?
-2. L'utilisatrice recharge la page sur `/piscines/saint-eloi`. Que se passe-t-il, et que faut-il
-   configurer côté serveur ?
-3. Qu'entend un utilisateur de lecteur d'écran après le clic, si l'application ne fait rien de
-   plus ?
+   L'auditeur lance l'épisode et l'écoute jusqu'au bout. Que dit le bouton à la fin ? Que se
+   passe-t-il au clic suivant ? Que faut-il changer ?
+
+**A6 (1 pt).** Une liste de tâches utilise Command : chaque action est un objet
+`{ libelle, executer(), annuler() }`, et deux piles `historique` et `aRefaire` gardent le passé et
+le futur.
+
+```ts
+function executer(c: Commande): void {
+  c.executer();
+  historique.push(c);
+  aRefaire.length = 0;
+}
+function annuler(): void {
+  const c = historique.pop();
+  if (c) { c.annuler(); aRefaire.push(c); }
+}
+function retablir(): void {
+  const c = aRefaire.pop();
+  if (c) { c.executer(); historique.push(c); }
+}
+
+executer(ajouterTache('A'));
+executer(ajouterTache('B'));
+executer(ajouterTache('C'));
+annuler();
+annuler();
+retablir();
+executer(ajouterTache('D'));
+annuler();
+```
+
+1. Que contiennent la liste des tâches, `historique` et `aRefaire` à la fin ?
+2. Pourquoi `executer` vide-t-il `aRefaire` ?
+3. Le tri du tableau de bord se choisit dans une liste (« nom », « total », « moyenne »). Pourquoi
+   le chapitre préfère-t-il un `Record<Tri, comparateur>` à un `switch` ?
 
 ### Réponses attendues (A)
 
-Sorties de A1 vérifiées en rendant le composant avec React 19 (jsdom) ; A3 à A5 exécutées.
+Sorties de A1 vérifiées en rendant le composant avec React 19 (jsdom) ; A3, A4 et A6 exécutées ;
+A5 observée dans Chrome (fichier audio d'une seconde, lecteur ci-dessus).
 
 | | Réponse | Chapitre |
 |---|---|---|
 | A1 | Clic 1 : `log 10`, « 11 entrées ». Clic 2 : « 13 entrées ». Clic 3 : `log 13`, « 14 entrées ». La valeur d'état est une photo du rendu ; seule la mise à jour fonctionnelle part de la valeur la plus récente | 3.1.2 « L'état est une photo, pas une variable » |
 | A2 | `visibles` est un **état dérivé stocké** : copie calculable, rendu double, une image périmée au premier rendu. `const visibles = piscines.filter(…)` dans le corps du composant (ou `useMemo` si une mesure montre un coût), et suppression de l'effet | 3.1.2 « Dériver plutôt que dupliquer », « Vous n'avez peut-être pas besoin d'un effet » |
-| A3 | 1. P × R : 3 × 18 = **54** ; 40 × 60 × 40 = 40 × 2 400 = **96 000**. 2. Une `Map<string, number>` remplie en un parcours : R opérations, O(R) (plus P pour la lecture), au lieu de O(P × R). 3. `r.entrees ?? 0` compte un **mois manquant comme zéro** : le total paraît exact alors qu'il manque une donnée | 3.4.2 « Les boucles imbriquées cachées » ; 3.4.1 « Indexer par id : Map » ; 3.6.1 « Remplacer une valeur manquante par zéro » |
+| A3 | 1. P × R : 3 × 18 = **54** ; 40 × 60 × 40 = 40 × 2 400 = **96 000**. 2. Une `Map<string, number>` remplie en un parcours : R opérations, O(R) (plus P pour la lecture), au lieu de O(P × R). Accepter un objet indexé par le nom de la piscine. Valoriser la remarque, hors barème : `?? 0` compte un mois manquant comme zéro | 3.4.2 « Compter les boucles », « Les boucles imbriquées cachées » |
 | A4 | `300`, `230`, `20`. `y="230"`, `height="70"` (`y(0) − y(500)`). L'axe vertical du SVG est dirigé vers le bas : 0 doit être en bas de la zone | 3.6.2 « Les échelles » |
-| A5 | `0`, `NaN`, `12`, `2`. Le plus dangereux : `Number('') === 0` (une cellule vide devient une vraie mesure) ; `parseFloat` et `parseInt` aussi, car ils renvoient un nombre faux sans erreur | 3.6.1 « Nettoyer : nombres, dates, valeurs manquantes » |
-| A6 | 1. Non : `popstate` vient des boutons précédent et suivant. 2. Le serveur cherche un fichier `/piscines/saint-eloi` : 404 ; il faut renvoyer `index.html` pour toute route de l'application (*fallback*). 3. Rien : le changement de contenu n'est pas annoncé ; déplacer le focus sur le nouveau titre et mettre à jour `document.title` | 3.2.3 « L'API History », « Recharger la page », « Annoncer le changement de page » |
+| A5 | 1. (1) **`NaN`** : la durée est inconnue tant que les métadonnées ne sont pas chargées (`loadedmetadata`) ; (2) **`AbortError`** : la lecture demandée a été interrompue par `pause()` avant de commencer. 2. Le bouton dit toujours **« Pause »** alors que rien ne joue ; au clic suivant, `pause()` ne fait rien et le bouton passe à « Lecture » : il faut **deux clics** pour relancer. Supprimer le booléen : `if (media.paused) media.play(); else media.pause();`, et mettre à jour le libellé dans les écouteurs `play` et `pause` (et attraper la promesse de `play()`) | 3.2.6 « L'élément média est un objet », « play() renvoie une promesse », « Un booléen enLecture à côté du média » |
+| A6 | 1. Tâches **A, B** ; `historique` : A, B ; `aRefaire` : **D**. 2. Une nouvelle action ouvre une autre branche : on ne peut plus « refaire » C après avoir fait D (comportement de tous les éditeurs). 3. Ajouter un mode, c'est ajouter une ligne sans toucher au code qui trie (ouvert/fermé), et le `Record<Tri, …>` fait signaler par TypeScript un mode oublié | 3.5.4 « Command : annuler et rétablir », « Strategy : des algorithmes interchangeables » |
 
-Barème : 1 point par question ; A3 : 0,25, 0,5, 0,25 ; A6 : un tiers par sous-question.
+Barème : 1 point par question ; A3 : 0,5 + 0,5 ; A5 : 0,5 + 0,5 ; A6 : 0,5 (les trois contenus), 0,25, 0,25.
 
 ## Partie B : développer (machine, 1 h 50, /10)
 
@@ -176,7 +222,7 @@ export function echelleLineaire(domaine: [number, number], etendue: [number, num
 }
 ```
 
-`src/donnees.ts` (départ)
+`src/donnees.ts` (fourni complet : le nettoyage relève de 3.6.1, hors du plan de séances)
 ```ts
 export interface Releve {
   mois: string;           // "2026-01"
@@ -197,9 +243,20 @@ export function lireNombreFr(texte: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-// B1. Transforme le CSV en relevés typés, et liste les anomalies.
+// Transforme le CSV en relevés typés, et liste les anomalies : un manque ne devient jamais 0.
 export function nettoyer(csv: string): { releves: Releve[]; anomalies: Anomalie[] } {
-  // à écrire
+  const lignes = csv.replace(/^\uFEFF/, '').trim().split(/\r?\n/);
+  const releves: Releve[] = [];
+  const anomalies: Anomalie[] = [];
+  lignes.slice(1).forEach((ligne, i) => {
+    const [mois = '', piscine = '', brut = ''] = ligne.split(';').map((c) => c.trim());
+    const entrees = lireNombreFr(brut);
+    if (entrees === null) {
+      anomalies.push({ ligne: i + 2, valeur: brut, decision: 'valeur absente : exclue des calculs' });
+    }
+    releves.push({ mois, piscine, entrees });
+  });
+  return { releves, anomalies };
 }
 ```
 
@@ -221,6 +278,13 @@ export function bilanParPiscine(releves: Releve[]): Bilan[] {
 
 // B2.b Évolution en % entre deux mois pour une piscine, arrondie à l'unité ; null si une valeur manque.
 export function evolution(releves: Releve[], piscine: string, debut: string, fin: string): number | null {
+  // à écrire
+}
+
+// B1. Classer les bilans : 'nom' (ordre alphabétique français), 'total' (décroissant),
+// 'moyenne' (décroissante, une moyenne inconnue en dernier). Le tableau reçu n'est pas modifié.
+export type TriBilan = 'nom' | 'total' | 'moyenne';
+export function trierBilans(bilans: Bilan[], tri: TriBilan): Bilan[] {
   // à écrire
 }
 ```
@@ -260,8 +324,9 @@ export default function App() {
 
 ### Énoncé
 
-> - **B1.** Écrivez `nettoyer`. Une valeur absente ou illisible donne `entrees: null` **et** une
->   anomalie (numéro de ligne du fichier, valeur lue, décision prise). Elle ne devient jamais 0.
+> - **B1.** Écrivez `trierBilans` **sans `switch` ni `if` sur le mode de tri** : une stratégie
+>   par mode (patron Strategy), choisie par `tri`. Ajouter un mode doit se faire en ajoutant une
+>   ligne. Écrivez dans `preuves.md` l'ordre attendu des trois piscines pour chaque mode.
 > - **B2.** Écrivez `bilanParPiscine` (une `Map`, un seul parcours) et `evolution`. Avant de
 >   coder, écrivez dans `preuves.md` les bilans et les évolutions janvier → juin que vous attendez,
 >   calculés à la main pour **une** piscine.
@@ -284,22 +349,31 @@ Vérifié : `tsc` sans erreur (React 19, `strict`) ; fonctions exécutées sur l
 dans jsdom avec React 19, puis changement de piscine simulé.
 
 ```ts
-// B1 — src/donnees.ts
-export function nettoyer(csv: string): { releves: Releve[]; anomalies: Anomalie[] } {
-  const lignes = csv.replace(/^﻿/, '').trim().split(/\r?\n/);
-  const releves: Releve[] = [];
-  const anomalies: Anomalie[] = [];
-  lignes.slice(1).forEach((ligne, i) => {
-    const [mois = '', piscine = '', brut = ''] = ligne.split(';').map((c) => c.trim());
-    const entrees = lireNombreFr(brut);
-    if (entrees === null) {
-      anomalies.push({ ligne: i + 2, valeur: brut, decision: 'valeur absente : exclue des calculs' });
-    }
-    releves.push({ mois, piscine, entrees });
-  });
-  return { releves, anomalies };
+// B1 — src/indicateurs.ts (fin du fichier)
+// B1. Trois façons de classer les bilans, interchangeables (Strategy).
+export type TriBilan = 'nom' | 'total' | 'moyenne';
+
+const comparateurs: Record<TriBilan, (a: Bilan, b: Bilan) => number> = {
+  nom: (a, b) => a.piscine.localeCompare(b.piscine, 'fr'),
+  total: (a, b) => b.total - a.total,
+  // Moyenne décroissante ; une moyenne inconnue (null) passe toujours en dernier.
+  moyenne: (a, b) => {
+    if (a.moyenne === null || b.moyenne === null) return (a.moyenne === null ? 1 : 0) - (b.moyenne === null ? 1 : 0);
+    return b.moyenne - a.moyenne;
+  },
+};
+
+export function trierBilans(bilans: Bilan[], tri: TriBilan): Bilan[] {
+  return [...bilans].sort(comparateurs[tri]); // copie : le tableau reçu n'est pas modifié
 }
 ```
+
+Ordres obtenus : `nom` : Bellevue, Les Couronneries, Saint-Éloi ; `total` et `moyenne` : Les
+Couronneries, Bellevue, Saint-Éloi ; tableau reçu inchangé. Avec un bilan ajouté sans mois connu
+(moyenne `null`), il passe en dernier pour `moyenne`. Erreurs à repérer : `bilans.sort(…)` sans
+copie (modifie le tableau du composant appelant) ; `b.moyenne! - a.moyenne!` (une moyenne `null`
+devient 0 et la comparaison est fausse) ; `localeCompare` sans `'fr'` (accepté ici, aucun nom ne
+commence par une lettre accentuée, à signaler).
 
 ```ts
 // B2 — src/indicateurs.ts
@@ -446,7 +520,7 @@ février `n.d.`, juin le plus fréquenté (1890).
 - `role="img"` sur le `<svg>` : ses enfants deviennent présentationnels, les noms des barres ne
   sont plus exposés (le chapitre 3.6.2 utilise `role="group"` et une liste).
 - Mois manquant dessiné comme une barre de hauteur 0, ou `?? 0` dans les calculs : faute de fond
-  (A3, 3.6.1), pas de forme.
+  (règle de plafonnement 2), pas de forme.
 - Deuxième état `points` synchronisé par `useEffect` : contraire à l'énoncé et à 3.1.2.
 - `document.createElement('rect')` si l'étudiant construit le SVG à la main : rien ne s'affiche
   (3.6.2, « createElement('rect') ne dessine rien »).
@@ -457,7 +531,7 @@ février `n.d.`, juin le plus fréquenté (1890).
 
 | Critère | Points | Attendu |
 |---|---|---|
-| B1 nettoyage | 1,5 | `null` jamais 0, anomalies avec numéro de ligne juste, `trim` |
+| B1 Strategy | 1,5 | Un objet de stratégies indexé par le mode (`Record<TriBilan, …>`), copie avant tri, `null` en dernier, ordres attendus écrits avant |
 | B2 indicateurs | 2 | `Map` en un parcours, moyennes sur les mois connus, `evolution` à `null` si manque ; valeurs attendues écrites avant |
 | B3 graphique | 2,5 | Échelle juste (barres proportionnelles), `viewBox` et CSS responsive, titre et description reliés, barres focalisables et nommées, étiquettes `aria-hidden`, mois manquant visible |
 | B4 composant | 2,5 | Liste déroulante étiquetée et contrôlée, une seule variable d'état, tout le reste dérivé, tableau alternatif juste, description dynamique |
@@ -469,11 +543,14 @@ Deux questions (1 pt chacune) et une modification en direct (2 pts), sans IA.
 
 - « Dessinez l'arbre de vos composants et dites où vit l'état. Si une seconde vue devait afficher
   la même piscine, où le remonteriez-vous ? » (3.1.1, 3.1.3 « Remonter l'état ».)
-- « Pourquoi `bilanParPiscine` utilise-t-elle une `Map` plutôt qu'un objet ou un tableau ? Et si
-  l'on passait à 2 000 piscines ? » (3.4.1, 3.4.2.)
+- « Combien d'opérations fait `bilanParPiscine` pour 2 000 piscines et 5 ans de relevés ? Et une
+  version qui ferait un `filter` par piscine ? » (3.4.2.)
 - « Votre `TableauDeBord` recalcule tout à chaque rendu. Est-ce un problème ? Comment le
-  sauriez-vous ? Quand mettriez-vous un `useMemo` ? » (3.4.3, « Quand ne PAS optimiser » de
-  3.4.2.)
+  sauriez-vous ? » (3.4.2 « Quand ne PAS optimiser » : mesurer d'abord.)
+- « Demain, le CSV arrive par `fetch`. Quels états l'écran peut-il prendre ? Pourquoi pas deux
+  booléens `enChargement` et `enErreur` ? » (3.5.4 « State » : union discriminée, transitions
+  autorisées.)
+- « Ajoutez un mode de tri : combien de lignes changez-vous, et où ? » (Strategy.)
 - « Désactivez le CSS : que reste-t-il de compréhensible ? Faites lire le graphique au lecteur
   d'écran. »
 - « Pourquoi le mois le plus fréquenté est-il dans la description, et pas seulement visible ? »
@@ -483,14 +560,15 @@ Deux questions (1 pt chacune) et une modification en direct (2 pts), sans IA.
 - Ajouter une option « Toutes les piscines » qui affiche les totaux mensuels **sans** compter un
   mois manquant comme zéro (que montre-t-on en avril ?).
 - Mettre en évidence le mois maximal autrement que par la couleur (3.6.2, règle 4).
-- Ajouter un bouton qui trie les barres par nombre d'entrées, sans modifier `releves`.
+- Afficher sous la liste déroulante un tableau des bilans, avec une seconde liste qui choisit le
+  mode de `trierBilans`.
 - Afficher l'évolution janvier → juin sous la liste déroulante, ou « non calculable ».
 
 ## Règles de plafonnement
 
 1. **`tsc` en erreur** : chaque fichier qui ne compile pas compte pour 0 dans son critère.
-2. **Valeur manquante transformée en zéro** dans les calculs ou le graphique : B1 et B2 plafonnés
-   à la moitié. C'est l'erreur de fond du groupe 3.6.
+2. **Valeur manquante transformée en zéro** dans les calculs, le tri ou le graphique : B2 et B3
+   plafonnés à la moitié. C'est l'erreur de fond des graphiques de données.
 3. **Graphique sans alternative textuelle** (ni description, ni tableau, ni noms de barres) : B3
    plafonné à 1/2,5.
 4. **Code non expliqué** à l'oral (0 aux deux questions) : note finale plafonnée à 10/20.
@@ -504,6 +582,10 @@ Deux questions (1 pt chacune) et une modification en direct (2 pts), sans IA.
 - **A1 pour Vue ou Svelte** : remplacez-la par une question sur l'état dérivé (`computed` en Vue,
   `$derived` en Svelte 5) contre une copie synchronisée par `watch` ou `$effect`, construite et
   exécutée dans le playground Vue ou Svelte du chapitre 3.2.2.
+- **A5** : remplacez le bouton par le changement de chapitre d'un audioguide (`currentTime`), ou
+  les sous-titres (`TextTrack.mode` : `disabled`, `hidden`, `showing`). Rejouez dans un navigateur.
+- **A6 et B1** : Strategy pour des frais de livraison (l'exercice de 3.5.4), ou State pour le
+  lecteur (`arrete`, `chargement`, `lecture`, `pause`, `erreur`) avec une fonction `transition`.
 - **A3** : changez la structure (un `includes` dans une boucle sur un tableau de 10 000 identifiants,
   à remplacer par un `Set`).
 - **A4** : autre domaine et autre étendue (`[0, 160]` vers `[284, 28]`, comme le chapitre, puis

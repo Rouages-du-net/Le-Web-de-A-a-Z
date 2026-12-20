@@ -23,7 +23,13 @@
 > n'est réutilisé, d'où les trous de 5.1 et 5.3 ; les ateliers gardent les leurs. Le lot 5 « S6 et PAÉ »
 > est fait : R6.DWeb-DI.03 planifiée sur 20 h (0 TP ; préparation du stage et atelier PAÉ hors ressource),
 > page de prologue 0.6 « Le PAÉ : des traces aux preuves », section PAÉ 6.11/6.14 du stage final, AC35
-> remplacés par AC31.04 à 06, mentions de « portfolio » corrigées. Les analyses ci-dessous datent d'avant le lot 0 : les chemins et numéros
+> remplacés par AC31.04 à 06, mentions de « portfolio » corrigées. Le lot 6 « Finitions » est fait :
+> spirales et glossaire complétés des chapitres nouveaux (3.3.7, 3.8, 4.1.6, 4.3.3-4, 4.4.4, 5.2.4-6,
+> 5.3.8-10, 5.4.0, 5.6, 5.7, 5.8, 0.6), « Réactiver » des groupes 3.8, 5.6 et 5.8, boîte à outils et
+> aide-mémoire PDF recalés, chiffres du README et de l'accueil comptés par `npm run chiffres`, codes du
+> PN 2022 des annexes balisés (`<AC pn="2022">`) et `check:ac --strict` dans la CI, numéros de chapitre
+> cités contrôlés par `npm run check:numeros` (CI aussi), relecture croisée des chapitres, sujets d'épreuve
+> refaits pour S3 à S5 et grilles de production pour R5.DWeb-DI.08 et R6.DWeb-DI.03 (voir le README pour ce qui reste). Les analyses ci-dessous datent d'avant le lot 0 : les chemins et numéros
 > de ligne du livre qu'elles citent sont ceux du tag `pn-2022-2026`.
 
 Analyse du 19/12/2026 du programme national « LP-BUT Métiers du multimédia et de l'Internet », 2027

@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import AC from '@/components/pedagogy/AC.astro';
 import LienEditionPn2022 from '@/components/layout/LienEditionPn2022.astro';
 import ReferentielCompetences from '@/components/programme/ReferentielCompetences.astro';
 import TableauCorrespondance from '@/components/programme/TableauCorrespondance.astro';
@@ -38,12 +39,13 @@ numéros de page renvoient aux PDF.
 - **Quatre compétences au lieu de cinq.** « Entreprendre » disparaît : ses AC de gestion de projet,
   de pilotage, de qualité et d'entrepreneuriat passent dans **Concevoir**, qui devient la compétence
   C1. Pour DWeb-DI, le niveau 3 porte désormais sur Concevoir et Développer (p. 31).
-- **Les mêmes codes ne disent plus la même chose.** Développer reste C4, mais AC14.01, AC14.02,
-  AC24.02 à AC24.05, AC34.04 et AC34.05 changent de sens à numéro égal. Les codes des ressources
+- **Les mêmes codes ne disent plus la même chose.** Développer reste C4, mais <AC code="AC14.01" pn="2022" court />, <AC code="AC14.02" pn="2022" court />,
+  <AC code="AC24.02" pn="2022" court /> à <AC code="AC24.05" pn="2022" court />, <AC code="AC34.04" pn="2022" court /> et <AC code="AC34.05" pn="2022" court /> changent de sens à numéro égal
+  (l'intitulé de 2022 s'affiche au survol du code). Les codes des ressources
   glissent aussi, avec des collisions : R1.13 était « Hébergement » en 2022, c'est « Culture
   scientifique » en 2027. Un code seul ne suffit donc plus : le livre cite les AC avec leur intitulé.
 - **L'IA entre dans le programme dès le S1** : une ressource « Intelligence artificielle » (R1.18),
-  un AC d'IA à chaque niveau de Développer (AC14.02, AC24.05, AC34.04, AC34.05) et, au S5, une
+  un AC d'IA à chaque niveau de Développer (<AC code="AC14.02" court />, <AC code="AC24.05" court />, <AC code="AC34.04" court />, <AC code="AC34.05" court />) et, au S5, une
   ressource nouvelle, R5.DWeb-DI.08 « Exploitation de modèles IA ».
 - **La démarche portfolio devient le PAÉ**, Portfolio d'Apprentissage et d'Évaluation (p. 37-38) :
   un PAÉ par compétence et par semestre, évalué sur cinq critères (« résultat, démarche,
@@ -110,11 +112,12 @@ lesquelles il fait l'interface (R1.17 et R1.18). Les heures sont celles de la fi
 
 <TableauCorrespondance type="sae" />
 
-## Pour les enseignants : ce que le livre couvre, et ce qui vient
+## Pour les enseignants : ce que le livre couvre
 
-Le passage se fait **par lots**, un semestre à la fois, sans toucher à l'édition PN 2022. Les
-lots des six semestres sont faits : plans de séances, codes de ressources et codes d'AC des pages
-suivent le PN 2027 ; reste un lot de finitions. Le détail AC par AC, avec les chapitres,
+Le passage s'est fait **par lots**, un semestre à la fois, sans toucher à l'édition PN 2022. Tous
+les lots sont faits : plans de séances, codes de ressources et codes d'AC des pages suivent le
+PN 2027, et un dernier lot a repris les annexes, les rappels et les contrôles. Ce qui reste est
+listé dans le README du dépôt (« Passage au PN 2027 »). Le détail AC par AC, avec les chapitres,
 est dans l'annexe [Mapping AC ↔ Chapitres](/annexes/mapping-ac-chapitres/).
 
 ### Bilan de couverture des AC suivis
@@ -133,6 +136,7 @@ Les tableaux de cette page sont produits au build depuis `src/data/pn-2027.ts` (
 `src/data/correspondance-pn.ts` (le PN 2022 et les correspondances) et
 `src/data/couverture-pn-2027.ts` (la couverture par le livre et le plan des lots). Pour corriger une
 ligne, corrigez la donnée : la page suit. La commande `npm run check:ac` liste, fichier par fichier,
-les codes d'AC encore cités en texte brut, et signale ceux dont le sens a changé entre les deux
-programmes.
+les codes d'AC cités en texte brut, et signale ceux dont le sens a changé entre les deux programmes ;
+avec `-- --strict`, elle échoue s'il en reste un, et la CI la lance ainsi. Un code du PN 2022 cité à
+dessein s'écrit `<AC code="AC14.01" pn="2022" court />`.
 </TeacherNote>

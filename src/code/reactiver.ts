@@ -264,7 +264,8 @@ export const reactiver: Record<string, Rappel[]> = {
     },
   ],
 
-  // ---------------------------------------------------------------- Partie 3
+  // En tête de 2.8.1 WordPress en local, et non de 2.8.0 (outils métiers, panorama sans code) :
+  // les rappels préparent l'installation d'un CMS.
   '2.8': [
     {
       question: 'Vous voulez servir un site local sous le nom `sentiers.test`. Que faut-il, côté système puis côté serveur web ?',
@@ -288,6 +289,8 @@ export const reactiver: Record<string, Rappel[]> = {
       lien: `${S1}/02-html-semantique/05-medias/`,
     },
   ],
+
+  // ---------------------------------------------------------------- Partie 3
   '3.1': [
     {
       question: 'Dans le modèle événement → état → rendu, que doit faire un écouteur d\'événement ?',
@@ -450,6 +453,31 @@ export const reactiver: Record<string, Rappel[]> = {
     },
   ],
 
+  // Intégration avancée (R3.11) : en tête de 3.8.1 Sass et frameworks CSS.
+  '3.8': [
+    {
+      question: 'Une variable CSS `--primaire` et une variable Sass `$primaire` : laquelle existe encore dans le navigateur, et laquelle peut changer pour un thème sombre ?',
+      reponse:
+        'La variable **CSS** : elle reste dans le CSS final, suit la cascade et l\'héritage, et se redéfinit dans une media query ou depuis le script. La variable **Sass** est résolue à la compilation, sur votre machine : elle disparaît, remplacée par sa valeur. Seule exception en faveur de Sass : une condition `@media` accepte une variable Sass, pas une variable CSS.',
+      chapitre: '2.1.4 Variables CSS (custom properties)',
+      lien: `${S2}/01-css-avance/04-variables-css/`,
+    },
+    {
+      question: 'Lighthouse donne 100 en accessibilité à votre page. Est-elle accessible ?',
+      reponse:
+        'Pas forcément : un score de 100 prouve seulement que les **tests automatiques** n\'ont rien trouvé. Les outils voient qu\'un `alt` existe, pas qu\'il décrit la bonne chose ; ils ne savent pas si l\'ordre de tabulation est logique ni si une modale se ferme avec Échap. Restent le test du clavier, le zoom à 200 % et le lecteur d\'écran.',
+      chapitre: '2.5.3 Accessibilité WCAG',
+      lien: `${S2}/05-outils-workflow/03-accessibilite/`,
+    },
+    {
+      question: 'Comment mesurer le poids d\'une page dans les DevTools, et quel chiffre noter ?',
+      reponse:
+        'Onglet **Réseau**, **cache désactivé**, puis rechargement : la barre de résumé donne le nombre de requêtes et deux poids. Notez le poids **transféré**, ce qui a traversé le réseau (compressé). Triez par taille pour voir où va le poids : les images et les vidéos sont presque toujours la plus grosse part.',
+      chapitre: '1.2.5 Images, audio et vidéo',
+      lien: `${S1}/02-html-semantique/05-medias/`,
+    },
+  ],
+
   // ---------------------------------------------------------------- Partie 4
   '4.1': [
     {
@@ -591,7 +619,16 @@ export const reactiver: Record<string, Rappel[]> = {
       lien: `${S1}/02-html-semantique/02-accessibilite/`,
     },
   ],
+  // Architecture full stack, côté serveur (R5.DWeb-DI.07) : en tête de 5.2.4 MVC et patrons, premier
+  // chapitre du dossier 02-back-avance dans la barre latérale (5.1.1, 5.2.4, 5.2.5, 5.2.1…).
   '5.2': [
+    {
+      question: 'Dans une architecture en couches, que font le contrôleur, le service et le repository ? Dans quel sens vont les dépendances ?',
+      reponse:
+        'Le **contrôleur** parle HTTP (lit la requête, vérifie la forme des données, choisit le statut) ; le **service** porte les règles métier, sans `req` ni SQL ; le **repository** lit et écrit les données. Les dépendances descendent et ne remontent jamais : un service n\'importe pas Express.',
+      chapitre: '4.2.1 Architecture serveur',
+      lien: `${S4}/02-back-profondeur/01-architecture/`,
+    },
     {
       question: 'Le serveur répond `500` à votre `fetch`. La promesse est-elle rejetée ? Quels états l\'interface doit-elle gérer ?',
       reponse:
@@ -605,13 +642,6 @@ export const reactiver: Record<string, Rappel[]> = {
         'L\'envoyer une fois ou dix fois laisse le serveur dans le même état : c\'est le cas de `GET`, `PUT` et `DELETE`. `POST` ne l\'est pas : deux envois créent deux produits. C\'est ce qui permet, ou non, de **renvoyer** une requête sans risque quand le réseau a coupé.',
       chapitre: '3.3.2 API REST',
       lien: `${S3}/03-serveur-et-donnees/02-api-rest/`,
-    },
-    {
-      question: 'Dans une architecture en couches, que font le contrôleur, le service et le repository ? Dans quel sens vont les dépendances ?',
-      reponse:
-        'Le **contrôleur** parle HTTP (lit la requête, vérifie la forme des données, choisit le statut) ; le **service** porte les règles métier, sans `req` ni SQL ; le **repository** lit et écrit les données. Les dépendances descendent et ne remontent jamais : un service n\'importe pas Express.',
-      chapitre: '4.2.1 Architecture serveur',
-      lien: `${S4}/02-back-profondeur/01-architecture/`,
     },
   ],
   // Déploiement continu (R5.DWeb-DI.10) : en tête de 5.3.4 Intégration et déploiement continus.
@@ -634,10 +664,12 @@ export const reactiver: Record<string, Rappel[]> = {
       question: 'Quelle différence entre une image et un conteneur ?',
       reponse:
         'L\'**image** est la recette, construite à partir du Dockerfile ; le **conteneur** est une instance de cette image en cours d\'exécution. On lance plusieurs conteneurs depuis la même image, et un conteneur est jetable : ce qui doit survivre à sa suppression va dans un volume.',
-      chapitre: '4.3.3 Introduction aux conteneurs',
+      chapitre: '4.3.3 Introduction aux conteneurs (Docker)',
       lien: `${S4}/03-deploiement/03-conteneurs-introduction/`,
     },
   ],
+  // En tête de 5.4.1 De l'idée au déploiement, et non de 5.4.0 (boucle UX) : les rappels portent
+  // sur le découpage, le déploiement et la revue, que 5.4.1 met en œuvre.
   '5.4': [
     {
       question: 'Pourquoi découper une fonctionnalité **verticalement** plutôt qu\'horizontalement ?',
@@ -659,6 +691,31 @@ export const reactiver: Record<string, Rappel[]> = {
         'Par une **règle de protection** de la branche dans les réglages du dépôt GitHub : tout changement passe par une pull request avec au moins une approbation, et la règle peut aussi exiger que les vérifications automatiques réussissent avant la fusion.',
       chapitre: '2.5.2 Travail collaboratif',
       lien: `${S2}/05-outils-workflow/02-collaboratif/`,
+    },
+  ],
+
+  // Intégrer l'IA (R5.DWeb-DI.08) : en tête de 5.6.1 Choisir un modèle d'IA.
+  '5.6': [
+    {
+      question: 'Comment un modèle de langage fabrique-t-il sa réponse, et pourquoi peut-il affirmer avec assurance quelque chose de faux ?',
+      reponse:
+        'Token par token : à partir de tout ce qui précède, il calcule pour chaque token possible une **probabilité d\'être le suivant**, en choisit un (avec une part de hasard réglable) et recommence. Il produit la suite la plus vraisemblable, sans consulter de base de faits vérifiés, sauf s\'il est relié à des outils. Vraisemblable n\'est pas vrai : c\'est l\'**hallucination**.',
+      chapitre: '0.4 Apprendre avec l\'IA',
+      lien: '/00-prologue/04-apprendre-avec-ia/',
+    },
+    {
+      question: 'Une donnée arrive d\'un service extérieur au format JSON. Pourquoi ne pas écrire `donnees as Produit[]`, et que faire à la place ?',
+      reponse:
+        '`as` est une affirmation que TypeScript croit **sans rien vérifier** : si le service renvoie autre chose, l\'erreur arrive plus loin, à l\'exécution. Recevez la donnée en `unknown`, puis **prouvez** sa forme avec une fonction de garde (`x is Produit`) avant de l\'utiliser. La réponse d\'un modèle d\'IA est une donnée extérieure comme une autre.',
+      chapitre: '2.2.4 TypeScript dans le navigateur',
+      lien: `${S2}/02-typescript/04-typescript-dans-le-navigateur/`,
+    },
+    {
+      question: 'En stage, pourquoi ne pas coller le code de l\'entreprise dans un assistant d\'IA grand public, et que demander le premier jour ?',
+      reponse:
+        'Le code quitte l\'entreprise : selon l\'offre et ses réglages, il peut être conservé et servir à entraîner des modèles, et il emporte parfois des noms de clients, des adresses d\'API internes ou un secret oublié. Demandez à votre tuteur **la règle de l\'entreprise** : quels outils d\'IA, avec quel compte, pour quels usages. Sans règle, la réponse par défaut est non.',
+      chapitre: '4.5.2 Arriver sur un projet',
+      lien: `${S4}/05-vers-le-stage/02-arriver-sur-un-projet/`,
     },
   ],
 
@@ -684,6 +741,31 @@ export const reactiver: Record<string, Rappel[]> = {
         'On chiffre avec la clé **publique** de Léa : seule sa clé privée déchiffre. On signe avec sa propre clé **privée** : tout le monde vérifie avec la clé publique correspondante, ce qui garantit l\'origine du message et qu\'il n\'a pas été modifié. TLS et SSH s\'en servent pour authentifier le serveur et convenir d\'une clé symétrique, plus rapide.',
       chapitre: '2.7.3 Sécurité : chiffrement et clés',
       lien: `${S2}/07-heberger-et-reseaux/03-securite-et-chiffrement/`,
+    },
+  ],
+
+  // Dispositifs interactifs (R5.DWeb-DI.09) : en tête de 5.8.1 Graphismes interactifs.
+  '5.8': [
+    {
+      question: 'Une manette ne déclenche aucun événement quand on appuie sur un bouton. Comment la lire, et comment éviter que le code du jeu dépende du type d\'entrée ?',
+      reponse:
+        'Avec la Gamepad API, on **lit l\'état** des manettes à chaque image, dans la boucle (`navigator.getGamepads()`), avec une **zone morte** sur les joysticks. Une **couche d\'actions** traduit chaque entrée (touche, doigt, joystick, capteur) en intention (« aller à gauche », « sauter ») ; la mise à jour ne lit que ces actions, et ajouter un contrôleur ne touche plus au reste du code.',
+      chapitre: '4.4.2 Entrées et capteurs',
+      lien: `${S4}/04-dispositifs-interactifs/02-entrees-et-capteurs/`,
+    },
+    {
+      question: 'Dans Three.js, quelle unité choisir pour une scène, et où se trouve une lune ajoutée à un groupe qui tourne ?',
+      reponse:
+        'Un **mètre par unité** : c\'est la convention de WebXR, et les modèles 3D d\'un graphiste seront à la bonne échelle. Les transformations sont **relatives au parent** : la lune garde sa `position` dans le repère du groupe, mais sa position dans le monde change quand le groupe tourne (`getWorldPosition` la donne).',
+      chapitre: '4.4.3 Premiers pas en 3D',
+      lien: `${S4}/04-dispositifs-interactifs/03-premiers-pas-en-3d/`,
+    },
+    {
+      question: 'Quels mouvements à l\'écran posent problème aux personnes sensibles, et que prévoit la règle du livre ?',
+      reponse:
+        'Les déplacements, les zooms et les boucles (vertiges, nausées) ; un fondu est généralement bien toléré. Chaque animation prévoit sa variante réduite, dans `@media (prefers-reduced-motion: reduce)`. En immersion, le casque rend ces malaises plus fréquents : le confort devient une contrainte de conception.',
+      chapitre: '2.1.2 Animations et transitions',
+      lien: `${S2}/01-css-avance/02-animations/`,
     },
   ],
 

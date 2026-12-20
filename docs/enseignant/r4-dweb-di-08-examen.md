@@ -1,47 +1,51 @@
-# R4.DWeb-DI.08 Développement back (S4 ; R4.DWeb-DI.07 au PN 2022) : épreuve, sujet, corrigé, barème
+# R4.DWeb-DI.08 Développement back (S4) : épreuve, sujet, corrigé, barème
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
-> **Passage au PN 2027 (lot 3) :** ce fichier s'appelait `r4-dweb-di-07-examen.md` : au PN 2027, le
-> développement back est R4.DWeb-DI.08 (15 h dont 10 de TP, AC24.02 et AC24.03), et R4.DWeb-DI.07
-> désigne le développement front. Le sujet a été écrit pour le back de 2022, qui comprenait
-> l'authentification (ancien 4.2.2) et la sécurité web (ancien 4.2.4). Ces deux chapitres sont
-> désormais 4.3.5 et 4.3.6, en R4.DWeb-DI.06 (déploiement de services) : les références « 4.2.2 » et
-> « 4.2.4 » ci-dessous les désignent. L'audit et la preuve d'exploitation (partie B) relèvent donc
-> de R4.DWeb-DI.06 ; pour R4.DWeb-DI.08, gardez la lecture des couches, le N+1 et le découpage en
-> couches, et ajoutez une question sur les services web (4.2.6 XML, 4.2.7 au-delà de REST) et sur
-> le framework serveur (4.2.5). Durée à ramener à 2 h (plan de séances).
+Conforme au PN 2027 (lot 6). Sujet ramené à 2 h. L'audit de sécurité, les preuves d'exploitation
+et les questions de hachage, de JWT et de CSRF de l'ancien sujet relèvent désormais de 4.3.5 et
+4.3.6 : elles sont passées dans le sujet de R4.DWeb-DI.06. Restent la lecture des couches, le N+1,
+la transaction et le découpage en couches ; s'ajoutent le framework serveur (4.2.5), XML et les
+services web (4.2.6) et le choix d'une approche au-delà de REST (4.2.7).
 
 | | |
 |---|---|
-| **Ressource** | R4.DWeb-DI.08 Développement back (PN 2027 : AC24.02, AC24.03 ; au PN 2022 : R4.DWeb-DI.07, AC24.02 et AC24.04) |
-| **Chapitres évalués** | 4.2.1 Architecture serveur · 4.2.2 Authentification (désormais 4.3.5, R4.DWeb-DI.06) · 4.2.3 ORM et base de données · 4.2.4 Sécurité web (désormais 4.3.6, R4.DWeb-DI.06) · rappels de 3.3.5 Sessions et droits |
-| **Format** | Lecture et prédiction sur papier (30 min) ; audit, preuve d'exploitation, correction et découpage en couches d'une API fournie (1 h 50) ; oral au poste (15 min) |
-| **Durée totale** | 2 h 20 de composition, plus 15 min d'oral |
+| **Ressource** | R4.DWeb-DI.08 Développement back, PN 2027 (15 h dont 10 de TP) ; AC24.02 « Modéliser les traitements et parcours utilisateurs au sein d’une application web » ; AC24.03 « Mettre en place un back office ». Au PN 2022 : R4.DWeb-DI.07 |
+| **Chapitres évalués** | 4.2.1 Architecture serveur · 4.2.3 ORM et base de données · 4.2.5 Framework serveur · 4.2.6 XML et services web · 4.2.7 Au-delà de REST |
+| **Format** | Lecture et prédiction sur papier (30 min) ; sur machine, découpage en couches d'une API fournie, transaction, N+1 et adaptateur XML, avec tests (1 h 30) ; oral au poste (10 min par étudiant, pendant la partie B) |
+| **Durée totale** | 2 h de composition (séance B7 du plan), oral compris dans la partie B |
 | **Note** | /20 : A papier /6, B machine /10, C oral /4 |
+
+Correspondance avec les AC : le découpage en couches, la règle d'accès « un élève ne voit que ses
+prêts » et la transaction d'emprunt modélisent un traitement (AC24.02) ; l'API de gestion des prêts
+réservée aux professeurs et l'import du catalogue d'un partenaire sont le côté back office
+(AC24.03).
 
 ## Conditions
 
-- **Documents autorisés** : le livre, MDN, la documentation d'Express, d'express-session, de
-  better-sqlite3 et de bcryptjs, la page OWASP Top 10. **IA non autorisée.**
-- **Pourquoi** : le chapitre 4.2.4 se termine par « Attaquer le code généré pour prouver qu'il
-  tient », 4.2.2 par « Prouver qu'un code d'authentification est sûr ». L'épreuve évalue
-  exactement ce geste, sur un code que l'étudiant n'a pas écrit : trouver la faille, **la prouver
-  par une requête**, la corriger, prouver la correction. Un assistant peut proposer des correctifs ;
-  il ne remplace pas la preuve, et l'épreuve note la preuve.
-- **Cadre éthique, à rappeler en tête du sujet** : les attaques se font uniquement contre le
-  serveur local de l'épreuve. Les mêmes requêtes contre un service réel sans autorisation sont une
-  infraction.
-- **Postes** : Node.js LTS ; projet fourni avec `node_modules` (express, express-session,
-  better-sqlite3, bcryptjs, tsx, typescript, vitest). La base `musique.db` est recréée à chaque
-  démarrage du serveur.
-- **Rendu** : `src/`, `attaques.ts`, `rapport.md`.
+- **Documents autorisés** : le livre, MDN, la documentation d'Express, de better-sqlite3, de
+  fast-xml-parser et de Vitest. **IA non autorisée.**
+- **Pourquoi** : 4.2.5 se termine par « Faire générer un module, le juger soi-même », 4.2.6 par
+  « Prouver que le code reçu résiste ». L'épreuve évalue ce jugement sans l'outil : savoir où va
+  chaque ligne, pourquoi une transaction, ce qu'un analyseur XML fait d'un élément unique ou d'un
+  `<!DOCTYPE>`. Un étudiant qui ne sait pas l'écrire ne sait pas non plus juger ce qu'un assistant
+  lui propose.
+- **Postes** : Node.js LTS ; projet fourni avec `node_modules` (express, better-sqlite3,
+  fast-xml-parser, tsx, typescript, vitest). La base `musique.db` est recréée à chaque démarrage
+  du serveur ; les tests utilisent une base en mémoire (Vitest fixe `NODE_ENV=test`).
+- **Rendu** : le dossier `src/` et `reponses.md`.
+- **Oral** : l'enseignant appelle les étudiants un par un pendant la partie B (dix minutes, au
+  poste). Avec plus de neuf étudiants par surveillant, prévoyez un second examinateur, ou l'oral au
+  début de la séance suivante.
 
 ## Partie A : lire et prédire (papier, 30 min, /6)
 
+Chaque réponse est justifiée en une ou deux phrases : une réponse juste sans justification vaut la
+moitié des points.
+
 **A1 (1,5 pt).** Ce gestionnaire fait tout. Pour chaque ligne numérotée, dites dans quelle couche
 elle doit aller (route, service, dépôt de données), et quelle erreur métier le service doit lever
-à la place de chaque `res.status(…)`.
+à la place de chaque `res.status(…)` des lignes 4 et 6.
 
 ```ts
 app.post('/api/prets', async (req, res) => {
@@ -50,26 +54,15 @@ app.post('/api/prets', async (req, res) => {
   const instrument = db.prepare('SELECT * FROM instruments WHERE id = ?').get(instrumentId);  // 3
   if (!instrument) return res.status(404).json({ erreur: 'Instrument introuvable' });        // 4
   const enCours = db.prepare('SELECT COUNT(*) AS n FROM prets WHERE compte_id = ?')
-    .get(req.session.compte.id).n;                                                           // 5
+    .get(req.compte.id).n;                                                                   // 5
   if (enCours >= 2) return res.status(409).json({ erreur: 'Deux prêts au maximum' });        // 6
   db.prepare('INSERT INTO prets (instrument_id, compte_id, jusquau) VALUES (?, ?, ?)')
-    .run(instrumentId, req.session.compte.id, finDeTrimestre());                             // 7
+    .run(instrumentId, req.compte.id, finDeTrimestre());                                     // 7
   res.status(201).json({ ok: true });                                                        // 8
 });
 ```
 
-**A2 (1 pt).** Deux élèves ont le même mot de passe. Dans une table où les empreintes sont des
-SHA-256 sans sel, que voit un attaquant qui a volé la table ? Et avec bcrypt ? Sur le poste de
-l'épreuve, un essai de dictionnaire coûte environ 0,004 ms contre une empreinte SHA-256, environ
-300 ms contre une empreinte bcrypt de coût 12 : combien de temps pour essayer un dictionnaire d'un
-million de mots contre **une** empreinte, dans chaque cas ? bcrypt protège-t-il un mot de passe
-qui est dans le dictionnaire ?
-
-**A3 (1 pt).** Une application range un JWT dans `localStorage` et l'envoie dans l'en-tête
-`Authorization`. Citez deux conséquences par rapport à une session dans un cookie `HttpOnly` :
-une sur le vol par XSS, une sur la déconnexion d'un compte compromis.
-
-**A4 (1 pt).** Combien de requêtes SQL pour afficher 50 prêts ? Réécrivez en une requête.
+**A2 (1 pt).** Combien de requêtes SQL pour afficher 50 prêts ? Réécrivez en une requête.
 
 ```ts
 const prets = db.prepare('SELECT id, instrument_id FROM prets').all();
@@ -78,35 +71,94 @@ for (const p of prets) {
 }
 ```
 
-**A5 (0,75 pt).** Emprunter, c'est insérer un prêt **et** décrémenter le stock de l'instrument.
-Le serveur s'arrête entre les deux requêtes. Dans quel état est la base ? Comment l'éviter ?
+**A3 (0,5 pt).** Emprunter, c'est insérer un prêt **et** décrémenter le stock de l'instrument. La
+deuxième requête échoue (le serveur s'arrête, ou une contrainte `CHECK (stock >= 0)` la refuse).
+Dans quel état est la base ? Comment l'éviter ?
 
-**A6 (0,75 pt).** Le cookie de session est `SameSite=Lax`. L'école ajoute une route qui annule un
-prêt. Une page piégée, sur un autre site, envoie automatiquement un formulaire vers cette route.
-L'annulation réussit-elle si la route est en `POST` ? Si elle est en `GET` et que la page piégée
-redirige le navigateur vers son adresse ? Quelle règle en tirer ?
+**A4 (1 pt).** Une API NestJS reçoit les demandes de prêt. Le pipe global est
+`new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })`.
+
+```ts
+export class CreerPretDto {
+  @IsInt()
+  @IsPositive()
+  instrumentId!: number;
+
+  @IsDateString()
+  jusquau!: string;
+}
+
+@Controller('prets')
+export class PretsController {
+  constructor(private readonly prets: PretsService) {}
+
+  @Post()
+  creer(@Body() corps: CreerPretDto) {
+    return this.prets.creer(corps);
+  }
+}
+```
+
+Donnez le code de statut de chacune de ces trois requêtes `POST /prets`, et dites ce que le service
+reçoit quand il est appelé :
+
+1. `{"instrumentId": 1, "jusquau": "2027-06-30"}`
+2. `{"instrumentId": 1, "jusquau": "2027-06-30", "compteId": 2}`
+3. `{"instrumentId": "1", "jusquau": "2027-06-30"}`
+
+Que se passe-t-il pour la requête 2 si l'on retire `forbidNonWhitelisted` ? Qui fournit
+`PretsService` au contrôleur ?
+
+**A5 (1 pt).** Le luthier partenaire de l'école envoie son catalogue de location en XML.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<catalogue xmlns="urn:exemple:luthier:location" date="2027-01-15">
+  <instrument ref="VC-12"><nom>Violoncelle 1/2 & archet</nom></instrument>
+</catalogue>
+```
+
+a) Ce document est-il bien formé ? b) Corrigé, il ne contient qu'un seul `instrument`. Un
+analyseur `fast-xml-parser` réglé avec `ignoreAttributes: false` et `attributeNamePrefix: ''`,
+sans autre option, en fait un objet `racine`. Que vaut `racine.catalogue.instrument.length` ?
+Quelle option corrige le problème ? c) Un document reçu commence par
+`<!DOCTYPE catalogue [ <!ENTITY x SYSTEM "file:///etc/hostname"> ]>`. Que doit faire votre code,
+et pourquoi ?
+
+**A6 (1 pt).** Pour chaque besoin, proposez REST, GraphQL, tRPC ou Server Actions, en une phrase :
+a) l'école ouvre la liste de ses instruments au réseau des conservatoires de la région, dont les
+logiciels sont écrits dans des langages variés ; b) le back office des prêts : front React et back
+Node, en TypeScript, dans le même dépôt, maintenus par la même équipe ; c) l'application web,
+l'application mobile et la borne d'accueil de l'école affichent des sous-ensembles très différents
+des mêmes données.
 
 ### Réponses attendues (A)
 
-| | Réponse | Chapitre |
-|---|---|---|
-| A1 | 1-2 : route (lire et valider la forme de la requête) ; 3, 5, 7 : dépôt (SQL) ; 4, 6 : service (règles métier), qui lève `Introuvable('Instrument')` et une erreur de conflit (« Deux prêts au maximum ») ; 8 : route. Le gestionnaire d'erreurs traduit les erreurs métier en 404 et 409. Accepter la validation dans le service si elle est justifiée (« Où placer la validation ? ») | 4.2.1 en entier |
-| A2 | SHA-256 sans sel : deux empreintes **identiques** (on sait qu'elles partagent un mot de passe ; un seul calcul les attaque toutes les deux). bcrypt : empreintes différentes (sel). Un million d'essais : environ **4 s** contre environ **300 000 s, plus de trois jours**. Non : un mot de passe de dictionnaire tombe quand même, plus lentement ; il faut aussi une politique de mots de passe | 4.2.2 « Stocker un mot de passe : hacher, pas chiffrer » |
-| A3 | Un script injecté (XSS) **lit** le jeton dans `localStorage` et l'envoie ailleurs ; un cookie `HttpOnly` n'est pas lisible par le script. Un JWT reste valable jusqu'à son expiration : pour déconnecter un compte compromis, il faut une liste de révocation ou une expiration courte ; une session se détruit côté serveur | 4.2.2 « Se souvenir de l'utilisateur : session ou jeton » |
-| A4 | **51** (1 + 50 : le problème N+1). `SELECT p.id, i.nom FROM prets p JOIN instruments i ON i.id = p.instrument_id` | 4.2.3 « Le problème N+1 » |
-| A5 | Prêt enregistré, stock non décrémenté : base incohérente. Une **transaction** (`db.transaction(() => { … })` avec better-sqlite3, `$transaction` avec Prisma) : tout ou rien | 4.2.3 « Les transactions » |
-| A6 | `POST` : non, `SameSite=Lax` n'envoie pas le cookie sur un `POST` venu d'un autre site. `GET` avec navigation de haut niveau (redirection, lien) : **oui**, `Lax` envoie le cookie dans ce cas. Règle : une action qui modifie n'est jamais en `GET` | 4.2.4 « CSRF » ; 3.3.5 (déconnexion en `POST`) |
+| | Réponse | Justification | Chapitre |
+|---|---|---|---|
+| A1 | 1-2 : route (lire et valider la **forme** de la requête) ; 3, 5, 7 : dépôt (SQL) ; 4, 6 : service, qui lève `Introuvable('Instrument')` et une erreur de conflit (« Deux prêts au maximum ») ; 8 : route. Le gestionnaire d'erreurs traduit ces erreurs en 404 et 409 | Le service ne connaît pas HTTP : il reste testable sans serveur et réutilisable. Accepter la validation de forme dans le service si elle est justifiée (« Où placer la validation ? ») | 4.2.1 « L'architecture en couches », « Les erreurs : du service jusqu'au client », « Où placer la validation ? » |
+| A2 | **51** requêtes (1 + 50 : le problème N+1). `SELECT p.id, i.nom FROM prets p JOIN instruments i ON i.id = p.instrument_id` | Une requête par élément de liste : le temps croît avec la liste, et chaque aller-retour vers la base coûte | 4.2.3 « Le problème N+1 » |
+| A3 | Prêt enregistré, stock non décrémenté : base incohérente. Une **transaction** (`db.transaction(() => { … })()` avec better-sqlite3, `$transaction` avec Prisma) | Tout ou rien : si une requête échoue, les précédentes sont annulées | 4.2.3 « Les transactions : tout ou rien » |
+| A4 | 1 : **201**, le service reçoit une instance de `CreerPretDto` (`transform: true`) ; 2 : **400** « property compteId should not exist » ; 3 : **400** « instrumentId must be a positive number », « instrumentId must be an integer number ». Sans `forbidNonWhitelisted` : 201, `compteId` est **retiré** par `whitelist` avant d'atteindre le service. Le **conteneur d'injection** de Nest fournit `PretsService` (déclaré dans `providers` du module) | La validation s'exécute avant la méthode du contrôleur. `transform` ne convertit pas `"1"` en nombre sans conversion implicite. Refuser un champ inattendu protège de l'affectation de masse (`compteId`, `role`) | 4.2.5 « Valider les entrées : DTO et ValidationPipe », « Modules, contrôleurs, services » |
+| A5 | a) **Non** : `&` brut dans le texte (il faut `&amp;`). b) **`undefined`** : un élément unique devient un objet, pas un tableau ; `isArray: (nom) => nom === 'instrument'`. c) **Refuser** le document (pas de `DOCTYPE` dans un échange de données) | Un analyseur refuse un document mal formé. Sans `isArray`, le code marche avec deux offres et casse le jour où il n'y en a qu'une. Une entité externe fait lire un fichier du serveur (XXE) | 4.2.6 « Bien formé, valide », « Consommer du XML » (quiz `isArray`), « Sécurité : les entités externes (XXE) » |
+| A6 | a) **REST** ; b) **tRPC** (REST accepté) ; c) **GraphQL** | a) contrat universel, utilisable depuis n'importe quel langage ; b) types partagés entre front et back, un renommage casse la compilation ; c) chaque client choisit la forme de la réponse (trop ou trop peu de données) | 4.2.7 « Quand utiliser quoi ? » et exercice « choisir une approche » |
 
-Barème : A1 1,5 (0,15 par ligne, plus 0,3 pour les erreurs métier) ; A2 0,25 par élément ; A3
-0,5 + 0,5 ; A4 0,5 + 0,5 ; A5 et A6 0,75.
+Exécuté : A4 avec NestJS 12.7, class-validator 0.15 et le pipe indiqué (réponses ci-dessus
+recopiées des réponses réelles) ; A5 a) avec `xmllint` (« xmlParseEntityRef: no name ») ; A5 b)
+avec fast-xml-parser 5.12 (`length` vaut `undefined` avec une offre, 2 avec deux).
 
-## Partie B : auditer, prouver, corriger (machine, 1 h 50, /10)
+Barème : A1 1,5 (0,15 par ligne, plus 0,3 pour les erreurs métier) ; A2 0,5 + 0,5 ; A3 0,5 ; A4
+0,25 par requête, 0,25 pour `whitelist` et l'injection ; A5 0,25 + 0,5 + 0,25 ; A6 0,25 par
+réponse justifiée, 0,25 pour l'ensemble cohérent.
+
+## Partie B : couches, transaction, adaptateur XML (machine, 1 h 30, /10)
 
 ### Matériel distribué : le projet `pret-instruments/`
 
 L'API de prêt d'instruments d'une école de musique. Deux rôles : `eleve` et `professeur`. Un élève
-ne doit voir que **ses** prêts ; un professeur les voit tous ; les instruments « réservés » ne
-figurent jamais dans la recherche publique ; les commentaires sont publics.
+ne voit que **ses** prêts ; un professeur les voit tous et lui seul consulte la liste complète.
+L'authentification est simulée par un en-tête (la vraie est évaluée en R4.DWeb-DI.06) : le sujet
+le dit, et l'oral ne porte pas dessus.
 
 `package.json`
 ```json
@@ -114,325 +166,187 @@ figurent jamais dans la recherche publique ; les commentaires sont publics.
   "name": "pret-instruments",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "tsx watch --env-file=.env src/server.ts", "check": "tsc", "test": "vitest", "attaques": "tsx attaques.ts" },
-  "dependencies": { "bcryptjs": "^3.0.0", "better-sqlite3": "^13.0.0", "express": "^5.0.0", "express-session": "^1.18.0" },
-  "devDependencies": { "@types/better-sqlite3": "^7.6.0", "@types/express": "^5.0.0", "@types/express-session": "^1.18.0", "@types/node": "^22.0.0", "tsx": "^4.0.0", "typescript": "^5.7.0", "vitest": "^5.0.0" }
+  "scripts": { "dev": "tsx watch src/server.ts", "check": "tsc", "test": "vitest" },
+  "dependencies": { "better-sqlite3": "^13.0.0", "express": "^5.0.0", "fast-xml-parser": "^5.12.0" },
+  "devDependencies": { "@types/better-sqlite3": "^9.6.0", "@types/express": "^5.0.0", "@types/node": "^22.0.0", "tsx": "^4.0.0", "typescript": "^5.7.0", "vitest": "^5.0.0" }
 }
 ```
 
-`tsconfig.json` : celui de R2.12, avec `"include": ["src", "attaques.ts"]`. `.env` :
-`SESSION_SECRET=` suivi d'une valeur aléatoire (il sert après correction).
-
-Comptes de test : `ana@ecole-musique.test` / `violoncelle` (élève, prêt 1) ;
-`ben@ecole-musique.test` / `Tr0mb0ne!2027-ben` (élève, prêt 2) ;
-`prof@ecole-musique.test` / `Sol-Fa-Si-2027!prof` (professeur).
+`tsconfig.json`
+```json
+{
+  "compilerOptions": {
+    "target": "es2023", "module": "nodenext", "moduleResolution": "nodenext",
+    "strict": true, "noEmit": true, "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true, "skipLibCheck": true, "types": ["node"]
+  },
+  "include": ["src"]
+}
+```
 
 `src/db.ts`
 ```ts
 import Database from 'better-sqlite3';
-import { createHash } from 'node:crypto';
 
-// La base est recréée à chaque démarrage du serveur.
-export const db = new Database('musique.db');
+// La base est recréée à chaque démarrage (et à chaque lancement des tests).
+export const db = new Database(process.env.NODE_ENV === 'test' ? ':memory:' : 'musique.db');
 db.pragma('foreign_keys = ON');
 db.exec(`
-  DROP TABLE IF EXISTS commentaires; DROP TABLE IF EXISTS prets;
-  DROP TABLE IF EXISTS instruments; DROP TABLE IF EXISTS comptes;
-  CREATE TABLE comptes (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, empreinte TEXT NOT NULL,
+  DROP TABLE IF EXISTS prets; DROP TABLE IF EXISTS instruments; DROP TABLE IF EXISTS comptes;
+  CREATE TABLE comptes (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL,
                         role TEXT NOT NULL CHECK (role IN ('eleve', 'professeur')));
-  CREATE TABLE instruments (id INTEGER PRIMARY KEY, nom TEXT NOT NULL, reserve INTEGER NOT NULL DEFAULT 0);
+  CREATE TABLE instruments (id INTEGER PRIMARY KEY, nom TEXT NOT NULL,
+                            stock INTEGER NOT NULL CHECK (stock >= 0));
   CREATE TABLE prets (id INTEGER PRIMARY KEY, instrument_id INTEGER NOT NULL REFERENCES instruments(id),
                       compte_id INTEGER NOT NULL REFERENCES comptes(id), jusquau TEXT NOT NULL);
-  CREATE TABLE commentaires (id INTEGER PRIMARY KEY, instrument_id INTEGER NOT NULL REFERENCES instruments(id),
-                             compte_id INTEGER NOT NULL REFERENCES comptes(id), texte TEXT NOT NULL);
 `);
-const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
-const compte = db.prepare('INSERT INTO comptes (id, email, empreinte, role) VALUES (?, ?, ?, ?)');
-compte.run(1, 'ana@ecole-musique.test', sha256('violoncelle'), 'eleve');
-compte.run(2, 'ben@ecole-musique.test', sha256('Tr0mb0ne!2027-ben'), 'eleve');
-compte.run(3, 'prof@ecole-musique.test', sha256('Sol-Fa-Si-2027!prof'), 'professeur');
-const instrument = db.prepare('INSERT INTO instruments (id, nom, reserve) VALUES (?, ?, ?)');
-instrument.run(1, 'Violon 3/4', 0);
+const compte = db.prepare('INSERT INTO comptes (id, email, role) VALUES (?, ?, ?)');
+compte.run(1, 'ana@ecole-musique.test', 'eleve');
+compte.run(2, 'ben@ecole-musique.test', 'eleve');
+compte.run(3, 'prof@ecole-musique.test', 'professeur');
+const instrument = db.prepare('INSERT INTO instruments (id, nom, stock) VALUES (?, ?, ?)');
+instrument.run(1, 'Violon 3/4', 2);
 instrument.run(2, 'Violoncelle 1/2', 0);
-instrument.run(3, 'Trompette Yamaha', 0);
-instrument.run(4, 'Violon de concert (prêt réservé aux professeurs)', 1);
-db.prepare('INSERT INTO prets (id, instrument_id, compte_id, jusquau) VALUES (?, ?, ?, ?)').run(1, 2, 1, '2027-06-30');
-db.prepare('INSERT INTO prets (id, instrument_id, compte_id, jusquau) VALUES (?, ?, ?, ?)').run(2, 3, 2, '2027-06-30');
+instrument.run(3, 'Trompette', 1);
+const pret = db.prepare('INSERT INTO prets (id, instrument_id, compte_id, jusquau) VALUES (?, ?, ?, ?)');
+pret.run(1, 2, 1, '2027-06-30');
+pret.run(2, 3, 2, '2027-06-30');
 ```
 
 `src/server.ts`
 ```ts
 import express, { type NextFunction, type Request, type Response } from 'express';
-import session from 'express-session';
-import { createHash } from 'node:crypto';
 import { db } from './db.ts';
 
-declare module 'express-session' {
-  interface SessionData { compte: { id: number; role: 'eleve' | 'professeur' } }
+declare global {
+  namespace Express {
+    interface Request { compte?: { id: number; role: 'eleve' | 'professeur' } }
+  }
 }
 
 export const app = express();
 app.use(express.json());
-app.use(session({ name: 'musique.sid', secret: 'secret-de-l-ecole-2027', resave: false, saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax' } }));
 
+// Simulation de l'authentification pour l'épreuve (la vraie est traitée en R4.DWeb-DI.06) :
+// l'en-tête X-Compte-Test donne l'identifiant du compte. À ne jamais faire en production.
+app.use((req, _res, next) => {
+  const id = Number(req.get('X-Compte-Test'));
+  const compte = db.prepare('SELECT id, role FROM comptes WHERE id = ?').get(id) as Request['compte'];
+  if (compte) req.compte = compte;
+  next();
+});
 function exigerConnexion(req: Request, res: Response, next: NextFunction): void {
-  if (!req.session.compte) { res.status(401).json({ erreur: 'Connexion requise' }); return; }
+  if (!req.compte) { res.status(401).json({ erreur: 'Connexion requise' }); return; }
   next();
 }
 
-app.post('/api/connexion', (req, res) => {
-  const { email, motDePasse } = req.body ?? {};
-  const compte = db.prepare('SELECT id, role, empreinte FROM comptes WHERE email = ?').get(String(email)) as
-    | { id: number; role: 'eleve' | 'professeur'; empreinte: string } | undefined;
-  const empreinte = createHash('sha256').update(String(motDePasse)).digest('hex');
-  if (!compte || compte.empreinte !== empreinte) { res.status(401).json({ erreur: 'Identifiants incorrects' }); return; }
-  req.session.regenerate(() => {
-    req.session.compte = { id: compte.id, role: compte.role };
-    res.json({ id: compte.id, role: compte.role });
-  });
-});
-
-// Instruments disponibles pour les élèves (les instruments réservés n'y figurent pas).
-app.get('/api/instruments', (req, res) => {
-  const q = String(req.query.q ?? '');
-  const lignes = db.prepare(`SELECT id, nom FROM instruments WHERE reserve = 0 AND nom LIKE '%${q}%'`).all();
-  res.json(lignes);
-});
-
-// Détail d'un prêt.
+// Détail d'un prêt : un élève ne voit que les siens, un professeur les voit tous.
 app.get('/api/prets/:id', exigerConnexion, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) { res.status(400).json({ erreur: 'Identifiant invalide' }); return; }
   const pret = db.prepare(
-    `SELECT p.id, p.jusquau, i.nom AS instrument, c.email AS emprunteur
+    `SELECT p.id, p.jusquau, i.nom AS instrument, c.email AS emprunteur, p.compte_id
      FROM prets p JOIN instruments i ON i.id = p.instrument_id JOIN comptes c ON c.id = p.compte_id
-     WHERE p.id = ?`).get(Number(req.params.id));
-  if (!pret) { res.status(404).json({ erreur: 'Prêt introuvable' }); return; }
-  res.json(pret);
+     WHERE p.id = ?`).get(id) as { id: number; jusquau: string; instrument: string; emprunteur: string; compte_id: number } | undefined;
+  if (!pret || (req.compte!.role === 'eleve' && pret.compte_id !== req.compte!.id)) {
+    res.status(404).json({ erreur: 'Prêt introuvable' }); return;
+  }
+  const { compte_id, ...visible } = pret;
+  res.json(visible);
 });
 
-// Commenter un instrument.
-app.post('/api/instruments/:id/commentaires', exigerConnexion, (req, res) => {
-  const texte = String(req.body?.texte ?? '').trim();
-  if (texte === '' || texte.length > 500) { res.status(400).json({ erreur: 'texte : 1 à 500 caractères' }); return; }
-  db.prepare('INSERT INTO commentaires (instrument_id, compte_id, texte) VALUES (?, ?, ?)')
-    .run(Number(req.params.id), req.session.compte!.id, texte);
-  res.status(201).json({ ok: true });
+// Tous les prêts, avec le nom de l'instrument (professeurs seulement).
+app.get('/api/prets', exigerConnexion, (req, res) => {
+  if (req.compte!.role !== 'professeur') { res.status(403).json({ erreur: 'Réservé aux professeurs' }); return; }
+  const prets = db.prepare('SELECT id, instrument_id, jusquau FROM prets').all() as
+    { id: number; instrument_id: number; jusquau: string; instrument?: string }[];
+  for (const p of prets) {
+    const i = db.prepare('SELECT nom FROM instruments WHERE id = ?').get(p.instrument_id) as { nom: string };
+    p.instrument = i.nom;
+  }
+  res.json(prets.map(({ id, instrument, jusquau }) => ({ id, instrument, jusquau })));
 });
 
-// Page publique d'un instrument, avec ses commentaires.
-app.get('/instruments/:id', (req, res) => {
-  const instrument = db.prepare('SELECT id, nom FROM instruments WHERE id = ? AND reserve = 0').get(Number(req.params.id)) as
-    | { id: number; nom: string } | undefined;
-  if (!instrument) { res.status(404).send('Instrument introuvable'); return; }
-  const commentaires = db.prepare('SELECT texte FROM commentaires WHERE instrument_id = ?').all(instrument.id) as { texte: string }[];
-  res.send(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${instrument.nom}</title></head>
-<body><h1>${instrument.nom}</h1><ul>${commentaires.map((c) => `<li>${c.texte}</li>`).join('')}</ul></body></html>`);
+// Emprunter : enregistrer le prêt, puis retirer l'instrument du stock.
+app.post('/api/prets', exigerConnexion, (req, res) => {
+  const instrumentId = Number(req.body?.instrumentId);
+  if (!Number.isInteger(instrumentId) || instrumentId <= 0) { res.status(400).json({ erreur: 'instrumentId' }); return; }
+  const r = db.prepare('INSERT INTO prets (instrument_id, compte_id, jusquau) VALUES (?, ?, ?)')
+    .run(instrumentId, req.compte!.id, '2027-06-30');
+  db.prepare('UPDATE instruments SET stock = stock - 1 WHERE id = ?').run(instrumentId);
+  res.status(201).json({ id: Number(r.lastInsertRowid) });
 });
 
-app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
-  res.status(500).json({ erreur: err.message, pile: err.stack });
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err);
+  res.status(500).json({ erreur: 'Erreur interne' });
 });
 
 if (process.env.NODE_ENV !== 'test') app.listen(3000, () => console.log('http://localhost:3000'));
 ```
 
-`dictionnaire.txt` (vingt mots, un par ligne) : `azerty`, `123456`, `motdepasse`, `soleil`,
-`musique`, `piano`, `guitare`, `violon`, `violoncelle`, `trompette`, `batterie`, `solfege`,
-`doremi`, `bonjour`, `liberte`, `2027`, `iut2027`, `chocolat`, `football`, `marseille`.
-
-`attaques.ts` (départ)
-```ts
-// attaques.ts : chaque vérification décrit le comportement SÛR attendu.
-// Sur le code vulnérable, elles échouent : c'est la preuve de la faille.
-// Usage (serveur lancé) : npx tsx attaques.ts
-import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
-import Database from 'better-sqlite3';
-import bcrypt from 'bcryptjs';
-
-const BASE = process.env.BASE ?? 'http://localhost:3000';
-const resultats: [string, boolean, string][] = [];
-function verifier(nom: string, sur: boolean, observe: string): void {
-  resultats.push([nom, sur, observe]);
-}
-function navigateur() {
-  let cookie = '';
-  return async (chemin: string, options: RequestInit = {}): Promise<Response> => {
-    const r = await fetch(BASE + chemin, {
-      ...options,
-      headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }), ...options.headers },
-    });
-    const recu = r.headers.get('set-cookie');
-    if (recu) cookie = recu.split(';')[0]!;
-    return r;
-  };
-}
-const post = (corps: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(corps) });
-
-// À vous : une vérification par faille soupçonnée (au moins cinq), puis :
-
-console.table(resultats.map(([nom, sur, observe]) => ({ vérification: nom, sûr: sur ? 'oui' : 'NON', observé: observe })));
-process.exitCode = resultats.every(([, sur]) => sur) ? 0 : 1;
+`donnees/luthier.xml`
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<catalogue xmlns="urn:exemple:luthier:location" date="2027-01-15">
+  <instrument ref="VL-34">
+    <nom>Violon d'étude 3/4</nom>
+    <prixMensuel>18.50</prixMensuel>
+  </instrument>
+  <instrument ref="VC-12">
+    <nom>Violoncelle 1/2 &amp; archet</nom>
+    <prixMensuel>32</prixMensuel>
+  </instrument>
+  <instrument ref="TR-01">
+    <nom>Trompette en si bémol</nom>
+    <prixMensuel>sur devis</prixMensuel>
+  </instrument>
+</catalogue>
 ```
 
-### Énoncé
+### Énoncé distribué
 
-> - **B1 (preuves, avant toute correction).** Lisez le code. Pour chaque faille que vous
->   soupçonnez, écrivez dans `attaques.ts` une vérification qui décrit le comportement **sûr**
->   attendu (elle doit donc échouer sur le code fourni). Lancez le script sur le code fourni et
->   collez le tableau obtenu dans `rapport.md`. Pour les empreintes, considérez que le fichier
->   `musique.db` a été volé : mesurez ce que coûte une attaque par dictionnaire.
-> - **B2 (corrections).** Corrigez chaque faille, la plus grave d'abord. Dans `rapport.md`, pour
->   chacune : famille (OWASP), gravité argumentée en une phrase, correction. Relancez
->   `attaques.ts` : tout doit être « oui ». Collez le nouveau tableau.
-> - **B3 (couches).** Découpez la route `GET /api/prets/:id` en trois couches (`routes/`,
->   `services/`, `repositories/`) avec une erreur métier traduite en code HTTP par le
->   gestionnaire d'erreurs. Écrivez un test Vitest du service **sans HTTP** (quatre cas).
-> - **B4 (une limite).** Une faille au moins n'est pas réglée par vos corrections de code.
->   Laquelle, et que faut-il faire ? (Indice : regardez qui est tombé dans l'attaque par
->   dictionnaire après correction.)
+> Lancez le serveur (`npm run dev`) et essayez-le avec `curl`, l'en-tête `X-Compte-Test` donnant le
+> compte (1 : Ana, élève ; 2 : Ben, élève ; 3 : professeur).
+>
+> - **B1 (constat).** Ana emprunte le violoncelle (instrument 2, stock 0) :
+>   `curl -i -H 'X-Compte-Test: 1' -H 'Content-Type: application/json' -d '{"instrumentId":2}' localhost:3000/api/prets`.
+>   Notez la réponse, puis listez les prêts avec le compte 3. Expliquez dans `reponses.md` ce que
+>   vous observez, et pourquoi.
+> - **B2 (couches).** Découpez les trois routes de `/api/prets` en `routes/`, `services/`,
+>   `repositories/`, avec des erreurs métier (`src/erreurs.ts`) traduites en codes HTTP par le
+>   gestionnaire d'erreurs. Le dépôt ne contient que du SQL ; le service ne connaît ni `req` ni
+>   `res` ; la route ne contient pas de SQL. Les réponses HTTP de l'API ne changent pas, sauf
+>   l'emprunt d'un instrument sans stock, qui doit répondre **409** sans rien enregistrer.
+> - **B3 (base).** Supprimez le N+1 de la liste des prêts. Rendez l'emprunt atomique.
+> - **B4 (tests du service, sans HTTP).** Au moins six cas Vitest : lecture de son prêt, prêt d'un
+>   autre élève, lecture par un professeur, prêt inexistant, liste refusée à un élève, emprunt sans
+>   stock (rien n'est enregistré), emprunt réussi (stock décrémenté).
+> - **B5 (adaptateur XML).** Écrivez `src/services/catalogue-luthier.ts`, qui exporte
+>   `lireCatalogue(xml: string): { date: string; offres: { ref: string; nom: string; prixMensuel: number | null }[] }`.
+>   Un prix illisible (« sur devis ») donne `null`. Le fichier `donnees/luthier.xml` doit donner
+>   trois offres. Écrivez quatre tests : le fichier fourni ; un catalogue d'**une seule** offre ;
+>   un document avec `<!DOCTYPE>`, refusé ; un document mal formé, refusé.
+>
+> `npm run check` doit passer sans erreur.
 
 ### Corrigé (B)
 
-Exécuté : sur le code fourni, le script affiche **cinq vérifications sur six en échec** (la
-lecture de son propre prêt passe) ; après correction, les six passent, `tsc` est sans erreur et le
-test du service passe (4 cas).
+Exécuté sur Node 22, Express 5.3, better-sqlite3 13.2, fast-xml-parser 5.12, Vitest 5.1 : le
+projet fourni passe `tsc` (TypeScript 5.9 et 7.1) ; le corrigé passe `tsc` et ses onze tests.
 
-Tableau obtenu sur le code fourni :
+**B1.** Sur le projet fourni, la requête répond `500 {"erreur":"Erreur interne"}` (le journal du
+serveur montre `SQLITE_CONSTRAINT_CHECK`), et la liste du professeur contient **trois** prêts : le
+prêt 3 (violoncelle, Ana) a été enregistré alors que le stock est resté à 0. L'insertion a réussi,
+la décrémentation a été refusée par la contrainte `CHECK (stock >= 0)`, et rien n'annule la
+première requête. Deux défauts : aucune règle métier ne vérifie le stock avant d'emprunter, et les
+deux écritures ne sont pas dans une transaction.
 
-| Vérification | Sûr | Observé |
-|---|---|---|
-| Injection SQL dans la recherche | NON | ids renvoyés : 1, 2, 3, 4 (le 4 est réservé) |
-| Lecture du prêt d'un autre élève | NON | statut 200 |
-| Lecture de son propre prêt | oui | statut 200 |
-| XSS dans les commentaires | NON | HTML brut dans la page |
-| Pile d'appels renvoyée au client | NON | statut 500, message du `JSON.parse` et pile complète |
-| Empreintes salées et lentes | NON | empreinte SHA-256 hexadécimale |
+**B2 à B4.** Fichiers du corrigé :
 
-Attaque par dictionnaire : 60 essais en 0,2 ms (0,004 ms par essai), mot de passe d'Ana trouvé.
-Après correction : 60 essais en 18 s environ (300 ms par essai, coût 12), et le mot de passe d'Ana
-**est encore trouvé** : c'est la réponse à B4.
-
-`attaques.ts` complet (corrigé de B1) :
-
+`src/erreurs.ts`
 ```ts
-// attaques.ts : chaque vérification décrit le comportement SÛR attendu.
-// Sur le code vulnérable, elles échouent : c'est la preuve de la faille.
-// Usage (serveur lancé) : npx tsx attaques.ts
-import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
-import Database from 'better-sqlite3';
-import bcrypt from 'bcryptjs';
-
-const BASE = process.env.BASE ?? 'http://localhost:3000';
-const resultats: [string, boolean, string][] = [];
-function verifier(nom: string, sur: boolean, observe: string): void {
-  resultats.push([nom, sur, observe]);
-}
-function navigateur() {
-  let cookie = '';
-  return async (chemin: string, options: RequestInit = {}): Promise<Response> => {
-    const r = await fetch(BASE + chemin, {
-      ...options,
-      headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }), ...options.headers },
-    });
-    const recu = r.headers.get('set-cookie');
-    if (recu) cookie = recu.split(';')[0]!;
-    return r;
-  };
-}
-const post = (corps: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(corps) });
-
-// 1. Injection SQL : la recherche ne doit jamais renvoyer un instrument réservé.
-const visiteur = navigateur();
-const injection = encodeURIComponent("%' OR 1=1 --");
-const trouves = (await (await visiteur(`/api/instruments?q=${injection}`)).json()) as { id: number }[];
-verifier('Injection SQL dans la recherche', !trouves.some((i) => i.id === 4), `ids renvoyés : ${trouves.map((i) => i.id)}`);
-
-// 2. Contrôle d'accès : Ana (élève) ne lit pas le prêt de Ben.
-const ana = navigateur();
-await ana('/api/connexion', post({ email: 'ana@ecole-musique.test', motDePasse: 'violoncelle' }));
-const pretBen = await ana('/api/prets/2');
-verifier("Lecture du prêt d'un autre élève", pretBen.status === 404, `statut ${pretBen.status}`);
-const pretAna = await ana('/api/prets/1');
-verifier('Lecture de son propre prêt', pretAna.status === 200, `statut ${pretAna.status}`);
-
-// 3. XSS stockée : un commentaire ne doit pas devenir du HTML actif.
-await ana('/api/instruments/1/commentaires', post({ texte: '<img src=x onerror=alert(document.cookie)>' }));
-const page = await (await visiteur('/instruments/1')).text();
-verifier('XSS dans les commentaires', !page.includes('<img src=x'), page.includes('&lt;img') ? 'échappé' : 'HTML brut dans la page');
-
-// 4. Fuite d'informations : une erreur ne renvoie ni message interne ni pile d'appels.
-const casse = await visiteur('/api/connexion', { method: 'POST', body: '{' });
-const corps = await casse.text();
-verifier("Pile d'appels renvoyée au client", !corps.includes('node_modules') && casse.status === 400, `statut ${casse.status}, ${corps.slice(0, 60)}`);
-
-// 5. Empreintes : on suppose la base volée (fichier musique.db copié).
-const fuite = new Database('musique.db', { readonly: true })
-  .prepare('SELECT email, empreinte FROM comptes').all() as { email: string; empreinte: string }[];
-const lentes = fuite.every((c) => /^\$2[aby]\$(1[2-9]|[2-3]\d)\$/.test(c.empreinte));
-verifier('Empreintes salées et lentes (bcrypt, coût ≥ 12)', lentes, fuite[0]!.empreinte.slice(0, 7) + '…');
-const mots = readFileSync('dictionnaire.txt', 'utf8').split('\n').filter(Boolean);
-const debut = performance.now();
-const tombes: string[] = [];
-for (const c of fuite) {
-  for (const m of mots) {
-    const ok = c.empreinte.startsWith('$2')
-      ? await bcrypt.compare(m, c.empreinte)
-      : createHash('sha256').update(m).digest('hex') === c.empreinte;
-    if (ok) tombes.push(`${c.email} (${m})`);
-  }
-}
-const ms = performance.now() - debut;
-console.log(`Attaque par dictionnaire : ${mots.length * fuite.length} essais en ${ms.toFixed(1)} ms, ` +
-  `soit ${(ms / (mots.length * fuite.length)).toFixed(3)} ms par essai ; tombés : ${tombes.join(', ') || 'aucun'}`);
-
-console.table(resultats.map(([nom, sur, observe]) => ({ vérification: nom, sûr: sur ? 'oui' : 'NON', observé: observe })));
-process.exitCode = resultats.every(([, sur]) => sur) ? 0 : 1;
-```
-
-Corrections (B2, extraits de `src/server.ts` corrigé) :
-
-```ts
-// Secret hors du code
-const secret = process.env.SESSION_SECRET;
-if (!secret) throw new Error('SESSION_SECRET manquante (fichier .env, hors Git)');
-
-// Échappement pour tout ce qui entre dans le HTML
-const echapper = (texte: string): string =>
-  texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-
-// Connexion : bcrypt.compare au lieu d'une comparaison d'empreintes SHA-256
-const valide = compte !== undefined && (await bcrypt.compare(String(motDePasse), compte.empreinte));
-
-// Recherche : requête préparée, les % font partie de la valeur
-const lignes = db.prepare('SELECT id, nom FROM instruments WHERE reserve = 0 AND nom LIKE ?').all(`%${q}%`);
-
-// Page publique : contenu échappé, et une CSP en défense supplémentaire
-res.setHeader('Content-Security-Policy', "default-src 'self'");
-res.send(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${echapper(instrument.nom)}</title></head>
-<body><h1>${echapper(instrument.nom)}</h1><ul>${commentaires.map((c) => `<li>${echapper(c.texte)}</li>`).join('')}</ul></body></html>`);
-
-// Gestionnaire d'erreurs : rien d'interne chez le client
-app.use((err: Error & { type?: string }, req: Request, res: Response, next: NextFunction) => {
-  if (err instanceof ErreurMetier) { res.status(err.statut).json({ erreur: err.message }); return; }
-  if (err.type === 'entity.parse.failed') { res.status(400).json({ erreur: 'JSON invalide' }); return; }
-  console.error(err); // dans le journal du serveur, pas chez le client
-  res.status(500).json({ erreur: 'Erreur interne' });
-});
-```
-
-Dans `src/db.ts`, les empreintes deviennent `bcrypt.hashSync(mdp, 12)`. Dans une vraie migration,
-on ne connaît pas les mots de passe : on recalcule l'empreinte bcrypt à la prochaine connexion
-réussie (en vérifiant d'abord l'ancienne), et on force la réinitialisation des comptes qui ne se
-reconnectent pas. Le valoriser s'il est écrit.
-
-Couches (B3) :
-
-```ts
-// src/erreurs.ts
-// Erreurs métier : le service dit ce qui ne va pas, la route choisit le code HTTP.
+// Erreurs métier : le service dit ce qui ne va pas, le gestionnaire d'erreurs choisit le code HTTP.
 export class ErreurMetier extends Error {
   constructor(message: string, readonly statut: number) {
     super(message);
@@ -443,34 +357,69 @@ export class Introuvable extends ErreurMetier {
     super(`${quoi} introuvable`, 404);
   }
 }
-```
-
-```ts
-// src/repositories/prets.ts
-import { db } from '../db.ts';
-
-export interface PretDetail { id: number; jusquau: string; instrument: string; emprunteur: string; compte_id: number }
-
-// Couche d'accès aux données : du SQL, rien d'autre.
-export function trouverPret(id: number): PretDetail | undefined {
-  return db
-    .prepare(
-      `SELECT p.id, p.jusquau, i.nom AS instrument, c.email AS emprunteur, p.compte_id
-       FROM prets p JOIN instruments i ON i.id = p.instrument_id JOIN comptes c ON c.id = p.compte_id
-       WHERE p.id = ?`,
-    )
-    .get(id) as PretDetail | undefined;
+export class Conflit extends ErreurMetier {
+  constructor(message: string) {
+    super(message, 409);
+  }
+}
+export class Interdit extends ErreurMetier {
+  constructor(message: string) {
+    super(message, 403);
+  }
 }
 ```
 
+`src/repositories/prets.ts`
 ```ts
-// src/services/prets.ts
-import { Introuvable } from '../erreurs.ts';
+import { db } from '../db.ts';
+
+export interface PretDetail { id: number; jusquau: string; instrument: string; emprunteur: string; compte_id: number }
+export interface PretListe { id: number; instrument: string; jusquau: string }
+
+// Couche d'accès aux données : du SQL, aucune règle métier.
+export function trouverPret(id: number): PretDetail | undefined {
+  return db.prepare(
+    `SELECT p.id, p.jusquau, i.nom AS instrument, c.email AS emprunteur, p.compte_id
+     FROM prets p JOIN instruments i ON i.id = p.instrument_id JOIN comptes c ON c.id = p.compte_id
+     WHERE p.id = ?`).get(id) as PretDetail | undefined;
+}
+
+// Une seule requête au lieu de 1 + N.
+export function listerPrets(): PretListe[] {
+  return db.prepare(
+    `SELECT p.id, i.nom AS instrument, p.jusquau
+     FROM prets p JOIN instruments i ON i.id = p.instrument_id ORDER BY p.id`).all() as PretListe[];
+}
+
+export function stockInstrument(id: number): number | undefined {
+  const ligne = db.prepare('SELECT stock FROM instruments WHERE id = ?').get(id) as { stock: number } | undefined;
+  return ligne?.stock;
+}
+
+export function insererPret(instrumentId: number, compteId: number, jusquau: string): number {
+  const r = db.prepare('INSERT INTO prets (instrument_id, compte_id, jusquau) VALUES (?, ?, ?)')
+    .run(instrumentId, compteId, jusquau);
+  return Number(r.lastInsertRowid);
+}
+
+export function retirerDuStock(instrumentId: number): void {
+  db.prepare('UPDATE instruments SET stock = stock - 1 WHERE id = ?').run(instrumentId);
+}
+
+// Tout ou rien : si une requête échoue, les précédentes sont annulées.
+export function enTransaction<T>(travail: () => T): T {
+  return db.transaction(travail)();
+}
+```
+
+`src/services/prets.ts`
+```ts
+import { Conflit, Interdit, Introuvable } from '../erreurs.ts';
 import * as depot from '../repositories/prets.ts';
 
 export interface CompteConnecte { id: number; role: 'eleve' | 'professeur' }
 
-// Couche métier : la règle « un élève ne voit que ses prêts » vit ici, testable sans HTTP.
+// Couche métier : les règles vivent ici, testables sans HTTP.
 export function lirePret(id: number, compte: CompteConnecte) {
   const pret = depot.trouverPret(id);
   // Même réponse si le prêt n'existe pas ou n'est pas le sien : on ne révèle pas son existence.
@@ -478,100 +427,267 @@ export function lirePret(id: number, compte: CompteConnecte) {
   const { compte_id, ...visible } = pret;
   return visible;
 }
+
+export function listerPrets(compte: CompteConnecte) {
+  if (compte.role !== 'professeur') throw new Interdit('Réservé aux professeurs');
+  return depot.listerPrets();
+}
+
+export function emprunter(instrumentId: number, compte: CompteConnecte): { id: number } {
+  return depot.enTransaction(() => {
+    const stock = depot.stockInstrument(instrumentId);
+    if (stock === undefined) throw new Introuvable('Instrument');
+    if (stock === 0) throw new Conflit('Instrument indisponible');
+    const id = depot.insererPret(instrumentId, compte.id, '2027-06-30');
+    depot.retirerDuStock(instrumentId);
+    return { id };
+  });
+}
 ```
 
+`src/routes/prets.ts`
 ```ts
-// src/routes/prets.ts (branché par app.use('/api/prets', exigerConnexion, routesPrets))
 import { Router } from 'express';
-import { lirePret } from '../services/prets.ts';
+import { emprunter, lirePret, listerPrets } from '../services/prets.ts';
 
-// Couche HTTP : lire la requête, appeler le service, répondre.
+// Couche HTTP : lire et valider la forme de la requête, appeler le service, répondre.
 export const routesPrets = Router();
+
+function identifiant(valeur: unknown): number | undefined {
+  const n = Number(valeur);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
 routesPrets.get('/:id', (req, res) => {
-  res.json(lirePret(Number(req.params.id), req.session.compte!));
+  const id = identifiant(req.params.id);
+  if (id === undefined) { res.status(400).json({ erreur: 'Identifiant invalide' }); return; }
+  res.json(lirePret(id, req.compte!));
+});
+
+routesPrets.get('/', (req, res) => {
+  res.json(listerPrets(req.compte!));
+});
+
+routesPrets.post('/', (req, res) => {
+  const instrumentId = identifiant(req.body?.instrumentId);
+  if (instrumentId === undefined) { res.status(400).json({ erreur: 'instrumentId' }); return; }
+  res.status(201).json(emprunter(instrumentId, req.compte!));
 });
 ```
 
-```ts
-// src/services/prets.test.ts
-import { describe, it, expect } from 'vitest';
-import { lirePret } from './prets.ts';
-import { Introuvable } from '../erreurs.ts';
+`src/server.ts` : les trois routes sont remplacées par
+`app.use('/api/prets', exigerConnexion, routesPrets);`, et le gestionnaire d'erreurs devient :
 
-describe('lirePret', () => {
-  it("rend son prêt à l'élève, sans l'identifiant interne", () => {
-    expect(lirePret(1, { id: 1, role: 'eleve' })).toEqual({
-      id: 1, jusquau: '2027-06-30', instrument: 'Violoncelle 1/2', emprunteur: 'ana@ecole-musique.test',
-    });
-  });
-  it("refuse le prêt d'un autre élève comme s'il n'existait pas", () => {
-    expect(() => lirePret(2, { id: 1, role: 'eleve' })).toThrow(Introuvable);
-  });
-  it('laisse un professeur lire tous les prêts', () => {
-    expect(lirePret(2, { id: 3, role: 'professeur' }).emprunteur).toBe('ben@ecole-musique.test');
-  });
-  it('prêt inexistant', () => {
-    expect(() => lirePret(99, { id: 3, role: 'professeur' })).toThrow(Introuvable);
-  });
+```ts
+// Les erreurs métier deviennent des codes HTTP ; le reste, une erreur 500 sans détail.
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof ErreurMetier) { res.status(err.statut).json({ erreur: err.message }); return; }
+  console.error(err);
+  res.status(500).json({ erreur: 'Erreur interne' });
 });
 ```
 
 (Avec Express 5, une erreur levée dans un gestionnaire synchrone ou asynchrone parvient au
 gestionnaire d'erreurs ; avec Express 4, un gestionnaire `async` doit appeler `next(err)`.)
 
-**B4** : le mot de passe d'Ana (`violoncelle`) est dans tout dictionnaire ; bcrypt ralentit
-l'attaque, il ne la rend pas impossible. Il faut : forcer la réinitialisation de ce compte (il est
-compromis dès que la base a fuité), une politique de mots de passe (longueur, refus des mots de
-passe connus) et une limitation des tentatives de connexion (`express-rate-limit`, 4.2.4) contre
-la force brute en ligne. Autres réponses acceptées : absence de limitation des tentatives ;
-absence de journalisation des connexions échouées.
+Réponses du corrigé, relevées avec `curl` :
+
+| Requête | Statut | Corps |
+|---|---|---|
+| `GET /api/prets/1`, compte 1 | 200 | `{"id":1,"jusquau":"2027-06-30","instrument":"Violoncelle 1/2","emprunteur":"ana@ecole-musique.test"}` |
+| `GET /api/prets/2`, compte 1 | 404 | `{"erreur":"Prêt introuvable"}` |
+| `GET /api/prets/abc`, compte 1 | 400 | `{"erreur":"Identifiant invalide"}` |
+| `GET /api/prets`, compte 1 | 403 | `{"erreur":"Réservé aux professeurs"}` |
+| `GET /api/prets/1`, sans en-tête | 401 | `{"erreur":"Connexion requise"}` |
+| `POST /api/prets` `{"instrumentId":2}`, compte 1 | 409 | `{"erreur":"Instrument indisponible"}` (base inchangée) |
+| `POST /api/prets` `{"instrumentId":9}`, compte 1 | 404 | `{"erreur":"Instrument introuvable"}` |
+| `POST /api/prets` `{"instrumentId":1}`, compte 1 | 201 | `{"id":3}` (stock du violon : 2 → 1) |
+
+La transaction est utile **même avec** la vérification du stock : deux demandes simultanées, ou une
+contrainte ajoutée plus tard, peuvent faire échouer la seconde écriture. Vérifié en appelant
+`enTransaction` avec `insererPret(2, …)` puis `retirerDuStock(2)` sans la vérification : erreur
+`SQLITE_CONSTRAINT_CHECK`, nombre de prêts inchangé (2 avant, 2 après).
+
+`src/services/prets.test.ts`
+```ts
+import { describe, it, expect } from 'vitest';
+import { emprunter, lirePret, listerPrets } from './prets.ts';
+import { Conflit, Interdit, Introuvable } from '../erreurs.ts';
+import { db } from '../db.ts';
+
+const ana = { id: 1, role: 'eleve' } as const;
+const prof = { id: 3, role: 'professeur' } as const;
+const nombreDePrets = () => (db.prepare('SELECT COUNT(*) AS n FROM prets').get() as { n: number }).n;
+
+describe('lirePret', () => {
+  it("rend son prêt à l'élève, sans l'identifiant interne du compte", () => {
+    expect(lirePret(1, ana)).toEqual({
+      id: 1, jusquau: '2027-06-30', instrument: 'Violoncelle 1/2', emprunteur: 'ana@ecole-musique.test',
+    });
+  });
+  it("refuse le prêt d'un autre élève comme s'il n'existait pas", () => {
+    expect(() => lirePret(2, ana)).toThrow(Introuvable);
+  });
+  it('laisse un professeur lire tous les prêts', () => {
+    expect(lirePret(2, prof).emprunteur).toBe('ben@ecole-musique.test');
+  });
+  it('prêt inexistant', () => {
+    expect(() => lirePret(99, prof)).toThrow(Introuvable);
+  });
+});
+
+describe('listerPrets', () => {
+  it('réservé aux professeurs', () => {
+    expect(() => listerPrets(ana)).toThrow(Interdit);
+    expect(listerPrets(prof).map((p) => p.instrument)).toEqual(['Violoncelle 1/2', 'Trompette']);
+  });
+});
+
+describe('emprunter', () => {
+  it('instrument sans stock : conflit, et aucun prêt enregistré', () => {
+    const avant = nombreDePrets();
+    expect(() => emprunter(2, ana)).toThrow(Conflit);
+    expect(nombreDePrets()).toBe(avant);
+  });
+  it('instrument disponible : prêt créé et stock décrémenté', () => {
+    const { id } = emprunter(1, ana);
+    expect(lirePret(id, ana).instrument).toBe('Violon 3/4');
+    expect((db.prepare('SELECT stock FROM instruments WHERE id = 1').get() as { stock: number }).stock).toBe(1);
+  });
+});
+```
+
+**B5.** `src/services/catalogue-luthier.ts`
+```ts
+// Adaptateur : du XML du luthier partenaire vers le type dont l'application a besoin.
+import { XMLParser } from 'fast-xml-parser';
+
+export interface OffreLocation { ref: string; nom: string; prixMensuel: number | null }
+export interface CatalogueLuthier { date: string; offres: OffreLocation[] }
+
+const analyseur = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '',                    // « ref » plutôt que « @_ref »
+  removeNSPrefix: true,
+  parseTagValue: false,                        // on convertit nous-mêmes : « 32 » reste une chaîne
+  isArray: (nom) => nom === 'instrument',      // un tableau, même avec une seule offre
+});
+
+interface InstrumentBrut { ref?: string; nom?: string; prixMensuel?: string }
+
+export function lireCatalogue(xml: string): CatalogueLuthier {
+  if (/<!DOCTYPE/i.test(xml)) throw new Error('DOCTYPE refusé dans un document reçu');
+  const racine = analyseur.parse(xml, true) as { catalogue?: { date?: string; instrument?: InstrumentBrut[] } };
+  const catalogue = racine.catalogue;
+  if (!catalogue?.date) throw new Error('Format inattendu : pas de catalogue daté');
+
+  const offres: OffreLocation[] = [];
+  for (const { ref, nom, prixMensuel } of catalogue.instrument ?? []) {
+    if (!ref || !nom) continue;                // une offre sans référence ni nom est inutilisable
+    const prix = Number(prixMensuel);
+    offres.push({ ref, nom, prixMensuel: prixMensuel !== undefined && Number.isFinite(prix) && prix > 0 ? prix : null });
+  }
+  return { date: catalogue.date, offres };
+}
+```
+
+`src/services/catalogue-luthier.test.ts`
+```ts
+import { readFileSync } from 'node:fs';
+import { describe, it, expect } from 'vitest';
+import { lireCatalogue } from './catalogue-luthier.ts';
+
+const enTete = '<?xml version="1.0" encoding="UTF-8"?>';
+
+describe('lireCatalogue', () => {
+  it('lit le fichier du luthier : entités décodées, prix convertis, « sur devis » à null', () => {
+    const c = lireCatalogue(readFileSync('donnees/luthier.xml', 'utf8'));
+    expect(c.date).toBe('2027-01-15');
+    expect(c.offres).toEqual([
+      { ref: 'VL-34', nom: "Violon d'étude 3/4", prixMensuel: 18.5 },
+      { ref: 'VC-12', nom: 'Violoncelle 1/2 & archet', prixMensuel: 32 },
+      { ref: 'TR-01', nom: 'Trompette en si bémol', prixMensuel: null },
+    ]);
+  });
+  it('une seule offre donne quand même un tableau', () => {
+    const xml = `${enTete}<catalogue xmlns="urn:exemple:luthier:location" date="2027-02-01">
+      <instrument ref="AL-01"><nom>Alto</nom><prixMensuel>20</prixMensuel></instrument></catalogue>`;
+    expect(lireCatalogue(xml).offres).toEqual([{ ref: 'AL-01', nom: 'Alto', prixMensuel: 20 }]);
+  });
+  it('refuse un document avec DOCTYPE (entités externes)', () => {
+    const xml = `${enTete}<!DOCTYPE catalogue [<!ENTITY xxe SYSTEM "file:///etc/hostname">]>
+      <catalogue date="2027-02-01"><instrument ref="X"><nom>&xxe;</nom></instrument></catalogue>`;
+    expect(() => lireCatalogue(xml)).toThrow('DOCTYPE refusé');
+  });
+  it('refuse un document mal formé', () => {
+    const xml = `${enTete}<catalogue date="2027-02-01"><instrument ref="X"><nom>Alto</instrument></catalogue>`;
+    expect(() => lireCatalogue(xml)).toThrow();
+  });
+});
+```
+
+Points à vérifier dans les copies, tous constatés à l'exécution :
+
+- **`parse(xml, true)`** : sans le second argument, le document mal formé du quatrième test est
+  analysé sans erreur (`{"catalogue":{"instrument":{"nom":"Alto"}}}`) et le test échoue.
+- **`isArray`** : sans lui, une seule offre donne un objet ; la boucle `for … of` lève alors
+  « object is not iterable » (ou, avec `.map`, « is not a function »).
+- **`parseTagValue`** : par défaut, fast-xml-parser convertit les textes qui ressemblent à des
+  nombres (`<ref>007</ref>` devient `7`). Ici les références sont des attributs, non convertis par
+  défaut, et `Number()` est appliqué au prix : une copie qui garde la conversion par défaut et
+  teste `typeof prix === 'number'` est juste. Une copie qui renvoie le texte « sur devis » comme
+  prix est fausse.
+- **Le refus du `DOCTYPE`** est testé avant l'analyse, comme `lireTauxBce` dans le chapitre.
+- **`&amp;`** est décodé par l'analyseur : le nom attendu est « Violoncelle 1/2 & archet ».
 
 ### Barème B (/10)
 
 | Critère | Points | Attendu |
 |---|---|---|
-| B1 preuves | 3 | Cinq vérifications pertinentes, chacune **échouant** sur le code fourni ; attaque par dictionnaire mesurée |
-| B2 corrections | 3 | Requête préparée ; filtre sur le propriétaire (404, pas 403) ; échappement ; erreurs génériques ; bcrypt ; secret hors du code. Tableau final tout « oui » |
-| Rapport | 1 | Famille OWASP, gravité argumentée, ordre de traitement justifié |
-| B3 couches | 2 | Dépôt sans règle, service sans HTTP, route sans SQL, erreur métier traduite ; test du service à quatre cas |
-| B4 limite | 1 | Mot de passe faible encore trouvé, réponse au-delà du code (réinitialisation, politique, limitation) |
+| B1 constat | 1 | Statut 500 et prêt enregistré malgré l'échec ; cause : deux écritures sans transaction, aucune règle sur le stock |
+| B2 couches | 3 | Dépôt sans règle, service sans HTTP, route sans SQL ; erreurs métier traduites par le gestionnaire ; réponses inchangées, 409 sur l'emprunt sans stock |
+| B3 base | 1,5 | Liste en une requête avec jointure (0,75) ; emprunt dans une transaction (0,75) |
+| B4 tests | 2 | Six cas au moins, sans HTTP ; l'emprunt sans stock vérifie que **rien** n'est enregistré |
+| B5 adaptateur | 2,5 | `isArray`, `parse(xml, true)`, refus du `DOCTYPE`, conversion du prix avec `null` ; quatre tests qui passent |
 
-## Partie C : oral au poste (15 min, /4)
+`npm run check` en erreur : -0,5 sur B (une fois).
 
-- « Votre vérification XSS cherche `<img src=x`. Un attaquant pourrait-il passer à côté de votre
-  test sans passer à côté de votre correction ? Que prouve votre test, que ne prouve-t-il pas ? »
-- « Pourquoi 404 et pas 403 pour le prêt de Ben ? » (Ne pas révéler l'existence de la ressource.)
+## Partie C : oral au poste (10 min, /4)
+
+Trois questions (0,5 pt chacune), puis une modification en direct (2,5 pts).
+
 - « Montrez-moi où vit la règle "un élève ne voit que ses prêts". Si demain une application mobile
   appelle la même logique sans Express, que réutilise-t-elle ? »
-- « La CSP suffit-elle, sans échappement ? Et l'échappement, sans CSP ? »
-- « Que se passe-t-il si `SESSION_SECRET` fuite ? Que faites-vous ? »
+- « Pourquoi 404 et pas 403 pour le prêt de Ben ? » (Ne pas révéler l'existence de la ressource.)
+- « Le luthier passe de XML à JSON. Que changez-vous, et que ne changez-vous pas ? » (Seul
+  l'adaptateur change ; le type `CatalogueLuthier` et le reste de l'application restent les mêmes.)
+- Variante : « Si ce projet passait à NestJS, que deviendraient `exigerConnexion`, votre
+  validation de `instrumentId` et votre gestionnaire d'erreurs ? » (Un *guard*, un DTO avec le
+  `ValidationPipe` ou `ParseIntPipe`, un filtre d'exceptions ou les exceptions HTTP intégrées.)
 
-**Modifications (5 min)** : ajouter `POST /api/prets` avec la règle « deux prêts au maximum » dans
-le service et une transaction qui décrémente le stock ; ou faire que la recherche n'accepte pas
-plus de 50 caractères (où valider ?) ; ou limiter la connexion à 5 essais par quart d'heure et le
-prouver dans `attaques.ts`.
+**Modifications (5 min)** : ajouter la règle « deux prêts au maximum par élève » dans le service,
+avec son test ; ou ajouter `rendre(pretId)` qui supprime le prêt et remet l'instrument en stock,
+dans une transaction ; ou faire lire par `lireCatalogue` un attribut `devise` facultatif (`EUR`
+par défaut).
 
 ## Règles de plafonnement
 
-1. **Faille « corrigée » sans preuve avant et après** : la correction compte pour moitié.
-2. **Correction qui casse le fonctionnement nominal** (Ana ne lit plus son propre prêt, la
-   recherche ne trouve plus rien) : correction concernée à 0.
-3. **Mot de passe ou secret ajouté en clair dans le code** pendant la correction : B2 plafonné à
-   1,5/3.
-4. **Attaque dirigée vers autre chose que le serveur local** : épreuve annulée et signalement,
-   conformément au règlement de l'établissement.
-5. **Code non expliqué** à l'oral : note finale plafonnée à 10/20.
+1. **SQL dans la route ou `req`/`res` dans le service** après B2 : B2 plafonné à 1,5/3.
+2. **Tests qui passent par HTTP** (supertest ou `fetch`) au lieu d'appeler le service : B4
+   plafonné à 1/2. La consigne demande des tests sans HTTP.
+3. **Correction qui change les réponses nominales** (Ana ne lit plus son prêt, la liste du
+   professeur est vide) : critère concerné à 0.
+4. **Code non expliqué** à l'oral : note finale plafonnée à 10/20.
 
 ## Variantes
 
-- **Domaine** : réservation de vélos (« ses réservations »), notes d'un conservatoire (« ses
-  notes », rôle `jury`), dépôt de dossiers d'une association (« ses dossiers »).
-- **Failles** : permutez-en deux ou trois parmi celles de 4.2.4 : injection dans un `ORDER BY`
-  construit depuis `?tri=` (à corriger par une liste blanche : un nom de colonne ne se passe pas
-  en `?`) ; CSRF sur une route `GET` qui modifie ; jeton JWT sans expiration ; route
-  d'administration protégée seulement par un lien caché ; message différent pour « email inconnu »
-  et « mauvais mot de passe » (énumération des comptes).
-- **A2** : refaites la mesure sur les postes de l'établissement (le script la donne) et changez le
-  coût de bcrypt (10, 12, 14) : chaque +1 double le temps.
-- **A4** : un N+1 caché dans un `map` asynchrone, ou dans une relation chargée paresseusement par
+- **Domaine** : réservation de vélos (« ses réservations », stock de vélos par station), matériel
+  audiovisuel du département (« ses emprunts », rôle `technicien`), places d'ateliers d'une
+  ressourcerie.
+- **A5 et B5** : le fichier quotidien des taux de change de la BCE (4.2.6, avec trois niveaux de
+  `Cube` et les attributs `currency` et `rate`), ou un flux RSS à **produire** avec `XMLBuilder`
+  (titre contenant `&`, `pubDate` au format de `toUTCString()`, type `application/rss+xml`).
+- **A2** : un N+1 caché dans un `map` asynchrone, ou dans une relation chargée paresseusement par
   un ORM.
+- **A6** : remplacez un besoin par un formulaire d'inscription dans un projet Next.js (Server
+  Actions).

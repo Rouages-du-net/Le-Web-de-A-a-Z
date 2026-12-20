@@ -7,38 +7,66 @@
 //   <AC code="AC34.05" />        → AC34.05 Intégrer des fonctionnalités enrichies par l'IA
 //   <AC code="AC34.05" court />  → AC34.05 (intitulé pour les lecteurs d'écran et en infobulle)
 //
+// Un code du PN 2022 cité à dessein (annexes de correspondance, notes d'historique) prend
+// `pn="2022"` : le code est vérifié dans src/data/correspondance-pn.ts et affiché avec son
+// intitulé 2022, et `npm run check:ac` ne le compte pas comme une citation en texte brut.
+//
+//   <AC code="AC14.01" pn="2022" court />  → AC14.01 (« Exploiter de manière autonome un
+//                                             environnement de développement… », PN 2022)
+//
 // Les codes encore cités en texte brut sont listés par `npm run check:ac`.
 import { acPn2027, competencePn2027, PN_2027 } from '@/data/pn-2027';
+import { ac2022, COMPETENCES_2022, PN_2022 } from '@/data/correspondance-pn';
 
 interface Props {
   /** code de l'AC, ex. « AC34.05 » */
   code: string;
   /** n'affiche que le code ; l'intitulé reste lu par les lecteurs d'écran */
   court?: boolean;
+  /** programme du code : « 2027 » (par défaut, l'édition courante) ou « 2022 » (citation historique) */
+  pn?: '2022' | '2027';
 }
 
-const { code, court = false } = Astro.props;
-const ac = typeof code === 'string' ? acPn2027(code) : undefined;
-if (!ac) {
-  throw new Error(
-    `<AC code="${code}" /> : code inconnu du ${PN_2027.nom} (src/data/pn-2027.ts). ` +
-      'Vérifiez le code sur le référentiel de compétences (p. 32 à 35 du PN), ' +
-      "ou citez l'ancien code en texte s'il s'agit du PN 2022.",
-  );
+const { code, court = false, pn = '2027' } = Astro.props;
+let ac: { code: string; intitule: string } | undefined;
+let precision: string;
+if (pn === '2022') {
+  const ac22 = typeof code === 'string' ? ac2022(code) : undefined;
+  if (!ac22) {
+    throw new Error(
+      `<AC code="${code}" pn="2022" /> : code inconnu des AC du ${PN_2022.nom} connus du livre ` +
+        '(AC_2022 dans src/data/correspondance-pn.ts).',
+    );
+  }
+  ac = ac22;
+  const competence = COMPETENCES_2022.find((c) => c.id === ac22.competence);
+  precision = `${competence?.nom ?? ac22.competence}, ${PN_2022.nom}`;
+} else {
+  const ac27 = typeof code === 'string' ? acPn2027(code) : undefined;
+  if (!ac27) {
+    throw new Error(
+      `<AC code="${code}" /> : code inconnu du ${PN_2027.nom} (src/data/pn-2027.ts). ` +
+        'Vérifiez le code sur le référentiel de compétences (p. 32 à 35 du PN), ' +
+        "ou ajoutez pn=\"2022\" s'il s'agit d'un code du PN 2022 cité à dessein.",
+    );
+  }
+  ac = ac27;
+  const competence = competencePn2027(ac27.competence);
+  precision = `${competence.nom}, niveau ${ac27.niveau}, ${PN_2027.nom}`;
 }
-const competence = competencePn2027(ac.competence);
-const precision = `${competence.nom}, niveau ${ac.niveau}, ${PN_2027.nom}`;
+const attrs = pn === '2022' ? { 'data-ac-2022': ac.code } : { 'data-ac': ac.code };
 ---
 
 {
   court ? (
-    <span class="ac ac--court" data-ac={ac.code} title={`${ac.intitule} (${precision})`}>
+    <span class="ac ac--court" {...attrs} title={`${ac.intitule} (${precision})`}>
       <span class="ac-code">{ac.code}</span>
       <span class="ac-masque"> : {ac.intitule} ({precision})</span>
     </span>
   ) : (
-    <span class="ac" data-ac={ac.code}>
+    <span class="ac" {...attrs}>
       <span class="ac-code">{ac.code}</span> <span class="ac-intitule">{ac.intitule}</span>
+      {pn === '2022' && <span class="ac-pn">({PN_2022.nom})</span>}
     </span>
   )
 }
