@@ -2,7 +2,7 @@
 title: Microservices et architecture
 description: "Monolithe ou microservices — le bon choix"
 sidebar:
-  order: 6
+  order: 4
   badge:
     text: R5.DWeb-DI.07
     variant: note
@@ -59,7 +59,10 @@ Le bon point de départ n'est pas « un gros dossier `src/` », mais un **monoli
 une seule application, découpée en modules par domaine métier, avec des frontières aussi strictes
 que si c'étaient des services. Au S4, vous avez découpé votre API en couches (routes, contrôleurs,
 services, repositories : voir [Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/)).
-Ici, on découpe d'abord **par domaine**, et chaque module garde ses couches à l'intérieur.
+Ici, on découpe d'abord **par domaine**, et chaque module garde ses couches à l'intérieur. Le
+chapitre précédent, [MVC et patrons au niveau 3](/05-autonomie-professionnelle/02-back-avance/04-mvc-et-patrons/),
+a donné les signaux qui font choisir l'un ou l'autre découpage et le format de l'ADR qui le défend ;
+ce chapitre en donne la version à grande échelle.
 
 ```
 src/
@@ -234,7 +237,8 @@ Ces candidats sont souvent déjà, dans le monolithe, des tâches de fond confi�
 
 <TeacherNote title="Microservices — culture, pas implémentation">
 
-**PN 2027 :** R5.DWeb-DI.07 Architecture de développement full stack (p. 305), item « Architecture (composants, modules, micro-services) et développement d'API complexes » (séance FS6) ; <AC code="AC34.02" />.
+**PN 2027 :** R5.DWeb-DI.07 Architecture de développement full stack (p. 305), item « Architecture (composants, modules, micro-services) et développement d'API complexes » (séance FS3) ; <AC code="AC34.02" />. Vient juste après 5.2.4 (MVC et patrons, FS2), qui pose
+le découpage en modules et l'ADR ; 5.2.3 (tâches asynchrones, FS6) détaille l'idempotence évoquée ici.
 
 **En S5 :** Comprendre le concept et savoir quand (ne pas) l'utiliser. Exercice de décomposition (« si cette application devait servir un million d'utilisateurs, comment la découper ? ») plus utile qu'un TP Kubernetes.
 
@@ -255,6 +259,6 @@ Ces candidats sont souvent déjà, dans le monolithe, des tâches de fond confi�
   répliqué ne suffirait pas.
 
 **Évaluation possible :** un schéma d'architecture du projet intégrateur accompagné d'un court ADR
-(décision, alternatives écartées, conséquences acceptées).
+(décision, alternatives écartées, conséquences acceptées, au format de 5.2.4).
 
 </TeacherNote>

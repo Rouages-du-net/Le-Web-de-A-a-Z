@@ -620,7 +620,8 @@ export const reactiver: Record<string, Rappel[]> = {
     },
   ],
   // Architecture full stack, côté serveur (R5.DWeb-DI.07) : en tête de 5.2.4 MVC et patrons, premier
-  // chapitre du dossier 02-back-avance dans la barre latérale (5.1.1, 5.2.4, 5.2.5, 5.2.1…).
+  // chapitre du dossier 02-back-avance dans la barre latérale (5.1.1, 5.2.4, 5.2.2, 5.2.5, 5.2.3,
+  // 5.2.1, 5.2.6).
   '5.2': [
     {
       question: 'Dans une architecture en couches, que font le contrôleur, le service et le repository ? Dans quel sens vont les dépendances ?',

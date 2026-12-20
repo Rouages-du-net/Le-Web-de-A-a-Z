@@ -35,8 +35,8 @@ Le parcours, du S2 à ce semestre :
   décrit comme un assemblage d'Observer et de Strategy).
 - **S4** : vous avez découpé une API en couches, route, contrôleur, service, repository, avec la
   règle de dépendance ([Architecture serveur](/04-specialisation/02-back-profondeur/01-architecture/)).
-- **S5**, dans les semaines qui viennent : le [monolithe modulaire](/05-autonomie-professionnelle/02-back-avance/02-microservices/)
-  découpera d'abord par domaine, et l'[atelier « API complète »](/05-autonomie-professionnelle/05-ateliers/21-atelier-api-complete/)
+- **S5**, dans les semaines qui viennent : le [monolithe modulaire](/05-autonomie-professionnelle/02-back-avance/02-microservices/),
+  au chapitre suivant, découpera d'abord par domaine, et l'[atelier « API complète »](/05-autonomie-professionnelle/05-ateliers/21-atelier-api-complete/)
   montrera le MVC dans une API NestJS.
 
 <Reactiver groupe="5.2" />
@@ -50,7 +50,7 @@ place, et ce qu'il vous laisse décider.
 <Prerequisite items={[
   "Le découpage MVC d'un serveur Express (2.6.1) et les vues EJS (3.3.1)",
   "Les patrons du S3 : Module, Middleware, Repository, injection de dépendances (3.5)",
-  "Les couches et la règle de dépendance (4.2.1) ; le monolithe modulaire (5.2.2) est utile, pas indispensable",
+  "Les couches et la règle de dépendance (4.2.1)",
   "Un framework full stack ou serveur pratiqué en projet : Next.js, NestJS, ou un équivalent"
 ]} />
 
@@ -154,7 +154,7 @@ placée au mauvais étage paraît protéger l'application, et ne protège qu'une
 ## Choisir un découpage en modules
 
 Au S4, vous avez découpé **par couche** : `routes/`, `controllers/`, `services/`, `repositories/`.
-Au S5, le monolithe modulaire découpe **par domaine**, chaque module gardant ses couches à
+Au S5, le monolithe modulaire (chapitre suivant) découpe **par domaine**, chaque module gardant ses couches à
 l'intérieur. Ni l'un ni l'autre n'est « le bon » : ils répondent à des tailles de projet
 différentes.
 
@@ -167,8 +167,8 @@ différentes.
 
 Un découpage n'existe que s'il est **vérifié**. Écrire « on passe par l'`index.ts` » dans le README
 ne coûte rien ; une règle de lint qui fait échouer la CI quand un module importe le repository d'un
-autre, si. Pour les micro-services, le chapitre [Microservices et
-architecture](/05-autonomie-professionnelle/02-back-avance/02-microservices/) donne les critères ;
+autre, si. Pour les micro-services, le chapitre suivant, [Microservices et
+architecture](/05-autonomie-professionnelle/02-back-avance/02-microservices/), donne les critères ;
 retenez qu'au niveau 3, on attend de vous de savoir dire **pourquoi pas** des micro-services autant
 que pourquoi.
 
@@ -330,9 +330,10 @@ POST sur la route où elles sont utilisées, et recommandation de vérifier les 
 billet de Michael Nygard, « Documenting Architecture Decisions », 15 novembre 2011. Next.js change
 vite : vérifier les noms de fichiers et la note sur les Server Functions avant chaque rentrée.
 
-**Articulation :** 5.2.2 pour monolithe et micro-services (critères) ; 5.4.2 pour le format de base
-de l'ADR et le journal de décisions ; atelier 21 pour le MVC dans une API NestJS ; le prochain
-chapitre pour les tests et la documentation générés.
+**Articulation :** 5.2.2, le chapitre suivant (FS3), pour monolithe et micro-services (critères) ;
+5.4.2 pour le format de base de l'ADR et le journal de décisions ; 5.2.5 (FS4) pour les tests et la
+documentation générés, dont le test de mutation vise le module `billetterie` de l'exercice ;
+atelier 21 (FS5) pour le MVC dans une API NestJS.
 
 **NE PAS aborder :** l'historique détaillé de MVC (fait en 3.5.5), SOLID et GRASP (nommés en 3.5.1,
 retirés de la SAÉ 5 au PN 2027), l'architecture hexagonale ou *clean architecture* en détail (une

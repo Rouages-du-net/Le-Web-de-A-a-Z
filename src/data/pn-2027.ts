@@ -91,12 +91,25 @@ export const PN_2027 = {
   pages: 316,
   parcours: 'Développement web et dispositifs interactifs',
   /**
-   * Adresse officielle du texte : aucune trouvée au 19/12/2026 (recherche sur
-   * enseignementsup-recherche.gouv.fr et education.gouv.fr). Ne pas inventer de lien :
-   * le livre cite le document sans lien tant que ce champ est vide.
+   * Version du texte sur laquelle s'appuie le livre (pages, intitulés d'AC, volumes horaires).
+   * Le PDF utilisé est une version de travail reçue en décembre 2026, avant toute publication
+   * officielle : il n'est PAS rediffusé (ni dans public/, ni dans le dépôt).
    */
+  versionUtilisee: 'version disponible en décembre 2026, avant sa publication officielle',
+  /**
+   * Publication officielle (Bulletin officiel de l'enseignement supérieur, Légifrance) : aucune
+   * trouvée au 20/12/2026 (recherche sur enseignementsup-recherche.gouv.fr et education.gouv.fr).
+   * À la publication : renseigner `publication` et `url` (ne jamais inventer de lien), puis comparer
+   * le texte publié à la version utilisée (intitulés d'AC : src/data/pn-2027.ts ; volumes : plans de
+   * séances des index ; pages citées). Tant que `publication` est vide, <SourcePn2027 /> affiche
+   * l'avertissement de version.
+   */
+  publication: null as string | null,
   url: null as string | null,
 } as const;
+
+/** Le livre s'appuie-t-il encore sur une version non publiée du PN 2027 ? */
+export const PN_2027_NON_PUBLIE = PN_2027.publication === null;
 
 export const COMPETENCES: Competence[] = [
   {

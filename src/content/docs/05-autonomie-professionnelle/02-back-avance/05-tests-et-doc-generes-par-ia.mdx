@@ -2,7 +2,7 @@
 title: Tests et documentation générés par l'IA
 description: "Spécifier avant de générer, prouver les tests générés (échec d'abord, tests tautologiques, test de mutation avec StrykerJS), générer la documentation (TSDoc, README, OpenAPI) et la vérifier par des exemples exécutés"
 sidebar:
-  order: 4
+  order: 5
   badge:
     text: R5.DWeb-DI.07
     variant: note
@@ -25,13 +25,14 @@ si cette documentation dit **vrai**. Le programme le formule ainsi : les étudia
 l'IA pour générer tests et documentation ». S'appuyer, ici, veut dire déléguer l'écriture et garder
 la preuve.
 
-Vous avez déjà fait les premiers pas :
+Vous avez déjà fait les premiers pas au S4, et deux chapitres du semestre, souvent suivis en
+parallèle dans d'autres ressources, en font d'autres :
 
 - en [Tests front-end](/04-specialisation/01-front-profondeur/03-tests/), vous avez écrit les valeurs
   attendues depuis la règle avant de faire générer les tests, puis éprouvé ces tests avec trois bugs
   volontaires ;
 - en [Documentation et maintenabilité](/05-autonomie-professionnelle/04-projet-integrateur/02-documentation/),
-  vous avez fait rédiger un README par un agent et l'avez prouvé sur un clone neuf ;
+  vous faites rédiger un README par un agent et le prouvez sur un clone neuf ;
 - en [Tests de bout en bout](/05-autonomie-professionnelle/03-cybersecurite/10-tests-de-bout-en-bout/),
   chaque test généré doit échouer quand on casse la fonctionnalité qu'il couvre.
 
@@ -42,7 +43,7 @@ piloter un outil, et combiner ses résultats avec d'autres outils qui les vérif
 
 <Prerequisite items={[
   "Vitest : describe, it, expect, toThrow (4.1.3)",
-  "Un module de projet découpé en service et repository (4.2.1, repris au chapitre précédent)",
+  "Un module de projet découpé en service et repository (4.2.1 ; découpage par domaine en 5.2.4 et 5.2.2)",
   "Utiles, pas indispensables : TSDoc et ADR (5.4.2), CI GitHub Actions (5.3.4), souvent vus en parallèle"
 ]} />
 
@@ -409,6 +410,12 @@ test de mutation au niveau d'une **stratégie** de test, et son playground « Ch
 fait écrire des tests à la main. Ici, l'accent est sur la **suite générée** : spécification en
 amont, formes de tests qui ne prouvent rien, mutation comme contrôle de ce qu'un agent a produit,
 exemples de documentation exécutés.
+
+**Place dans le plan :** séance FS4, juste après 5.2.4 (FS2) et 5.2.2 (FS3), sur le module
+`billetterie` issu de leurs exercices. La méthode (spécifier, puis prouver chaque règle par un test
+qui échoue quand on la retire) est reprise aussitôt dans l'atelier 21 (FS5 : séance 3 et activité
+IA), puis dans les activités « prouver » de 5.2.6 (FS9) et des ateliers 12 (FS8) et 22 (FS10) ;
+FS13 l'applique au projet de la SAÉ.
 
 **Sources vérifiées (19 décembre 2026) :** StrykerJS, documentation « Getting started »
 (`npm init stryker@latest`, `npx stryker run`), « Vitest runner » (paquet

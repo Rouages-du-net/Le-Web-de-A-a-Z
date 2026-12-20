@@ -419,6 +419,15 @@ Le PN 2027 (LP-BUT MMI, annexe 19, *Programmes nationaux 2027*) remplace le PN 2
 PN 2022 (construite depuis le tag `pn-2022-2026`). Le contenu de chaque lot est aussi dans
 `src/data/couverture-pn-2027.ts` (`PLAN_LOTS`), qui l'affiche dans l'annexe « Du PN 2022 au PN 2027 ».
 
+**Version du texte.** Le livre s'appuie sur la version du PN 2027 disponible en décembre 2026, **avant sa
+publication officielle** (aucune trouvée au *Bulletin officiel* au 20/12/2026). Ce PDF n'est pas rediffusé : ni
+dans `public/`, ni dans le dépôt. La référence est centralisée dans `PN_2027` (`src/data/pn-2027.ts` : champs
+`versionUtilisee`, `publication`, `url`) et affichée par `<SourcePn2027 />` (citation) et
+`<SourcePn2027 variante="version" />` (avertissement de version, dans la carte du parcours et les deux annexes
+de correspondance). **À la parution** : renseigner `publication` et `url` (l'avertissement disparaît de lui-même),
+puis comparer le texte publié à cette version : intitulés d'AC (`src/data/pn-2027.ts`, que `check:ac` et le
+build vérifient), volumes horaires (plans de séances des index), numéros de page cités.
+
 - [x] **Lot 0 · Fondations** : données du PN 2027 (`src/data/pn-2027.ts` : compétences, 60 AC, ressources et SAÉ
   du périmètre) et correspondance 2022 → 2027 (`src/data/correspondance-pn.ts`), couverture par le livre
   (`src/data/couverture-pn-2027.ts`) ; composant `<AC code="AC34.05" />` (variante `court`) ; annexes
@@ -526,6 +535,9 @@ PAÉ ; tous les AC sont cités par `<AC>` avec leur intitulé 2027, et la CI ref
 déplacées (27 lignes dans `src/data/chemins-deplaces.ts`) redirigent et gardent la progression et les quiz des
 étudiants ; l'édition PN 2022 reste en ligne sous `/2022-2026/`, inchangée. Les numéros de chapitre ont des
 trous (aucun ancien numéro n'est réutilisé : 4.3 commence à 4.3.2, 5.1 ne garde que 5.1.1, 5.3 commence à 5.3.4).
+L'ordre de lecture suit la progression pédagogique et non les numéros : le groupe « Architecture full stack » se lit
+5.1.1, 5.2.4, 5.2.2, 5.2.5, 5.2.3, 5.2.1, 5.2.6 (dépendances justifiées dans l'index du S5). Les compléments 5.7
+qu'un atelier demande sont comptés en travail personnel préparatoire, hors des heures encadrées du PN.
 Ce qui reste :
 
 - **Sujets d'épreuve** : le projet court de R5.DWeb-DI.07 (`r5-dweb-di-07-projet-court.md`, variante) est à
@@ -536,7 +548,6 @@ Ce qui reste :
   l'équipe de création (7 h) ; AC34.05 sans chapitre au S6 (renvoi à 5.6) ; la place des épreuves R2.12 et
   R2.14, hors plan faute d'heures ; écrans de panneaux d'hébergement (cPanel, Plesk) à illustrer par
   l'établissement.
-- **Gabarit** : la rubrique « Traces pour le PAÉ » existe dans toutes les SAÉ, sans gabarit commun.
 - **Historique** : les analyses de `docs/` (`docs/pn-2027/`, `docs/audit-completude.md`, plan de révision IA)
   citent encore les chemins, numéros et codes du PN 2022, à dessein ou faute de mise à jour.
 

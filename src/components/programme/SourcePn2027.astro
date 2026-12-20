@@ -1,0 +1,55 @@
+---
+// Référence au programme national 2027, depuis une seule source (src/data/pn-2027.ts).
+//   <SourcePn2027 />                      citation en ligne : « PN 2027, LP-BUT MMI, annexe 19, … »
+//                                         (avec lien et référence de publication quand ils existent)
+//   <SourcePn2027 variante="version" />   encadré : version du texte utilisée par le livre
+// Quand le texte sera publié, renseigner `publication` et `url` dans src/data/pn-2027.ts :
+// toutes les pages qui citent le PN se mettent à jour, et l'avertissement de version disparaît.
+import { PN_2027, PN_2027_NON_PUBLIE } from '@/data/pn-2027';
+
+interface Props {
+  variante?: 'citation' | 'version';
+}
+const { variante = 'citation' } = Astro.props;
+const designation = `${PN_2027.nom}, LP-BUT MMI, ${PN_2027.annexe}`;
+---
+
+{
+  variante === 'citation' ? (
+    <>
+      {PN_2027.url ? <a href={PN_2027.url}>{designation}</a> : <strong>{designation}</strong>}
+      {', '}
+      <cite>{PN_2027.collection}</cite>
+      {PN_2027.publication ? `, ${PN_2027.publication}` : ''}
+    </>
+  ) : PN_2027_NON_PUBLIE ? (
+    <aside class="source-pn not-content" aria-label="Version du programme national utilisée">
+      <p>
+        <strong>Version du programme.</strong> Les références au {PN_2027.nom} (pages, intitulés des
+        apprentissages critiques, volumes horaires) s’appuient sur la {PN_2027.versionUtilisee}. Elles
+        seront vérifiées et, si besoin, corrigées à la parution du texte au Bulletin officiel. En cas
+        d’écart, le texte publié fait foi.
+      </p>
+    </aside>
+  ) : (
+    <aside class="source-pn not-content" aria-label="Version du programme national utilisée">
+      <p>
+        <strong>Version du programme.</strong> Les références au {PN_2027.nom} renvoient au texte publié :{' '}
+        {PN_2027.url ? <a href={PN_2027.url}>{PN_2027.publication}</a> : PN_2027.publication}.
+      </p>
+    </aside>
+  )
+}
+
+<style>
+  .source-pn {
+    margin-block: 1rem;
+    padding: 0.75rem 1rem;
+    border-inline-start: 4px solid var(--sl-color-accent);
+    background: var(--sl-color-gray-6);
+    border-radius: 0.25rem;
+  }
+  .source-pn p {
+    margin: 0;
+  }
+</style>

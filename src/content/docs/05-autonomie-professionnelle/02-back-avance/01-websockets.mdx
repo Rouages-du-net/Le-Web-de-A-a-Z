@@ -2,7 +2,7 @@
 title: WebSockets et temps réel
 description: "Communication bidirectionnelle — chat, notifications, collaboration"
 sidebar:
-  order: 5
+  order: 7
   badge:
     text: R5.DWeb-DI.07
     variant: note
@@ -21,7 +21,9 @@ HTTP fonctionne en requête-réponse : le client demande, le serveur répond. Ta
 le serveur n'a aucun moyen de lui annoncer qu'un message est arrivé, qu'une commande a changé de
 statut ou qu'un collègue modifie le même document. Les WebSockets ouvrent un canal
 **bidirectionnel** permanent. Mais ce ne sont pas la seule réponse au besoin « le serveur a des
-nouvelles », ni toujours la meilleure : ce chapitre vous apprend d'abord à choisir.
+nouvelles », ni toujours la meilleure : ce chapitre vous apprend d'abord à choisir. C'est la
+question sur laquelle s'arrêtait [Tâches asynchrones](/05-autonomie-professionnelle/02-back-avance/03-taches-asynchrones/) :
+la tâche de fond est finie, comment le dire à l'utilisateur ?
 
 ## Trois façons de recevoir des nouvelles du serveur
 
@@ -335,9 +337,9 @@ POST : validez sa forme, limitez sa taille et son débit, et affichez-le en `tex
 
 **Plusieurs instances.** Avec deux serveurs derrière un répartiteur de charge, Alice connectée au
 serveur A n'est pas dans le `wss.clients` du serveur B où Bob envoie son message. Il faut un
-intermédiaire de publication/abonnement partagé, souvent Redis (Socket.IO fournit un adaptateur
-Redis pour cela), et, pour Socket.IO en long polling, des sessions « collantes » qui renvoient un
-client vers la même instance. C'est l'une des raisons pour lesquelles on isole parfois le temps réel
+intermédiaire de publication/abonnement partagé, souvent Redis, déjà croisé sous les files de
+BullMQ dans les tâches asynchrones (Socket.IO fournit un adaptateur Redis pour cela), et, pour
+Socket.IO en long polling, des sessions « collantes » qui renvoient un client vers la même instance. C'est l'une des raisons pour lesquelles on isole parfois le temps réel
 dans un service à part (voir [Microservices et architecture](/05-autonomie-professionnelle/02-back-avance/02-microservices/)).
 
 <CommonError title="WebSocket ≠ toujours nécessaire">
@@ -346,7 +348,7 @@ dans un service à part (voir [Microservices et architecture](/05-autonomie-prof
 
 <TeacherNote title="WebSockets — Socket.IO en S5">
 
-**PN 2027 :** R5.DWeb-DI.07 Architecture de développement full stack (p. 305), item « Développement collaboratif temps réel (websocket) » (séance FS5) ; <AC code="AC34.01" court /> et <AC code="AC34.02" court />. L'atelier 12 (application collaborative) en est le prolongement.
+**PN 2027 :** R5.DWeb-DI.07 Architecture de développement full stack (p. 305), item « Développement collaboratif temps réel (websocket) » (séance FS7) ; <AC code="AC34.01" court /> et <AC code="AC34.02" court />. L'atelier 12 (application collaborative, FS8) en est le prolongement immédiat ; il demande aussi l'idempotence de 5.2.3 (FS6).
 
 **Exercice classique :** un chat temps réel. Mais d'abord,
 comprendre le concept avec une simulation côté client (premier playground),
