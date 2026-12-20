@@ -5,6 +5,8 @@
 // TOUS LES TARIFS DE CETTE PAGE SONT FICTIFS : choisis pour des calculs simples, ils ne sont
 // ceux d'aucun fournisseur. Aucun appel réseau, aucune clé.
 
+import { rangsDe, type RevueDiff } from '@/lib/revue-diff';
+
 /** Quiz `pseudonymiser-le-texte-libre` : des champs retirés, un texte libre intact. */
 export const quizPseudonymisation = `// Avant d'envoyer une demande d'adhérent au modèle distant
 const demande = await db.demande.findUnique({ where: { id }, include: { adherent: true } });
@@ -162,4 +164,119 @@ document.querySelector('#parametres')!.addEventListener('input', afficher);
 afficher();
 console.log('Exemple du chapitre, grand modèle sans cache : ' + euros(parJour) + ' par jour.');
 `,
+};
+
+// ── Revue de diff (AICodeReview, format « diff ») ─────────────────────────────────────
+
+const diffAssistant = `diff --git a/serveur.ts b/serveur.ts
+@@ -12,6 +12,10 @@ const modele: ModeleTexte = process.env.MODELE_LOCAL
+ const CONSIGNE = 'Tu résumes en trois phrases, en français, le compte rendu fourni. '
+   + "N'ajoute aucune information absente du texte.";
+ 
++const CONSIGNE_ASSISTANT = "Tu es l'assistant de la Maison de quartier des Tilleuls. "
++  + 'Tu réponds en français, en trois phrases au plus, à partir des extraits fournis. '
++  + "Si la réponse n'y est pas, dis-le et renvoie vers l'accueil.";
++
+ const app = express();
+ // Chaque appel coûte : on limite par client (ici 30 résumés par heure et par adresse IP)
+ const limiteurIA = rateLimit({ windowMs: 60 * 60 * 1000, limit: 30 });
+@@ -30,6 +34,24 @@ app.post('/api/resume', limiteurIA, express.json({ limit: '20kb' }), async (req,
+   }
+ });
+ 
++app.post('/api/assistant', express.json({ limit: '2mb' }), async (req, res) => {
++  const { historique, question } = req.body;
++  console.info(JSON.stringify({ route: 'assistant', question }));
++  try {
++    const extraits = await rechercherExtraits(question, { k: 4 });
++    const { texte, jetonsEntree, jetonsSortie } = await avecReessais((signal) =>
++      modele.generer(
++        [{ role: 'system', content: CONSIGNE_ASSISTANT + extraits }, ...historique, { role: 'user', content: question }],
++        { temperature: 0.2, signal },
++      ));
++    console.info(JSON.stringify({ route: 'assistant', modele: modele.nom, jetonsEntree, jetonsSortie }));
++    res.json({ reponse: texte, genereParIA: true });
++  } catch (erreur) {
++    res.status(500).json({ erreur: String(erreur) });
++  }
++});
++
+ app.post('/api/resume/flux', limiteurIA, express.json({ limit: '20kb' }), async (req, res) => {
+   const texte: unknown = req.body?.texte;
+   if (typeof texte !== 'string' || texte.trim().length === 0 || texte.length > 8000) {`;
+
+/** Revue de diff (S5) : une route d'assistant sans limite de coût */
+export const revueAssistant: RevueDiff = {
+  title: "Revue de diff : la route de l'assistant",
+  request:
+    "Ajoutez POST /api/assistant pour l'assistant de la maison de quartier : le front envoie la question et l'historique de la conversation, la route cherche 4 extraits des pages du site (rechercherExtraits, déjà écrite) et renvoie la réponse du modèle. Mêmes règles que /api/resume.",
+  agentSummary:
+    "Route ajoutée, avec les réessais de avecReessais et le journal des jetons. J'ai porté la limite du corps à 2 Mo pour accepter les longues conversations.",
+  code: diffAssistant,
+  criteria: [
+    {
+      category: 'cost',
+      severity: 'high',
+      issue: 'La route échappe au limiteur de débit.',
+      explanation:
+        "/api/resume passe par limiteurIA ; /api/assistant, non. N'importe qui peut l'appeler en boucle, et chaque appel se paie. Les « mêmes règles » commencent par là : ajoutez limiteurIA (ou un limiteur à part, réglé pour des conversations).",
+      lines: rangsDe(diffAssistant, "+app.post('/api/assistant', express.json({ limit: '2mb' })"),
+      learnedIn: { href: '/05-autonomie-professionnelle/06-integrer-l-ia/02-modele-distant-ou-local/', label: 'Modèle distant ou local, la route relais (5.6.2)' },
+    },
+    {
+      category: 'cost',
+      severity: 'high',
+      issue: "L'entrée et la sortie ne sont plus bornées.",
+      explanation:
+        "L'historique vient du navigateur, sans validation ni troncature : jusqu'à 2 Mo de texte, payés en jetons d'entrée à chaque échange, et dans une conversation l'historique grandit à chaque tour. Pas de maxJetons non plus : la sortie n'a pas de plafond. Validez question et historique (types, rôles « user » et « assistant » seulement, longueur), gardez les derniers échanges, remettez maxJetons et une limite de corps de l'ordre de celle de /api/resume.",
+      lines: rangsDe(diffAssistant, '...historique, { role:', '+        { temperature: 0.2, signal },'),
+      learnedIn: { href: '/05-autonomie-professionnelle/06-integrer-l-ia/04-confidentialite-et-couts/#le-calcul-en-jetons', label: 'Confidentialité et coûts d\'un modèle d\'IA, « Le calcul en jetons » et « Les leviers » (5.6.4)' },
+    },
+    {
+      category: 'security',
+      severity: 'medium',
+      issue: "Le front peut écrire à la place de l'opérateur.",
+      explanation:
+        "req.body est pris tel quel, sans validation, et ...historique insère ce qu'envoie le navigateur : un message de rôle « system » fabriqué par l'utilisateur s'ajoute à la consigne, et peut la contredire. L'historique est une donnée de l'utilisateur : ne gardez que les rôles « user » et « assistant », ou mieux, conservez l'historique côté serveur, dans la session.",
+      lines: rangsDe(diffAssistant, "+  const { historique, question } = req.body;"),
+      learnedIn: { href: '/05-autonomie-professionnelle/06-integrer-l-ia/03-enrichir-le-contexte-et-agents/#linjection-de-prompt', label: "Enrichir le contexte : documents, outils et agents, « L'injection de prompt » (5.6.3)" },
+    },
+    {
+      category: 'privacy',
+      severity: 'medium',
+      issue: 'Les questions des habitants partent dans les journaux.',
+      explanation:
+        "Le premier console.info écrit chaque question en clair : noms, adresses, situations personnelles finissent dans les journaux du serveur, conservés et lus par d'autres personnes. Journalisez les jetons et la route, comme le second console.info, jamais le contenu.",
+      lines: rangsDe(diffAssistant, "+  console.info(JSON.stringify({ route: 'assistant', question }));"),
+      learnedIn: { href: '/05-autonomie-professionnelle/06-integrer-l-ia/04-confidentialite-et-couts/#minimiser-puis-pseudonymiser', label: 'Confidentialité et coûts d\'un modèle d\'IA, « Minimiser, puis pseudonymiser » (5.6.4)' },
+    },
+    {
+      category: 'security',
+      severity: 'low',
+      issue: "Le détail de l'erreur part chez l'utilisateur.",
+      explanation:
+        "String(erreur) peut contenir l'adresse du fournisseur, un message de quota ou une trace. /api/resume journalise le détail et répond un message générique avec 503 : faites de même.",
+      lines: rangsDe(diffAssistant, '+    res.status(500).json({ erreur: String(erreur) });'),
+      learnedIn: { href: '/05-autonomie-professionnelle/06-integrer-l-ia/02-modele-distant-ou-local/#erreurs-quotas-et-délais', label: 'Modèle distant ou local, « Erreurs, quotas et délais » (5.6.2)' },
+    },
+  ],
+  decision: ['modifier', 'rejeter'],
+  decisionExplanation:
+    "L'architecture est la bonne (la clé reste sur le serveur, réessais bornés, extraits du site, réponse marquée genereParIA), mais « mêmes règles que /api/resume » n'a pas été suivi. Chaque écart se corrige par un commentaire précis : limiteur, validation et troncature de l'historique, maxJetons, journal sans contenu, erreur générique. Demandez ces changements, puis relisez. Rejeter se défend si l'équipe préfère relancer avec une demande qui énumère ces règles.",
+  falseAlarms: [
+    {
+      lines: rangsDe(diffAssistant, "+    console.info(JSON.stringify({ route: 'assistant', modele: modele.nom, jetonsEntree, jetonsSortie }));"),
+      explanation:
+        "Correct : ce journal-là ne contient que des nombres et le nom du modèle. C'est lui qui permet de mesurer le coût par fonctionnalité et par jour.",
+    },
+    {
+      lines: rangsDe(diffAssistant, '+    const extraits = await rechercherExtraits(question, { k: 4 });'),
+      explanation: 'Correct : quatre extraits, comme demandé ; un K fixe et petit borne aussi le coût de l\'entrée.',
+    },
+    {
+      lines: rangsDe(diffAssistant, "+    res.json({ reponse: texte, genereParIA: true });"),
+      explanation:
+        "Correct : la réponse est marquée comme générée, ce qui permet à l'interface d'informer l'utilisateur qu'il échange avec un système d'IA.",
+    },
+  ],
 };

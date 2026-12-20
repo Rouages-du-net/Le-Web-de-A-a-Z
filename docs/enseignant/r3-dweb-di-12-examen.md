@@ -554,6 +554,12 @@ Deux questions (1 pt chacune) et une modification en direct (2 pts), sans IA.
 - « Désactivez le CSS : que reste-t-il de compréhensible ? Faites lire le graphique au lecteur
   d'écran. »
 - « Pourquoi le mois le plus fréquenté est-il dans la description, et pas seulement visible ? »
+- **Relecture d'un code généré** : « Un agent a "simplifié" `bilanParPiscine` : il compte un mois
+  manquant comme 0, et il a mis à jour la valeur attendue du test pour qu'il passe. Les tests sont
+  verts. Acceptez-vous la pull request ? » (Non : un test dont l'attendu suit le code ne prouve plus
+  rien ; la moyenne et l'évolution deviennent fausses, c'est le plafond 2 de cette épreuve. Geste
+  attendu : restaurer l'attendu calculé à la main, voir le test échouer ; 3.8.5 « Relire le diff ».
+  D'autres *diffs* à relire, avec corrigés : [banque de diffs](banque-diffs/).)
 
 **Modifications (5 min, prédire d'abord)** :
 
@@ -592,3 +598,19 @@ Deux questions (1 pt chacune) et une modification en direct (2 pts), sans IA.
   une valeur à calculer).
 - **B3** : barres horizontales (échelle sur l'axe x, étiquettes à gauche), qui changent tous les
   calculs de position sans changer les exigences d'accessibilité.
+
+### Variante « IA autorisée + oral » (option locale)
+
+Pour évaluer AC24.05 dans les conditions du métier : la partie B se fait avec les outils IA de
+l'établissement, déclarés dans un fichier `IA.md` de dix lignes au plus (outil, demande, ce qui a été
+gardé, refusé, vérifié). Partie A inchangée (/6) ; **B ramenée à /6** (chaque critère multiplié par
+0,6) ; **oral porté à /8 et à 20 minutes**, sans assistant :
+
+| Oral | Points | Attendu |
+|---|---|---|
+| Expliquer un bloc désigné | 3 | L'examinateur choisit un bloc de B2 ou de B4 ; l'étudiant dit ce qu'il fait, ce qui casse si on retire une ligne désignée, comment il saurait qu'il est faux |
+| Modifier ce bloc en direct | 3 | Une des modifications de la partie C, prédite d'abord, sur le bloc désigné |
+| `IA.md` et refus | 2 | « Qu'avez-vous refusé, et comment l'avez-vous vu ? » ; une valeur attendue écrite **avant** la génération (B2, B5) le prouve |
+
+Le plafond « code non expliqué » s'applique au bloc désigné. Prévoir un second examinateur ou une
+séance d'oral à part : vingt minutes par étudiant ne tiennent pas dans la partie B.

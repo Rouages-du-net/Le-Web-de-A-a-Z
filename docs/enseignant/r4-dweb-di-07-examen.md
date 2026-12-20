@@ -594,3 +594,22 @@ Trois questions (0,5 pt chacune), puis une modification en direct (2,5 pts).
 - **A1** : changer le sélecteur qui « voit » le changement (un `total` en nombre se met à jour, un
   objet `{ lignes, total }` jamais, ou en boucle avec Zustand 5 : 4.1.1, dernière précision).
   Rejouez la question avec React avant de distribuer.
+
+### Variante « IA autorisée + oral » (option locale)
+
+Au niveau 4 du livre, l'étudiant supervise un agent : cette variante l'évalue en situation. La
+partie B se fait avec les outils IA de l'établissement ; le rendu est un dépôt Git (un commit
+par étape, pour que l'ordre « tests, échecs relevés, correction » se lise dans l'historique) et un
+`IA.md` de dix lignes au plus (outil, demande, ce qui a été gardé, refusé, vérifié). Partie A
+inchangée (/6) ; **B ramenée à /6** (chaque critère multiplié par 0,6) ; **oral porté à /8 et à
+20 minutes**, sans assistant :
+
+| Oral | Points | Attendu |
+|---|---|---|
+| Expliquer un bloc désigné | 3 | Un test de B1 ou la fonction de B2 : ce qu'il vérifie, pourquoi il aurait échoué sur le code fourni, ce qui casse si on retire une ligne désignée |
+| Modifier en direct | 3 | Une des modifications de la partie C, test d'abord, sur le code rendu |
+| `IA.md` et refus | 2 | « Qu'avez-vous refusé à l'agent, et comment l'avez-vous vu ? » ; un test modifié pour passer, repéré et restauré, vaut les 2 points ; la question sur le *diff* de `package.json` (partie C) peut servir de support |
+
+Les plafonds 1 et 2 (tests modifiés pour passer, aucun échec relevé avant correction) restent
+valables et se vérifient dans l'historique. Prévoir un second examinateur ou une séance d'oral à
+part. *Diffs* d'agent à relire pour s'entraîner ou varier la question : [banque de diffs](banque-diffs/).

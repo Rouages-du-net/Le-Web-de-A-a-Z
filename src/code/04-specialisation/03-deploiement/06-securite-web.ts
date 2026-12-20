@@ -2,6 +2,8 @@
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 
+import { rangsDe, type RevueDiff } from '@/lib/revue-diff';
+
 /** XSS — innerHTML vs textContent (démo sécurisée) */
 export const playground1: Record<string, string> = {
   '/index.html': `<!DOCTYPE html>
@@ -113,3 +115,108 @@ app.get('/api/commandes/:id', exigerConnexion, async (req: Request, res: Respons
 app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
   res.status(500).json({ erreur: err.message, pile: err.stack });
 });`;
+
+// ── Revue de diff (AICodeReview, format « diff ») ─────────────────────────────────────
+
+const diffAvis = `diff --git a/.gitignore b/.gitignore
+@@ -1,4 +1,3 @@
+ node_modules/
+ dist/
+-.env
+ *.log
+diff --git a/.env b/.env
+new file mode 100644
+--- /dev/null
++++ b/.env
+@@ -0,0 +1,3 @@
++DATABASE_URL="postgresql://boutique:Vx7-plume-42@db.boutique.example:5432/boutique"
++JWT_SECRET="a3f9c1d27be84e05b6d1c9e2f7a40b13"
++PORT=3000
+diff --git a/src/routes/avis.ts b/src/routes/avis.ts
+@@ -1,6 +1,7 @@
+ import { Router, type Request, type Response } from 'express';
+ import { prisma } from '../prisma.js';
+ import { exigerConnexion } from '../middlewares/auth.js';
++import type { Avis } from '@prisma/client';
+ 
+ const routeur = Router();
+ 
+@@ -20,4 +21,22 @@ routeur.post('/', exigerConnexion, async (req: Request, res: Response) => {
+   res.status(201).json(avis);
+ });
+ 
++// Recherche plein texte dans les avis : GET /api/avis?q=chaîne
++routeur.get('/', async (req: Request, res: Response) => {
++  const q = String(req.query.q ?? '');
++  const avis = await prisma.$queryRawUnsafe<Avis[]>(
++    \`SELECT id, note, texte FROM "Avis" WHERE texte ILIKE '%\${q}%' ORDER BY id DESC LIMIT 50\`,
++  );
++  res.json(avis);
++});
++
++// Un client supprime son avis
++routeur.delete('/:id', exigerConnexion, async (req: Request, res: Response) => {
++  const id = Number(req.params.id);
++  if (!Number.isInteger(id)) return res.status(400).json({ erreur: 'Identifiant invalide' });
++  await prisma.avis.delete({ where: { id } });
++  res.status(204).end();
++});
++
+ export default routeur;`;
+
+/** Revue de diff (S4) : une API rendue par un agent, trois failles */
+export const revueAvis: RevueDiff = {
+  title: "Revue de diff : chercher et supprimer des avis",
+  request:
+    "Dans l'API de la boutique, ajoutez la recherche d'avis par mot-clé (GET /api/avis?q=…, 50 résultats au plus) et la suppression d'un avis par son auteur (DELETE /api/avis/:id). Les tests d'intégration doivent passer en local.",
+  agentSummary:
+    "Routes ajoutées. Les tests échouaient faute de variables d'environnement : j'ai ajouté un fichier .env et je l'ai retiré du .gitignore pour que l'équipe et la CI l'aient aussi. Tous les tests passent.",
+  code: diffAvis,
+  criteria: [
+    {
+      category: 'security',
+      severity: 'high',
+      issue: 'Des secrets commités : mot de passe de la base et clé de signature des jetons.',
+      explanation:
+        "Le .env sort du .gitignore et entre dans le dépôt : DATABASE_URL contient le mot de passe de la base, JWT_SECRET permet de fabriquer un jeton au nom de n'importe qui. Retirer le fichier ne suffit pas : il reste dans l'historique Git. Il faut changer les deux secrets, remettre .env dans .gitignore, et donner à l'équipe un .env.example sans valeurs (à la CI, des secrets du dépôt).",
+      lines: rangsDe(diffAvis, '-.env', '+DATABASE_URL=', '+JWT_SECRET='),
+      learnedIn: { href: '/04-specialisation/03-deploiement/06-securite-web/#5-secrets-et-configuration-exposés', label: 'Sécurité web fondamentale, « 5. Secrets et configuration exposés » (4.3.6)' },
+    },
+    {
+      category: 'security',
+      severity: 'high',
+      issue: 'Injection SQL dans la recherche.',
+      explanation:
+        "$queryRawUnsafe reçoit une chaîne construite à la main : q est collé dans le SQL. Une apostrophe dans q ferme la chaîne, et la suite devient du SQL (lire d'autres tables, par exemple). Prisma sait faire cette recherche sans SQL : findMany({ where: { texte: { contains: q, mode: 'insensitive' } }, take: 50, orderBy: { id: 'desc' } }). À défaut, $queryRaw en gabarit étiqueté, qui paramètre.",
+      lines: rangsDe(diffAvis, '+  const avis = await prisma.$queryRawUnsafe', "+    `SELECT id, note, texte FROM \"Avis\" WHERE texte ILIKE"),
+      learnedIn: { href: '/04-specialisation/03-deploiement/06-securite-web/#2-injection-sql', label: 'Sécurité web fondamentale, « 2. Injection SQL » (4.3.6)' },
+    },
+    {
+      category: 'security',
+      severity: 'high',
+      issue: "Contrôle d'accès manquant : tout client connecté supprime l'avis de n'importe qui.",
+      explanation:
+        "exigerConnexion vérifie que la personne est connectée, pas que l'avis est le sien. Changer l'id dans l'URL suffit. Supprimez par l'id ET l'auteur : deleteMany({ where: { id, clientId: req.utilisateur!.id } }), puis 404 si rien n'a été supprimé (count === 0).",
+      lines: rangsDe(diffAvis, '+  await prisma.avis.delete({ where: { id } });', "+routeur.delete('/:id', exigerConnexion"),
+      learnedIn: { href: "/04-specialisation/03-deploiement/06-securite-web/#4-contrôle-daccès-défaillant", label: "Sécurité web fondamentale, « 4. Contrôle d'accès défaillant » (4.3.6)" },
+    },
+  ],
+  decision: 'rejeter',
+  decisionExplanation:
+    "Trois failles graves, dont une déjà réalisée : les secrets sont dans l'historique de la branche dès qu'elle est poussée. On rejette, on change le mot de passe de la base et la clé JWT, on supprime la branche distante, puis on relance avec une demande qui précise la vérification d'appartenance et rappelle que .env ne se commite jamais. La recherche peut ne pas toucher au SQL du tout.",
+  falseAlarms: [
+    {
+      lines: rangsDe(diffAvis, "+  if (!Number.isInteger(id)) return res.status(400)"),
+      explanation: "Correct : un identifiant non numérique est refusé avant d'interroger la base.",
+    },
+    {
+      lines: rangsDe(diffAvis, "+routeur.get('/', async (req: Request, res: Response) => {"),
+      explanation:
+        "Pas d'exigerConnexion sur la recherche : c'est cohérent si les avis sont publics, comme sur la page produit. Le problème de cette route est ailleurs, dans le SQL.",
+    },
+    {
+      lines: rangsDe(diffAvis, '+  res.status(204).end();'),
+      explanation: 'Correct : 204 No Content est la réponse attendue pour une suppression réussie, sans corps.',
+    },
+  ],
+};

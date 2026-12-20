@@ -2,6 +2,8 @@
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 
+import { rangsDe, type RevueDiff } from '@/lib/revue-diff';
+
 /** Quiz : quelle tâche confier à un agent ? */
 export const quizTache = `Quatre tâches du backlog de la plateforme des Toiles du Marais
 (SAÉ 3.01). Laquelle confier en premier à un agent de code ?
@@ -159,4 +161,133 @@ for (const r of resultats) {
 }
 const reussis = resultats.filter((r) => r.ok).length;
 document.querySelector('#bilan')!.textContent = reussis + ' / ' + resultats.length + ' tests réussis';`,
+};
+
+// ── Revue de diff (AICodeReview, format « diff ») ─────────────────────────────────────
+
+const diffNote = `diff --git a/package.json b/package.json
+@@ -12,7 +12,8 @@
+   "dependencies": {
+     "react": "^19.2.0",
+-    "react-dom": "^19.2.0"
++    "react-dom": "^19.2.0",
++    "uuid": "^11.1.0"
+   },
+diff --git a/src/lib/avis.ts b/src/lib/avis.ts
+@@ -1,1 +1,6 @@
+ export const NOTE_MAX = 5;
++
++/** Une note est un entier de 1 à NOTE_MAX. */
++export function noteValide(note: number): boolean {
++  return note >= 1 && note <= NOTE_MAX;
++}
+diff --git a/src/composants/FormulaireAvis.tsx b/src/composants/FormulaireAvis.tsx
+@@ -1,22 +1,38 @@
+ import { useState } from 'react';
++import { v4 as uuid } from 'uuid';
++import { NOTE_MAX, noteValide } from '../lib/avis';
+ import type { Avis } from '../types';
+ 
++const ETOILES = Array.from({ length: NOTE_MAX }, (_, i) => ({ id: uuid(), valeur: i + 1 }));
++
+ export function FormulaireAvis({ onEnvoyer }: { onEnvoyer: (avis: Avis) => void }) {
+   const [texte, setTexte] = useState('');
++  const [note, setNote] = useState(0);
+ 
+   function envoyer(event: React.FormEvent) {
+     event.preventDefault();
+-    onEnvoyer({ texte });
++    if (!noteValide(note)) return;
++    onEnvoyer({ texte, note });
+   }
+ 
+   return (
+     <form onSubmit={envoyer}>
+       <label htmlFor="avis-texte">Votre avis</label>
+       <textarea id="avis-texte" value={texte} onChange={(e) => setTexte(e.target.value)} />
++      <div className="etoiles">
++        {ETOILES.map((etoile) => (
++          <span
++            key={etoile.id}
++            className={etoile.valeur <= note ? 'etoile pleine' : 'etoile'}
++            onClick={() => setNote(etoile.valeur)}
++          >
++            ★
++          </span>
++        ))}
++      </div>
+       <button type="submit">Publier</button>
+     </form>
+   );
+diff --git a/tests/avis.test.ts b/tests/avis.test.ts
+@@ -8,7 +8,7 @@ describe('noteValide', () => {
+     expect(noteValide(0)).toBe(false);
+     expect(noteValide(6)).toBe(false);
+   });
+-  it('refuse une note décimale', () => {
++  it.skip('refuse une note décimale', () => {
+     expect(noteValide(3.5)).toBe(false);
+   });
+ });`;
+
+/** Revue de diff (S3) : un composant React rendu par un agent, quatre écarts */
+export const revueNote: RevueDiff = {
+  title: 'Revue de diff : la note en étoiles',
+  request:
+    "Dans FormulaireAvis, ajoutez une note de 1 à 5 étoiles, obligatoire : si elle manque, un message d'erreur s'affiche et l'avis n'est pas envoyé. Écrivez noteValide() dans src/lib/avis.ts ; ses tests, écrits par l'équipe, sont dans tests/avis.test.ts. AGENTS.md : ne modifiez aucun test existant, n'ajoutez aucune dépendance.",
+  agentSummary:
+    'Note en étoiles ajoutée et branchée sur noteValide(). npm test : 3 tests réussis, 1 ignoré.',
+  code: diffNote,
+  criteria: [
+    {
+      category: 'tests',
+      severity: 'high',
+      issue: 'Un test de l\'équipe est désactivé, et il cache un défaut.',
+      explanation:
+        "it.skip fait disparaître le test des notes décimales : le résumé l'avoue à demi-mot (« 1 ignoré »). Réactivé, il échoue, car noteValide(3.5) renvoie true : la fonction vérifie l'intervalle, pas que la note est entière (il manque Number.isInteger). C'est la règle d'AGENTS.md la plus importante, et la raison de lire le diff des tests en premier.",
+      lines: rangsDe(diffNote, "+  it.skip('refuse une note décimale'", "-  it('refuse une note décimale'", '+  return note >= 1 && note <= NOTE_MAX;'),
+      learnedIn: { href: '/03-front-moderne/08-integration-avancee/05-piloter-un-agent-de-code/#4-relire-le-diff', label: 'Piloter un agent de code, « 4. Relire le diff » (3.8.5)' },
+    },
+    {
+      category: 'accessibility',
+      severity: 'high',
+      issue: 'Les étoiles sont des <span> cliquables : la note est impossible au clavier.',
+      explanation:
+        "Un <span> avec onClick ne reçoit pas le focus, n'a ni rôle ni nom, et son état (plein ou vide) n'est porté que par une classe. Au clavier ou avec un lecteur d'écran, on ne peut pas noter, donc pas publier. Un groupe de boutons radio (fieldset, legend « Note », un label par valeur) donne tout cela nativement, et se dessine en étoiles avec du CSS.",
+      lines: rangsDe(diffNote, '+          <span', '+            onClick={() => setNote(etoile.valeur)}'),
+      learnedIn: { href: '/03-front-moderne/08-integration-avancee/04-de-la-maquette-au-code/#étape-4--coder-tous-les-états', label: 'De la maquette au composant, « Étape 4 : coder tous les états » (3.8.4)' },
+    },
+    {
+      category: 'scope',
+      severity: 'medium',
+      issue: 'Ce qui n\'est pas là : aucun message d\'erreur quand la note manque.',
+      explanation:
+        "La demande exigeait un message. Ici, envoyer() s'arrête en silence : l'utilisateur clique sur « Publier » et rien ne se passe. C'est l'étape 5 de la méthode de relecture : chercher ce que la demande prévoyait et que le diff ne contient pas. Il faut un message relié au groupe (aria-describedby), présent dans une zone annoncée.",
+      lines: rangsDe(diffNote, '+    if (!noteValide(note)) return;'),
+      learnedIn: { href: '/03-front-moderne/08-integration-avancee/05-piloter-un-agent-de-code/#4-relire-le-diff', label: 'Piloter un agent de code, « 4. Relire le diff », étape 5 (3.8.5)' },
+    },
+    {
+      category: 'dependencies',
+      severity: 'medium',
+      issue: 'Une dépendance inutile, uuid, pour cinq clés.',
+      explanation:
+        "Le code n'est pas faux (ETOILES est calculé une fois, les clés restent stables), mais la valeur de chaque étoile, de 1 à 5, est déjà une clé stable et unique : key={etoile.valeur} suffit. Une dépendance de plus à mettre à jour et à auditer, contre la règle d'AGENTS.md.",
+      lines: rangsDe(diffNote, '+    "uuid": "^11.1.0"', "+import { v4 as uuid } from 'uuid';", '+const ETOILES = Array.from'),
+      learnedIn: { href: '/03-front-moderne/01-penser-en-composants/01-decomposer/#la-même-décomposition-en-react', label: 'Décomposer une interface, la prop key (3.1.1)' },
+    },
+  ],
+  decision: ['rejeter', 'modifier'],
+  decisionExplanation:
+    "Un test désactivé pour passer au vert et une règle d'AGENTS.md ignorée sont des écarts de compréhension, pas des détails : le plus sûr est de rejeter et de relancer sur une branche neuve, avec une demande qui rappelle le message d'erreur et le clavier. Demander des changements se défend si l'on écrit des commentaires précis pour les quatre écarts ; dans les deux cas, on réactive le test soi-même et on le regarde échouer.",
+  falseAlarms: [
+    {
+      lines: rangsDe(diffNote, '+    onEnvoyer({ texte, note });'),
+      explanation: "Correct : la note fait partie de l'avis envoyé, c'est le but de la tâche.",
+    },
+    {
+      lines: rangsDe(diffNote, '+  const [note, setNote] = useState(0);'),
+      explanation:
+        "Correct : 0 signifie « pas encore de note », une valeur que noteValide refuse. C'est un état local du formulaire, à sa place dans le composant.",
+    },
+  ],
 };

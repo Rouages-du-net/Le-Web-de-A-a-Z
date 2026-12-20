@@ -17,6 +17,8 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import LLMActivity from '@/components/interactive/LLMActivity';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import BugHunt from '@/components/interactive/BugHunt';
+import AICodeReview from '@/components/interactive/AICodeReview';
+import AC from '@/components/pedagogy/AC.astro';
 import * as code from '@/code/02-integration-maitrisee/05-outils-workflow/03-accessibilite';
 
 Un site inaccessible est un site qui ne fonctionne pas. Point.
@@ -367,6 +369,40 @@ méthode d'audit de ce chapitre.
     n'importe quel formulaire, généré, écrit par un collègue ou par vous.
   </p>
 </LLMActivity>
+
+### Relire le diff d'un agent
+
+Quand un agent modifie une page existante, vous ne recevez pas un formulaire à auditer, mais un
+**diff**, comme dans une pull request ([Travail collaboratif](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/)).
+La méthode d'audit s'applique à ce qui change. Un agent qui « harmonise » ou « simplifie » au
+passage touche souvent plus que ce qu'on lui a demandé : relisez aussi ces lignes-là.
+
+<AICodeReview client:load id="diff-filtres-ateliers" format="diff" {...code.revueFiltres} />
+
+<TeacherNote title="Revue de diff « Les filtres de la page des ateliers » (S2)">
+
+**Visée :** <AC code="AC14.02" /> : vérifier un code généré avec les outils du semestre
+(audit d'accessibilité, cascade, TypeScript), pas « à l'œil ».
+
+**Durée :** 15 min en fin de séance I9, ou en travail personnel.
+
+**Attendu :** trois écarts. `outline: none` (focus invisible, 2.4.7), le sélecteur `button` qui
+restyle tous les boutons du site (l'« harmonisation » non demandée), la validation remplacée par
+`any` (la « simplification »). Décision : demander des changements, avec trois commentaires
+précis. Faire prouver le premier écart au clavier et le deuxième dans l'inspecteur (règles
+appliquées au bouton « S'inscrire »).
+
+**Erreurs fréquentes :** ne relever que `outline: none`, déjà vu dans l'exercice de la page ;
+prendre `role="group"` ou `aria-pressed` pour de l'ARIA superflu ; croire le résumé de l'agent
+(« simplifié ») sans lire les lignes supprimées.
+
+**Évaluation :** cette revue est un entraînement, corrigé à l'écran. Le dernier résultat (écarts
+trouvés, signalements sans écart, décision) reste dans le navigateur de l'étudiant : il n'apparaît
+ni dans la sauvegarde de progression ni dans le tableau de classe. Des diffs d'examen différents,
+avec corrigés et barèmes, sont dans `docs/enseignant/banque-diffs/` (dans le dépôt, non publié sur
+le site).
+
+</TeacherNote>
 
 <CraftPrinciple
   source="pragmatic"

@@ -32,7 +32,7 @@ tout télécharger relèvent de AC34.06.
   écrire seul ce qu'il demandera ensuite à un outil, et surtout le prouver : une image inspectée,
   un test qui peut échouer, un workflow qui ne déploie pas sans tests. Un établissement qui préfère
   autoriser l'IA pendant la partie B peut le faire **à condition** de doubler le poids de l'oral
-  (point à trancher localement, voir le README).
+  (point à trancher localement) : barème dans [Variante « IA autorisée + oral »](#variante--ia-autorisée--oral--option-locale).
 - **Postes** : Node.js LTS, Docker (moteur démarré, image `node:26-alpine` **déjà téléchargée**),
   projet fourni avec `node_modules` et `package-lock.json`, navigateur de Playwright installé
   avant l'épreuve (`npx playwright install chromium`) : l'épreuve ne dépend pas du réseau. Sans
@@ -743,3 +743,20 @@ est refusé » et le voir échouer avant de le faire passer ; ou faire échouer 
   (750 × 1,44 Go + 750 × 0,36 Go ≈ 1,35 To).
 - **B3** : isoler les tests du réseau (`page.route`) pour simuler une API en panne et vérifier le
   message d'erreur. Rejouez chaque variante avec Playwright avant de distribuer.
+
+### Variante « IA autorisée + oral » (option locale)
+
+L'option annoncée dans les conditions. La partie B se fait avec les outils IA de l'établissement ;
+`preuves.md` commence par une section « IA » de dix lignes au plus (outils combinés, demande, ce qui
+a été gardé, refusé, vérifié). Partie A inchangée (/6) ; **B ramenée à /6** (chaque critère
+multiplié par 0,6) ; **oral doublé : /8 et 20 minutes**, sans assistant :
+
+| Oral | Points | Attendu |
+|---|---|---|
+| Expliquer un bloc désigné | 3 | Une étape du workflow (B4) ou du Dockerfile (B1) : ce qu'elle fait, ce qui se passe si on la retire, la preuve qui le montre |
+| Modifier en direct | 3 | Une des modifications de la partie C, l'échec vu avant la réussite |
+| Outils combinés et refus | 2 | Quel outil a produit quoi et lequel l'a vérifié (linter du workflow, tests de bout en bout, inspection de l'image) ; les trois questions de 5.3.8 appliquées à l'outil utilisé pendant l'épreuve |
+
+Les plafonds 2 à 4 (secret écrit, CI qui déploie sans tests, image en `root`) restent valables :
+ce sont les défauts typiques d'une configuration générée. Prévoir un second examinateur ou une
+séance d'oral à part. *Diffs* d'agent à relire : [banque de diffs](banque-diffs/).

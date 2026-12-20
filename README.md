@@ -367,6 +367,12 @@ Pensez à échapper `` ` `` et `${` dans ces chaînes (fréquent en Svelte : `` 
 Garder un lien vers le REPL officiel (Vue SFC Playground, playground Svelte) reste utile pour montrer
 le code compilé ou partager un exemple.
 
+`AICodeReview` accepte `format="diff"` : relecture d'un *diff* unifié ligne à ligne, puis décision (accepter,
+demander des changements, rejeter). Les données vont dans `src/code/…` sous forme d'objet `RevueDiff`
+(`src/lib/revue-diff.ts`) ; on désigne les lignes fautives avec `rangsDe(diff, 'extrait')`, qui fait échouer
+le build si l'extrait est ambigu. Donnez un `id` explicite. Le dernier résultat est gardé dans le navigateur
+(clé `web-a-z:revues-diff:v1`), hors sauvegarde et hors tableau de classe.
+
 ## Structure
 
 ```
@@ -561,6 +567,21 @@ agent. Le plan de R3.11 lui donne une séance de TP de 1 h 40 (AV9), prise sur A
 l'index du S3) ; les cinq SAÉ y renvoient. La couverture cite aussi, pour AC14.02, le tableau daté des
 familles d'outils IA de 0.5 et, pour AC34.04, MCP dans 5.3.8.
 
+**Évaluer l'IA et outiller l'équipe (décembre 2026).** Un audit des 29 lieux d'évaluation
+(`docs/enseignant/audit-evaluation-ia.md`) montrait que l'IA était surtout demandée, peu notée : journal à
+2,5-6 % de la note, relecture de code généré absente des grilles de SAÉ, oral sur une partie générée noté
+nulle part. Les grilles des SAÉ notent désormais des critères progressifs (déclaration et journal au S1-S2,
+`AGENTS.md` et *diff* relu au S3, oral sur une partie générée au S4, combinaison d'outils au S5), sans
+changer les totaux ni pénaliser qui n'utilise pas d'IA ; quatre épreuves gagnent une question de relecture
+et quatre une variante « IA autorisée + oral ». Huit revues de *diff* d'agent jalonnent le livre du S2 au S5
+(`AICodeReview format="diff"`, deux sans défaut grave), et huit autres, d'examen, sont dans
+`docs/enseignant/banque-diffs/`. Le [guide IA de l'équipe](src/content/docs/enseignant/02-guide-ia-equipe.mdx)
+(espace enseignant) réunit positionnement, progression, oral, démonstration en direct, autoformation et
+décisions de rentrée. La [veille offres d'emploi et IA](docs/veille/README.md) (`npm run veille:offres`)
+mesure chaque année, sur les offres France Travail, les compétences IA demandées ; le rapport 2026-12 se
+limite au référentiel ROME, l'API Offres n'étant pas encore souscrite. L'étude d'un petit modèle de langage
+exécuté dans le navigateur est dans `docs/etudes/2026-12-llm-navigateur.md`.
+
 Règles, toujours valables après le passage :
 
 - **Citer les AC par le composant** `<AC code="…" />` (ou `court`) : un code inconnu du PN 2027 fait échouer le
@@ -609,6 +630,11 @@ Règles, toujours valables après le passage :
 - [ ] **Décisions de rentrée, propres à chaque IUT** : npm 11 sur les postes (npm 10 échoue sur le projet
   NestJS) ; pour l'atelier 24, plateforme avec crédits éducation ou machine de l'établissement (les deux
   voies sont déroulées dans la page).
+- [ ] **Décider en équipe** la variante « IA autorisée + oral » des épreuves R3.DWeb-DI.12, R4.DWeb-DI.07,
+  R5.DWeb-DI.07 et R5.DWeb-DI.10 (oral de 20 min, second examinateur), et rejouer les nouvelles questions de
+  relecture sur la variante distribuée.
+- [ ] **Veille des offres** : abonner l'application francetravail.io à l'API « Offres d'emploi v2 », puis lancer
+  `npm run veille:offres` (voir `docs/veille/README.md`).
 - [ ] **Chaque rentrée, revérifier les outils IA** : le tableau d'exemples des familles d'outils (0.5, daté),
   la révision de la spécification MCP citée en 5.3.8 et la liste des outils qui lisent `AGENTS.md` (3.8.5).
 - [ ] **Tableau de classe** : l'essayer sur une vraie archive Moodle de l'établissement (noms de dossiers selon

@@ -14,6 +14,8 @@ import CommonError from '@/components/pedagogy/CommonError.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
+import AICodeReview from '@/components/interactive/AICodeReview';
+import AC from '@/components/pedagogy/AC.astro';
 import * as code from '@/code/02-integration-maitrisee/05-outils-workflow/02-collaboratif';
 
 Travailler seul avec Git, c'est bien. Travailler **à plusieurs**
@@ -136,6 +138,43 @@ jamais sur la personne.
 Une fois la PR approuvée, on la fusionne (*Merge pull request*) puis on
 supprime la branche, devenue inutile. En local : `git switch main`,
 `git pull`, et vous voilà prêt pour la branche suivante.
+
+### S'entraîner : relire une pull request
+
+Dans l'onglet *Files changed*, GitHub montre un **diff** : pour chaque fichier, les lignes
+supprimées (précédées de `-`) et ajoutées (`+`), entourées de quelques lignes inchangées qui
+donnent le contexte. L'auteur d'une pull request est de plus en plus souvent un agent de code : la
+relecture ne change pas, elle devient plus fréquente. Relisez celle-ci comme un relecteur de
+l'équipe : signalez les lignes qui posent problème, s'il y en a, puis décidez. Une bonne relecture
+sait aussi approuver.
+
+<AICodeReview client:load id="diff-menu-echap" format="diff" {...code.revueMenu} />
+
+<TeacherNote title="Revue de diff « Fermer le menu avec Échap » (S2)">
+
+**Visée :** <AC code="AC14.02" /> (bénéfices et limites de l'IA pour générer du code) : la
+première revue de diff du livre, volontairement **sans écart grave**, pour installer le format
+(lignes `+` et `-`, décision de relecteur) et casser le réflexe « il y a forcément un piège ».
+Prérequis : le menu burger accessible de 2.3.2 et l'inférence de types de 2.2.1.
+
+**Durée :** 10 min, seul, juste après « Relire le code d'un autre ».
+
+**Attendu :** décision « Approuver », après avoir refait soi-même le test manuel décrit dans la
+pull request. Une seule remarque possible, facultative et non bloquante : l'annotation
+`KeyboardEvent`, que TypeScript déduit. Faire formuler l'approbation par écrit (ce qui a été
+vérifié, comment), comme un commentaire de PR.
+
+**Erreurs fréquentes :** signaler `bouton.focus()` ou l'écouteur posé sur `document` comme des
+défauts ; demander des changements pour une question de goût ; approuver sans avoir testé au
+clavier. La correction affichée explique chacune de ces fausses alertes.
+
+**Évaluation :** cette revue est un entraînement, corrigé à l'écran. Le dernier résultat (écarts
+trouvés, signalements sans écart, décision) reste dans le navigateur de l'étudiant : il n'apparaît
+ni dans la sauvegarde de progression ni dans le tableau de classe. Des diffs d'examen différents,
+avec corrigés et barèmes, sont dans `docs/enseignant/banque-diffs/` (dans le dépôt, non publié sur
+le site).
+
+</TeacherNote>
 
 ## Conflits de merge
 

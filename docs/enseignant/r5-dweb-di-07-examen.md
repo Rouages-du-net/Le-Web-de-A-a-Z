@@ -714,3 +714,21 @@ Deux questions au choix de l'examinateur (1,5 pt chacune) et une contrainte qui 
   l'exemple du chapitre ; ne le réutilisez pas tel quel).
 - **Temps réel** : demander à la place du point 4 de pousser l'état des tâches par SSE, avec
   reprise par `Last-Event-ID`.
+
+### Variante « IA autorisée + oral » (option locale)
+
+Au niveau 5 du livre, tous les outils sont permis et l'étudiant répond du résultat : cette variante
+évalue AC34.04 en situation. La partie B se fait avec les outils IA de l'établissement ; le rendu
+ajoute à `decisions.md` un `IA.md` de dix lignes au plus (outils combinés, demande, ce qui a été
+gardé, refusé, vérifié). Partie A inchangée (/6) ; **B ramenée à /6** (chaque critère multiplié
+par 2/3) ; **oral porté à /8 et à 20 minutes**, sans assistant :
+
+| Oral | Points | Attendu |
+|---|---|---|
+| Expliquer un bloc désigné | 3 | Le worker ou l'idempotence : la ligne qui fait reprendre un job abandonné, ce qui se passe au rejeu, le test qui le prouve et comment on sait que sa valeur attendue est juste |
+| Contrainte qui change | 3 | Une des contraintes de la partie C, raisonnée puis amorcée dans le code, sans assistant |
+| Outils combinés et refus | 2 | Quel outil a produit quoi, quel autre l'a vérifié (tests, mutation, revue) ; un refus argumenté |
+
+Le plafond 1 (aucun test du rejeu) reste valable : c'est exactement ce qu'un code généré omet.
+Prévoir un second examinateur ou une séance d'oral à part. *Diffs* d'agent à relire pour varier la
+question : [banque de diffs](banque-diffs/).

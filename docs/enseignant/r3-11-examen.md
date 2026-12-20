@@ -616,3 +616,8 @@ Pour la partie A, faites varier A1 (un `&` en milieu de sélecteur, une seconde 
 (grille de quatre critères et quatre pages, avec un critère NA partout), A4 (`width`, `minmax`,
 `gap`) et A6 (déplacer `--action-fond` sur `:root` : les deux boutons deviennent verts). Recompilez
 et remesurez chaque variante dans les DevTools avant de la distribuer.
+
+Pour la **correction « proposée par un assistant »** de la partie C, changez de correctif d'un
+étudiant à l'autre : la [banque de diffs](banque-diffs/) en propose d'autres, avec leurs corrigés.
+Gardez la même exigence : la décision (garder, corriger, refuser) et la preuve au clavier ou au
+lecteur d'écran.
