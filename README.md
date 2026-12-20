@@ -15,7 +15,7 @@ partie et les règles de comptage), espace enseignant exclu.
   7 pages de SAÉ
 - 🎮 **198 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
 - 🧩 **331 quiz prédictifs**
-- 🤖 **127 activités LLM** (composant `LLMActivity`) (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+- 🤖 **128 activités LLM** (composant `LLMActivity`) (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes) et **plans de séances** par ressource du PN
 - 🧭 **Parcours en spirale** : encadrés « Réactiver », révision espacée des quiz, synthèses cumulatives
@@ -34,6 +34,7 @@ partie et les règles de comptage), espace enseignant exclu.
 | [sucrase](https://github.com/alangpierce/sucrase) + [esm.sh](https://esm.sh) | Playgrounds React : TSX/JSX compilé dans le navigateur, React chargé depuis esm.sh |
 | `@vue/compiler-sfc` et `svelte/compiler` (esm.sh) | Playgrounds Vue et Svelte : composants compilés dans l'aperçu, compilateur téléchargé à la demande |
 | Tailwind 4 (via `@tailwindcss/vite`) | Utilitaires CSS |
+| [wllama](https://github.com/ngxson/wllama) 4.1.0 (llama.cpp en WebAssembly) | Composant `ModeleLocal` : un petit modèle de langage (Granite 4.0 350M, 237 Mo) qui tourne dans le navigateur, chargé à la demande |
 
 ## Démarrage
 
@@ -52,6 +53,8 @@ npm run check:a11y   # audit axe WCAG 2.2 A/AA, thèmes clair et sombre (après 
 npm run check:ac     # codes d'AC cités en texte brut (-- --strict : en erreur s'il en reste, comme en CI)
 npm run check:numeros  # numéros de chapitre cités (« voir 4.3.5 ») comparés aux pages (en erreur s'il y en a un faux)
 npm run chiffres     # chiffres du livre par partie (pages, chapitres, playgrounds, quiz, activités IA)
+npm run modele:telecharger  # poids du modèle de ModeleLocal dans public/modeles/ (237 Mo, sha256 vérifié ; facultatif)
+npm run test:modele-local   # test de bout en bout de ModeleLocal avec le vrai modèle (local, après le build)
 npx @lhci/cli@0.16.1 autorun  # budgets Lighthouse (après le build ; CHROME_PATH si Chrome est ailleurs)
 ```
 
@@ -116,6 +119,14 @@ et le site en ligne reste dans son état précédent. Seuls les fichiers modifi�
 | `PUBLIC_UMAMI_WEBSITE_ID` | variable | identifiant du site dans Umami |
 
 L'URL publique est `https://web-a-z.rouages.net` par défaut (`SITE_URL` pour la changer au build).
+
+Le dossier `/modeles/` (poids du petit modèle du composant `ModeleLocal`, 237 Mo) **n'est pas envoyé par ce
+workflow** : `deploy.yml` l'exclut de sa synchronisation (motif `modeles/**`), donc ne l'efface jamais non plus
+(explication et lignes du code de l'action en commentaire dans le workflow). Il est publié **à la main** par le
+workflow « Déployer le modèle local » (`.github/workflows/deployer-modele.yml`, mêmes secrets) : téléchargement
+depuis Hugging Face, sha256 vérifié, puis envoi en FTPS fichier par fichier avec `curl` (aucune suppression ; le
+`.gguf` est envoyé sous un nom temporaire puis renommé, et sauté s'il est déjà là). À relancer seulement si le
+modèle change dans `src/data/modele-local.ts`.
 
 ### Statistiques Umami
 
@@ -372,6 +383,76 @@ demander des changements, rejeter). Les données vont dans `src/code/…` sous f
 (`src/lib/revue-diff.ts`) ; on désigne les lignes fautives avec `rangsDe(diff, 'extrait')`, qui fait échouer
 le build si l'extrait est ambigu. Donnez un `id` explicite. Le dernier résultat est gardé dans le navigateur
 (clé `web-a-z:revues-diff:v1`), hors sauvegarde et hors tableau de classe.
+
+### Un petit modèle de langage dans la page : `ModeleLocal`
+
+`ModeleLocal` (`src/components/interactive/ModeleLocal.tsx`) fait tourner un petit modèle (Granite 4.0 350M,
+quantifié Q4_K_M, 237 Mo) **dans le navigateur**, avec [wllama](https://github.com/ngxson/wllama) : rien n'est
+envoyé à un serveur. C'est un instrument d'observation des limites d'un modèle (AC14.02, AC34.05), pas un
+assistant : il se trompe souvent, et c'est voulu. Utilisé en 0.4, 1.2.5 et 5.6.2.
+
+```mdx
+import ModeleLocal from '@/components/interactive/ModeleLocal';
+import { ACTIVITES_MODELE_LOCAL as modele } from '@/code/modele-local/activites';
+
+<ModeleLocal client:visible id="labo-prologue" titre="Laboratoire : un petit modèle dans votre navigateur"
+  fonctions={modele.prologue.fonctions} prompts={modele.prologue.prompts} />
+```
+
+| Prop | Défaut | Rôle |
+|---|---|---|
+| `id` | (obligatoire) | identifiant stable du bloc (ancres, libellés) ; rien n'est enregistré, ni prompt ni réponse |
+| `titre` | « Un petit modèle de langage dans votre navigateur » | titre du bloc |
+| `fonctions` | les quatre | onglets, dans l'ordre : `generer` (texte en flux, Arrêter, température, tokens au plus, graine, tokens/s), `tokens` (découpage surligné et nombre de tokens), `suivant` (5 à 10 candidats au token suivant, avec probabilités), `comparer` (N tirages à T = 0 puis N à T haute) |
+| `prompts` | aucun | prompts suggérés par onglet (`{ generer: [...], tokens: [...] }`), le premier préremplit le champ |
+| `tirages` | 3 | tirages par température dans `comparer` |
+| `temperatureHaute` | 1.3 | température haute de `comparer` |
+| `candidats` | 10 | candidats affichés dans `suivant` (borné entre 5 et 10) |
+
+Les prompts de chaque emplacement sont dans `src/code/modele-local/activites.ts` ; la configuration du modèle
+(fichier, taille, sha256, révision Hugging Face, licence, gabarit de conversation) dans
+`src/data/modele-local.ts`, seul endroit à changer pour changer de modèle (avec un **nouveau nom de fichier**, le
+cache HTTP étant « immutable », et `public/modeles/LICENSE-granite.txt`).
+
+- **Rien ne se charge avant un clic** sur « Charger le modèle (≈ 240 Mo) » : wllama est importé dynamiquement
+  (`moteur.ts`, 109 Ko, et deux `.wasm` de 10 et 17 Mo servis depuis `/_astro/`, jamais depuis un CDN). Une page
+  avec le composant ne charge que son îlot (32 Ko, 11 Ko compressé, réponses enregistrées comprises).
+- **Sources du modèle, dans l'ordre** : cache du navigateur (OPFS, géré par wllama) ; l'URL `/modeles/<fichier>`
+  (toujours à la racine du domaine, quelle que soit l'édition) ; un fichier `.gguf` choisi par l'étudiant
+  (« Ou choisir un fichier .gguf », utile sur un lecteur réseau ou une clé USB). Progression en pourcentage et
+  bouton Annuler pendant le téléchargement.
+- **Vérification** : après un téléchargement, en-tête `GGUF`, taille, puis **sha256 calculé en flux** dans un
+  worker (`modele-local/sha256.ts`, tranches de 8 Mo, rien n'est lu en entier en mémoire ; ≈ 3 s). Un fichier
+  dont l'empreinte diffère est retiré du cache. Un fichier choisi à la main est vérifié de même s'il a la taille
+  attendue ; sinon il est chargé comme « autre modèle », signalé comme tel. Au rechargement depuis le cache, seule
+  la taille est revérifiée (le fichier a déjà été vérifié en entrant).
+- **Un seul fil d'exécution** (pas de `crossOriginIsolated`) est le mode normal : ≈ 18 tokens/s mesurés (Chromium,
+  4 cœurs). Les en-têtes COOP/COEP qui permettraient plusieurs fils (mesuré : 2 fils, ≈ 27 tokens/s ;
+  `npm run test:modele-local -- --isole`) ne sont **pas** activés ; une option limitée aux trois pages, commentée,
+  est dans `public/.htaccess`, avec ses risques.
+- **Mode dégradé** : sans WebAssembly, avec moins de 2 Go de mémoire annoncée, ou si le chargement échoue (404,
+  réseau, quota), un message dit pourquoi et le composant affiche des **réponses enregistrées**, produites par le
+  vrai modèle et datées (« Réponse enregistrée le … »), dans `src/code/modele-local/reponses-enregistrees.ts`
+  (fichier généré : `npm run test:modele-local` le réécrit). Ces réponses sont aussi consultables sans charger le
+  modèle. Sur mobile, en mode économie de données ou avec peu de mémoire, un avertissement précède le chargement.
+- **Accessibilité** : tout au clavier (onglets avec flèches, Début, Fin), libellés sur chaque champ, pas
+  d'annonce mot à mot : une seule annonce à la fin (« Réponse terminée, N tokens »), et tous les 25 % pendant le
+  téléchargement.
+- **Sans les poids**, le site se construit et se vérifie normalement (la CI ne télécharge jamais le modèle) ; le
+  composant passe alors en mode dégradé au clic. Pour l'essayer en local :
+
+```bash
+npm run modele:telecharger   # public/modeles/granite-4.0-350m-Q4_K_M.gguf, idempotent, sha256 vérifié
+npm run dev                  # ou npm run build && npm run preview
+npm run test:modele-local    # après le build : charge, génère, compte, T = 0 reproductible, cache ; captures
+npm run modele:telecharger -- --supprimer   # retirer les poids
+```
+
+`test:modele-local` (Playwright, Chromium ; `PW_CHROMIUM` pour un Chromium déjà installé, `CAPTURES` pour le
+dossier des captures) régénère les réponses enregistrées ; `-- --sans-enregistrer` pour ne pas les réécrire.
+En production, les poids sont publiés par le workflow manuel `deployer-modele.yml` (voir [Déploiement](#déploiement-cpanel-o2switch)) ;
+`public/modeles/.htaccess` les sert en `application/octet-stream`, sans compression, avec un cache d'un an
+« immutable », et `robots.txt` exclut `/modeles/`.
 
 ## Structure
 
@@ -640,6 +721,15 @@ Règles, toujours valables après le passage :
 - [ ] **Tableau de classe** : l'essayer sur une vraie archive Moodle de l'établissement (noms de dossiers selon
   la version et la langue de Moodle, remises multiples, identité masquée) et faire valider la mention RGPD de la
   page par le délégué à la protection des données.
+- [ ] **Petit modèle dans le navigateur (`ModeleLocal`)** :
+  - lancer **une fois** le workflow « Déployer le modèle local » (onglet Actions), puis ouvrir
+    `https://web-a-z.rouages.net/modeles/LICENSE-granite.txt` et charger le modèle depuis la page 0.4 ;
+  - demander au support o2switch si une salle entière (30 postes × 237 Mo en quelques minutes) passe sans
+    limitation de débit ; sinon, précharger le modèle (fichier sur le lecteur réseau) ;
+  - voir avec la DSI : dépôt du `.gguf` sur un lecteur réseau, passage des `.gguf` par le proxy (taille, type
+    `application/octet-stream`, filtrage), profils effacés à la déconnexion (le cache du navigateur repart alors
+    de zéro à chaque séance) ;
+  - essayer sur Firefox, Safari (macOS et iPhone) et un téléphone Android : seul Chromium a été testé.
 - [ ] Ses propres fiches de TD et TP, hors livre, à aligner sur la pondération du prologue (oral, modification
   en direct, preuves, journal de décisions, résultat).
 
@@ -669,4 +759,5 @@ Signalements et propositions bienvenus : voir [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Contenus** (textes des pages, exercices, quiz, notes enseignant, glossaire, `docs/`, logo) :
   [CC BY-SA 4.0](LICENSE-CONTENU.md) — réutilisables en cours, avec attribution et partage dans les mêmes conditions.
 - **Code** (composants, scripts, configuration) **et exemples de code** (blocs de code, `src/code/`) : [MIT](LICENSE).
-- Exceptions (citations, dépendances npm) : voir [LICENSE-CONTENU.md](LICENSE-CONTENU.md).
+- Exceptions (citations, dépendances npm, dont wllama sous licence MIT, et les poids du modèle Granite 4.0 350M
+  d'IBM sous licence Apache 2.0, servis depuis `/modeles/` avec leur licence) : voir [LICENSE-CONTENU.md](LICENSE-CONTENU.md).

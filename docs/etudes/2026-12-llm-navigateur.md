@@ -472,3 +472,88 @@ Résultats bruts : `proto/results/*.json`, `proto/results/probe.txt`.
 3. **Comportement de `FTP-Deploy-Action`** : laisse-t-il bien intact un `/modeles/` absent de son
    état ? À tester une fois.
 4. **Test réel** dans Firefox, Safari et sur mobile, que ce prototype n'a pas couverts.
+
+---
+
+## 8. Mise en œuvre (20 décembre 2026)
+
+La recommandation du §6 a été réalisée, avec quelques écarts. Mode d'emploi pour les contributeurs : README,
+section « Un petit modèle de langage dans la page : `ModeleLocal` ».
+
+### Ce qui a été fait
+
+| Élément | Fichier | Remarque |
+|---|---|---|
+| Composant opt-in | `src/components/interactive/ModeleLocal.tsx` | Rien ne se charge avant le clic ; onglets Générer, Voir les tokens, Token suivant, Comparer, choisis par page |
+| Moteur | `src/components/interactive/modele-local/moteur.ts` | wllama 4.1.0 importé dynamiquement ; `.wasm` servis depuis `/_astro/` (le paquet `@wllama/wllama-compat` remplace le téléchargement par défaut depuis jsDelivr) |
+| Vérification | `modele-local/sha256.ts`, `verifier.worker.ts` | sha256 calculé en flux dans un worker (tranches de 8 Mo) après le téléchargement |
+| Configuration | `src/data/modele-local.ts` | Granite 4.0 350M Q4_K_M, révision Hugging Face, taille et sha256 épinglés |
+| Prompts et réponses enregistrées | `src/code/modele-local/` | Réponses du vrai modèle, datées, régénérées par le test de bout en bout |
+| Poids en local | `scripts/modele-local.mjs` | `npm run modele:telecharger`, idempotent, sha256 vérifié ; `public/modeles/*.gguf` ignoré par git |
+| Poids en production | `.github/workflows/deployer-modele.yml` | Manuel ; `curl` en FTPS fichier par fichier, envoi reprenable, renommage final, aucune suppression |
+| Protection de `/modeles/` | `.github/workflows/deploy.yml` | `exclude: modeles/**` (voir ci-dessous) |
+| En-têtes | `public/modeles/.htaccess`, `public/robots.txt` | `application/octet-stream`, cache d'un an « immutable », pas de compression, `noindex` |
+| Test | `scripts/test-modele-local.mjs` | `npm run test:modele-local`, Playwright, local seulement |
+| Emplacements | 0.4, 1.2.5 (activité AC14.02 « prouver »), 5.6.2 | Une note enseignant à chaque emplacement ; durées des séances inchangées |
+
+### Écarts par rapport au §6
+
+- **Pas de COOP/COEP.** Le site reste non isolé, donc wllama tourne sur **un fil** : c'est le mode normal, pas un
+  mode dégradé. Une option limitée aux trois pages est écrite en commentaire dans `public/.htaccess`, désactivée
+  (elle bloquerait Umami, les iframes et les ressources d'autres origines sur ces pages).
+- **`curl` plutôt que `lftp`**, préinstallé sur les runners GitHub. Le workflow a été essayé sur un serveur FTPS
+  local (pyftpdlib) : premier envoi, second passage sans renvoi du `.gguf`, reprise d'un `.partiel` coupé à 50 Mo
+  (APPE), mot de passe avec espace, guillemet et barre oblique inverse, dossier relatif et absolu ; aucune
+  commande DELE, et les autres fichiers du serveur sont intacts.
+- **Pas de modèle en CI** : la CI teste le site sans les poids (mode « modèle absent ») ; le test avec le vrai
+  modèle est local.
+- **Un seul modèle**, Granite 4.0 350M (237 Mo). Pas de second modèle plus gros pour le moment.
+- **Gabarit de conversation de Granite** : rôles `<|start_of_role|>…<|end_of_role|>`, message système
+  seulement s'il est fourni, **pas de mode « réflexion »** à désactiver. On passe tout de même
+  `enable_thinking: false` (ignoré par Granite, utile si l'on passe à Qwen 3).
+
+### Question 3 du §7 : `FTP-Deploy-Action` et `/modeles/`
+
+Lu dans le code de l'action (v4.4.0, `dist/index.js`) :
+- la liste « serveur » vient de son **fichier d'état** (`.ftp-deploy-sync-state.json`), pas d'un listage du serveur ;
+- un fichier est supprimé s'il figure dans cet état mais plus dans `dist/` (`HashDiff.getDiffs` :
+  `else if (fileNameCompare > 0) { deleteList.push(serverFile)`) ;
+- un dossier supprimé l'est **récursivement** (`removeFolder` → `client.removeDir`), contenu non suivi compris ;
+- `exclude` est appliqué aux fichiers locaux **et** à l'état serveur.
+
+Sans protection, `public/modeles/.htaccess` (présent dans `dist/`) serait entré dans l'état ; un jour retiré du
+build, son dossier, `.gguf` compris, aurait été effacé. Avec `exclude: modeles/**` (motif vérifié avec multimatch
+et les options de l'action : il exclut `modeles/`, `modeles/x.gguf`, `modeles/.htaccess`, mais ni
+`2022-2026/modeles/` ni `_astro/modeles.js`), `/modeles/` n'est jamais ni envoyé ni supprimé par `deploy.yml`.
+
+### Mesures (Chromium 159, 4 cœurs Xeon à 2,3 GHz, serveur local)
+
+| Mesure | Valeur |
+|---|---|
+| Îlot de la page (avec les réponses enregistrées) | 32 Ko (11 Ko compressé) ; aucune requête du moteur avant le clic |
+| Moteur chargé au clic | `moteur.js` 109 Ko + `.wasm` 10,1 Mo et 16,8 Mo |
+| Premier chargement (téléchargement + sha256 + chargement) | 4,5 s en réseau local |
+| Rechargement depuis le cache du navigateur | 0,8 s, 0 octet téléchargé |
+| sha256 de 237 Mo en JavaScript | ≈ 3 s |
+| Génération, un fil (page non isolée) | 18,5 tokens/s en moyenne (17 à 22) |
+| Génération, page isolée (COOP/COEP), 2 fils par défaut | 27 tokens/s (1,5 fois plus) |
+| « Les étudiants anticonstitutionnellement passionnés… » | 18 tokens |
+
+### Ce que le modèle a répondu (réponses enregistrées)
+
+Les erreurs voulues par les activités apparaissent bien. Le modèle :
+- répond bien Canberra (en anglais à T = 0,7), mais Canberra n'est pas dans ses 10 premiers candidats pour le token suivant de
+  « La capitale de l'Australie est » (« le » 10 %, « Sydney » 8,6 %) ;
+- compte 3 « r » dans « framework » ;
+- répond `src` à la question de l'attribut qui coupe le son d'une vidéo ;
+- propose un `alt` descriptif pour une image décorative ;
+- écrit un `estPalindrome` faux pour « Kayak » ;
+- inverse les rôles dans le résumé de l'erreur 429.
+
+À T = 0, les tirages sont identiques ; à T = 1,3, ils diffèrent tous.
+
+### Reste à faire (par un humain)
+
+Lancer une fois `deployer-modele.yml` ; interroger le support o2switch sur le débit en salle ; voir avec la DSI le
+lecteur réseau, le proxy et les profils effacés ; essayer Firefox, Safari et des téléphones (seul Chromium a été
+testé). Liste à jour dans le README, « À faire par un humain ».

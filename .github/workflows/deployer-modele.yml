@@ -1,0 +1,118 @@
+name: Déployer le modèle local
+
+# Publie /modeles/ (poids du modèle du composant ModeleLocal, licence, .htaccess) sur o2switch.
+# À lancer À LA MAIN (onglet Actions), une fois, puis à chaque changement de modèle dans
+# src/data/modele-local.ts. Jamais à chaque push : 237 Mo à envoyer, et la CI n'a pas besoin
+# des poids (les tests tournent en mode « modèle absent »).
+#
+# - Téléchargement depuis Hugging Face (révision épinglée), taille et sha256 vérifiés par
+#   scripts/modele-local.mjs : rien n'est envoyé si l'empreinte ne correspond pas.
+# - Envoi en FTPS avec curl, FICHIER PAR FICHIER, dans modeles/ seulement : aucune commande de
+#   suppression, aucun fichier d'état ; le reste du site n'est pas touché. Le déploiement
+#   principal (deploy.yml) exclut modeles/ de sa synchronisation : il ne l'efface pas non plus.
+# - Le .gguf est envoyé sous un nom temporaire (.partiel), puis renommé : un visiteur ne reçoit
+#   jamais un fichier à moitié envoyé. Déjà présent avec la bonne taille : il n'est pas renvoyé
+#   (le nom contient le modèle et la quantification, son contenu ne change jamais).
+# Mêmes secrets que deploy.yml : FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, FTP_SERVER_DIR.
+
+on:
+  workflow_dispatch:
+    inputs:
+      certificat_non_verifie:
+        description: >-
+          Ne pas vérifier le certificat TLS du serveur FTP (comme deploy.yml, dont l'action
+          FTP-Deploy-Action ne le vérifie pas par défaut). À cocher seulement si l'envoi échoue
+          sur une erreur de certificat.
+        type: boolean
+        default: false
+
+# Même groupe que deploy.yml : jamais deux envois FTP en même temps.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  modele:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      # Lit src/data/modele-local.ts (Node retire les types) ; aucune dépendance npm.
+      - name: Télécharger le modèle et vérifier son sha256
+        run: npm run modele:telecharger
+
+      - name: Envoyer modeles/ en FTPS, fichier par fichier
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+          INSECURE: ${{ inputs.certificat_non_verifie }}
+        run: |
+          set -euo pipefail
+          FICHIER="$(node -e "import('./src/data/modele-local.ts').then((m) => console.log(m.MODELE_LOCAL.fichier))")"
+          TAILLE="$(stat -c %s "public/modeles/$FICHIER")"
+          # Dossier distant : celui de deploy.yml (« ./ » ou vide = racine du compte FTP)
+          DIR="${FTP_SERVER_DIR:-./}"
+          DIR="${DIR#./}"
+          if [ -n "$DIR" ]; then DIR="${DIR%/}/"; fi
+          # Chemin absolu (« /public_html/ ») : %2F, sinon curl le lit relatif au dossier de connexion
+          case "$DIR" in /*) DIR="%2F${DIR#/}" ;; esac
+          BASE="ftp://${FTP_SERVER}:${FTP_PORT:-21}/${DIR}modeles/"
+          # Identifiants dans un fichier de configuration curl (pas sur la ligne de commande, visible
+          # dans la liste des processus) ; guillemets et barres obliques inverses échappés : un mot
+          # de passe avec espaces ou caractères spéciaux passe tel quel.
+          CONF="$RUNNER_TEMP/curl-ftp.conf"
+          trap 'rm -f "$CONF"' EXIT
+          umask 077
+          echappe() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+          printf 'user = "%s:%s"\n' "$(echappe "$FTP_USERNAME")" "$(echappe "$FTP_PASSWORD")" > "$CONF"
+          OPTIONS=(--config "$CONF" --ssl-reqd --ftp-create-dirs --fail --silent --show-error
+                   --retry 3 --retry-delay 10 --connect-timeout 30)
+          if [ "$INSECURE" = "true" ]; then OPTIONS+=(--insecure); fi
+
+          taille_distante() {
+            curl "${OPTIONS[@]}" --head "${BASE}$1" 2>/dev/null | tr -d '\r' | awk 'tolower($1) == "content-length:" { print $2 }'
+          }
+
+          # 1. Petits fichiers : licence et en-têtes HTTP (toujours renvoyés)
+          for f in .htaccess LICENSE-granite.txt; do
+            curl "${OPTIONS[@]}" -T "public/modeles/$f" "${BASE}$f"
+            echo "✓ modeles/$f envoyé"
+          done
+
+          # 2. Le modèle : sauté s'il est déjà là, entier
+          if [ "$(taille_distante "$FICHIER" || true)" = "$TAILLE" ]; then
+            echo "✓ modeles/$FICHIER déjà présent ($TAILLE octets) : rien à envoyer"
+          else
+            # Envoi reprenable (-C - : reprend à la taille du .partiel distant), puis renommage
+            for essai in 1 2 3 4 5; do
+              if curl "${OPTIONS[@]}" -C - -T "public/modeles/$FICHIER" "${BASE}${FICHIER}.partiel"; then break; fi
+              echo "::warning::Envoi interrompu (essai $essai), reprise dans 15 s"
+              sleep 15
+            done
+            RECU="$(taille_distante "${FICHIER}.partiel" || true)"
+            if [ "$RECU" != "$TAILLE" ]; then
+              echo "::error::modeles/${FICHIER}.partiel fait ${RECU:-?} octets au lieu de $TAILLE"
+              exit 1
+            fi
+            # RNFR/RNTO après le transfert, dans le dossier de l'URL
+            curl "${OPTIONS[@]}" -Q "-RNFR ${FICHIER}.partiel" -Q "-RNTO ${FICHIER}" "${BASE}" -o /dev/null
+            echo "✓ modeles/$FICHIER envoyé ($TAILLE octets)"
+          fi
+          [ "$(taille_distante "$FICHIER")" = "$TAILLE" ] || { echo "::error::taille distante inattendue"; exit 1; }
+
+      - name: Vérifier le service HTTP
+        run: |
+          FICHIER="$(node -e "import('./src/data/modele-local.ts').then((m) => console.log(m.MODELE_LOCAL.fichier))")"
+          URL="https://web-a-z.rouages.net/modeles/$FICHIER"
+          curl --fail --silent --show-error --head "$URL" | tr -d '\r' | grep -iE '^(HTTP|content-length|content-type|cache-control|accept-ranges)' || {
+            echo "::warning::$URL ne répond pas encore (DNS, cache, ou .htaccess) : vérifiez à la main"
+          }

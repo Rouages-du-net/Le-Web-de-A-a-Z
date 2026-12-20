@@ -17,6 +17,8 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
+import ModeleLocal from '@/components/interactive/ModeleLocal';
+import { ACTIVITES_MODELE_LOCAL as modele } from '@/code/modele-local/activites';
 import * as code from '@/code/05-autonomie-professionnelle/06-integrer-l-ia/02-modele-distant-ou-local';
 
 Votre banc d'évaluation a désigné un modèle (chapitre précédent). Reste à l'appeler depuis votre
@@ -530,6 +532,43 @@ fonctionnalité essentielle, et prévoyez une solution de repli. C'est un bon ch
 légère sur des données sensibles (classer un texte, rechercher dans des notes personnelles), moins
 pour un grand modèle de conversation.
 
+Sans WebGPU, un modèle peut encore tourner **sur le processeur**, en WebAssembly : c'est ce que
+fait **wllama** (paquet `@wllama/wllama`), qui compile llama.cpp en WebAssembly et lit donc le
+même format de fichier que `llama-server`, GGUF, que savent aussi charger Ollama et LM Studio. Plus
+lent qu'avec la carte graphique, mais disponible dans tous les navigateurs récents.
+
+#### Mesurer sur votre machine
+
+Le composant ci-dessous fait exactement cela : il télécharge un fichier GGUF de 237 Mo depuis le
+serveur de ce livre, le garde dans le cache du navigateur, et l'exécute avec wllama. Remplissez le
+tableau pour votre machine, puis comparez avec le même genre de modèle servi par Ollama ou
+LM Studio, si vous en avez un (par exemple un modèle de 0,5 à 1 milliard de paramètres) :
+
+| Mesure | Dans le navigateur (wllama) | Serveur local (Ollama, LM Studio) |
+|---|---|---|
+| Taille du fichier téléchargé | | |
+| Premier chargement, puis chargement suivant (affichés par le composant) | | |
+| Vitesse de génération (tokens par seconde, affichée après chaque réponse) | | |
+| Qualité : les trois prompts proposés sont-ils traités correctement ? | | |
+| Confidentialité : que montre l'onglet Réseau des DevTools pendant une génération ? | | |
+
+<ModeleLocal
+  client:visible
+  id="labo-distant-local"
+  titre="Un modèle exécuté dans le navigateur, à mesurer"
+  fonctions={modele.distantLocal.fonctions}
+  prompts={modele.distantLocal.prompts}
+/>
+
+Trois constats à tirer de vos mesures. **La vitesse** dépend de votre processeur et du nombre de
+fils d'exécution : sans les en-têtes HTTP qui « isolent » la page (`Cross-Origin-Opener-Policy` et
+`Cross-Origin-Embedder-Policy`), le navigateur interdit la mémoire partagée et wllama tourne sur un
+seul cœur, comme ici ; le composant l'affiche. **La qualité** d'un modèle de 350 millions de
+paramètres ne suffit pas à une fonctionnalité réelle : appelez la fonction `estPalindrome` qu'il
+écrit avec `"Kayak"`, relisez mot à mot son résumé du message sur l'erreur 429, et regardez s'il
+respecte la consigne « un seul mot » de l'onglet Comparer. **La confidentialité**, enfin, se vérifie : une fois le modèle chargé, l'onglet Réseau
+reste vide pendant les générations.
+
 ## Quand choisir quoi
 
 | Critère | Modèle distant (API) | Modèle local (votre serveur) | Dans le navigateur |
@@ -693,11 +732,22 @@ fournisseur n'a été fait : refaites l'essai avec la configuration de l'IUT ava
 1. TD : anatomie d'une requête (messages, rôles, absence de mémoire) ; quiz `cle-dans-le-front`, architecture avec route relais — 30 min
 2. TD : erreurs, quotas, délais ; quiz `reessai-sans-limite` et lecture de `avecReessais` — 35 min
 3. TD : streaming, playground du flux, piège des lignes coupées — 25 min
-4. TD : serveur local et navigateur (démonstration d'Ollama si disponible) ; tableau « quand choisir quoi » — 30 min
+4. TD : serveur local et navigateur (démonstration d'Ollama si disponible, mesures du modèle exécuté dans le navigateur) ; tableau « quand choisir quoi » — 30 min
 5. TP : interface `ModeleTexte` et les deux adaptateurs, essai avec un serveur local ou la clé de l'IUT — 60 min
 6. TP : route relais (validation, limiteur, délai, journal des jetons) et front diffusé — 60 min
 7. TP : exercice du modèle de secours — 30 min
 8. TP : activité IA (spécification et tests de la route du projet), commencée en séance — 30 min
+
+**Modèle dans le navigateur (section « Mesurer sur votre machine »).** Le composant charge IBM
+Granite 4.0 350M (237 Mo, licence Apache-2.0) avec wllama 4.1.0, sur le processeur et sur un
+seul fil d'exécution (le site n'envoie pas les en-têtes COOP/COEP, qui casseraient les contenus
+intégrés). Mesures de référence, sur 4 cœurs Xeon à 2,3 GHz : environ 18 tokens par seconde sur un
+fil ; sur une page isolée, 27 avec les 2 fils que wllama prend par défaut, et 40 à 45 avec 4 fils
+imposés (étude `docs/etudes/2026-12-llm-navigateur.md` du dépôt). Pour la salle : faites charger le modèle en début de TD (puis il vient du cache), ou
+déposez le fichier `.gguf` sur un lecteur réseau et faites-le choisir par « Ou choisir un fichier
+.gguf » (aucun téléchargement) ; si les postes ne suivent pas, « Voir les réponses enregistrées »
+affiche les réponses datées du même modèle, avec la vitesse mesurée à l'enregistrement : le
+tableau se remplit alors avec ces valeurs, et la comparaison avec Ollama reste à faire.
 
 **NE PAS aborder :** le déploiement de serveurs de modèles sur GPU en production, l'orchestration
 (Kubernetes), le détail des formats de quantification. Les SDK officiels des fournisseurs : une
