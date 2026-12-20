@@ -688,6 +688,11 @@ Deux questions (1 pt chacune), puis une modification en direct (2 pts).
   dans le modèle, dans le contrôleur ? » (3.3.7, et le lien avec la route.)
 - « Montrez-moi l'injection de dépendances à l'œuvre : comment testeriez-vous `CreneauModele`
   sans toucher à la base de l'application ? »
+- **Relecture d'un code généré** : « Un agent corrige la faille B3 en retirant le paramètre
+  `?benevole=` des appels du front. Votre script de preuves passe. Fusionnez-vous ? » (Non : la
+  route accepte toujours le paramètre, c'est le plafond 2 de cette épreuve ; et si le script passe,
+  il ne rejoue pas l'attaque avec un autre compte. Geste attendu : relancer la requête de l'attaque.
+  3.3.5, 3.8.5 « Relire le diff » ; d'autres *diffs* avec corrigés : [banque de diffs](banque-diffs/).)
 
 **Modifications (5 min, prédire d'abord)** :
 

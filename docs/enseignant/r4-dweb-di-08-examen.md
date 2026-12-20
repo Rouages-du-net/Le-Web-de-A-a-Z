@@ -661,6 +661,11 @@ Trois questions (0,5 pt chacune), puis une modification en direct (2,5 pts).
 - « Pourquoi 404 et pas 403 pour le prêt de Ben ? » (Ne pas révéler l'existence de la ressource.)
 - « Le luthier passe de XML à JSON. Que changez-vous, et que ne changez-vous pas ? » (Seul
   l'adaptateur change ; le type `CatalogueLuthier` et le reste de l'application restent les mêmes.)
+- **Relecture d'un code généré** : « Un agent ajoute la règle "deux prêts au maximum" en
+  comptant les prêts dans la route, avant d'appeler le service, et ses tests passent par HTTP.
+  Que lui répondez-vous dans la revue ? » (La règle quitte le service : l'application mobile de la
+  première question la contournerait ; les tests ne sont plus ceux que demande l'épreuve (plafond 2).
+  Geste attendu : demander la règle dans le service, avec son test sans HTTP. 4.2.1 ; d'autres *diffs* avec corrigés : [banque de diffs](banque-diffs/).)
 - Variante : « Si ce projet passait à NestJS, que deviendraient `exigerConnexion`, votre
   validation de `instrumentId` et votre gestionnaire d'erreurs ? » (Un *guard*, un DTO avec le
   `ValidationPipe` ou `ParseIntPipe`, un filtre d'exceptions ou les exceptions HTTP intégrées.)

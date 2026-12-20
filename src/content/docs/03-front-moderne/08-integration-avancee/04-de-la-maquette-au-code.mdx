@@ -17,6 +17,7 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import LLMActivity from '@/components/interactive/LLMActivity';
+import AICodeReview from '@/components/interactive/AICodeReview';
 import * as code from '@/code/03-front-moderne/08-integration-avancee/04-de-la-maquette-au-code';
 import maquetteBureau from '@/assets/maquettes/la-rustine-ateliers-bureau.svg';
 import maquetteMobile from '@/assets/maquettes/la-rustine-ateliers-mobile.svg';
@@ -422,6 +423,40 @@ les états, les largeurs.
     que vous, ce qu'il a raté, et ce qui vous a permis de le voir.
   </p>
 </LLMActivity>
+
+### Relire un diff qui ajoute un composant
+
+Quand l'intégration existe déjà, l'agent ne rend plus une page entière : il rend un **diff**. La
+revue porte alors sur les mêmes points, mais seulement sur ce qui change : le nouveau composant
+reprend-il les jetons et les états des autres ? Touche-t-il à autre chose ? Relisez celui-ci, et
+n'oubliez pas qu'un diff peut être bon.
+
+<AICodeReview client:load id="diff-theme-eclairage" format="diff" {...code.revueEclairage} />
+
+<TeacherNote title="Revue de diff « Un nouveau thème Éclairage » (S3)">
+
+**Visée :** <AC code="AC24.05" /> (accélérer, optimiser **et contrôler** ses développements),
+sur le composant de bascule de ce chapitre. Revue **sans écart grave** : elle prépare la
+méthode de 3.8.5 et évite le biais « il y a toujours un piège ».
+
+**Durée :** 10 min, à la fin de la séance de l'étape 5, ou en travail personnel.
+
+**Attendu :** décision « Approuver », justifiée par des vérifications nommées : bascule au
+clavier, compteur annoncé, largeur téléphone. Bonne réponse attendue à l'oral : le type
+`Record<Theme, string>` a obligé l'agent à compléter `nomsDeTheme`, c'est le typage qui garantit
+qu'aucun libellé ne manque.
+
+**Erreurs fréquentes :** signaler la coche `aria-hidden` (elle est décorative, `aria-pressed`
+porte l'état) ; demander un accent dans `data-theme` (c'est une clé, pas un libellé) ; demander
+des changements « par principe ».
+
+**Évaluation :** cette revue est un entraînement, corrigé à l'écran. Le dernier résultat (écarts
+trouvés, signalements sans écart, décision) reste dans le navigateur de l'étudiant : il n'apparaît
+ni dans la sauvegarde de progression ni dans le tableau de classe. Des diffs d'examen différents,
+avec corrigés et barèmes, sont dans `docs/enseignant/banque-diffs/` (dans le dépôt, non publié sur
+le site).
+
+</TeacherNote>
 
 ## Pièges
 

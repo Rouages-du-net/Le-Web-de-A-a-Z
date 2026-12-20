@@ -48,17 +48,17 @@ au lot 6, non revu.
 | S2 | R2.12 Développement web | [r2-12-examen.md](r2-12-examen.md) | Papier (TypeScript, tri, récursion, SQL) + API Express/SQLite à compléter + oral | 2 h 20 + 10 min | Non | Inchangé |
 | S2 | R2.14 Hébergement | [r2-14-examen.md](r2-14-examen.md) | Papier (sous-réseaux, cache, clés, statistiques) + labo hôtes virtuels, droits, journaux + oral | 1 h 55 + 10 min | Non | Inchangé |
 | S3 | R3.11 Intégration avancée | [r3-11-examen.md](r3-11-examen.md) | Papier (Sass, Tailwind, contrastes) + audit et correction d'une page fournie + oral (correction « proposée par une IA » à juger) | 1 h 50, oral pendant B (AV9 : 2 h) | Non | Lot 6 (nouveau) |
-| S3 | R3.DWeb-DI.12 Développement front et événementiel | [r3-dweb-di-12-examen.md](r3-dweb-di-12-examen.md) | Papier (état, médias, Command, Strategy) + tableau de bord React accessible + oral | 2 h 20, oral pendant B (F10 : 2 h 30) | Non | Lot 6 |
+| S3 | R3.DWeb-DI.12 Développement front et événementiel | [r3-dweb-di-12-examen.md](r3-dweb-di-12-examen.md) | Papier (état, médias, Command, Strategy) + tableau de bord React accessible + oral | 2 h 20, oral pendant B (F10 : 2 h 30) | Non (variante « IA autorisée + oral ») | Lot 6 |
 | S3 | R3.DWeb-DI.13 Développement back | [r3-dweb-di-13-examen.md](r3-dweb-di-13-examen.md) | Papier (classes, middlewares, SQL, table des transitions, patrons) + audit des droits d'une API, pagination, statistiques + oral | 2 h 20, oral pendant B (B10 : 2 h 30) | Non | Lot 6 |
 | S3 | R3.14 Déploiement de services | [r3-14-examen.md](r3-14-examen.md) | Étude de cas (hébergement, dimensionnement, WordPress) + zone DNS, diagnostic, `.htaccess` et droits + oral de conseil | 1 h 45 + 15 min d'oral (D11 : 2 h) | Non | Lot 6 |
 | S4 | R4.DWeb-DI.06 Déploiement de services | [r4-dweb-di-06-examen.md](r4-dweb-di-06-examen.md) | Papier + labo : conteneuriser une API, déploiement par versions et retour arrière, table de mots de passe volée + oral | 1 h 30, oral pendant B (D6) | Non | Lot 6 |
-| S4 | R4.DWeb-DI.07 Développement front | [r4-dweb-di-07-examen.md](r4-dweb-di-07-examen.md) | Papier (store, Web Vitals, semver, dépendances, paquet suggéré par une IA) + « tests d'abord » sur un code défectueux et son `package.json` + oral | 2 h, oral pendant B (F6) | Non | Lot 6 |
+| S4 | R4.DWeb-DI.07 Développement front | [r4-dweb-di-07-examen.md](r4-dweb-di-07-examen.md) | Papier (store, Web Vitals, semver, dépendances, paquet suggéré par une IA) + « tests d'abord » sur un code défectueux et son `package.json` + oral | 2 h, oral pendant B (F6) | Non (variante « IA autorisée + oral ») | Lot 6 |
 | S4 | R4.DWeb-DI.08 Développement back | [r4-dweb-di-08-examen.md](r4-dweb-di-08-examen.md) | Papier (couches, N+1, transaction, DTO NestJS, XML, styles d'API) + découpage en couches d'une API, transaction, adaptateur XML, tests + oral | 2 h, oral pendant B (B7) | Non | Lot 6 |
-| S5 | R5.DWeb-DI.07 Architecture full stack | [r5-dweb-di-07-examen.md](r5-dweb-di-07-examen.md) (R5.DWeb-DI.06 au PN 2022) | Papier (architecture, disponibilité, idempotence, MVC dans NestJS, tests générés et mutation) + refonte en tâches asynchrones idempotentes + oral avec contrainte qui change | 2 h 20, oral pendant B (FS14 : 2 h 30) | Non | Lot 6 |
+| S5 | R5.DWeb-DI.07 Architecture full stack | [r5-dweb-di-07-examen.md](r5-dweb-di-07-examen.md) (R5.DWeb-DI.06 au PN 2022) | Papier (architecture, disponibilité, idempotence, MVC dans NestJS, tests générés et mutation) + refonte en tâches asynchrones idempotentes + oral avec contrainte qui change | 2 h 20, oral pendant B (FS14 : 2 h 30) | Non (variante « IA autorisée + oral ») | Lot 6 |
 | S5 | R5.DWeb-DI.07 Architecture full stack (variante) | [r5-dweb-di-07-projet-court.md](r5-dweb-di-07-projet-court.md) (R5.DWeb-DI.05 au PN 2022) | **Projet court en binôme** (PWA, onglets ARIA, WebSocket) puis épreuve individuelle. À recentrer : PWA, accessibilité avancée et bundle sont des compléments, et le plan n'a pas les 2 × 4 h (voir l'en-tête) | 2 × 4 h de projet ; 1 h individuelle | Oui pour le projet, non pour l'épreuve individuelle | Inchangé (variante) |
 | S5 | R5.DWeb-DI.08 Exploitation de modèles IA | [r5-dweb-di-08-grille.md](r5-dweb-di-08-grille.md) | Évaluation sur production : banc et fiche de décision, route relais testée, fiche « données, AI Act, coûts », oral de défense | Livrables + 10 min d'oral | Oui pour produire, non à l'oral | Lot 6 (grille) |
 | S5 | R5.DWeb-DI.09 Dispositifs interactifs | Dans le livre : 5.8.2 « TP : une expérience en réalité virtuelle » (sujet, critères d'acceptation, « Grille d'évaluation (sur 100, pondération du prologue) ») | Projet en équipe (17 h au plan, 20 h dans sa version complète), rendu évalué en DI8 | 17 h | Selon la grille du TP | Pas de fichier : la grille du chapitre suffit |
-| S5 | R5.DWeb-DI.10 Déploiement continu | [r5-dweb-di-10-examen.md](r5-dweb-di-10-examen.md) (R5.DWeb-DI.08 au PN 2022) | Papier (Dockerfile, Playwright, IA dans la CI, médias, CDN, sonde) + mise en production : image, journal et sonde, tests de bout en bout, CI/CD + oral | 1 h 50, oral pendant B (DC10 : 2 h) | Non (option locale : oui, avec un oral doublé) | Lot 6 |
+| S5 | R5.DWeb-DI.10 Déploiement continu | [r5-dweb-di-10-examen.md](r5-dweb-di-10-examen.md) (R5.DWeb-DI.08 au PN 2022) | Papier (Dockerfile, Playwright, IA dans la CI, médias, CDN, sonde) + mise en production : image, journal et sonde, tests de bout en bout, CI/CD + oral | 1 h 50, oral pendant B (DC10 : 2 h) | Non (variante « IA autorisée + oral » : oral doublé) | Lot 6 |
 | S6 | R6.DWeb-DI.03 Développement Web et dispositif interactif | [r6-dweb-di-03-grille.md](r6-dweb-di-03-grille.md) | Évaluation sur production : suite de tests du projet (Q2-Q3), mini-projet de RA (R2-R3), service extrait en option (L2), oral au poste | Séances du plan + 10 min d'oral | Oui pour produire, non à l'oral | Lot 6 (grille) |
 
 Le projet intégrateur du S5 a son barème dans le livre (5.4.1, note enseignant « Projet
@@ -85,6 +85,10 @@ quand l'IA écrit du code juste ») :
   noté selon la pondération du prologue (résultat 15 %, oral 30 %, modification en direct 20 %,
   preuves 20 %, journal 15 %). Les évaluations sur production (grilles de R5.DWeb-DI.08 et
   R6.DWeb-DI.03, TP de R5.DWeb-DI.09) autorisent aussi l'IA pour produire, jamais pendant l'oral.
+  Quatre épreuves du S3 au S5 (R3.DWeb-DI.12, R4.DWeb-DI.07, R5.DWeb-DI.07, R5.DWeb-DI.10) ont une
+  **variante « IA autorisée + oral »**, au choix de l'équipe : partie B faite avec les outils de
+  l'établissement et ramenée à /6, oral porté à /8 et à 20 minutes (expliquer un bloc désigné,
+  le modifier en direct sans assistant, dire ce qui a été refusé à l'outil et comment on l'a vu).
 - **Des preuves exigées** : une correction sans preuve exécutée (test, requête, sortie de commande)
   ne rapporte que la moitié des points.
 - **Des règles de plafonnement** communes : un code que l'étudiant ne sait pas expliquer plafonne la
@@ -93,6 +97,17 @@ quand l'IA écrit du code juste ») :
   Chromium, Playwright), serveurs (Apache 2.4, Nginx 1.24, Caddy 2) et images Docker éprouvés dans un labo, zones
   DNS validées par `named-checkzone`. Les fichiers disent ce qui a été vérifié et avec quelles
   versions. Plusieurs défauts trouvés en préparant les corrigés sont gardés comme questions d'oral.
+
+## Évaluer l'usage de l'IA
+
+- [audit-evaluation-ia.md](audit-evaluation-ia.md) : où le livre note l'usage de l'IA (journal,
+  `AGENTS.md`, relecture d'un code généré, oral d'explication, déclaration d'usage), où il le
+  demande seulement, et ce qui a été ajouté aux grilles des SAÉ et aux épreuves.
+- [banque-diffs/](banque-diffs/) : des *diffs* d'agent à relire, avec leurs corrigés, pour les
+  questions de relecture des oraux et la démonstration en classe.
+- Sur le site, la page de l'espace enseignant « Guide IA de l'équipe pédagogique »
+  (`src/content/docs/enseignant/02-guide-ia-equipe.mdx`) : positionnement, progression, oral
+  d'explication, démonstration en direct, parcours de formation, décisions de rentrée.
 
 ## Conseils d'usage
 

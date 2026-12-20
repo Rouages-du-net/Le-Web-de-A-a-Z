@@ -16,6 +16,7 @@ import AC from '@/components/pedagogy/AC.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
+import AICodeReview from '@/components/interactive/AICodeReview';
 import * as code from '@/code/05-autonomie-professionnelle/03-cybersecurite/08-ia-dans-la-chaine-de-livraison';
 
 Jusqu'ici, vous utilisiez l'IA **sur votre poste** : vous lisiez ce qu'elle proposait avant que
@@ -620,6 +621,42 @@ l'étape en cause et propose une piste. Deux précautions :
 
   </details>
 </ExerciseBlock>
+
+## Relire le diff d'un agent sur la CI
+
+Un fichier de workflow est du code qui s'exécute avec les secrets du dépôt : son diff se relit avec
+plus de soin que le reste. Ici, un agent a « réparé » le workflow de résumé de ce chapitre pour
+répondre à une demande légitime. Le résumé fonctionne désormais pour toutes les pull requests.
+Relisez ce qu'il a fallu changer pour cela.
+
+<AICodeReview client:load id="diff-resume-forks" format="diff" {...code.revueResumeForks} />
+
+<TeacherNote title="Revue de diff « Le résumé de PR, ouvert aux forks » (S5)">
+
+**Visée :** <AC code="AC34.04" /> (piloter et combiner des outils IA pour le développement et le
+déploiement en continu) : la sortie d'un agent qui touche la chaîne de livraison.
+
+**Durée :** 15 min, après l'exercice « Auditer le workflow de triage ». Les deux se complètent :
+l'exercice part d'un workflow écrit d'un bloc, la revue d'un diff sur un workflow sûr, où chaque
+ligne supprimée compte autant que chaque ligne ajoutée.
+
+**Attendu :** trois écarts. Le déclencheur `pull_request_target` avec le checkout du code de la
+PR et `npm ci` (et la garde `if` supprimée) ; `permissions: write-all`, avec le jeton de nouveau
+laissé dans `.git/config` ; l'appel au modèle sans aucune borne (diff complet, plus de
+`longueurMax`, plus de délai). Décision : rejeter, et expliquer pourquoi la demande ne se
+satisfait pas telle quelle pour les forks.
+
+**Erreurs fréquentes :** ne relever que les lignes ajoutées ; juger `GH_TOKEN` passé par `env`
+dangereux (c'est la bonne façon de le passer, c'est son étendue qui pose problème) ; proposer de
+garder `pull_request_target` en retirant seulement `npm ci`.
+
+**Évaluation :** cette revue est un entraînement, corrigé à l'écran. Le dernier résultat (écarts
+trouvés, signalements sans écart, décision) reste dans le navigateur de l'étudiant : il n'apparaît
+ni dans la sauvegarde de progression ni dans le tableau de classe. Des diffs d'examen différents,
+avec corrigés et barèmes, sont dans `docs/enseignant/banque-diffs/` (dans le dépôt, non publié sur
+le site).
+
+</TeacherNote>
 
 ## 🤖 Mettre votre assistant de revue à l'épreuve
 

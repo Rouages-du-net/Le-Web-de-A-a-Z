@@ -1,0 +1,217 @@
+---
+title: Guide IA de l'équipe pédagogique
+description: "Le positionnement du livre sur l'IA, sa progression du S1 au S6, comment l'évaluer, une démonstration en direct, un parcours pour se former et les décisions de rentrée"
+sidebar:
+  order: 2
+  label: Guide IA de l'équipe
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import AC from '@/components/pedagogy/AC.astro';
+
+Cette page s'adresse à l'équipe qui enseigne avec le livre, y compris à qui n'a jamais piloté un
+agent de code. Elle ne contient aucun sujet d'examen : les épreuves, la banque de *diffs* corrigés
+et l'audit de l'évaluation sont dans le dossier `docs/enseignant/` du
+[dépôt du livre](https://github.com/Rouages-du-net/Le-Web-de-A-a-Z), non publié sur le site.
+
+## 1. Le positionnement en une page
+
+Le prologue [Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/) (0.4) le fixe ; voici ce
+qu'il faut en retenir pour enseigner.
+
+| Le livre… | Concrètement |
+|---|---|
+| **N'interdit pas l'IA** | On part du principe que l'apprenant veut apprendre. Les étudiants ont des agents dès le S1 : une interdiction serait de toute façon inapplicable |
+| **Demande la transparence** | Un [journal de décisions](/00-prologue/04-apprendre-avec-ia/#le-journal-de-décisions) tenu dès le S1 : ce qui était prévu, demandé, vérifié, faux, ce que l'étudiant saurait refaire seul |
+| **Fixe ce que l'étudiant vérifie seul**, pas ce que l'outil a le droit de faire | Cinq [niveaux de supervision](/00-prologue/04-apprendre-avec-ia/#cinq-niveaux-de-supervision), un par semestre, du S1 « Comprendre avant de demander » au S5 « Décider et répondre du résultat » |
+| **Remplace « trouver l'erreur de l'IA »** | Quatre gestes : prédire puis comparer, prouver, spécifier, expliquer sans IA |
+| **Évalue l'étudiant, pas l'outil** | Pondération d'un projet : oral 30 %, modification en direct 20 %, preuves 20 %, journal 15 %, résultat livré 15 % (IA autorisée) |
+
+La règle d'or, à afficher : **l'étudiant doit comprendre chaque ligne qu'il utilise, qu'elle soit
+écrite par lui ou par une IA.**
+
+### À la première séance (15 minutes)
+
+1. **Faire l'activité du prologue** « Votre première activité : prédire avant de demander » (classe
+   et identifiant en CSS) : trois lignes écrites sans aide, puis la réponse d'un modèle, puis la
+   comparaison. Pour qui n'a pas d'outil, projetez la réponse.
+2. **Dire le cadre**, avec ces mots ou les vôtres :
+   - « Rien n'est interdit. Ce qui compte, c'est ce que vous savez prédire, prouver et expliquer. »
+   - « Le code que vous livrez pèse peu dans la note : un modèle l'écrit très bien. Votre oral et
+     votre modification en direct pèsent lourd. »
+   - « Vous ouvrez aujourd'hui votre journal de décisions. Si vous utilisez une IA, vous le dites ;
+     si vous n'en utilisez pas, vous le dites aussi. Ni l'un ni l'autre ne coûte de points. »
+   - « À l'oral, je choisirai souvent la partie que votre journal déclare générée. »
+3. **Montrer où est le niveau** : chaque activité IA du livre porte un bandeau avec son geste et son
+   niveau.
+
+## 2. La progression IA du livre
+
+Tirée des pages du livre (bandeaux des activités IA, grilles des SAÉ, annexe
+[Spirales, IA](/annexes/spirales/#ia), qui donne la liste complète des chapitres). Chaque partie
+correspond à un semestre ; les activités IA d'une partie sont au niveau de son semestre, à quelques
+exceptions signalées par leur bandeau (par exemple 4.3.4, au niveau 5).
+
+| Sem. | Niveau | Repères dans le livre | SAÉ du livre, et ce que la grille note sur l'IA |
+|---|---|---|---|
+| Prologue | — | [0.4 Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/) ; [0.5 Installer son poste](/00-prologue/05-installer-son-poste/) (assistant dans l'éditeur, familles d'outils) ; [0.6 Le PAÉ](/00-prologue/06-le-pae/) (« L'IA et le PAÉ ») | — |
+| S1 | 🔴 1 · Comprendre avant de demander | Activités de la partie 1 (par exemple 1.2.2, 1.2.5) | [SAÉ 1.05](/01-fondations/09-projets-du-semestre/01-sae-1-05/#grille-dévaluation) : déclaration d'usage et journal (<AC code="AC14.02" court />) |
+| S2 | 🟡 2 · Vérifier en exécutant | [2.6.1 Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/) ; [2.8.0 Outils métiers](/02-integration-maitrisee/08-gerer-des-contenus/00-outils-metiers/) | [SAÉ 2.01](/02-integration-maitrisee/09-projets-du-semestre/01-sae-2-01/#grille-dévaluation) : déclaration et journal (<AC code="AC14.02" court />) ; [SAÉ 2.03](/02-integration-maitrisee/09-projets-du-semestre/02-sae-2-03/) : l'IA comparée comme outil métier (<AC code="AC14.06" court />) |
+| S3 | 🟢 3 · Prouver par les tests | [3.8.4 De la maquette au composant](/03-front-moderne/08-integration-avancee/04-de-la-maquette-au-code/) ; [3.8.5 Piloter un agent de code](/03-front-moderne/08-integration-avancee/05-piloter-un-agent-de-code/) | [SAÉ 3.01](/03-front-moderne/09-projets-du-semestre/01-sae-3-01/#grille-dévaluation) : + `AGENTS.md` pertinent, *diff* relu et tracé (<AC code="AC24.05" court />) ; [SAÉ 3.03](/03-front-moderne/09-projets-du-semestre/02-sae-3-03/#grille-dévaluation) : + charte des calculs, jeu d'essai calculé avant |
+| S4 | 🔵 4 · Spécifier et superviser un agent | [4.1.3 Tests front-end](/04-specialisation/01-front-profondeur/03-tests/) ; [4.1.6 Outiller un projet front](/04-specialisation/01-front-profondeur/06-outillage-front/) | [SAÉ 4.DWeb-DI.01](/04-specialisation/09-projets-du-semestre/01-sae-4-dweb-di-01/#grille-dévaluation) et [4.DWeb-DI.02](/04-specialisation/09-projets-du-semestre/02-sae-4-dweb-di-02/#grille-dévaluation) : + oral et modification en direct sur une partie générée (<AC code="AC24.05" court />) |
+| S5 | 🟣 5 · Décider et répondre du résultat | [5.2.5 Tests et documentation générés](/05-autonomie-professionnelle/02-back-avance/05-tests-et-doc-generes-par-ia/) ; [5.3.8 L'IA dans la chaîne de livraison](/05-autonomie-professionnelle/03-cybersecurite/08-ia-dans-la-chaine-de-livraison/) (dont MCP) ; section 5.6 « Intégrer l'IA » | [Projet intégrateur, 5.4.1](/05-autonomie-professionnelle/04-projet-integrateur/01-idee-deploiement/) : + 2 points de l'oral sur la combinaison d'outils et ce qui n'a pas été délégué (<AC code="AC34.04" court />) ; la fonctionnalité d'IA du projet est évaluée par R5.DWeb-DI.08 (<AC code="AC34.05" court />) |
+| S6 | 🟣 5, en conditions réelles | [6.1.2 Stratégie de test](/06-vers-le-metier/01-qualite-et-tests/02-strategie-de-test/) ; [6.3.2 Réussir le stage](/06-vers-le-metier/03-livrer-en-pro/02-reussir-le-stage-final/) | Stage et PAÉ, évalués par le département : usage de l'IA dit dans le rapport, preuve type pour <AC code="AC34.04" court /> |
+
+Le « + » signifie que ce qui est noté au semestre précédent l'est toujours. Dans chaque grille, un
+paragraphe « L'IA dans la note » dit ce qui est noté à ce semestre ; aucun volet ni total n'a été
+modifié pour cela.
+
+## 3. Évaluer
+
+### Ce que les grilles notent
+
+Tout est dans les grilles des pages de SAÉ (liens du tableau ci-dessus) : la **déclaration
+d'usage** et le **journal** à chaque semestre ; l'**`AGENTS.md`** et la **relecture tracée d'un
+*diff*** à partir du S3 ; l'**oral sur une partie générée** à partir du S4 ; la **combinaison
+d'outils justifiée** au S5. Utiliser l'IA n'est jamais exigé : une équipe qui n'a rien confié à un
+agent relit le *diff* d'un coéquipier ou un *diff* que vous fournissez, et au S5 justifie le choix
+de s'en passer.
+
+Les épreuves de ressource se passent sans IA, avec le livre et les documentations ; quatre d'entre
+elles, du S3 au S5, ont une **variante « IA autorisée + oral »** que l'équipe peut choisir : partie
+sur machine faite avec vos outils et notée sur 6, oral porté à 8 points et à 20 minutes. L'audit
+`docs/enseignant/audit-evaluation-ia.md` du dépôt dit, lieu par lieu, ce qui est demandé et ce qui
+est noté.
+
+### L'oral d'explication (10 minutes)
+
+| Temps | Ce que vous faites | Ce que vous observez |
+|---|---|---|
+| 1 min | Ouvrir le journal ou une *pull request* ; désigner un bloc, de préférence déclaré généré | Le temps que met l'étudiant à s'y retrouver |
+| 3 min | Faire expliquer le bloc | Le vocabulaire : est-ce le sien, ou celui du code ? |
+| 1 min | « Qu'est-ce qui casse si je retire cette ligne ? » | Une prédiction, puis la vérification |
+| 4 min | Modification en direct, sans assistant, prédite d'abord | Le bon endroit, un test qui la couvre, le commentaire à voix haute |
+| 1 min | « Qu'avez-vous refusé à l'outil, et comment l'avez-vous vu ? » | Un cas précis, pas une généralité |
+
+Barème des oraux de plusieurs épreuves du livre : explication juste et dans ses mots (1), partielle (0,5),
+récitée ou absente (0) ; modification réussie avec prédiction juste (2), après tâtonnement (1), non
+réussie (0).
+
+**Questions types**, à varier d'un étudiant à l'autre :
+
+- « Pourquoi ce choix ? Qu'est-ce qui casse si on retire cette ligne ? Comment sauriez-vous que
+  c'est faux ? »
+- « Montrez-moi un test qui aurait échoué avant ce code. Faites-le échouer. »
+- « Qu'est-ce que l'agent a fait que vous n'aviez pas demandé ? Qu'en avez-vous fait ? »
+- « Qu'est-ce que votre `AGENTS.md` a évité ? Qu'avez-vous dû y ajouter, et après quel écart ? »
+- « Et si la liste avait 100 000 éléments ? Et si un second utilisateur faisait la même chose en
+  même temps ? »
+- Au S5 : « Quel outil a produit cette partie, lequel l'a vérifiée ? Qu'avez-vous gardé pour
+  vous, et pourquoi ? »
+
+### La banque de *diffs*
+
+Le dossier `docs/enseignant/banque-diffs/` du dépôt réunit des *diffs* d'agent à relire, avec leurs
+corrigés. Ils servent à trois choses : les questions de relecture des oraux, l'entraînement en TD
+avant la SAÉ 3.01, et la démonstration en direct quand l'agent ne se trompe pas. Comme les sujets,
+ils sont dans un dépôt public : changez-en les valeurs avant de les noter.
+
+### Repérer un rendu non compris, sans faire de police
+
+Le livre ne s'appuie sur aucun détecteur de texte généré : la question n'est pas « qui a écrit ? »
+mais « l'étudiant en répond-il ? ». Des signaux qui justifient de **demander plus à l'oral**, pas
+de sanctionner :
+
+- un journal sans prédiction ni écart, ou qui ne cite aucune vérification ;
+- un historique Git en un seul gros commit, ou des tests ajoutés après le code et qui n'ont jamais
+  échoué ;
+- des ajouts non demandés gardés tels quels (une dépendance, une abstraction, un fichier voisin
+  « nettoyé ») ;
+- un écart entre le vocabulaire de l'étudiant et celui du code.
+
+Dans ce cas, désignez ce bloc à l'oral et faites-le modifier. Une partie que l'étudiant ne sait ni
+expliquer ni modifier n'est pas acquise, quel qu'en soit l'auteur ; elle est notée comme telle, et
+c'est tout.
+
+## 4. Démontrer en direct : un agent qui se trompe
+
+Vingt-cinq minutes, de préférence au S3 avant la SAÉ 3.01, avec l'outil de votre IUT en mode agent.
+Le scénario suit la boucle de [Piloter un agent de code](/03-front-moderne/08-integration-avancee/05-piloter-un-agent-de-code/#la-boucle-de-travail).
+
+**Préparer** (la veille) : un petit dépôt avec une spécification écrite (une règle métier avec un
+cas limite) et les tests de cette règle, dont un qui échoue sur le code actuel ; un `AGENTS.md` ;
+l'agent réglé pour demander validation avant toute commande ; une branche dédiée. Répétez une fois :
+un agent ne donne pas deux fois la même réponse.
+
+| Étape | Ce que vous faites | Ce que vous dites à voix haute |
+|---|---|---|
+| 1 · Prédire (3 min) | Lire la spécification et les tests à la classe | « Avant de demander, je note ce que j'attends : quels fichiers il touchera, quel test sera difficile. » |
+| 2 · Plan (4 min) | Demander un plan, sans modification de fichier ; le relire | « Il suppose que… : je ne l'ai pas validé, je corrige le plan maintenant, c'est le moment le moins cher. » |
+| 3 · Exécution (5 min) | Le laisser travailler ; valider ou refuser chaque commande | « Il veut installer un paquet : je refuse, ce n'était pas dans la demande. » |
+| 4 · Relire (8 min) | `git diff --stat`, puis les tests, puis les fichiers sensibles, puis le code, puis ce qui manque | « Je commence par les tests : un test affaibli rendrait tous les verts inutiles. » « Je relance moi-même les tests, je ne crois pas son résumé. » |
+| 5 · Décider (3 min) | Accepter, corriger à la main ou jeter la branche et améliorer la spécification | « Deux allers-retours sans progrès : je jette et je réécris la demande. » |
+| 6 · Tracer (2 min) | Écrire en direct l'entrée du journal et le message de commit | « Prévu, demandé, vérifié, faux, ce que je saurais refaire seul. » |
+
+**Si l'agent ne se trompe pas**, et cela arrive souvent : dites-le, c'est la leçon du prologue (le
+code généré est le plus souvent juste), puis montrez que vous ne le saviez qu'**après** la
+relecture. Enchaînez sur un *diff* fautif préparé : l'exercice de 3.8.5 sur la pull request
+« droit de noter », ou un *diff* de la banque.
+
+**Ce qu'il faut verbaliser**, plus que le résultat : vos doutes, l'ordre de relecture, ce que vous
+refusez et pourquoi, et le moment où vous décidez d'arrêter.
+
+## 5. Se former soi-même
+
+Un parcours en cinq étapes pour un enseignant qui n'a jamais piloté d'agent, appuyé sur les pages du
+livre que les étudiants liront. Durées indicatives.
+
+1. **Le cadre** (30 min) : lire [0.4 Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/) et
+   faire soi-même l'activité « prédire avant de demander ».
+2. **L'outil** (45 min) : dans [0.5 Installer son poste](/00-prologue/05-installer-son-poste/),
+   configurer l'assistant de l'éditeur, faire l'exercice « Vérifier que le réglage agit », puis lire
+   le tableau « Les familles d'outils IA du développeur » et situer les outils de votre IUT.
+3. **Piloter un agent** (2 à 3 h) : [3.8.5 Piloter un agent de code](/03-front-moderne/08-integration-avancee/05-piloter-un-agent-de-code/).
+   Faire l'exercice sur la pull request « droit de noter », puis confier à un agent une tâche bornée
+   de l'un de vos propres projets, avec un `AGENTS.md`, une branche et un plan relu. Remplir le
+   tableau « Mesurer si l'on a gagné » : c'est la meilleure préparation à la démonstration.
+4. **Combiner des outils** (1 h 30) : [5.3.8 L'IA dans la chaîne de livraison](/05-autonomie-professionnelle/03-cybersecurite/08-ia-dans-la-chaine-de-livraison/),
+   sections sur MCP, puis l'exercice « Auditer la configuration MCP d'une équipe ».
+5. **Choisir et héberger un modèle** (2 h) : section 5.6, en particulier
+   [5.6.1 Choisir un modèle d'IA](/05-autonomie-professionnelle/06-integrer-l-ia/01-choisir-un-modele/)
+   (« Construire un jeu d'évaluation ») et la section « Exécuter un modèle localement » de
+   [5.6.2 Modèle distant ou local](/05-autonomie-professionnelle/06-integrer-l-ia/02-modele-distant-ou-local/).
+
+À la fin, tenez vous aussi un journal de décisions pendant une semaine : c'est l'exemple le plus
+convaincant à montrer aux étudiants.
+
+## 6. Les décisions de rentrée de l'équipe
+
+À prendre ensemble, avant la première séance, et à écrire dans un document de l'équipe.
+
+| Décision | Ce qu'il faut trancher | Où le livre aide |
+|---|---|---|
+| **Quels outils** | Quelles familles en séance (chat, agent dans l'éditeur, agent en ligne de commande) ; lesquelles sont seulement tolérées | Tableau daté des familles d'outils en [0.5](/00-prologue/05-installer-son-poste/#les-familles-doutils-ia-du-développeur), à revérifier chaque rentrée |
+| **Quelles licences** | Comptes éducation des éditeurs, licence d'établissement, ou rien | Note enseignant « Tenir le tableau des familles d'outils IA à jour » de [0.5](/00-prologue/05-installer-son-poste/) : conditions relevées en décembre 2026, qui changent souvent |
+| **Un modèle local** | Une machine de la salle ou un serveur de l'établissement, pour les étudiants sans compte et les données qui ne doivent pas sortir | Même note de 0.5 ; prérequis matériels dans la note de [5.6.1](/05-autonomie-professionnelle/06-integrer-l-ia/01-choisir-un-modele/) ; [5.6.2](/05-autonomie-professionnelle/06-integrer-l-ia/02-modele-distant-ou-local/) « Exécuter un modèle localement » |
+| **RGPD** | Base légale, lieu de traitement, usage des données pour l'entraînement, avant de rendre un outil obligatoire ; avis du délégué à la protection des données | [5.7.8 RGPD et données personnelles](/05-autonomie-professionnelle/07-complements/08-rgpd/) ; [5.6.4 Confidentialité et coûts](/05-autonomie-professionnelle/06-integrer-l-ia/04-confidentialite-et-couts/) |
+| **Les épreuves** | Version sans IA, ou variante « IA autorisée + oral » pour les quatre épreuves qui l'ont ; qui fait passer les oraux de 20 minutes | `docs/enseignant/README.md` du dépôt |
+| **Le journal** | Format commun (un `JOURNAL.md` dans le dépôt suffit), relevé à quels jalons | [0.4](/00-prologue/04-apprendre-avec-ia/#le-journal-de-décisions) |
+
+**Ce qu'on dit aux étudiants qui n'ont pas accès** (pas de compte, âge, refus de créer un compte) :
+« Aucun outil n'est exigé. Toutes les activités du livre se font sans assistant, ou avec le modèle
+local de l'établissement. Les grilles notent ce que vous savez vérifier et expliquer, pas l'outil
+que vous avez utilisé. » C'est ce que dit la note de 0.5 ; elle signale aussi que certains outils
+ont des conditions d'âge ou de compte, et qu'il faut prévoir l'alternative.
+
+<Aside type="note" title="Revérifier chaque rentrée">
+Les noms de produits, les offres éducation et la spécification MCP citée en 5.3.8 changent vite.
+La liste des vérifications de rentrée est dans le README du dépôt (« À faire par un humain »).
+</Aside>
+
+## 7. La veille sur les demandes professionnelles
+
+Pour anticiper ce que les employeurs attendent, le dépôt tient une analyse annuelle des offres
+d'emploi publiées par France Travail, dans le dossier `docs/veille/`. Lisez-la avant de fixer les
+décisions de rentrée : si les offres demandent un outil ou une pratique que la progression ne couvre
+pas, c'est là que l'équipe le verra. Pour les étudiants, la méthode est dans
+[5.4.3 Veille technologique](/05-autonomie-professionnelle/04-projet-integrateur/03-veille/).

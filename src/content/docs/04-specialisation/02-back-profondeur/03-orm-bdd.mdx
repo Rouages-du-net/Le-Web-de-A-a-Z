@@ -13,6 +13,8 @@ import CommonError from '@/components/pedagogy/CommonError.astro';
 import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
 import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import AICodeReview from '@/components/interactive/AICodeReview';
+import AC from '@/components/pedagogy/AC.astro';
 import * as code from '@/code/04-specialisation/02-back-profondeur/03-orm-bdd';
 
 En S3, vous avez écrit du SQL brut. Les ORM (Object-Relational Mapping) ajoutent une couche de confort et de sécurité au-dessus de la base de données.
@@ -273,6 +275,39 @@ au S5, la [CI](/05-autonomie-professionnelle/03-cybersecurite/04-ci-cd/) s'en ch
 Enfin, un **script de seed** remplit la base de développement avec des données d'exemple
 (quelques clients, une vingtaine de produits). Toute l'équipe travaille ainsi sur les mêmes données,
 et une base remise à zéro redevient utilisable en relançant ce script.
+
+### Relire la migration d'un agent
+
+Un agent qui modifie le schéma génère la migration avec l'outil, comme vous. Il lit rarement le
+SQL produit, et s'il rencontre une erreur, il la contourne. Relisez ce diff comme une pull request :
+le schéma, **le SQL**, puis le code.
+
+<AICodeReview client:load id="diff-renommer-commune" format="diff" {...code.revueCommune} />
+
+<TeacherNote title="Revue de diff « Renommer ville en commune » (S4)">
+
+**Visée :** <AC code="AC24.05" /> (contrôler ses développements) sur une migration Prisma :
+l'écart le plus coûteux d'un agent n'est pas toujours dans le code.
+
+**Durée :** 15 min, après la section « Migrations ».
+
+**Attendu :** deux écarts. La migration détruit la colonne (`DROP COLUMN` puis `ADD COLUMN`,
+annoncé par l'avertissement de Prisma en tête du fichier) et la valeur par défaut ajoutée pour
+faire taire l'erreur ; la boucle de `count`, un N+1. Correction attendue : `RENAME COLUMN` dans
+`migration.sql` (ou `@map`), et `_count` dans `findMany`. Décision : demander des changements ou
+rejeter. Prolongement possible en TP : appliquer la migration de l'agent sur une base remplie par
+le seed, constater la perte, puis la version corrigée.
+
+**Erreurs fréquentes :** lire le schéma sans ouvrir `migration.sql` ; croire que `@default("")`
+« répare » ; signaler le `deleteMany()` du seed, qui ne vise que la base de développement.
+
+**Évaluation :** cette revue est un entraînement, corrigé à l'écran. Le dernier résultat (écarts
+trouvés, signalements sans écart, décision) reste dans le navigateur de l'étudiant : il n'apparaît
+ni dans la sauvegarde de progression ni dans le tableau de classe. Des diffs d'examen différents,
+avec corrigés et barèmes, sont dans `docs/enseignant/banque-diffs/` (dans le dépôt, non publié sur
+le site).
+
+</TeacherNote>
 
 <ExerciseBlock title="Exercice : l'historique d'un client" difficulty={2}>
 

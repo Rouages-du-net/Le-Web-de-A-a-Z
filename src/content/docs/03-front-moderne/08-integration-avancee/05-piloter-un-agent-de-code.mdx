@@ -17,6 +17,7 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import LLMActivity from '@/components/interactive/LLMActivity';
+import AICodeReview from '@/components/interactive/AICodeReview';
 import * as code from '@/code/03-front-moderne/08-integration-avancee/05-piloter-un-agent-de-code';
 
 Un **agent de code** ne se contente pas de répondre : il lit votre dépôt, modifie des fichiers,
@@ -522,6 +523,47 @@ configuration), et la règle d'`AGENTS.md` à préciser.
   files={code.playgroundRevue}
   activeFile="/script.ts"
 />
+
+## S'entraîner : d'autres diffs à relire
+
+La relecture d'un diff s'apprend en relisant. Le livre en propose une à chaque étape du parcours,
+avec des écarts qui suivent ce que vous savez déjà : au S2, une [pull request à approuver](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/)
+et des [filtres ajoutés à une page](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/) ;
+au S3, un [nouveau composant de bascule](/03-front-moderne/08-integration-avancee/04-de-la-maquette-au-code/)
+et le composant React ci-dessous ; au S4, une [migration de base de données](/04-specialisation/02-back-profondeur/03-orm-bdd/)
+et une [API](/04-specialisation/03-deploiement/06-securite-web/) ; au S5, un [workflow de CI](/05-autonomie-professionnelle/03-cybersecurite/08-ia-dans-la-chaine-de-livraison/)
+et une [route qui appelle un modèle](/05-autonomie-professionnelle/06-integrer-l-ia/04-confidentialite-et-couts/).
+Certaines ne contiennent aucun écart grave : savoir approuver fait aussi partie du métier.
+
+Celle-ci reprend la méthode du chapitre sur un composant React. Commencez par la liste des
+fichiers et par le diff des tests, puis cherchez aussi ce qui n'est **pas** dans le diff.
+
+<AICodeReview client:load id="diff-note-etoiles" format="diff" {...code.revueNote} />
+
+<TeacherNote title="Revue de diff « La note en étoiles » (S3)">
+
+**Visée :** <AC code="AC24.05" />, sur le volet « contrôler » ; même méthode que l'exercice de la
+pull request « droit de noter », dans un composant React (3.1 et 3.2).
+
+**Durée :** 15 min, en travail personnel après la séance AV9, ou en ouverture de la séance de
+SAÉ consacrée à l'agent.
+
+**Attendu :** quatre écarts. Le test désactivé par `it.skip` (et le défaut qu'il cache :
+`noteValide(3.5)` renvoie `true`), les étoiles en `<span>` inutilisables au clavier, le message
+d'erreur demandé mais absent (étape 5 de la méthode), la dépendance `uuid` pour des clés que la
+valeur fournit déjà. Décision : rejeter et relancer, ou demander des changements avec quatre
+commentaires précis ; les deux sont acceptés.
+
+**Erreurs fréquentes :** ne pas voir le `.skip` parce que la relecture commence par le composant ;
+juger `uuid` « faux » (le code fonctionne, il est inutile) ; ne pas chercher ce qui manque.
+
+**Évaluation :** cette revue est un entraînement, corrigé à l'écran. Le dernier résultat (écarts
+trouvés, signalements sans écart, décision) reste dans le navigateur de l'étudiant : il n'apparaît
+ni dans la sauvegarde de progression ni dans le tableau de classe. Des diffs d'examen différents,
+avec corrigés et barèmes, sont dans `docs/enseignant/banque-diffs/` (dans le dépôt, non publié sur
+le site).
+
+</TeacherNote>
 
 ## Les garde-fous
 

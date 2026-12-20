@@ -2,6 +2,8 @@
 // Il vit ici et non dans le MDX : MDX retire jusqu'à 2 espaces
 // d'indentation par ligne dans les expressions JSX.
 
+import { rangsDe, type RevueDiff } from '@/lib/revue-diff';
+
 const html = `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -587,3 +589,73 @@ export const quizColonnes = `/* La zone de résultats mesure 760 px de large (1r
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   gap: 1.5rem;
 }`;
+
+// ── Revue de diff (AICodeReview, format « diff ») ─────────────────────────────────────
+
+const diffEclairage = `diff --git a/index.html b/index.html
+@@ -37,6 +37,7 @@
+             <button type="button" class="bascule" aria-pressed="false" data-theme="transmission"><span class="coche" aria-hidden="true">✓</span> Transmission</button>
+             <button type="button" class="bascule" aria-pressed="false" data-theme="roues"><span class="coche" aria-hidden="true">✓</span> Roues</button>
+             <button type="button" class="bascule" aria-pressed="false" data-theme="entretien"><span class="coche" aria-hidden="true">✓</span> Entretien</button>
++            <button type="button" class="bascule" aria-pressed="false" data-theme="eclairage"><span class="coche" aria-hidden="true">✓</span> Éclairage</button>
+           </div>
+         </fieldset>
+ 
+diff --git a/script.ts b/script.ts
+@@ -1,5 +1,5 @@
+ // ===== Données (viendraient d'une API) =====
+-type Theme = 'freins' | 'transmission' | 'roues' | 'entretien';
++type Theme = 'freins' | 'transmission' | 'roues' | 'entretien' | 'eclairage';
+ interface Atelier {
+   id: string;
+   theme: Theme;
+@@ -15,6 +15,7 @@ const ateliers: Atelier[] = [
+   { id: 'chaine', theme: 'transmission', titre: 'Entretenir sa chaîne', quand: 'Mercredi, 18 h', places: 5 },
+   { id: 'crevaison', theme: 'roues', titre: 'Réparer une crevaison', quand: 'Samedi, 10 h', places: 2 },
+   { id: 'hiver', theme: 'entretien', titre: "Révision avant l'hiver", quand: 'Mercredi, 18 h', places: 6 },
++  { id: 'eclairage', theme: 'eclairage', titre: 'Installer un éclairage fixe', quand: 'Mercredi, 18 h', places: 4 },
+ ];
+ 
+ const nomsDeTheme: Record<Theme, string> = {
+@@ -22,6 +23,7 @@ const nomsDeTheme: Record<Theme, string> = {
+   transmission: 'Transmission',
+   roues: 'Roues',
+   entretien: 'Entretien',
++  eclairage: 'Éclairage',
+ };`;
+
+/** Revue de diff (S3) : une intégration sans défaut grave */
+export const revueEclairage: RevueDiff = {
+  title: 'Revue de diff : un nouveau thème « Éclairage »',
+  request:
+    "L'association ouvre un atelier « Installer un éclairage fixe » (mercredi, 18 h, 4 places). Ajoutez le thème « Éclairage » aux filtres, avec le même composant de bascule que les autres thèmes, et l'atelier aux données. Aucun autre changement.",
+  agentSummary:
+    'Thème « eclairage » ajouté au type Theme, à nomsDeTheme et aux bascules ; atelier ajouté aux données. Vérifié : la bascule filtre bien, et le compteur annonce « 1 atelier ».',
+  code: diffEclairage,
+  criteria: [],
+  decision: 'accepter',
+  decisionExplanation:
+    "Le diff fait exactement ce qui est demandé, avec les composants existants : la bascule reprend le gabarit des autres (aria-pressed, coche décorative), les styles ne changent pas, et le type Record<Theme, string> a obligé à compléter nomsDeTheme. Il n'y a rien à demander. Avant d'approuver, vérifiez-le comme à l'étape 4 : la bascule au clavier, le compteur, et la largeur téléphone, où la rangée de bascules, plus longue, doit passer à la ligne sans déborder.",
+  falseAlarms: [
+    {
+      lines: rangsDe(diffEclairage, '+            <button type="button" class="bascule"'),
+      explanation:
+        "Correct : même structure que les quatre autres bascules. La coche est aria-hidden parce qu'aria-pressed porte déjà l'état ; data-theme reprend la clé du type Theme, sans accent, comme les autres.",
+    },
+    {
+      lines: rangsDe(diffEclairage, "+type Theme = 'freins'"),
+      explanation:
+        "Correct, et c'est le bon endroit pour commencer : en ajoutant le thème à l'union, TypeScript signale chaque endroit à compléter (ici nomsDeTheme, typé Record<Theme, string>).",
+    },
+    {
+      lines: rangsDe(diffEclairage, "+  { id: 'eclairage', theme: 'eclairage'"),
+      explanation:
+        "Correct : les données suivent la demande (mercredi, 18 h, 4 places). Que l'id et le thème portent le même mot n'est pas un problème : ce sont deux champs différents.",
+    },
+    {
+      lines: rangsDe(diffEclairage, "-type Theme = 'freins'"),
+      explanation:
+        "Correct : la ligne supprimée est remplacée juste en dessous par la même union, augmentée du nouveau thème.",
+    },
+  ],
+};

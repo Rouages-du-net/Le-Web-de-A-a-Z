@@ -520,6 +520,13 @@ l'autre.
   cookie `HttpOnly`, `Secure`, `SameSite` ; 4.3.5.)
 - « Classez les besoins DICP de la boutique (disponibilité, intégrité, confidentialité, preuve), du
   plus fort au plus faible, et dites ce que ce classement change à votre déploiement. »
+- **Relecture d'un code généré** : « Un assistant propose ce Dockerfile : `FROM node:latest`,
+  `COPY . .`, `RUN npm install`, `CMD npm start`. Que refusez-vous, et comment le prouvez-vous ? »
+  (Version non fixée ; tout le dossier copié, `.env` compris s'il n'y a pas de `.dockerignore` ;
+  `npm install` au lieu de `npm ci` ; aucun `USER` : le conteneur tourne en `root` ; `npm start`
+  s'interpose entre Docker et Node pour le signal d'arrêt. Preuves : `docker run --rm <image> id -u`,
+  `docker run --rm <image> ls -a`. 4.3.3, activité « Un Dockerfile généré, accepté sur preuves » ;
+  d'autres *diffs* avec corrigés : [banque de diffs](banque-diffs/).)
 
 **Manipulations (5 min, prédire d'abord)** : faire garder cinq versions au lieu de trois et le
 prouver ; refuser le déploiement si l'archive contient un fichier `.env` (`tar -tzf`) ; lancer le

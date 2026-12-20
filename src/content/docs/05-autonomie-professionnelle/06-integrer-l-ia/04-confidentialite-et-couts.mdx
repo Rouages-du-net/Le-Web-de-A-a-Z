@@ -17,6 +17,7 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import CodePlayground from '@/components/interactive/CodePlayground';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import LLMActivity from '@/components/interactive/LLMActivity';
+import AICodeReview from '@/components/interactive/AICodeReview';
 import * as code from '@/code/05-autonomie-professionnelle/06-integrer-l-ia/04-confidentialite-et-couts';
 
 Une fonctionnalité enrichie par l'IA ne se juge pas seulement à la qualité de ses réponses. Chaque
@@ -317,6 +318,42 @@ appel. Additionnés par fonctionnalité et par jour, ils donnent la facture avan
 Un modèle **local** a un autre profil : pas de coût par jeton, mais un coût fixe (matériel,
 énergie, temps d'administration) qui court même quand personne ne s'en sert. Il devient
 intéressant quand le volume est élevé et régulier, ou quand la confidentialité l'impose.
+
+### Relire la route d'un agent
+
+Les leviers ne servent que s'ils sont dans le code. Un agent qui ajoute une fonctionnalité d'IA
+reprend volontiers l'appel au modèle et oublie ce qui l'entoure : limite de débit, taille de
+l'entrée, plafond de sortie, journal sans contenu. Relisez ce diff avec la liste des leviers et la
+section sur la confidentialité sous les yeux.
+
+<AICodeReview client:load id="diff-route-assistant" format="diff" {...code.revueAssistant} />
+
+<TeacherNote title="Revue de diff « La route de l'assistant » (S5)">
+
+**Visée :** <AC code="AC34.05" /> (intégrer des fonctionnalités enrichies par l'IA) : vérifier
+qu'une fonctionnalité générée respecte le coût et la confidentialité, pas seulement qu'elle
+répond.
+
+**Durée :** 15 min, juste avant l'exercice de la maison de quartier, qui reprend le même
+contexte.
+
+**Attendu :** cinq écarts. Pas de limiteur ; entrée et sortie non bornées (historique de 2 Mo
+venu du navigateur, pas de `maxJetons`) ; corps non validé, qui permet d'insérer un message
+`system` ; questions journalisées en clair ; détail de l'erreur renvoyé au client (mineur).
+Décision : demander des changements (ou rejeter). Faire chiffrer l'écart sur l'entrée avec le
+calculateur, par exemple pour un historique de 50 000 jetons renvoyé à chaque échange.
+
+**Erreurs fréquentes :** signaler le journal des jetons (il est utile : il ne contient pas de
+contenu) ; ne pas voir que la route n'a pas `limiteurIA` en comparant les deux `app.post` ;
+croire que la consigne suffit à se protéger d'un faux message `system`.
+
+**Évaluation :** cette revue est un entraînement, corrigé à l'écran. Le dernier résultat (écarts
+trouvés, signalements sans écart, décision) reste dans le navigateur de l'étudiant : il n'apparaît
+ni dans la sauvegarde de progression ni dans le tableau de classe. Des diffs d'examen différents,
+avec corrigés et barèmes, sont dans `docs/enseignant/banque-diffs/` (dans le dépôt, non publié sur
+le site).
+
+</TeacherNote>
 
 ## Coûts environnementaux
 

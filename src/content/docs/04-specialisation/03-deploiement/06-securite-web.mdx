@@ -17,6 +17,7 @@ import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
 import PredictionQuiz from '@/components/interactive/PredictionQuiz';
 import BugHunt from '@/components/interactive/BugHunt';
 import CodePlayground from '@/components/interactive/CodePlayground';
+import AICodeReview from '@/components/interactive/AICodeReview';
 import * as code from '@/code/04-specialisation/03-deploiement/06-securite-web';
 import AC from '@/components/pedagogy/AC.astro';
 
@@ -260,6 +261,39 @@ l'application laisse traîner.
   </details>
 
 </ExerciseBlock>
+
+## Relire le diff d'un agent
+
+Les mêmes failles arrivent aussi par une pull request, au milieu de lignes correctes, avec un
+résumé rassurant (« tous les tests passent »). Relisez ce diff : les fichiers de configuration
+d'abord, puis chaque route, en vous demandant à chaque fois **qui** peut l'appeler et **avec
+quoi**.
+
+<AICodeReview client:load id="diff-avis-recherche" format="diff" {...code.revueAvis} />
+
+<TeacherNote title="Revue de diff « Chercher et supprimer des avis » (S4)">
+
+**Visée :** <AC code="AC24.05" /> (contrôler ses développements), sur trois des cinq familles du
+chapitre, cette fois dans un diff et non dans un fichier entier.
+
+**Durée :** 15 min, après l'exercice « Six failles dans la boutique ».
+
+**Attendu :** trois écarts graves. Le `.env` commité (et retiré du `.gitignore`) avec le mot de
+passe de la base et la clé JWT ; l'injection par `$queryRawUnsafe` ; la suppression sans
+vérification d'appartenance. Décision : rejeter, **et** changer les deux secrets ; faire dire
+pourquoi supprimer le fichier ne suffit pas.
+
+**Erreurs fréquentes :** ne pas ouvrir `.gitignore` et `.env` parce qu'ils ne sont « pas du
+code » ; corriger l'injection en échappant les apostrophes à la main ; ajouter `exigerConnexion`
+à la recherche publique au lieu de vérifier l'auteur de l'avis supprimé.
+
+**Évaluation :** cette revue est un entraînement, corrigé à l'écran. Le dernier résultat (écarts
+trouvés, signalements sans écart, décision) reste dans le navigateur de l'étudiant : il n'apparaît
+ni dans la sauvegarde de progression ni dans le tableau de classe. Des diffs d'examen différents,
+avec corrigés et barèmes, sont dans `docs/enseignant/banque-diffs/` (dans le dépôt, non publié sur
+le site).
+
+</TeacherNote>
 
 ## 🤖 Attaquer le code généré pour prouver qu'il tient
 

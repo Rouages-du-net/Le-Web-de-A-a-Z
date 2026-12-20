@@ -1,12 +1,37 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { edition } from '@/edition';
+import { sansBase, withBase } from '@/lib/base';
+import {
+  corriger,
+  DECISIONS,
+  decisionsAttendues,
+  estCliquable,
+  lireDiff,
+  situer,
+  verifierRevue,
+  type Decision,
+  type FausseAlerte,
+  type LigneDiff,
+} from '@/lib/revue-diff';
 
 interface ReviewCriterion {
-  /** Category: accessibility, performance, security, semantics, maintainability */
+  /**
+   * Category: accessibility, performance, security, semantics, maintainability, other ;
+   * en format « diff », aussi : tests, dependencies, scope, cost, data, privacy
+   */
   category: string;
   /** What the student should find */
   issue: string;
   /** Line number(s) concerned, if applicable */
   line?: number;
+  /** Format « diff » : rangs des lignes du diff (1, 2, 3… en-têtes compris) où l'écart se voit */
+  lines?: number[];
+  /** Format « diff » : pourquoi c'est un écart, ce qu'il provoque et comment le corriger */
+  explanation?: string;
+  /** Format « diff » : la page du livre où la notion a été apprise */
+  learnedIn?: { href: string; label: string };
+  /** Format « diff » : remarque juste mais mineure, qui ne compte pas dans le score */
+  optional?: boolean;
   /** Mode « llm » : un LLM typique repère-t-il ce problème ? (ignoré en mode « reference ») */
   llmCatches?: boolean;
   /** Mode « reference » : la revue type mentionne-t-elle ce problème ? */
@@ -24,8 +49,11 @@ interface AICodeReviewProps {
   language?: string;
   /** The review criteria (issues to find) */
   criteria: ReviewCriterion[];
-  /** La revue affichée à l'étape 2 (revue d'un LLM en mode « llm », revue type en mode « reference ») */
-  llmReview: string;
+  /**
+   * La revue affichée à l'étape 2 (revue d'un LLM en mode « llm », revue type en mode « reference »).
+   * Obligatoire en format « code » ; ignorée en format « diff ».
+   */
+  llmReview?: string;
   /**
    * « llm » (par défaut) : l'étape 2 présente la revue comme celle d'un LLM typique et le débrief
    * sépare ce que l'IA trouve de ce qu'elle rate (drapeau `llmCatches`).
@@ -34,6 +62,26 @@ interface AICodeReviewProps {
    * que la revue type ne mentionne pas (drapeau `inReview`).
    */
   reviewSource?: 'llm' | 'reference';
+  /**
+   * « code » (par défaut) : audit libre d'un extrait, en trois étapes (ci-dessus).
+   * « diff » : relecture d'un diff unifié, comme une pull request. Les lignes ajoutées et
+   * supprimées se signalent au clic ou au clavier, l'étudiant choisit une décision de relecteur,
+   * puis la correction montre les écarts trouvés et manqués, les signalements sans écart et la
+   * page où chaque notion a été apprise. Le dernier résultat est gardé dans le navigateur.
+   */
+  format?: 'code' | 'diff';
+  /** Format « diff » : identifiant explicite, unique dans la page (sert à garder le résultat) */
+  id?: string;
+  /** Format « diff » : la demande faite à l'agent (ou à l'auteur de la pull request) */
+  request?: string;
+  /** Format « diff » : ce que l'agent dit avoir fait en rendant la main */
+  agentSummary?: string;
+  /** Format « diff » : décision attendue ; une liste = plusieurs décisions défendables, la première recommandée */
+  decision?: Decision | Decision[];
+  /** Format « diff » : pourquoi cette décision */
+  decisionExplanation?: string;
+  /** Format « diff » : lignes qu'on pourrait signaler à tort, et pourquoi elles sont correctes */
+  falseAlarms?: FausseAlerte[];
 }
 
 const categoryIcons: Record<string, string> = {
@@ -51,12 +99,16 @@ const severityColors: Record<string, string> = {
   low: '#6b7280',
 };
 
-export default function AICodeReview({
+export default function AICodeReview(props: AICodeReviewProps) {
+  return props.format === 'diff' ? <RevueDeDiff {...props} /> : <AuditDeCode {...props} />;
+}
+
+function AuditDeCode({
   code,
   title = 'Audit de code — vous contre l\'IA',
   language = 'html',
   criteria,
-  llmReview,
+  llmReview = '',
   reviewSource = 'llm',
 }: AICodeReviewProps) {
   const isReference = reviewSource === 'reference';
@@ -453,5 +505,462 @@ export default function AICodeReview({
         </div>
       )}
     </div>
+  );
+}
+
+// ── Format « diff » : relire une pull request ───────────────────────────────────────────
+
+const categoryLabels: Record<string, string> = {
+  accessibility: 'Accessibilité',
+  performance: 'Performance',
+  security: 'Sécurité',
+  semantics: 'Sémantique',
+  maintainability: 'Maintenabilité',
+  tests: 'Tests',
+  dependencies: 'Dépendances',
+  scope: 'Hors demande',
+  cost: 'Coût',
+  data: 'Données',
+  privacy: 'Confidentialité',
+  other: 'Autre',
+};
+
+const diffIcons: Record<string, string> = {
+  ...categoryIcons,
+  tests: '🧪',
+  dependencies: '📦',
+  scope: '🎯',
+  cost: '💶',
+  data: '🗄️',
+  privacy: '🕵️',
+};
+
+const severityLabels: Record<ReviewCriterion['severity'], string> = {
+  high: 'grave',
+  medium: 'moyen',
+  low: 'mineur',
+};
+
+/** Dernier résultat d'une revue, gardé dans le navigateur (clé séparée de la progression des quiz). */
+interface ResultatRevue {
+  at: string;
+  trouves: number;
+  total: number;
+  fausses: number;
+  decision: Decision;
+  decisionJuste: boolean;
+  tentatives: number;
+}
+
+const CLE_REVUES = `web-a-z:${edition.prefixeStockage}revues-diff:v1`;
+
+function lireResultats(): Record<string, ResultatRevue> {
+  try {
+    const brut = JSON.parse(localStorage.getItem(CLE_REVUES) ?? '{}');
+    return brut && typeof brut === 'object' && !Array.isArray(brut) ? brut : {};
+  } catch {
+    return {};
+  }
+}
+
+function enregistrerResultat(cle: string, r: Omit<ResultatRevue, 'tentatives'>) {
+  try {
+    const tous = lireResultats();
+    tous[cle] = { ...r, tentatives: (tous[cle]?.tentatives ?? 0) + 1 };
+    localStorage.setItem(CLE_REVUES, JSON.stringify(tous));
+  } catch {
+    /* navigation privée ou stockage plein : le résultat n'est pas gardé */
+  }
+}
+
+const dateCourte = (iso: string) =>
+  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+const libelleDecision = (d: Decision) => DECISIONS.find((x) => x.valeur === d)?.libelle ?? d;
+
+function RevueDeDiff({
+  code,
+  title = 'Relire le diff d\'un agent',
+  criteria,
+  id,
+  request,
+  agentSummary,
+  decision: decisionAttendue,
+  decisionExplanation,
+  falseAlarms = [],
+}: AICodeReviewProps) {
+  const lignes = lireDiff(code);
+  const parRang = new Map(lignes.map((l) => [l.rang, l]));
+  const nomGroupe = useId();
+  const [signalees, setSignalees] = useState<Set<number>>(new Set());
+  const [notes, setNotes] = useState('');
+  const [decision, setDecision] = useState<Decision | null>(null);
+  const [corrige, setCorrige] = useState(false);
+  const [precedent, setPrecedent] = useState<ResultatRevue | null>(null);
+  const [cle, setCle] = useState<string | null>(null);
+  const titreCorrection = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (!id) {
+      console.warn('AICodeReview (diff) : sans `id`, le résultat ne sera pas gardé.');
+      return;
+    }
+    const chemin = sansBase(window.location.pathname);
+    const k = `${chemin.endsWith('/') ? chemin : `${chemin}/`}#${id}`;
+    setCle(k);
+    setPrecedent(lireResultats()[k] ?? null);
+    if (import.meta.env.DEV) {
+      const problemes = verifierRevue(code, criteria.map((c) => ({ lines: c.lines ?? [], optional: c.optional })), falseAlarms);
+      if (problemes.length) console.warn(`AICodeReview (diff) « ${id} » :\n${problemes.join('\n')}`);
+    }
+  }, [id, code, criteria, falseAlarms]);
+
+  const ecarts = criteria.map((c) => ({ lines: c.lines ?? [], optional: c.optional }));
+  const correction = corriger(ecarts, signalees, falseAlarms);
+  const attendues = decisionsAttendues(decisionAttendue);
+  const decisionJuste = !!decision && attendues.includes(decision);
+  const lignesEcarts = new Map<number, number>(); // rang → index de l'écart
+  criteria.forEach((c, i) => (c.lines ?? []).forEach((n) => lignesEcarts.set(n, i)));
+
+  const basculer = (rang: number) => {
+    if (corrige) return;
+    const suivant = new Set(signalees);
+    if (suivant.has(rang)) suivant.delete(rang);
+    else suivant.add(rang);
+    setSignalees(suivant);
+  };
+
+  const comparer = () => {
+    if (!decision) return;
+    setCorrige(true);
+    if (cle) {
+      const r = {
+        at: new Date().toISOString(),
+        trouves: correction.trouves.length,
+        total: correction.total,
+        fausses: correction.fausses.length,
+        decision,
+        decisionJuste,
+      };
+      enregistrerResultat(cle, r);
+    }
+    requestAnimationFrame(() => titreCorrection.current?.focus());
+  };
+
+  const recommencer = () => {
+    if (cle) setPrecedent(lireResultats()[cle] ?? null);
+    setSignalees(new Set());
+    setDecision(null);
+    setCorrige(false);
+  };
+
+  const etatLigne = (l: LigneDiff): 'trouve' | 'manque' | 'remarque' | 'fausse' | 'signalee' | null => {
+    const sel = signalees.has(l.rang);
+    if (!corrige) return sel ? 'signalee' : null;
+    const i = lignesEcarts.get(l.rang);
+    if (i !== undefined) {
+      const c = criteria[i];
+      const vu = (c.lines ?? []).some((n) => signalees.has(n));
+      if (c.optional) return vu && sel ? 'remarque' : null;
+      if (vu) return sel ? 'trouve' : null;
+      return 'manque';
+    }
+    return sel ? 'fausse' : null;
+  };
+
+  const marques = {
+    trouve: '✅ écart trouvé',
+    manque: '❌ écart manqué',
+    remarque: '💬 remarque mineure',
+    fausse: '⚠️ pas un écart',
+    signalee: '🚩',
+  } as const;
+
+  const nbSignalees = signalees.size;
+  const toutJuste = corrige && correction.manques.length === 0 && correction.fausses.length === 0 && decisionJuste;
+
+  return (
+    <section className="revue-diff" aria-label={title}>
+      <div className="revue-diff-entete">
+        <span aria-hidden="true">🔍</span>
+        <span>{title}</span>
+        <span className="revue-diff-etapes">
+          <span aria-current={!corrige ? 'step' : undefined}>1. Votre relecture</span>
+          <span aria-current={corrige ? 'step' : undefined}>2. Correction</span>
+        </span>
+      </div>
+
+      {(request || agentSummary) && (
+        <div className="revue-diff-contexte">
+          {request && (
+            <p>
+              <strong>La demande :</strong> {request}
+            </p>
+          )}
+          {agentSummary && (
+            <p>
+              <strong>Le résumé de l'agent :</strong> « {agentSummary} »
+            </p>
+          )}
+        </div>
+      )}
+
+      {precedent && !corrige && (
+        <p className="revue-diff-precedent">
+          Votre dernière relecture ({dateCourte(precedent.at)}) : {precedent.trouves} écart
+          {precedent.trouves > 1 ? 's' : ''} trouvé{precedent.trouves > 1 ? 's' : ''} sur {precedent.total}, {precedent.fausses} signalement
+          {precedent.fausses > 1 ? 's' : ''} sans écart, décision {precedent.decisionJuste ? 'défendable' : 'à revoir'}
+          {precedent.tentatives > 1 ? ` (${precedent.tentatives} tentatives)` : ''}.
+        </p>
+      )}
+
+      {!corrige && (
+        <p className="revue-diff-consigne">
+          Les lignes précédées de <strong>+</strong> sont ajoutées, celles précédées de <strong>−</strong> sont
+          supprimées. Signalez chaque ligne ajoutée ou supprimée qui pose problème (clic, ou Entrée au clavier),
+          puis choisissez votre décision. Un diff peut ne contenir <strong>aucun</strong> écart grave.
+        </p>
+      )}
+
+      <div
+        className="revue-diff-code"
+        role="group"
+        aria-label="Diff à relire"
+        tabIndex={corrige ? 0 : undefined}
+      >
+        <div className="revue-diff-lignes">
+          {lignes.map((l) => {
+            if (l.genre === 'fichier') {
+              return (
+                <div key={l.rang} className="revue-diff-fichier">
+                  <span aria-hidden="true">📄 </span>
+                  {l.texte}
+                </div>
+              );
+            }
+            if (l.genre === 'meta' || l.genre === 'bloc') {
+              return (
+                <div key={l.rang} className="revue-diff-bloc">
+                  {l.texte}
+                </div>
+              );
+            }
+            const etat = etatLigne(l);
+            const signe = l.genre === 'ajout' ? '+' : l.genre === 'suppression' ? '−' : ' ';
+            const contenu = (
+              <>
+                <span className="revue-diff-num" aria-hidden="true">
+                  {l.ancien ?? ''}
+                </span>
+                <span className="revue-diff-num" aria-hidden="true">
+                  {l.nouveau ?? ''}
+                </span>
+                <span className="revue-diff-signe" aria-hidden="true">
+                  {signe}
+                </span>
+                {etat && (
+                  <span className={`revue-diff-marque revue-diff-marque-${etat}`}>
+                    {etat === 'signalee' ? (
+                      <span aria-hidden="true">{marques.signalee}</span>
+                    ) : (
+                      marques[etat]
+                    )}
+                  </span>
+                )}
+                <span className="revue-diff-texte">{l.texte || ' '}</span>
+              </>
+            );
+            const classe = `revue-diff-ligne revue-diff-${l.genre}${etat ? ` revue-diff-etat-${etat}` : ''}`;
+            if (!estCliquable(l)) {
+              return (
+                <div key={l.rang} className={classe}>
+                  {contenu}
+                </div>
+              );
+            }
+            return (
+              <button
+                type="button"
+                key={l.rang}
+                className={classe}
+                aria-pressed={signalees.has(l.rang)}
+                disabled={corrige}
+                onClick={() => basculer(l.rang)}
+              >
+                <span className="revue-diff-sr">
+                  {l.genre === 'ajout' ? `Ajoutée, ligne ${l.nouveau} : ` : `Supprimée, ancienne ligne ${l.ancien} : `}
+                </span>
+                {contenu}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {!corrige && (
+        <div className="revue-diff-saisie">
+          <p className="revue-diff-compteur" aria-live="polite">
+            {nbSignalees} ligne{nbSignalees > 1 ? 's' : ''} signalée{nbSignalees > 1 ? 's' : ''}
+          </p>
+          <label className="revue-diff-label" htmlFor={`${nomGroupe}-notes`}>
+            Vos commentaires de relecteur (facultatif) : pour chaque ligne, le problème et la correction demandée
+          </label>
+          <textarea
+            id={`${nomGroupe}-notes`}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={4}
+          />
+          <fieldset className="revue-diff-decision">
+            <legend>Votre décision</legend>
+            {DECISIONS.map((d) => (
+              <label key={d.valeur}>
+                <input
+                  type="radio"
+                  name={`${nomGroupe}-decision`}
+                  value={d.valeur}
+                  checked={decision === d.valeur}
+                  onChange={() => setDecision(d.valeur)}
+                />{' '}
+                {d.libelle}
+              </label>
+            ))}
+          </fieldset>
+          <div className="revue-diff-actions">
+            {!decision && <span className="revue-diff-aide">Choisissez une décision pour voir la correction.</span>}
+            <button type="button" className="revue-diff-bouton" onClick={comparer} disabled={!decision}>
+              Comparer avec la correction
+            </button>
+          </div>
+        </div>
+      )}
+
+      {corrige && (
+        <div className="revue-diff-correction">
+          <p ref={titreCorrection} tabIndex={-1} className={`revue-diff-bilan ${toutJuste ? 'revue-diff-bilan-ok' : ''}`}>
+            <strong>Correction. </strong>
+            <strong>
+              {correction.total === 0
+                ? 'Ce diff ne contient aucun écart grave.'
+                : `${correction.trouves.length} écart${correction.trouves.length > 1 ? 's' : ''} trouvé${correction.trouves.length > 1 ? 's' : ''} sur ${correction.total}.`}
+            </strong>{' '}
+            {correction.fausses.length > 0
+              ? `${correction.fausses.length} ligne${correction.fausses.length > 1 ? 's' : ''} signalée${correction.fausses.length > 1 ? 's' : ''} sans écart.`
+              : 'Aucun signalement sans écart.'}{' '}
+            Décision : {decisionJuste ? 'défendable' : 'à revoir'}.
+          </p>
+
+          {criteria.some((c) => !c.optional) && (
+            <>
+              <p className="revue-diff-intertitre">Les écarts</p>
+              <ol className="revue-diff-liste">
+                {criteria.map((c, i) => {
+                  if (c.optional) return null;
+                  const vu = correction.trouves.includes(i);
+                  const ou = (c.lines ?? []).map((n) => parRang.get(n)).filter((x): x is LigneDiff => !!x);
+                  return (
+                    <li key={i} className={vu ? 'revue-diff-vu' : 'revue-diff-rate'}>
+                      <p>
+                        <strong>{vu ? '✅ Trouvé' : '❌ Manqué'}</strong>
+                        {' · '}
+                        <span aria-hidden="true">{diffIcons[c.category] ?? '📋'} </span>
+                        {categoryLabels[c.category] ?? c.category}, {severityLabels[c.severity]}
+                        {ou.length > 0 && <> · {ou.map(situer).join(' ; ')}</>}
+                      </p>
+                      <p>
+                        <strong>{c.issue}</strong>
+                        {c.explanation && <> {c.explanation}</>}
+                      </p>
+                      {c.learnedIn && (
+                        <p className="revue-diff-source">
+                          Où l'apprendre : <a href={withBase(c.learnedIn.href)}>{c.learnedIn.label}</a>
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </>
+          )}
+
+          {criteria.some((c) => c.optional) && (
+            <>
+              <p className="revue-diff-intertitre">Remarques mineures (facultatives)</p>
+              <ul className="revue-diff-liste">
+                {criteria.map((c, i) =>
+                  c.optional ? (
+                    <li key={i}>
+                      <p>
+                        {correction.remarques.includes(i) ? '💬 Vous l\'avez relevée. ' : ''}
+                        <strong>{c.issue}</strong>
+                        {c.explanation && <> {c.explanation}</>}
+                      </p>
+                      {c.learnedIn && (
+                        <p className="revue-diff-source">
+                          Où l'apprendre : <a href={withBase(c.learnedIn.href)}>{c.learnedIn.label}</a>
+                        </p>
+                      )}
+                    </li>
+                  ) : null,
+                )}
+              </ul>
+            </>
+          )}
+
+          {correction.fausses.length > 0 && (
+            <>
+              <p className="revue-diff-intertitre">Lignes signalées sans écart</p>
+              <ul className="revue-diff-liste">
+                {correction.fausses.map((f) => {
+                  const l = parRang.get(f.rang);
+                  return (
+                    <li key={f.rang}>
+                      <p>
+                        <strong>{l ? situer(l) : `Ligne ${f.rang}`}</strong>
+                        {l && (
+                          <>
+                            {' '}
+                            : <code>{l.texte.trim()}</code>
+                          </>
+                        )}
+                      </p>
+                      <p>
+                        {f.explication ??
+                          'Aucun écart attendu ici. Si vous pensez le contraire, écrivez le commentaire que vous laisseriez dans la pull request et la preuve qui le soutiendrait : un signalement sans argument fait perdre du temps à l\'auteur.'}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+
+          <p className="revue-diff-intertitre">La décision</p>
+          <p>
+            Vous avez choisi : <strong>{decision ? libelleDecision(decision) : '—'}</strong>.{' '}
+            {attendues.length > 0 && (
+              <>
+                {attendues.length > 1 ? 'Décisions défendables : ' : 'Décision attendue : '}
+                {attendues.map(libelleDecision).join(' ; ')}.
+              </>
+            )}
+          </p>
+          {decisionExplanation && <p>{decisionExplanation}</p>}
+
+          {notes.trim() && (
+            <details>
+              <summary>Revoir vos commentaires</summary>
+              <p className="revue-diff-notes">{notes}</p>
+            </details>
+          )}
+
+          <div className="revue-diff-actions">
+            <button type="button" className="revue-diff-bouton" onClick={recommencer}>
+              Recommencer
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
