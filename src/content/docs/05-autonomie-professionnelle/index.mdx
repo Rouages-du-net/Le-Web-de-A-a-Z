@@ -43,7 +43,7 @@ La barre latérale suit les ressources du PN ; les numéros de chapitre suivent 
 
 | Section | Chapitres | Contenu |
 |---|---|---|
-| **Architecture full stack** (5.1 et 5.2) | 7 chapitres | Stratégies de rendu (5.1.1) ; WebSockets, monolithe ou microservices, tâches asynchrones, MVC et patrons, tests et documentation générés par l'IA, authentification forte (5.2.1 à 5.2.6) |
+| **Architecture full stack** (5.1 et 5.2) | 7 chapitres | Stratégies de rendu (5.1.1) ; MVC et patrons, monolithe ou microservices, tests et documentation générés par l'IA, tâches asynchrones, WebSockets, authentification forte (5.2.1 à 5.2.6, dans l'ordre de lecture) |
 | **5.6 Intégrer l'IA** | 4 chapitres | Choisir un modèle, modèle distant ou local, enrichir le contexte et agents, confidentialité et coûts |
 | **5.8 Dispositifs interactifs** | 2 chapitres | Graphismes interactifs (WebXR, moteurs), TP de réalité virtuelle |
 | **5.3 Déploiement continu** | 6 chapitres | Intégration et déploiement continus, conteneurs et cloud, surveillance, IA dans la chaîne de livraison, médias lourds et SaaS, tests de bout en bout (5.3.4 à 5.3.6, 5.3.8 à 5.3.10) |
@@ -54,8 +54,11 @@ La barre latérale suit les ressources du PN ; les numéros de chapitre suivent 
 Les numéros ont des trous : 5.1 ne garde que 5.1.1, et 5.3 commence à 5.3.4 et saute 5.3.7, car
 les chapitres qui n'ont plus de ressource au PN 2027 sont passés en compléments (5.7), les
 dispositifs en 5.8 et l'authentification forte en 5.2.6. Les tests de bout en bout (5.3.10) viennent
-du S6. Les anciennes adresses redirigent vers les nouvelles. Les ateliers gardent leurs numéros
-(11 à 13, 21 à 24, 31 à 34), qui suivent les ressources du PN 2022.
+du S6. Les anciennes adresses redirigent vers les nouvelles. L'ordre de la barre latérale ne suit
+pas toujours les numéros : l'architecture full stack se lit 5.1.1, 5.2.4, 5.2.2, 5.2.5, 5.2.3,
+5.2.1, 5.2.6, l'ordre pédagogique du plan de séances, et les pages ne sont pas renumérotées pour
+garder leurs adresses. Les ateliers gardent leurs numéros (11 à 13, 21 à 24, 31 à 34), qui suivent
+les ressources du PN 2022.
 
 ## Ressources du PN
 
@@ -97,7 +100,11 @@ et, pour la démarche générale, [Le PAÉ : des traces aux preuves](/00-prologu
 de chaque chapitre donne le déroulé minuté. Les durées ci-dessous reprennent ces déroulés et tombent
 exactement sur le volume du PN, TP compris : 130 h pour les quatre ressources. Le projet intégrateur
 (5.4) relève de la SAÉ 5.DWeb-DI.01 et n'est pas compté ici ; les compléments (5.7) et les ateliers
-qui ne sont pas au plan servent à la SAÉ ou au travail personnel.
+qui ne sont pas au plan servent à la SAÉ ou au travail personnel. Quand un atelier au plan s'appuie
+sur un complément, sa lecture est prévue en **travail personnel préparatoire**, hors volume encadré,
+sous chaque tableau. Durées estimées sur la longueur de la page : 200 mots par minute de texte,
+100 pour le code, 2 min par quiz et 5 min par playground à essayer, sans faire les exercices ni
+les activités IA ; arrondies au quart d'heure.
 
 **R5.DWeb-DI.07 Architecture de développement full stack — 60 h au PN, dont 30 h de TP**
 
@@ -105,11 +112,11 @@ qui ne sont pas au plan servent à la SAÉ ou au travail personnel.
 |---|---|---|---|---|
 | FS1 | TD | 2 h | Stratégies de rendu (SSR, SSG, ISR), hydratation, mesures ; exercice « une boutique, quatre stratégies » | 5.1.1 |
 | FS2 | TD + TP | 1 h + 1 h | MVC et patrons dans un framework full stack réel, découpage en modules, ADR ; exercice de la billetterie | 5.2.4 |
-| FS3 | TP | 9 h | Atelier API REST complète avec NestJS (3 × 3 h) : modules, routage avancé, validation, OpenAPI | Atelier 21 (5.5) |
+| FS3 | TD | 2 h | Monolithe modulaire ou microservices, coût du réseau, messages ; exercice « découper une billetterie » | 5.2.2 |
 | FS4 | TP | 2 h | Tests et documentation générés par l'IA : spécifier, prouver (échec d'abord, mutation), documentation vérifiée ; les 45 min de TD du déroulé ouvrent la séance | 5.2.5 |
-| FS5 | TP | 3 h | WebSockets : handshake, serveur `ws`, reconnexion, chat en binôme ; exercice « ajouter de l'aléa et une limite » | 5.2.1 |
-| FS6 | TD | 2 h | Monolithe modulaire ou microservices, coût du réseau, messages ; exercice « découper une billetterie » | 5.2.2 |
-| FS7 | TD | 2 h 30 | Tâches de fond : file, worker, idempotence ; exercice « rendre un paiement rejouable » | 5.2.3 |
+| FS5 | TP | 9 h | Atelier API REST complète avec NestJS (3 × 3 h) : modules, routage avancé, validation, OpenAPI | Atelier 21 (5.5) |
+| FS6 | TD | 2 h 30 | Tâches de fond : file, worker, idempotence ; exercice « rendre un paiement rejouable » | 5.2.3 |
+| FS7 | TP | 3 h | WebSockets : handshake, serveur `ws`, reconnexion, chat en binôme ; exercice « ajouter de l'aléa et une limite » | 5.2.1 |
 | FS8 | TP | 8 h | Atelier application collaborative : état partagé, mises à jour optimistes, présence, reconnexion, conflits | Atelier 12 (5.5) |
 | FS9 | TP | 3 h | Authentification forte : second facteur, TOTP, passkeys, session, veille CERT-FR | 5.2.6 |
 | FS10 | TD | 9 h | Atelier OAuth 2 et OpenID Connect : fournisseur local, flux avec PKCE, jetons, fédération d'identité | Atelier 22 (5.5) |
@@ -119,7 +126,26 @@ qui ne sont pas au plan servent à la SAÉ ou au travail personnel.
 | FS14 | Épreuve | 2 h 30 | Épreuve de la ressource (papier, refonte sur machine, oral avec contrainte qui change) : `docs/enseignant/r5-dweb-di-07-examen.md` (dépôt, non publié ; 2 h 20 de composition) ; variante en projet court : `r5-dweb-di-07-projet-court.md` | Évaluation |
 | | | **60 h** | | |
 
-**Écart :** couvert ; 30 h de TP (FS2, FS3, FS4, FS5, FS8, FS9, FS13). Les ateliers 21 et 22
+**Travail personnel préparatoire (hors des 60 h encadrées) :**
+
+- Avant FS8 : lire 5.7.2 Accessibilité avancée (régions live, focus, motifs ARIA), environ 30 min ;
+  elle sert aussi à l'atelier 11.
+- Avant FS10 : lire 5.7.7 HTTPS, CORS, CSP (cookies `Secure`, `SameSite`, HTTPS), environ 15 min.
+- Avant FS11, si l'atelier 11 est choisi : lire 5.7.5 Publier un composant, environ 30 min (5.7.2
+  est déjà lu avant FS8).
+
+Soit 1 h 15 au plus sur le semestre.
+
+**Ordre des séances :** du framework à l'architecture, puis aux échanges et à l'identité. Le rendu
+(FS1) précède MVC (FS2), qui lit l'architecture de Next.js ; le monolithe modulaire (FS3) prolonge le
+découpage en modules de FS2 ; les tests générés (FS4) portent sur le module `billetterie` de ces deux
+exercices et leur méthode (spécifier, puis prouver) est reprise dans les ateliers 21, 12 et 22 et
+en 5.2.6 ; les tâches de fond (FS6) précèdent les WebSockets (FS7), qui répondent à « comment
+prévenir l'utilisateur ? », et l'atelier 12 (FS8) demande les deux. Deux écarts à l'ordre des items
+de la fiche : les frameworks (le rendu) ouvrent, parce que MVC lit l'architecture de Next.js, et les
+tests générés viennent avant le temps réel, parce que la suite s'en sert.
+
+**Écart :** couvert ; 30 h de TP (FS2, FS4, FS5, FS7, FS8, FS9, FS13). Les ateliers 21 et 22
 portent le routage avancé, les API complexes et les fournisseurs externes ; le JWT est vu au S4
 (4.3.5). Les chapitres front et back du PN 2022 qui n'ont plus de ressource sont en compléments
 (5.7) ; l'atelier 23 (ORM avancé, l'ORM est au S4) et l'atelier 13 (carte hors ligne) aussi.
@@ -155,6 +181,10 @@ adaptateurs, audit de la fonctionnalité d'IA du projet de la SAÉ), avec la gri
 | DI9 | TD | 8 h | Un atelier au choix : jeu avec un moteur, installation multi-écrans, capteurs et matériels, captation du mouvement | Ateliers 31 à 34 (5.5) |
 | DI10 | TD | 2 h | Bilan et choix argumenté du dispositif pour la SAÉ ; l'agent IA comme dispositif (renvoi à 5.6.3) ; présenter le dispositif comme une offre (porteur, public, modèle) | — |
 | | | **30 h** | | |
+
+**Travail personnel préparatoire (hors des 30 h encadrées) :** avant DI9, si l'atelier 34 (captation
+du mouvement) est choisi, lire 5.7.8 RGPD, environ 15 min ; et, seulement si l'étape 6 de l'atelier
+demande un worker, les sections de 5.7.4 sur le fil principal et le worker dédié, environ 15 min.
 
 **Écart :** couvert, sauf les applications mobiles citées par le PN, qui ne font pas l'objet d'un
 chapitre. Le TP de réalité virtuelle complet fait 20 h : le plan en garde 17, la note du chapitre

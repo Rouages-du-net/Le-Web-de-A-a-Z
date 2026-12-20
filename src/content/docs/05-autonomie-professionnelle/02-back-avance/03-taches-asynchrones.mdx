@@ -2,7 +2,7 @@
 title: Tâches asynchrones
 description: "Files d'attente, tâches de fond, workers"
 sidebar:
-  order: 7
+  order: 6
   badge:
     text: R5.DWeb-DI.07
     variant: note
@@ -221,11 +221,12 @@ certains clients reçoivent deux emails. Rechargez, cochez la case, recommencez.
 
 ## Rendre le résultat à l'utilisateur
 
-La route a répondu 202 ; reste à prévenir l'utilisateur quand c'est fini. Trois options, déjà
-arbitrées dans [WebSockets et temps réel](/05-autonomie-professionnelle/02-back-avance/01-websockets/) :
-le **polling** de la route de statut (toutes les deux secondes, c'est simple et suffisant pour un
-import), un flux **SSE** qui pousse la progression, ou un **email** quand la tâche dure plusieurs
-minutes et que l'utilisateur a pu fermer l'onglet. Dans tous les cas, l'interface doit montrer
+La route a répondu 202 ; reste à prévenir l'utilisateur quand c'est fini. Trois options, que le
+chapitre suivant, [WebSockets et temps réel](/05-autonomie-professionnelle/02-back-avance/01-websockets/),
+arbitre en détail : le **polling** de la route de statut (toutes les deux secondes, c'est simple et
+suffisant pour un import), un flux **SSE** (*Server-Sent Events* : une réponse HTTP restée ouverte,
+dans laquelle le serveur écrit au fil de l'eau) qui pousse la progression, ou un **email** quand la
+tâche dure plusieurs minutes et que l'utilisateur a pu fermer l'onglet. Dans tous les cas, l'interface doit montrer
 trois états : en cours, terminé, échoué avec un message utile.
 
 ## Outils
@@ -281,7 +282,10 @@ lundi), qui posent les mêmes questions de reprise et de double exécution.
 
 <TeacherNote title="Tâches de fond — projet S5">
 
-**PN 2027 :** R5.DWeb-DI.07 Architecture de développement full stack (p. 305), même item que 5.2.2 (« Architecture… micro-services et développement d'API complexes ») : une file et un worker sont le premier découpage d'une architecture en services (séance FS7) ; <AC code="AC34.02" />. Au PN 2022, ce chapitre relevait du back avancé (R5.DWeb-DI.06).
+**PN 2027 :** R5.DWeb-DI.07 Architecture de développement full stack (p. 305), même item que 5.2.2 (« Architecture… micro-services et développement d'API complexes ») : une file et un worker sont le premier découpage d'une architecture en services (séance FS6) ; <AC code="AC34.02" />. Au PN 2022, ce chapitre relevait du back avancé (R5.DWeb-DI.06).
+Placé après 5.2.2 (FS3), qui y renvoie pour l'idempotence et désigne les tâches de fond comme
+premiers candidats à l'extraction, et avant 5.2.1 (FS7) : « comment prévenir l'utilisateur ? »
+ouvre le chapitre WebSockets, et l'atelier 12 (FS8) demande les deux.
 
 Sujet avancé, applicable dans le projet intégrateur si pertinent (import CSV, envoi d'emails, traitement d'images). BullMQ + Redis est une solution très répandue côté Node.js. Pour les projets plus simples, une table de tâches en base interrogée par un petit worker peut suffire ; un `setTimeout` dans le processus de l'API ne convient que pour une démonstration, puisque tout est perdu au redémarrage.
 

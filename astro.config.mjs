@@ -109,7 +109,7 @@ const sidebar = [
     // PN 2027 : 5.1 + 5.2 = R5.DWeb-DI.07, 5.6 = R5.DWeb-DI.08, 5.8 = R5.DWeb-DI.09, 5.3 = R5.DWeb-DI.10 ;
     // 5.7 = compléments, sans ressource. Dossiers gardés (adresses stables) ; les libellés suivent
     // les ressources, et les sections suivent l'ordre des fiches du PN.
-    '01-front-avance': { label: 'Architecture full stack (rendu, temps réel, MVC, authentification)', avec: ['02-back-avance'] },
+    '01-front-avance': { label: 'Architecture full stack (rendu, MVC, temps réel, authentification)', avec: ['02-back-avance'] },
     '06-integrer-l-ia': "Intégrer l'IA (modèles, contexte, agents, coûts)",
     '08-dispositifs-interactifs': 'Dispositifs interactifs (WebXR, réalité virtuelle)',
     '03-cybersecurite': 'Déploiement continu (CI/CD, tests, conteneurs, supervision)',

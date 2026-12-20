@@ -526,6 +526,9 @@ PAÉ ; tous les AC sont cités par `<AC>` avec leur intitulé 2027, et la CI ref
 déplacées (27 lignes dans `src/data/chemins-deplaces.ts`) redirigent et gardent la progression et les quiz des
 étudiants ; l'édition PN 2022 reste en ligne sous `/2022-2026/`, inchangée. Les numéros de chapitre ont des
 trous (aucun ancien numéro n'est réutilisé : 4.3 commence à 4.3.2, 5.1 ne garde que 5.1.1, 5.3 commence à 5.3.4).
+L'ordre de lecture suit la progression pédagogique et non les numéros : le groupe « Architecture full stack » se lit
+5.1.1, 5.2.4, 5.2.2, 5.2.5, 5.2.3, 5.2.1, 5.2.6 (dépendances justifiées dans l'index du S5). Les compléments 5.7
+qu'un atelier demande sont comptés en travail personnel préparatoire, hors des heures encadrées du PN.
 Ce qui reste :
 
 - **Sujets d'épreuve** : le projet court de R5.DWeb-DI.07 (`r5-dweb-di-07-projet-court.md`, variante) est à
@@ -536,7 +539,6 @@ Ce qui reste :
   l'équipe de création (7 h) ; AC34.05 sans chapitre au S6 (renvoi à 5.6) ; la place des épreuves R2.12 et
   R2.14, hors plan faute d'heures ; écrans de panneaux d'hébergement (cPanel, Plesk) à illustrer par
   l'établissement.
-- **Gabarit** : la rubrique « Traces pour le PAÉ » existe dans toutes les SAÉ, sans gabarit commun.
 - **Historique** : les analyses de `docs/` (`docs/pn-2027/`, `docs/audit-completude.md`, plan de révision IA)
   citent encore les chemins, numéros et codes du PN 2022, à dessein ou faute de mise à jour.
 
