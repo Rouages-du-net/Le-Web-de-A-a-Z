@@ -13,7 +13,9 @@ sidebar:
 
 **ADR (Architecture Decision Record)** — Fiche courte qui consigne une décision d'architecture : le contexte, les options envisagées, le choix et ses conséquences. Une décision sans alternative sérieuse n'en mérite pas. → Partie 5 (ch. 5.2.4)
 
-**Agent IA** — Outil d'IA qui, contrairement au mode chat, agit sur votre machine : il lit votre projet, modifie vos fichiers, lance des commandes et des tests, installe des paquets et itère seul (Claude Code, Cursor, mode agent de Copilot). Risques propres : commandes irréversibles, secrets lus, consignes malveillantes cachées dans le contenu qu'il lit (injection de prompt), dépendances ajoutées, *diffs* trop gros pour être relus. Le superviser exige de maîtriser les concepts qu'il manipule. → Prologue (ch. 0.4) et Partie 5 (ch. 5.6.3, 5.3.8)
+**Agent IA** — Outil d'IA qui, contrairement au mode chat, agit sur votre machine : il lit votre projet, modifie vos fichiers, lance des commandes et des tests, installe des paquets et itère seul (Claude Code, Cursor, mode agent de Copilot). Risques propres : commandes irréversibles, secrets lus, consignes malveillantes cachées dans le contenu qu'il lit (injection de prompt), dépendances ajoutées, *diffs* trop gros pour être relus. Le superviser exige de maîtriser les concepts qu'il manipule. On dit aussi **agent de code**. La méthode pour lui confier une tâche (spécification, plan, branche, relecture du *diff*) : → Prologue (ch. 0.4), Partie 3 (ch. 3.8.5) et Partie 5 (ch. 5.6.3, 5.3.8)
+
+**`AGENTS.md`** — Fichier Markdown placé à la racine d'un dépôt, que les agents de code lisent avant de travailler : la pile, les commandes (tests, vérification), l'organisation du code, les conventions, ce qui est interdit (secrets, fichiers générés, `git push`, tests modifiés). Format ouvert, sans section obligatoire ; jamais de secret dedans. → Partie 3 (ch. 3.8.5)
 
 **Algorithme** — Suite d'étapes précises qui transforme des entrées en résultat. Avant de coder : décomposer, écrire en pseudo-code, tracer à la main, tester les cas limites. → Partie 1 (ch. 1.4.5)
 
@@ -122,6 +124,8 @@ sidebar:
 **Design pattern** — Solution éprouvée et nommée à un problème de conception récurrent (Observer, Strategy, Factory…). Son premier intérêt est le nom : un vocabulaire partagé dans l'équipe. → Partie 3 (ch. 3.5)
 
 **DevTools** — Outils de développement intégrés au navigateur (F12). Onglets essentiels : Elements (DOM), Console (JS), Network (requêtes) ; en français Éléments, Console, Réseau. Votre meilleur allié pour comprendre et déboguer. → Partie 1 (ch. 1.1.3)
+
+**Diff** — Liste des différences entre deux versions d'un code, ligne par ligne (`-` retiré, `+` ajouté), produite par `git diff` ou affichée dans une pull request. Relire un gros *diff* : la liste des fichiers d'abord (`git diff --stat`), puis les tests, puis les fichiers sensibles, puis le code. → Parties 2 (ch. 2.5.1, 2.5.2) et 3 (ch. 3.8.5)
 
 **Docker** — Outil de conteneurisation. Empaquette votre application avec toutes ses dépendances pour un fonctionnement identique partout. Image = recette, conteneur = instance en cours d'exécution. → Partie 4 (ch. 4.3.3) ; Partie 5 (ch. 5.3.5)
 
@@ -286,6 +290,8 @@ sidebar:
 **Pile d'appels** — Structure où le moteur JavaScript range les appels de fonction en cours ; chaque appel s'empile et se dépile à son `return`. Une récursivité sans fin la fait déborder (*Maximum call stack size exceeded*). → Partie 2 (ch. 2.4.3)
 
 **PKCE** — Protection du flux « code d'autorisation » : le client envoie l'empreinte d'un secret au départ et le secret à l'échange du code ; un code intercepté devient inutilisable. → Partie 5 (atelier OAuth 2 et OpenID Connect)
+
+**Plan (d'un agent)** — Liste des étapes qu'un agent de code annonce avant de modifier quoi que ce soit : fichiers touchés, ordre, hypothèses. Le relire contre la spécification est le moment le moins cher pour corriger une demande mal comprise. → Partie 3 (ch. 3.8.5)
 
 **Port** — Numéro (0 à 65535) qui désigne le programme destinataire sur une machine (443 pour HTTPS, 22 pour SSH). → Partie 1 (ch. 1.5.2)
 

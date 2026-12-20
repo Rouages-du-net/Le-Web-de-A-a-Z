@@ -33,6 +33,7 @@ que **les frameworks automatisent exactement ce que vous faisiez
 - Reconnaître et appliquer les **patterns de conception** (création, structure, comportement, patterns du web)
 - Tirer des **indicateurs** d'un jeu de données et les **visualiser** dans un graphique interactif et accessible
 - **Auditer l'accessibilité** selon le RGAA, **écoconcevoir** une interface et passer **de la maquette au code**
+- **Piloter un agent de code** : choisir ce qu'on lui confie, le spécifier, écrire l'`AGENTS.md` du dépôt et relire son *diff*
 - **Modéliser** une interface (états, transitions) avant de la coder
 - **Héberger un service** web (CMS sur un mutualisé), le dimensionner, gérer son **nom de domaine** et **configurer un serveur web**
 
@@ -52,7 +53,7 @@ React sont écrits **uniquement en TSX**.
 |---|---|---|
 | **3.1 Penser en composants** | 100 % agnostique | Décomposition, props/état, communication, objets et classes (POO en TypeScript) |
 | **3.2 Du vanilla aux frameworks** | Tronc commun + branches | Templates vanilla → Web Components → React / Vue / Svelte ; routage, état global ; audio et vidéo sur mesure |
-| **3.8 Intégration avancée** | CSS, audits, IA | Sass et frameworks CSS, responsive d'application ; accessibilité selon le RGAA ; écoconception ; de la maquette au composant |
+| **3.8 Intégration avancée** | CSS, audits, IA | Sass et frameworks CSS, responsive d'application ; accessibilité selon le RGAA ; écoconception ; de la maquette au composant ; piloter un agent de code |
 | **3.3 Le serveur et les données** | REST, SQL, droits | API REST classique, BDD ; sessions et droits ; back office (CRUD, téléversement, sauvegarde) ; modéliser une interface (états, transitions) |
 | **3.4 Structures de données et complexité** | 100 % agnostique | Tableau/objet/Map/Set, piles, files, arbres, graphes ; complexité ; mémoïsation et cache |
 | **3.5 Patterns de conception** | Agnostique (+ hooks React) | Pourquoi des patterns ; création, structure, comportement ; patterns du web (middleware, hooks, flux, repository) |
@@ -101,7 +102,7 @@ R3.DWeb-DI.12, <AC code="AC24.04" court /> et <AC code="AC24.05" court /> ; R3.D
 - <AC code="AC24.02" /> (objets et classes, modéliser une interface, patterns : 3.1.4, 3.3.7, 3.5)
 - <AC code="AC24.03" /> (contrôleurs et routes, rôles et droits, back office : 3.3)
 - <AC code="AC24.04" /> (composants, événements, médias, graphiques interactifs : 3.1, 3.2, 3.6)
-- <AC code="AC24.05" /> (activités IA de chaque chapitre, code généré relu de façon critique : 3.8.4)
+- <AC code="AC24.05" /> (activités IA de chaque chapitre, code généré relu de façon critique : 3.8.4 ; piloter un agent, `AGENTS.md`, relecture d'un *diff* : 3.8.5)
 - <AC code="AC24.06" /> (installer, nommer et configurer un service : 3.7)
 
 > 🤖 **Niveau 3 · Prouver par les tests** — Vous pouvez faire générer du code, à condition
@@ -139,17 +140,27 @@ le passage de la maquette au code : c'est la section 3.8.
 | Séance | Type | Durée | Contenu principal (dans le livre) | Chapitres |
 |---|---|---|---|---|
 | AV1 | TD | 1 h | Sass en bref (variables, maps, mixins, modules) et choix d'un framework CSS (utilitaire ou de composants) | 3.8.1 |
-| AV2 | TP | 2 h | Framework CSS dans le projet de 3.2.2, navigation adaptative, images `srcset`, tests sur téléphone ; exercice « les cartes de l'association, en modules Sass » | 3.8.1 |
+| AV2 | TP | 1 h 30 | Framework CSS dans le projet de 3.2.2, navigation adaptative, images `srcset`, tests sur téléphone (l'exercice « les cartes de l'association, en modules Sass » passe en autonomie) | 3.8.1 |
 | AV3 | TD | 1 h | Du WCAG au RGAA : thématiques, critères, tests, échantillon, taux de conformité | 3.8.2 |
-| AV4 | TP | 2 h | Audit outillé puis manuel (clavier, zoom, lecteur d'écran), grille, corrections, déclaration d'accessibilité | 3.8.2 |
+| AV4 | TP | 1 h 30 | Audit outillé puis manuel (clavier, zoom, lecteur d'écran), grille, corrections, déclaration d'accessibilité (activité IA en travail personnel) | 3.8.2 |
 | AV5 | TD | 1 h | Ce que coûte une page : poids, requêtes, DOM, code inutile ; RGESN | 3.8.3 |
-| AV6 | TP | 2 h | Mesurer puis alléger : images, polices, JavaScript, CSS, cache, fonctionnalités | 3.8.3 |
+| AV6 | TP | 1 h 40 | Mesurer puis alléger : images, polices, JavaScript, CSS, cache, fonctionnalités (activité IA en travail personnel) | 3.8.3 |
 | AV7 | TP | 2 h | De la maquette au composant (séance 1) : points de rupture, jetons de design, découpage, tableau des états | 3.8.4 |
-| AV8 | TP | 2 h | De la maquette au composant (séance 2) : intégration dans le framework de la SAÉ, vérification aux deux largeurs, activité IA (code généré relu de façon critique) | 3.8.4 |
-| AV9 | Épreuve | 2 h | Épreuve de la ressource (prédiction sur papier, audit et correction d'une page fournie, oral sur une correction proposée par une IA) : `docs/enseignant/r3-11-examen.md` (dépôt, non publié ; 1 h 50 de composition) | Évaluation |
-| | | **15 h** | **TP : 10 h** (AV2, AV4, AV6 à AV8) ; hors TP : 5 h (AV1, AV3, AV5, AV9) | |
+| AV8 | TP | 1 h 40 | De la maquette au composant (séance 2) : état « complet », intégration dans le framework de la SAÉ, vérification aux deux largeurs (l'activité IA passe en AV9 ou en autonomie) | 3.8.4 |
+| AV9 | TP | 1 h 40 | Piloter un agent de code : tâches à confier, `AGENTS.md` de l'équipe, demande et plan, relecture d'un *diff* d'agent (avec ou sans agent) | 3.8.5 |
+| AV10 | Épreuve | 2 h | Épreuve de la ressource (prédiction sur papier, audit et correction d'une page fournie, oral sur une correction proposée par une IA) : `docs/enseignant/r3-11-examen.md` (dépôt, non publié ; 1 h 50 de composition) | Évaluation |
+| | | **15 h** | **TP : 10 h** (AV2, AV4, AV6 à AV9) ; hors TP : 5 h (AV1, AV3, AV5, AV10) | |
 
-AV3 à AV8 suivent les notes des chapitres 3.8.2 à 3.8.4. Le déroulé de 3.8.1 (un TP de 3 h) devient
+AV3 à AV9 suivent les notes des chapitres 3.8.2 à 3.8.5.
+
+**Place de 3.8.5 (1 h 40 de TP, prise sur les autres TP) :** la fiche R3.11 place « Intégrer avec une
+IA générative » dans la ressource, et les SAÉ 3.01 et 3.03 demandent un `AGENTS.md` et un agent
+supervisé sur une branche ; aucune séance n'enseignait la méthode. Les 1 h 40 viennent de quatre
+séances, sans toucher à leur cœur : AV2 perd l'exercice Sass en modules (30 min ; le PN 2027 place les
+préprocesseurs en R4.DWeb-DI.07, et la note de 3.8.1 prévoit déjà de les alléger), AV4 et AV6 donnent
+leur activité IA en travail personnel (30 et 20 min ; les notes de 3.8.2 et 3.8.3 le prévoient), AV8
+cède la sienne (20 min) à AV9, où la génération depuis la maquette peut devenir la tâche confiée à un
+agent. Le déroulé de 3.8.1 (un TP de 3 h) devient
 ici 1 h de TD et 2 h de TP : le PN 2027 place les préprocesseurs en R4.DWeb-DI.07 (S4), Sass peut
 donc être allégé au profit du framework CSS et du responsive.
 
@@ -232,7 +243,8 @@ occupaient une séance au PN 2022, relèvent désormais de R3.11 (3.8.3) et de R
 **Calendrier :** B1 (3.1.4) précède F4 (classes et `extends HTMLElement`) ; AV1 et AV2 suivent F5 (3.8.1
 installe Tailwind dans le projet de 3.2.2) ; AV1 à AV6 se placent tôt, parce qu'ils servent les deux
 SAÉ ; B5 et B6 précèdent B8 et la conception de la SAÉ 3.01 ; F8 (State) précède B5 ; B7 précède D8 ;
-D4 et D5 précèdent la mise en ligne de la SAÉ 3.01 ; F9 précède la SAÉ 3.03.
+D4 et D5 précèdent la mise en ligne de la SAÉ 3.01 ; F9 précède la SAÉ 3.03 ; AV9 suit AV8 et
+précède la séance 6 de la SAÉ 3.01 (`AGENTS.md` et tests des droits) et l'activité IA de la SAÉ 3.03.
 
 **PAÉ :** les PAÉ 3.14 (développer), 3.11 (concevoir, SAÉ 3.01) et 3.13 (créer, SAÉ 3.03) sont
 intermédiaires et formatifs. Les deux

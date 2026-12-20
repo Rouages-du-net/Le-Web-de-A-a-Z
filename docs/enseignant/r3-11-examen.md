@@ -11,7 +11,7 @@ au PN 2022) : premier sujet, écrit au lot 6.
 | **Ressource** | R3.11 Intégration avancée, PN 2027 (15 h dont 10 de TP) ; AC24.01 « Produire et optimiser des pages et applications web responsives » et AC24.05 « Exploiter une IA pour accélérer, optimiser et contrôler ses développements » (ce dernier par l'oral : contrôler une correction proposée) |
 | **Chapitres évalués** | 3.8.1 Sass et frameworks CSS · 3.8.2 Accessibilité : auditer selon le RGAA · 3.8.3 Écoconcevoir une interface · 3.8.4 De la maquette au code |
 | **Format** | Prédiction sur papier (30 min) ; audit et correction d'une page fournie, sur machine (1 h 20) ; oral au poste avec une correction « proposée par une IA » à juger (10 min par étudiant, pendant la partie B) |
-| **Durée totale** | 1 h 50 de composition (séance AV9 du plan, 2 h), oral compris dans la partie B |
+| **Durée totale** | 1 h 50 de composition (séance AV10 du plan, 2 h), oral compris dans la partie B |
 | **Note** | /20 : A papier /6, B machine /10, C oral /4 |
 
 ## Conditions
