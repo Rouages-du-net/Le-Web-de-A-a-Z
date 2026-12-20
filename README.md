@@ -11,18 +11,18 @@ L'édition courante suit le **programme national de la LP-BUT MMI de 2027** (PN 
 Comptés sur le contenu par `npm run chiffres` (`scripts/chiffres-livre.mjs`, qui donne aussi le détail par
 partie et les règles de comptage), espace enseignant exclu.
 
-- **191 pages** de contenu (~84 000 lignes MDX), dont **160 chapitres** (ateliers et synthèses compris) et
+- **192 pages** de contenu (~85 000 lignes MDX), dont **161 chapitres** (ateliers et synthèses compris) et
   7 pages de SAÉ
-- 🎮 **197 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **327 quiz prédictifs**
-- 🤖 **126 activités LLM** (composant `LLMActivity`) (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+- 🎮 **198 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **331 quiz prédictifs**
+- 🤖 **127 activités LLM** (composant `LLMActivity`) (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes) et **plans de séances** par ressource du PN
 - 🧭 **Parcours en spirale** : encadrés « Réactiver », révision espacée des quiz, synthèses cumulatives
 - 📦 **5 projets** de départ et corrigés téléchargeables, **11 ateliers** guidés au S5, sujets de SAÉ avec grilles
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **10 annexes** : glossaire (211 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, du PN 2022 au PN 2027, legacy vs moderne, bibliothèque du développeur, spirales du livre
+- 📎 **10 annexes** : glossaire (214 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, du PN 2022 au PN 2027, legacy vs moderne, bibliothèque du développeur, spirales du livre
 
 ## Stack technique
 
@@ -551,6 +551,16 @@ Ce qui reste :
 - **Historique** : les analyses de `docs/` (`docs/pn-2027/`, `docs/audit-completude.md`, plan de révision IA)
   citent encore les chemins, numéros et codes du PN 2022, à dessein ou faute de mise à jour.
 
+**Après le passage, la méthode des agents (décembre 2026).** Les SAÉ 2.01, 3.01, 3.03, 4.DWeb-DI.01 et
+4.DWeb-DI.02 demandaient un `AGENTS.md` et un agent supervisé sur une branche, sans chapitre qui enseigne
+la méthode. « Piloter un agent de code » (3.8.5, R3.11, AC24.05) la donne, sans outil imposé : quoi
+confier (tâche bornée, testable, réversible), spécifier et écrire les tests avant, `AGENTS.md` (convention
+vérifiée et datée, exemple complet pour la SAÉ 3.01), plan, branche, relecture d'un *diff* en commençant
+par les tests, garde-fous, trace et mesure du gain ; son exercice de relecture se fait avec ou sans
+agent. Le plan de R3.11 lui donne une séance de TP de 1 h 40 (AV9), prise sur AV2, AV4, AV6 et AV8 (voir
+l'index du S3) ; les cinq SAÉ y renvoient. La couverture cite aussi, pour AC14.02, le tableau daté des
+familles d'outils IA de 0.5 et, pour AC34.04, MCP dans 5.3.8.
+
 Règles, toujours valables après le passage :
 
 - **Citer les AC par le composant** `<AC code="…" />` (ou `court`) : un code inconnu du PN 2027 fait échouer le
@@ -599,6 +609,8 @@ Règles, toujours valables après le passage :
 - [ ] **Décisions de rentrée, propres à chaque IUT** : npm 11 sur les postes (npm 10 échoue sur le projet
   NestJS) ; pour l'atelier 24, plateforme avec crédits éducation ou machine de l'établissement (les deux
   voies sont déroulées dans la page).
+- [ ] **Chaque rentrée, revérifier les outils IA** : le tableau d'exemples des familles d'outils (0.5, daté),
+  la révision de la spécification MCP citée en 5.3.8 et la liste des outils qui lisent `AGENTS.md` (3.8.5).
 - [ ] **Tableau de classe** : l'essayer sur une vraie archive Moodle de l'établissement (noms de dossiers selon
   la version et la langue de Moodle, remises multiples, identité masquée) et faire valider la mention RGPD de la
   page par le délégué à la protection des données.

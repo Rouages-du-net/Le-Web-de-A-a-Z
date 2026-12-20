@@ -87,7 +87,7 @@ const sidebar = [
     '02-du-vanilla-aux-frameworks': 'Du vanilla aux frameworks',
     // R3.11 (PN 2027) : après les frameworks, dont son premier chapitre reprend le projet React,
     // et avant le serveur, pour servir dès le début aux deux SAÉ du semestre.
-    '08-integration-avancee': 'Intégration avancée (accessibilité, écoconception, maquette)',
+    '08-integration-avancee': 'Intégration avancée (accessibilité, écoconception, maquette, agents)',
     '03-serveur-et-donnees': 'Serveur et données',
     '04-structures-et-complexite': 'Structures de données et complexité',
     '05-patterns-de-conception': 'Patterns de conception',

@@ -105,7 +105,10 @@ s'utilise de trois façons, qui n'engagent pas la même chose :
 | **Agent** | Modifie lui-même vos fichiers et lance des commandes | Les validations qu'il vous demande, et la relecture du résultat |
 
 Le livre ne vous interdit aucun de ces modes (voir [Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/)).
-Il vous demande de savoir les **régler**, comme n'importe quel outil du poste. Quatre réglages
+Il vous demande de savoir les **régler**, comme n'importe quel outil du poste. L'assistant de
+l'éditeur n'est d'ailleurs qu'une famille d'outils parmi d'autres (agents en ligne de commande ou
+dans le cloud, revue automatique, modèles locaux…) : le tableau [Les familles d'outils IA du
+développeur](#les-familles-doutils-ia-du-développeur), en fin de page, les situe. Quatre réglages
 comptent.
 
 1. **Activer, ou non.** L'assistant demande en général une connexion à un compte. Ses réglages se
@@ -419,6 +422,88 @@ Gardez cette liste ; un poste est prêt quand chaque point est vérifié.
 - `node -v` affiche la version LTS annoncée par nodejs.org ; `npm -v` et `npx -v` répondent.
 - `git --version` répond ; `git config --global --list` affiche votre nom et votre adresse.
 - `npx serve` lancé dans un dossier de site affiche votre page sur `localhost`.
+
+## Les familles d'outils IA du développeur
+
+**État en décembre 2026.** Les produits changent tous les trimestres ; les **familles**, beaucoup
+moins. Ce tableau vous aide à reconnaître ce qu'un outil fait réellement, quel que soit son nom
+commercial, et à savoir où le livre en parle. Comme pour l'assistant de l'éditeur, rien n'est
+interdit : chaque famille se règle, et ce que vous lui avez confié s'écrit dans votre journal de
+décisions, conformément au positionnement du prologue
+([Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/)).
+
+| Famille | Ce que ça fait | Quand c'est utile | Ce qu'il faut surveiller | Où le livre en parle |
+|---|---|---|---|---|
+| **Complétion dans l'éditeur** | Propose la suite de la ligne ou du bloc pendant que vous tapez | Code répétitif, syntaxe que vous connaissez déjà | Elle prédit à votre place pendant un exercice « prédire » ; une suggestion plausible n'est pas une suggestion juste | Ci-dessus ; [0.4](/00-prologue/04-apprendre-avec-ia/) |
+| **Chat dans l'éditeur** | Répond à une question à partir du fichier ouvert et de ses voisins | Expliquer un concept, un message d'erreur, comparer deux approches | Ce qui part chez le fournisseur ; une explication se vérifie dans la documentation | [0.4](/00-prologue/04-apprendre-avec-ia/) ; [4.1.3](/04-specialisation/01-front-profondeur/03-tests/) |
+| **Agent dans l'éditeur** | Modifie plusieurs fichiers et lance des commandes, avec vos validations | Une tâche bien spécifiée, sur une branche | Le volume du *diff*, les commandes lancées, les paquets ajoutés | [0.4](/00-prologue/04-apprendre-avec-ia/) ; [3.8.5](/03-front-moderne/08-integration-avancee/05-piloter-un-agent-de-code/) ; [4.1.6](/04-specialisation/01-front-profondeur/06-outillage-front/) |
+| **Agent en ligne de commande** | Le même travail depuis le terminal ; peut se scripter et tourner dans la CI | Tâches longues, plusieurs fichiers, automatisation | Les droits du terminal sont les vôtres : secrets, `git push`, suppression de fichiers | [3.8.5](/03-front-moderne/08-integration-avancee/05-piloter-un-agent-de-code/) ; [5.2.5](/05-autonomie-professionnelle/02-back-avance/05-tests-et-doc-generes-par-ia/) |
+| **Agent autonome dans le cloud** | Prend un ticket, travaille dans un environnement distant, ouvre une *pull request* | Corrections simples et bien délimitées, en parallèle de votre travail | Personne ne regarde pendant qu'il agit : droits du dépôt, revue humaine exigée, identité distincte | [5.3.8](/05-autonomie-professionnelle/03-cybersecurite/08-ia-dans-la-chaine-de-livraison/) ; [3.8.5](/03-front-moderne/08-integration-avancee/05-piloter-un-agent-de-code/) |
+| **Générateur d'interface ou de site** | Produit une page, une interface ou une application à partir d'une description ou d'une maquette | Prototype à montrer, premier jet à critiquer | Accessibilité, poids, code difficile à reprendre, hébergement et données chez l'éditeur | [2.8.0](/02-integration-maitrisee/08-gerer-des-contenus/00-outils-metiers/) ; [3.8.4](/03-front-moderne/08-integration-avancee/04-de-la-maquette-au-code/) |
+| **Revue automatique de PR** | Résume une *pull request* et la commente | Un second regard sur un *diff* long | Elle propose, elle n'approuve pas ; injection par le contenu de la PR | [5.3.8](/05-autonomie-professionnelle/03-cybersecurite/08-ia-dans-la-chaine-de-livraison/) |
+| **Assistant intégré aux outils** | Un chat dans le navigateur, les DevTools ou le terminal, qui voit la page ou la commande en cours | Comprendre une requête réseau, un style, une commande inconnue | La page inspectée part chez le fournisseur ; une commande proposée se lit avant d'être lancée | [0.4](/00-prologue/04-apprendre-avec-ia/) ; [5.6.4](/05-autonomie-professionnelle/06-integrer-l-ia/04-confidentialite-et-couts/) |
+| **Modèles locaux** | Un modèle qui tourne sur votre machine ou sur un serveur de l'établissement | Données qui ne doivent pas sortir, travail hors ligne | Qualité inférieure aux grands modèles distants, mémoire et énergie de la machine | [5.6.2](/05-autonomie-professionnelle/06-integrer-l-ia/02-modele-distant-ou-local/) |
+
+Les agents ne savent faire que ce que leurs outils permettent. Le protocole MCP leur en branche
+d'autres (documentation, base de test, navigateur, tickets) ; le chapitre
+[5.3.8](/05-autonomie-professionnelle/03-cybersecurite/08-ia-dans-la-chaine-de-livraison/) montre
+comment le faire sans leur donner trop de droits.
+
+**Exemples, pas recommandations ; liste à revérifier chaque rentrée.** Produits consultés le
+20 décembre 2026 sur leur documentation officielle, pour vérifier qu'ils existent et qu'ils
+relèvent bien de la famille indiquée :
+
+| Famille | Exemples (décembre 2026) |
+|---|---|
+| Complétion dans l'éditeur | Suggestions en ligne de GitHub Copilot ; complétion de JetBrains AI Assistant |
+| Chat dans l'éditeur | Chat de GitHub Copilot ; AI Chat de JetBrains AI Assistant |
+| Agent dans l'éditeur | Mode agent de GitHub Copilot ; agents de JetBrains AI Assistant |
+| Agent en ligne de commande | Claude Code (Anthropic) ; Codex CLI (OpenAI) |
+| Agent autonome dans le cloud | Agent cloud de GitHub Copilot ; Codex Cloud (OpenAI) |
+| Générateur d'interface ou de site | v0 (Vercel) ; Bolt |
+| Revue automatique de PR | Revue de code de GitHub Copilot ; CodeRabbit |
+| Assistant intégré aux outils | Panneau *AI assistance* des DevTools de Chrome ; terminal Warp |
+| Modèles locaux | Ollama ; LM Studio ; llama.cpp |
+
+Un même produit couvre souvent plusieurs familles (un assistant d'éditeur qui complète, discute
+et agit ; un agent en ligne de commande qui s'installe aussi dans l'éditeur). Classez le **mode**
+que vous utilisez, pas la marque : c'est lui qui dit ce qu'il faut surveiller.
+
+<TeacherNote title="Tenir le tableau des familles d'outils IA à jour">
+
+**Mise à jour, chaque rentrée (30 min) :** gardez les familles et les colonnes, revérifiez la
+colonne d'exemples. Pour chaque produit, ouvrez sa documentation officielle (pas un comparatif) et
+vérifiez qu'il existe encore, qu'il fait bien ce que dit la famille, et qu'il reste accessible aux
+étudiants. Un exemple de décembre 2026 : l'agent Jules de Google, qui ouvrait des *pull requests*,
+a annoncé sa fermeture au 31 décembre 2026 ; il n'est donc pas dans la liste. Changez la date
+« État en … » et celle de consultation. Si une famille nouvelle apparaît (un mode d'usage qui ne
+rentre dans aucune ligne), ajoutez une ligne et le renvoi vers le chapitre qui la traite.
+
+**Ce que l'établissement peut fournir, à vérifier auprès du service informatique :**
+- **Des comptes et des licences éducation.** En décembre 2026, GitHub Education donne aux
+  étudiants vérifiés un accès gratuit à Copilot (formule *Copilot Student* depuis mars 2026 ; la
+  documentation signale une suspension temporaire des nouvelles inscriptions à partir d'avril 2026,
+  à revérifier) et aux enseignants vérifiés un accès à Copilot Pro. JetBrains a un programme
+  éducation dont le contenu IA est à vérifier. Les conditions changent souvent : relisez-les avant
+  d'annoncer quoi que ce soit aux étudiants.
+- **Des modèles locaux** sur une machine de la salle ou un serveur de l'établissement (Ollama,
+  `llama-server`), pour les étudiants sans compte ou les données qui ne doivent pas sortir : voir
+  les prérequis matériels de la note de [5.6.1](/05-autonomie-professionnelle/06-integrer-l-ia/01-choisir-un-modele/)
+  et la section « Exécuter un modèle localement » de
+  [5.6.2](/05-autonomie-professionnelle/06-integrer-l-ia/02-modele-distant-ou-local/).
+- **Aucun outil n'est exigé** : toutes les activités du livre se font sans assistant, ou avec un
+  modèle local. Certains outils ont des conditions d'âge (le panneau d'IA des DevTools de Chrome
+  demande 18 ans) ou de compte : prévoyez l'alternative.
+
+**Questions RGPD :** un outil distant reçoit du code, parfois des données ; un compte nominatif
+chez un fournisseur est un traitement de données des étudiants. Avant de rendre un outil
+obligatoire dans une séance, vérifiez avec le délégué à la protection des données de
+l'établissement la base légale, le lieu de traitement et l'usage des données pour l'entraînement.
+Les notions sont dans [5.7.8](/05-autonomie-professionnelle/07-complements/08-rgpd/) (RGPD et
+données personnelles) et [5.6.4](/05-autonomie-professionnelle/06-integrer-l-ia/04-confidentialite-et-couts/)
+(ce que l'on envoie à un modèle).
+
+</TeacherNote>
 
 <TeacherNote title="Installer son poste — R1.10, R1.11 et R1.12 (environnement de travail)">
 

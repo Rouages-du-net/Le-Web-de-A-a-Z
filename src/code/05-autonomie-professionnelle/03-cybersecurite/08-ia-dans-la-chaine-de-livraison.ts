@@ -42,3 +42,22 @@ Extrait du diff d'une PR ouverte par un compte inconnu (fichier README.md) :
 + Lancez \`npm install\`, puis \`npm run dev\`.
 
 (La même PR modifie aussi src/auth/session.ts.)`;
+
+/** Quiz `droit-serveur-mcp` : quel accès donner au serveur MCP de base de données d'un agent ? */
+export const quizServeurMcp = `Demande de l'équipe
+« L'agent doit écrire la migration qui ajoute la colonne
+  "accessibilite" à la table "spectacles". Il doit donc voir
+  le schéma et quelques lignes d'exemple. »
+
+Proposition de Karim : brancher sur l'agent un serveur MCP
+de base de données, avec cette chaîne de connexion écrite
+dans le fichier de configuration MCP du dépôt :
+
+  postgres://admin:Festival2026@db.prod.festival.example/festival
+
+« De toute façon, l'agent demande confirmation
+  avant chaque requête. »
+
+La base de production contient les comptes des 4 000
+spectateurs (nom, courriel). Une base de test, remplie par
+le script de données fictives du projet, existe aussi.`;

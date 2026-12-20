@@ -53,7 +53,7 @@ export const COUVERTURE: Couverture[] = [
   },
   {
     code: 'AC14.02', etat: 'couvert',
-    chapitres: '0.4 Apprendre avec l’IA (« Comment un modèle de langage produit une réponse », « Où les modèles se trompent encore ») · 0.5 Installer son poste (« Configurer un assistant IA dans l’éditeur ») · 2.6.1 Un premier serveur (« Documenter son code avec l’IA, puis vérifier ») · activités IA des parties 1 et 2 (1.1.3, 1.2.2, 1.2.5, 1.4.5, 2.3.4, 2.6.1) · séances IN12 (R1.10), I5 (R2.11) et SV5 (R2.12) · 0.6 Le PAÉ (« L’IA et le PAÉ » : le journal de décisions comme trace) · prolongé au S3 par 3.8.4 De la maquette au composant (code généré relu de façon critique)',
+    chapitres: '0.4 Apprendre avec l’IA (« Comment un modèle de langage produit une réponse », « Où les modèles se trompent encore ») · 0.5 Installer son poste (« Configurer un assistant IA dans l’éditeur », tableau daté « Les familles d’outils IA du développeur ») · 2.6.1 Un premier serveur (« Documenter son code avec l’IA, puis vérifier ») · activités IA des parties 1 et 2 (1.1.3, 1.2.2, 1.2.5, 1.4.5, 2.3.4, 2.6.1) · séances IN12 (R1.10), I5 (R2.11) et SV5 (R2.12) · 0.6 Le PAÉ (« L’IA et le PAÉ » : le journal de décisions comme trace) · prolongé au S3 par 3.8.4 De la maquette au composant (code généré relu de façon critique) et 3.8.5 Piloter un agent de code',
   },
   {
     code: 'AC14.03', etat: 'couvert',
@@ -90,7 +90,7 @@ export const COUVERTURE: Couverture[] = [
   },
   {
     code: 'AC24.05', etat: 'couvert',
-    chapitres: '3.8.4 De la maquette au composant · activités IA de 3.8.2, 3.8.3 et 3.3.7 · activités IA des parties 3 et 4 (niveaux de supervision « Prouver par les tests » et « Spécifier et superviser un agent ») · SAÉ 3.01 (journal des usages de l’IA) · 4.1.3 Tests front-end (« Générer des tests avec l’IA ») · 4.1.6 Outiller un projet front (dépendances proposées par l’IA, vérifiées) · SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 (agent supervisé sur une branche, charte AGENTS.md, journal ; grilles et traces pour le PAÉ 4.14) · 0.6 Le PAÉ (« L’IA et le PAÉ »)',
+    chapitres: '3.8.4 De la maquette au composant · 3.8.5 Piloter un agent de code (tâches à confier, spécification, AGENTS.md, relecture du diff, garde-fous, mesure) · activités IA de 3.8.2, 3.8.3 et 3.3.7 · activités IA des parties 3 et 4 (niveaux de supervision « Prouver par les tests » et « Spécifier et superviser un agent ») · SAÉ 3.01 (journal des usages de l’IA) · 4.1.3 Tests front-end (« Générer des tests avec l’IA ») · 4.1.6 Outiller un projet front (dépendances proposées par l’IA, vérifiées) · SAÉ 4.DWeb-DI.01 et 4.DWeb-DI.02 (agent supervisé sur une branche, charte AGENTS.md, journal ; grilles et traces pour le PAÉ 4.14) · 0.6 Le PAÉ (« L’IA et le PAÉ »)',
   },
   {
     code: 'AC24.06', etat: 'couvert',
@@ -111,7 +111,7 @@ export const COUVERTURE: Couverture[] = [
   },
   {
     code: 'AC34.04', etat: 'couvert',
-    chapitres: '5.2.5 Tests et documentation générés par l’IA · 5.3.4 Intégration et déploiement continus · 5.3.8 L’IA dans la chaîne de livraison · 5.3.10 Tests de bout en bout (tests générés, mis à l’épreuve) · 5.4.1 De l’idée au déploiement (agents dans le projet) · 0.6 Le PAÉ (« L’IA et le PAÉ ») · 6.1.2 Stratégie de test (tests spécifiés avant d’être générés) · 6.3.1 Microservices et livraison (livraison continue, contrat spécifié avant le code)',
+    chapitres: '5.2.5 Tests et documentation générés par l’IA · 5.3.4 Intégration et déploiement continus · 5.3.8 L’IA dans la chaîne de livraison (dont MCP : outils combinés à un agent) · 5.3.10 Tests de bout en bout (tests générés, mis à l’épreuve) · 5.4.1 De l’idée au déploiement (agents dans le projet) · 0.6 Le PAÉ (« L’IA et le PAÉ ») · 6.1.2 Stratégie de test (tests spécifiés avant d’être générés) · 6.3.1 Microservices et livraison (livraison continue, contrat spécifié avant le code)',
   },
   {
     code: 'AC34.05', etat: 'couvert',
