@@ -1,6 +1,10 @@
 <!-- Audit du 3 décembre 2026 : ce qui manque pour que le livre soit autoporteur et couvre le PN. Document interne, non publié. -->
 # Audit de complétude — « Le Web de A à Z » (BUT MMI, parcours DWeb-DI)
 
+> **Document historique (3 et 4 décembre 2026).** Audit fait contre le PN 2022 : les codes de ressources
+> et d'AC sont ceux du PN 2022, les chemins, numéros de chapitre et chiffres sont ceux du dépôt à cette date,
+> avant le passage au PN 2027. Le texte n'est pas mis à jour ; correspondance des codes dans `src/data/correspondance-pn.ts` (annexe « Du PN 2022 au PN 2027 »), pages déplacées depuis dans `src/data/chemins-deplaces.ts`.
+
 > **État : traité** les 3 et 4 décembre 2026 (PR #13 à #17). Les points restants, qui relèvent d'un humain, sont dans la feuille de route du README. Ce document est conservé comme trace de l'audit.
 
 Date : 2026-12-03. Périmètre : `src/content/docs` (117 fichiers MDX, dont 98 chapitres hors index, prologue et annexes), comparé au PN 2022 (annexe 19), compétence C4, parcours DWeb-DI, S1 à S6.

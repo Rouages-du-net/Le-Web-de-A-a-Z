@@ -2,12 +2,17 @@
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
+Conforme au PN 2027 (lot 6 : relecture des sujets du S1 et du S2, décembre 2026) : codes, intitulés et
+renvois aux chapitres vérifiés ; scénario Apache rejoué (mêmes codes à chaque étape) ; la voie A
+(Caddy) reçoit une panne de traversée, qui lui manquait pour suivre le barème de B, et une règle
+pour les postes Windows sans WSL (l'ancienne compensation ne retombait pas sur 20).
+
 | | |
 |---|---|
-| **Ressource** | R1.12 Hébergement, PN 2027 (AC14.04 « Déployer un site web en utilisant une solution d'hébergement standard » ; l'environnement de travail relève de la composante essentielle CE4.04). Au PN 2022 : R1.13 |
+| **Ressource** | R1.12 Hébergement, PN 2027 (15 h dont 10 de TP ; AC14.04 « Déployer un site web en utilisant une solution d'hébergement standard » ; l'environnement de travail relève de la composante essentielle CE4.04). Au PN 2022 : R1.13 |
 | **Chapitres évalués** | 1.5.1 Le terminal et le système · 1.5.2 Internet et ses protocoles · 1.5.3 Serveur local et déploiement · rappels de 1.1.1 Le navigateur et les requêtes et 1.1.4 Git, premiers pas (GitHub Pages) |
-| **Format** | Questions de lecture et de prédiction sur papier (30 min) ; diagnostic et réparation d'un serveur sur machine (1 h), avec un journal d'intervention ; oral au poste (10 min) |
-| **Durée totale** | 1 h 30 de composition, plus 10 min d'oral |
+| **Format** | Questions de lecture et de prédiction sur papier (30 min) ; diagnostic et réparation d'un serveur sur machine (1 h), avec un journal d'intervention ; oral au poste (10 min par étudiant, pendant la partie B) |
+| **Durée totale** | 1 h 30 de composition (séance HB8 du plan, 1 h 30), oral compris dans la partie B |
 | **Note** | /20 : A papier /7, B machine /9, C oral /4 |
 
 ## Conditions
@@ -22,6 +27,8 @@ Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 - **Labo** : le labo du chapitre 1.5.3, voie B (Apache sous Linux ou WSL). Pour les postes macOS
   ou Windows sans WSL, la voie A (Caddy) est fournie plus bas, avec des pannes équivalentes.
   L'étudiant doit avoir les droits `sudo` sur son poste (ou sur la machine virtuelle de TP).
+- **Oral** : pendant la partie B, au poste. En une heure, un examinateur fait passer six
+  étudiants ; au-delà, prévoyez un second examinateur, ou l'oral au début d'une séance suivante.
 - **Préparation** : l'enseignant (ou l'étudiant, en début d'épreuve, sur consigne) lance le
   script de préparation. Il ne doit pas être lu avant l'épreuve : il contient les pannes.
 
@@ -215,8 +222,9 @@ Remise à zéro après l'épreuve : `sudo a2disconf examen`, `sudo rm /etc/apach
 
 ### Corrigé (B)
 
-Le scénario a été rejoué sur Apache 2.4.58 (Ubuntu), avec `www-data` comme compte du serveur. Les
-codes obtenus à chaque étape :
+Le scénario a été rejoué sur Apache 2.4.58 (Ubuntu), avec `www-data` comme compte du serveur (de
+nouveau en décembre 2026, avec le script ci-dessus : mêmes codes, `AH00035` et `AH00132` dans
+`error.log`). Les codes obtenus à chaque étape :
 
 | Étape | `/festival/` | `programme.html` | affiche | `/archives/` | `/archives` |
 |---|---|---|---|---|---|
@@ -286,13 +294,32 @@ consigne :
 }
 ```
 
-Puis, sous macOS ou Linux, `chmod 000 sites/festival/programme.html` (Caddy tourne sous le compte
-de l'étudiant : un `600` resterait lisible). Pannes : alias faux (404 sur `/archives/`, 302 sur
-`/archives`), fichier illisible (403, `"status":403` dans `logs/acces.log`), et modification du
-`Caddyfile` sans effet tant que `caddy reload` n'est pas lancé. Vérifié avec Caddy 2 lancé sous un
-compte non administrateur : 403 sur le fichier en `000`, 404 puis 200 sur `/archives/` après
-`caddy reload`. Sous Windows sans WSL, la panne de droits n'existe pas : notez la question de
-droits de A1 sur 2,5 points au lieu de 1,5 et retirez la panne du barème B.
+Puis, sous macOS ou Linux, deux pannes de droits (Caddy tourne sous le compte de l'étudiant : un
+`600` sur un fichier resterait lisible) :
+
+```bash
+chmod 000 sites/festival/programme.html   # panne : fichier illisible
+chmod u-x sites/festival/images           # panne : dossier non traversable (rw-)
+```
+
+Les quatre pannes suivent alors le barème de B :
+
+| Barème (voie B) | Voie A | Symptôme | Preuve et correction |
+|---|---|---|---|
+| Panne 1 : activation et rechargement | `Caddyfile` modifié sans effet | Toujours 404 après la correction de l'alias | `caddy reload` (le serveur lit sa configuration au démarrage) |
+| Panne 2 : traversée | `images/` sans `x` | 403 sur l'affiche seule | `ls -ld sites/festival/images` (`drw-r-xr-x` : Caddy tourne sous le compte propriétaire, qui n'a plus `x` ; les droits des autres ne valent pas pour lui) ; `chmod u+x` |
+| Panne 3 : lecture | `programme.html` en `000` | 403 sur `programme.html` | `ls -l` ; `chmod 644` |
+| Panne 4 : alias | `archive-2025` | 404 sur `/archives/`, 302 sur `/archives` | `ls sites` contre le `Caddyfile` ; corriger, recharger |
+
+Le 403 apparaît dans `logs/acces.log` (`"status":403`) ; la cause se lit dans le terminal où
+tourne Caddy, ou se prouve par `ls -l`. Vérifié en décembre 2026 avec Caddy 2.6.2 lancé sous un
+compte non administrateur : 403 sur le fichier en `000` et sur l'affiche, 404 puis 200 sur
+`/archives/` après `caddy reload`, 302 sur `/archives`, tout en 200 après `chmod u+x` et
+`chmod 644`.
+
+Sous Windows sans WSL, aucune des deux pannes de droits n'existe : notez la partie B sur les
+5,5 points restants (pannes 1 et 4, état final, procédure) et ramenez la note sur 9 (règle de
+trois). Mieux : faites passer ces étudiants sur une machine virtuelle Linux ou sous WSL.
 
 ### Barème B (/9)
 

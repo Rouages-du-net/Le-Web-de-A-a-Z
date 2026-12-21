@@ -2,12 +2,19 @@
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
+Conforme au PN 2027 (lot 6 : relecture des sujets du S1 et du S2, décembre 2026) : codes, intitulés et
+renvois aux chapitres vérifiés ; partie A recompilée et réexécutée, projet de la partie B
+réinstallé et corrigé rejoué (mêmes résultats). Le kata de 2.4.4, sorti du plan, n'est plus
+cité ; une question d'oral porte sur le versionnement, que le PN 2027 ajoute à la ressource.
+**Placement** : le plan de R2.12 (index de la partie 2) ne réserve pas de créneau pour cette
+épreuve de 2 h 20 ; elle se place selon l'organisation locale (voir « Durée totale »).
+
 | | |
 |---|---|
-| **Ressource** | R2.12 Développement web, PN 2027 (AC14.03), avec ses « compléments algorithmiques » ; la partie SQL touche aussi AC14.05, porté par R2.13 Système d'information. Au PN 2022 : R2.13 |
-| **Chapitres évalués** | 2.2.1 à 2.2.4 TypeScript · 2.4.1 à 2.4.4 Algorithmique · 2.6.1 Un premier serveur · 2.6.2 Modéliser et stocker |
-| **Format** | Prédiction sur papier (35 min) ; programmation sur machine dans un projet fourni (1 h 45) ; oral au poste (10 min) |
-| **Durée totale** | 2 h 20 de composition, plus 10 min d'oral |
+| **Ressource** | R2.12 Développement Web, PN 2027 (20 h dont 15 de TP) ; AC14.03 « Générer des vues à partir de données structurées », avec les « compléments algorithmiques » et le MVC de la fiche ; la partie SQL touche aussi AC14.05 « Modéliser les données d'un site web », porté par R2.13 Système d'information. Le versionnement (2.5.1, 2.5.2) est évalué à l'oral ; la documentation générée par IA (séance SV5) relève d'AC14.02, évalué en SAÉ 2.01, pas ici. Au PN 2022 : R2.13 |
+| **Chapitres évalués** | 2.2.1 à 2.2.4 TypeScript · 2.4.1 à 2.4.3 Algorithmique (le kata de 2.4.4 est hors plan) · 2.6.1 Un premier serveur · 2.6.2 Modéliser et stocker · à l'oral, 2.5.1 Git au quotidien et mise en ligne |
+| **Format** | Prédiction sur papier (35 min) ; programmation sur machine dans un projet fourni (1 h 45) ; oral au poste (10 min par étudiant, pendant la partie B) |
+| **Durée totale** | 2 h 20 de composition, oral compris dans la partie B. Le plan de 20 h n'a pas de créneau pour l'épreuve : elle se place sur un créneau d'examen de l'établissement, hors des heures de la ressource, ou sur ces heures en retirant une séance du plan ; le choix revient à l'équipe |
 | **Note** | /20 : A papier /6, B machine /10, C oral /4 |
 
 ## Conditions
@@ -25,6 +32,8 @@ Contenu réservé aux enseignants, non publié (voir [README](README.md)).
   dossier après un `npm install` fait par l'enseignant : pas de réseau nécessaire pendant
   l'épreuve). Vérifiez avant l'épreuve que `npm run check`, `npm run db:init` et `npm run dev`
   fonctionnent sur un poste.
+- **Oral** : pendant la partie B, au poste. En 1 h 45, un examinateur fait passer dix étudiants ;
+  au-delà, prévoyez un second examinateur.
 - **Rendu** : le dossier `src/` et `schema.sql`, sans `node_modules` ni `materiautheque.db`.
 
 ## Partie A : prédire (papier, 35 min, /6)
@@ -131,7 +140,9 @@ de `req.params.id` ?
 ### Réponses attendues (A)
 
 Sorties obtenues en compilant avec `tsc` 5.9 (`strict`) et en exécutant le code (Node 22,
-better-sqlite3, Express 5).
+better-sqlite3, Express 5). Revérifiées en décembre 2026 (TypeScript 5.9.3, better-sqlite3 13.2,
+Express 5.3) : `tsc` signale exactement les lignes 8, 9, 11, 13, 18 de A1 et la ligne du `never`
+de A2.
 
 | | Réponse | Chapitre |
 |---|---|---|
@@ -423,6 +434,10 @@ import { validerEmprunt } from './validation.ts';
 
 Vérifié avec TypeScript 5.9 (`npm run check` sans erreur), `tsx`, Express 5 et better-sqlite3 :
 toutes les assertions passent, et les essais HTTP donnent les résultats du tableau plus bas.
+Rejoué en décembre 2026 avec le `package.json` ci-dessus (TypeScript 5.9.3, better-sqlite3 13.2,
+Express 5.3, Node 22) : mêmes résultats, requêtes fausses comprises. Les plages `^5.7.0` et
+`^13.0.0` gardent TypeScript 5 et better-sqlite3 13 : ne les élargissez pas sans rejouer le
+corrigé.
 
 ```ts
 // src/algos.ts
@@ -595,6 +610,10 @@ Deux questions (1 pt chacune) et une modification en direct (2 pts), sans IA.
 - « Dessinez la pile d'appels de `compterDansRayon` sur votre arbre de test. »
 - « Votre `listerDisponibles` : expliquez pourquoi la condition `e.fin IS NULL` est dans le `ON` et
   pas dans le `WHERE`. » (Ou, s'il a écrit `NOT IN`, l'inverse.)
+- « Vous avez commité B1 et B2, puis B3 a tout cassé et n'est pas commité. Comment revenir à
+  l'état du dernier commit pour ce seul fichier ? Et si le commit fautif était déjà poussé ? »
+  (`git restore` ; `git revert` plutôt que réécrire l'historique partagé. 2.5.1 « Annuler sans
+  paniquer ».)
 - « Quelle est la complexité de `compterParCategorie` si la liste double ? Et d'un tri ? » (Ordre
   de grandeur seulement : le S3 formalise.)
 

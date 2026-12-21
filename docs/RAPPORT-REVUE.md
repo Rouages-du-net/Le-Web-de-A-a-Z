@@ -1,6 +1,8 @@
 # Rapport de revue qualité — Le Web de A à Z
 
-> **Document historique** (25 juillet 2026). Le livre a été profondément revu depuis : voir la feuille de route du README et `docs/audit-completude.md`.
+> **Document historique (25 juillet 2026).** Le livre a été profondément revu depuis : les codes sont ceux
+> du PN 2022, les chemins, numéros et comptes (pages, composants) ceux du dépôt à cette date. Le texte n'est
+> pas mis à jour ; correspondance des codes dans `src/data/correspondance-pn.ts` (annexe « Du PN 2022 au PN 2027 »), pages déplacées depuis dans `src/data/chemins-deplaces.ts`. Suite : feuille de route du README.
 
 *Revue complète effectuée le 25 juillet 2026 (véracité, cohérence, compréhensibilité, intégrité technique).*
 

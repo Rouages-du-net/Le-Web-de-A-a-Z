@@ -418,7 +418,7 @@ ses closures, la plupart deviennent inutiles ou triviaux.
 
 **P19 — Ne programmez pas par coïncidence**
 Source : 📗 Pragmatic Programmer, tip #44
-Chapitres : 4.1.1 State management avancé · 4.2.4 Sécurité web fondamentale
+Chapitres : 4.1.1 State management avancé · 4.3.6 Sécurité web fondamentale
 
 > « Programmez délibérément. Pouvez-vous expliquer *pourquoi*
 > votre code fonctionne, et pas juste *que* il fonctionne ? »
@@ -637,7 +637,7 @@ maintenant suffisamment de bagage pour exercer votre jugement.
 | 16 | Refactoring = jardinage | 📕 R + 📗 PP | 3 | 3.2.4 |
 | 17 | Les tests racontent une histoire | 📘 CC + 📕 SEG | 3 | 2.4.4, 3.3.2, 4.1.3 |
 | 18 | Le pattern Observer | 📓 GoF | 3 | 3.1.3, 3.5.4 |
-| 19 | Programmation délibérée | 📗 PP | 4 | 4.1.1, 4.2.4 |
+| 19 | Programmation délibérée | 📗 PP | 4 | 4.1.1, 4.3.6 |
 | 20 | Moindre surprise | 📗 PP + 📘 CC | 4 | 4.1.4 |
 | 21 | Code review = apprentissage | 📕 SEG | 4 | 4.5.2, 5.3.4 |
 | 22 | Estimation honnête | 📗 PP | 4 | 4.3.2 |

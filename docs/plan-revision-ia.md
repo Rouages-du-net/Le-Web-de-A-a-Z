@@ -1,5 +1,9 @@
 # Plan de révision du positionnement IA
 
+> **Document historique (1er décembre 2026).** Le diagnostic et les principes restent la référence de
+> la position IA du livre ; l'inventaire cite les chemins, numéros de chapitre et noms de pages du dépôt à
+> cette date, avant le passage au PN 2027 (édition PN 2022). Le texte n'est pas mis à jour ; correspondance des codes dans `src/data/correspondance-pn.ts` (annexe « Du PN 2022 au PN 2027 »), pages déplacées depuis dans `src/data/chemins-deplaces.ts`.
+
 > **État : traité** (décembre 2026). Toutes les activités prioritaires sont réécrites ; ce document reste la référence de la position IA du livre.
 
 État au 1er décembre 2026. Document de travail pour les enseignants : il n'est pas publié sur le site.

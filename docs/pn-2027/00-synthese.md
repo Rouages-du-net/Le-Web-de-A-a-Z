@@ -1,5 +1,10 @@
 # Passage au PN LP-BUT MMI 2027 : synthèse et plan
 
+> **Document historique (19 décembre 2026 ; état des lots tenu jusqu'au lot 6).** Les analyses citent
+> à dessein les codes du PN 2022 à côté de ceux du PN 2027 : c'est leur objet. Les chemins, numéros de
+> chapitre et de ligne du livre sont ceux du tag `pn-2022-2026`, avant le lot 0. Le texte n'est pas mis à
+> jour ; correspondance des codes dans `src/data/correspondance-pn.ts` (annexe « Du PN 2022 au PN 2027 »), pages déplacées depuis dans `src/data/chemins-deplaces.ts`. Ce qui reste à faire est dans le README racine (« Ce qui reste »).
+
 > **État.** Les recommandations D1 à D6 ci-dessous ont été retenues. Le lot 0 « Fondations » est fait :
 > les données du PN 2027 et la correspondance 2022 → 2027 sont dans `src/data/pn-2027.ts`,
 > `src/data/correspondance-pn.ts` et `src/data/couverture-pn-2027.ts` ; elles produisent les annexes

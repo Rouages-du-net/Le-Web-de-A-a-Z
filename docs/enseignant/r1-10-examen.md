@@ -3,12 +3,16 @@
 Contenu réservé aux enseignants, non publié (voir [README](README.md)). Ne le recopiez ni dans
 une page du livre ni dans une `<TeacherNote>`.
 
+Conforme au PN 2027 (lot 6 : relecture des sujets du S1 et du S2, décembre 2026) : codes, intitulés et
+renvois aux chapitres vérifiés, durée calée sur la séance IN15 du plan, réponses de la partie A
+revérifiées dans Chrome. Le sujet ne change pas sur le fond.
+
 | | |
 |---|---|
-| **Ressource** | R1.10 Intégration, PN 2027 (AC14.01 « Produire des pages web fluides à partir de maquettes graphiques et de recommandations ergonomiques » ; l'épreuve n'évalue pas AC14.02 ni AC14.06, évalués en SAÉ 1.05). Au PN 2022 : R1.11 |
-| **Chapitres évalués** | 1.1.2 HTML, structure du web · 1.1.3 DevTools · 1.2.1 à 1.2.5 HTML sémantique, accessibilité, formulaires, tableaux, médias · 1.3.1 à 1.3.4 CSS : sélecteurs et cascade, modèle de boîte, Flexbox, premiers layouts |
-| **Format** | Trois temps : prédiction sur papier (25 min), intégration sur machine (1 h 15), oral au poste avec modification en direct (10 min par étudiant, pendant ou après l'épreuve) |
-| **Durée totale** | 1 h 40 de composition, plus 10 min d'oral par étudiant |
+| **Ressource** | R1.10 Intégration, PN 2027 (25 h dont 20 de TP) ; AC14.01 « Produire des pages web fluides à partir de maquettes graphiques et de recommandations ergonomiques ». L'épreuve n'évalue pas AC14.02 « Comprendre les bénéfices et limites des IA en termes de génération de code » ni AC14.06 « Construire un site web en utilisant des outils métiers (IA, CMS, low code, no code...) », évalués en SAÉ 1.05. Au PN 2022 : R1.11 |
+| **Chapitres évalués** | 1.1.2 HTML, structure du web · 1.1.3 DevTools · 1.2.1 à 1.2.5 HTML sémantique, accessibilité, formulaires, tableaux, médias · 1.3.1 à 1.3.4 CSS : sélecteurs et cascade, modèle de boîte, Flexbox, premiers layouts. Le PN 2027 ne cite plus les formulaires ni Flexbox au S1 ; le plan les garde (IN5, IN10), l'épreuve aussi |
+| **Format** | Trois temps : prédiction sur papier (25 min), intégration sur machine (1 h 15), oral au poste avec modification en direct (10 min par étudiant, pendant la partie B) |
+| **Durée totale** | 1 h 40 de composition (séance IN15 du plan, 2 h), oral compris dans la partie B |
 | **Note** | /20 : A prédiction /5, B intégration /11, C oral /4 |
 
 ## Conditions
@@ -24,7 +28,9 @@ une page du livre ni dans une `<TeacherNote>`.
   surveillance des écrans. Si le contrôle est impossible, l'oral (C) et la partie A sur papier
   portent l'évaluation : appliquez strictement la règle de plafonnement n° 3.
 - **Partie A** : sur papier, sans machine, avant d'allumer les postes. Ramassée avant la partie B.
-- **Rendu** : un dossier `NOM-Prenom-R111/` (`index.html`, `styles.css`, l'image) déposé sur
+- **Oral** : pendant la partie B, au poste. En 1 h 15, un examinateur fait passer sept étudiants ;
+  au-delà, prévoyez un second examinateur, ou l'oral au début de la séance suivante.
+- **Rendu** : un dossier `NOM-Prenom-R110/` (`index.html`, `styles.css`, l'image) déposé sur
   l'espace de rendu de l'établissement, ou un dépôt Git si le cours l'a utilisé (1.1.4).
 
 ## Partie A : prédire (papier, 25 min, /5)
@@ -92,7 +98,8 @@ l'apparence ?
 
 ### Réponses attendues (A)
 
-Toutes ces réponses ont été vérifiées dans Chromium (calcul de `getBoundingClientRect`).
+Toutes ces réponses ont été vérifiées dans Chromium (calcul de `getBoundingClientRect`, styles
+calculés ; revérifiées en décembre 2026).
 
 | | Réponse | Justification attendue | Chapitre |
 |---|---|---|---|
@@ -269,6 +276,13 @@ Modification : réussie avec prédiction juste (2), réussie après tâtonnement
    en page » plafonné à 1/2,5.
 
 ## Variantes (pour éviter la circulation du sujet)
+
+**Variante « à partir d'une maquette »** (au choix de l'équipe). L'énoncé donne le contenu, pas une
+maquette : la part « à partir de maquettes graphiques » d'AC14.01 est travaillée dans l'atelier
+[Intégrer une maquette](../../src/content/docs/01-fondations/03-css-les-bases/06-integrer-une-maquette.mdx)
+(IN13) et dans la SAÉ 1.05. Une équipe qui veut l'évaluer ici distribue, avec l'énoncé, une
+maquette en zones à deux largeurs (comme celle de l'épreuve de R2.11) et ajoute au critère « Mise
+en page » l'exigence « l'ordre et les proportions suivent la maquette », sans changer le barème.
 
 Changez le domaine et les valeurs ; gardez la structure (navigation, image, trois à quatre
 contenus autonomes, tableau à double entrée, formulaire avec un groupe de choix).

@@ -75,7 +75,7 @@ production, où l'IA sert à produire mais pas à l'oral.
 | R4.DWeb-DI.07 | — | **R** : A7 (paquet suggéré par un assistant, 0,75 pt) ; oral, *diff* de `package.json` proposé par un agent (0,5 pt) | AC24.05 | Pas de version où l'étudiant supervise vraiment un outil |
 | R4.DWeb-DI.08 | — | — | — | Aucune relecture |
 | R5.DWeb-DI.07 | `decisions.md` | **R** : A7, tests générés et score de mutation, 1 pt ; question d'oral « si un agent l'avait écrit » | AC34.04 | Pas de version où l'étudiant combine des outils |
-| R5.DWeb-DI.07, projet court (variante) | J, IA autorisée pour le projet | **J** : journal /3 ; question d'oral « une erreur qu'un assistant a faite » | (AC34.01, AC34.06) | — |
+| R5.DWeb-DI.07, projet court (variante) | J, IA autorisée pour le projet | **J** : journal /3 ; question d'oral « une erreur qu'un assistant a faite » | (AC34.01, AC34.04, AC34.06) | — |
 | R5.DWeb-DI.10 | — | A3 (1 pt) : un job qui confie une PR à un modèle (IA **dans la chaîne**, pas usage personnel) | AC34.04, AC34.05 en appui | L'option « IA autorisée, oral doublé » est annoncée **sans barème** |
 | R5.DWeb-DI.08 (grille) | Livrables produits avec l'IA | AC34.05 noté sur 20 (banc, route relais, sorties, données et coûts, oral) | AC34.05 | Rien à ajouter : la grille évalue l'intégration d'un modèle, pas l'usage personnel, et c'est son objet |
 | R6.DWeb-DI.03 (grille) | Tests générés, démonstration de RA générée | **R** : « Tests générés mis à l'épreuve » 2 pts, « Code généré prouvé » 1,5 pt | AC34.04 | — |
@@ -182,7 +182,7 @@ l'oral (20 minutes), à organiser avec un second examinateur ou une séance à p
   propose de reprendre dans la grille locale la rubrique « Usage de l'IA » de la fiche de trace et,
   pour la soutenance, une question sur un *diff* refusé.
 - **R3.14** : laissée sans question de relecture, parce que son oral est un oral de conseil.
-- **R5.DWeb-DI.07, projet court** : variante non refaite au lot 6 ; à recentrer avant usage
+- **R5.DWeb-DI.07, projet court** : recentré sur la ressource en décembre 2026 (AC34.01, AC34.04, AC34.06 ; 8 h en FS11, épreuve individuelle en FS14)
   (voir son en-tête).
 - **Rejouer** chaque nouvelle question d'oral sur la variante distribuée, comme le demande le
   README ; les réponses attendues renvoient aux chapitres et aux plafonds existants.
