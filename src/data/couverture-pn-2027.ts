@@ -107,7 +107,7 @@ export const COUVERTURE: Couverture[] = [
   },
   {
     code: 'AC34.03', etat: 'couvert',
-    chapitres: '4.4 Dispositifs interactifs · 5.8.1 Graphismes interactifs · 5.8.2 TP réalité virtuelle · 6.2.1 Réalité augmentée avec WebXR · « 3D, jeux vidéo » de R6.DWeb-DI.03 par renvoi à 4.4.3, 5.8.1 et à l’atelier 31 (séance R4 du plan du S6) · ateliers 12, 31 à 34 (13 en complément)',
+    chapitres: '4.4 Dispositifs interactifs · 5.8.1 Graphismes interactifs · 5.8.2 TP réalité virtuelle · 6.2.1 Réalité augmentée avec WebXR · « 3D, jeux vidéo » de R6.DWeb-DI.03 par renvoi à 4.4.3, 5.8.1 et à l’atelier 31 (séance R4 du plan du S6) · ateliers 12, 31 à 35 (35 : application mobile, « applications pour mobile » de R5.DWeb-DI.09) (13 en complément)',
   },
   {
     code: 'AC34.04', etat: 'couvert',
@@ -119,7 +119,7 @@ export const COUVERTURE: Couverture[] = [
   },
   {
     code: 'AC34.06', etat: 'couvert',
-    chapitres: '4.1.2 Performance front-end · 5.1.1 SSR, SSG, ISR · 5.4.0 La boucle UX du projet (mesurer, tester, itérer) · 5.8.2 TP réalité virtuelle (test utilisateur) · 5.3.6 Surveiller en production · 5.3.9 Médias lourds et SaaS · 6.1.2 Stratégie de test (tests d’accessibilité et visuels) · 6.2.1 Réalité augmentée (support et repli) · 6.3.1 Microservices et livraison (objectifs de service) · compléments 5.7.1 PWA, 5.7.2 Accessibilité avancée',
+    chapitres: '4.1.2 Performance front-end · 5.1.1 SSR, SSG, ISR · 5.4.0 La boucle UX du projet (mesurer, tester, itérer) · 5.8.2 TP réalité virtuelle (test utilisateur) · 5.3.6 Surveiller en production · 5.3.9 Médias lourds et SaaS · 6.1.2 Stratégie de test (tests d’accessibilité et visuels) · 6.2.1 Réalité augmentée (support et repli) · 6.3.1 Microservices et livraison (objectifs de service) · atelier 35 Application mobile (hors ligne, batterie, accessibilité mobile, mesurés sur téléphone) · compléments 5.7.1 PWA, 5.7.2 Accessibilité avancée',
   },
   // ── C1 Concevoir ──
   {
@@ -145,7 +145,7 @@ export const COUVERTURE: Couverture[] = [
   { code: 'AC31.01', etat: 'partiel', chapitres: 'sujets de SAÉ 3.01 et 4.DWeb-DI.01 (recommandations) · 5.4.0 La boucle UX du projet (recherche légère, test à cinq personnes, problèmes classés)', aFaire: 'la recommandation ergonomique elle-même relève de R5.05 et R5.06 (Design d’expérience) ; le livre en fait la pratique dans le projet intégrateur' },
   { code: 'AC31.02', etat: 'couvert', chapitres: '5.4.0 La boucle UX du projet (prototyper, mesurer avant et après, itérer) · 5.4.1 De l’idée au déploiement · 4.5.1 Travailler en agile (itérations)' },
   { code: 'AC31.03', etat: 'couvert', chapitres: '5.4.0 La boucle UX du projet (user flows traduits en critères d’acceptation et en tickets) · 4.5.1 Travailler en agile (récits, critères d’acceptation) · 6.3.1 Microservices et livraison (contrats)' },
-  { code: 'AC31.04', etat: 'partiel', chapitres: '5.4.4 Présenter et défendre son projet · R5.DWeb-DI.09 (séance DI10 : présenter le dispositif comme une offre) · 6.3.2 Réussir le stage de fin de cursus (proposition argumentée et défendue, traces pour le PAÉ 6.11)', aFaire: 'le volet entrepreneurial relève de R5.03 et R6.01' },
+  { code: 'AC31.04', etat: 'partiel', chapitres: '5.4.4 Présenter et défendre son projet · R5.DWeb-DI.09 (séance DI10 : présenter le dispositif comme une offre ; atelier 35 : fiche d’offre et coût des magasins d’applications) · 6.3.2 Réussir le stage de fin de cursus (proposition argumentée et défendue, traces pour le PAÉ 6.11)', aFaire: 'le volet entrepreneurial relève de R5.03 et R6.01' },
   { code: 'AC31.05', etat: 'couvert', chapitres: '5.4.1 De l’idée au déploiement · 4.5.1 Travailler en agile · 6.1.2 Stratégie de test (le plan de test comme outil de pilotage) · 6.3.2 Réussir le stage de fin de cursus (cadrage, point hebdomadaire, arbitrages)' },
   { code: 'AC31.06', etat: 'couvert', chapitres: '2.5.3 Accessibilité WCAG · 4.1.2 Performance · 4.1.3 Tests · 4.3.6 Sécurité · 5.2.6 Authentification forte · 5.3.6 Surveiller en production · 5.3.10 Tests de bout en bout · 5.4.2 Documentation · 6.1.2 Stratégie de test · 6.3.1 Microservices et livraison (contrats, observabilité) · 6.3.2 Réussir le stage de fin de cursus (définition de terminé, preuves de qualité)' },
   // ── C2 Communiquer et C3 Créer : seuls les AC auxquels le livre touche ──
