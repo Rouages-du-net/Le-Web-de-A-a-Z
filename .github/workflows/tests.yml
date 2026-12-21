@@ -8,6 +8,10 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
+# Durée : les vérifications les plus longues (playgrounds, axe) tournent dans le job « pages », en
+# parallèle du job « tests » (axe : un job par thème), et chacune ouvre plusieurs onglets à la fois
+# (PW_CONCURRENCE, par défaut le nombre de cœurs du runner, au plus 4). Chaque job refait le build
+# (moins d'une minute) plutôt que de le recevoir en artefact : ces vérifications ne lisent que le HTML.
 jobs:
   tests:
     runs-on: ubuntu-24.04
@@ -26,6 +30,9 @@ jobs:
       # Rapide, sans build : numéros de chapitre cités en texte (« voir 4.3.5 ») comparés aux pages
       - name: Numéros de chapitre cités
         run: npm run check:numeros
+      # Rapide, Node seul : sauvegarde de progression et résultats des revues de diff
+      - name: Sauvegarde de progression (export, import, fusion)
+        run: npm run test:progression
       - name: Types et diagnostics Astro
         run: npm run check
       - name: Pages MDX (syntaxe, imports, exemples)
@@ -43,10 +50,6 @@ jobs:
         run: npm run pdf
       - name: Liens internes (y compris les PDF et les .zip)
         run: npm run check:links
-      - name: Playgrounds (exécution dans Chromium)
-        run: npm run check:playgrounds
-      - name: Accessibilité (axe, WCAG 2.2 A/AA, thèmes clair et sombre)
-        run: npm run check:a11y
       # Budgets de performance, accessibilité, bonnes pratiques et SEO sur des pages
       # représentatives (lighthouserc.json). Rapports HTML joints à l'exécution.
       - name: Lighthouse (budgets)
@@ -60,6 +63,40 @@ jobs:
           name: lighthouse
           path: lighthouse-rapports/
           if-no-files-found: ignore
+
+  # Playgrounds et accessibilité de toutes les pages, en parallèle du job « tests ».
+  pages:
+    name: ${{ matrix.nom }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nom: Playgrounds (exécution dans Chromium)
+            script: check:playgrounds
+          - nom: Accessibilité, thème clair (axe, WCAG 2.2 A/AA)
+            script: check:a11y
+            themes: light
+          - nom: Accessibilité, thème sombre (axe, WCAG 2.2 A/AA)
+            script: check:a11y
+            themes: dark
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+      - name: Compilation
+        run: npm run build
+      - name: Navigateur pour les tests (Chromium)
+        run: npx playwright install --with-deps chromium
+      - name: ${{ matrix.nom }}
+        env:
+          A11Y_THEMES: ${{ matrix.themes }}
+        run: npm run ${{ matrix.script }}
 
   # Le code courant compilé comme l'édition PN 2022 (sous-chemin /2022-2026/, voir « Éditions »
   # dans README.md), pour que le support du sous-chemin ne se dégrade pas : un lien « /… » sans

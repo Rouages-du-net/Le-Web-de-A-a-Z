@@ -9,6 +9,7 @@
 //              se résolvent dans DIST.
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 
 /** Dossier du site compilé (absolu). */
@@ -66,4 +67,31 @@ export async function servir(montages = [{ prefixe: PREFIXE, dist: DIST }]) {
   await new Promise((ok) => serveur.listen(0, ok));
   const origine = `http://localhost:${serveur.address().port}`;
   return { origine, url: origine + montages[0].prefixe, fermer: () => serveur.close() };
+}
+
+/**
+ * Nombre d'onglets Chromium ouverts en même temps par les scripts qui parcourent les pages
+ * (playgrounds, accessibilité). Variable PW_CONCURRENCE ; par défaut le nombre de cœurs,
+ * plafonné à 4. PW_CONCURRENCE=1 retrouve l'ancien parcours page par page.
+ */
+export const CONCURRENCE = (() => {
+  const n = Number.parseInt(process.env.PW_CONCURRENCE ?? '', 10);
+  return n >= 1 ? n : Math.min(4, os.availableParallelism());
+})();
+
+/**
+ * Applique `traiter(element, indice)` à chaque élément, au plus `n` à la fois. Les résultats
+ * sont rendus dans l'ordre des éléments (la sortie ne dépend donc pas de la concurrence).
+ */
+export async function enParallele(elements, n, traiter) {
+  const resultats = new Array(elements.length);
+  let suivant = 0;
+  const ouvrier = async () => {
+    while (suivant < elements.length) {
+      const i = suivant++;
+      resultats[i] = await traiter(elements[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(n, elements.length)) }, ouvrier));
+  return resultats;
 }
