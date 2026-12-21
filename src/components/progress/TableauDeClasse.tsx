@@ -11,12 +11,14 @@ import {
   pageAnswers,
   percent,
   pseudonyms,
+  reviewClassStats,
+  studentReviews,
   studentStats,
   toCsv,
   type LoadedFile,
   type StudentStats,
 } from '@/lib/class-stats';
-import type { PartInfo, QuizInfo } from './ProgressView';
+import type { PartInfo, QuizInfo, RevueInfo } from './ProgressView';
 
 /** Taille maximale d'une archive .zip (octets). */
 const ZIP_MAX_BYTES = 100_000_000;
@@ -28,7 +30,10 @@ interface Refus {
   reason: string;
 }
 
-type SortKey = 'label' | 'moodleId' | 'read' | 'attempted' | 'rate' | 'toReview' | 'last';
+type SortKey = 'label' | 'moodleId' | 'read' | 'attempted' | 'rate' | 'toReview' | 'reviews' | 'gaps' | 'last';
+
+/** Nombre d'écarts manqués affichés par revue (les plus fréquents). */
+const MANQUES_AFFICHES = 3;
 
 const fmtPct = (v: number | null) => (v === null ? '—' : `${Math.round(v)} %`);
 const fmtNum = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
@@ -54,12 +59,26 @@ function download(name: string, content: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** « Revue de diff : fermer le menu » → « Fermer le menu » (la section s'appelle déjà « Revues de diff »). */
+const titreCourt = (t: string) => {
+  const court = t.replace(/^Revue de diff\s*:\s*/i, '');
+  return court.charAt(0).toLocaleUpperCase('fr') + court.slice(1);
+};
+
 const isZip = (f: File) => /\.zip$/i.test(f.name) || /zip/.test(f.type);
 const isJson = (name: string) => /\.json$/i.test(name);
 // fichiers techniques d'une archive (macOS, Windows) : ignorés sans être signalés
 const isNoise = (path: string) => /(^|\/)(__MACOSX\/|\._|\.DS_Store$|Thumbs\.db$)/.test(path);
 
-export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: PartInfo[]; quizzes: QuizInfo[] }) {
+export default function TableauDeClasse({
+  parts,
+  quizzes: catalogue,
+  revues = [],
+}: {
+  parts: PartInfo[];
+  quizzes: QuizInfo[];
+  revues?: RevueInfo[];
+}) {
   const [files, setFiles] = useState<LoadedFile[]>([]);
   const [refus, setRefus] = useState<Refus[]>([]);
   const [ignores, setIgnores] = useState<string[]>([]);
@@ -75,6 +94,9 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
   const totalPages = pages.length;
   const pagePaths = useMemo(() => new Set(pages.map((p) => p.path)), [pages]);
   const quizCatalogue = useMemo(() => catalogue.filter((q) => pagePaths.has(q.path)), [catalogue, pagePaths]);
+  const revueCatalogue = useMemo(() => revues.filter((r) => pagePaths.has(r.path)), [revues, pagePaths]);
+  const revueKeys = useMemo(() => new Set(revueCatalogue.map((r) => r.key)), [revueCatalogue]);
+  const avecRevues = revueCatalogue.length > 0;
 
   // ── Lecture des fichiers ──
   async function charger(list: File[]) {
@@ -100,7 +122,7 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
         const b = parseBackup(text);
         seen.current.set(fp, source);
         count++;
-        ok.push({ source, path: filePath, student: b.student, exportedAt: b.exportedAt, progress: b.progress });
+        ok.push({ source, path: filePath, student: b.student, exportedAt: b.exportedAt, progress: b.progress, revuesDiff: b.revuesDiff });
       } catch (e) {
         ko.push({ source, reason: e instanceof Error ? e.message : 'fichier illisible' });
       }
@@ -185,12 +207,20 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
   const pseudo = useMemo(() => pseudonyms(groups), [groups]);
   const students = useMemo(
     () =>
-      groups.map((g) => ({
-        ...g,
-        stats: studentStats(g.progress, pages),
-        display: anonyme ? `Étudiant ${pseudo.get(g.key)}` : g.label,
-      })),
-    [groups, pages, anonyme, pseudo],
+      groups.map((g) => {
+        const stats = studentStats(g.progress, pages);
+        const reviews = studentReviews(g.revuesDiff, revueKeys);
+        // dernière activité : pages, quiz et revues de diff
+        const dates = [stats.last, ...Object.entries(g.revuesDiff).filter(([k]) => revueKeys.has(k)).map(([, r]) => r.at)];
+        const last = dates.reduce<string | undefined>((a, d) => (d && (!a || Date.parse(d) > Date.parse(a)) ? d : a), undefined);
+        return {
+          ...g,
+          stats: { ...stats, last },
+          reviews,
+          display: anonyme ? `Étudiant ${pseudo.get(g.key)}` : g.label,
+        };
+      }),
+    [groups, pages, anonyme, pseudo, revueKeys],
   );
   const n = students.length;
   const merged = students.filter((s) => s.sources.length > 1);
@@ -213,6 +243,10 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
           return st.attempted ? st.correct / st.attempted : -1;
         case 'toReview':
           return st.toReview;
+        case 'reviews':
+          return s.reviews.faites;
+        case 'gaps':
+          return s.reviews.total ? s.reviews.trouves / s.reviews.total : -1;
         case 'last':
           return st.last ? Date.parse(st.last) : 0;
       }
@@ -229,6 +263,9 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
     const reads = students.map((s) => s.stats.read);
     const attempted = students.reduce((t, s) => t + s.stats.attempted, 0);
     const correct = students.reduce((t, s) => t + s.stats.correct, 0);
+    const gapsFound = students.reduce((t, s) => t + s.reviews.trouves, 0);
+    const gapsTotal = students.reduce((t, s) => t + s.reviews.total, 0);
+    const reviewsDone = students.reduce((t, s) => t + s.reviews.faites, 0);
     const lasts = students.map((s) => s.stats.last).filter((d): d is string => !!d).sort((a, b) => Date.parse(a) - Date.parse(b));
     return {
       mean: n ? reads.reduce((a, b) => a + b, 0) / n : 0,
@@ -236,6 +273,10 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
       attempted,
       correct,
       rate: percent(correct, attempted),
+      gapsFound,
+      gapsTotal,
+      gapsRate: percent(gapsFound, gapsTotal),
+      reviewsMean: n ? reviewsDone / n : 0,
       newest: lasts[lasts.length - 1],
       oldest: lasts[0],
     };
@@ -292,10 +333,38 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
       .slice(0, 15);
   }, [quizCatalogue, students]);
 
+  const reviewStats = useMemo(
+    () =>
+      revueCatalogue.map((r) => {
+        const st = reviewClassStats(r.key, students);
+        const manques = [...st.manques.entries()]
+          .filter(([i, k]) => k > 0 && r.ecarts[i])
+          .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+          .slice(0, MANQUES_AFFICHES)
+          .map(([i, k]) => ({ label: r.ecarts[i]!, count: k }));
+        return { r, st, manques };
+      }),
+    [revueCatalogue, students],
+  );
+
   // ── Exports CSV ──
   const today = new Date().toISOString().slice(0, 10);
   const exportEtudiants = () => {
-    const head = ['Identité', ...(anonyme ? [] : ['Identifiant Moodle']), 'Chapitres lus', 'Chapitres au total', 'Quiz tentés', 'Bonnes réponses', 'Réussite (%)', 'Quiz à revoir (boîte 0)', 'Dernière activité', 'Fichiers'];
+    const head = [
+      'Identité',
+      ...(anonyme ? [] : ['Identifiant Moodle']),
+      'Chapitres lus',
+      'Chapitres au total',
+      'Quiz tentés',
+      'Bonnes réponses',
+      'Réussite (%)',
+      'Quiz à revoir (boîte 0)',
+      ...(avecRevues
+        ? ['Revues de diff faites', 'Revues de diff au total', 'Écarts trouvés', 'Écarts au total', 'Écarts trouvés (%)', 'Signalements sans écart', 'Décisions défendables']
+        : []),
+      'Dernière activité',
+      'Fichiers',
+    ];
     const rows = sorted.map((s) => [
       s.display,
       ...(anonyme ? [] : [s.moodleId ?? '']),
@@ -305,6 +374,17 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
       s.stats.correct,
       percent(s.stats.correct, s.stats.attempted),
       s.stats.toReview,
+      ...(avecRevues
+        ? [
+            s.reviews.faites,
+            revueCatalogue.length,
+            s.reviews.trouves,
+            s.reviews.total,
+            percent(s.reviews.trouves, s.reviews.total),
+            s.reviews.fausses,
+            s.reviews.decisionsJustes,
+          ]
+        : []),
       csvDate(s.stats.last),
       s.sources.length,
     ]);
@@ -318,6 +398,38 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
     );
     download(`tableau-de-classe-chapitres-${today}.csv`, toCsv([head, ...rows]));
     setStatus('Export CSV par chapitre créé.');
+  };
+  const exportRevues = () => {
+    const head = [
+      'Semestre',
+      'Revue',
+      'Chapitre',
+      'Adresse',
+      'Faite par (étudiants)',
+      'Faite par (%)',
+      'Écarts trouvés',
+      'Écarts au total',
+      'Écarts trouvés (%)',
+      'Signalements sans écart (moyenne)',
+      'Décisions défendables (%)',
+      'Écarts les plus manqués',
+    ];
+    const rows = reviewStats.map(({ r, st, manques }) => [
+      r.semester ? `S${r.semester}` : 'Prologue',
+      r.title,
+      r.pageTitle,
+      `${r.path}#${r.anchor}`,
+      st.faitePar,
+      percent(st.faitePar, n),
+      st.trouves,
+      st.total,
+      percent(st.trouves, st.total),
+      st.faitePar ? Math.round((st.fausses / st.faitePar) * 10) / 10 : null,
+      percent(st.decisionsJustes, st.faitePar),
+      manques.map((m) => `${m.label} (${m.count}/${st.detailPar})`).join(' | '),
+    ]);
+    download(`tableau-de-classe-revues-diff-${today}.csv`, toCsv([head, ...rows]));
+    setStatus('Export CSV par revue de diff créé.');
   };
 
   const sortHeader = (key: SortKey, label: string) => (
@@ -417,6 +529,11 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
             <button type="button" className="tdc-button" onClick={exportChapitres}>
               ⬇️ CSV par chapitre
             </button>
+            {avecRevues && (
+              <button type="button" className="tdc-button" onClick={exportRevues}>
+                ⬇️ CSV par revue de diff
+              </button>
+            )}
           </div>
 
           <h2 id="tdc-vue">Vue d’ensemble</h2>
@@ -435,6 +552,15 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
                 de réussite aux quiz ({overview.correct} / {overview.attempted} réponses)
               </span>
             </div>
+            {avecRevues && (
+              <div className="tdc-stat" data-stat="revues-diff">
+                <strong>{fmtPct(overview.gapsRate)}</strong>
+                <span>
+                  des écarts trouvés aux revues de diff ({overview.gapsFound} / {overview.gapsTotal}) ·{' '}
+                  {fmtNum(overview.reviewsMean)} / {revueCatalogue.length} revues faites en moyenne
+                </span>
+              </div>
+            )}
             <div className="tdc-stat" data-stat="activite">
               <strong>{fmtDate(overview.newest)}</strong>
               <span>dernière activité (la plus ancienne des dernières : {fmtDate(overview.oldest)})</span>
@@ -531,6 +657,73 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
             </div>
           )}
 
+          {avecRevues && (
+            <>
+              <h2>Revues de diff</h2>
+              {reviewStats.every((x) => x.st.faitePar === 0) ? (
+                <p>Aucune revue de diff dans les fichiers chargés (les fichiers enregistrés avant leur ajout n’en contiennent pas).</p>
+              ) : (
+                <div className="tdc-scroll" tabIndex={0} role="region" aria-label="Revues de diff">
+                  <table className="tdc-revues">
+                    <caption>
+                      Les {revueCatalogue.length} revues de diff du livre : dernier résultat de chaque étudiant. Écarts les plus
+                      manqués : parmi les étudiants dont le fichier le précise.
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Revue</th>
+                        <th scope="col">Faite par</th>
+                        <th scope="col">Écarts trouvés</th>
+                        <th scope="col">Écarts les plus manqués</th>
+                        <th scope="col">Faux signalements (moyenne)</th>
+                        <th scope="col">Décision défendable</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {reviewStats.map(({ r, st, manques }) => (
+                        <tr key={r.key} data-revue={r.key}>
+                          <th scope="row">
+                            <a href={withBase(`${r.path}#${r.anchor}`)}>{titreCourt(r.title)}</a>
+                            <span className="tdc-sub tdc-bloc">
+                              {r.semester ? `S${r.semester}` : 'Prologue'} · {r.pageTitle}
+                            </span>
+                          </th>
+                          <td data-col="faite">
+                            {fmtPct(percent(st.faitePar, n))} <span className="tdc-sub">({st.faitePar})</span>
+                          </td>
+                          <td data-col="ecarts">
+                            {fmtPct(percent(st.trouves, st.total))}
+                            {st.total > 0 && (
+                              <span className="tdc-sub">
+                                {' '}
+                                ({st.trouves} / {st.total})
+                              </span>
+                            )}
+                          </td>
+                          <td data-col="manques">
+                            {manques.length === 0 ? (
+                              st.detailPar ? 'aucun' : '—'
+                            ) : (
+                              <ul className="tdc-manques">
+                                {manques.map((m) => (
+                                  <li key={m.label}>
+                                    {m.label} <span className="tdc-sub">({m.count} / {st.detailPar})</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </td>
+                          <td data-col="fausses">{st.faitePar ? fmtNum(st.fausses / st.faitePar) : '—'}</td>
+                          <td data-col="decision">{fmtPct(percent(st.decisionsJustes, st.faitePar))}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+
           <h2>Par étudiant</h2>
           <div className="tdc-scroll" tabIndex={0} role="region" aria-label="Progression par étudiant">
             <table className="tdc-students">
@@ -545,6 +738,8 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
                   {sortHeader('attempted', 'Quiz tentés')}
                   {sortHeader('rate', 'Réussite')}
                   {sortHeader('toReview', 'À revoir')}
+                  {avecRevues && sortHeader('reviews', 'Revues de diff')}
+                  {avecRevues && sortHeader('gaps', 'Écarts trouvés')}
                   {sortHeader('last', 'Dernière activité')}
                 </tr>
               </thead>
@@ -562,6 +757,22 @@ export default function TableauDeClasse({ parts, quizzes: catalogue }: { parts: 
                     <td data-col="tentes">{s.stats.attempted}</td>
                     <td data-col="reussite">{fmtPct(percent(s.stats.correct, s.stats.attempted))}</td>
                     <td data-col="revoir">{s.stats.toReview}</td>
+                    {avecRevues && (
+                      <td data-col="revues">
+                        {s.reviews.faites} / {revueCatalogue.length}
+                      </td>
+                    )}
+                    {avecRevues && (
+                      <td data-col="ecarts">
+                        {fmtPct(percent(s.reviews.trouves, s.reviews.total))}
+                        {s.reviews.total > 0 && (
+                          <span className="tdc-sub">
+                            {' '}
+                            ({s.reviews.trouves} / {s.reviews.total})
+                          </span>
+                        )}
+                      </td>
+                    )}
                     <td data-col="activite">{fmtDate(s.stats.last)}</td>
                   </tr>
                 ))}

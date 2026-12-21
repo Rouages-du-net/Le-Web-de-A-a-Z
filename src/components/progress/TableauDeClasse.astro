@@ -5,10 +5,10 @@
 import TableauDeClasse from './TableauDeClasse';
 import { buildCatalogue } from './catalogue';
 
-const { parts, quizzes } = await buildCatalogue();
+const { parts, quizzes, revues } = await buildCatalogue();
 ---
 
-<TableauDeClasse client:only="react" parts={parts} quizzes={quizzes} />
+<TableauDeClasse client:only="react" parts={parts} quizzes={quizzes} revues={revues} />
 
 <style is:global>
   .tdc { margin-top: 1.5rem; }
@@ -130,6 +130,11 @@ const { parts, quizzes } = await buildCatalogue();
   .tdc td[data-col] { font-variant-numeric: tabular-nums; }
   .tdc a { color: var(--sl-color-text-accent); }
   .tdc-sub { color: var(--sl-color-gray-2); font-size: var(--sl-text-xs); }
+  .tdc-bloc { display: block; }
+  .tdc-revues tbody th { min-width: 11rem; }
+  .tdc-revues td[data-col='manques'] { min-width: 15rem; }
+  .tdc-manques { margin: 0; padding-inline-start: 1rem; }
+  .tdc-manques li + li { margin-top: 0.2rem; }
   .tdc-sort {
     padding: 0;
     border: 0;

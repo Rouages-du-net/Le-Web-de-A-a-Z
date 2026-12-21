@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { edition } from '@/edition';
 import { sansBase, withBase } from '@/lib/base';
 import {
   corriger,
@@ -13,6 +12,7 @@ import {
   type FausseAlerte,
   type LigneDiff,
 } from '@/lib/revue-diff';
+import { cleRevue, enregistrerResultat, lireResultats, type ResultatRevue } from '@/lib/resultats-revues';
 
 interface ReviewCriterion {
   /**
@@ -541,38 +541,8 @@ const severityLabels: Record<ReviewCriterion['severity'], string> = {
   low: 'mineur',
 };
 
-/** Dernier résultat d'une revue, gardé dans le navigateur (clé séparée de la progression des quiz). */
-interface ResultatRevue {
-  at: string;
-  trouves: number;
-  total: number;
-  fausses: number;
-  decision: Decision;
-  decisionJuste: boolean;
-  tentatives: number;
-}
-
-const CLE_REVUES = `web-a-z:${edition.prefixeStockage}revues-diff:v1`;
-
-function lireResultats(): Record<string, ResultatRevue> {
-  try {
-    const brut = JSON.parse(localStorage.getItem(CLE_REVUES) ?? '{}');
-    return brut && typeof brut === 'object' && !Array.isArray(brut) ? brut : {};
-  } catch {
-    return {};
-  }
-}
-
-function enregistrerResultat(cle: string, r: Omit<ResultatRevue, 'tentatives'>) {
-  try {
-    const tous = lireResultats();
-    tous[cle] = { ...r, tentatives: (tous[cle]?.tentatives ?? 0) + 1 };
-    localStorage.setItem(CLE_REVUES, JSON.stringify(tous));
-  } catch {
-    /* navigation privée ou stockage plein : le résultat n'est pas gardé */
-  }
-}
-
+// Dernier résultat de chaque revue : clé `web-a-z:revues-diff:v1`, lue et écrite par
+// src/lib/resultats-revues.ts (validation, pages déplacées), recopiée dans le fichier de sauvegarde.
 const dateCourte = (iso: string) =>
   new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -606,7 +576,7 @@ function RevueDeDiff({
       return;
     }
     const chemin = sansBase(window.location.pathname);
-    const k = `${chemin.endsWith('/') ? chemin : `${chemin}/`}#${id}`;
+    const k = cleRevue(chemin, id);
     setCle(k);
     setPrecedent(lireResultats()[k] ?? null);
     if (import.meta.env.DEV) {
@@ -641,6 +611,7 @@ function RevueDeDiff({
         fausses: correction.fausses.length,
         decision,
         decisionJuste,
+        manques: correction.manques,
       };
       enregistrerResultat(cle, r);
     }
@@ -680,7 +651,7 @@ function RevueDeDiff({
   const toutJuste = corrige && correction.manques.length === 0 && correction.fausses.length === 0 && decisionJuste;
 
   return (
-    <section className="revue-diff" aria-label={title}>
+    <section className="revue-diff" id={id ? `revue-${id}` : undefined} aria-label={title}>
       <div className="revue-diff-entete">
         <span aria-hidden="true">🔍</span>
         <span>{title}</span>

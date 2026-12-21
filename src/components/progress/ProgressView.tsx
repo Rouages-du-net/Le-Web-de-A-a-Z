@@ -15,6 +15,7 @@ import {
   type Progress,
   type ReviewSelection,
 } from '@/lib/progress';
+import { lireResultats, resumerRevues, REVUES_EVENT, type ResultatRevue } from '@/lib/resultats-revues';
 
 export interface PageInfo {
   path: string;
@@ -33,6 +34,22 @@ export interface QuizInfo {
   question: string;
   /** 0 = prologue, 1 à 6 = semestre */
   semester: number;
+}
+/** Une revue de diff du livre (AICodeReview format="diff", catalogue construit au build). */
+export interface RevueInfo {
+  /** identifiant du résultat enregistré, « chemin#id » */
+  key: string;
+  path: string;
+  /** ancre de la revue dans sa page (attribut id rendu par AICodeReview) */
+  anchor: string;
+  /** titre de la page */
+  pageTitle: string;
+  /** titre de la revue */
+  title: string;
+  /** 0 = prologue, 1 à 6 = semestre */
+  semester: number;
+  /** intitulé de chaque écart, dans l'ordre de `criteria` ; null pour une remarque facultative */
+  ecarts: (string | null)[];
 }
 export interface PartInfo {
   label: string;
@@ -153,9 +170,10 @@ function BackupSection() {
       if (file.size > BACKUP_MAX_BYTES) throw new Error('Ce fichier est trop volumineux pour être une sauvegarde de progression.');
       const bilan = importProgress(await file.text(), remplacer ? 'remplacer' : 'fusionner');
       const date = bilan.exportedAt ? ` du ${new Date(bilan.exportedAt).toLocaleString('fr-FR')}` : '';
+      const revues = bilan.revuesDiff ? `, ${bilan.revuesDiff} revue${bilan.revuesDiff > 1 ? 's' : ''} de diff` : '';
       setMessage({
         ok: true,
-        text: `Sauvegarde${date} restaurée (${remplacer ? 'remplacement' : 'fusion'}) : ${bilan.pages} chapitre${bilan.pages > 1 ? 's' : ''} lu${bilan.pages > 1 ? 's' : ''}, ${bilan.quizzes} quiz.`,
+        text: `Sauvegarde${date} restaurée (${remplacer ? 'remplacement' : 'fusion'}) : ${bilan.pages} chapitre${bilan.pages > 1 ? 's' : ''} lu${bilan.pages > 1 ? 's' : ''}, ${bilan.quizzes} quiz${revues}.`,
       });
     } catch (e) {
       setMessage({ ok: false, text: e instanceof Error ? e.message : 'Restauration impossible.' });
@@ -215,22 +233,32 @@ function BackupSection() {
       </p>
       <p className="progress-backup-hint">
         Par défaut, la restauration fusionne : ce qui est déjà enregistré ici n'est pas perdu. Le fichier ne
-        contient que votre progression dans le livre (et l'identité ci-dessus si vous l'avez remplie). Sur un poste partagé, pensez à réinitialiser en partant.
+        contient que votre progression dans le livre (chapitres, quiz, résultats des revues de diff, et l'identité ci-dessus si vous l'avez remplie). Sur un poste partagé, pensez à réinitialiser en partant.
       </p>
     </section>
   );
 }
 
-export default function ProgressView({ parts, quizzes: catalogue = [] }: { parts: PartInfo[]; quizzes?: QuizInfo[] }) {
+export default function ProgressView({
+  parts,
+  quizzes: catalogue = [],
+  revues: catalogueRevues = [],
+}: {
+  parts: PartInfo[];
+  quizzes?: QuizInfo[];
+  revues?: RevueInfo[];
+}) {
   const [progress, setProgress] = useState<Progress>(() => loadProgress());
+  const [resultatsRevues, setResultatsRevues] = useState<Record<string, ResultatRevue>>(() => lireResultats());
 
   useEffect(() => {
-    const update = () => setProgress(loadProgress());
-    window.addEventListener(PROGRESS_EVENT, update);
-    window.addEventListener('storage', update);
+    const update = () => {
+      setProgress(loadProgress());
+      setResultatsRevues(lireResultats());
+    };
+    for (const ev of [PROGRESS_EVENT, REVUES_EVENT, 'storage']) window.addEventListener(ev, update);
     return () => {
-      window.removeEventListener(PROGRESS_EVENT, update);
-      window.removeEventListener('storage', update);
+      for (const ev of [PROGRESS_EVENT, REVUES_EVENT, 'storage']) window.removeEventListener(ev, update);
     };
   }, []);
 
@@ -247,6 +275,9 @@ export default function ProgressView({ parts, quizzes: catalogue = [] }: { parts
   const correct = quizzes.filter((q) => q.correct).length;
   const totalQuizzes = allPages.reduce((n, p) => n + p.quizzes, 0);
   const next = allPages.find((p) => !progress.pages[p.path]);
+  // revues de diff encore présentes dans le livre
+  const revues = resumerRevues(resultatsRevues, new Set(catalogueRevues.map((r) => r.key)));
+  const tauxEcarts = revues.total ? Math.round((revues.trouves / revues.total) * 100) : null;
 
   return (
     <div className="progress-view not-content">
@@ -261,6 +292,18 @@ export default function ProgressView({ parts, quizzes: catalogue = [] }: { parts
             bonnes réponses · {quizzes.length} quiz tenté{quizzes.length > 1 ? 's' : ''} sur {totalQuizzes}
           </span>
         </div>
+        {catalogueRevues.length > 0 && (
+          <div className="progress-stat" data-stat="revues-diff">
+            <strong>{revues.faites}</strong> / {catalogueRevues.length}
+            <span>
+              revues de diff faites
+              {revues.faites > 0 &&
+                ` · ${revues.trouves} écart${revues.trouves > 1 ? 's' : ''} trouvé${revues.trouves > 1 ? 's' : ''} sur ${revues.total}` +
+                  (tauxEcarts !== null ? ` (${tauxEcarts} %)` : '') +
+                  ` · ${revues.decisionsJustes} décision${revues.decisionsJustes > 1 ? 's' : ''} défendable${revues.decisionsJustes > 1 ? 's' : ''}`}
+            </span>
+          </div>
+        )}
         {next && (
           <a className="progress-next" href={withBase(next.path)}>
             Continuer : <strong>{next.title}</strong> →
@@ -312,7 +355,7 @@ export default function ProgressView({ parts, quizzes: catalogue = [] }: { parts
         type="button"
         className="progress-reset"
         onClick={() => {
-          if (confirm('Effacer toute votre progression (chapitres et quiz) ?')) resetProgress();
+          if (confirm('Effacer toute votre progression (chapitres, quiz et revues de diff) ?')) resetProgress();
         }}
       >
         Réinitialiser ma progression
