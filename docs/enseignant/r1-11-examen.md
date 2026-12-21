@@ -2,12 +2,16 @@
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
+Conforme au PN 2027 (lot 6 : relecture des sujets du S1 et du S2, décembre 2026) : codes, intitulés et
+renvois aux chapitres vérifiés, durée calée sur la séance DW11 du plan, partie A et corrigé de B
+réexécutés (Node 22, jsdom). Le sujet ne change pas sur le fond.
+
 | | |
 |---|---|
-| **Ressource** | R1.11 Développement web, PN 2027 (AC14.03 « Générer des vues à partir de données structurées »). Au PN 2022 : R1.12 |
+| **Ressource** | R1.11 Développement Web, PN 2027 (20 h dont 15 de TP) ; AC14.03 « Générer des vues à partir de données structurées ». La partie B suit la « séparation des vues, données et traitements » de la fiche (séance DW10) : un tableau de données, des fonctions de calcul, une fonction de rendu. L'épreuve n'évalue pas AC14.06, ciblé aussi par la ressource, évalué en SAÉ 1.05. Au PN 2022 : R1.12 |
 | **Chapitres évalués** | 1.4.1 Variables et types · 1.4.2 Conditions · 1.4.3 Boucles · 1.4.4 Fonctions · 1.4.5 Algorithmes pas à pas · 1.4.6 Le DOM · 1.4.7 Premiers événements · 1.1.3 DevTools (console, débogueur) |
-| **Format** | Prédiction et trace sur papier (30 min), programmation sur machine (1 h 20), oral au poste avec modification en direct (10 min) |
-| **Durée totale** | 1 h 50 de composition, plus 10 min d'oral par étudiant |
+| **Format** | Prédiction et trace sur papier (30 min), programmation sur machine (1 h 20), oral au poste avec modification en direct (10 min par étudiant, pendant la partie B) |
+| **Durée totale** | 1 h 50 de composition (séance DW11 du plan, 2 h), oral compris dans la partie B |
 | **Note** | /20 : A papier /6, B machine /10, C oral /4 |
 
 ## Conditions
@@ -21,6 +25,8 @@ Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 - **Partie A** sur papier, sans machine, ramassée avant la partie B. Comme le recommandent les
   notes enseignant de 1.4.4 et 1.4.5 : « faire prédire chaque résultat », « la trace compte
   autant que le code ».
+- **Oral** : pendant la partie B, au poste. En 1 h 20, un examinateur fait passer huit étudiants ;
+  au-delà, prévoyez un second examinateur, ou l'oral au début de la séance suivante.
 - **Rendu** : `script.js` (et rien d'autre : le HTML et le CSS sont fournis et ne doivent pas être
   modifiés, sauf indication).
 
@@ -98,7 +104,7 @@ function plusHaute(temperatures) {
 
 ### Réponses attendues (A)
 
-Toutes les sorties ont été obtenues en exécutant le code (Node 22).
+Toutes les sorties ont été obtenues en exécutant le code (Node 22 ; réexécuté en décembre 2026).
 
 | | Sortie | Explication attendue | Chapitre |
 |---|---|---|---|
@@ -222,7 +228,7 @@ function afficherSeances(liste) {
 
 ### Corrigé (B)
 
-Exécuté dans jsdom : les cinq assertions passent ; l'affichage initial donne 40 places et
+Exécuté dans jsdom (réexécuté en décembre 2026) : les cinq assertions passent ; l'affichage initial donne 40 places et
 « La Haine (4 €) » ; réserver 4 places pour Paterson est refusé (« Il ne reste que 3 places ») ;
 3 places sont acceptées et Paterson passe en `complet` (37 places) ; `0`, `2.5` et un champ vide
 sont refusés ; le bouton bascule la classe et `aria-pressed`.
@@ -338,6 +344,9 @@ d'un étudiant à l'autre.
 - « Pourquoi `textContent` et pas `innerHTML` pour le titre du film ? Que se passerait-il si un
   titre valait `<img src=x onerror=alert(1)>` ? »
 - « Que se passe-t-il si vous retirez `event.preventDefault()` ? Prédisez, puis essayez. »
+- « Où sont, dans votre script, les données, les traitements et la vue ? Si l'on ajoute une
+  séance, que faut-il modifier ? » (Attendu : seulement le tableau `seances` et l'option du
+  `select` ; les fonctions ne changent pas. Séance DW10.)
 - « Pourquoi le masquage passe-t-il par une classe sur le `ul` plutôt que par une boucle qui
   change le style de chaque `li` ? »
 - « Votre script est chargé avec `defer`. Que se passerait-il sans, avec la balise dans le

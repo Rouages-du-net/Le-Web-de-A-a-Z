@@ -8,10 +8,12 @@
 //   { "chemin/de/la/page/ | Titre du playground": ["extrait du message attendu", …] }
 // Variable PW_CHROMIUM : chemin d'un Chromium déjà installé (facultatif).
 // Variables DIST et SITE_BASE : build dans un autre dossier, sous un sous-chemin (voir lib-serveur.mjs).
+// Variable PW_CONCURRENCE : pages testées en même temps (par défaut le nombre de cœurs, au plus 4 ;
+// 1 pour le parcours page par page). L'ordre des messages ne dépend pas de cette valeur.
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { DIST as dist, servir } from './lib-serveur.mjs';
+import { CONCURRENCE, DIST as dist, enParallele, servir } from './lib-serveur.mjs';
 
 const filtre = process.argv[2] ?? '';
 const attendues = JSON.parse(fs.readFileSync('scripts/playground-erreurs-attendues.json', 'utf8'));
@@ -27,11 +29,12 @@ const pages = fs.readdirSync(dist, { recursive: true })
   .sort();
 
 const navigateur = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
-let total = 0;
-const problemes = [];
 const nonVues = new Set(Object.keys(attendues));
 
-for (const page of pages) {
+// Chaque page a son propre onglet (et son propre contexte) : les pages sont indépendantes et
+// testées au plus CONCURRENCE à la fois ; les attentes fixes ci-dessous se recouvrent alors.
+const resultats = await enParallele(pages, CONCURRENCE, async (page) => {
+  const problemes = [];
   // 1600 px : les playgrounds débordent de la colonne de texte (au-delà de 72rem)
   const onglet = await navigateur.newPage({ viewport: { width: 1600, height: 900 } });
   await onglet.addInitScript((source) => {
@@ -45,7 +48,6 @@ for (const page of pages) {
   }, SOURCE);
   await onglet.goto(`${base}/${page}`, { waitUntil: 'load' });
   const attendus = await onglet.locator('astro-island[component-url*="CodePlayground"]').count();
-  total += attendus;
   try {
     await onglet.waitForFunction((n) => document.querySelectorAll('iframe[title^="Aperçu"]').length >= n, attendus, { timeout: 20000 });
   } catch {
@@ -80,7 +82,10 @@ for (const page of pages) {
     problemes.push(`${cle}\n    ${message}`);
   }
   await onglet.close();
-}
+  return { attendus, problemes };
+});
+const total = resultats.reduce((n, r) => n + r.attendus, 0);
+const problemes = resultats.flatMap((r) => r.problemes);
 
 await navigateur.close();
 fermer();

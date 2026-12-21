@@ -11,15 +11,15 @@ L'édition courante suit le **programme national de la LP-BUT MMI de 2027** (PN 
 Comptés sur le contenu par `npm run chiffres` (`scripts/chiffres-livre.mjs`, qui donne aussi le détail par
 partie et les règles de comptage), espace enseignant exclu.
 
-- **192 pages** de contenu (~85 000 lignes MDX), dont **161 chapitres** (ateliers et synthèses compris) et
+- **193 pages** de contenu (~87 000 lignes MDX), dont **162 chapitres** (ateliers et synthèses compris) et
   7 pages de SAÉ
-- 🎮 **198 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **331 quiz prédictifs**
-- 🤖 **128 activités LLM** (composant `LLMActivity`) (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+- 🎮 **199 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **333 quiz prédictifs**
+- 🤖 **129 activités LLM** (composant `LLMActivity`) (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes) et **plans de séances** par ressource du PN
 - 🧭 **Parcours en spirale** : encadrés « Réactiver », révision espacée des quiz, synthèses cumulatives
-- 📦 **5 projets** de départ et corrigés téléchargeables, **11 ateliers** guidés au S5, sujets de SAÉ avec grilles
+- 📦 **6 projets** de départ et corrigés téléchargeables, **12 ateliers** guidés au S5, sujets de SAÉ avec grilles
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
 - 📎 **10 annexes** : glossaire (214 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, du PN 2022 au PN 2027, legacy vs moderne, bibliothèque du développeur, spirales du livre
@@ -52,13 +52,20 @@ npm run check:playgrounds  # exécute les playgrounds dans Chromium (après le b
 npm run check:a11y   # audit axe WCAG 2.2 A/AA, thèmes clair et sombre (après le build)
 npm run check:ac     # codes d'AC cités en texte brut (-- --strict : en erreur s'il en reste, comme en CI)
 npm run check:numeros  # numéros de chapitre cités (« voir 4.3.5 ») comparés aux pages (en erreur s'il y en a un faux)
+npm run test:progression  # sauvegarde de progression et résultats des revues de diff (Node seul, sans build)
 npm run chiffres     # chiffres du livre par partie (pages, chapitres, playgrounds, quiz, activités IA)
 npm run modele:telecharger  # poids du modèle de ModeleLocal dans public/modeles/ (237 Mo, sha256 vérifié ; facultatif)
 npm run test:modele-local   # test de bout en bout de ModeleLocal avec le vrai modèle (local, après le build)
 npx @lhci/cli@0.16.1 autorun  # budgets Lighthouse (après le build ; CHROME_PATH si Chrome est ailleurs)
 ```
 
-Le workflow `.github/workflows/tests.yml` lance ces vérifications sur chaque pull request.
+Le workflow `.github/workflows/tests.yml` lance ces vérifications sur chaque pull request. Pour rester sous 5 minutes
+environ, les vérifications longues tournent dans des jobs parallèles : le job « tests » (AC, numéros,
+`test:progression`, types, MDX, build, projets, PDF, liens, Lighthouse), le job « pages » (playgrounds, puis axe
+en thème clair et en thème sombre, un job chacun) et le job « edition-sous-chemin ». `check:playgrounds` et
+`check:a11y` ouvrent plusieurs onglets à la fois : `PW_CONCURRENCE` (par défaut le nombre de cœurs, au plus 4 ;
+`PW_CONCURRENCE=1` pour le parcours page par page) ; leur rapport ne dépend pas de cette valeur.
+`A11Y_THEMES=light` ou `dark` limite l'audit axe à un thème (par défaut, les deux).
 
 ## Projets de départ et corrigés
 
@@ -73,6 +80,7 @@ de départ et, sauf exception, un corrigé. Ils sont téléchargeables depuis le
 | `visite-xr` | 5.8.2 TP réalité virtuelle | séance 1 : Vite, TypeScript, Three.js, HTTPS local | aucun (projet d'équipe) |
 | `tableau-collaboratif` | Atelier 12 (R5.05) : application collaborative | serveur `ws` fourni, protocole, `src/main.ts` à écrire | client complet (état optimiste, reconnexion, conflits), tests unitaires et d'intégration |
 | `compte-citoyen-oidc` | Atelier 22 (R5.06) : OAuth 2 et OpenID Connect | fournisseur d'identité local complet, application et API à compléter, 3 tests | flux code + PKCE, session côté serveur, API protégée par JWT, 9 tests de bout en bout |
+| `rallye-patrimoine` | Atelier 35 (R5.DWeb-DI.09) : une application mobile | Vite, React, TypeScript, vite-plugin-pwa ; 5 étapes, manifeste, zones de sécurité | balayage, secousse avec hystérésis, hors ligne, installation, mise à jour, réglages ; 16 tests |
 
 ```
 projets/<nom>/
@@ -249,6 +257,14 @@ corriger l'édition figée plus tard (lien mort, coquille), déplacer le tag sur
     pour l'enseignant qui ramasse les fichiers. Format inchangé sinon : la restauration l'ignore, une version plus
     ancienne du site relit le fichier sans erreur. La lecture et la validation sont dans `parseBackup` (fonction
     pure, sans stockage), utilisée par `importProgress` et par le tableau de classe ; la fusion est `mergeProgress`.
+  - **Revues de diff** : champ facultatif `revuesDiff` du fichier (objet `chemin#id` → `{ at, trouves, total,
+    fausses, decision, decisionJuste, tentatives, manques? }`, validé par `nettoyerResultats` de
+    `src/lib/resultats-revues.ts` : 500 entrées au plus, entiers bornés, décision connue). La clé
+    `web-a-z:revues-diff:v1` (préfixe d'édition compris) reste la source ; la restauration y écrit : fusion = résultat
+    le plus récent par revue (tentatives : le plus grand compte), remplacement = ceux du fichier. Un fichier
+    antérieur se restaure sans erreur ; une version plus ancienne du site ignore le champ. Les pages déplacées
+    s'appliquent aux clés. « Réinitialiser ma progression » efface aussi ces résultats. `/progression/` en affiche
+    le résumé. Tests : `npm run test:progression` (Node seul).
 - **Tableau de classe** (`/enseignant/01-tableau-de-classe/`, section « Espace enseignant » de la barre latérale) :
   l'enseignant y dépose les fichiers de sauvegarde de ses étudiants (plusieurs `.json` et/ou l'archive `.zip` d'un
   devoir Moodle, « Télécharger tous les travaux ») ; **tout est calculé dans son navigateur**, rien n'est envoyé ni
@@ -256,9 +272,11 @@ corriger l'édition figée plus tard (lien mort, coquille), déplacer le tag sur
   (`Nom Prénom_123456_assignsubmission_file_` ou `Participant_123456_…`, identifiant en colonne séparée), sinon le
   nom du fichier ; un étudiant présent dans plusieurs fichiers est fusionné comme à la restauration, et signalé.
   Affiche une vue d'ensemble, une table par partie et par chapitre, les 15 quiz les plus ratés (liens vers le quiz
-  et vers la page en `?enseignant=1`) et une table par étudiant triable ; case « Anonymiser l'affichage »
+  et vers la page en `?enseignant=1`), une table des revues de diff (faite par, écarts trouvés, trois écarts les
+  plus manqués, faux signalements, décisions défendables) et une table par étudiant triable (avec revues faites et
+  taux d'écarts trouvés) ; case « Anonymiser l'affichage »
   (Étudiant 1, 2…, numérotation dérivée d'une empreinte de l'identité : stable, sans rapport avec l'ordre
-  alphabétique) ; exports CSV (point-virgule, BOM UTF-8) par étudiant et par chapitre, anonymisés si la case est
+  alphabétique) ; exports CSV (point-virgule, BOM UTF-8) par étudiant, par chapitre et par revue de diff, anonymisés si la case est
   cochée. Fichiers refusés (JSON invalide, plus de `BACKUP_MAX_BYTES`, archive de plus de 100 Mo) listés sans
   bloquer les autres ; fichiers non JSON de l'archive ignorés et listés. Mêmes catalogue et règles de comptage
   que « Ma progression » (`src/components/progress/catalogue.ts`, calculs purs dans `src/lib/class-stats.ts`).
@@ -382,7 +400,10 @@ le code compilé ou partager un exemple.
 demander des changements, rejeter). Les données vont dans `src/code/…` sous forme d'objet `RevueDiff`
 (`src/lib/revue-diff.ts`) ; on désigne les lignes fautives avec `rangsDe(diff, 'extrait')`, qui fait échouer
 le build si l'extrait est ambigu. Donnez un `id` explicite. Le dernier résultat est gardé dans le navigateur
-(clé `web-a-z:revues-diff:v1`), hors sauvegarde et hors tableau de classe.
+(clé `web-a-z:revues-diff:v1`, `src/lib/resultats-revues.ts`), avec les écarts manqués ; il entre dans le fichier
+de sauvegarde et dans le tableau de classe (voir [Mode enseignant et progression](#mode-enseignant-et-progression)).
+L'ancre `#revue-<id>` mène à la revue. Le catalogue du build lit `{...code.X}` dans la balise et `import * as code
+from '@/code/…'` dans la page : gardez cette forme pour que titre et écarts apparaissent dans le tableau de classe.
 
 ### Un petit modèle de langage dans la page : `ModeleLocal`
 
@@ -468,7 +489,7 @@ src/
 │   ├── 04-specialisation/            # S4 — front et back en profondeur, déploiement,
 │   │                                 #      dispositifs interactifs, vers le stage
 │   ├── 05-autonomie-professionnelle/ # S5 — architecture full stack, intégrer l'IA, dispositifs interactifs,
-│   │                                 #      déploiement continu, projet intégrateur, 11 ateliers, compléments
+│   │                                 #      déploiement continu, projet intégrateur, 12 ateliers, compléments
 │   ├── 06-vers-le-metier/            # S6 — stratégie de test, réalité augmentée, livrer, stage final et PAÉ
 │   ├── annexes/                      # Glossaire, aide-mémoire, boîte à outils, mapping AC, spirales…
 │   └── enseignant/                   # Espace enseignant : accueil, tableau de classe (progression du groupe)
@@ -627,16 +648,16 @@ L'ordre de lecture suit la progression pédagogique et non les numéros : le gro
 qu'un atelier demande sont comptés en travail personnel préparatoire, hors des heures encadrées du PN.
 Ce qui reste :
 
-- **Sujets d'épreuve** : le projet court de R5.DWeb-DI.07 (`r5-dweb-di-07-projet-court.md`, variante) est à
-  recentrer (il évalue des compléments hors ressource) ; R4.DWeb-DI.05 n'a pas de sujet (évaluation sur
-  production, avec l'équipe de création) ; les sujets du S1 et du S2 (R1.10 à R2.14) n'ont pas été revus au
-  lot 6. R5.DWeb-DI.08, R5.DWeb-DI.09 et R6.DWeb-DI.03 s'évaluent sur production, avec une grille, par choix.
-- **Contenus hors livre** : applications mobiles de R5.DWeb-DI.09 sans chapitre ; séances de R4.DWeb-DI.05 avec
+- **Sujets d'épreuve** : R4.DWeb-DI.05 n'a pas de sujet (évaluation sur
+  production, avec l'équipe de création) ; les sujets du S1 et du S2 (R1.10 à R2.14) ont été revus en décembre 2026
+  (R2.11 refait, avec sa page de départ), mais ceux de R2.12 et R2.14 n'ont toujours pas de créneau dans le plan. R5.DWeb-DI.08, R5.DWeb-DI.09 et R6.DWeb-DI.03 s'évaluent sur production, avec une grille, par choix.
+- **Contenus hors livre** : séances de R4.DWeb-DI.05 avec
   l'équipe de création (7 h) ; AC34.05 sans chapitre au S6 (renvoi à 5.6) ; la place des épreuves R2.12 et
   R2.14, hors plan faute d'heures ; écrans de panneaux d'hébergement (cPanel, Plesk) à illustrer par
   l'établissement.
-- **Historique** : les analyses de `docs/` (`docs/pn-2027/`, `docs/audit-completude.md`, plan de révision IA)
-  citent encore les chemins, numéros et codes du PN 2022, à dessein ou faute de mise à jour.
+- **Historique** : les analyses datées de `docs/` (`docs/pn-2027/`, `docs/audit-completude.md`, plan de révision
+  IA, revue de juillet, bibliothèque du développeur) gardent les codes et chemins de leur date ; un bandeau en tête
+  de chacune le signale et renvoie à `src/data/correspondance-pn.ts` et `src/data/chemins-deplaces.ts`.
 
 **Après le passage, la méthode des agents (décembre 2026).** Les SAÉ 2.01, 3.01, 3.03, 4.DWeb-DI.01 et
 4.DWeb-DI.02 demandaient un `AGENTS.md` et un agent supervisé sur une branche, sans chapitre qui enseigne
@@ -662,6 +683,14 @@ décisions de rentrée. La [veille offres d'emploi et IA](docs/veille/README.md)
 mesure chaque année, sur les offres France Travail, les compétences IA demandées ; le rapport 2026-12 se
 limite au référentiel ROME, l'API Offres n'étant pas encore souscrite. L'étude d'un petit modèle de langage
 exécuté dans le navigateur est dans `docs/etudes/2026-12-llm-navigateur.md`.
+
+**Les applications mobiles (décembre 2026).** L'atelier 35 « Une application mobile » (R5.DWeb-DI.09, au
+choix en DI9, 8 h) fait d'une application React une PWA installable sur Android et iPhone : gestes tactiles,
+capteur de mouvement, hors ligne, batterie, VoiceOver et TalkBack, publication hors magasin, coût des magasins
+vérifié et daté, fiche d'offre (AC31.04). Capacitor et React Native avec Expo sont des variantes de la note
+enseignant. Projet `rallye-patrimoine` (départ et corrigé). Les sujets du S1-S2 ont été revus, le projet court de
+R5.DWeb-DI.07 recentré sur sa ressource, et les résultats des revues de *diff* entrent dans la sauvegarde et le
+tableau de classe.
 
 Règles, toujours valables après le passage :
 
@@ -718,6 +747,9 @@ Règles, toujours valables après le passage :
   `npm run veille:offres` (voir `docs/veille/README.md`).
 - [ ] **Chaque rentrée, revérifier les outils IA** : le tableau d'exemples des familles d'outils (0.5, daté),
   la révision de la spécification MCP citée en 5.3.8 et la liste des outils qui lisent `AGENTS.md` (3.8.5).
+- [ ] **Atelier 35 (application mobile)** : régler sur de vrais téléphones les seuils du balayage et de la
+  secousse ; prévoir un serveur HTTPS où chaque binôme publie son `dist/` ; revérifier chaque rentrée le coût
+  et les règles des magasins et le statut d'Expo Go sur iOS (datés du 21/12/2026).
 - [ ] **Tableau de classe** : l'essayer sur une vraie archive Moodle de l'établissement (noms de dossiers selon
   la version et la langue de Moodle, remises multiples, identité masquée) et faire valider la mention RGPD de la
   page par le délégué à la protection des données.

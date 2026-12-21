@@ -1,5 +1,9 @@
 # Analyse A : compétences et cadre, PN LP-BUT MMI 2027 comparé au PN BUT MMI 2022
 
+> **Document historique (19 décembre 2026).** Analyse faite avant le lot 0 : les codes du PN 2022 y sont
+> cités à dessein, à côté de ceux du PN 2027, et les chemins, numéros de chapitre, de ligne et comptes
+> du livre sont ceux du tag `pn-2022-2026`. Le texte n'est pas mis à jour ; correspondance des codes dans `src/data/correspondance-pn.ts` (annexe « Du PN 2022 au PN 2027 »), pages déplacées depuis dans `src/data/chemins-deplaces.ts`.
+
 Tranche analysée : pages 8 à 40 du PN 2027 (objectifs, référentiel de compétences, cadre général, tableau de structure).
 Sources : texte extrait du PDF du PN 2027, p. 8 à 40, vérifié sur le PDF (p. 31 et 40 relues en image) ; texte extrait du PDF du PN 2022 (p. 30-43 pour le parcours DWeb-DI et le cadre).
 Livre : `src/content/docs/` (chemins ci-dessous relatifs à ce dossier sauf mention).

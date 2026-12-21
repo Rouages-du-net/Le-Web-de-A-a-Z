@@ -6,7 +6,11 @@
 // - les réponses d'une page sont celles dont l'identifiant commence par « chemin# », plafonnées
 //   au nombre de quiz de la page (une page dont on a retiré des quiz peut garder des réponses orphelines) ;
 // - une réponse est juste si sa dernière tentative l'est ; « à revoir » = boîte de Leitner 0.
+//
+// Revues de diff : chaque étudiant a le dernier résultat de chaque revue (src/lib/resultats-revues.ts) ;
+// seules comptent les revues encore présentes dans le livre (catalogue construit au build).
 import { mergeProgress, type Progress, type QuizResult } from './progress';
+import { fusionnerResultats, resumerRevues, type ResultatRevue, type ResumeRevues } from './resultats-revues';
 
 export interface CataloguePage {
   path: string;
@@ -45,6 +49,44 @@ export function studentStats(progress: Progress, pages: CataloguePage[]): Studen
     }
   }
   return { read, attempted, correct, toReview, last: lastActivity(progress) };
+}
+
+/** Revues de diff d'un étudiant, limitées à celles du livre (`cles`). */
+export const studentReviews = (revuesDiff: Record<string, ResultatRevue>, cles: Set<string>): ResumeRevues =>
+  resumerRevues(revuesDiff, cles);
+
+export interface ReviewClassStats {
+  /** étudiants qui ont fait la revue */
+  faitePar: number;
+  trouves: number;
+  total: number;
+  fausses: number;
+  decisionsJustes: number;
+  tentatives: number;
+  /** étudiants dont le résultat dit quels écarts ont été manqués (champ `manques`) */
+  detailPar: number;
+  /** index de l'écart → nombre d'étudiants qui l'ont manqué (parmi `detailPar`) */
+  manques: Map<number, number>;
+}
+
+/** Agrège une revue sur la classe. */
+export function reviewClassStats(key: string, groups: { revuesDiff: Record<string, ResultatRevue> }[]): ReviewClassStats {
+  const stats: ReviewClassStats = { faitePar: 0, trouves: 0, total: 0, fausses: 0, decisionsJustes: 0, tentatives: 0, detailPar: 0, manques: new Map() };
+  for (const g of groups) {
+    const r = g.revuesDiff[key];
+    if (!r) continue;
+    stats.faitePar++;
+    stats.trouves += r.trouves;
+    stats.total += r.total;
+    stats.fausses += r.fausses;
+    stats.tentatives += r.tentatives;
+    if (r.decisionJuste) stats.decisionsJustes++;
+    if (r.manques) {
+      stats.detailPar++;
+      for (const i of r.manques) stats.manques.set(i, (stats.manques.get(i) ?? 0) + 1);
+    }
+  }
+  return stats;
 }
 
 /** Date la plus récente parmi les pages cochées et les tentatives de quiz. */
@@ -116,6 +158,8 @@ export interface LoadedFile {
   student?: string;
   exportedAt?: string;
   progress: Progress;
+  /** résultats des revues de diff (absent ou vide pour un fichier antérieur) */
+  revuesDiff?: Record<string, ResultatRevue>;
 }
 
 export interface StudentGroup {
@@ -124,6 +168,7 @@ export interface StudentGroup {
   moodleId?: string;
   sources: string[];
   progress: Progress;
+  revuesDiff: Record<string, ResultatRevue>;
 }
 
 const normName = (s: string) => s.normalize('NFC').toLocaleLowerCase('fr').replace(/\s+/g, ' ').trim();
@@ -145,6 +190,7 @@ export function groupByStudent(files: LoadedFile[]): StudentGroup[] {
     const found = groups.find((g) => keys.some((k) => g.keys.has(k)));
     if (found) {
       found.progress = mergeProgress(found.progress, f.progress);
+      found.revuesDiff = fusionnerResultats(found.revuesDiff, f.revuesDiff ?? {});
       found.sources.push(f.source);
       keys.forEach((k) => found.keys.add(k));
       if (!found.moodleId && id.moodleId) found.moodleId = id.moodleId;
@@ -162,6 +208,7 @@ export function groupByStudent(files: LoadedFile[]): StudentGroup[] {
         moodleId: id.moodleId,
         sources: [f.source],
         progress: f.progress,
+        revuesDiff: f.revuesDiff ?? {},
       });
     }
   }

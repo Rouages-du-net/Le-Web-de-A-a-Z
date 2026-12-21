@@ -1,5 +1,11 @@
 # Analyse C — Parcours DWeb-DI, S3 à S6 : PN 2022 → LP-BUT MMI 2027
 
+> **Document historique (19 décembre 2026).** Analyse faite avant le lot 0 : les codes du PN 2022 y sont
+> cités à dessein, à côté de ceux du PN 2027, et les chemins, numéros de chapitre, de ligne et comptes
+> du livre sont ceux du tag `pn-2022-2026`. La restructuration du § 4 et les actions du § 5 ont été réalisées aux
+> lots 2 à 5, avec d'autres numéros (aucun ancien numéro réutilisé : voir l'état des lots dans `00-synthese.md`). Le texte
+> n'est pas mis à jour ; correspondance des codes dans `src/data/correspondance-pn.ts` (annexe « Du PN 2022 au PN 2027 »), pages déplacées depuis dans `src/data/chemins-deplaces.ts`.
+
 Sources lues : PN 2027, chapitre 6 « Parcours : Développement web et dispositifs interactifs », p. 245-316
 (texte extrait du PDF, p. 245 à 316, tableaux croisés p. 246, 277, 294 et 310 vérifiés dans le PDF : les
 croix y sont illisibles à l'image, les AC et volumes ont donc été pris dans les fiches, dont les

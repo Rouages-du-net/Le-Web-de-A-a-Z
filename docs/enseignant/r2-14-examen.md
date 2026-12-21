@@ -2,12 +2,21 @@
 
 Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 
+Conforme au PN 2027 (lot 6 : relecture des sujets du S1 et du S2, décembre 2026) : codes, intitulés et
+renvois aux chapitres vérifiés ; calculs de A1, A2 et des variantes recalculés ; A7 recompté avec
+le programme de 2.7.2 ; partie B rejouée sur Apache 2.4.58. Corrigés : le barème de B, qui
+totalisait 7,5 sur 8 ; l'exigence 3, dont le corrigé laissait le fichier déposé au groupe de
+l'étudiant et lisible par tous ; l'adaptation Caddy, qui demandait une directive que le chapitre
+n'enseigne pas. Ajout : une question d'oral sur le panneau d'hébergement (séance HE7), que le
+PN 2027 ajoute à la ressource. **Placement** : le plan de R2.14 (index de la partie 2) ne réserve
+pas de créneau pour cette épreuve de 1 h 55 ; elle se place selon l'organisation locale.
+
 | | |
 |---|---|
-| **Ressource** | R2.14 Hébergement, PN 2027 (AC14.04). Au PN 2022 : R2.15 |
-| **Chapitres évalués** | 2.7.1 Réseaux : adresses et accès · 2.7.2 Exploiter un hébergement · 2.7.3 Sécurité : chiffrement et clés · prérequis du S1 : 1.5.1 à 1.5.3 |
-| **Format** | Calculs et questions de lecture sur papier (40 min) ; exploitation d'un serveur dans le labo (1 h 15) ; oral au poste (10 min) |
-| **Durée totale** | 1 h 55 de composition, plus 10 min d'oral |
+| **Ressource** | R2.14 Hébergement, PN 2027 (15 h dont 10 de TP) ; AC14.04 « Déployer un site web en utilisant une solution d'hébergement standard ». Au PN 2022 : R2.15 |
+| **Chapitres évalués** | 2.7.1 Réseaux : adresses et accès · 2.7.2 Exploiter un hébergement (dont « Le panneau d'hébergement (cPanel, Plesk) », à l'oral) · 2.7.3 Sécurité : chiffrement et clés · prérequis du S1 : 1.5.1 à 1.5.3 |
+| **Format** | Calculs et questions de lecture sur papier (40 min) ; exploitation d'un serveur dans le labo (1 h 15) ; oral au poste (10 min par étudiant, pendant la partie B) |
+| **Durée totale** | 1 h 55 de composition, oral compris dans la partie B. Le plan de 15 h n'a pas de créneau pour l'épreuve : elle se place sur un créneau d'examen de l'établissement, hors des heures de la ressource, ou sur ces heures en retirant une séance du plan ; le choix revient à l'équipe |
 | **Note** | /20 : A papier /8, B labo /8, C oral /4 |
 
 ## Conditions
@@ -22,6 +31,8 @@ Contenu réservé aux enseignants, non publié (voir [README](README.md)).
 - **Labo** : Apache sous Linux ou WSL, comme au chapitre 2.7.2 (sous macOS, Caddy avec des noms en
   `.localhost` : voir les adaptations). Droits `sudo` sur le poste. Le fichier `journal.log`
   (ci-dessous) est déposé dans le dossier personnel de l'étudiant.
+- **Oral** : pendant la partie B, au poste. En 1 h 15, un examinateur fait passer sept étudiants ;
+  au-delà, prévoyez un second examinateur.
 - **Données personnelles** : les adresses IP du journal fourni appartiennent aux plages réservées
   à la documentation (RFC 5737) ; ne donnez jamais un vrai journal de l'établissement (2.7.2,
   « Garder les journaux indéfiniment »).
@@ -96,7 +107,8 @@ Rappel donné sur le sujet : 2<sup>1</sup> à 2<sup>16</sup> = 2, 4, 8, 16, 32, 
 ### Réponses attendues (A)
 
 Calculs vérifiés avec un programme bit à bit (même méthode que le calculateur du chapitre 2.7.1) ;
-statistiques recalculées avec les règles exactes du programme de 2.7.2.
+statistiques recalculées avec les règles exactes du programme de 2.7.2 (de nouveau en décembre
+2026 : 11 requêtes `GET`, 1 robot, 6 pages vues, 4 visiteurs).
 
 | | Réponse | Chapitre |
 |---|---|---|
@@ -146,9 +158,10 @@ Barème : A1 0,5 + 1 + 0,5 ; A2, A3, A4, A5, A6, A7 : 1 chacune (A3 et A4 : 0,5 
 
 ### Corrigé (B)
 
-Les configurations et commandes ci-dessous ont été rejouées sur Apache 2.4.58 : `curl` avec
-l'en-tête `Host` renvoie le bon site, l'adresse seule l'hôte par défaut, `benevoles.test` 401
-puis 200, et un fichier retiré du groupe provoque `AH00132` (403).
+Les configurations et commandes ci-dessous ont été rejouées sur Apache 2.4.58 (de nouveau en
+décembre 2026) : `curl` avec l'en-tête `Host` renvoie le bon site, l'adresse seule l'hôte par
+défaut, `benevoles.test` 401 puis 200 avec `camille` dans le journal, et un fichier retiré du
+groupe provoque `AH00132` (403).
 
 ```apache
 # /etc/apache2/sites-available/billetterie.test.conf
@@ -189,9 +202,11 @@ sudo systemctl reload apache2
 # Exigence 3
 sudo chown -R "$USER":www-data /var/www/billetterie
 sudo chmod -R u=rwX,g=rX,o= /var/www/billetterie
-ls -ld /var/www/billetterie                       # drwxr-x--- <vous> www-data
+sudo chmod g+s /var/www/billetterie               # les fichiers créés ici prennent le groupe www-data
+ls -ld /var/www/billetterie                       # drwxr-s--- <vous> www-data
 echo '<!doctype html><title>Billetterie</title>' > /var/www/billetterie/index.html   # sans sudo
-chmod g+r /var/www/billetterie/index.html          # si le umask n'a pas donné r au groupe
+chmod g+r,o= /var/www/billetterie/index.html      # le umask habituel (022) donne r aux autres
+ls -l /var/www/billetterie                        # -rw-r----- <vous> www-data index.html
 
 # Exigence 1
 curl -s -H "Host: billetterie.test" http://127.0.0.1/ | grep -o "<title>.*</title>"
@@ -221,6 +236,16 @@ Points de vigilance pour la correction :
 
 - Un 401 avec un mauvais mot de passe laisse aussi le nom dans le journal (`camille` puis `401`) :
   la preuve de l'exigence 4 doit montrer la ligne **200**.
+- **Le groupe du fichier déposé.** Un fichier créé sans `sudo` prend le groupe **principal** de
+  son auteur, pas celui du dossier, et le umask habituel (`022`) le rend lisible par les autres :
+  rejoué, `echo … > index.html` donne `-rw-r--r-- <vous> <vous>`. Apache le sert alors grâce aux
+  droits des **autres**, ce qui contredit l'exigence 3 ; et si l'étudiant retire ensuite `o`, il
+  obtient un 403 (`AH00132`). Le bit `setgid` sur le dossier (`chmod g+s`, ci-dessus) règle le
+  groupe ; `chmod o=` règle le reste. Le chapitre 2.7.2 ne présente pas `setgid` (il conseille
+  seulement `chmod g+r` sur le fichier envoyé) : acceptez aussi un `sudo chgrp www-data` fait
+  après le dépôt, si la sortie de `ls -l` le montre, et faites expliquer l'écart à l'oral. Une
+  preuve qui montre `<vous> <vous>` et `r--` pour les autres sans le relever vaut la moitié des
+  points.
 - `chmod -R 750` sur les fichiers les rend exécutables : accepté mais à questionner à l'oral
   (`X` majuscule du chapitre).
 - `chmod -R 777` ou `chown -R www-data` : contraire à l'exigence 3 (Apache ne doit pas pouvoir
@@ -232,18 +257,33 @@ Points de vigilance pour la correction :
 ### Adaptation macOS (Caddy)
 
 Deux blocs `http://billetterie.localhost:8080` et `http://benevoles.localhost:8080` (2.7.2, « Avec
-Caddy »), chacun avec son `log`, la protection par la directive `basic_auth` de Caddy (`basicauth`
-avant la version 2.8 ; mot de passe haché par `caddy hash-password`), les droits avec `chmod` sur le dossier du site (Caddy
-tourne sous le compte de l'étudiant : l'exigence 3 devient « les autres comptes n'ont aucun
-droit »). La preuve de l'exigence 1 se fait avec `curl http://billetterie.localhost:8080/`.
+Caddy »), chacun avec son `log`, les droits avec `chmod` sur le dossier du site (Caddy tourne sous
+le compte de l'étudiant : l'exigence 3 devient « les autres comptes n'ont aucun droit »). La preuve
+de l'exigence 1 se fait avec `curl http://billetterie.localhost:8080/`.
+
+Le chapitre ne montre la protection par mot de passe qu'avec Apache : **donnez la syntaxe de Caddy
+sur le sujet**, pour que l'exigence 4 porte sur la preuve et non sur la mémoire d'une directive.
+
+```text
+http://benevoles.localhost:8080 {
+	basic_auth {
+		camille <hachage produit par : caddy hash-password>
+	}
+	root * benevoles
+	file_server
+}
+```
+
+La directive s'écrit `basic_auth` depuis Caddy 2.8, `basicauth` avant ; vérifiez la version des
+postes (`caddy version`).
 
 ### Barème B (/8)
 
 | Exigence | Points | Attendu |
 |---|---|---|
 | 1. Hôtes virtuels | 1,5 | Deux fichiers, `a2ensite`, trois `curl` prouvés dont l'hôte par défaut |
-| 2. Journaux séparés | 0,5 | `ErrorLog` et `CustomLog` par site, fichiers présents |
-| 3. Droits | 1,5 | `chown <compte>:www-data`, `u=rwX,g=rX,o=` (ou équivalent octal juste), dépôt sans `sudo` prouvé |
+| 2. Journaux séparés | 1 | `ErrorLog` et `CustomLog` par site, fichiers présents |
+| 3. Droits | 1,5 | `chown <compte>:www-data`, `u=rwX,g=rX,o=` (ou équivalent octal juste), dépôt sans `sudo` prouvé, fichier déposé au groupe `www-data` et sans droit pour les autres (voir les points de vigilance) |
 | 4. Préproduction protégée | 1,5 | `htpasswd`, `Location` ou `Directory`, 401 puis 200, ligne de journal 200 avec le nom |
 | 5. Cycle de configuration | 1 | Sauvegarde, `configtest`, `reload`, test, visibles dans les preuves |
 | 6. Journal | 1,5 | Trois commandes justes, comparaison argumentée avec le programme |
@@ -260,6 +300,11 @@ droit »). La preuve de l'exigence 1 se fait avec `curl http://billetterie.local
 - « Votre journal contient des adresses IP : combien de temps le gardez-vous, et pouvez-vous en
   coller un extrait dans un assistant pour le faire analyser ? » (Donnée personnelle, durée de
   conservation, anonymiser avant.)
+- « Sur l'hébergement mutualisé de l'établissement, vous n'avez pas `sudo`. Où retrouvez-vous,
+  dans le panneau, l'hôte virtuel, les droits et la protection par mot de passe que vous venez de
+  faire ? Que ne pourrez-vous pas y faire ? » (Gestion des domaines et du dossier servi,
+  gestionnaire de fichiers, protection d'un répertoire ; pas de configuration globale ni de
+  processus permanent. 2.7.2 « Le panneau d'hébergement (cPanel, Plesk) ».)
 - « Le réseau du bureau passe en `/23` : quelles machines changent de réseau ? » (Calcul à voix
   haute.)
 

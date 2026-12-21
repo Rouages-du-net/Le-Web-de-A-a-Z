@@ -1,0 +1,141 @@
+/* styles.css : une interface pour le pouce, qui respecte l'encoche et la barre d'accueil */
+:root {
+  --fond: #fffbeb;
+  --texte: #1c1917;
+  --accent: #7c2d12;
+  --cible: 48px; /* hauteur minimale d'une cible tactile */
+  font-family: system-ui, sans-serif;
+  font-size: 100%; /* jamais en px : la taille de texte choisie par l'utilisateur s'applique */
+  line-height: 1.5;
+  color: var(--texte);
+  background: var(--fond);
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  min-height: 100dvh; /* dvh : suit la barre d'adresse qui apparaît et disparaît */
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  /* les zones de sécurité : encoche, coins arrondis, barre d'accueil */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.barre {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+}
+
+.barre h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.carte {
+  margin: 0 1rem;
+  padding: 1rem;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+  touch-action: pan-y; /* le défilement vertical reste au navigateur, le balayage horizontal est à nous */
+}
+
+.lieu {
+  color: #57534e;
+  font-style: italic;
+}
+
+.navigation {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  padding: 1rem; /* les boutons, en bas, restent sous le pouce */
+}
+
+button {
+  min-height: var(--cible);
+  font: inherit;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: white;
+}
+
+button:disabled {
+  background: #a8a29e;
+}
+
+button:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+/* Ajouts du corrigé */
+.contenu {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.indice {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--accent);
+  background: #fef3c7;
+}
+
+.carte button {
+  padding: 0 1rem;
+  margin: 0.25rem 0.5rem 0.25rem 0;
+}
+
+button.secondaire {
+  background: white;
+  color: var(--accent);
+  border: 2px solid var(--accent);
+}
+
+.reglages,
+.aide,
+.bandeau {
+  margin: 0 1rem;
+}
+
+.reglages label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--cible);
+}
+
+.reglages input[type='checkbox'] {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.reglages select {
+  min-height: var(--cible);
+  font: inherit;
+}
+
+.reglages summary {
+  padding-block: 0.75rem; /* une cible d'au moins 48 px, en gardant le triangle du résumé */
+  cursor: pointer;
+}
+
+.bandeau:empty {
+  display: none;
+}
+
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

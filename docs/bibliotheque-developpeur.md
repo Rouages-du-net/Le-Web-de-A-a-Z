@@ -1,5 +1,13 @@
 # Bibliothèque du développeur web — Guide de lecture et intégration
 
+> **Document historique (septembre 2026).** Document de conception, écrit avant le passage au PN 2027 :
+> les semestres, parties et composants cités sont ceux du dépôt à cette date. Ses propositions ont été
+> réalisées autrement : encadré `<CraftPrinciple>` (ni `<ProTip>` ni `<ReadingRecommendation>`), annexe
+> « Les livres de l'artisan du web » (`src/content/docs/annexes/livres-artisan.mdx`), et une section
+> « Patterns de conception » au S3 (3.5), alors que ce document prévoyait « pas de chapitre design
+> patterns ». Index à jour des principes et de leurs chapitres : `integration-craft-principles.md` ; pages
+> déplacées depuis : `src/data/chemins-deplaces.ts`.
+
 ## Philosophie
 
 Recommander 8 livres, c'est n'en recommander aucun. Ce guide crée

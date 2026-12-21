@@ -1,0 +1,1022 @@
+---
+title: "Atelier : une application mobile"
+description: "Huit heures pour faire d'une application React une vraie application de téléphone, installable et utilisable sans réseau : gestes tactiles et zones de sécurité, capteurs de mouvement, hors ligne, batterie, VoiceOver et TalkBack, publication hors magasin et coût des magasins, présentation comme une offre"
+sidebar:
+  order: 35
+  badge:
+    text: R5.DWeb-DI.09
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import ProjetTelechargeable from '@/components/layout/ProjetTelechargeable.astro';
+import * as code from '@/code/05-autonomie-professionnelle/05-ateliers/35-atelier-application-mobile';
+import AC from '@/components/pedagogy/AC.astro';
+
+L'office de tourisme de Valmont, une petite ville imaginaire, veut « une appli » pour son rallye du
+patrimoine : des familles parcourent la vieille ville, téléphone en main, d'une porte fortifiée à un
+cloître, et cherchent un indice à chaque étape. Dans les ruelles, le réseau mobile passe mal. Les
+visiteurs ont des iPhone et des Android, en proportions inconnues. Le budget est celui d'une petite
+commune.
+
+« Une appli » ne veut pas forcément dire « une application des magasins ». Cet atelier fait d'une
+application React une application **de téléphone** : installable, utilisable au doigt et d'une main,
+sans réseau, sobre en batterie, accessible avec un lecteur d'écran. Puis il pose la question que le
+client posera : faut-il, en plus, passer par les magasins d'applications, et à quel prix ?
+
+## L'atelier en bref
+
+| | |
+|---|---|
+| **Objectif** | Une application mobile installable (PWA) en React et TypeScript : balayage entre les étapes, indice révélé en secouant le téléphone, parcours complet sans réseau, réglages d'accessibilité, publiée et présentée comme une offre |
+| **Durée** | 8 h : séance 1 (3 h, le projet installable et le tactile), séance 2 (3 h, capteurs, hors ligne, batterie), séance 3 (2 h, accessibilité, publication, l'offre) |
+| **Matériel** | Un ordinateur avec Node ; **votre téléphone**, Android ou iPhone ; pour Android, un câble USB de données (facultatif mais pratique) |
+| **Sans téléphone** | Le mode « appareil mobile » des outils de développement simule l'écran et le toucher ; le playground simule le capteur ; les fonctions de gestes et de secousse se testent sans rien. L'installation, la batterie et le lecteur d'écran demandent un vrai téléphone : empruntez celui d'un binôme |
+| **Aucun compte payant** | Ni compte développeur Apple, ni Google Play, ni service de compilation en ligne : l'application se publie sur un serveur HTTPS, comme un site |
+| **Livrable** | Le dépôt, l'URL publique, une courte vidéo de l'application installée sur un téléphone, et la fiche d'offre (séance 3) |
+
+## Ce que vous savez déjà
+
+- Le manifeste, le service worker, son cycle de vie, les stratégies de cache, et le tableau « PWA,
+  Capacitor ou React Native » : [PWA et fonctionnalités natives](/05-autonomie-professionnelle/07-complements/01-pwa/)
+  (complément, à lire avant la séance 1 : environ 30 min).
+- Les composants, l'état et les effets en React :
+  [Props, état et cycle de vie](/03-front-moderne/01-penser-en-composants/02-props-etat-cycle/).
+- npm, les versions figées, Vite, Vitest :
+  [Outiller un projet front](/04-specialisation/01-front-profondeur/06-outillage-front/) et
+  [Tests](/04-specialisation/01-front-profondeur/03-tests/).
+- Les Pointer Events, `touch-action`, l'orientation et le mouvement de l'appareil, la permission
+  sur iOS, la vibration : [Entrées et capteurs](/04-specialisation/04-dispositifs-interactifs/02-entrees-et-capteurs/).
+- L'hystérésis (deux seuils plutôt qu'un), si vous avez fait l'atelier
+  [captation du mouvement](/05-autonomie-professionnelle/05-ateliers/34-atelier-captation-du-mouvement/) :
+  elle resservira pour la secousse.
+
+## Trois façons de faire une application mobile
+
+Le chapitre sur les PWA a présenté trois voies. Voici ce qu'elles demandent **concrètement** à une
+équipe d'étudiants, sur les postes de l'IUT et avec leurs propres téléphones.
+
+| | **PWA approfondie** | **Capacitor** | **React Native avec Expo** |
+|---|---|---|---|
+| **Ce que vous écrivez** | Votre application React, avec Vite | La même application web, empaquetée dans une coquille native | Des composants React qui produisent des vues natives (`View`, `Text`), sans HTML ni CSS |
+| **Version actuelle** | `vite-plugin-pwa` 2.0.0, Vite 8 | Capacitor 9 (9.2.0) | Expo SDK 58 (`expo` 58.1.4), React Native 0.89 |
+| **Pour l'essayer sur un téléphone** | Un navigateur, et une adresse HTTPS ou `localhost` | Android Studio (2026.1.4 au moins) et son SDK ; un Mac avec Xcode 27 pour iOS ; Node 24 | Android : l'application Expo Go. iPhone : la documentation d'Expo demande l'abonnement Apple Developer et TestFlight pour installer Expo Go (en mai 2026, l'App Store n'en proposait que la version du SDK 54), ou un Mac et le simulateur |
+| **Compte payant** | Aucun | Aucun pour essayer sur Android ; pour un iPhone sans magasin, un compte Apple gratuit limite l'installation à 7 jours et 3 appareils | Aucun pour Android avec Expo Go ; le compte Apple Developer pour un iPhone |
+| **Capteurs, vibration, notifications** | Ceux du navigateur, avec les limites d'iOS (ci-dessous) | Ceux du système, par des extensions (`@capacitor/haptics`, `@capacitor/motion`…) | Ceux du système, par les modules d'Expo (`expo-sensors`, `expo-haptics`…) |
+| **Distribution** | Une URL ; installation depuis le navigateur ; mise à jour à chaque déploiement | Les magasins, ou un fichier APK pour Android | Les magasins, ou un APK ; compilation locale ou service en ligne d'Expo (EAS) |
+
+Versions relevées avec `npm view` et dans la documentation officielle, le 21 décembre 2026 ; sources
+en fin de page.
+
+**Le choix de l'atelier : une PWA approfondie.** C'est la seule voie qui fonctionne le même jour
+pour **tous** les étudiants : un iPhone n'a besoin ni de Mac ni d'abonnement, un poste sans Android
+Studio suffit, et le code est celui que vous savez écrire (React, TypeScript, Vite, Vitest). Elle
+oblige aussi à **affronter les limites** du web mobile au lieu de les contourner : une permission
+pour les capteurs, pas de vibration sur iPhone, des notifications réservées aux applications
+installées. Savoir les nommer et les mesurer, c'est ce qui permettra de dire au client, preuves à
+l'appui, quand une application des magasins se justifie. Capacitor et Expo sont présentés en fin
+d'atelier, et la note enseignant en fait des variantes.
+
+<KeyConcept title="Une application mobile, c'est d'abord un contexte d'usage">
+  Ce qui distingue une application mobile n'est pas la technologie, mais les conditions d'usage : un écran étroit tenu d'une main, un doigt au lieu d'un pointeur précis, une encoche et une barre d'accueil qui mangent les bords, un réseau qui va et vient, une batterie qui compte, des capteurs, un lecteur d'écran qui prend les gestes pour lui, un texte agrandi dans les réglages du système. Chaque étape de l'atelier répond à l'une de ces conditions ; aucune ne dépend du choix entre PWA, Capacitor et React Native, ce qui rend l'atelier utile quelle que soit la voie choisie ensuite.
+</KeyConcept>
+
+## Séance 1 (3 h) : un projet installable, puis le tactile
+
+### Étape 1 : partir du projet de départ
+
+<ProjetTelechargeable projet="rallye-patrimoine" />
+
+Le projet de départ est une application Vite, React et TypeScript : les cinq étapes du parcours
+(`src/etapes.ts`), une carte par étape et deux boutons. Les versions sont figées : React 19.3.1,
+Vite 8.4.1, `vite-plugin-pwa` 2.0.0, Vitest `5.1.2`, TypeScript 7.0.2. La configuration ajoute la
+PWA :
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import basicSsl from '@vitejs/plugin-basic-ssl';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    react(),
+    // npm run dev -- --mode reseau : HTTPS avec un certificat de développement, pour un téléphone du réseau local
+    ...(mode === 'reseau' ? [basicSsl()] : []),
+    VitePWA({
+      registerType: 'prompt', // l'utilisateur choisit quand passer à la nouvelle version (voir 5.7.1)
+      manifest: {
+        name: 'Rallye du patrimoine de Valmont',
+        short_name: 'Rallye',
+        description: 'Un parcours à pied dans la vieille ville, même sans réseau',
+        lang: 'fr',
+        start_url: '/',
+        display: 'standalone',
+        background_color: '#fffbeb',
+        theme_color: '#7c2d12',
+        icons: [
+          { src: 'icone-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icone-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // tout ce que produit le build est mis en cache à l'installation : le parcours marche sans réseau
+        globPatterns: ['**/*.{html,js,css,png,svg,webp}'],
+      },
+    }),
+  ],
+  server: { host: true }, // écoute aussi sur l'adresse du réseau local, affichée par npm run dev
+}));
+```
+
+`vite-plugin-pwa` produit le manifeste et un service worker Workbox qui **précharge** tout le build :
+c'est la stratégie « cache d'abord » de 5.7.1, avec des noms de fichiers versionnés par Vite, donc
+sans risque de figer une ancienne version. `registerType: 'prompt'` évite le piège de `skipWaiting`
+vu en 5.7.1 : la nouvelle version attend l'accord de l'utilisateur (étape 7). L'icône
+`maskable` remplit la forme imposée par le système (cercle, carré arrondi) : son dessin tient dans
+le cercle central, à 80 % de la taille.
+
+### Étape 2 : l'ouvrir sur votre téléphone
+
+Le service worker et les capteurs exigent un **contexte sécurisé** : HTTPS, ou `localhost`. L'adresse
+du réseau local (`http://192.168.…`) n'en est pas un.
+
+- **Android, par câble** (le plus fiable) : activez les options pour les développeurs et le
+  débogage USB du téléphone, branchez-le, ouvrez `chrome://inspect` dans Chrome sur l'ordinateur,
+  et activez la **redirection de port** (*Port forwarding*) `5173` → `localhost:5173`. Sur le
+  téléphone, `http://localhost:5173` est alors un contexte sécurisé, et `chrome://inspect` vous
+  donne la console et les outils de la page du téléphone. Ni Android Studio ni SDK ne sont
+  nécessaires.
+- **iPhone, ou Android sans câble** : `npm run dev -- --mode reseau` sert la page en HTTPS sur
+  l'adresse du réseau local, avec un certificat de développement que le téléphone vous fera
+  accepter. C'est suffisant pour l'interface et souvent pour les capteurs, mais ne comptez pas
+  dessus pour le service worker : les navigateurs peuvent le refuser sur un certificat non reconnu.
+  Pour l'installation et le hors ligne, publiez (`npm run build`, puis le dossier `dist/` sur le
+  serveur HTTPS du département, comme en
+  [Déployer une application](/04-specialisation/03-deploiement/02-deploiement/)).
+- **Sans Mac**, Safari sur iPhone n'a pas d'outils de développement accessibles : affichez les
+  erreurs dans la page pendant la mise au point (un `<pre>` alimenté par `window.onerror`, retiré
+  avant la publication).
+
+Publiez à la racine d'un domaine ou d'un sous-domaine. Dans un sous-dossier, il faut régler `base`
+dans Vite, et `start_url` et `scope` dans le manifeste, sinon le service worker ne contrôle pas
+l'application.
+
+### Étape 3 : installer, sur Android et sur iPhone
+
+L'installation ne se passe pas de la même façon partout, et c'est votre interface qui doit le dire :
+
+| | Comment on installe | Ce que votre page peut faire |
+|---|---|---|
+| **Chrome, Edge, Samsung Internet (Android)** | Menu du navigateur, « Installer l'application », ou une invitation du navigateur | Intercepter l'événement `beforeinstallprompt` et proposer l'installation **au bon moment**, par un bouton |
+| **Safari (iPhone, iPad)** | Bouton Partager, puis « Sur l'écran d'accueil ». Depuis iOS 26, tout site ajouté ainsi s'ouvre comme une application web, sauf si l'utilisateur décoche « Ouvrir comme app web » | Rien de programmable : `beforeinstallprompt` n'existe pas ; on **explique** le geste |
+| **Firefox (Android)** | Menu, « Ajouter à l'écran d'accueil » | Pas de `beforeinstallprompt` non plus |
+
+```tsx
+// src/Installer.tsx — proposer l'installation là où le navigateur le permet, l'expliquer ailleurs
+import { useEffect, useState } from 'react';
+
+type InvitationInstallation = Event & { prompt(): Promise<void> }; // BeforeInstallPromptEvent, Chromium seulement
+
+export function estInstallee(): boolean {
+  const ios = (navigator as Navigator & { standalone?: boolean }).standalone; // propriété historique de Safari iOS
+  return window.matchMedia('(display-mode: standalone)').matches || ios === true;
+}
+
+export function Installer() {
+  const [invitation, setInvitation] = useState<InvitationInstallation | null>(null);
+  const [installee] = useState(estInstallee);
+
+  useEffect(() => {
+    const garder = (e: Event): void => {
+      e.preventDefault(); // pas de bandeau automatique : on propose l'installation au bon moment
+      setInvitation(e as InvitationInstallation);
+    };
+    window.addEventListener('beforeinstallprompt', garder);
+    return () => window.removeEventListener('beforeinstallprompt', garder);
+  }, []);
+
+  if (installee) return null;
+  if (invitation) {
+    return (
+      <button type="button" onClick={() => void invitation.prompt().then(() => setInvitation(null))}>
+        Installer le parcours sur ce téléphone
+      </button>
+    );
+  }
+  // Safari iOS et Firefox n'ont pas d'invitation programmable : on explique le geste
+  return (
+    <p className="aide">
+      Pour garder le parcours sous la main, même sans réseau : sur iPhone, bouton Partager puis « Sur l'écran
+      d'accueil » ; sur Android, menu du navigateur puis « Ajouter à l'écran d'accueil » ou « Installer ».
+    </p>
+  );
+}
+```
+
+`display-mode: standalone` est vrai quand l'application est ouverte depuis son icône : on ne propose
+pas d'installer ce qui l'est déjà. Installez votre application sur votre téléphone, ouvrez-la depuis
+l'icône, et vérifiez que la barre d'adresse a disparu.
+
+### Étape 4 : l'écran, les bords et le pouce
+
+Sur un téléphone, les bords de l'écran ne sont pas sûrs : encoche ou îlot de la caméra en haut,
+coins arrondis, barre d'accueil en bas. La balise `viewport` du projet contient
+`viewport-fit=cover` : la page occupe tout l'écran, et c'est à elle de se protéger avec les
+**zones de sécurité**. Le projet de départ le fait déjà ; lisez sa feuille de style :
+
+```css
+/* styles.css : une interface pour le pouce, qui respecte l'encoche et la barre d'accueil */
+:root {
+  --cible: 48px; /* hauteur minimale d'une cible tactile */
+  font-size: 100%; /* jamais en px : la taille de texte choisie par l'utilisateur s'applique */
+}
+.app {
+  min-height: 100dvh; /* dvh : suit la barre d'adresse qui apparaît et disparaît */
+  /* les zones de sécurité : encoche, coins arrondis, barre d'accueil */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.carte {
+  touch-action: pan-y; /* le défilement vertical reste au navigateur, le balayage horizontal est à nous */
+}
+.navigation {
+  padding: 1rem; /* les boutons, en bas, restent sous le pouce */
+}
+button {
+  min-height: var(--cible);
+}
+```
+
+- **Les cibles** : le critère 2.5.8 des WCAG 2.2 (niveau AA) exige au moins 24 × 24 pixels CSS ;
+  les guides d'Apple et de Google recommandent 44 et 48. Prenez 48, avec de l'espace entre deux
+  cibles : un doigt n'est pas une souris.
+- **Le pouce** : les actions fréquentes en bas de l'écran, à portée du pouce d'une main qui tient
+  le téléphone ; les actions destructrices loin des autres.
+- **`100dvh`** plutôt que `100vh` : sur mobile, `100vh` ignore la barre d'adresse qui se replie, et
+  le bas de la page passe dessous.
+- **Pas de survol** : `:hover` n'existe pas au doigt. Une information affichée seulement au survol
+  est perdue.
+
+Tournez le téléphone en paysage : les zones de sécurité passent sur les côtés, et l'application
+doit rester utilisable (étape 9).
+
+### Étape 5 : un balayage entre les étapes
+
+Glisser la carte vers la gauche passe à l'étape suivante. Un **geste** n'est qu'une suite de points
+du doigt ; décider si c'est un balayage, un défilement ou une lecture distraite est une fonction
+pure, testable sans téléphone :
+
+```ts
+// src/gestes.ts — d'un geste du doigt à une intention, sans DOM ni React : testable
+export type Point = { x: number; y: number; t: number }; // t : horodatage en millisecondes
+export type Geste = 'suivante' | 'precedente' | null;
+
+export const DISTANCE_MIN = 60; // pixels CSS parcourus horizontalement
+export const VITESSE_MIN = 0.2; // pixels par milliseconde : plus lent, c'est une lecture, pas un balayage
+
+/** Classe un geste d'après son point de départ et son point d'arrivée. */
+export function classerGeste(debut: Point, fin: Point): Geste {
+  const dx = fin.x - debut.x;
+  const dy = fin.y - debut.y;
+  const duree = Math.max(1, fin.t - debut.t);
+  if (Math.abs(dx) < DISTANCE_MIN) return null; // trop court : un appui, un tremblement
+  if (Math.abs(dy) > Math.abs(dx)) return null; // surtout vertical : c'est un défilement
+  if (Math.abs(dx) / duree < VITESSE_MIN) return null; // trop lent : le doigt suivait le texte
+  return dx < 0 ? 'suivante' : 'precedente'; // vers la gauche, la carte suivante arrive de la droite
+}
+```
+
+<PredictionQuiz
+  client:load
+  id="balayage-classer"
+  code={code.quizGeste}
+  language="typescript"
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "suivante null precedente", correct: false },
+    { text: "null null precedente", correct: true },
+    { text: "null suivante precedente", correct: false },
+    { text: "suivante suivante null", correct: false }
+  ]}
+  explanation="a : dx = -100 mais dy = -150, le geste est surtout vertical, c'est un défilement : null. b : dx = -150 en 1 000 ms, soit 0,15 pixel par milliseconde, sous VITESSE_MIN : le doigt suivait le texte, null. c : dx = 80 (au-dessus de 60), dy = -5, 80 / 150 ≈ 0,53 pixel par milliseconde : un balayage vers la droite, donc l'étape précédente. Le sens de dy ne compte pas, seule sa grandeur face à dx."
+/>
+
+Le hook branche cette fonction sur les **Pointer Events** de 4.4.2. `touch-action: pan-y` sur la
+carte laisse le défilement vertical au navigateur ; sans lui, le navigateur garde aussi le geste
+horizontal (retour arrière, par exemple) et envoie `pointercancel`.
+
+```ts
+// src/useBalayage.ts — brancher classerGeste sur les Pointer Events d'un élément
+import { useRef } from 'react';
+import type { PointerEvent } from 'react';
+import { classerGeste } from './gestes.ts';
+import type { Point } from './gestes.ts';
+
+export function useBalayage(surGeste: (geste: 'suivante' | 'precedente') => void) {
+  const debut = useRef<Point | null>(null);
+  const point = (e: PointerEvent<HTMLElement>): Point => ({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+  return {
+    onPointerDown(e: PointerEvent<HTMLElement>) {
+      if (e.isPrimary) debut.current = point(e); // un deuxième doigt (zoom) n'est pas un balayage
+    },
+    onPointerUp(e: PointerEvent<HTMLElement>) {
+      if (!e.isPrimary || !debut.current) return;
+      const geste = classerGeste(debut.current, point(e));
+      debut.current = null;
+      if (geste) surGeste(geste);
+    },
+    onPointerCancel() {
+      debut.current = null; // le navigateur a repris le geste (défilement, zoom) : on l'oublie
+    },
+  };
+}
+```
+
+Dans `App.tsx`, on étale les gestionnaires sur la carte : `<article className="carte" {...balayage}>`,
+avec `const balayage = useBalayage((g) => aller(g === 'suivante' ? 1 : -1))`. Les boutons
+« Étape précédente » et « Étape suivante » **restent** : le critère 2.5.1 des WCAG (*Gestes de
+pointage*) exige qu'une action faite par un geste de balayage soit aussi possible d'un simple appui,
+et un lecteur d'écran capture les balayages pour lui-même (étape 9).
+
+<CommonError title="Tester le geste à la souris, sur l'ordinateur">
+  Un balayage à la souris dans le mode « appareil mobile » des outils de développement ne ressemble pas à un vrai geste : pas de défilement concurrent, pas de deuxième doigt, pas de geste système depuis le bord de l'écran (retour arrière sur Android, retour à l'accueil sur iPhone), pas de tremblement du pouce. Réglez les seuils **sur un téléphone**, avec plusieurs personnes, en marchant. Et éloignez la zone de balayage des bords : un geste qui commence à moins d'un centimètre du bord appartient souvent au système.
+</CommonError>
+
+Écrivez dans `src/gestes.test.ts` un test par branche de `classerGeste` : un balayage franc dans
+chaque sens, un appui, un geste vertical, un geste lent.
+
+## Séance 2 (3 h) : capteurs, hors ligne, batterie
+
+### Étape 6 : secouer pour révéler l'indice
+
+Un visiteur qui cherche l'indice secoue son téléphone. Le capteur est l'accéléromètre, lu par
+l'événement `devicemotion` vu en 4.4.2. Deux différences entre navigateurs comptent ici :
+
+- **la permission** : Safari iOS (depuis 14.5) et Chrome (depuis la version 152, d'après les
+  données de compatibilité de MDN) exposent `DeviceMotionEvent.requestPermission()`, à appeler
+  dans un geste de l'utilisateur ; ailleurs, les événements arrivent sans rien demander ;
+- **la vibration** : `navigator.vibrate` n'existe pas dans Safari iOS, et Firefox Android la
+  désactive. Le retour haptique ne peut jamais être le seul retour.
+
+```ts
+// src/mouvement.ts — l'accès au mouvement et la vibration, avec leurs différences entre navigateurs
+type AvecPermission = { requestPermission?: () => Promise<'granted' | 'denied'> };
+
+/** À appeler dans un gestionnaire de clic : certains navigateurs demandent la permission (Safari iOS notamment). */
+export async function autoriserMouvement(): Promise<boolean> {
+  if (!('DeviceMotionEvent' in window)) return false; // aucun capteur exposé
+  const Mouvement = DeviceMotionEvent as unknown as AvecPermission;
+  if (typeof Mouvement.requestPermission !== 'function') return true; // rien à demander
+  try {
+    return (await Mouvement.requestPermission()) === 'granted';
+  } catch {
+    return false; // appelée hors d'un geste de l'utilisateur, ou hors contexte sécurisé
+  }
+}
+
+/** Un retour haptique quand il existe, jamais le seul retour : Safari iOS n'a pas navigator.vibrate. */
+export function vibrer(motif: number | number[] = 60): void {
+  if ('vibrate' in navigator) navigator.vibrate(motif);
+}
+```
+
+Reconnaître une secousse dans le flot des mesures est, de nouveau, une fonction pure. Prédisez
+d'abord ce que donne la méthode la plus simple :
+
+<PredictionQuiz
+  client:load
+  id="secousse-naive"
+  code={code.quizSecousse}
+  language="typescript"
+  question="Qu'affiche la console ?"
+  options={[
+    { text: "false true", correct: false },
+    { text: "true true", correct: true },
+    { text: "true false", correct: false },
+    { text: "false false", correct: false }
+  ]}
+  explanation="La chute donne quatre mesures au-dessus de 12 (14, 19, 16, 13) : le comptage naïf y voit quatre pics, donc une secousse. La vraie secousse en donne trois : secousse aussi. Le capteur mesure des dizaines de fois par seconde, et un seul choc dure plusieurs mesures. Il faut compter des pics, c'est-à-dire des passages au-dessus du seuil, et ne compter le suivant qu'après être redescendu sous un second seuil, plus bas : l'hystérésis de l'atelier 34."
+/>
+
+```ts
+// src/secousse.ts — reconnaître une secousse dans une suite de mesures, sans capteur : testable
+export type Mesure = { force: number; t: number }; // force : accélération hors gravité (m/s²) ; t en ms
+
+export interface ReglagesSecousse {
+  seuil: number; // un pic commence au-dessus de ce seuil…
+  relache: number; // … et ne se termine qu'en dessous de celui-ci (hystérésis, comme l'atelier 34)
+  picsRequis: number;
+  fenetreMs: number; // les pics doivent tenir dans cette durée
+  reposMs: number; // après une secousse, on attend avant d'en reconnaître une autre
+}
+export const REGLAGES_SECOUSSE: ReglagesSecousse = { seuil: 12, relache: 6, picsRequis: 3, fenetreMs: 1200, reposMs: 1500 };
+
+export interface EtatSecousse {
+  dansUnPic: boolean;
+  pics: number[]; // instants de début des pics récents
+  derniere: number; // instant de la dernière secousse reconnue
+}
+export const ETAT_SECOUSSE: EtatSecousse = { dansUnPic: false, pics: [], derniere: -Infinity };
+
+/** Ajoute une mesure ; renvoie le nouvel état, et `secousse: true` à l'instant où une secousse est reconnue. */
+export function analyserMesure(etat: EtatSecousse, m: Mesure, r = REGLAGES_SECOUSSE): { etat: EtatSecousse; secousse: boolean } {
+  const debutDePic = !etat.dansUnPic && m.force >= r.seuil; // on compte les pics, pas les mesures
+  const dansUnPic = etat.dansUnPic ? m.force >= r.relache : debutDePic;
+  const pics = etat.pics.filter((t) => m.t - t <= r.fenetreMs); // les pics trop anciens sont oubliés
+  if (debutDePic) pics.push(m.t);
+  if (pics.length >= r.picsRequis && m.t - etat.derniere >= r.reposMs) {
+    return { etat: { dansUnPic, pics: [], derniere: m.t }, secousse: true };
+  }
+  return { etat: { dansUnPic, pics, derniere: etat.derniere }, secousse: false };
+}
+
+type Vecteur = { x: number | null; y: number | null; z: number | null } | null;
+
+/** La force d'un événement devicemotion : sans la gravité si l'appareil la fournit, sinon on la retranche (approximation). */
+export function forceDe(sansGravite: Vecteur, avecGravite: Vecteur): number | null {
+  const norme = (v: Vecteur): number | null =>
+    v && v.x !== null && v.y !== null && v.z !== null ? Math.hypot(v.x, v.y, v.z) : null;
+  const n = norme(sansGravite);
+  if (n !== null) return n;
+  const g = norme(avecGravite);
+  return g === null ? null : Math.abs(g - 9.81);
+}
+```
+
+Les tests rejouent des suites de forces, comme le fera le playground :
+
+```ts
+// src/secousse.test.ts (extrait)
+it('reconnaît trois pics rapprochés comme une secousse', () => {
+  expect(rejouer([2, 15, 3, 16, 2, 14, 1])).toEqual([250]);
+});
+it('compte un choc long comme un seul pic', () => {
+  expect(rejouer([2, 15, 18, 16, 14, 2, 1])).toEqual([]);
+});
+it('ne recompte pas un pic qui oscille autour du seuil (hystérésis)', () => {
+  expect(rejouer([13, 11, 13, 11, 13, 2])).toEqual([]);
+});
+```
+
+`rejouer` (dans le corrigé) appelle `analyserMesure` pour chaque force, à 50 ms d'intervalle, et
+renvoie les instants des secousses reconnues. Les seuils sont des points de départ : enregistrez
+quelques secondes de vraies mesures sur votre téléphone (un `console.log` des forces, lu dans
+`chrome://inspect`), en secouant, en marchant, en posant le téléphone sur une table, et faites-en
+des tests.
+
+### Étape 7 : écouter le capteur seulement quand il sert
+
+Un capteur écouté consomme : le système le garde allumé et réveille votre code des dizaines de fois
+par seconde. On n'écoute donc que si l'utilisateur l'a autorisé, si le geste est activé, si l'indice
+n'est pas encore révélé, et **si la page est à l'écran** :
+
+```ts
+// src/useSecousse.ts — écouter le capteur seulement quand il sert : moins de calcul, moins de batterie
+import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
+import { analyserMesure, ETAT_SECOUSSE, forceDe, REGLAGES_SECOUSSE } from './secousse.ts';
+
+const abonnerVisibilite = (rappel: () => void) => {
+  document.addEventListener('visibilitychange', rappel);
+  return () => document.removeEventListener('visibilitychange', rappel);
+};
+
+/** Vrai tant que la page est à l'écran (ni onglet caché, ni application en arrière-plan, ni écran éteint). */
+export function usePageVisible(): boolean {
+  return useSyncExternalStore(abonnerVisibilite, () => document.visibilityState === 'visible');
+}
+
+export function useSecousse(actif: boolean, surSecousse: () => void, reglages = REGLAGES_SECOUSSE): void {
+  const quandSecousse = useEffectEvent(surSecousse);
+  const visible = usePageVisible();
+  const ecouter = actif && visible;
+  useEffect(() => {
+    if (!ecouter) return;
+    let etat = ETAT_SECOUSSE;
+    const surMouvement = (e: DeviceMotionEvent): void => {
+      const force = forceDe(e.acceleration, e.accelerationIncludingGravity);
+      if (force === null) return;
+      const r = analyserMesure(etat, { force, t: e.timeStamp }, reglages);
+      etat = r.etat;
+      if (r.secousse) quandSecousse();
+    };
+    window.addEventListener('devicemotion', surMouvement);
+    return () => window.removeEventListener('devicemotion', surMouvement); // le capteur s'arrête avec l'écouteur
+  }, [ecouter, reglages]);
+}
+```
+
+`useEffectEvent` (React 19.2 et suivantes) donne à l'effet la **dernière** version de `surSecousse`
+sans le relancer à chaque rendu : sinon, l'écouteur serait retiré et reposé à chaque frappe, et
+l'état de la secousse perdu. Dans `App.tsx`, un bouton « Activer “secouer pour l'indice” » appelle
+`autoriserMouvement()` au clic, puis :
+
+```tsx
+useSecousse(mouvementAutorise && reglages.secousse && !indiceVisible, reveler, seuils);
+```
+
+### Le rallye, en simulation
+
+Le playground rassemble le balayage et la secousse, avec un capteur simulé qui envoie des forces
+toutes les 50 ms. Balayez la carte à la souris, puis essayez les trois scénarios. Cochez « Comptage
+naïf » : la chute sur le canapé révèle l'indice. Le journal montre chaque geste avec sa distance et
+sa durée.
+
+<CodePlayground
+  client:load
+  title="Le rallye du patrimoine (capteur simulé)"
+  template="static"
+  files={code.playgroundRallye}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+### Étape 8 : le parcours sans réseau
+
+Le service worker du projet précharge déjà l'application. Reste à **garder la progression** sur
+l'appareil, à la relire avec méfiance, et à demander que le navigateur ne l'efface pas :
+
+```ts
+// src/progression.ts — garder la progression sur l'appareil, et la relire avec méfiance
+export interface Progression {
+  rang: number;
+  indicesVus: string[]; // identifiants des étapes dont l'indice a été révélé
+}
+export const DEPART: Progression = { rang: 0, indicesVus: [] };
+const CLE = 'rallye-valmont:progression:v1'; // la version dans la clé : un format changé repart à zéro
+
+/** Une valeur abîmée, d'une ancienne version ou d'un autre parcours redonne le départ. */
+export function lireProgression(brut: string | null, ids: readonly string[]): Progression {
+  try {
+    const p: unknown = JSON.parse(brut ?? 'null');
+    if (typeof p !== 'object' || p === null) return DEPART;
+    const { rang, indicesVus } = p as Record<string, unknown>;
+    if (!Number.isInteger(rang) || (rang as number) < 0 || (rang as number) >= ids.length) return DEPART;
+    const vus = Array.isArray(indicesVus) ? indicesVus.filter((id): id is string => ids.includes(id as string)) : [];
+    return { rang: rang as number, indicesVus: [...new Set(vus)] };
+  } catch {
+    return DEPART; // JSON illisible
+  }
+}
+
+export function chargerProgression(ids: readonly string[]): Progression {
+  try {
+    return lireProgression(localStorage.getItem(CLE), ids);
+  } catch {
+    return DEPART; // stockage indisponible (navigation privée, réglages) : le parcours marche quand même
+  }
+}
+
+export function enregistrerProgression(p: Progression): void {
+  try {
+    localStorage.setItem(CLE, JSON.stringify(p));
+  } catch {
+    // non enregistré : la progression vaut pour cette visite
+  }
+}
+
+/** Demande au navigateur de ne pas effacer nos données sous pression d'espace ; il peut refuser. */
+export async function demanderStockageDurable(): Promise<boolean> {
+  return (await navigator.storage?.persist?.()) ?? false;
+}
+```
+
+Un navigateur peut **effacer** les données d'un site : quand l'espace manque, ou quand le site n'a
+pas été ouvert depuis longtemps. `navigator.storage.persist()` demande une exemption ; WebKit
+l'accorde selon des critères qui tiennent compte, notamment, de l'ouverture depuis l'écran
+d'accueil. Une progression de rallye peut se perdre sans drame ; des relevés de terrain non envoyés,
+non : pour eux, il faudrait IndexedDB, un envoi au serveur dès que possible, et l'indication
+visible de ce qui n'est pas encore envoyé.
+
+Enfin, l'utilisateur doit savoir que le parcours est prêt hors connexion, et choisir quand passer à
+une nouvelle version. `vite-plugin-pwa` fournit le hook :
+
+```tsx
+// src/MiseAJour.tsx — prêt hors connexion, ou nouvelle version : l'utilisateur choisit le moment
+import { useRegisterSW } from 'virtual:pwa-register/react';
+
+export function MiseAJour() {
+  const {
+    offlineReady: [pretHorsLigne, setPretHorsLigne],
+    needRefresh: [nouvelleVersion, setNouvelleVersion],
+    updateServiceWorker,
+  } = useRegisterSW();
+
+  return (
+    <div role="status" className="bandeau">
+      {pretHorsLigne && (
+        <p>
+          Le parcours est enregistré : il marchera sans réseau.{' '}
+          <button type="button" onClick={() => setPretHorsLigne(false)}>
+            Compris
+          </button>
+        </p>
+      )}
+      {nouvelleVersion && (
+        <p>
+          Une nouvelle version du parcours est disponible.{' '}
+          <button type="button" onClick={() => void updateServiceWorker()}>
+            Mettre à jour
+          </button>{' '}
+          <button type="button" onClick={() => setNouvelleVersion(false)}>
+            Plus tard
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
+```
+
+Vérifiez sur le téléphone : ouvrez l'application installée, passez en mode avion, fermez-la
+complètement, rouvrez-la depuis l'icône. Le parcours s'affiche, à l'étape où vous l'aviez laissé.
+
+### Étape 9 : performance et batterie
+
+Sur un téléphone, la performance se ressent deux fois : au chargement, sur une connexion mobile
+médiocre, et dans la batterie, après une heure de parcours. Les principaux postes de consommation
+d'une application comme celle-ci :
+
+| Poste | Ce qui consomme | Ce que fait l'atelier |
+|---|---|---|
+| **Écran** | Rester allumé, la luminosité | Pas de verrou d'écran (`navigator.wakeLock`) : le visiteur éteint son téléphone entre deux étapes. Un verrou ne se justifie que pendant une action continue (une carte suivie en marchant) et se relâche aussitôt après |
+| **Radio** | Chaque requête réveille le modem | Tout est préchargé à l'installation ; aucune requête pendant le parcours |
+| **Capteurs** | L'écoute de `devicemotion` | Écoute seulement quand elle sert (étape 7) |
+| **Géolocalisation** | Le GPS, surtout en haute précision et en continu | Non utilisée : les étapes sont dans l'ordre. Si un projet en a besoin, `getCurrentPosition` à la demande plutôt que `watchPosition` en continu |
+| **Calcul** | Animations, rendus inutiles | Peu d'animations ; `prefers-reduced-motion` respecté |
+
+**Mesurer** plutôt que supposer :
+
+- **Le chargement** : Lighthouse en mode mobile (réseau et processeur ralentis), et le poids du
+  build (220 Ko de JavaScript non compressé pour le projet de départ, dont l'essentiel est React).
+  Comparez avec un budget fixé avec le client, comme en
+  [Performance front-end](/04-specialisation/01-front-profondeur/02-performance/) et
+  [Écoconcevoir une interface](/03-front-moderne/08-integration-avancee/03-ecoconception/).
+- **Le processeur** : enregistrez une minute d'utilisation dans l'onglet Performance de
+  `chrome://inspect` ; avec le capteur actif, les appels de `surMouvement` doivent rester brefs.
+- **La batterie** : aucune API fiable (`navigator.getBattery` n'existe pas dans Safari et ne mesure
+  pas la consommation d'une page). La mesure se fait comme un test utilisateur : un parcours de
+  30 minutes, écran au même réglage, pourcentage de batterie relevé avant et après, et la page
+  « Batterie » des réglages du système, qui donne la part du navigateur.
+
+### Et les notifications ?
+
+Le client demandera peut-être « une notification quand on approche d'une étape ». Ce qu'il faut
+savoir avant de promettre :
+
+- une notification **poussée** (Web Push) demande un **serveur** qui l'envoie, des clés, et le
+  consentement de l'utilisateur, demandé **au clic**, jamais au chargement ;
+- sur iPhone et iPad, elle n'existe que depuis iOS 16.4, et **seulement pour une application
+  installée** sur l'écran d'accueil (manifeste avec `display` à `standalone`) ; aucun compte Apple
+  Developer n'est nécessaire ;
+- sur Android, elle fonctionne aussi depuis le navigateur, sans installation ;
+- « quand on approche » demanderait la géolocalisation en arrière-plan, que le web n'offre pas :
+  c'est un des rares vrais arguments pour une application native.
+
+Pour le rallye, un rappel dans l'application suffit. Ne l'implémentez pas dans l'atelier ; notez
+ces limites dans la fiche d'offre.
+
+## Séance 3 (2 h) : accessibilité mobile, publication, l'offre
+
+### Étape 10 : l'accessibilité sur un vrai téléphone
+
+Un audit automatique ne voit ni le geste, ni le lecteur d'écran, ni le texte agrandi. Faites ces
+recettes **sur votre téléphone** :
+
+- **VoiceOver (iPhone)** : Réglages, Accessibilité, VoiceOver (ou triple clic sur le bouton
+  latéral, une fois le raccourci réglé). Balayer d'un doigt vers la droite ou la gauche passe
+  d'un élément au suivant ; toucher deux fois active l'élément sélectionné. Votre balayage de
+  carte **ne fonctionne plus** : VoiceOver le prend pour lui. C'est normal, et c'est pourquoi les
+  boutons restent.
+- **TalkBack (Android)** : Paramètres, Accessibilité, TalkBack. Mêmes gestes : balayer pour
+  parcourir, toucher deux fois pour activer.
+- Pour chacun, parcourez le rallye **sans regarder l'écran** : l'étape suivante est-elle annoncée ?
+  L'indice révélé l'est-il ? Chaque bouton a-t-il un nom compréhensible ? Le corrigé annonce les
+  changements dans une zone `role="status"`, comme en
+  [Accessibilité avancée](/05-autonomie-professionnelle/07-complements/02-accessibilite-avancee/).
+- **La taille du texte** : réglez la taille de texte du système au maximum, et zoomez la page à
+  200 % (critère 1.4.4). Le texte doit grandir (tailles en `rem`, jamais en `px`), et rien ne doit
+  se chevaucher ni sortir de l'écran.
+- **L'orientation** : le critère 1.3.4 des WCAG interdit de **bloquer** l'orientation sans
+  nécessité. Ne la forcez pas (Safari iOS ignore d'ailleurs le champ `orientation` du manifeste) :
+  vérifiez l'application en paysage, avec les zones de sécurité sur les côtés.
+- **Le mouvement** : le critère 2.5.4 (*Activation par le mouvement*) exige que l'action déclenchée
+  en secouant soit aussi possible par un bouton, et que la réponse au mouvement puisse être
+  **désactivée** (une personne qui tremble révélerait tous les indices). C'est l'exercice.
+
+### Étape 11 : publier et distribuer
+
+Publiez le dossier `dist/` sur un serveur HTTPS (celui du département, ou l'hébergement que vous
+avez utilisé au S4). Distribuer l'application, c'est alors **donner son adresse** : un QR code sur
+l'affiche de l'office de tourisme, au départ du parcours. Une mise à jour des textes est en ligne au
+prochain déploiement ; l'application installée la propose à l'ouverture suivante (étape 8).
+
+Si le client exige les magasins d'applications, voici ce que cela coûte et demande, relevé le
+21 décembre 2026 sur les pages officielles :
+
+| | **App Store (Apple)** | **Google Play** | **Android hors magasin (fichier APK)** |
+|---|---|---|---|
+| **Compte** | Apple Developer Program : 99 USD par an, en monnaie locale ; exonération possible pour les établissements d'enseignement accrédités | 25 USD, une fois | Android Developer Console : vérification d'identité ; distribution « limitée » sans vérification, pour les étudiants et l'usage personnel, jusqu'à 50 appareils |
+| **Avant de publier** | Validation de chaque version par Apple | Compte personnel créé après le 13 novembre 2023 : un test fermé avec au moins 12 testeurs pendant 14 jours consécutifs | Depuis le 30 septembre 2026, au Brésil, en Indonésie, à Singapour et en Thaïlande, l'installation exige un développeur vérifié ; extension à tous les pays prévue en 2027 |
+| **Outils** | Un Mac avec Xcode, ou un service de compilation en ligne | Android Studio, ou un service de compilation en ligne | Android Studio |
+| **Sans payer** | Un compte Apple gratuit installe sur **ses propres** appareils depuis Xcode : 3 appareils, applications valables 7 jours | Rien | Un APK installé par câble (`adb`) ; le « parcours avancé » prévu pour les applications non enregistrées affiche des avertissements |
+
+Une application des magasins a des avantages réels : être trouvée en cherchant dans le magasin,
+inspirer confiance, accéder à tout le matériel. Elle a aussi un coût récurrent, des délais de
+validation, et des mises à jour qui n'arrivent que quand l'utilisateur les installe. Ces chiffres
+changent : revérifiez-les avant de les écrire dans une offre.
+
+### Étape 12 : présenter l'application comme une offre
+
+Le dispositif n'est pas fini tant qu'il n'est pas **défendable devant le client** (<AC code="AC31.04" court />).
+Rédigez une fiche d'offre d'une page, puis présentez-la en 3 minutes, démonstration sur téléphone
+comprise :
+
+- **Le porteur et le public** : qui vend (votre équipe, une agence), à qui (les offices de tourisme
+  et les communes de moins de 10 000 habitants, par exemple), pour quels utilisateurs (familles,
+  scolaires, visiteurs étrangers).
+- **Le problème et la proposition** : un parcours qui marche sans réseau, sans magasin, installé
+  en scannant un QR code, que l'office met à jour lui-même.
+- **Le modèle** : ce qui est vendu (une création, puis un abonnement d'hébergement et de mise à jour
+  des parcours ? une licence par parcours ?), et ce que l'offre **coûte** à produire et à maintenir :
+  hébergement, temps de mise à jour, et, si l'option « magasins » est demandée, les comptes et les
+  délais du tableau ci-dessus, chiffrés.
+- **Les limites, dites honnêtement** : sur iPhone, pas de vibration, pas de notification avant
+  installation, pas de géolocalisation en arrière-plan. Ce que vous proposeriez si ces limites
+  devenaient bloquantes (Capacitor, ci-dessous).
+- **La concurrence** : une application existante de visite, un simple site, un dépliant papier.
+  Pourquoi la vôtre ?
+
+La présentation suit la méthode de [Présenter et défendre son projet](/05-autonomie-professionnelle/04-projet-integrateur/04-soutenance/) ;
+la séance DI10 du plan en fait le bilan, pour tous les ateliers.
+
+## Et avec Capacitor, ou React Native ?
+
+Le travail de cet atelier se transporte, ce qui est la meilleure raison d'avoir séparé les fonctions
+pures des branchements.
+
+- **Avec Capacitor**, l'application React est la même. `npx cap add android` crée le projet natif,
+  `npm run build` puis `npx cap sync` y copie `dist/`, et Android Studio compile et installe. Le
+  service worker devient inutile (les fichiers sont dans l'application) ; `@capacitor/motion` repose
+  sur les mêmes API web (`devicemotion`, et la même permission sur iOS) ; `@capacitor/haptics`
+  fait vibrer **aussi l'iPhone**. Il faut Node 24, Android Studio, et un Mac avec Xcode pour iOS.
+- **Avec React Native et Expo**, `gestes.ts` et `secousse.ts` se réutilisent tels quels ; les
+  composants sont à réécrire (`View`, `Text`, `Pressable`), les gestes passent par le système de
+  gestes de React Native, et le capteur par `expo-sensors`, qui mesure l'accélération en **g** et
+  non en m/s² : un seuil de 12 devient environ 1,2. Les lecteurs d'écran lisent les propriétés
+  `accessibilityLabel` et `accessibilityRole` au lieu du HTML.
+
+## Exercice
+
+<ExerciseBlock title="Des réglages pour les gestes" difficulty={2}>
+  Ajoutez un panneau « Réglages » : une case « Secouer le téléphone révèle l'indice » (cochée par
+  défaut) et une sensibilité (faible, moyenne, forte). Décochée, la case doit **arrêter l'écoute**
+  du capteur, pas seulement ignorer les secousses. Les réglages sont gardés d'une visite à l'autre
+  et relus avec méfiance, comme la progression. Écrivez la logique dans une fonction pure, testée.
+
+  <details>
+  <summary>Solution</summary>
+
+  ```ts
+  // src/reglages.ts — les réglages des gestes, gardés sur l'appareil et relus avec méfiance
+  import { REGLAGES_SECOUSSE } from './secousse.ts';
+  import type { ReglagesSecousse } from './secousse.ts';
+
+  export type Sensibilite = 'faible' | 'moyenne' | 'forte';
+  export interface Reglages {
+    secousse: boolean; // WCAG 2.5.4 : la réponse au mouvement doit pouvoir être désactivée
+    sensibilite: Sensibilite;
+  }
+  export const REGLAGES_DEFAUT: Reglages = { secousse: true, sensibilite: 'moyenne' };
+  const CLE = 'rallye-valmont:reglages:v1';
+
+  /** Seuils de la secousse selon la sensibilité : plus sensible, c'est un seuil plus bas. */
+  export function seuilsDe(sensibilite: Sensibilite): ReglagesSecousse {
+    const seuil = { faible: 16, moyenne: 12, forte: 8 }[sensibilite];
+    return { ...REGLAGES_SECOUSSE, seuil, relache: seuil / 2 };
+  }
+
+  export function lireReglages(brut: string | null): Reglages {
+    try {
+      const r: unknown = JSON.parse(brut ?? 'null');
+      if (typeof r !== 'object' || r === null) return REGLAGES_DEFAUT;
+      const { secousse, sensibilite } = r as Record<string, unknown>;
+      return {
+        secousse: typeof secousse === 'boolean' ? secousse : REGLAGES_DEFAUT.secousse,
+        sensibilite: sensibilite === 'faible' || sensibilite === 'moyenne' || sensibilite === 'forte'
+          ? sensibilite
+          : REGLAGES_DEFAUT.sensibilite,
+      };
+    } catch {
+      return REGLAGES_DEFAUT;
+    }
+  }
+
+  export function chargerReglages(): Reglages {
+    try {
+      return lireReglages(localStorage.getItem(CLE));
+    } catch {
+      return REGLAGES_DEFAUT;
+    }
+  }
+
+  export function enregistrerReglages(r: Reglages): void {
+    try {
+      localStorage.setItem(CLE, JSON.stringify(r));
+    } catch {
+      // non enregistrés : valables pour cette visite
+    }
+  }
+  ```
+
+  Dans `App.tsx` :
+
+  ```tsx
+  const [reglages, setReglages] = useState(chargerReglages);
+  useEffect(() => enregistrerReglages(reglages), [reglages]);
+  const seuils = useMemo(() => seuilsDe(reglages.sensibilite), [reglages.sensibilite]);
+  useSecousse(mouvementAutorise && reglages.secousse && !indiceVisible, reveler, seuils);
+  ```
+
+  et le panneau, dans un `<details>` (ouvert et fermé au clavier comme au doigt, sans script) : une
+  case à cocher avec son `<label>`, et un `<select>` désactivé quand la case est décochée. Comme
+  `actif` passe à `false`, l'effet de `useSecousse` retire l'écouteur : le capteur n'est plus lu.
+  `useMemo` garde le même objet de seuils tant que la sensibilité ne change pas, sinon l'effet se
+  relancerait à chaque rendu. Le corrigé contient aussi les tests de `lireReglages` et de `seuilsDe`.
+  </details>
+</ExerciseBlock>
+
+## Livrable et critère « terminé »
+
+Le livrable est le dépôt, l'URL publique, une vidéo courte de l'application installée sur un
+téléphone, et la fiche d'offre. L'atelier est **terminé** quand :
+
+- l'application s'installe sur un téléphone Android **et** sur un iPhone (sinon, le README dit
+  lequel a manqué), s'ouvre depuis son icône sans barre d'adresse, et propose l'installation ou
+  l'explique selon le navigateur ;
+- en mode avion, application fermée puis rouverte, le parcours s'affiche à l'étape où on l'avait
+  laissé, indices révélés compris ;
+- on passe d'une étape à l'autre par un balayage **et** par les boutons ; l'indice se révèle en
+  secouant **et** par un bouton, et la secousse se désactive dans les réglages ;
+- le capteur n'est écouté que lorsqu'il sert (vérifié en posant un point d'arrêt ou un
+  `console.log` dans `surMouvement`, page cachée puis affichée) ;
+- `npm test` passe : gestes, secousse, progression, réglages ;
+- le parcours se fait au complet avec VoiceOver ou TalkBack, avec le texte du système au maximum,
+  et en paysage ;
+- le README indique les téléphones et navigateurs testés, avec leurs versions et la date, le poids
+  du build et la mesure de batterie.
+
+## Pièges
+
+- **Ouvrir l'adresse du réseau local en `http://`** : pas de contexte sécurisé, donc ni service
+  worker ni capteur, sans message d'erreur explicite. Passez par `localhost` (redirection de port)
+  ou HTTPS.
+- **Demander la permission au chargement** : `requestPermission()` échoue hors d'un geste de
+  l'utilisateur, et une demande imprévue inquiète.
+- **Compter les mesures au lieu des pics** : une chute révèle l'indice (le quiz).
+- **Tester l'installation seulement sur Android** : l'expérience sur iPhone (pas d'invitation, pas
+  de vibration) est celle d'une bonne partie des visiteurs.
+- **Oublier un service worker en développement** : une ancienne version reste servie. Videz-le
+  (outils de développement, Application, *Unregister*), ou désinstallez l'application du téléphone.
+- **Tout tester en Wi-Fi au bureau** : testez en 4G, dans une rue, et en marchant.
+
+## Spécifier un portage, puis prouver qu'il se comporte pareil
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="expert"
+  title="Porter la secousse vers Capacitor ou Expo avec un assistant, et prouver qu'elle se comporte pareil"
+>
+  <p>
+    Le client finit par demander l'application dans les magasins. Choisissez Capacitor ou React
+    Native avec Expo, et confiez à un assistant de code le portage de la détection de secousse :
+    l'adaptateur qui lit le capteur de la plateforme et appelle <code>analyserMesure</code>, puis le
+    retour haptique. Donnez-lui la spécification : unités du capteur de la plateforme (vérifiées
+    dans sa documentation), fréquence des mesures, permission, arrêt de l'écoute quand l'application
+    passe en arrière-plan, désactivation par le réglage.
+  </p>
+  <p>
+    Ne jugez pas le code à la lecture : <strong>prouvez</strong> qu'il se comporte comme la version
+    web. Rejouez les mêmes suites de forces (celles de vos tests, et quelques secondes de vraies
+    mesures enregistrées sur votre téléphone) à travers le nouvel adaptateur, et comparez les
+    secousses reconnues. Une conversion d'unité oubliée (des g pris pour des m/s²), une fréquence
+    différente ou un écouteur jamais retiré doivent apparaître dans vos résultats, pas dans ceux des
+    visiteurs.
+  </p>
+  <p>
+    Livrable : la spécification, le tableau « suite de forces, résultat web, résultat porté », les
+    écarts trouvés dans le code généré avec leur correction, et ce que le portage a coûté en temps et
+    en outils (à reporter dans la fiche d'offre).
+  </p>
+</LLMActivity>
+
+## Sources
+
+Consultées le 21 décembre 2026 ; ce domaine change vite, revérifiez-les à chaque rentrée.
+
+- Versions npm (`npm view`, 21 décembre 2026) : `vite-plugin-pwa` 2.0.0, `@capacitor/core` 9.2.0,
+  `@capacitor/motion` 9.0.2, `@capacitor/haptics` 9.0.0, `expo` 58.1.4, `react-native` 0.89.1,
+  `react` 19.3.1.
+- Compatibilité des API (vibration, permission de mouvement, notifications, `beforeinstallprompt`,
+  orientation du manifeste, `getBattery`) : données de MDN, `@mdn/browser-compat-data` 8.1.14
+  (17 décembre 2026), et les pages MDN de `Navigator.vibrate` et de
+  `DeviceMotionEvent.requestPermission()`.
+- WebKit, « Web Push for Web Apps on iOS and iPadOS » (16 février 2023) ; « Updates to Storage
+  Policy » (10 août 2023) ; « WebKit Features in Safari 26.0 » (15 septembre 2025), pour
+  l'ouverture comme application web de tout site ajouté à l'écran d'accueil.
+- Capacitor : documentation « Environment Setup » (version 9 : Node 24, Android Studio 2026.1.4,
+  Xcode 27 sur macOS), et des extensions Motion et Haptics.
+- Expo : « Set up your environment » (mise à jour du 17 août 2026) et « Expo Go and the App Store
+  in May 2026 » (4 mai 2026) ; référence d'`expo-sensors` Accelerometer (SDK 58, valeurs en g).
+- Apple : « Enrollment » et « Choosing a Membership » (developer.apple.com/support).
+- Google : aide de la Play Console (frais d'inscription ; tests exigés des comptes personnels) ;
+  « Android developer verification » (developer.android.com/developer-verification).
+
+<TeacherNote title="Atelier application mobile — R5.DWeb-DI.09, au choix">
+
+**Place dans la ressource :** un des cinq ateliers au choix de la séance DI9 du plan de la partie
+(8 h : les trois séances, ou, à défaut, les séances 1 et 2 (6 h) plus 2 h sur le prototype de la
+SAÉ, en reportant l'étape 12 à DI10). Il couvre la piste « applications pour mobile » de la fiche
+du PN (« approfondissement d'un ou plusieurs frameworks… »), et l'item « dispositifs tactiles ».
+Prérequis : 4.4.2 (entrées et capteurs), React (3.1 et 3.2), Vitest (4.1.3), et 5.7.1 PWA,
+complément hors plan, prévu en **travail personnel préparatoire** avant DI9 (environ 30 min).
+
+**Déroulé suggéré :**
+- **Séance 1 (3 h)** : présentation du client, les trois voies et le choix argumenté — 25 min ;
+  projet de départ, `vite.config.ts`, manifeste — 20 min ; ouverture sur les téléphones
+  (redirection de port pour Android, HTTPS pour iPhone ; prévoir un déploiement de démonstration
+  de l'enseignant pour les iPhone) — 35 min ; installation sur les deux systèmes, `Installer.tsx` —
+  30 min ; zones de sécurité et cibles, essai en paysage — 20 min ; `classerGeste`, quiz, hook,
+  tests — 50 min.
+- **Séance 2 (3 h)** : permission et vibration, `mouvement.ts` — 20 min ; quiz de la secousse,
+  `secousse.ts` et tests — 45 min ; `useSecousse`, essai sur téléphone — 30 min ; playground —
+  10 min ; progression, stockage durable, `MiseAJour`, test en mode avion — 45 min ; performance
+  et batterie : Lighthouse mobile, enregistrement Performance, protocole de mesure de batterie à
+  mener hors séance — 25 min ; notifications (discussion, sans code) — 5 min.
+- **Séance 3 (2 h)** : recettes VoiceOver et TalkBack en binôme, texte agrandi, paysage — 35 min ;
+  exercice des réglages — 30 min ; publication et coût des magasins — 15 min ; fiche d'offre et
+  présentations de 3 minutes (par groupes de quatre binômes) — 40 min.
+  L'activité IA se fait en autonomie après l'atelier.
+
+**Matériel :** les téléphones des étudiants (un par binôme suffit, s'il y a dans le groupe au moins
+un Android et un iPhone) ; quelques câbles USB de données ; un serveur HTTPS où chaque binôme peut
+publier `dist/` (l'hébergement utilisé au S4), et une URL de démonstration publiée par l'enseignant
+avant la séance. Aucun poste n'a besoin d'Android Studio ni de Xcode. Prévoir une solution pour
+l'étudiant qui ne souhaite pas utiliser son téléphone : celui du binôme, ou le mode « appareil
+mobile » et la simulation, en le signalant dans le README.
+
+**Variantes :**
+- **Capacitor** (pour un groupe qui vise les magasins, ou une salle équipée d'Android Studio) :
+  mêmes séances 1 à 3, mais l'étape 2 devient `npx cap add android`, `npx cap sync`, et la
+  compilation par Android Studio (Capacitor 9 : Node 24, Android Studio 2026.1.4 au moins) ; le
+  service worker devient sans objet (les fichiers sont dans l'application), la progression peut
+  rester dans `localStorage` ou passer à `@capacitor/preferences` ; `@capacitor/motion` et `@capacitor/haptics` remplacent
+  `mouvement.ts`. Les iPhone demandent un Mac avec Xcode 27 ; avec un compte Apple gratuit,
+  l'application ne reste installée que 7 jours sur 3 appareils au plus. Compter une heure de plus
+  pour l'installation des outils, à prendre sur l'étape 12.
+- **React Native avec Expo** (pour un groupe à l'aise en React, qui veut une interface native) :
+  Expo Go sur les téléphones Android, sans Android Studio ; pour les iPhone, la documentation
+  d'Expo (17 août 2026) demande l'abonnement Apple Developer et TestFlight (`eas go`) pour installer
+  Expo Go (en mai 2026, l'App Store n'en proposait que la version du SDK 54 : changelog d'Expo du
+  4 mai 2026), ou un Mac et le simulateur. À réserver à
+  un groupe d'utilisateurs d'Android, ou à un établissement qui a l'exonération Apple pour
+  l'enseignement. `gestes.ts`, `secousse.ts`, `progression.ts` et `reglages.ts` se réutilisent ;
+  `expo-sensors` mesure en g. La compilation d'un APK passe par EAS (compte Expo, service en ligne)
+  ou par Android Studio : ne l'imposez pas, Expo Go suffit à l'atelier.
+- Dans les deux variantes, la publication (étape 11) et l'offre (étape 12) gardent le même
+  contenu ; l'étape 11 compare alors la voie suivie à la PWA.
+
+**Évaluation :** comme les autres ateliers, sur les critères « terminé ». Si l'atelier est noté,
+grille suggérée sur 20 : installation et hors ligne sur les deux systèmes (4) ; gestes et capteur,
+avec leurs alternatives et l'arrêt de l'écoute (4) ; tests des fonctions pures (3) ; recettes
+d'accessibilité mobile documentées (3) ; mesures de performance et de batterie (2) ; fiche d'offre
+et présentation, dont les limites et les coûts (4). La présentation sert aussi de trace pour
+<AC code="AC31.04" court /> (PAÉ 5.11, formatif).
+
+**Erreurs fréquentes :**
+- Adresse du réseau local en `http://` : ni service worker ni capteur, et aucune erreur claire.
+- Permission demandée au chargement ; vibration comme seul retour.
+- Mesures comptées au lieu des pics ; seuils réglés à la souris.
+- Balayage sans boutons équivalents ; secousse impossible à désactiver.
+- Ancien service worker resté actif pendant le développement ; `skipWaiting` systématique.
+- Installation testée sur un seul système.
+- Offre sans coûts, ou qui promet des notifications de proximité sur iPhone.
+
+**PN visé :** <AC code="AC34.03" /> (un dispositif tactile et à capteurs complet),
+<AC code="AC34.06" court /> (performance, batterie, hors ligne, accessibilité mobile mesurés) et
+<AC code="AC31.04" court /> (l'application présentée et défendue comme une offre) ; ressource
+R5.DWeb-DI.09 du PN 2027 (p. 307), items « approfondissement d'un ou plusieurs frameworks de
+développement dédiés à ces technologies (… applications pour mobile…) » et « exploitation de
+matériels ou dispositifs d'interaction spécifiques (… dispositifs tactiles…) ». Atelier ajouté
+après le passage au PN 2027 (pas d'équivalent au PN 2022). Mobilisable dans la SAÉ 5.DWeb-DI.01,
+variante « Concevoir un dispositif interactif ».
+
+</TeacherNote>

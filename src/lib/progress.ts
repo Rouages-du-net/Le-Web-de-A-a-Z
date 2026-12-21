@@ -30,10 +30,23 @@
 // au chargement et à la lecture d'une sauvegarde, les pages lues et les réponses enregistrées sous
 // un ancien chemin passent sous le nouveau (src/lib/chemins-deplaces.ts). Les clés de stockage ne
 // changent pas ; une table vide ne change rien.
+//
+// Revues de diff (AICodeReview format="diff") : leurs résultats restent sous leur propre clé
+// (src/lib/resultats-revues.ts) ; le fichier de sauvegarde les porte dans le champ facultatif
+// `revuesDiff`, que la restauration réécrit dans cette clé.
 
 import { edition } from '@/edition';
 import { CHEMINS_DEPLACES, QUIZ_DEPLACES } from '@/data/chemins-deplaces';
 import { deplacerProgression, type TablesDeplacement } from '@/lib/chemins-deplaces';
+import {
+  effacerResultats,
+  ecrireResultats,
+  fusionnerResultats,
+  lireResultats,
+  nettoyerResultats,
+  deplacerResultats,
+  type ResultatRevue,
+} from '@/lib/resultats-revues';
 
 const DEPLACEMENTS: TablesDeplacement = { chemins: CHEMINS_DEPLACES, quiz: QUIZ_DEPLACES };
 
@@ -371,6 +384,12 @@ export interface BackupFile {
   /** identité saisie par l'étudiant (facultative), pour l'enseignant qui ramasse les fichiers */
   student?: string;
   progress: Raw;
+  /**
+   * résultats des revues de diff (« chemin#id » → dernier résultat, voir src/lib/resultats-revues.ts) ;
+   * absent des fichiers antérieurs et quand aucune revue n'a été faite. Une version plus ancienne
+   * du site ignore ce champ.
+   */
+  revuesDiff?: Record<string, ResultatRevue>;
 }
 
 // ── Identité facultative de l'étudiant ──
@@ -415,6 +434,7 @@ export function exportProgress(now = new Date(), student: string | undefined = l
   loadProgress(); // migre au besoin (v1 → v2, champs de révision) avant d'exporter
   const stored = readRaw(KEY) ?? {};
   const who = cleanStudent(student);
+  const revuesDiff = lireResultats();
   const backup: BackupFile = {
     format: BACKUP_FORMAT,
     version: 2,
@@ -423,6 +443,7 @@ export function exportProgress(now = new Date(), student: string | undefined = l
     edition: edition.id,
     ...(who ? { student: who } : {}),
     progress: { ...stored, version: 2 },
+    ...(Object.keys(revuesDiff).length ? { revuesDiff } : {}),
   };
   return JSON.stringify(backup, null, 2);
 }
@@ -505,6 +526,8 @@ export interface ParsedBackup {
   student?: string;
   exportedAt?: string;
   progress: Progress;
+  /** résultats des revues de diff, validés (objet vide si le fichier n'en a pas) */
+  revuesDiff: Record<string, ResultatRevue>;
 }
 
 /**
@@ -539,7 +562,14 @@ export function parseBackup(text: string): ParsedBackup {
   }
   const quizzes = cleanResults(raw.quizzes);
   const legacyQuizzes = cleanResults(raw.legacyQuizzes);
-  if (!Object.keys(pages).length && !Object.keys(quizzes).length && !Object.keys(legacyQuizzes).length) {
+  // revues de diff : champ du fichier de sauvegarde seulement (pas du contenu brut du stockage)
+  const revuesDiff = d.format === BACKUP_FORMAT ? deplacerResultats(nettoyerResultats(d.revuesDiff)) : {};
+  if (
+    !Object.keys(pages).length &&
+    !Object.keys(quizzes).length &&
+    !Object.keys(legacyQuizzes).length &&
+    !Object.keys(revuesDiff).length
+  ) {
     throw new Error('Cette sauvegarde ne contient aucune progression.');
   }
   const student = d.format === BACKUP_FORMAT ? cleanStudent(d.student) : undefined;
@@ -548,12 +578,15 @@ export function parseBackup(text: string): ParsedBackup {
     ...(isDateString(d.exportedAt) ? { exportedAt: d.exportedAt } : {}),
     // une sauvegarde ancienne (ou de l'édition PN 2022) suit les pages déplacées depuis
     progress: deplacerProgression({ pages, quizzes, legacyQuizzes }, DEPLACEMENTS, mergeResult),
+    revuesDiff,
   };
 }
 
 export interface ImportSummary {
   pages: number;
   quizzes: number;
+  /** revues de diff présentes dans le fichier */
+  revuesDiff: number;
   exportedAt?: string;
 }
 
@@ -562,15 +595,20 @@ export interface ImportSummary {
  * progression du fichier et celle du navigateur ; « remplacer » : la progression du fichier
  * remplace celle du navigateur. Lève une Error au message lisible si le fichier est inutilisable.
  * Le champ `student` du fichier est ignoré (l'identité mémorisée sur ce poste ne change pas).
+ * Revues de diff (clé à part, src/lib/resultats-revues.ts) : en fusion, le résultat le plus récent
+ * de chaque revue est gardé ; en remplacement, ceux du fichier remplacent ceux du navigateur
+ * (un fichier sans le champ `revuesDiff` les efface donc, comme le reste de la progression).
  */
 export function importProgress(text: string, mode: 'fusionner' | 'remplacer' = 'fusionner'): ImportSummary {
-  const { progress: fromFile, exportedAt } = parseBackup(text);
+  const { progress: fromFile, exportedAt, revuesDiff } = parseBackup(text);
   const result: Progress = mode === 'remplacer' ? fromFile : mergeProgress(loadProgress(), fromFile);
   delete result.review; // la sélection « À revoir » sera refaite avec les réponses réunies
+  ecrireResultats(mode === 'remplacer' ? revuesDiff : fusionnerResultats(lireResultats(), revuesDiff));
   save(result);
   return {
     pages: Object.keys(fromFile.pages).length,
     quizzes: Object.keys(fromFile.quizzes).length,
+    revuesDiff: Object.keys(revuesDiff).length,
     ...(exportedAt ? { exportedAt } : {}),
   };
 }
@@ -581,6 +619,7 @@ export function resetProgress() {
   } catch {
     /* rien à faire */
   }
+  effacerResultats(); // revues de diff : clé à part, effacée aussi (poste partagé)
   save(empty());
 }
 

@@ -4,7 +4,47 @@
 import { getCollection } from 'astro:content';
 import { countQuizzes, extractQuizzes } from '@/lib/quiz-index.mjs';
 import { quizAnchor, quizId } from '@/lib/progress';
-import type { PartInfo, QuizInfo } from './ProgressView';
+import { cleRevue } from '@/lib/resultats-revues';
+import type { RevueDiff } from '@/lib/revue-diff';
+import type { PartInfo, QuizInfo, RevueInfo } from './ProgressView';
+
+// Données des revues de diff (src/code/…), chargées seulement pour les modules cités par une page.
+const MODULES_CODE = import.meta.glob<Record<string, unknown>>('/src/code/**/*.ts');
+
+const BALISE_REVUE = /<AICodeReview\b[^>]*?\/>/gs;
+
+/**
+ * Revues de diff d'une page : balises `<AICodeReview … format="diff" id="…" {...module.export} />`,
+ * dans l'ordre de la page. Le titre et les écarts viennent de l'objet RevueDiff exporté par le
+ * module importé (`import * as code from '@/code/…'`). Une revue sans `id` n'est pas gardée par le
+ * composant : elle est ignorée ici aussi.
+ */
+async function extraireRevues(body: string, path: string, title: string, semester: number): Promise<RevueInfo[]> {
+  const revues: RevueInfo[] = [];
+  for (const [balise] of body.matchAll(BALISE_REVUE)) {
+    if (!/\bformat="diff"/.test(balise)) continue;
+    const id = /\bid="([^"]+)"/.exec(balise)?.[1];
+    if (!id) continue;
+    const etalee = /\{\.\.\.(\w+)\.(\w+)\}/.exec(balise);
+    let donnees: RevueDiff | undefined;
+    if (etalee) {
+      const source = new RegExp(`import \\* as ${etalee[1]} from '@/(code/[^']+)'`).exec(body)?.[1];
+      const charger = source ? MODULES_CODE[`/src/${source.replace(/\.ts$/, '')}.ts`] : undefined;
+      donnees = charger ? ((await charger())[etalee[2]] as RevueDiff | undefined) : undefined;
+    }
+    if (!donnees) console.warn(`[catalogue] revue de diff « ${id} » (${path}) : données introuvables, intitulés des écarts absents.`);
+    revues.push({
+      key: cleRevue(path, id),
+      path,
+      anchor: `revue-${id}`,
+      pageTitle: title,
+      title: donnees?.title ?? id,
+      semester,
+      ecarts: (donnees?.criteria ?? []).map((c) => (c.optional ? null : c.issue)),
+    });
+  }
+  return revues;
+}
 
 const PARTS: Record<string, string> = {
   '01-fondations': '1. Les fondations (S1)',
@@ -15,7 +55,7 @@ const PARTS: Record<string, string> = {
   '06-vers-le-metier': '6. Vers le métier (S6)',
 };
 
-export async function buildCatalogue(): Promise<{ parts: PartInfo[]; quizzes: QuizInfo[] }> {
+export async function buildCatalogue(): Promise<{ parts: PartInfo[]; quizzes: QuizInfo[]; revues: RevueInfo[] }> {
   const docs = (await getCollection('docs')).sort((a, b) => a.id.localeCompare(b.id));
   const parts: PartInfo[] = Object.entries(PARTS)
     .map(([dir, label]) => ({
@@ -47,5 +87,14 @@ export async function buildCatalogue(): Promise<{ parts: PartInfo[]; quizzes: Qu
       semester: Number(m[1]),
     }));
   });
-  return { parts, quizzes };
+  // Catalogue des revues de diff (AICodeReview format="diff"), même découpage par page.
+  const revues = (
+    await Promise.all(
+      docs.map((d) => {
+        const m = /^0(\d)-/.exec(d.id);
+        return m && d.body ? extraireRevues(d.body, `/${d.id}/`, d.data.title, Number(m[1])) : [];
+      }),
+    )
+  ).flat();
+  return { parts, quizzes, revues };
 }
