@@ -1,0 +1,638 @@
+---
+title: "Chercher et lire une documentation"
+description: "Choisir le bon document pour sa question, lire une page MDN, une signature TypeScript, un README et un journal des versions, formuler une recherche, repérer une réponse périmée, vérifier une réponse d'IA et lire l'anglais technique"
+sidebar:
+  order: 2
+  badge:
+    text: Libre
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/07-au-dela-du-programme/01-apprendre-et-chercher/02-lire-une-documentation';
+
+Un jour, vous devrez utiliser une bibliothèque que personne ne vous a enseignée, dans une version
+sortie après la fin de vos études. Ce jour-là, il restera sa documentation. La lire s'apprend, et ne
+consiste pas à la lire en entier : il s'agit de savoir **quel document ouvrir**, **où regarder dans la
+page**, et **quand s'arrêter**.
+
+Tous les extraits dont vous avez besoin sont reproduits ici : le chapitre se fait hors ligne. La
+bibliothèque `@exemple/frise` est inventée ; les fonctions du navigateur et de TypeScript sont réelles.
+
+<Prerequisite items={[
+  "Les fonctions et leurs paramètres en JavaScript (partie 1)",
+  "Pour la section sur les signatures : fonctions et génériques en TypeScript (2.2.3)",
+  "Pour celle sur les versions : avoir déjà installé un paquet avec npm (dès 2.2.1)"
+]} />
+
+## Quel document pour quelle question ?
+
+Une documentation peut être excellente et ne pas répondre à votre question, parce que ce n'est pas son
+rôle. Formulez d'abord la question, puis ouvrez le document qui y répond :
+
+| Votre question | Le document | Ce qu'il ne vous dira pas |
+|---|---|---|
+| « Par où je commence ? » | **Tutoriel** (*Getting started*, *Quick start*) | Tous les cas : il suit un seul chemin, choisi pour marcher |
+| « Comment faire X ? » | **Guide** (*How-to*, *Guides*, *Recipes*) | La liste complète des options |
+| « Que fait exactement cette fonction ? » | **Référence** (*API*, *Reference*) | Quand et pourquoi l'utiliser |
+| « Qu'est-ce qui est garanti dans tous les navigateurs ? » | **Spécification** (WHATWG, W3C, ECMAScript, RFC) | Ce qui est déjà implémenté, et où |
+| « Qu'est-ce qui change si je mets à jour ? » | **Journal des versions** (*Changelog*, *Release notes*, *Migration guide*) | Comment marchait la bibliothèque avant |
+| « Est-ce un bug connu ? » | ***Issues*** et *discussions* du dépôt | La façon recommandée de faire : on y lit surtout ce qui casse |
+
+Certains projets écrivent aussi des pages d'**explication** (*Concepts*, *Thinking in…*), qui disent
+pourquoi la bibliothèque est faite ainsi. Elles se lisent au calme, pas au milieu d'une panne. Cette
+séparation entre tutoriel, guide, référence et explication a été formalisée par
+[Diátaxis](https://diataxis.fr/) (en anglais, consulté le 22/12/2026), une méthode pour **écrire** des
+documentations ; elle sert tout autant à les lire.
+
+<PredictionQuiz
+  client:load
+  id="doc-bon-document"
+  code={code.quizDocument}
+  language="text"
+  question="Quel document ouvrir en premier ?"
+  options={[
+    { text: "Le tutoriel", correct: false },
+    { text: "La page de référence", correct: false },
+    { text: "Les issues du dépôt", correct: true },
+    { text: "La spécification HTML", correct: false }
+  ]}
+  explanation="Votre code n'a pas changé et un seul navigateur est touché : la cause est probablement une mise à jour de Firefox, ou un défaut de la bibliothèque que cette mise à jour révèle. D'autres l'ont sans doute rencontré avant vous. Cherchez « Firefox export » dans les issues, ouvertes et fermées : une issue fermée contient souvent la version qui corrige le problème, ou un contournement. La référence décrit ce que la méthode devrait faire, pas la panne du jour. Et si vous ne trouvez rien, vous avez déjà la matière d'une bonne issue : navigateur, version, comportement attendu, comportement obtenu."
+/>
+
+## Lire une page de référence
+
+Une page de référence ne se lit pas de haut en bas. Voici une fiche écrite pour ce livre **sur le modèle
+de MDN**, en anglais comme les originaux. Elle est volontairement réduite à l'essentiel ; les
+faits viennent des pages de MDN citées en fin de chapitre.
+
+```text
+Intl.RelativeTimeFormat            Baseline: Widely available
+Formats a number of days, weeks… as a phrase, in a given language.
+
+SYNTAX
+  new Intl.RelativeTimeFormat()
+  new Intl.RelativeTimeFormat(locales)
+  new Intl.RelativeTimeFormat(locales, options)
+  formatter.format(value, unit)
+
+PARAMETERS
+  locales   Optional. A language tag such as "fr" or "en-US".
+            If omitted, the runtime's default locale is used.
+  options   Optional. An object with the following properties:
+      style     "long" (default), "short" or "narrow".
+      numeric   "always" (default) or "auto". With "auto", the output
+                may use a phrase such as "yesterday" instead of
+                "1 day ago".
+  value     A number. Negative values are in the past.
+  unit      "year", "quarter", "month", "week", "day", "hour",
+            "minute" or "second". Plural forms are also permitted.
+
+RETURN VALUE
+  A string.
+
+EXCEPTIONS
+  RangeError   Thrown if options or unit contain an invalid value.
+
+NOTE
+  The output may vary between browsers. Do not compare it
+  to a hardcoded string.
+```
+
+Lisez-la dans cet ordre :
+
+1. **La première phrase** : est-ce bien ce que je cherche ?
+2. **Un exemple**, s'il y en a un : copiez-le, lancez-le, modifiez une valeur.
+3. **La syntaxe** : plusieurs lignes pour une même fonction signifient plusieurs façons de l'appeler.
+   Ici, `locales` et `options` peuvent être omis, mais pas `options` sans `locales`.
+4. **Les paramètres**, en cherchant deux mots : *optional* et *default*. **Un défaut que vous ignorez est
+   une décision prise à votre place** : `numeric` vaut `"always"`, donc « il y a 1 jour » et non « hier ».
+5. **La valeur de retour**, puis **les exceptions** : que se passe-t-il quand ça ne marche pas ?
+   `undefined`, `null`, `-1`, une erreur lancée ? C'est ce que votre code devra gérer.
+6. **Les notes** : elles sont courtes, et chacune a été ajoutée parce que quelqu'un s'est trompé.
+
+<ExerciseBlock title="Exercice : une API inconnue, à partir de sa seule fiche" difficulty={1}>
+
+Le fil d'actualité d'une médiathèque affiche des dates relatives. Avec la fiche ci-dessus, et rien
+d'autre, modifiez `dateRelative()` dans le playground pour que la colonne « Obtenu » corresponde à la
+colonne « Attendu » :
+
+1. la veille doit donner « hier » ;
+2. quand l'écart est un nombre entier de semaines, au moins deux, on affiche des semaines ;
+3. dites pourquoi le playground affiche les deux colonnes au lieu de tester `===`.
+
+<details>
+<summary>Solution</summary>
+
+```ts
+function dateRelative(jours: number): string {
+  const format = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' });
+  if (Math.abs(jours) >= 14 && jours % 7 === 0) {
+    return format.format(jours / 7, 'week');
+  }
+  return format.format(jours, 'day');
+}
+```
+
+1. `numeric: 'auto'` remplace le nombre par une expression quand la langue en a une. Le changement va
+   plus loin que la demande : `-2` donne maintenant « avant-hier ». C'est écrit dans la fiche (« *may use
+   a phrase such as…* »), qui ne donne qu'un exemple, pas la liste.
+2. `value` est un nombre dans l'unité choisie : 14 jours font 2 semaines, donc `format(2, 'week')`.
+   L'API ne convertit rien toute seule, et la fiche ne promet pas qu'elle le fasse.
+3. La note prévient que le texte peut varier d'un navigateur à l'autre. Un test d'égalité passerait chez
+   vous et échouerait ailleurs. L'apostrophe de « aujourd’hui », par exemple, est ici un guillemet
+   courbe, pas celui du clavier.
+
+</details>
+
+</ExerciseBlock>
+
+<CodePlayground
+  client:load
+  title="Des dates relatives, d'après la fiche"
+  template="static"
+  difficulty={1}
+  files={code.playgroundTempsRelatif}
+  activeFile="/script.ts"
+/>
+
+### Le tableau de compatibilité et Baseline
+
+En bas des pages de MDN, un tableau indique la première version de chaque navigateur qui prend la
+fonctionnalité en charge. En voici un, pour une méthode inventée :
+
+| Navigateur | Prise en charge | Note |
+|---|---|---|
+| Chrome (ordinateur) | 128 | |
+| Edge | 128 | |
+| Firefox | 139 | |
+| Safari (macOS) | 18.4, partielle | *Ignores the `duration` option.* |
+| Chrome (Android) | 128 | |
+| Safari (iOS) | Non | |
+
+Trois pièges : lire seulement la première ligne, ignorer « partielle » (l'option qui vous intéresse est
+peut-être justement celle qui manque), et oublier le mobile. Ici, la fonctionnalité est
+inutilisable telle quelle : elle manque sur iPhone.
+
+En haut de la page, **Baseline** résume ce tableau en un statut
+([définition de MDN](https://developer.mozilla.org/en-US/docs/Glossary/Baseline/Compatibility), consultée
+le 22/12/2026) :
+
+| Statut | Ce qu'il signifie |
+|---|---|
+| **Widely available** (large disponibilité) | Prise en charge continue depuis au moins 2 ans et demi dans les navigateurs suivis |
+| **Newly available** (disponibilité récente) | Fonctionne dans la dernière version stable de chacun, pas forcément dans les versions plus anciennes |
+| **Limited availability** (disponibilité limitée) | Pas encore disponible dans tous |
+
+Les navigateurs suivis sont Chrome, Edge, Firefox et Safari, avec les versions mobiles de Chrome, Firefox
+et Safari. Baseline ne dit rien des lecteurs d'écran, des navigateurs intégrés aux applications ni des
+appareils anciens : MDN le précise, ce statut ne remplace pas les tests.
+
+<PredictionQuiz
+  client:load
+  id="doc-baseline"
+  code={code.quizBaseline}
+  language="text"
+  question="Peut-on utiliser cette fonctionnalité pour le menu ?"
+  options={[
+    { text: "Oui sans précaution : elle fait partie de Baseline", correct: false },
+    { text: "Oui, si le menu reste utilisable sans elle, et après un essai sur un vieux navigateur", correct: true },
+    { text: "Non : il faut attendre qu'elle soit « Widely available »", correct: false },
+    { text: "Oui, en demandant aux visiteurs de mettre leur navigateur à jour", correct: false }
+  ]}
+  explanation="« Newly available » garantit la dernière version de chaque navigateur, pas celle d'un poste mis à jour une fois par an. Cela n'interdit rien : si le menu reste visible et utilisable quand la fonctionnalité manque (déplié au lieu de replié), les postes anciens perdent un confort, pas l'accès au site. Attendre deux ans et demi serait prudent mais inutile ici ; pour une fonctionnalité sans repli possible, ce serait le bon choix. Le statut donne une information, la décision dépend du projet et de son public."
+/>
+
+## Lire une signature TypeScript
+
+Votre éditeur contient déjà une documentation, toujours à la bonne version : les types. Survolez un nom,
+ou faites « Aller à la définition » (F12 dans VS Code). Voici ce qu'affiche TypeScript pour une méthode
+des tableaux :
+
+```ts
+toSorted(compareFn?: (a: T, b: T) => number): T[];
+```
+
+Lisez-la **en commençant par la fin** :
+
+| Morceau | Se lit |
+|---|---|
+| `: T[]` | Elle **renvoie** un tableau du même type. Un nouveau tableau, donc : à ranger dans une variable |
+| `compareFn?` | Le `?` : ce paramètre est **facultatif**. Allez voir ce qui se passe sans lui |
+| `(a: T, b: T) => number` | C'est une **fonction** que vous fournissez : elle reçoit deux éléments et renvoie un nombre |
+| `T` | Le type des éléments, déduit de votre tableau |
+
+La signature ne dit pas tout. Que se passe-t-il sans `compareFn` ? La page de MDN répond : les éléments
+sont convertis en chaînes, puis triés caractère par caractère. D'où
+`[5, 12, 100, 20].toSorted()`, qui donne `[100, 12, 20, 5]`. **La signature donne la forme, la
+documentation donne le sens** : il faut souvent les deux.
+
+<PredictionQuiz
+  client:load
+  id="doc-signature-groupby"
+  code={code.quizSignature}
+  language="typescript"
+  question="Que dit TypeScript de la dernière ligne ?"
+  options={[
+    { text: "Rien : elle affiche 0, le groupe « video » est vide", correct: false },
+    { text: "Erreur : parType.video est peut-être undefined", correct: true },
+    { text: "Erreur : la propriété video n'existe pas", correct: false },
+    { text: "Erreur : groupBy attend un Iterable, pas un tableau", correct: false }
+  ]}
+  explanation="Tout est dans le type de retour : Partial<Record<K, T[]>>. Record<K, T[]> : un objet qui associe à chaque clé un tableau. Partial : chaque clé peut manquer. En mode strict, TypeScript signale donc « 'parType.video' is possibly 'undefined' ». Il a raison : aucun projet n'est une vidéo, la clé n'existe pas, et la ligne planterait à l'exécution. Correction : parType.video?.length ?? 0. Un tableau est bien un Iterable : tout ce qui se parcourt avec for...of convient."
+/>
+
+Partial, Record et les génériques sont expliqués dans
+[Fonctions et génériques](/02-integration-maitrisee/02-typescript/03-fonctions-et-generiques/). Un
+nom de type inconnu se suit de la même façon : F12, encore F12, jusqu'à un type que vous connaissez.
+
+## Lire un README en cinq minutes
+
+Avant d'installer une bibliothèque, son README répond à cinq questions. S'il n'y répond pas, c'est
+déjà une information.
+
+| Question | Où regarder |
+|---|---|
+| Que fait-elle, et que ne fait-elle pas ? | Première phrase ; sections *Features*, *Limitations*, *Non-goals* |
+| Marche-t-elle chez moi ? | *Requirements*, *Compatibility*, *Peer dependencies* |
+| À quoi ressemble le code ? | *Usage* : l'exemple minimal |
+| Est-elle encore entretenue ? | Date de la dernière version, bandeau *archived* ou *looking for maintainers* |
+| Ai-je le droit de l'utiliser ? | *License* |
+
+Pour décider de l'adopter dans un projet, la grille complète est dans
+[Veille technologique](/05-autonomie-professionnelle/04-projet-integrateur/03-veille/#évaluer-une-technologie-avant-de-ladopter).
+
+<ExerciseBlock title="Exercice : lire un README en cinq minutes" difficulty={1}>
+
+Voici le README (fictif) de `@exemple/frise`. Votre projet : une exposition en ligne, en React 19, avec
+une frise de 40 dates que l'on doit pouvoir parcourir **au clavier** et **imprimer**.
+
+```markdown
+# @exemple/frise
+
+A small, dependency-free timeline for the browser.
+
+> **Status:** this project is in maintenance mode. We still fix
+> security issues, but we are not accepting new features.
+
+## Requirements
+- Node.js 20.19 or later (build only)
+- An evergreen browser. Internet Explorer is not supported.
+
+## Usage
+    import { createTimeline } from '@exemple/frise';
+    const timeline = await createTimeline('#timeline', { events });
+
+Works out of the box with any framework, as long as you call
+`timeline.destroy()` before the element is removed.
+
+## Accessibility
+Events can be reached with the arrow keys, provided that `keyboard`
+is set to `true`. It is off by default for historical reasons.
+
+## Limitations
+- Rendering slows down beyond roughly 500 events.
+- Printing is not supported yet. PRs welcome!
+
+## License
+MIT
+```
+
+1. Répondez en français aux cinq questions du tableau.
+2. Quels sont les deux points à régler **avant** de choisir cette bibliothèque ?
+3. Une phrase du README en contredit une autre. Laquelle ?
+
+<details>
+<summary>Solution</summary>
+
+1. Elle affiche une frise chronologique dans le navigateur, sans dépendance. Elle demande Node 20.19 ou
+   plus, pour la construction seulement, et un navigateur à jour (*evergreen* : qui se met à jour tout
+   seul). Le code tient en deux lignes. Elle est en **maintenance** : failles corrigées, pas de
+   nouveauté. Licence MIT, donc utilisable, y compris dans un projet commercial, en gardant la mention de
+   licence.
+2. **L'impression** n'est pas prise en charge, alors que le projet la demande : il faudrait une autre
+   solution (une liste HTML imprimée à la place, par exemple). **L'entretien** : la bibliothèque ne
+   changera plus. Le clavier, lui, n'est pas bloquant, mais il faut le savoir : `keyboard: true`, *off by
+   default*. Les 500 événements ne vous concernent pas.
+   Avec React, notez aussi *as long as you call `destroy()`* : une condition, à placer dans le nettoyage
+   d'un effet.
+3. « *PRs welcome!* » à côté de l'impression, alors que l'encadré dit « *we are not accepting new
+   features* ». L'encadré est sans doute plus récent. En cas de doute, regardez l'historique du fichier.
+
+</details>
+
+</ExerciseBlock>
+
+## Lire un journal des versions avant de mettre à jour
+
+« J'ai mis à jour et tout est cassé » se prévient en dix minutes de lecture. Rappel du
+[versionnage sémantique](/05-autonomie-professionnelle/07-complements/05-publier-un-composant/#le-versionnage-sémantique) :
+`MAJEURE.MINEURE.CORRECTIF`, et seule une version majeure a le droit de casser votre code. Une exception
+à connaître : tant que la version commence par `0.`, la norme dit que
+« *anything MAY change at any time* » ([semver.org](https://semver.org/), point 4, consulté le 22/12/2026).
+
+1. **D'où à où ?** La version installée (`npm ls @exemple/frise`) et la version visée. Lisez **toutes**
+   les entrées entre les deux, de la plus ancienne à la plus récente.
+2. **Cherchez les mots qui comptent** : *breaking*, *removed*, *renamed*, *dropped support*, *no longer*,
+   *now defaults to*, *deprecated*, *requires*.
+3. **Cherchez votre usage** : pour chaque point, `git grep` dans votre code. La plupart ne vous concernent
+   pas.
+4. **Sur une branche**, une bibliothèque à la fois, avec les tests avant et après.
+
+<KeyConcept title="La rupture la plus dangereuse est silencieuse">
+  Une fonction supprimée se voit tout de suite : le code plante, ou TypeScript proteste. Un **défaut
+  changé** ou une **unité changée** ne déclenche aucune erreur : la page s'affiche, avec des valeurs
+  fausses. Dans un journal des versions, *now defaults to* mérite plus d'attention que *removed*.
+</KeyConcept>
+
+<ExerciseBlock title="Exercice : de la version 2.4 à la version 4.0" difficulty={2}>
+
+Le projet utilise `@exemple/frise` 2.4.1. Son `.nvmrc` contient `18`. Voici le code, puis le journal :
+
+```ts
+import { createTimeline } from '@exemple/frise';
+
+const frise = createTimeline('#frise', {
+  events: [
+    { year: 2026, month: 8, label: 'Rentrée' },
+    { year: 2027, month: 3, label: 'Début du stage' },
+  ],
+  onSelect: (event) => afficher(event.label),
+});
+frise.zoom(2);
+```
+
+```markdown
+## [4.0.0] - 2026-11-03
+### Breaking changes
+- `createTimeline()` now returns a Promise.
+- Removed the `onSelect` option. Listen to the `select` event
+  instead: `timeline.on('select', callback)`.
+- Dropped support for Node.js 18. Node.js 20.19 or later is required.
+### Added
+- `timeline.destroy()` removes every event listener.
+
+## [3.2.0] - 2026-06-18
+### Deprecated
+- The `onSelect` option is deprecated and will be removed in the next
+  major version.
+
+## [3.0.0] - 2026-02-09
+### Breaking changes
+- Months are now 1-based, as in ISO dates: `1` is January.
+  Previously, `0` was January.
+- `theme` now defaults to `"auto"` instead of `"light"`.
+- Removed `exportPdf()`.
+
+## [2.5.0] - 2025-12-01
+### Added
+- `zoom()` accepts an optional second argument, `duration`.
+```
+
+1. Listez les ruptures qui touchent **ce** projet, et celles qui ne le touchent pas.
+2. Lesquelles passeraient inaperçues, sans aucune erreur ?
+3. Réécrivez le code pour la version 4.0.0.
+4. Quel intérêt aurait-on eu à passer d'abord par la version 3.2.0 ?
+
+<details>
+<summary>Solution</summary>
+
+1. Le projet est touché par cinq points : la promesse, `onSelect` supprimé, Node 18 abandonné, les mois
+   comptés à partir de 1, et le thème par défaut. Il n'est pas touché par `exportPdf()` (jamais appelée)
+   ni par les ajouts.
+2. **Les mois** : `month: 8` désignait septembre, il désigne maintenant août. La frise s'affiche, décalée
+   d'un mois. **Le thème** : une personne dont le système est en mode sombre verra une frise sombre sur
+   votre page claire, et vous ne le verrez pas si votre poste est en mode clair. Les autres se signalent
+   d'eux-mêmes : TypeScript refuse `frise.zoom` sur une promesse et `onSelect` inconnu, et Node 18 fera
+   au mieux un avertissement à l'installation, au pire une erreur à la construction.
+3. Le code corrigé, avec `20.19` ou plus dans `.nvmrc` :
+
+   ```ts
+   const frise = await createTimeline('#frise', {
+     theme: 'light',
+     events: [
+       { year: 2026, month: 9, label: 'Rentrée' },
+       { year: 2027, month: 4, label: 'Début du stage' },
+     ],
+   });
+   frise.on('select', (event) => afficher(event.label));
+   frise.zoom(2);
+   ```
+
+4. En 3.2.0, `onSelect` marche encore, avec un avertissement. On corrige d'abord les mois et le thème,
+   on vérifie, on publie ; puis on traite la 4.0.0. Deux petites étapes dont on peut trouver la cause
+   d'une panne, au lieu d'une grande.
+
+</details>
+
+</ExerciseBlock>
+
+## Formuler une recherche
+
+Un bon point de départ : une recherche contient ce que **d'autres que vous** auraient écrit. Votre nom de
+fichier, votre nom de variable et votre chemin sur le disque n'intéressent que vous.
+
+| Au lieu de | Écrivez | Pourquoi |
+|---|---|---|
+| `mon menu marche pas` | `css sticky not working overflow hidden parent` | Le nom de la propriété, le symptôme, l'élément suspect |
+| `TypeError: Cannot read properties of undefined (reading 'nomClient') at /home/lea/projet/src/panier.ts:42` | `"Cannot read properties of undefined" map react first render` | La partie fixe du message entre guillemets, plus le contexte |
+| `react formulaire` | `react 19 form action pending state` | La version, et le mot précis de la documentation |
+| `comment aligner` | `align items last row grid mdn` | Le vocabulaire du sujet, et la source voulue |
+
+- **Le message d'erreur d'abord**, débarrassé de ce qui est propre à votre projet, et entre guillemets.
+- **En anglais** : c'est la langue des messages, des *issues* et de la plupart des réponses.
+- **Avec la version**, dès que la bibliothèque a changé récemment.
+- **Dans le bon endroit** : la recherche interne de la documentation, l'onglet *Issues* du dépôt (en
+  retirant le filtre `is:open`, pour voir aussi les problèmes résolus), ou `site:developer.mozilla.org`
+  dans un moteur de recherche.
+- **Vous ne connaissez pas le mot ?** Décrivez l'effet, lisez deux ou trois titres de résultats pour
+  trouver le terme exact, puis recommencez avec lui. C'est aussi une bonne question à poser à une IA :
+  « comment s'appelle l'effet où… ? ».
+
+Si la recherche tourne à l'enquête (le message ne correspond à rien, la panne va et vient), passez à
+[Déboguer avec méthode](/07-au-dela-du-programme/01-apprendre-et-chercher/01-deboguer-avec-methode/).
+
+## Juger une source, repérer une réponse périmée
+
+| Critère | Question | Signe d'alerte |
+|---|---|---|
+| **Date** | De quand date la réponse, et pas seulement la page ? | Aucune date, ou « mis à jour » sans dire quoi |
+| **Version** | De quelle version parle-t-elle ? | Version absente, ou plus ancienne que la vôtre d'une majeure |
+| **Auteur** | Qui écrit, et l'a-t-il mis en pratique ? | Page sans auteur, qui vend un produit ou recopie la documentation |
+| **Code** | A-t-il été exécuté ? Le puis-je ? | Extrait sans import, sans résultat, avec des noms qui changent en route |
+
+Certains indices datent un extrait mieux que sa date d'affichage : `var` partout, jQuery pour sélectionner
+un élément, des composants React en classes avec `componentWillMount`, `require()` dans du code de
+navigateur moderne. Aucun ne prouve une erreur ; chacun invite à vérifier.
+
+Les votes ne protègent pas du temps. Une [étude des réponses périmées de Stack
+Overflow](https://arxiv.org/abs/1903.12282) (Zhang et ses collègues, 2019) a constaté que, parmi celles
+qu'elle a observées, 20,5 % seulement avaient été mises à jour ensuite, et que 58,4 % étaient
+probablement déjà périmées **au moment de leur publication**. Limites : ces chiffres portent sur les
+réponses **reconnues comme périmées**, pas sur l'ensemble des réponses, et l'étude a plusieurs années.
+Son conseil reste bon : lisez aussi les commentaires.
+
+<PredictionQuiz
+  client:load
+  id="doc-reponse-perimee"
+  code={code.quizPerimee}
+  language="tsx"
+  question="Que faire de cette réponse ?"
+  options={[
+    { text: "La suivre : elle est acceptée et a 412 votes", correct: false },
+    { text: "Installer React 17 pour qu'elle fonctionne", correct: false },
+    { text: "L'écarter, et chercher le remplaçant de cette API dans le guide de migration de React", correct: true },
+    { text: "Demander en commentaire une mise à jour, et attendre", correct: false }
+  ]}
+  explanation="La réponse était juste en 2019. ReactDOM.render a été déprécié en mars 2022 (React 18), puis supprimé dans React 19 : le guide de mise à jour officiel le dit, et donne le remplaçant, createRoot. Le commentaire sans aucun vote était l'information la plus utile de la page. Deux réflexes : comparer la date de la réponse à celle de votre version, et chercher « nom de l'API + deprecated » ou « + migration » dans la documentation officielle. Revenir à React 17 pour faire marcher un extrait, c'est adapter le projet à la réponse au lieu de l'inverse."
+/>
+
+## Faire vérifier une réponse d'IA par la documentation
+
+Une IA est souvent le chemin le plus court vers **le bon mot** ou **la bonne page**. Elle peut aussi
+donner une option qui n'existe pas, ou décrire la version d'avant, avec la même assurance
+(voir [Où les modèles se trompent encore](/00-prologue/04-apprendre-avec-ia/#où-les-modèles-se-trompent-encore)).
+La documentation tranche. Quatre gestes :
+
+1. **Donnez la version** et, si vous l'avez, **le texte** : collez la page de référence ou l'entrée du
+   journal des versions, et posez la question dessus.
+2. **Demandez où c'est écrit** : quelle page, quelle phrase.
+3. **Ouvrez la page vous-même.** Un lien peut ne pas exister, ou exister sans rien dire de ce qu'on lui
+   fait dire. Même un assistant qui consulte le web peut mal résumer ce qu'il a lu.
+4. **Cherchez le nom exact** de l'option ou de la méthode dans la page (Ctrl+F). Absent de la référence et
+   des types de votre éditeur : considérez qu'il n'existe pas.
+
+<LLMActivity
+  client:load
+  type="verify"
+  level="guided"
+  title="Trois affirmations, trois preuves"
+>
+  <p>
+    Choisissez une API que vous n'avez jamais utilisée (par exemple <code>Intl.ListFormat</code>,
+    <code>IntersectionObserver</code> ou <code>structuredClone</code>).
+  </p>
+  <ol>
+    <li>
+      Demandez à une IA : « Explique-moi cette API en dix lignes, avec un exemple, ses valeurs par
+      défaut et ses limites. »
+    </li>
+    <li>
+      Relevez <strong>trois affirmations vérifiables</strong> : une valeur par défaut, une valeur de
+      retour ou une exception, une prise en charge par les navigateurs.
+    </li>
+    <li>
+      Pour chacune, trouvez dans la documentation la phrase qui la confirme ou la contredit. Notez la page,
+      la phrase et la date. Vérifiez aussi l'exemple, en l'exécutant.
+    </li>
+    <li>
+      Comptez : confirmées, contredites, introuvables. « Introuvable » n'est pas « vrai ».
+    </li>
+  </ol>
+  <p>
+    <strong>Sans IA ni connexion :</strong> faites relever à un camarade trois affirmations du chapitre
+    sur <code>Intl.RelativeTimeFormat</code>, dont une fausse de son invention ; retrouvez-la avec la
+    fiche.
+  </p>
+</LLMActivity>
+
+## Lire l'anglais technique sans tout traduire
+
+L'anglais des documentations est plus simple que celui d'un roman : des phrases courtes, surtout au
+présent, et les mêmes mots qui reviennent. Une partie des pages de MDN existe en français, traduite par la communauté ;
+la version anglaise est l'original et peut être en avance. Regardez les dates en bas des deux pages.
+
+1. **Première passe, trente secondes** : titres, code, mots en gras. Où est la partie qui me concerne ?
+2. **Deuxième passe, cette partie seulement.** Ne traduisez pas les noms techniques : *slot*, *hook* ou
+   *middleware* désignent des choses, comme un nom propre.
+3. **Arrêtez-vous sur les petits mots** : *unless* (sauf si), *otherwise* (sinon), *instead of* (au lieu
+   de), *as long as* (à condition que). Une phrase dont on a sauté le *unless* dit le contraire de ce
+   qu'on a compris.
+4. **Repérez la force du verbe** : *must* est une obligation, *should* une forte recommandation, *may* une
+   permission ou une possibilité. Dans les spécifications qui les écrivent en capitales, ces mots ont une
+   définition précise ([RFC 2119](https://www.rfc-editor.org/rfc/rfc2119), consultée le 22/12/2026).
+5. **Traduisez une phrase, pas une page**, et seulement si elle vous bloque. Après une traduction
+   automatique, revenez à l'original pour les noms d'options et le code.
+
+<PredictionQuiz
+  client:load
+  id="doc-anglais-unless"
+  code={code.quizAnglais}
+  language="text"
+  question="Que dit cette phrase ?"
+  options={[
+    { text: "L'envoi échoue éventuellement si le serveur envoie un signal toutes les 30 secondes", correct: false },
+    { text: "L'envoi finit par échouer, sauf si le serveur envoie un signal au moins toutes les 30 secondes", correct: true },
+    { text: "L'envoi échoue parfois, au bout de 30 secondes", correct: false },
+    { text: "L'envoi échoue si le serveur envoie plus d'un signal en 30 secondes", correct: false }
+  ]}
+  explanation="Deux pièges en une ligne. « Eventually » ne veut pas dire « éventuellement » mais « finalement, au bout d'un moment » : l'échec est certain, pas possible. « Unless » introduit la seule façon de l'éviter. « At least every 30 seconds » : au moins une fois toutes les 30 secondes. Qui a compris « échoue parfois » ajoutera une nouvelle tentative ; qui a compris la phrase ajoutera le signal, et n'aura plus d'échec."
+/>
+
+Le [glossaire anglais-français](/annexes/glossaire-anglais/) rassemble ces petits mots, les faux amis et
+le vocabulaire des messages d'erreur, avec un exemple pour chacun.
+
+## Pièges
+
+<CommonError title="Lire le tutoriel pour trouver une option">
+  Un tutoriel montre un chemin, pas la carte. Dès que votre question commence par « est-ce que cette
+  fonction peut… », passez à la référence.
+</CommonError>
+
+- **Copier l'exemple sans lire les valeurs par défaut.**
+- **Lire la documentation d'une autre version** : beaucoup de sites ouvrent la plus récente et cachent le
+  sélecteur de version dans un coin.
+- **S'arrêter au premier résultat** parce qu'il a la forme d'une réponse.
+- **Mettre à jour dix bibliothèques à la fois**, puis chercher laquelle a tout cassé.
+- **Lire pendant une heure ce qu'un essai de deux minutes montrerait** : quand la phrase est ambiguë,
+  exécutez.
+- **Ne rien noter.** Un lien et une phrase dans le code, à côté de la ligne étrange, évitent à la personne
+  suivante (vous, dans six mois) de refaire la recherche.
+
+## Et ensuite ?
+
+Prenez la bibliothèque de votre projet que vous connaissez le moins. Trouvez sa version installée, sa
+page de référence, son journal des versions, et une valeur par défaut que vous ignoriez. Vingt minutes
+suffisent, et ce sera du temps gagné à la prochaine panne.
+
+<TeacherNote title="Chercher et lire une documentation">
+
+**Quand l'utiliser :** hors programme, sans évaluation. La première moitié (documents, fiche, Baseline)
+convient dès le S1, en appui d'un TP où les étudiants découvrent une API. Signatures et README : à partir
+du S2. Journal des versions : au S3 ou au S4, avant une vraie mise à jour de dépendance.
+
+**En séance (1 h 30, sans connexion nécessaire) :**
+1. Le tableau des documents et le quiz `doc-bon-document` — 10 min
+2. La fiche, l'exercice et le playground, seul puis à deux — 25 min
+3. Baseline et signature, avec leurs quiz — 20 min
+4. L'exercice du journal des versions, en binôme — 25 min
+5. Mise en commun : quelles ruptures étaient silencieuses ? — 10 min
+
+La recherche, le jugement des sources et l'activité IA se font en autonomie, ou lors d'un TP en ligne.
+
+**Erreurs fréquentes :**
+- Passer l'argument `'jours'` ou `14, 'day'` en espérant une conversion : la fiche donne la liste fermée
+  des unités.
+- Oublier les mois dans l'exercice des versions : personne ne les voit au premier passage, et c'est la
+  leçon.
+- Traduire toute la fiche avant de commencer.
+
+**Variante :** remplacer `@exemple/frise` par une dépendance réelle d'un projet du groupe, avec son vrai
+journal des versions.
+
+**Sources (consultées le 22/12/2026) :** MDN, pages `Intl.RelativeTimeFormat`, son constructeur et sa
+méthode `format()`, `Array.prototype.toSorted()`, « Baseline (compatibility) » (contenus de MDN :
+Mozilla Contributors, CC BY-SA 2.5 ou ultérieure ; la fiche du chapitre est une réécriture, pas une copie) ;
+types livrés avec TypeScript 5.9 (licence Apache 2.0) pour les deux signatures ; « React 19 Upgrade Guide »,
+react.dev, 25 avril 2024 ; Zhang et al., *An Empirical Study of Obsolete Answers on Stack Overflow*,
+arXiv 1903.12282 (chiffres lus dans le résumé) ; semver.org 2.0.0 ; RFC 2119 ; diataxis.fr. Les erreurs
+TypeScript citées ont été obtenues avec `tsc --strict`, en version 5.9.
+
+</TeacherNote>

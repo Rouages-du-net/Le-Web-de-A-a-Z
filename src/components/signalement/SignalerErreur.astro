@@ -1,0 +1,170 @@
+---
+// « Signaler une erreur » en pied de page. Deux moyens, sans rien envoyer automatiquement :
+// - une issue GitHub préremplie (formulaire .github/ISSUE_TEMPLATE/erreur.yml), avec un compte ;
+// - « Copier le signalement », à transmettre à son enseignant·e, sans compte.
+// Sans JavaScript, le lien GitHub fonctionne, avec la page déjà remplie.
+import { DEPOT } from './depot';
+
+const { entry, lastUpdated } = Astro.locals.starlightRoute;
+const titre = entry.data.title;
+const adresse = new URL(Astro.url.pathname, Astro.site).href;
+// Date de la dernière modification de la page plutôt que celle du build : sinon chaque publication
+// changerait toutes les pages (tout serait renvoyé par FTP et à retélécharger hors ligne).
+const version = lastUpdated?.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }) ?? '';
+
+const parametres = new URLSearchParams({
+  template: 'erreur.yml',
+  title: `Erreur : ${titre}`,
+  page: adresse,
+  ...(version && { version: `page mise à jour le ${version}` }),
+});
+const lien = `${DEPOT}/issues/new?${parametres}`;
+---
+
+<details class="signaler not-content" data-pagefind-ignore data-titre={titre} data-adresse={adresse} data-version={version}>
+  <summary>Signaler une erreur dans cette page</summary>
+  <div class="signaler-corps">
+    <label for="signaler-constat">Qu'est-ce qui ne va pas, et où dans la page ?</label>
+    <textarea
+      id="signaler-constat"
+      rows="4"
+      maxlength="1500"
+      aria-describedby="signaler-public"
+      placeholder="Ex. : dans le deuxième quiz, l'explication ne correspond pas à la bonne réponse."></textarea>
+    <p id="signaler-public">
+      Rien n'est envoyé d'ici. Un signalement sur GitHub (une <em>issue</em>) est <strong>public</strong> :
+      n'y écrivez ni nom, ni adresse, ni aucune donnée personnelle.
+    </p>
+    <p class="signaler-actions">
+      <a class="signaler-bouton" href={lien} target="_blank" rel="noopener">
+        Continuer sur GitHub <span class="signaler-detail">(compte nécessaire, nouvel onglet)</span>
+      </a>
+      <button type="button" class="signaler-bouton">
+        Copier le signalement <span class="signaler-detail">(sans compte)</span>
+      </button>
+    </p>
+    <p class="signaler-retour" role="status"></p>
+    <textarea class="signaler-texte" rows="6" readonly hidden aria-label="Texte du signalement à copier"></textarea>
+  </div>
+</details>
+
+<script>
+  const bloc = document.querySelector<HTMLDetailsElement>('.signaler');
+  if (bloc) {
+    const { titre, adresse, version } = bloc.dataset;
+    const constat = bloc.querySelector<HTMLTextAreaElement>('#signaler-constat')!;
+    const lien = bloc.querySelector<HTMLAnchorElement>('a.signaler-bouton')!;
+    const copier = bloc.querySelector<HTMLButtonElement>('button.signaler-bouton')!;
+    const retour = bloc.querySelector<HTMLElement>('.signaler-retour')!;
+    const secours = bloc.querySelector<HTMLTextAreaElement>('.signaler-texte')!;
+    const depart = lien.href;
+
+    // Le texte saisi rejoint le champ « constat » du formulaire GitHub
+    constat.addEventListener('input', () => {
+      const url = new URL(depart);
+      if (constat.value.trim()) url.searchParams.set('constat', constat.value.trim());
+      lien.href = url.href;
+      retour.textContent = '';
+      secours.hidden = true;
+    });
+
+    copier.addEventListener('click', async () => {
+      const texte = [
+        'Signalement pour « Le Web de A à Z »',
+        `Page : ${titre}`,
+        `Adresse : ${adresse}`,
+        ...(version ? [`Page mise à jour le ${version}`] : []),
+        `Problème : ${constat.value.trim() || '(à compléter)'}`,
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(texte);
+        retour.textContent = 'Signalement copié. Collez-le dans un message à votre enseignant·e, qui pourra le transmettre.';
+      } catch {
+        // presse-papiers refusé : le texte s'affiche, sélectionné, à copier à la main
+        secours.value = texte;
+        secours.hidden = false;
+        secours.focus();
+        secours.select();
+        retour.textContent = "La copie automatique n'est pas autorisée : copiez le texte sélectionné ci-dessous.";
+      }
+    });
+  }
+</script>
+
+<style>
+  .signaler {
+    margin-top: 1.5rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .signaler summary {
+    width: fit-content;
+    cursor: pointer;
+    padding: 0.25rem 0;
+    color: var(--sl-color-gray-2);
+  }
+  .signaler summary:hover {
+    color: var(--sl-color-white);
+  }
+  .signaler-corps {
+    margin-top: 0.5rem;
+    padding: 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+  }
+  .signaler label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .signaler textarea {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--sl-color-gray-3);
+    border-radius: 0.375rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font: inherit;
+  }
+  .signaler textarea::placeholder {
+    color: var(--sl-color-gray-3);
+    opacity: 1;
+  }
+  .signaler p {
+    margin: 0.75rem 0 0;
+  }
+  .signaler-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .signaler-bouton {
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--sl-color-gray-3);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--sl-color-white);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .signaler-bouton:hover {
+    border-color: var(--sl-color-white);
+  }
+  .signaler-detail {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-xs);
+  }
+  .signaler-retour:empty {
+    display: none;
+  }
+  .signaler-texte[hidden] {
+    display: none;
+  }
+  @media print {
+    .signaler {
+      display: none;
+    }
+  }
+</style>

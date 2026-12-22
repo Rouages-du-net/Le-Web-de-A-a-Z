@@ -2,10 +2,12 @@
 // Bandeau d'édition, en tête du contenu de chaque page (avant le bandeau éventuel du frontmatter).
 // - édition courante (racine) : signale qu'elle suit le PN 2027 et renvoie vers l'édition PN 2022 ;
 // - édition PN 2022 (sous /2022-2026/) : signale qu'elle est figée et renvoie vers l'édition en cours.
-// Ses liens sortent volontairement de l'édition : ils ne passent pas par withBase() et portent
+// Au-dessus du contenu aussi : l'avis « copie hors ligne » (src/components/hors-ligne/AvisHorsLigne.astro).
+// Les liens du bandeau d'édition sortent volontairement de l'édition : ils ne passent pas par withBase() et portent
 // data-hors-edition (scripts/check-links.mjs ne les vérifie pas dans le build).
 import Default from '@astrojs/starlight/components/Banner.astro';
 import { CHEMIN_ARCHIVE_PN_2022, edition } from '@/edition';
+import AvisHorsLigne from '@/components/hors-ligne/AvisHorsLigne.astro';
 ---
 
 {
@@ -25,6 +27,8 @@ import { CHEMIN_ARCHIVE_PN_2022, edition } from '@/edition';
     </div>
   )
 }
+{/* Copie hors ligne : bandeau et inscription du service worker (édition courante seulement) */}
+{!edition.archive && <AvisHorsLigne />}
 <Default />
 
 <style>

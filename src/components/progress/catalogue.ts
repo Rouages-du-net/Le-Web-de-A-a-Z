@@ -53,13 +53,17 @@ const PARTS: Record<string, string> = {
   '04-specialisation': '4. Spécialisation (S4)',
   '05-autonomie-professionnelle': '5. Autonomie professionnelle (S5)',
   '06-vers-le-metier': '6. Vers le métier (S6)',
+  '07-au-dela-du-programme': '7. Au-delà du programme (facultatif)',
 };
+/** Parties facultatives : montrées à part, hors des totaux et des pourcentages (splitPages). */
+const FACULTATIVES = new Set(['07-au-dela-du-programme']);
 
 export async function buildCatalogue(): Promise<{ parts: PartInfo[]; quizzes: QuizInfo[]; revues: RevueInfo[] }> {
   const docs = (await getCollection('docs')).sort((a, b) => a.id.localeCompare(b.id));
   const parts: PartInfo[] = Object.entries(PARTS)
     .map(([dir, label]) => ({
       label,
+      ...(FACULTATIVES.has(dir) ? { optional: true } : {}),
       pages: docs
         .filter((d) => d.id.startsWith(`${dir}/`))
         .map((d) => ({
@@ -73,7 +77,7 @@ export async function buildCatalogue(): Promise<{ parts: PartInfo[]; quizzes: Qu
 
   // Catalogue des quiz : identifiant (le même que celui sous lequel PredictionQuiz enregistre la
   // réponse), page, ancre, titre de la page, texte de la question.
-  // Prologue = semestre 0 ; « 0N-… » = semestre N.
+  // Prologue = semestre 0 ; « 0N-… » = semestre N ; 7 = partie facultative (SEMESTRE_FACULTATIF).
   const quizzes: QuizInfo[] = docs.flatMap((d) => {
     const m = /^0(\d)-/.exec(d.id);
     if (!m) return [];

@@ -1,0 +1,111 @@
+---
+// Bandeau « copie hors ligne », affiché quand le service worker a servi une page enregistrée, et
+// mention placée avant chaque exemple qui a besoin du réseau. Inscrit aussi le service worker.
+// Utilisé par src/components/overrides/Banner.astro (édition courante seulement).
+import { withBase } from '@/lib/base';
+---
+
+<div class="avis-hors-ligne not-content" role="status" data-pagefind-ignore></div>
+<template id="avis-hors-ligne-texte">
+  <p>
+    <span class="avis-texte"></span>{' '}
+    <a href={withBase('/lire-hors-ligne/')}>Pages lisibles hors ligne</a>
+  </p>
+</template>
+
+<script>
+  import { demarrer, horsLignePossible } from '@/lib/hors-ligne';
+
+  const avis = document.querySelector<HTMLElement>('.avis-hors-ligne')!;
+  const modele = document.querySelector<HTMLTemplateElement>('#avis-hors-ligne-texte')!;
+
+  function annoncer(texte: string) {
+    const contenu = modele.content.cloneNode(true) as DocumentFragment;
+    contenu.querySelector('.avis-texte')!.textContent = texte;
+    avis.replaceChildren(contenu);
+  }
+
+  /**
+   * Ce qu'un exemple va chercher ailleurs. React, Vue et Svelte viennent d'esm.sh ; un exemple en
+   * HTML/CSS/JS n'a besoin du réseau que s'il importe un module ou interroge une API.
+   */
+  function besoinDuReseau(ile: Element): string | null {
+    const composant = ile.getAttribute('component-url') ?? '';
+    const props = ile.getAttribute('props') ?? '';
+    if (composant.includes('ModeleLocal')) return 'le petit modèle de langage a besoin du réseau pour démarrer.';
+    if (!composant.includes('CodePlayground')) return null;
+    if (/"template":\[0,"(react|vue|svelte)"\]/.test(props)) {
+      return "l'aperçu de cet exemple a besoin du réseau. Le code reste lisible et modifiable.";
+    }
+    return /https:\/\/(esm\.sh|data\.geopf\.fr|jsonplaceholder\.typicode\.com)/.test(props)
+      ? "une partie de cet exemple a besoin du réseau. Le code reste lisible et modifiable."
+      : null;
+  }
+
+  function marquerExemples(horsLigne: boolean) {
+    document.querySelectorAll('.exemple-hors-ligne').forEach((p) => p.remove());
+    if (!horsLigne) return;
+    for (const ile of document.querySelectorAll('astro-island')) {
+      const besoin = besoinDuReseau(ile);
+      if (!besoin) continue;
+      const p = document.createElement('p');
+      p.className = 'exemple-hors-ligne not-content';
+      p.textContent = `Hors ligne : ${besoin}`;
+      ile.before(p);
+    }
+  }
+
+  if (horsLignePossible()) {
+    navigator.serviceWorker.addEventListener('message', ({ data }) => {
+      if (data?.type !== 'copie') return;
+      const jour = data.date && new Date(data.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+      annoncer(`Le réseau ne répond pas : vous lisez une copie enregistrée${jour ? ` le ${jour}` : ''}. Votre progression continue d'être retenue.`);
+      marquerExemples(true);
+    });
+    addEventListener('offline', () => {
+      if (!avis.hasChildNodes()) annoncer('Vous êtes hors ligne. Votre progression continue d\'être retenue.');
+      marquerExemples(true);
+    });
+    addEventListener('online', () => {
+      avis.replaceChildren();
+      marquerExemples(false);
+    });
+    // Après le chargement, pour ne pas concurrencer l'affichage de la page
+    const inscrire = () => demarrer().catch((e) => console.info('Lecture hors ligne indisponible :', e));
+    if (document.readyState === 'complete') inscrire();
+    else addEventListener('load', inscrire);
+  }
+</script>
+
+<style>
+  .avis-hors-ligne:not(:empty) {
+    padding: 0.5rem var(--sl-content-pad-x, 1rem);
+    border-bottom: 1px solid var(--sl-color-orange);
+    background: var(--sl-color-orange-low);
+    color: var(--sl-color-orange-high);
+    font-size: var(--sl-text-sm);
+    line-height: 1.5;
+  }
+  .avis-hors-ligne p {
+    margin: 0;
+    max-width: var(--sl-content-width, 45rem);
+  }
+  .avis-hors-ligne a {
+    color: inherit;
+    font-weight: 600;
+  }
+  :global(.exemple-hors-ligne) {
+    margin: 1rem 0 -0.5rem;
+    padding: 0.4rem 0.75rem;
+    border-left: 3px solid var(--sl-color-orange);
+    background: var(--sl-color-orange-low);
+    color: var(--sl-color-orange-high);
+    font-size: var(--sl-text-sm);
+  }
+  @media print {
+    .avis-hors-ligne,
+    :global(.exemple-hors-ligne) {
+      display: none;
+    }
+  }
+</style>

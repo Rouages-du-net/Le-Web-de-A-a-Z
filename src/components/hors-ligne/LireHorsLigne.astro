@@ -1,0 +1,307 @@
+---
+// Liste des parties du livre à télécharger, avec leur taille réelle (page « Lire hors ligne »).
+// Les données viennent de hors-ligne.json, écrit par src/hors-ligne/integration.mjs après la compilation.
+import { edition } from '@/edition';
+---
+
+<div class="hors-ligne not-content" data-archive={edition.archive ? '' : undefined}>
+  <noscript><p>La lecture hors ligne a besoin de JavaScript.</p></noscript>
+  <p class="hl-message" role="status">{edition.archive ? 'La lecture hors ligne existe seulement dans l\'édition en cours du livre.' : ''}</p>
+  <div class="hl-barre" hidden>
+    <progress max="1" value="0" aria-label="Téléchargement"></progress>
+    <span class="hl-pourcent"></span>
+  </div>
+  <ul class="hl-liste" role="list"></ul>
+  <p class="hl-total" hidden>
+    <span class="hl-place"></span>
+    <button type="button" class="hl-bouton hl-tout-supprimer">Supprimer toutes les copies</button>
+  </p>
+</div>
+
+<script>
+  import {
+    aRecevoir,
+    arretUrgence,
+    etatDe,
+    horsLignePossible,
+    lireCatalogue,
+    lisible,
+    SiteEnMiseAJour,
+    supprimer,
+    taille,
+    telecharger,
+    toutSupprimer,
+    type Catalogue,
+    type Etat,
+    type Partie,
+  } from '@/lib/hors-ligne';
+
+  const bloc = document.querySelector<HTMLElement>('.hors-ligne')!;
+  const trouver = <T extends HTMLElement>(s: string) => bloc.querySelector<T>(s)!;
+  const message = trouver('.hl-message');
+  const barre = trouver('.hl-barre');
+  const jauge = trouver<HTMLProgressElement>('.hl-barre progress');
+  const pourcent = trouver('.hl-pourcent');
+  const liste = trouver('.hl-liste');
+  const dire = (texte: string) => (message.textContent = texte);
+
+  /** Une ligne : une partie, ou un ensemble (« Tout le livre »). */
+  interface Ligne {
+    id: string;
+    titre: string;
+    parties: Partie[];
+    li: HTMLLIElement;
+    detail: HTMLElement;
+    principal: HTMLButtonElement;
+    poubelle: HTMLButtonElement;
+  }
+
+  let catalogue: Catalogue;
+  let lignes: Ligne[] = [];
+  let enCours: { ligne: Ligne; arret: AbortController } | null = null;
+
+  const commun = () => catalogue.parties.filter((p) => p.id === 'commun');
+
+  function creerLigne(id: string, titre: string, parties: Partie[]): Ligne {
+    const li = document.createElement('li');
+    li.innerHTML =
+      '<div><strong class="hl-titre"></strong><span class="hl-detail"></span></div>' +
+      '<div class="hl-actions"><button type="button" class="hl-bouton hl-principal"></button>' +
+      '<button type="button" class="hl-bouton hl-supprimer">Supprimer</button></div>';
+    li.dataset.partie = id;
+    li.querySelector('.hl-titre')!.textContent = titre;
+    const ligne: Ligne = {
+      id, titre, parties, li,
+      detail: li.querySelector('.hl-detail')!,
+      principal: li.querySelector('.hl-principal')!,
+      poubelle: li.querySelector('.hl-supprimer')!,
+    };
+    ligne.principal.addEventListener('click', () => (enCours?.ligne === ligne ? enCours.arret.abort() : lancer(ligne)));
+    ligne.poubelle.setAttribute('aria-label', `Supprimer ${titre}`);
+    ligne.poubelle.addEventListener('click', () => effacer(ligne));
+    return ligne;
+  }
+
+  const LIBELLES = { absente: 'Télécharger', partielle: 'Reprendre', ancienne: 'Mettre à jour', complete: '' };
+
+  function nommer({ principal, titre }: Ligne, action: string) {
+    principal.textContent = action;
+    principal.setAttribute('aria-label', `${action} ${titre}`);
+  }
+
+  async function afficher() {
+    const etats = new Map<string, Etat>();
+    for (const p of catalogue.parties) etats.set(p.id, await etatDe(p, catalogue));
+
+    for (const ligne of lignes) {
+      const { parties, detail, principal, poubelle } = ligne;
+      const siens = parties.map((p) => etats.get(p.id)!);
+      const etat =
+        siens.every((e) => e.etat === 'complete') ? (commun().every((p) => etats.get(p.id)!.etat === 'complete') ? 'complete' : 'ancienne')
+        : siens.every((e) => e.etat === 'absente') ? 'absente'
+        : siens.some((e) => e.etat === 'absente' || e.etat === 'partielle') ? 'partielle'
+        : 'ancienne';
+      // une page ou un fichier commun à plusieurs parties n'est compté qu'une fois
+      const taches = new Map([...commun().map((p) => etats.get(p.id)!), ...siens].flatMap((e) => e.taches).map((t) => [t.adresse, t]));
+      const nbPages = parties.reduce((n, p) => n + p.pages.length, 0);
+      const reste = lisible(aRecevoir({ etat, taches: [...taches.values()] }));
+      const pages = nbPages ? `${nbPages} page${nbPages > 1 ? 's' : ''}, ` : '';
+      const place = lisible(tailleDe(parties));
+      detail.textContent = {
+        absente: `${pages}environ ${reste} à télécharger, ${place} sur l'appareil`,
+        partielle: `${pages}en partie sur l'appareil ; reste environ ${reste} à télécharger`,
+        ancienne: `${pages}lisible hors ligne ; une nouvelle version existe (environ ${reste})`,
+        complete: `${pages}lisible hors ligne, ${place} sur l'appareil`,
+      }[etat];
+      ligne.li.dataset.etat = etat;
+      const cible = document.activeElement;
+      nommer(ligne, LIBELLES[etat] || 'Télécharger');
+      principal.hidden = etat === 'complete';
+      poubelle.hidden = etat === 'absente';
+      // Le bouton utilisé disparaît : garder la position au clavier
+      if (cible === principal && principal.hidden) poubelle.focus();
+      if (cible === poubelle && poubelle.hidden) principal.focus();
+    }
+    await afficherPlace();
+  }
+
+  function tailleDe(parties: Partie[]): number {
+    const fichiers = [...new Set(parties.flatMap((p) => p.fichiers))];
+    return taille({ id: '', titre: '', pages: parties.flatMap((p) => p.pages), fichiers }, catalogue);
+  }
+
+  async function afficherPlace() {
+    const { usage, quota } = (await navigator.storage?.estimate?.()) ?? {};
+    trouver('.hl-total').hidden = false;
+    trouver('.hl-place').textContent = usage
+      ? `Le site occupe environ ${lisible(usage)} sur cet appareil${quota ? ` (le navigateur en autorise ${lisible(quota)})` : ''}.`
+      : '';
+  }
+
+  function occuper(ligne: Ligne | null) {
+    barre.hidden = !ligne;
+    for (const l of lignes) {
+      l.principal.disabled = Boolean(ligne) && l !== ligne;
+      l.poubelle.disabled = Boolean(ligne);
+    }
+    trouver<HTMLButtonElement>('.hl-tout-supprimer').disabled = Boolean(ligne);
+  }
+
+  async function lancer(ligne: Ligne) {
+    if (enCours) return;
+    const arret = new AbortController();
+    enCours = { ligne, arret };
+    nommer(ligne, 'Annuler');
+    occuper(ligne);
+    dire(`Téléchargement de « ${ligne.titre} ». Gardez cette page ouverte.`);
+    // Demander au navigateur de ne pas effacer les copies s'il manque de place (il peut refuser)
+    navigator.storage?.persist?.().catch(() => {});
+    try {
+      await navigator.serviceWorker.ready;
+      await telecharger([...commun(), ...ligne.parties], catalogue, arret.signal, (recu, total) => {
+        const part = total ? recu / total : 1;
+        jauge.value = part;
+        pourcent.textContent = `${Math.floor(part * 100)} %, ${lisible(recu)} sur ${lisible(total)}`;
+      });
+      dire(`« ${ligne.titre} » est lisible hors ligne.`);
+    } catch (erreur) {
+      if (arret.signal.aborted) dire('Téléchargement annulé. Ce qui est déjà reçu est gardé : « Reprendre » le complète, « Supprimer » l\'efface.');
+      else if (erreur instanceof SiteEnMiseAJour) dire('Le site est en cours de mise à jour. Rechargez cette page dans quelques minutes, puis reprenez le téléchargement.');
+      else if ((erreur as Error).name === 'QuotaExceededError') dire('Il n\'y a plus assez de place sur cet appareil. Supprimez une partie, ou libérez de la place.');
+      else dire('Le réseau a été coupé. Ce qui est déjà reçu est gardé : reprenez quand il revient.');
+    } finally {
+      enCours = null;
+      occuper(null);
+      await afficher();
+    }
+  }
+
+  async function effacer(ligne: Ligne) {
+    const ids = ligne.parties.map((p) => p.id);
+    // Les pages communes partent avec la dernière partie
+    const autres = lignes.some((l) => l.id !== 'tout' && !ids.includes(l.id) && l.li.dataset.etat !== 'absente');
+    await supprimer(autres ? ids : [...ids, 'commun']);
+    dire(`« ${ligne.titre} » est supprimée de cet appareil. Votre progression est conservée.`);
+    await afficher();
+  }
+
+  trouver('.hl-tout-supprimer').addEventListener('click', async () => {
+    await toutSupprimer();
+    dire('Toutes les copies sont supprimées de cet appareil. Votre progression est conservée.');
+    await afficher();
+  });
+
+  // Fermer la page pendant un téléchargement l'interrompt : le navigateur demande confirmation
+  addEventListener('beforeunload', (e) => {
+    if (enCours) e.preventDefault();
+  });
+
+  async function ouvrir() {
+    if (bloc.hasAttribute('data-archive')) return;
+    if (arretUrgence()) return dire('La lecture hors ligne est suspendue pour le moment. Le livre se lit normalement avec du réseau.');
+    if (import.meta.env.DEV) return dire('Lecture hors ligne absente en développement : npm run build, puis npm run preview.');
+    if (!horsLignePossible()) return dire('Ce navigateur ne permet pas la lecture hors ligne (c\'est le cas de certaines fenêtres de navigation privée).');
+    try {
+      catalogue = await lireCatalogue();
+    } catch {
+      return dire('La liste des parties n\'a pas pu être chargée. Réessayez avec du réseau.');
+    }
+    const aProposer = catalogue.parties.filter((p) => p.id !== 'commun');
+    lignes = [
+      creerLigne('tout', 'Tout le livre et la recherche', aProposer.filter((p) => p.id !== 'enseignant')),
+      ...aProposer.map((p) => creerLigne(p.id, p.titre, [p])),
+    ];
+    await afficher();
+    liste.replaceChildren(...lignes.map((l) => l.li));
+  }
+  ouvrir();
+</script>
+
+<style is:global>
+  .hors-ligne {
+    margin-block: 1.5rem;
+  }
+  .hl-message:empty {
+    display: none;
+  }
+  .hl-message {
+    margin: 0 0 1rem;
+    padding: 0.6rem 0.9rem;
+    border-left: 3px solid var(--sl-color-accent);
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+  }
+  .hl-barre:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+    font-size: var(--sl-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .hl-barre progress {
+    flex: 1 1 12rem;
+    height: 0.75rem;
+    accent-color: var(--sl-color-accent);
+  }
+  .hl-liste {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--sl-color-gray-5);
+  }
+  .hl-liste li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+  .hl-liste li > div:first-child {
+    flex: 1 1 16rem;
+  }
+  .hl-titre {
+    display: block;
+    color: var(--sl-color-white);
+  }
+  .hl-detail,
+  .hl-total {
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .hl-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .hl-bouton {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--sl-color-white);
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    cursor: pointer;
+  }
+  .hl-bouton:hover:not(:disabled) {
+    border-color: var(--sl-color-white);
+  }
+  .hl-bouton:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .hl-bouton[hidden] {
+    display: none;
+  }
+  .hl-total:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-top: 1rem;
+  }
+</style>

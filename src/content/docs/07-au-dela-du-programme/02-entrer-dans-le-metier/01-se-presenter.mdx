@@ -1,0 +1,529 @@
+---
+title: "Se présenter : portfolio, GitHub, CV"
+description: "Écrire une page de projet qui se lit en deux minutes, ranger son profil GitHub, rédiger un CV et un message de candidature, choisir entre stage et alternance, suivre ses candidatures et décider de ce qu'on ne dit pas de soi"
+sidebar:
+  order: 1
+  badge:
+    text: Libre
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/07-au-dela-du-programme/02-entrer-dans-le-metier/01-se-presenter';
+
+La personne qui reçoit votre candidature ne vous connaît pas, en a d'autres à lire, et n'installera
+pas votre projet. Elle ouvre le CV, clique sur un lien, regarde une page, parfois un dépôt. Ce
+chapitre sert à ce que ces quelques clics montrent ce que vous savez faire. Lisez-le au S3 : le
+stage du S4 se cherche plusieurs mois avant de commencer.
+
+[Arriver sur un projet](/04-specialisation/05-vers-le-stage/02-arriver-sur-un-projet/) résume la
+recherche de stage en une page, puis traite ce qui vient après : la première semaine, la première
+contribution. Ici, on s'arrête sur ce que vous envoyez.
+
+<Prerequisite items={[
+  "Avoir au moins un projet terminé, même petit (exercice du S1, SAÉ, projet personnel)",
+  "Savoir publier un dépôt et un site statique (1.1.4, 2.5.1)",
+  "Connaître la différence entre PAÉ et portfolio de présentation (0.6)"
+]} />
+
+## Des traces du PAÉ à la vitrine
+
+Le [PAÉ](/00-prologue/06-le-pae/#ce-quil-nest-pas) s'adresse à vos enseignants et prouve un niveau,
+erreurs comprises. Le portfolio de recrutement s'adresse à quelqu'un qui se demande : « est-ce que
+cette personne pourrait travailler avec nous ? » Vous avez déjà la matière : les traces rassemblées
+pour le PAÉ et les SAÉ. Il reste à **choisir**, puis à **couper**.
+
+| Dans la fiche de trace | Dans le portfolio |
+|---|---|
+| Le contexte (qui, quand, quoi, où) | Une ligne : cadre, taille de l'équipe, période |
+| Pourquoi et comment, étape par étape | Une décision, avec sa raison |
+| Le résultat vérifiable | La preuve : le lien, la mesure, le test |
+| Le retour critique | Une phrase, si elle montre comment vous travaillez |
+| L'apprentissage critique visé | Rien : le code d'un AC ne dit rien hors de l'IUT |
+
+### Avant de publier : à qui est-ce ?
+
+Un travail rendu à l'IUT n'est pas forcément un travail que vous pouvez publier. Posez trois questions.
+
+- **Qui l'a fait ?** Une œuvre créée ensemble appartient en commun à ses coauteurs, qui décident
+  d'un commun accord (Code de la propriété intellectuelle, article L113-3). Demandez donc à l'équipe
+  avant de publier le code ou les maquettes, et nommez les autres seulement s'ils sont d'accord.
+- **Pour qui ?** Un commanditaire réel (association, entreprise, collectivité) peut avoir des raisons
+  de ne pas tout montrer. Demandez-lui par écrit ce que vous pouvez publier : le lien, des captures,
+  le code, son nom, son logo.
+- **Avec quoi ?** Des photos, une police, un jeu de données, une musique ont leur propre licence
+  (voir [Droits d'auteur et licences](/01-fondations/02-html-semantique/05-medias/#droits-dauteur-et-licences)).
+  « C'était pour un cours » ne vaut plus une fois la page en ligne.
+
+Retirez enfin toute **donnée réelle de personnes** : une capture de back-office avec les noms des
+adhérents, une base de démonstration copiée de la production, l'adresse du bénévole dans un fichier
+de test. Refaites la capture avec des données inventées, et dites-le en légende.
+
+Le message à envoyer tient en trois lignes :
+
+```text
+Bonjour, je prépare mon portfolio pour chercher un stage. J'aimerais y présenter
+le site du festival : le lien, deux captures avec des données fictives, et la partie
+du code que j'ai écrite (les filtres du programme). Est-ce que cela vous convient,
+et puis-je citer le nom de l'association ?
+```
+
+Si la réponse est non, ou ne vient pas, décrivez ce que vous avez fait sans nommer le client ni montrer
+l'écran, ou refaites la partie intéressante dans un petit projet à vous.
+
+## Une page de projet qui se lit en deux minutes
+
+Une page de projet répond à cinq questions, dans cet ordre.
+
+1. **Quel problème ?** Pour qui, et ce qui n'allait pas. Une ou deux phrases, sans vocabulaire technique.
+2. **Quel était votre rôle ?** Ce que vous avez fait vous, et ce que vous n'avez pas fait.
+3. **Quelle décision ?** Un choix où il y avait une autre possibilité, et pourquoi celui-là.
+4. **Quelle preuve ?** Une chose qu'on peut vérifier : un test utilisateur, une mesure avant et après,
+   une pull request, le parcours en ligne.
+5. **Où voir ?** Un lien qui marche, sans compte à créer. S'il en faut un, donnez un compte de
+   démonstration sans droits importants.
+
+<KeyConcept title="Une décision vaut mieux qu'une liste d'outils">
+  « React, TypeScript, SQLite » : des centaines d'étudiants peuvent l'écrire. « Nous avons gardé les
+  filtres dans l'adresse de la page pour qu'une recherche se partage par un lien » : il faut avoir
+  travaillé sur le projet pour l'écrire, et c'est une bonne première question d'entretien.
+</KeyConcept>
+
+### Dire ce que les autres et l'IA ont fait
+
+Écrire « j'ai réalisé le site » pour un travail à cinq se voit dès qu'on ouvre l'historique Git, et se
+paie pendant l'entretien, à la première question sur la partie d'un autre. Nommez votre partie, et une
+frontière : « l'API a été écrite par deux camarades ; j'ai défini avec elles le format des réponses ».
+
+Faites de même pour l'IA, en une phrase qui dit **quoi** et **comment vous avez vérifié** :
+
+- « La grille CSS du plan de salle vient d'un assistant ; je l'ai reprise pour qu'elle reste lisible à
+  400 % de zoom. »
+- « Les tests ont été écrits par moi avant de confier la fonction à un agent. »
+- « Pas d'IA sur ce projet. »
+
+Une phrase vague (« IA utilisée ponctuellement ») n'informe personne. Le
+[journal de décisions](/00-prologue/04-apprendre-avec-ia/#le-journal-de-décisions) vous donne la
+matière. Et gardez cette règle : ce que vous ne savez pas expliquer sans assistant n'a pas sa place
+en tête de portfolio.
+
+### Exercice : réécrire une page faible
+
+<ExerciseBlock title="Le ciné-club, version deux minutes" difficulty={2}>
+  Voici une page de portfolio (exemple fictif) :
+
+  ```md
+  # 🎬 Projet Cinéma
+
+  Dans le cadre de ma formation, nous avons réalisé un super site web moderne,
+  intuitif et responsive pour un ciné-club. Ce projet m'a permis de développer
+  mon esprit d'équipe, ma rigueur et mon autonomie.
+
+  Technologies : HTML, CSS, JavaScript, TypeScript, Vue, Node, Express, SQLite,
+  Figma, Git, GitHub, VS Code
+
+  Lien : http://localhost:5173
+  ```
+
+  Et voici ce que l'étudiant répond quand on l'interroge :
+
+  - Le ciné-club notait les réservations par téléphone dans un tableur. Deux personnes se
+    retrouvaient parfois avec le même fauteuil.
+  - Ils étaient cinq, huit semaines, au S3. Deux camarades ont fait l'API et la base. Lui a fait le
+    plan de salle et le formulaire de réservation.
+  - Il a d'abord dessiné la salle avec des `<div>` cliquables, puis a tout repris avec de vraies cases
+    à cocher, une par fauteuil, parce qu'on ne pouvait pas choisir sa place au clavier.
+  - Un assistant a proposé la grille CSS du plan. Il a corrigé l'ordre des rangées, faux pour un
+    lecteur d'écran.
+  - Deux bénévoles ont essayé. L'une n'a pas vu le message « fauteuil déjà pris », affiché en haut de
+    page. Il l'a déplacé à côté du fauteuil ; au second essai, elle l'a vu.
+  - Le ciné-club accepte qu'on montre le site, pas la liste des réservations.
+  - La vraie adresse du site existe, il a oublié de la mettre.
+
+  1. Relevez dans la page ce qui n'apprend rien à la personne qui la lit.
+  2. Réécrivez la page en 150 mots au plus, avec les cinq questions. N'inventez rien.
+  3. Que faut-il vérifier avant de publier ?
+
+  <details>
+  <summary>Solution possible</summary>
+
+  1. « Super », « moderne », « intuitif », « rigueur », « autonomie » : des jugements sur soi, sans
+     fait. « Nous » : on ne sait pas qui a fait quoi. Douze technologies au même niveau, dont VS Code :
+     on ne sait pas lesquelles sont maîtrisées. `localhost` désigne la machine de la personne qui
+     clique : le lien ne peut pas marcher chez elle.
+  2. Par exemple :
+
+     ```md
+     # Choisir son fauteuil dans un ciné-club
+
+     Projet de cours, équipe de cinq, S3, huit semaines.
+
+     **Problème.** Le ciné-club notait les réservations par téléphone dans un
+     tableur : deux personnes recevaient parfois le même fauteuil.
+
+     **Mon rôle.** Le plan de salle et le formulaire de réservation, en Vue et
+     TypeScript. L'API et la base ont été faites par deux camarades.
+
+     **Une décision.** Chaque fauteuil est une case à cocher, pas un bloc cliquable :
+     j'ai repris ma première version, inutilisable au clavier. La grille CSS vient d'un
+     assistant ; j'ai corrigé l'ordre des rangées, faux pour un lecteur d'écran.
+
+     **Preuve.** Essai avec deux bénévoles. L'une ne voyait pas le message « fauteuil
+     déjà pris » ; placé à côté du fauteuil, elle l'a vu au second essai.
+
+     Voir le plan de salle · Lire le code du plan
+     ```
+
+     La première version ratée est racontée parce qu'elle explique la décision. L'essai porte sur deux
+     personnes : on l'écrit tel quel, sans en faire « validé par les utilisateurs ».
+  3. L'adresse, ouverte en navigation privée et sur un téléphone. L'accord des quatre camarades pour le
+     code, celui du ciné-club pour le nom et le lien. Aucune vraie réservation dans la démonstration,
+     dans les captures ni dans l'historique du dépôt.
+  </details>
+</ExerciseBlock>
+
+## Un gabarit de portfolio, simple et accessible
+
+Pas besoin d'animation ni de framework : si vous cherchez un poste d'intégration ou de front, votre
+portfolio est **aussi** un projet, et son code sera peut-être lu. Le gabarit ci-dessous tient en une
+page, sans JavaScript. Remplacez les crochets, puis adaptez-le : c'est un point de départ, pas une
+identité graphique. Pour comparer avec un CMS ou un outil no-code, revenez à la
+[SAÉ 2.03](/02-integration-maitrisee/09-projets-du-semestre/02-sae-2-03/#trois-façons-de-construire-son-portfolio).
+
+<CodePlayground
+  client:load
+  title="Un portfolio d'une page"
+  template="static"
+  files={code.playgroundPortfolio}
+  activeFile="/index.html"
+  difficulty={1}
+/>
+
+Ce qu'il fait déjà, à ne pas perdre en l'adaptant :
+
+- **Un titre qui dit quelque chose.** « Bienvenue sur mon portfolio » occupe la meilleure place de la
+  page pour rien.
+- **Des liens compréhensibles hors contexte** : « Voir le site de l'outilthèque », pas « cliquez ici »
+  répété trois fois.
+- **Un lien d'évitement, un focus visible, un seul `h1`, des titres dans l'ordre.** Parcourez la page
+  avec la touche Tab seule.
+- **Deux thèmes** suivant le réglage du système, et des couleurs déclarées à un seul endroit.
+- **Aucun traceur, aucune police distante.** Pas de bandeau de cookies à justifier.
+
+Exercice rapide : ajoutez votre deuxième projet, puis faites lire la page à quelqu'un pendant deux
+minutes, montre en main. Reprenez-la et demandez : « Qu'est-ce que je cherche ? Qu'ai-je fait dans le premier
+projet ? » Ce que la personne ne sait pas dire n'est pas écrit assez clairement.
+
+## Le profil et les dépôts GitHub
+
+Tout le monde n'ouvrira pas votre profil. Quand on l'ouvre, on doit tomber sur les bons dépôts.
+
+- **Épinglez.** GitHub permet de choisir jusqu'à six dépôts ou *gists* en tête de profil. Deux ou
+  trois suffisent s'ils sont solides.
+- **Un README de profil, court.** Un dépôt public qui porte exactement votre nom d'utilisateur
+  affiche son `README.md` en haut de votre profil. Trois lignes : ce que vous faites, ce que vous
+  cherchez et quand, le lien vers le portfolio. Les murs de badges et les compteurs de commits
+  n'apprennent rien de votre travail.
+- **Un README par dépôt épinglé** : ce que fait le projet, une capture, le lien en ligne, comment le
+  lancer, votre part. Le modèle détaillé est dans
+  [Documentation](/05-autonomie-professionnelle/04-projet-integrateur/02-documentation/#le-readme-minimal).
+- **Description et adresse du site** remplies dans l'encadré « About » du dépôt : c'est ce qu'on lit
+  en premier.
+- **Archivez ou rendez privé** ce qui n'est pas à montrer, plutôt que de supprimer : un exercice du S1
+  peut resservir au PAÉ.
+
+### L'historique et les commits
+
+Un historique propre n'est pas un historique sans erreur : ce sont des messages qu'on comprend
+(« Corrige le tri des séances quand l'heure commence par 9 », plutôt que « fix », « fix2 »). Prenez cette
+habitude sur les **prochains** commits, avec
+[la méthode du S2](/02-integration-maitrisee/05-outils-workflow/01-git/). Ne réécrivez pas l'historique
+d'un dépôt partagé pour le rendre présentable : vous casseriez les copies de vos camarades et
+effaceriez leur part.
+
+Vérifiez aussi avec quelle **adresse** vous signez : elle est inscrite dans chaque commit, donc
+publique. GitHub fournit une adresse `noreply` pour garder la vôtre privée.
+
+### Aucun secret, même ancien
+
+<PredictionQuiz
+  client:load
+  id="portfolio-secret-historique"
+  code={code.quizSecret}
+  language="bash"
+  question="Que faire en premier ?"
+  options={[
+    { text: "Rendre le dépôt public : la clé n'est plus dans le code", correct: false },
+    { text: "Révoquer ou remplacer la clé auprès du service météo", correct: true },
+    { text: "Réécrire l'historique, puis rendre le dépôt public avec la même clé", correct: false },
+    { text: "Ajouter src/meteo.ts au .gitignore", correct: false }
+  ]}
+  explanation="Rendre un dépôt public publie tout son historique : la clé reste lisible dans le commit 4e2a9f1. La seule action qui la rend inutile est de la révoquer (ou d'en changer). La documentation de GitHub le demande en premier, et ajoute qu'une fois le secret révoqué, réécrire l'historique n'est en général plus nécessaire : l'opération est risquée, et des copies de l'ancien historique peuvent subsister chez vos camarades. La réécriture reste utile pour ce qui ne se révoque pas, comme des données personnelles. Le .gitignore n'agit que sur les fichiers pas encore suivis : il n'efface rien."
+/>
+
+Avant de rendre un dépôt public, cherchez dans **tout** l'historique, pas seulement dans les fichiers
+actuels :
+
+```bash
+# Ces fichiers ont-ils un jour été suivis ?
+git log --all --oneline -- .env '*.sqlite' '*.sql'
+# Lignes ajoutées ou retirées contenant un de ces mots
+git log --all -p -i -G'api_?key|secret|password|mot_?de_?passe'
+```
+
+Ces commandes ne trouvent que ce qu'on leur demande de chercher. En cas de doute sur un secret,
+changez-le ; en cas de doute sur des données personnelles, laissez le dépôt privé et publiez une copie
+neuve, sans l'ancien historique, avec l'accord de l'équipe.
+
+### La licence
+
+Sans fichier `LICENSE`, le code reste visible mais personne n'a le droit de le réutiliser : c'est le
+droit d'auteur par défaut. Pour un portfolio, les deux choix se tiennent. Si vous voulez permettre la
+réutilisation, choisissez une licence (les plus courantes sont comparées dans
+[Publier un composant](/05-autonomie-professionnelle/07-complements/05-publier-un-composant/#la-licence)).
+Pour un projet d'équipe ou de commanditaire, la décision n'est pas à vous seul.
+
+## Le CV : une page, des compétences prouvées
+
+À votre niveau, une page suffit. De haut en bas :
+
+1. **Nom, contact, liens** : adresse électronique, téléphone si vous le souhaitez, ville, portfolio,
+   GitHub.
+2. **Ce que vous cherchez**, en une ligne avec des dates : « Stage de dix semaines, à partir du 5 avril
+   2027, développement front ».
+3. **Projets** : deux ou trois, deux lignes chacun, avec un lien. Avant la formation, parce que c'est
+   ce qui vous distingue de votre promotion.
+4. **Expériences** : emplois étudiants, associations, bénévolat. Un emploi en caisse ou en
+   restauration montre que vous tenez des horaires et parlez à des clients : ne le cachez pas.
+5. **Formation**, puis **compétences** et **langues**.
+
+Chaque compétence doit pouvoir être **montrée**. Une jauge « JavaScript 80 % » ne veut rien dire : 80 %
+de quoi ? Rangez plutôt vos outils selon ce que vous avez fait avec :
+
+| Affirmation | Version prouvée |
+|---|---|
+| Vue ★★★★☆ | Vue et TypeScript : plan de salle d'un ciné-club (SAÉ, S3) |
+| Maîtrise de Git | Git : branches et revues dans une équipe de cinq |
+| Accessibilité | Accessibilité : formulaires testés au clavier et avec un lecteur d'écran |
+| Notions de tout | Déjà essayé en cours : Svelte, Docker |
+
+La dernière ligne est utile : elle dit honnêtement ce que vous avez seulement touché. Vous serez
+interrogé sur chaque mot du CV ; retirez ceux que vous ne voulez pas entendre dans une question.
+
+Côté forme : un PDF au texte sélectionnable, nommé `cv-prenom-nom.pdf`, une colonne ou deux, des liens
+écrits en clair. Écrivez-le en HTML et CSS si vous voulez : une feuille `@media print` et
+« Imprimer en PDF » suffisent. Puis faites-le relire par deux personnes : une faute dans un CV se voit
+plus que dans un message.
+
+## Ce qu'on ne met pas, et pourquoi c'est un choix
+
+Un CV est un document que vous ne contrôlez plus une fois envoyé ; un portfolio public est copié par des
+robots. Trois informations reviennent souvent, et aucune ne dit si vous savez développer :
+
+- **la photo** ;
+- **l'âge ou la date de naissance** ;
+- **l'adresse complète** : la ville suffit pour juger de la distance.
+
+La même remarque vaut pour la situation familiale, la nationalité, l'état de santé. En France, l'âge,
+l'apparence physique, le nom, le lieu de résidence, l'état de santé ou la situation de famille figurent
+parmi les 25 critères sur lesquels un employeur n'a pas le droit de fonder un refus, y compris pour un
+stage. Le Défenseur des droits écrit qu'exiger une photo « ne peut être qu'exceptionnel ».
+
+Ne pas les donner évite d'offrir une prise à des préjugés, même involontaires. Mais c'est **votre**
+choix : certaines personnes tiennent à leur photo, d'autres mentionnent un handicap pour préparer un
+aménagement, ou un engagement associatif qui révèle une opinion. Rien n'interdit de le dire ; rien ne vous y oblige. Demandez-vous seulement : est-ce que cette information aide à juger mon
+travail, et suis-je à l'aise si n'importe qui la lit ?
+
+Sur le site public, allez plus loin que sur le CV : pas de numéro de téléphone, pas d'adresse, pas de CV
+complet en téléchargement si vos coordonnées y figurent. Tapez aussi votre nom dans un moteur de
+recherche. La CNIL recommande aux recruteurs de ne pas consulter les réseaux sociaux non
+professionnels, mais une recommandation n'est pas une garantie.
+
+Enfin, vos candidatures sont des données personnelles : vous pouvez demander à une entreprise d'effacer
+la vôtre, et la CNIL recommande de ne pas la garder plus de deux ans après le dernier contact.
+
+## Stage, alternance, emploi : trois statuts
+
+On les confond dans les annonces, et cela fait perdre du temps : une entreprise qui cherche un apprenti
+pour un an ne prendra pas un stagiaire pour dix semaines.
+
+| | Stage | Contrat d'apprentissage | Contrat de professionnalisation |
+|---|---|---|---|
+| **Votre statut** | Étudiant·e, pas salarié·e | Salarié·e en formation | Salarié·e en formation |
+| **Le document** | Convention de stage, signée avec l'établissement | Contrat de travail (cerfa 10103) | Contrat de travail (cerfa 12434) |
+| **Durée** | 6 mois au plus par organisme et par année d'enseignement | 6 mois à 3 ans en général, celle du cycle de formation | 6 à 12 mois en général, davantage dans certains cas |
+| **Pour qui** | Élèves et étudiants | 16 à 29 ans révolus, avec des exceptions | Surtout 16 à 25 ans et demandeurs d'emploi de 26 ans et plus |
+| **Argent** | Gratification, obligatoire au-delà d'une certaine durée | Salaire : une part du Smic selon l'âge et l'année | Salaire : une part du Smic selon l'âge et le diplôme |
+
+Un **emploi** (CDD ou CDI) est un contrat de travail sans formation attachée, payé au moins au Smic.
+
+*Règles générales, vérifiées sur service-public.gouv.fr le 22 décembre 2026. Il existe des exceptions ;
+votre IUT dit quelles années du BUT sont ouvertes à l'alternance, et sous quel contrat.*
+
+Quelques conséquences pratiques :
+
+- **Pas de stage sans convention.** Elle précise vos missions, votre tuteur ou tutrice, vos dates et
+  la gratification. Un « stage » proposé sans convention n'en est pas un.
+- **Un stage ne remplace pas un poste.** Il ne peut pas servir à remplacer une personne absente, à
+  faire face à un surcroît d'activité ni à tenir un poste permanent. Une annonce de stage qui demande
+  « deux ans d'expérience, autonomie totale » mérite une question.
+- **Pas de frais à payer.** Aucune contrepartie financière ne peut vous être demandée pour conclure un
+  contrat d'apprentissage.
+- **L'alternance se cherche tôt** : il faut l'entreprise **et** la place dans la formation, avec un
+  rythme compatible. Demandez le calendrier à votre département avant d'écrire aux entreprises.
+
+Les montants, eux, changent d'une année à l'autre : ils sont, datés, dans
+[Réussir un entretien technique](/07-au-dela-du-programme/02-entrer-dans-le-metier/02-entretien-technique/#parler-dargent--les-minimums-et-le-reste).
+
+## Où chercher
+
+- **Autour de vous d'abord** : le fichier des stages des années précédentes, les anciens étudiants,
+  les commanditaires de SAÉ, les intervenants professionnels, votre employeur étudiant s'il a un site à
+  entretenir.
+- **Les structures elles-mêmes** : cherchez qui a fait les sites que vous trouvez bien dans votre
+  ville (souvent dans les mentions légales). Collectivités, universités, musées, hôpitaux, associations
+  ont aussi des services web.
+- **Les services publics gratuits** : [La bonne alternance](https://labonnealternance.apprentissage.beta.gouv.fr/)
+  pour l'alternance et les candidatures spontanées, [1jeune1solution](https://www.1jeune1solution.gouv.fr/)
+  pour les stages, l'alternance et l'emploi, [France Travail](https://www.francetravail.fr/).
+- **Les sites d'offres et les réseaux professionnels**, en sachant que chaque annonce y est vue par
+  beaucoup de monde.
+- **Les rencontres** : associations locales de développeurs, forums de l'IUT, conférences gratuites.
+
+Méfiez-vous d'une offre qui demande de l'argent, une copie de pièce d'identité ou un RIB avant tout
+échange, ou qui fait tout passer par une messagerie privée : vérifiez l'entreprise par un autre canal
+que celui de l'annonce.
+
+## Le message de candidature
+
+<PredictionQuiz
+  client:load
+  id="message-candidature"
+  code={code.quizMessage}
+  language="text"
+  question="Lequel de ces débuts de message donne envie de répondre, et permet de le faire ?"
+  options={[
+    { text: "Il est poli et complet", correct: false },
+    { text: "Une demande précise, un lien avec leur travail, une question à laquelle on peut répondre", correct: true },
+    { text: "Il montre le plus de compétences", correct: false },
+    { text: "Peu importe : seul le CV est lu", correct: false }
+  ]}
+  explanation="A pourrait partir à cent entreprises sans changer un mot : ni date, ni durée, ni raison d'écrire à celle-ci. C empile treize technologies sans en prouver une, et demande un appel avant d'avoir donné une raison. B dit qui écrit, ce qu'il cherche et quand, relie un travail de l'agence à un travail personnel qu'on peut ouvrir, et finit par une question simple. La personne qui le reçoit peut répondre en une ligne, ou le transmettre à la bonne personne."
+/>
+
+Quatre éléments, moins de quinze lignes :
+
+1. **Qui et quoi** : formation, type de contrat, durée, dates.
+2. **Pourquoi eux** : un fait que vous avez constaté vous-même, pas « votre entreprise leader ».
+3. **Une preuve** : un lien, le projet le plus proche de ce qu'ils font, et votre rôle dedans.
+4. **Une question** : « Accueillez-vous des stagiaires au printemps ? », « À qui dois-je écrire ? »
+
+Mettez les dates et le type de contrat dans l'objet : « Stage développement front, 10 semaines à partir
+du 5 avril ». Une lettre de motivation séparée n'est utile que si l'on vous la demande : c'est alors le
+même contenu, avec un paragraphe de plus sur ce que vous voulez apprendre.
+
+Un assistant peut vous aider à raccourcir ou à repérer une phrase obscure. S'il écrit à votre place, il
+écrira ce qu'il écrit pour les autres. Demandez-lui des questions plutôt que du texte :
+
+<LLMActivity
+  client:load
+  type="audit"
+  level="collaborative"
+  title="Faire lire sa page par quelqu'un qui ne sait rien"
+>
+
+1. Écrivez votre page de projet **vous-même**, avec les cinq questions.
+2. Retirez vos coordonnées, les noms de vos camarades et celui du commanditaire. Donnez le texte à un
+   assistant avec cette consigne :
+
+   « Voici une page de portfolio. Tu ne connais ni l'auteur ni le projet. Ne la réécris pas. Dis-moi en
+   trois phrases ce que cette personne a fait elle-même, quelle décision elle a prise et quelle preuve
+   elle donne. Puis liste les mots qui affirment une qualité sans la prouver. »
+3. Comparez avec ce que vous vouliez dire. S'il attribue à vous seul le travail de l'équipe, votre page
+   le laisse croire.
+4. Corrigez, **sans** reprendre ses phrases. Puis faites la même demande à une vraie personne, qui n'est
+   pas en MMI.
+
+Livrable : la version avant, la version après, et une chose que la personne a vue et que l'assistant
+n'a pas vue.
+
+</LLMActivity>
+
+## Suivre ses candidatures et relancer
+
+Au bout de dix messages, on ne sait plus à qui on a écrit quoi. Un tableur suffit, avec une ligne par
+candidature :
+
+| Structure | Contact | Envoyé le | Version, lien mis en avant | Statut | Prochaine action |
+|---|---|---|---|---|---|
+| Agence A | Responsable technique | 6 janvier | CV front, ciné-club | Sans réponse | Relancer le 15 janvier |
+| Mairie B | Service numérique | 8 janvier | CV front, accessibilité | Entretien le 20 | Relire leur site, préparer 3 questions |
+| Studio C | Formulaire en ligne | 9 janvier | CV front, ciné-club | Refus | Remercier, demander une remarque |
+
+- **La colonne « Prochaine action » est la plus utile** : elle contient toujours une date.
+- **Relancez une fois**, après une à deux semaines, dans le même fil : « Je me permets de revenir vers
+  vous au sujet de mon message du 6 janvier. Je cherche toujours un stage de dix semaines à partir du
+  5 avril. Depuis, j'ai mis en ligne la nouvelle version du plan de salle (lien). » Un appel peut
+  remplacer la seconde relance.
+- **Répondez aux refus.** Deux lignes de remerciement, une question : « Y a-t-il un point de ma
+  candidature que je devrais améliorer ? » Peu répondent ; ceux qui le font vous rendent service.
+- **Prévenez les autres** quand vous avez signé, et ne laissez pas d'entretien sans réponse.
+
+Le silence est fréquent, et il ne mesure pas votre niveau. Ce qui se corrige, en revanche, se voit dans
+le tableau : aucune réponse après vingt messages, reprenez le message et le lien ; des entretiens mais pas
+de suite, travaillez [l'entretien](/07-au-dela-du-programme/02-entrer-dans-le-metier/02-entretien-technique/).
+Si l'attente vous pèse, parlez-en à la personne qui suit les stages dans votre département : elle connaît
+des structures que vous n'avez pas contactées.
+
+## Avant d'envoyer
+
+- Tous les liens ouverts en navigation privée, et sur un téléphone.
+- Mon rôle est écrit pour chaque projet d'équipe, ainsi que l'usage de l'IA.
+- L'équipe et le commanditaire sont d'accord avec ce qui est montré.
+- Aucun secret ni donnée réelle, historique compris.
+- Le CV tient sur une page et je peux parler deux minutes de chaque mot.
+- Le message dit la durée, les dates, le type de contrat.
+- La candidature est dans le tableau, avec une date de relance.
+
+<TeacherNote title="Se présenter : quand et comment l'utiliser">
+
+**Quand :** au S3, en PPP ou en travail personnel, avant l'ouverture de la recherche de stage. Hors
+programme et sans évaluation : ne pas noter le portfolio de recrutement à la place du PAÉ.
+
+**En 1 h 30 :** exercice du ciné-club (25 min) ; chacun réécrit une page de projet de SAÉ (30 min) ; lecture
+de deux minutes par un binôme, qui dit ce qu'il a compris (15 min) ; recherche de secrets dans un vrai
+dépôt et quiz (20 min). Le sujet des autorisations gagne à être traité **pendant** la SAÉ, avec le
+commanditaire, plutôt qu'après.
+
+**À compléter localement :** années ouvertes à l'alternance, calendrier, fichier des stages, contact des
+relations entreprises.
+
+**Sources (consultées le 22 décembre 2026) :**
+- service-public.gouv.fr :
+  [stage étudiant](https://www.service-public.gouv.fr/particuliers/vosdroits/F16734) (vérifiée le
+  1er janvier 2026), [contrat d'apprentissage](https://www.service-public.gouv.fr/particuliers/vosdroits/F2918),
+  [contrat de professionnalisation](https://www.service-public.gouv.fr/particuliers/vosdroits/F15478)
+  (vérifiée le 1er décembre 2026),
+  [discrimination au travail](https://www.service-public.gouv.fr/particuliers/vosdroits/F1642).
+- Défenseur des droits,
+  [« Pour un recrutement sans discrimination »](https://www.defenseurdesdroits.fr/sites/default/files/2023-03/DDD_guide_recrutement-sans-discrimination_20190703.pdf)
+  (édition 2019), pour la photo.
+- CNIL,
+  [guide du recrutement](https://www.cnil.fr/sites/default/files/atoms/files/guide_referentiel_-_recrutement.pdf)
+  (30 janvier 2023), pour les réseaux sociaux et la durée de deux ans.
+- Code de la propriété intellectuelle, article L113-3.
+- GitHub Docs : [épingler des dépôts](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/pinning-items-to-your-profile),
+  [README de profil](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme),
+  [retirer des données sensibles](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository),
+  [licence](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
+
+Le délai de relance et la composition du CV sont des conseils d'usage, pas des règles.
+
+</TeacherNote>

@@ -1,0 +1,124 @@
+---
+title: "Cheatsheet débogage"
+description: "Une page A4 pour trouver une panne : la boucle, où regarder, messages fréquents, pannes sans message, git bisect, demander de l'aide"
+sidebar:
+  order: 6.5
+---
+
+<style>{`
+@media print {
+  /* Une seule page A4 : le script npm run pdf refuse la fiche si elle déborde */
+  header.header { padding-block: 0 !important; background: none !important; }
+  .content-panel { padding-block: 2mm !important; }
+  .content-panel h1 { font-size: 20pt; margin: 0; }
+  .content-panel > * { margin: 0; }
+  .content-panel .sl-container { margin-block: 0 !important; }
+  .sl-markdown-content ~ :not(.licence) { display: none !important; }
+  .licence { margin: 2mm 0 0 !important; padding: 0 !important; border: 0 !important; font-size: 7pt !important; line-height: 1.3 !important; }
+  .sl-markdown-content > p { font-size: 9pt; }
+  .fiche-a4 { margin-top: 2mm !important; columns: 2; column-gap: 6mm; font-size: 8.6pt; line-height: 1.34; }
+  .fiche-a4 > * { margin-block: 0 1.6mm !important; }
+  .fiche-a4 h2 { font-size: 10.5pt; line-height: 1.2; margin-block: 0 1mm !important; break-after: avoid; }
+  .fiche-a4 .sl-heading-wrapper { margin-block: 2.6mm 1mm !important; break-after: avoid; }
+  .fiche-a4 > .sl-heading-wrapper:first-child { margin-top: 0 !important; }
+  .fiche-a4 .sl-anchor-link { display: none; }
+  .fiche-a4 :is(p, li, td, th, code) { font-size: inherit; line-height: inherit; }
+  .fiche-a4 li code { white-space: nowrap; }
+  .fiche-a4 :is(ol, ul) { padding-inline-start: 4mm; }
+  .fiche-a4 li { margin: 0 0 0.4mm !important; }
+  .fiche-a4 table { display: table; width: 100%; }
+  .fiche-a4 :is(td, th) { padding: 0.6mm 1.2mm 0.6mm 0 !important; vertical-align: top; }
+  .fiche-a4 :is(tr, li, .expressive-code) { break-inside: avoid; }
+  .fiche-a4 .expressive-code pre > code { padding-block: 1.2mm !important; font-size: 7.8pt !important; line-height: 1.35 !important; }
+  .fiche-a4 .expressive-code .ec-line .code { padding-inline: 2mm !important; }
+}
+`}</style>
+
+<p class="telechargement-pdf"><a href="/telechargements/aide-memoire-debogage.pdf" download>Télécharger cet aide-mémoire en PDF</a> (une page A4, à imprimer ou garder hors ligne).</p>
+
+La méthode complète, avec des pannes à résoudre :
+[7.1.1 Déboguer avec méthode](/07-au-dela-du-programme/01-apprendre-et-chercher/01-deboguer-avec-methode/).
+
+<div class="fiche-a4">
+
+## La boucle
+
+1. **Observer** : attendu… obtenu… (écrit)
+2. **Reproduire** : les gestes qui déclenchent la panne à chaque fois
+3. **Réduire** : enlever la moitié, recommencer
+4. **Supposer** : une hypothèse, précise
+5. **Expérimenter** : quel résultat me donnerait tort ?
+6. **Corriger la cause**, pas l'endroit où cela se voit
+7. **Garder un test** vu rouge, puis vert
+
+Une modification à la fois. Un essai sans effet s'annule.
+
+## Lire une erreur
+
+- La **première** erreur, pas la dernière.
+- Dans la pile : la première ligne de **votre** code en partant du haut, puis celles qui l'ont appelée.
+- `fichier:9:43` : ligne 9, colonne 43.
+- TypeScript : la ligne la plus à droite dit pourquoi.
+- Node : chercher `[cause]`.
+
+## Messages fréquents
+
+| Message | Piste |
+|---|---|
+| `Cannot read properties of undefined` | ce qui est avant le point est vide |
+| `… is not defined` | faute de frappe, import oublié |
+| `… is not a function` | ce n'est pas le type attendu |
+| `Unexpected token '<'` | du HTML au lieu de JSON |
+| `Failed to fetch` | serveur arrêté, adresse, CORS |
+| `ECONNREFUSED` | rien n'écoute sur ce port |
+| `EADDRINUSE` | port déjà occupé |
+| `ERR_MODULE_NOT_FOUND` | chemin, extension, `npm install` |
+| `Too many re-renders` | `onClick={agir()}` |
+| HTTP `4xx` | relire la requête |
+| HTTP `5xx` | lire le terminal du serveur |
+
+## Couper en deux
+
+| Question | Où regarder |
+|---|---|
+| Mon code est-il appelé ? | `console.log` en 1re ligne |
+| Front ou back ? | onglet Réseau, *Response* |
+| Le serveur, sans le front ? | `curl -i <adresse>` |
+| La base ? | la requête SQL, seule |
+| Quelle valeur, à cet instant ? | point d'arrêt |
+
+## Aucun message
+
+- **Bon fichier ?** Le casser exprès : l'écran change-t-il ?
+- **CSS** : règle absente, barrée ou sans effet ? Boîtes : `* { outline: 1px solid red; }`
+- **Clic sans effet** : clic droit, Inspecter : qui est au-dessus ?
+- **Asynchrone** : `await` oublié ? réponses dans le désordre ?
+- **Cache** : *Disable cache*, navigation privée, `curl -i`
+- **Chez moi ça marche** : versions, `.env`, majuscules des noms de fichiers, données, fuseau horaire
+- **Intermittent** : compter les échecs, ralentir, puis recompter après correction
+
+## Quel commit a cassé ?
+
+```bash frame="none"
+git bisect start
+git bisect bad             # version actuelle
+git bisect good v1         # version qui marchait
+# tester, répondre good ou bad, recommencer
+git bisect run node t.mjs  # ou tout seul
+git bisect reset           # toujours finir ainsi
+```
+
+## Demander de l'aide
+
+```text
+Attendu / Obtenu :
+Étapes pour reproduire :
+Versions, navigateur :
+Déjà éliminé :
+Mon hypothèse :
+Code minimal (en texte, sans secret) :
+```
+
+**20 minutes sans rien apprendre ?** Noter l'état, ranger (`git stash`), faire une pause ou demander.
+
+</div>

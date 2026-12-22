@@ -2,7 +2,7 @@
 // « Ma progression » ramassés (fichiers .json et/ou archive .zip d'un devoir Moodle).
 // ENTIÈREMENT LOCAL : rien n'est envoyé ni enregistré ; fermer l'onglet efface tout.
 import { useMemo, useRef, useState, type DragEvent } from 'react';
-import { BACKUP_MAX_BYTES, parseBackup } from '@/lib/progress';
+import { BACKUP_MAX_BYTES, parseBackup, semesterLabel, SEMESTRE_FACULTATIF } from '@/lib/progress';
 import { withBase } from '@/lib/base';
 import {
   groupByStudent,
@@ -12,6 +12,7 @@ import {
   percent,
   pseudonyms,
   reviewClassStats,
+  splitPages,
   studentReviews,
   studentStats,
   toCsv,
@@ -90,13 +91,20 @@ export default function TableauDeClasse({
   const seen = useRef(new Map<string, string>()); // empreinte du contenu → source (doublons exacts)
   const input = useRef<HTMLInputElement>(null);
 
-  const pages = useMemo(() => parts.flatMap((p) => p.pages), [parts]);
+  // Totaux, pourcentages et quiz les plus ratés : parties du programme. La partie facultative
+  // a sa propre section, son nombre de chapitres lus et ses lignes dans les exports.
+  const { core: pages, optional: pagesFacultatives } = useMemo(() => splitPages(parts), [parts]);
   const totalPages = pages.length;
   const pagePaths = useMemo(() => new Set(pages.map((p) => p.path)), [pages]);
   const quizCatalogue = useMemo(() => catalogue.filter((q) => pagePaths.has(q.path)), [catalogue, pagePaths]);
-  const revueCatalogue = useMemo(() => revues.filter((r) => pagePaths.has(r.path)), [revues, pagePaths]);
+  const revuesAffichees = useMemo(
+    () => revues.filter((r) => pagePaths.has(r.path) || pagesFacultatives.some((p) => p.path === r.path)),
+    [revues, pagePaths, pagesFacultatives],
+  );
+  const revueCatalogue = useMemo(() => revuesAffichees.filter((r) => r.semester < SEMESTRE_FACULTATIF), [revuesAffichees]);
   const revueKeys = useMemo(() => new Set(revueCatalogue.map((r) => r.key)), [revueCatalogue]);
   const avecRevues = revueCatalogue.length > 0;
+  const avecFacultatif = pagesFacultatives.length > 0;
 
   // ── Lecture des fichiers ──
   async function charger(list: File[]) {
@@ -210,17 +218,19 @@ export default function TableauDeClasse({
       groups.map((g) => {
         const stats = studentStats(g.progress, pages);
         const reviews = studentReviews(g.revuesDiff, revueKeys);
+        const optionalRead = studentStats(g.progress, pagesFacultatives).read;
         // dernière activité : pages, quiz et revues de diff
-        const dates = [stats.last, ...Object.entries(g.revuesDiff).filter(([k]) => revueKeys.has(k)).map(([, r]) => r.at)];
+        const dates = [stats.last, ...Object.entries(g.revuesDiff).filter(([k]) => revuesAffichees.some((r) => r.key === k)).map(([, r]) => r.at)];
         const last = dates.reduce<string | undefined>((a, d) => (d && (!a || Date.parse(d) > Date.parse(a)) ? d : a), undefined);
         return {
           ...g,
           stats: { ...stats, last },
           reviews,
+          optionalRead,
           display: anonyme ? `Étudiant ${pseudo.get(g.key)}` : g.label,
         };
       }),
-    [groups, pages, anonyme, pseudo, revueKeys],
+    [groups, pages, pagesFacultatives, anonyme, pseudo, revueKeys, revuesAffichees],
   );
   const n = students.length;
   const merged = students.filter((s) => s.sources.length > 1);
@@ -284,9 +294,9 @@ export default function TableauDeClasse({
 
   const quizzesByPage = useMemo(() => {
     const m = new Map<string, QuizInfo[]>();
-    for (const q of quizCatalogue) m.set(q.path, [...(m.get(q.path) ?? []), q]);
+    for (const q of catalogue) m.set(q.path, [...(m.get(q.path) ?? []), q]);
     return m;
-  }, [quizCatalogue]);
+  }, [catalogue]);
 
   const chapterStats = useMemo(
     () =>
@@ -335,7 +345,7 @@ export default function TableauDeClasse({
 
   const reviewStats = useMemo(
     () =>
-      revueCatalogue.map((r) => {
+      revuesAffichees.map((r) => {
         const st = reviewClassStats(r.key, students);
         const manques = [...st.manques.entries()]
           .filter(([i, k]) => k > 0 && r.ecarts[i])
@@ -344,7 +354,7 @@ export default function TableauDeClasse({
           .map(([i, k]) => ({ label: r.ecarts[i]!, count: k }));
         return { r, st, manques };
       }),
-    [revueCatalogue, students],
+    [revuesAffichees, students],
   );
 
   // ── Exports CSV ──
@@ -364,6 +374,7 @@ export default function TableauDeClasse({
         : []),
       'Dernière activité',
       'Fichiers',
+      ...(avecFacultatif ? ['Chapitres facultatifs lus'] : []),
     ];
     const rows = sorted.map((s) => [
       s.display,
@@ -387,6 +398,7 @@ export default function TableauDeClasse({
         : []),
       csvDate(s.stats.last),
       s.sources.length,
+      ...(avecFacultatif ? [s.optionalRead] : []),
     ]);
     download(`tableau-de-classe-etudiants-${today}.csv`, toCsv([head, ...rows]));
     setStatus(`Export CSV par étudiant créé${anonyme ? ' (anonymisé)' : ''}.`);
@@ -415,7 +427,7 @@ export default function TableauDeClasse({
       'Écarts les plus manqués',
     ];
     const rows = reviewStats.map(({ r, st, manques }) => [
-      r.semester ? `S${r.semester}` : 'Prologue',
+      semesterLabel(r.semester),
       r.title,
       r.pageTitle,
       `${r.path}#${r.anchor}`,
@@ -443,6 +455,47 @@ export default function TableauDeClasse({
         <span aria-hidden="true">{sort.key === key ? (sort.dir === 1 ? ' ▲' : ' ▼') : ' ↕'}</span>
       </button>
     </th>
+  );
+
+  const sectionPartie = ({ part, rows, answers, correct, readMean }: (typeof chapterStats)[number]) => (
+    <details key={part.label} className="tdc-part">
+      <summary>
+        <span>{part.label}</span>
+        <span className="tdc-part-meta">
+          {fmtNum(readMean)} / {part.pages.length} chapitres lus en moyenne · réussite {fmtPct(percent(correct, answers))} ({answers}{' '}
+          réponses)
+        </span>
+      </summary>
+      <div className="tdc-scroll" tabIndex={0} role="region" aria-label={`Chapitres : ${part.label}`}>
+        <table>
+          <caption>Chapitres de la partie {part.label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Chapitre</th>
+              <th scope="col">Lu par</th>
+              <th scope="col">Réussite aux quiz</th>
+              <th scope="col">Réponses</th>
+              <th scope="col">Quiz tentés</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.page.path} data-path={r.page.path}>
+                <th scope="row">
+                  <a href={withBase(r.page.path)}>{r.page.title}</a>
+                </th>
+                <td data-col="lu">
+                  {fmtPct(percent(r.readBy, n))} <span className="tdc-sub">({r.readBy})</span>
+                </td>
+                <td data-col="reussite">{fmtPct(percent(r.correct, r.answers))}</td>
+                <td data-col="reponses">{r.answers}</td>
+                <td data-col="tentes">{r.page.quizzes ? `${r.tried} / ${r.page.quizzes}` : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 
   const masque = (source: string, i: number, kind: string) => (anonyme ? `Fichier ${kind} n° ${i + 1} (nom masqué)` : source);
@@ -574,46 +627,17 @@ export default function TableauDeClasse({
           )}
 
           <h2>Par partie et par chapitre</h2>
-          {chapterStats.map(({ part, rows, answers, correct, readMean }) => (
-            <details key={part.label} className="tdc-part">
-              <summary>
-                <span>{part.label}</span>
-                <span className="tdc-part-meta">
-                  {fmtNum(readMean)} / {part.pages.length} chapitres lus en moyenne · réussite {fmtPct(percent(correct, answers))} ({answers}{' '}
-                  réponses)
-                </span>
-              </summary>
-              <div className="tdc-scroll" tabIndex={0} role="region" aria-label={`Chapitres : ${part.label}`}>
-                <table>
-                  <caption>Chapitres de la partie {part.label}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Chapitre</th>
-                      <th scope="col">Lu par</th>
-                      <th scope="col">Réussite aux quiz</th>
-                      <th scope="col">Réponses</th>
-                      <th scope="col">Quiz tentés</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((r) => (
-                      <tr key={r.page.path} data-path={r.page.path}>
-                        <th scope="row">
-                          <a href={withBase(r.page.path)}>{r.page.title}</a>
-                        </th>
-                        <td data-col="lu">
-                          {fmtPct(percent(r.readBy, n))} <span className="tdc-sub">({r.readBy})</span>
-                        </td>
-                        <td data-col="reussite">{fmtPct(percent(r.correct, r.answers))}</td>
-                        <td data-col="reponses">{r.answers}</td>
-                        <td data-col="tentes">{r.page.quizzes ? `${r.tried} / ${r.page.quizzes}` : '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          ))}
+          {chapterStats.filter((c) => !c.part.optional).map(sectionPartie)}
+          {avecFacultatif && (
+            <section data-section="facultatif" aria-labelledby="tdc-facultatif">
+              <h2 id="tdc-facultatif">Chapitres facultatifs</h2>
+              <p>
+                Hors programme : ils n’entrent ni dans les moyennes de la vue d’ensemble, ni dans les colonnes par étudiant, ni
+                dans les quiz les plus ratés.
+              </p>
+              {chapterStats.filter((c) => c.part.optional).map(sectionPartie)}
+            </section>
+          )}
 
           <h2>Quiz les plus ratés</h2>
           {worst.length === 0 ? (
@@ -666,7 +690,7 @@ export default function TableauDeClasse({
                 <div className="tdc-scroll" tabIndex={0} role="region" aria-label="Revues de diff">
                   <table className="tdc-revues">
                     <caption>
-                      Les {revueCatalogue.length} revues de diff du livre : dernier résultat de chaque étudiant. Écarts les plus
+                      Les {revuesAffichees.length} revues de diff du livre : dernier résultat de chaque étudiant. Écarts les plus
                       manqués : parmi les étudiants dont le fichier le précise.
                     </caption>
                     <thead>
@@ -685,7 +709,7 @@ export default function TableauDeClasse({
                           <th scope="row">
                             <a href={withBase(`${r.path}#${r.anchor}`)}>{titreCourt(r.title)}</a>
                             <span className="tdc-sub tdc-bloc">
-                              {r.semester ? `S${r.semester}` : 'Prologue'} · {r.pageTitle}
+                              {semesterLabel(r.semester)} · {r.pageTitle}
                             </span>
                           </th>
                           <td data-col="faite">

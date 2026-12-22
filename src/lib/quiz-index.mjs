@@ -19,7 +19,7 @@ const TAG = /^([ \t]*)<PredictionQuiz(?=[\s/>]|$)/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 
 /** Positions (index dans `source`) juste après chaque `<PredictionQuiz` retenu. */
-function scan(source) {
+export function positionsQuiz(source) {
   const positions = [];
   let fence = null;
   let offset = 0;
@@ -42,7 +42,7 @@ function scan(source) {
 
 /** Nombre de quiz dans un source MDX. */
 export function countQuizzes(source = '') {
-  return scan(source).length;
+  return positionsQuiz(source).length;
 }
 
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&nbsp;': '\u00a0' };
@@ -56,7 +56,7 @@ const decode = (s) => s.replace(/&(?:amp|lt|gt|quot|apos|nbsp);/g, (e) => ENTITI
  * jusqu'à la ligne qui ferme la balise : le texte des options n'est pas confondu avec une prop.
  */
 export function extractQuizzes(source = '') {
-  return scan(source).map((pos, index) => {
+  return positionsQuiz(source).map((pos, index) => {
     const rest = source.slice(pos);
     const end = rest.search(/\n[ \t]*\/?>[ \t]*(\n|$)/);
     const tag = end === -1 ? rest.slice(0, 4000) : rest.slice(0, end);
@@ -71,7 +71,7 @@ export function extractQuizzes(source = '') {
 
 /** Injecte `quizIndex={n}` dans chaque `<PredictionQuiz` du source MDX. */
 export function injectQuizIndex(source) {
-  const positions = scan(source);
+  const positions = positionsQuiz(source);
   if (!positions.length) return source;
   let out = '';
   let last = 0;

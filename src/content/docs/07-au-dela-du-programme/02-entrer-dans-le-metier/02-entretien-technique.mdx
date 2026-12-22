@@ -1,0 +1,538 @@
+---
+title: "Réussir un entretien technique"
+description: "Reconnaître les formats d'entretien, s'entraîner avec le livre, raisonner à voix haute, rendre un exercice en déclarant son usage de l'IA, connaître les questions interdites et les minimums de rémunération, puis simuler un entretien"
+sidebar:
+  order: 2
+  badge:
+    text: Libre
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/07-au-dela-du-programme/02-entrer-dans-le-metier/02-entretien-technique';
+
+Un entretien technique ressemble peu à un examen. Pour un stage ou un premier poste, personne n'attend
+que vous sachiez tout : on cherche à savoir comment vous travaillez, ce que vous comprenez vraiment de
+ce que vous montrez, et s'il sera agréable de vous aider. Cela se prépare, et l'entretien va aussi dans
+l'autre sens : vous venez vérifier que l'endroit vous convient.
+
+<Prerequisite items={[
+  "Un CV et une page de projet prêts (7.2.1) : la plupart des questions en partiront",
+  "Savoir écrire une fonction et ses cas de test (2.4.4)",
+  "Pour l'exercice de code en direct : tableaux, objets et Map en TypeScript (2.3.3, 3.4.1)"
+]} />
+
+## Les formats, et ce que chacun cherche à voir
+
+Demandez toujours, en acceptant le rendez-vous : « Comment l'entretien va-t-il se dérouler, avec qui, et
+faut-il que je prépare quelque chose ? » C'est une question normale, et le Code du travail (article
+L1221-8) prévoit que les personnes candidates à un emploi soient informées à l'avance des méthodes
+utilisées pour les évaluer.
+
+| Format | Ce qu'on cherche à voir | Ce qui aide |
+|---|---|---|
+| **Échange** sur le parcours et la motivation | Ce que vous voulez apprendre, si la mission vous correspond | Avoir lu leur site, savoir dire pourquoi eux |
+| **Présentation d'un projet** | Votre part réelle, vos choix, votre recul | Cinq minutes répétées, une décision, une erreur corrigée |
+| **Questions de cours** | Ce que vous comprenez, pas ce que vous récitez | Un exemple tiré d'un projet pour chaque notion |
+| **Code en direct** | Votre raisonnement, vos questions, vos tests | Parler, partir d'un exemple, faire simple |
+| **Exercice à rendre** | Un travail soigné dans un temps borné | Un README, des limites dites, un historique lisible |
+| **Revue de code** | Ce que vous remarquez, et comment vous le dites | Commencer par le but du changement |
+
+Un même entretien en mélange souvent deux ou trois. Pour la **présentation d'un projet**, la structure de
+[La soutenance](/05-autonomie-professionnelle/04-projet-integrateur/04-soutenance/#structurer-une-soutenance-technique)
+convient, en plus court : problème, votre rôle, une décision, une preuve, ce que vous changeriez.
+
+Pour la **revue de code**, lisez d'abord ce que le changement prétend faire, puis les tests, puis le
+code. Séparez ce qui est faux de ce qui vous déplaît : « cette ligne compte deux fois le premier élément »
+n'a pas le même poids que « je nommerais ça autrement ». Et si vous ne comprenez pas une ligne, dites-le :
+c'est une remarque de revue tout à fait valable.
+
+## Se préparer avec le livre
+
+Inutile de tout relire. Une semaine avant :
+
+1. **Partez de votre CV.** Pour chaque technologie citée, préparez une phrase « je m'en suis servi pour… »
+   et une difficulté rencontrée.
+2. **Refaites vos quiz.** La section « À revoir » de [Ma progression](/progression/) propose ceux que
+   vous avez déjà rencontrés. Répondez à voix haute **avant** de cliquer.
+3. **Refaites deux revues de diff**, dont une où vous aviez manqué des écarts ; elles sont aussi dans
+   « Ma progression ». La première du livre est dans
+   [Travail collaboratif](/02-integration-maitrisee/05-outils-workflow/02-collaboratif/#relire-le-code-dun-autre).
+4. **Relisez** [Déboguer avec méthode](/07-au-dela-du-programme/01-apprendre-et-chercher/01-deboguer-avec-methode/) :
+   « voici un bogue, comment cherchez-vous ? » est une question fréquente, et la démarche compte plus
+   que la trouvaille.
+5. **Essayez leur produit** pendant quinze minutes, au clavier et sur un téléphone. Notez une chose
+   réussie et une question.
+6. **Vérifiez le matériel** la veille : lien de visio, micro, partage d'écran, éditeur lisible (police
+   agrandie, notifications coupées), projet qui démarre.
+
+Si vous avez besoin d'un **aménagement** (temps supplémentaire, énoncé écrit, interprète, autre outil),
+demandez-le en réponse à la convocation, en décrivant le besoin : « j'ai besoin de l'énoncé par écrit ».
+Vous n'avez pas à donner de diagnostic.
+
+## Raisonner à voix haute
+
+Se taire pendant dix minutes est le meilleur moyen de rendre un bon raisonnement invisible. En face, la
+personne ne peut ni vous suivre, ni vous aider. Le fil est toujours le même :
+
+1. **Reformuler** : « Si je comprends bien, je reçois une liste de séances et je dois les ranger par jour. »
+2. **Demander** ce que l'énoncé ne dit pas : liste vide, doublons, ordre, volume.
+3. **Donner un exemple** d'entrée et de sortie, écrit.
+4. **Annoncer** la solution simple avant de la coder : « Je trie, puis je regroupe. »
+5. **Coder** en commentant les choix, pas les touches.
+6. **Vérifier** avec l'exemple, puis avec un cas limite.
+7. **Critiquer** : ce qui ne va pas encore, ce que vous feriez avec plus de temps.
+
+Un silence pour réfléchir est normal : « Je prends trente secondes pour y penser. »
+
+### « Je ne sais pas »
+
+<PredictionQuiz
+  client:load
+  id="entretien-je-ne-sais-pas"
+  code={code.quizNeSaisPas}
+  language="text"
+  question="Quelle réponse vous sert le mieux ?"
+  options={[
+    { text: "Une réponse assurée vaut mieux qu'un aveu", correct: false },
+    { text: "C'est honnête et court", correct: false },
+    { text: "Ce que je sais, ce que je suppose, comment je vérifierais", correct: true },
+    { text: "Cela explique pourquoi", correct: false }
+  ]}
+  explanation="A est faux, dit avec assurance : no-cache autorise à garder une copie, à condition de la revérifier auprès du serveur avant de s'en servir ; no-store demande de n'en garder aucune. La personne en face le sait, et doutera du reste. B est honnête mais s'arrête là où l'entretien commence. D se justifie. C sépare ce qui est sûr de ce qui est supposé, propose une source et une expérience pour trancher : c'est exactement ce que vous ferez au travail."
+/>
+
+La formule tient en trois temps : **ce que je sais**, **ce que je suppose**, **comment je le vérifierais**.
+Elle marche une ou deux fois, pas à chaque question : pour ce qui est écrit sur votre CV, on attend une
+réponse.
+
+### Un exercice de code en direct, commenté
+
+<ExerciseBlock title="Le programme par jour" difficulty={2}>
+  Énoncé, tel qu'on pourrait vous le lire : « Un festival a une liste de séances. Écrivez une fonction qui
+  range le programme par jour. »
+
+  Mettez un minuteur sur 12 minutes, parlez à voix haute, enregistrez-vous si vous êtes seul·e. Écrivez la
+  liste de vos **questions** avant de toucher au clavier. Le type des données est dans l'éditeur ; les
+  vérifications s'affichent dans l'aperçu.
+</ExerciseBlock>
+
+<CodePlayground
+  client:load
+  title="Code en direct : le programme par jour"
+  template="static"
+  files={code.playgroundCodeEnDirect}
+  activeFile="/script.ts"
+  difficulty={2}
+/>
+
+<details>
+<summary>Déroulé commenté et solution</summary>
+
+**Minutes 0 à 3, les questions.** L'énoncé en cache plusieurs : dans quel ordre les jours et, dans un jour,
+les séances ? Que rendre pour une liste vide ? L'heure est-elle toujours sur deux chiffres ? Ici, non :
+« 9:30 ». Quelqu'un qui le demande, ou qui le remarque dans le type, vient de montrer l'essentiel.
+
+**Minutes 3 à 4, le plan.** « Je trie par jour puis par heure, ensuite je parcours et j'ajoute chaque séance
+à la liste de son jour. Une `Map` garde l'ordre d'insertion, donc les jours sortiront dans l'ordre. »
+
+**Minutes 4 à 8, une première version.** Beaucoup écrivent
+`seances.sort((a, b) => a.heure.localeCompare(b.heure))`. Deux défauts : `sort` modifie le tableau reçu, et
+« 14:00 » passe avant « 9:30 » parce que la comparaison porte sur des textes. Ce n'est pas grave si vous le
+trouvez **avec votre exemple**. Dites-le : « Mon cas à 9 h 30 sort en dernier : je compare des chaînes. Je
+convertis en minutes. »
+
+```ts
+function enMinutes(heure: string): number {
+  const [h, m] = heure.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function programmeParJour(seances: Seance[]): Map<string, Seance[]> {
+  const triees = [...seances].sort(
+    (a, b) => a.jour.localeCompare(b.jour) || enMinutes(a.heure) - enMinutes(b.heure),
+  );
+  const programme = new Map<string, Seance[]>();
+  for (const seance of triees) {
+    const duJour = programme.get(seance.jour) ?? [];
+    duJour.push(seance);
+    programme.set(seance.jour, duJour);
+  }
+  return programme;
+}
+```
+
+**Minutes 8 à 10, les vérifications.** Liste vide, un seul jour, l'heure à un chiffre, le tableau de départ
+inchangé.
+
+**Minutes 10 à 12, la critique.** « Le tri coûte plus que le parcours, ce qui n'a pas d'importance pour
+quelques centaines de séances. Je n'ai pas traité une heure mal écrite : je la refuserais à l'entrée des
+données plutôt qu'ici. Les séances après minuit posent question : un film à 0 h 15 appartient-il à la soirée
+de la veille ? C'est au festival de le dire. »
+
+**Ce qu'on retient de vous** si la fonction n'est pas finie mais que tout cela a été dit : que vous savez
+cadrer un problème et trouver vos erreurs. Une solution parfaite tapée en silence en dit moins.
+
+</details>
+
+## L'exercice à rendre
+
+On vous envoie un énoncé, et quelques jours pour le faire. Avant de commencer, écrivez pour demander ce qui
+manque :
+
+```text
+Bonjour, merci pour l'exercice. Avant de commencer :
+- combien de temps pensez-vous qu'il doive prendre ?
+- l'usage d'un assistant IA est-il autorisé, et jusqu'où ?
+- le rendu est-il un dépôt Git ? Public ou privé ?
+Je prévois de vous l'envoyer dimanche soir.
+```
+
+- **Bornez le temps.** Fixez-vous une limite (le temps annoncé, ou une demi-journée si rien n'est dit) et
+  arrêtez-vous. Un sous-ensemble terminé, testé, vaut mieux que tout commencé.
+- **Écrivez un README** : comment lancer, ce qui est fait, ce qui ne l'est pas, ce que vous feriez ensuite,
+  le temps passé.
+- **Gardez vos commits**, petits et lisibles : c'est la seule trace de votre démarche.
+- **Dites comment vous avez utilisé l'IA**, même si l'on ne vous l'a pas demandé :
+
+```md
+## Usage de l'IA
+- Autorisé par votre réponse du 12 janvier.
+- Assistant utilisé pour : la configuration des tests, une première version du CSS de la grille.
+- Repris : l'ordre de lecture des cartes, faux au clavier.
+- Écrit sans assistant : le calcul des disponibilités et ses tests.
+```
+
+Si l'IA est interdite, ne l'utilisez pas : l'entretien suivant portera sur ce code, et vous devrez
+l'expliquer et le modifier devant quelqu'un. Si elle est autorisée, la même règle vaut : ne rendez rien que
+vous ne sauriez changer seul·e. **En direct**, posez la question à voix haute avant d'ouvrir un assistant
+ou de laisser l'autocomplétion active.
+
+<CommonError title="Travailler gratuitement sans s'en rendre compte">
+  Un exercice sert à vous évaluer : il est court, inventé, et ne sert à rien d'autre. S'il ressemble à une
+  vraie commande (« refaites la page d'accueil de notre client », « corrigez ces dix tickets »), ou s'il
+  demande plusieurs jours, demandez à quoi servira le résultat et proposez une version de deux heures. Vous
+  avez aussi le droit de décliner.
+</CommonError>
+
+## Poser vos questions
+
+« Avez-vous des questions ? » n'est pas une formule de politesse. Préparez-en cinq, posez-en deux ou trois :
+
+- Qui me suivra au quotidien, et combien de temps cette personne aura-t-elle pour moi ?
+- Sur quoi travaillerait-on la première semaine ?
+- Comment relisez-vous le code ? Montreriez-vous une *pull request* récente ?
+- Quelle est la règle de l'équipe pour les assistants IA ?
+- Qu'est-ce qui s'est mal passé avec la dernière personne en stage, et qu'avez-vous changé ?
+- Quelle est la suite, et quand puis-je espérer une réponse ?
+
+Les réponses comptent. « Vous serez seul·e sur le site, on n'a pas de développeur » décrit un stage où
+personne ne relira votre code : à prendre en connaissance de cause, ou à refuser.
+
+## Les questions qu'on n'a pas à vous poser
+
+Le Code du travail (article L1221-6) est simple : les informations demandées à une personne candidate à un
+emploi ne servent qu'à apprécier sa capacité à occuper le poste ou ses aptitudes professionnelles, et doivent
+avoir un **lien direct et nécessaire** avec le poste. À ces questions-là, vous devez répondre de bonne foi :
+ne mentez ni sur un diplôme, ni sur une expérience.
+
+Le reste ne regarde pas l'employeur. Service Public cite l'état de santé, la situation familiale,
+l'adhésion à un syndicat, la vie sexuelle, le logement, les loisirs. Et personne ne peut être écarté d'un
+recrutement, **ni de l'accès à un stage**, pour un motif discriminatoire (article L1132-1) : origine, sexe,
+âge, grossesse, situation de famille, apparence physique, nom, lieu de résidence, état de santé, handicap,
+orientation sexuelle, identité de genre, religion, opinions politiques, activités syndicales, situation
+économique… La loi compte 25 critères.
+
+| Question posée | Ce qui peut être demandé |
+|---|---|
+| « Vous comptez avoir des enfants ? » | « Le poste demande d'être là à 7 h certains mardis. Est-ce possible ? » |
+| « C'est de quelle origine, votre nom ? » | Rien |
+| « Vous êtes en couple ? Vous vivez chez vos parents ? » | Rien |
+| « Vous avez des problèmes de santé ? » | Rien. L'aptitude médicale relève du médecin du travail |
+| « Vous parlez arabe à la maison ? » | « Le client est à Rabat : quelles langues pratiquez-vous au travail ? » |
+| « Vous avez le permis ? » | La même, si le poste demande de conduire |
+
+<PredictionQuiz
+  client:load
+  id="entretien-question-interdite"
+  code={code.quizQuestions}
+  language="text"
+  question="Laquelle de ces questions n'a pas sa place dans l'entretien ?"
+  options={[
+    { text: "Elle touche à la vie personnelle", correct: false },
+    { text: "Elle porte sur la situation de famille", correct: true },
+    { text: "La langue est un critère de discrimination", correct: false },
+    { text: "Elle met en doute votre travail", correct: false }
+  ]}
+  explanation="A et B partent du même besoin, une présence à 7 h. A demande ce qui est utile au poste, et la réponse est oui ou non. B demande une information sur la famille, qui n'a pas de lien direct et nécessaire avec le poste, et qui est un critère de discrimination interdit : on peut avoir des enfants et être là à 7 h. C vérifie une compétence que vous annoncez et dont le poste a besoin. D est une question ordinaire d'entretien technique : préparez-la."
+/>
+
+### Que répondre sur le moment
+
+La question est souvent maladroite plutôt que malveillante, et vous voulez peut-être ce stage. Il n'y a pas de
+bonne réponse obligatoire, seulement plusieurs possibles :
+
+- **répondre au besoin** : « Si la question est celle des horaires, je suis disponible à 7 h ces jours-là » ;
+- **demander le lien** : « Quel rapport avec le poste ? » ;
+- **refuser** : « Je préfère ne pas répondre, c'est personnel » ;
+- **mettre fin à l'entretien** si les propos sont humiliants ou sexistes. Vous n'avez rien à prouver.
+
+Vous n'êtes pas tenu·e de révéler une grossesse ou un état de santé. Selon le guide du
+Défenseur des droits, la personne candidate « serait légitime à refuser de répondre à de telles questions,
+voire à mentir pour se protéger ».
+
+### Que faire ensuite
+
+1. **Notez le jour même** : date, lieu, personnes présentes, phrases exactes. Gardez l'annonce, les messages,
+   votre CV tel qu'envoyé.
+2. **Parlez-en** à la personne qui suit les stages dans votre département, ou à un enseignant de confiance.
+   L'IUT peut cesser de travailler avec cette structure, et d'autres étudiants y passeront peut-être.
+3. **Contactez le Défenseur des droits** : c'est gratuit et confidentiel, au **39 28** ou par messagerie sur
+   [antidiscriminations.fr](https://www.antidiscriminations.fr/). Ses juristes vous disent si votre
+   situation relève de la discrimination et ce que vous pouvez faire. Vous pouvez appeler sans être sûr·e.
+4. **Agir en justice** est possible : devant le conseil de prud'hommes pour un refus d'embauche, dans un délai
+   de cinq ans à compter de la révélation de la discrimination ; ou par une plainte pénale, dans un délai de
+   six ans à compter des faits. Demandez conseil avant.
+
+Un refus n'est pas toujours une discrimination : un employeur choisit librement, tant que le motif n'est pas
+interdit. C'est justement ce que le Défenseur des droits peut aider à établir, par exemple en demandant à
+l'employeur ses comptes rendus d'entretien.
+
+Un mot enfin sur les **entretiens filmés ou analysés** par un logiciel : aucune information vous concernant
+ne peut être collectée par un dispositif dont on ne vous a pas informé (article L1221-9). Vous pouvez demander
+quel outil est utilisé, pour quoi, et combien de temps l'enregistrement est gardé.
+
+*Textes et fiches consultés le 22 décembre 2026. Ce chapitre informe ; il ne remplace pas un conseil
+juridique.*
+
+## Parler d'argent : les minimums et le reste
+
+Connaître les minimums évite deux gênes : demander moins que ce que la loi impose, et découvrir après coup
+qu'une offre ne la respectait pas.
+
+:::caution[Montants relevés le 22 décembre 2026, à revérifier au 1er janvier 2027]
+Ces montants suivent le plafond de la Sécurité sociale et le Smic, souvent révisés au 1er janvier. Avant de
+vous en servir, ouvrez la fiche de Service Public, qui indique sa date de mise à jour :
+[gratification de stage](https://www.service-public.gouv.fr/particuliers/vosdroits/F32131),
+[apprentissage](https://www.service-public.gouv.fr/particuliers/vosdroits/F2918),
+[professionnalisation](https://www.service-public.gouv.fr/particuliers/vosdroits/F15478),
+[Smic](https://www.service-public.gouv.fr/particuliers/vosdroits/F2300).
+:::
+
+### Le stage
+
+- La gratification est **obligatoire** quand le stage dépasse deux mois consécutifs (l'équivalent de
+  44 jours de 7 heures) ou, s'il est discontinu, à partir de la 309e heure dans la même année universitaire.
+- Le minimum est de **4,50 € par heure** de présence, soit 15 % du plafond horaire de la Sécurité sociale
+  (30 €). Il est dû **dès le premier jour**, et versé chaque mois. Une branche professionnelle peut prévoir plus.
+- Le plafond horaire publié pour 2027 est lui aussi de 30 € : à règle inchangée, le minimum resterait donc de
+  4,50 €. À confirmer sur la fiche en janvier.
+- Un **organisme public** ne peut pas verser plus que ce minimum : inutile de négocier le montant avec une
+  mairie ou une université.
+- Le stagiaire a droit, comme les salariés, au restaurant d'entreprise ou aux titres-restaurant et au
+  remboursement d'une part des transports publics.
+
+Un exemple : dix semaines de 35 heures, sans jour férié ni absence, font 350 heures. On dépasse 308 heures, donc la gratification
+est due : 350 × 4,50 € = **1 575 €** en tout, et non par mois.
+
+### L'apprentissage
+
+Le salaire minimum est une part du Smic (1 897,35 € brut par mois depuis le 1er décembre 2026) :
+
+| Année du contrat | 18 à 20 ans | 21 à 25 ans | 26 ans et plus |
+|---|---|---|---|
+| 1re année | 43 %, soit 815,86 € | 53 %, soit 1 005,60 € | 100 %, soit 1 897,35 € |
+| 2e année | 51 %, soit 967,65 € | 61 %, soit 1 157,38 € | 100 % |
+| 3e année | 67 %, soit 1 271,22 € | 78 %, soit 1 479,93 € | 100 % |
+
+À partir de 21 ans, le pourcentage s'applique au salaire minimum de la **convention collective** s'il est plus
+élevé que le Smic. Un accord d'entreprise ou de branche peut aussi prévoir mieux. Si vous n'entrez en
+apprentissage qu'en deuxième ou en troisième année de BUT, demandez au centre de formation (CFA) quelle ligne du
+tableau s'applique : l'année du contrat et l'année d'études ne coïncident pas toujours.
+
+En **contrat de professionnalisation**, le minimum va de 55 % à 80 % du Smic avant 26 ans, selon l'âge et le
+diplôme ; à partir de 26 ans, il est au moins égal au Smic.
+
+### Ce qui se discute
+
+Pour un stage, la marge sur l'argent est souvent faible, et elle ne fait pas tout. Se discutent aussi : la
+personne qui vous suit, le contenu des missions, les horaires, le télétravail, le matériel, une semaine
+de cours à respecter. Demandez que ce qui est convenu figure dans la **convention** ou le contrat : une
+promesse orale s'oublie.
+
+Pour un emploi, regardez la convention collective, comparez avec plusieurs annonces pour le même poste dans la
+même région, puis donnez une fourchette dont le **bas** vous convient. Précisez brut ou net, par an ou par mois.
+« Quel budget avez-vous prévu pour ce poste ? » est une bonne première question. Une directive européenne
+(2023/970) prévoit que la rémunération ou sa fourchette soit communiquée aux personnes candidates et qu'on ne
+leur demande plus leurs salaires passés ; en France, le projet de loi qui la transpose a été présenté en
+septembre 2026. Au 22 décembre, Service Public l'annonçait encore à examiner par le Parlement : vérifiez où il
+en est.
+
+Vous pouvez toujours demander un délai : « Merci, je vous réponds jeudi. »
+
+## Quinze questions pour s'entraîner
+
+Il n'y a pas de réponse à apprendre ici : la colonne de droite dit ce qu'une bonne réponse **montre**. Répondez
+à voix haute, en deux minutes, avec un exemple **à vous**.
+
+| | Question | Ce qu'une bonne réponse montre |
+|---|---|---|
+| 1 | Présentez un projet en cinq minutes. | Un problème avant une technologie ; votre part, distincte de celle de l'équipe |
+| 2 | Qu'est-ce que vous referiez autrement dans ce projet ? | Du recul précis, pas « j'aurais mieux géré mon temps » |
+| 3 | Que se passe-t-il entre l'adresse tapée et la page affichée ? | Un récit ordonné, et le niveau de détail où vous vous arrêtez en le disant |
+| 4 | Pourquoi un `<button>` plutôt qu'un `<div>` cliquable ? | Le clavier, le rôle annoncé, le comportement natif ; idéalement, un cas vécu |
+| 5 | Cette grille déborde sur téléphone. Par où commencez-vous ? | Une méthode dans les outils du navigateur avant une correction au hasard |
+| 6 | À quoi sert TypeScript, et que ne vérifie-t-il pas ? | La différence entre l'écriture et l'exécution : une réponse d'API peut mentir sur son type |
+| 7 | Un `fetch` échoue. Que voit l'utilisateur ? | Le chargement, l'erreur et la liste vide pensés comme des états, pas des oublis |
+| 8 | Qu'est-ce que l'état d'un composant, et où le placer ? | Un choix raisonné sur un exemple, au lieu d'une définition |
+| 9 | Pourquoi valider côté serveur ce que le formulaire valide déjà ? | La conscience que toute requête peut être fabriquée |
+| 10 | Comment stocker un mot de passe ? | Le hachage prévu pour, et le réflexe d'utiliser une bibliothèque reconnue |
+| 11 | Un bogue n'arrive qu'en production. Que faites-vous ? | Reproduire, comparer les environnements, lire les journaux, une hypothèse à la fois |
+| 12 | Racontez un conflit Git, ou un désaccord dans l'équipe. | Ce que **vous** avez fait pour en sortir, sans accabler les autres |
+| 13 | Voici vingt lignes. Qu'en pensez-vous ? | Le but d'abord, puis le classement : faux, risqué, question de goût |
+| 14 | Comment utilisez-vous l'IA quand vous codez ? | Des usages concrets, vos vérifications, un exemple de proposition refusée |
+| 15 | Sur quoi êtes-vous bloqué·e en ce moment ? | L'honnêteté, et la prochaine chose que vous allez essayer |
+
+Où réviser : 3, [Navigateur et requêtes](/01-fondations/01-comment-fonctionne-le-web/01-navigateur-et-requetes/) ;
+4, [Accessibilité](/02-integration-maitrisee/05-outils-workflow/03-accessibilite/) ;
+5, [DevTools](/01-fondations/01-comment-fonctionne-le-web/03-devtools/) ;
+7, [L'API Fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/) ;
+8, [Communication entre composants](/03-front-moderne/01-penser-en-composants/03-communication/) ;
+9 et 10, [Sessions et droits](/03-front-moderne/03-serveur-et-donnees/05-sessions-et-droits/) ;
+14, [Piloter un agent de code](/03-front-moderne/08-integration-avancee/05-piloter-un-agent-de-code/).
+
+## Simuler l'entretien
+
+### À deux, sans IA
+
+<ExerciseBlock title="Quarante minutes, deux rôles" difficulty={2}>
+  Il vous faut un minuteur, un CV imprimé et une feuille. Une personne recrute, l'autre candidate ; on échange
+  les rôles à mi-parcours. Si vous êtes trois, la troisième personne observe et tient la grille.
+
+  | Temps | Ce qui se passe |
+  |---|---|
+  | 2 min | La personne qui recrute décrit une structure et une mission (inventées), à partir d'une vraie annonce |
+  | 5 min | Présentation d'un projet, sans interruption |
+  | 6 min | Trois questions tirées de la liste, dont une au moins sur le CV. À chaque réponse, une relance : « Comment le savez-vous ? », « Et vous, qu'avez-vous fait ? » |
+  | 2 min | La personne candidate pose ses questions |
+  | 5 min | Retour, avec la grille ci-dessous |
+
+  **Règles.** Pas de piège, pas de rôle de méchant. La personne qui recrute choisit **une** question à laquelle
+  l'autre ne saura sans doute pas répondre : on s'entraîne à dire « je ne sais pas ». Le retour commence par un
+  fait observé (« tu as dit "on" huit fois »), jamais par un jugement (« tu manques de confiance »).
+
+  <details>
+  <summary>La grille, à remplir d'abord par la personne candidate</summary>
+
+  Pour chaque ligne : *oui*, *en partie* ou *non*, et **la phrase dite** qui le prouve.
+
+  | Critère | Oui / en partie / non | Phrase ou moment |
+  |---|---|---|
+  | J'ai dit le problème du projet avant les outils | | |
+  | On sait ce que j'ai fait, et ce que les autres ont fait | | |
+  | J'ai donné au moins une preuve vérifiable | | |
+  | J'ai demandé une précision au lieu de deviner | | |
+  | Quand je ne savais pas, j'ai dit comment je chercherais | | |
+  | J'ai dit comment j'utilise l'IA, si la question est venue | | |
+  | J'ai posé au moins deux questions utiles pour décider | | |
+  | Mes réponses tenaient en deux minutes | | |
+
+  Comparez ensuite avec la grille de l'autre personne. Les lignes où vous n'êtes pas d'accord sont les plus
+  intéressantes. Gardez **une** ligne à travailler, et refaites seulement cette partie.
+  </details>
+</ExerciseBlock>
+
+### Avec un assistant
+
+<LLMActivity
+  client:load
+  type="explain"
+  level="professional"
+  title="Un entretien simulé, une question à la fois"
+>
+
+Préparez un document **sans votre nom, ni vos coordonnées, ni celui d'une entreprise ou d'un commanditaire** :
+une page de projet, la liste de vos compétences, et le texte de l'annonce. Donnez-le avec cette consigne :
+
+```text
+Tu fais passer un entretien technique pour un stage de développement web, niveau
+deuxième année. Tu es bienveillant et précis. Appuie-toi seulement sur les documents.
+Pose UNE question à la fois et attends ma réponse. Six questions : deux sur mon projet,
+deux de cours, une situation de bogue, une où je dois demander une précision.
+Après chaque réponse, pose une relance si elle est vague. Ne donne jamais la réponse.
+À la fin seulement : cite trois phrases exactes que j'ai dites, dis ce que chacune
+montre ou ne montre pas, et propose une question à retravailler. Pas de note.
+```
+
+1. Répondez **à voix haute** (dictée vocale ou enregistrement), sans relire ni corriger.
+2. Avant de lire son bilan, remplissez la grille d'auto-évaluation de l'exercice à deux.
+3. Comparez. Surveillez trois défauts possibles : des compliments sans raison, des attentes de
+   « recruteurs » inventées, une réponse technique fausse acceptée parce qu'elle est dite avec assurance. Vérifiez dans la
+   documentation **une** réponse qu'il a validée.
+4. Rejouez la question la plus faible devant une personne.
+
+Il ne voit ni votre regard ni votre hésitation, et ne connaît pas l'entreprise : c'est un moyen de
+répéter, pas un avis sur vos chances. Et pendant un **vrai** entretien, un assistant ouvert en cachette trompe
+la personne en face sur ce qu'elle cherche à savoir : ce que vous comprenez.
+
+Livrable, pour vous : la grille remplie, la réponse que l'assistant a validée à tort (s'il y en a une), et la
+question rejouée.
+
+</LLMActivity>
+
+## Après l'entretien
+
+Le soir même, notez les questions posées, celles où vous avez calé, et ce que vous avez appris de l'équipe. Cherchez
+les réponses manquantes : on vous les reposera ailleurs. Envoyez un message court le lendemain : un merci, un point
+précis de l'échange et, si vous avez trouvé depuis, la réponse à la question restée ouverte. Sans nouvelles à la date
+annoncée, relancez une fois.
+
+En cas de refus, demandez ce qui a manqué. La réponse ne vient pas toujours, et un refus tient souvent à autre
+chose que vous : un budget, une autre personne plus proche du sujet, un projet reporté. Complétez votre
+[tableau de candidatures](/07-au-dela-du-programme/02-entrer-dans-le-metier/01-se-presenter/#suivre-ses-candidatures-et-relancer)
+et passez au suivant.
+
+<TeacherNote title="Entretien technique : quand et comment l'utiliser">
+
+**Quand :** au S3 ou au début du S4, avant les entretiens de stage ; à reprendre au S5 pour le stage final ou
+l'emploi. Hors programme, sans évaluation : la grille sert à l'étudiant, elle n'est pas ramassée.
+
+**En 1 h 30 :** formats et quiz (15 min) ; code en direct projeté, un volontaire au clavier et la salle qui pose les
+questions (25 min) ; simulation à deux, avec échange des rôles (40 min) ; mise en commun d'**un** critère à
+travailler par personne (10 min). Un professionnel invité peut tenir le rôle de recruteur. Personne ne passe devant
+la salle sans l'avoir choisi.
+
+**Questions interdites :** prévoyez que des étudiants en ont déjà subi. Donnez le 39 28 et un interlocuteur de l'IUT,
+et ne demandez pas de témoignage public.
+
+**À revérifier au 1er janvier 2027, puis chaque année :** 4,50 € l'heure de stage, le Smic et le tableau de
+l'apprentissage, l'état du projet de loi sur la transparence des rémunérations.
+
+**Sources (consultées le 22 décembre 2026) :**
+- Service Public : [gratification](https://www.service-public.gouv.fr/particuliers/vosdroits/F32131) et
+  [stage étudiant](https://www.service-public.gouv.fr/particuliers/vosdroits/F16734) (fiches vérifiées le
+  1er janvier 2026) ; [apprentissage](https://www.service-public.gouv.fr/particuliers/vosdroits/F2918),
+  [professionnalisation](https://www.service-public.gouv.fr/particuliers/vosdroits/F15478) et
+  [Smic](https://www.service-public.gouv.fr/particuliers/vosdroits/F2300) (1er décembre 2026) ;
+  [plafond de la Sécurité sociale 2027](https://www.service-public.gouv.fr/particuliers/actualites/A15386) (arrêté du
+  18 novembre 2026) ; [informations demandées aux candidats](https://www.service-public.gouv.fr/particuliers/vosdroits/F1684)
+  (20 février 2026) ; [discrimination au travail](https://www.service-public.gouv.fr/particuliers/vosdroits/F1642)
+  (20 octobre 2025) ; [transparence salariale](https://entreprendre.service-public.gouv.fr/actualites/A19060).
+- Code du travail numérique : articles [L1221-6](https://code&#46;travail.gouv.fr/code-du-travail/l1221-6),
+  [L1221-8](https://code&#46;travail.gouv.fr/code-du-travail/l1221-8),
+  [L1221-9](https://code&#46;travail.gouv.fr/code-du-travail/l1221-9),
+  [L1132-1](https://code&#46;travail.gouv.fr/code-du-travail/l1132-1).
+  Les articles L1221-6 à L1221-9 parlent du « candidat à un emploi » ; l'article L1132-1 vise aussi l'accès à un stage.
+- Défenseur des droits : [« Pour un recrutement sans discrimination »](https://www.defenseurdesdroits.fr/sites/default/files/2023-03/DDD_guide_recrutement-sans-discrimination_20190703.pdf)
+  (édition 2019), [antidiscriminations.fr](https://www.antidiscriminations.fr/).
+- Directive (UE) 2023/970, article 5.
+- MDN, [Cache-Control](https://developer.mozilla.org/fr/docs/Web/HTTP/Reference/Headers/Cache-Control), pour le quiz.
+
+</TeacherNote>

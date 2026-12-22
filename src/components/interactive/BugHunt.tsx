@@ -278,6 +278,7 @@ export default function BugHunt({
             padding: '1rem',
             borderTop: '1px solid #e5e7eb',
             background: allFound ? '#f0fdf4' : '#fef2f2',
+            color: '#1f2937',
           }}
         >
           <p

@@ -2,7 +2,8 @@
 // Tout se passe dans le navigateur de l'enseignant : aucune donnée n'est envoyée ni stockée.
 //
 // Règles de comptage identiques à « Ma progression » (ProgressView.tsx) :
-// - seules les pages des parties (catalogue construit au build) comptent ;
+// - seules les pages des parties du programme (catalogue construit au build) comptent ; celles des
+//   parties facultatives (7. Au-delà du programme) sont comptées à part (splitPages) ;
 // - les réponses d'une page sont celles dont l'identifiant commence par « chemin# », plafonnées
 //   au nombre de quiz de la page (une page dont on a retiré des quiz peut garder des réponses orphelines) ;
 // - une réponse est juste si sa dernière tentative l'est ; « à revoir » = boîte de Leitner 0.
@@ -17,6 +18,16 @@ export interface CataloguePage {
   title: string;
   quizzes: number;
 }
+
+/**
+ * Pages qui entrent dans les totaux et les pourcentages : celles des parties du programme. Les
+ * parties facultatives (`optional`) sont comptées à part : ne pas les lire ne fait baisser
+ * l'avancement de personne, et les lire ne le gonfle pas.
+ */
+export const splitPages = <P extends CataloguePage>(parts: { optional?: boolean; pages: P[] }[]) => ({
+  core: parts.filter((p) => !p.optional).flatMap((p) => p.pages),
+  optional: parts.filter((p) => p.optional).flatMap((p) => p.pages),
+});
 
 /** Réponses comptées pour une page (même règle que « Ma progression »). */
 export function pageAnswers(progress: Progress, page: CataloguePage): [string, QuizResult][] {

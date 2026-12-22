@@ -1,0 +1,868 @@
+---
+title: "Déboguer avec méthode"
+description: "Trouver une panne sans tâtonner : formuler l'écart, reproduire, réduire, tester une hypothèse à la fois, lire une erreur et une pile d'appels, couper l'espace de recherche en deux, git bisect, pannes sans message, demander de l'aide avec un cas minimal"
+sidebar:
+  order: 1
+  badge:
+    text: Libre
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import BugHunt from '@/components/interactive/BugHunt';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/07-au-dela-du-programme/01-apprendre-et-chercher/01-deboguer-avec-methode';
+
+Une page ne fait pas ce que vous attendiez. Le réflexe est de changer une ligne, de recharger, d'en changer
+une autre. Parfois cela marche, sans que l'on sache pourquoi, et la panne revient la semaine suivante.
+
+Ce chapitre donne une autre façon de faire : une suite de gestes, toujours la même, qui sert pour un `<p>`
+de la mauvaise couleur comme pour une API qui répond de travers. Les **outils** (DevTools, points d'arrêt,
+onglet Réseau) sont expliqués dans leurs chapitres et dans la
+[Boîte à outils](/annexes/boite-a-outils/) ; ici, il s'agit de savoir **quoi en faire, et dans quel ordre**.
+
+Le chapitre va du plus simple au plus avancé. Arrêtez-vous où vous en êtes, et revenez :
+
+| Vous êtes au… | Lisez |
+|---|---|
+| **S1** | [La boucle](#la-boucle), [Lire une erreur](#lire-une-erreur) (le début), les playgrounds 1 et 2, [Quand s'arrêter](#quand-sarrêter) |
+| **S2** | [Couper l'espace en deux](#couper-lespace-en-deux), [Les pannes sans message](#les-pannes-sans-message) (CSS, cache, asynchrone), les playgrounds 3 et 4 |
+| **S3 et S4** | Les piles d'appels de Node et de React, [`git bisect`](#git-bisect--quel-commit-a-cassé-), la chasse aux bogues en React |
+| **S5** | Le bogue intermittent, l'environnement différent, le test qui reste dans le projet |
+
+La fiche [Cheatsheet débogage](/annexes/cheatsheet-debogage/) résume tout sur une page A4 à garder près du clavier.
+
+## La boucle
+
+1. **Observer.** Écrire l'écart : ce que j'attendais, ce que j'obtiens.
+2. **Reproduire.** Trouver la suite de gestes qui déclenche la panne à chaque fois.
+3. **Réduire.** Enlever tout ce qui n'est pas nécessaire à la panne.
+4. **Supposer.** Une seule hypothèse, écrite, assez précise pour être fausse.
+5. **Expérimenter.** Un essai dont le résultat peut contredire l'hypothèse.
+6. **Corriger la cause**, pas l'endroit où la panne se voit.
+7. **Garder un test** qui échouait avant la correction et passe après.
+
+Si l'expérience contredit l'hypothèse, on revient à l'étape 4. Ce n'est pas un échec : une piste est
+éliminée, et elle l'est pour de bon.
+
+### Une panne, de bout en bout
+
+Voici un panier qui contient une affiche à 12 € et un badge à 8 €. La console est vide.
+
+<CodePlayground
+  client:load
+  title="1. Le total du panier"
+  template="static"
+  files={code.playgroundPanier}
+  difficulty={1}
+/>
+
+**1. Observer.** « Le total ne marche pas » n'aide personne, pas même vous. Écrivez plutôt :
+
+```text
+Attendu : Total : 20 €
+Obtenu  : Total : 0128 €
+```
+
+L'écart contient déjà un indice : `0128`, ce sont les caractères `0`, `12` et `8`, mis bout à bout.
+
+**2. Reproduire.** Ici, il suffit de recharger. Ailleurs, notez les étapes : quelle page, quel compte, quels
+clics, quelles données. Tant que vous ne savez pas provoquer la panne, vous ne saurez pas non plus prouver
+qu'elle a disparu.
+
+**3. Réduire.** Supprimez le badge : le total devient `012 €` au lieu de `12 €`. La panne est toujours là avec
+un seul article. Elle ne vient donc ni du second article, ni de la boucle.
+
+**4. Supposer.** « Je pense que `article.dataset.prix` est une chaîne de caractères, et que `+` colle au lieu
+d'additionner. »
+
+**5. Expérimenter.** Avant de lancer l'essai, **prédisez** ce qu'il donnera si vous avez raison, et s'il donne
+autre chose. Ajoutez dans la boucle :
+
+```js
+console.log(typeof article.dataset.prix, article.dataset.prix);
+```
+
+Si la console affichait `number`, l'hypothèse serait fausse et il faudrait en chercher une autre. Elle affiche
+`string 12` : l'hypothèse tient.
+
+**6. Corriger la cause.** Convertir la donnée là où elle entre dans le programme :
+
+```js
+total = total + Number(article.dataset.prix);
+```
+
+Retirer le `0` du début avec `total.slice(1)` ferait aussi disparaître une partie du symptôme. Le total
+serait toujours faux.
+
+**7. Garder un test.** Au S1, un `console.assert` suffit (voir
+[Résoudre un problème](/02-integration-maitrisee/04-algorithmique/04-resoudre-un-probleme/#6-tester-avec-consoleassert)
+au S2) ; plus tard, ce sera un test automatisé, comme [plus bas](#garder-le-test).
+
+<KeyConcept title="Une bonne expérience peut vous donner tort">
+  Un essai qui réussit quoi qu'il arrive n'apprend rien. Demandez-vous toujours : « quel résultat me ferait
+  abandonner cette hypothèse ? » Si vous n'en trouvez pas, l'hypothèse est trop vague (« c'est un problème de
+  JavaScript ») ou l'expérience est mal choisie.
+</KeyConcept>
+
+<CommonError title="Changer trois choses à la fois">
+  Vous modifiez trois lignes, et la page marche. Laquelle a réparé ? Les deux autres sont-elles utiles, ou
+  viennent-elles d'introduire une panne que vous verrez demain ? Une modification, un essai. Et si l'essai
+  n'a rien donné, **annulez-le** avant de passer au suivant : `git restore`, ou `Ctrl+Z`.
+</CommonError>
+
+### Réduire au cas minimal
+
+C'est l'étape que l'on saute le plus, et souvent celle qui donne la réponse. Deux façons de faire :
+
+- **enlever** : dupliquez la page, supprimez la moitié du code. La panne est encore là ? Continuez avec ce qui
+  reste. Elle a disparu ? La cause était dans la moitié supprimée : remettez-la et coupez ailleurs ;
+- **reconstruire** : partez d'un fichier vide et ajoutez les éléments un par un, jusqu'à ce que la panne
+  apparaisse. Le dernier ajout est votre suspect.
+
+Le cas minimal est atteint quand retirer une ligne de plus fait disparaître la panne. Mettez aussi les données
+**en dur** : un tableau de deux objets écrit dans le fichier remplace l'API, la base et la connexion.
+
+### Corriger la cause, pas le symptôme
+
+La ligne où la panne se voit est rarement celle où elle naît. Quelques corrections qui cachent :
+
+| Symptôme | La rustine | Ce qu'il fallait chercher |
+|---|---|---|
+| `Cannot read properties of undefined` | ajouter `?.` partout | pourquoi la valeur manque : nom de champ faux, donnée pas encore arrivée |
+| Un style ne s'applique pas | `!important` | quelle règle gagne, et pourquoi |
+| Une donnée arrive trop tard | `setTimeout(…, 500)` | quelle promesse n'est pas attendue |
+| TypeScript refuse un type | `as any` | lequel des deux a tort : le type ou la donnée |
+| Une erreur rouge dans la console | `try { … } catch {}` | l'erreur, justement |
+
+Une rustine peut se justifier un soir de démonstration. Dans ce cas, écrivez-le en commentaire, avec ce qu'il
+reste à trouver.
+
+## Lire une erreur
+
+Un message d'erreur est presque toujours long, en anglais et mal rangé. Il dit pourtant trois choses utiles :
+**quoi** (le type et la phrase), **où** (un fichier et une ligne) et **par quel chemin** (la pile d'appels).
+
+1. **Lisez la première erreur**, pas la dernière : les suivantes en sont souvent la conséquence.
+2. **Traduisez la phrase** avec vos mots. `Cannot set properties of null (setting 'textContent')` : « j'essaie
+   d'écrire `textContent` sur quelque chose qui vaut `null` ». Qu'est-ce qui peut valoir `null` sur cette
+   ligne ?
+3. **Allez à la ligne**, et regardez les valeurs avant de toucher au code.
+4. **Corrigez une erreur, relancez, relisez.** Une nouvelle erreur est souvent une bonne nouvelle : le
+   programme est allé plus loin.
+
+À vous. Ce programme a trois pannes. La première s'affiche tout de suite ; les autres attendent leur tour.
+
+<CodePlayground
+  client:load
+  title="2. La billetterie"
+  template="static"
+  files={code.playgroundBillets}
+  difficulty={1}
+  showConsole
+/>
+
+Pour chaque panne, écrivez l'écart et votre hypothèse **avant** de modifier le code. Pour trouver la
+troisième, cliquez plus longtemps qu'un visiteur raisonnable.
+
+<details>
+<summary>Solution</summary>
+
+1. **Au chargement** : `Cannot set properties of null (setting 'textContent')`, dans `afficher`. `etat` vaut
+   `null` : `querySelector('#places')` n'a rien trouvé. Le HTML dit `id="nb-places"`. La cause est à la
+   ligne 2, alors que l'erreur se produit à la ligne 6. Correction : `document.querySelector('#nb-places')`.
+2. **Au clic** : `affiche is not defined`. La fonction s'appelle `afficher`. Cette panne existait déjà ; elle
+   était invisible tant que personne ne cliquait.
+3. **Sans message** : au quatrième clic, il reste « -1 place(s) ». Aucun outil ne le signale, puisque le code
+   fait exactement ce qui est écrit. Il manque une règle :
+
+```js
+bouton.addEventListener('click', () => {
+  if (restantes === 0) return;
+  restantes = restantes - 1;
+  afficher();
+});
+```
+
+Un programme sans erreur dans la console n'est donc pas un programme juste. Pensez aussi à dire au visiteur
+que c'est complet, au lieu de ne rien faire.
+
+</details>
+
+### La pile d'appels
+
+Quand une fonction en appelle une autre, l'erreur affiche la **pile d'appels** (*stack trace*) : la fonction
+où l'erreur s'est produite est **en haut**, celle qui l'a appelée juste en dessous, et ainsi de suite
+jusqu'au point de départ. (Son fonctionnement est expliqué dans
+[Récursivité](/02-integration-maitrisee/04-algorithmique/03-recursivite/#la-pile-dappels).)
+
+Pour la lire :
+
+- **sautez les lignes qui ne sont pas à vous** : `node:internal`, `node_modules`, `<anonymous>`. Cherchez la
+  première qui porte le nom d'un de vos fichiers ;
+- `panier.mjs:9:43` se lit « fichier, ligne 9, colonne 43 ». Sur une ligne chargée, la colonne compte ;
+- **descendez** la pile quand la ligne du haut a l'air correcte : elle a reçu une mauvaise valeur, et c'est un
+  appelant qui la lui a donnée.
+
+<PredictionQuiz
+  client:load
+  id="pile-cause"
+  code={code.quizPile}
+  question="Quelle ligne faut-il corriger ?"
+  options={[
+    { text: "format.mjs, ligne 2 : écrire prix?.toFixed(2)", correct: false },
+    { text: "Array.map : la méthode est appelée sur le mauvais tableau", correct: false },
+    { text: "panier.mjs, ligne 5 : le badge a un champ tarif au lieu de prix", correct: true },
+    { text: "panier.mjs, ligne 12 : c'est la dernière de la pile, donc l'origine", correct: false }
+  ]}
+  explanation="L'erreur se produit dans formaterPrix, qui est correcte : elle a reçu undefined. On descend d'un cran, panier.mjs ligne 9, où p.prix est transmis. Pour quel produit p.prix vaut-il undefined ? Le badge, dont le champ s'appelle tarif. La ligne fautive n'apparaît même pas dans la pile : la pile montre le chemin des appels, pas celui des données. Avec ?., la page afficherait « undefined € » et la panne serait seulement plus discrète."
+/>
+
+### Selon l'endroit où l'erreur apparaît
+
+Les messages ci-dessous ont été relevés dans Chromium, Node 22, TypeScript 5.9 et React 19. Le texte change
+d'un navigateur à l'autre : pour la première ligne, Firefox écrit plutôt `"x" is undefined` et Safari
+`undefined is not an object` ([liste de MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/Cant_access_property),
+en anglais, consultée le 22/12/2026).
+
+| Message | Ce qu'il dit | Première question |
+|---|---|---|
+| **JavaScript** | | |
+| `Cannot read properties of undefined (reading 'x')` | Ce qui est **avant** `.x` vaut `undefined` | Qui devait fournir cette valeur ? |
+| `x is not defined` | Ce nom n'existe pas ici | Faute de frappe, `import` oublié, mauvaise portée ? |
+| `x.map is not a function` | `x` existe, mais n'est pas un tableau | Que contient vraiment `x` ? |
+| `Maximum call stack size exceeded` | Une fonction se rappelle sans fin | Quelle est la condition d'arrêt ? |
+| `Unexpected token '<', "<!doctype "... is not valid JSON` | Vous lisez du HTML en croyant lire du JSON | Que montre l'onglet Réseau, volet *Response* ? Souvent une page 404 |
+| **React** | | |
+| `Objects are not valid as a React child` | Vous affichez un objet entier | Quel champ vouliez-vous afficher ? |
+| `Too many re-renders` | Un rendu modifie l'état, qui relance un rendu | `onClick={agir()}` au lieu de `onClick={agir}` ? |
+| `Element type is invalid … got: undefined` | Le composant importé n'existe pas | `import X` ou `import { X }` ? |
+| **Node** | | |
+| `ERR_MODULE_NOT_FOUND` | Fichier ou paquet introuvable | Chemin, extension, `npm install` ? |
+| `EADDRINUSE` | Le port est déjà pris | Un ancien serveur tourne-t-il dans un autre terminal ? |
+| **Réseau** | | |
+| `Failed to fetch` (Chrome) | Aucune réponse lisible n'est arrivée | Serveur arrêté, adresse fausse, ou CORS (la console le précise) ? |
+| `ECONNREFUSED 127.0.0.1:5432` | Rien n'écoute sur ce port | Le service (ici PostgreSQL) est-il démarré ? |
+| `ENOTFOUND` | Le nom de domaine n'est pas résolu | Faute de frappe dans l'adresse, connexion coupée ? |
+
+Une réponse **HTTP** en erreur est une autre famille : le serveur a répondu. `4xx` : relisez la **requête**.
+`5xx` : lisez le **terminal du serveur**, la vraie erreur y est. Le détail est dans
+[API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/#déboguer--onglet-network) et
+[Un premier serveur](/02-integration-maitrisee/06-cote-serveur/01-un-premier-serveur/#déboguer-côté-serveur).
+
+Trois cas demandent un peu d'habitude :
+
+**TypeScript** empile les explications, de la plus générale à la plus précise. Lisez la première ligne pour
+savoir où, et **la plus décalée à droite** pour savoir pourquoi :
+
+```text
+e.ts(4,10): error TS2345: Argument of type '{ id: string; titre: string; }'
+  is not assignable to parameter of type 'Projet'.
+  Types of property 'id' are incompatible.
+    Type 'string' is not assignable to type 'number'.
+```
+
+**Node** cache parfois la vraie raison dans `cause`. `fetch failed` ne dit rien ; la suite dit tout :
+
+```text
+TypeError: fetch failed
+    at node:internal/deps/undici/undici:15456:13 {
+  [cause]: Error: connect ECONNREFUSED 127.0.0.1:59999
+```
+
+Quand vous affichez l'erreur vous-même, écrivez donc `console.error(erreur)`, et non
+`console.error(erreur.message)`, qui perd la cause et la pile.
+
+**React et les outils de build** affichent du code compilé. Si la pile montre `index-Bx3k9.js:1:48210`, vous
+regardez la version de production : reproduisez avec `npm run dev`, ou utilisez les
+[source maps](/02-integration-maitrisee/02-typescript/01-pourquoi-typescript/#déboguer-du-typescript-dans-le-navigateur).
+
+Pour chercher un message en ligne, gardez la phrase et le code (`TS2345`, `EADDRINUSE`), retirez ce qui
+n'appartient qu'à vous : noms de variables, chemins, ports. La suite est dans
+[Chercher et lire une documentation](/07-au-dela-du-programme/01-apprendre-et-chercher/02-lire-une-documentation/).
+
+## Couper l'espace en deux
+
+Entre un clic et une ligne en base, la donnée passe par une dizaine d'endroits. Les vérifier dans l'ordre est
+long. Placez-vous **au milieu** : si la donnée y est correcte, la panne est après ; sinon, elle est avant.
+Chaque mesure élimine la moitié du trajet, comme dans une
+[recherche dichotomique](/02-integration-maitrisee/04-algorithmique/02-trier/).
+
+| Frontière | La question | Comment regarder |
+|---|---|---|
+| Événement → script | Mon code est-il appelé ? | `console.log('clic')` en première ligne de l'écouteur |
+| Script → réseau | La bonne requête part-elle ? | Onglet Réseau : méthode, adresse, corps envoyé |
+| Réseau → script | La bonne réponse arrive-t-elle ? | Onglet Réseau : statut, *Response* |
+| Réseau → serveur | Le serveur répond-il bien sans mon front ? | `curl -i http://localhost:3000/api/projets` |
+| Serveur → base | La requête SQL renvoie-t-elle ce que je crois ? | La même requête, dans le client de la base |
+| État → écran | L'état est-il juste, et l'affichage faux ? | DevTools du framework, ou onglet Elements |
+
+Dans une application web, le milieu est presque toujours l'**onglet Réseau** : il sépare le front du back en
+dix secondes, et évite de chercher une heure du mauvais côté.
+
+<PredictionQuiz
+  client:load
+  id="couper-ou"
+  code={code.quizCouper}
+  question="Où chercher maintenant ?"
+  options={[
+    { text: "Dans la requête SQL : elle ne renvoie peut-être rien", correct: false },
+    { text: "Dans la route du serveur : elle filtre peut-être les projets", correct: false },
+    { text: "Dans le front, entre la réception de la réponse et l'affichage", correct: true },
+    { text: "Dans la configuration CORS du serveur", correct: false }
+  ]}
+  explanation="La réponse contient les trois projets, avec un statut 200 : la base et le serveur ont fait leur travail, et le navigateur a laissé passer la réponse. Une seule observation élimine donc la moitié du trajet. Reste le front : lecture du JSON, mise en état, condition d'affichage de « Aucun projet ». Si Response avait montré [], il aurait fallu faire l'inverse et partir vers le serveur."
+/>
+
+<ExerciseBlock title="Choisir la première coupe" difficulty={2}>
+
+Pour chaque panne, quelle est votre **première** mesure, et que concluez-vous de chaque résultat possible ?
+
+1. Le formulaire de contact dit « Message envoyé », mais rien n'est enregistré en base.
+2. La page produit affiche le bon prix en local et l'ancien prix en ligne.
+3. Le bouton « Supprimer » ne fait rien. La console est vide.
+4. Une liste s'affiche deux fois.
+
+<details>
+<summary>Solution</summary>
+
+D'autres réponses se défendent : ce qui compte est que chaque résultat élimine quelque chose.
+
+1. **Onglet Réseau, à l'envoi.** Pas de requête : le front affiche son message sans rien envoyer. Un `4xx` ou
+   un `5xx` : le front ne vérifie pas `response.ok`. Un `201` : le front est hors de cause, passez à la route
+   et à la requête SQL.
+2. **La réponse reçue en ligne**, avec *Disable cache* coché. Nouveau prix : c'était le cache. Ancien prix : le
+   serveur envoie une ancienne version ou lit une autre base ; vérifiez le déploiement.
+3. **Un `console.log` en première ligne de l'écouteur.** Rien ne s'affiche : l'écouteur n'est pas attaché, ou
+   quelque chose recouvre le bouton. Il s'affiche : la panne est dans la suite.
+4. **La réponse dans l'onglet Réseau.** Doublons dans le JSON : serveur ou base (une jointure, souvent).
+   JSON correct : la fonction d'affichage est appelée deux fois, ou ne vide pas la liste.
+
+</details>
+
+</ExerciseBlock>
+
+### `console.log` ou point d'arrêt ?
+
+Les deux conviennent, à condition de répondre à une **question précise**.
+
+| | `console.log` | Point d'arrêt |
+|---|---|---|
+| **Quand** | Une valeur à un endroit, une suite d'événements dans le temps, du code qui tourne souvent | Vous ne savez pas encore quelle valeur regarder, vous voulez remonter la pile |
+| **Limite** | Il faut deviner quoi afficher ; chaque nouvelle question demande une modification | Il fige le temps : peu adapté au `drag`, au focus, aux bogues qui dépendent du rythme |
+
+Un bon `console.log` **dit d'où il vient** et montre les noms : `console.log('rechercher', { texte, numero })`.
+Dix `console.log('ici')` semés au hasard indiquent qu'il n'y a pas d'hypothèse.
+
+Le débogueur en sait plus que ce que l'on en utilise d'habitude. Pour les bases (poser, avancer, lire les
+variables), voir
+[Algorithmes pas à pas](/01-fondations/04-javascript-premiers-pas/05-algorithmes-pas-a-pas/#debugger-et-les-devtools).
+Ensuite, dans Chrome, onglet Sources ([documentation](https://developer.chrome.com/docs/devtools/javascript/breakpoints),
+en anglais, consultée le 22/12/2026) :
+
+- **point d'arrêt conditionnel** : s'arrêter seulement si `p.id === 42` ;
+- ***logpoint*** : un `console.log` posé depuis les DevTools, sans toucher au fichier (Firefox a l'équivalent) ;
+- **s'arrêter sur les exceptions** : le navigateur se fige au moment où l'erreur est lancée, avec toutes les
+  variables encore là. C'est souvent le chemin le plus court ;
+- **s'arrêter quand le DOM change**, ou quand une requête vers une adresse donnée part.
+
+<CommonError title="La console montre un objet qui a changé depuis">
+  Quand vous dépliez un objet dans la console, le navigateur montre son contenu **au moment où vous
+  dépliez**, pas au moment du `console.log`. Si le code l'a modifié entre-temps, vous lisez une valeur qui
+  n'existait pas encore. Pour photographier l'état : `console.log(structuredClone(objet))`, ou affichez
+  directement le champ voulu.
+</CommonError>
+
+## `git bisect` : quel commit a cassé ?
+
+« Ça marchait lundi. » Si le projet est sous Git, l'historique est lui aussi un espace que l'on coupe en deux.
+Vous donnez un commit où tout allait bien et un commit cassé ; Git vous place au milieu ; vous testez et
+répondez `good` ou `bad`. Quarante commits se vérifient en cinq ou six essais, mille en une dizaine.
+
+```bash
+git bisect start
+git bisect bad              # le commit actuel est cassé
+git bisect good v1          # celui-ci allait bien (étiquette ou identifiant)
+# … testez, puis répondez, jusqu'à la réponse de Git :
+git bisect good             # ou : git bisect bad
+git bisect reset            # revenir où vous étiez : à ne pas oublier
+```
+
+Si une commande sait répondre à votre place, Git fait tout le travail : `git bisect run <commande>`. Le code de
+sortie sert de réponse : `0` pour bon, de `1` à `127` pour mauvais, sauf `125`, qui veut dire « impossible à
+tester, passe » ([documentation de Git](https://git-scm.com/docs/git-bisect), consultée le 22/12/2026).
+
+<ExerciseBlock title="Trouver le commit fautif parmi quarante" difficulty={2}>
+
+Un commit a changé une règle : la livraison devait être offerte **à partir de** 50 €, et une cliente qui
+commande pour 50 € pile paie 4,90 €. Les messages de commit ne disent rien.
+
+**1. Créez le dépôt.** Dans un dossier d'exercices, collez ce bloc dans un terminal Bash (Git Bash sous
+Windows). Il crée un dossier `panier-bisect` et ses quarante commits, sans rien toucher d'autre.
+
+```bash
+(
+  set -e
+  mkdir panier-bisect
+  cd panier-bisect
+  git init -q
+  git config user.name "Exercice"
+  git config user.email "exercice@example.com"
+  git config commit.gpgsign false
+
+  ecrire_panier() {
+    cat > panier.mjs <<FIN
+export function fraisDeLivraison(total) {
+  if (total $1 50) return 0;
+  return 4.9;
+}
+FIN
+  }
+
+  ecrire_panier ">="
+  for i in $(seq 1 40); do
+    echo "Mise à jour $i" >> journal.txt
+    if [ "$i" -eq 27 ]; then ecrire_panier ">"; fi
+    git add .
+    git commit -q -m "chore: mise à jour $i"
+    if [ "$i" -eq 1 ]; then git tag v1; fi
+  done
+)
+cd panier-bisect
+git log --oneline | head -3
+```
+
+Le script contient la réponse, bien sûr. Faites comme si vous ne l'aviez pas lue : dans un vrai projet,
+personne ne vous la donnera.
+
+**2. Écrivez le test** qui reproduit la plainte, dans `verifier.mjs`. Ne le commitez pas : non suivi par Git,
+il reste en place quand `bisect` change de commit.
+
+```js
+import assert from 'node:assert';
+import { fraisDeLivraison } from './panier.mjs';
+
+assert.strictEqual(fraisDeLivraison(50), 0, 'à 50 € pile, la livraison est offerte');
+```
+
+Lancez `node verifier.mjs` : il doit **échouer** sur la version actuelle.
+
+**3. Cherchez à la main**, avec `git bisect start`, `bad`, `good v1`, puis `node verifier.mjs` à chaque étape.
+Combien d'essais vous faut-il ?
+
+**4. Recommencez en automatique** : `git bisect reset`, puis `git bisect start HEAD v1` et
+`git bisect run node verifier.mjs`.
+
+**5. Lisez le commit trouvé, puis corrigez** sur la dernière version.
+
+<details>
+<summary>Solution</summary>
+
+Git propose les commits 20 (bon), 30 (mauvais), 25 (bon), 27 (mauvais) et 26 (bon) : **cinq essais**, puis :
+
+```text
+f16dc1c3ffb9fabd7b37a807c42ed4f4af5137f1 is the first bad commit
+    chore: mise à jour 27
+ journal.txt | 1 +
+ panier.mjs  | 2 +-
+```
+
+Les identifiants seront différents chez vous. `git show` avec l'identifiant trouvé montre la ligne :
+
+```diff
+-  if (total >= 50) return 0;
++  if (total > 50) return 0;
+```
+
+Ensuite `git bisect reset`, qui vous ramène à la dernière version, puis la correction dans `panier.mjs` (`>=`).
+`node verifier.mjs` ne dit plus rien : il passe. Commitez la correction **avec** le test.
+
+Vous pouviez aussi penser à `git revert`. Ici, il provoque un conflit, car tous les commits suivants ont
+modifié `journal.txt` au même endroit. Sur un commit qui ne fait qu'une chose, il marche bien mieux : c'est
+une bonne raison de faire de petits commits.
+
+</details>
+
+</ExerciseBlock>
+
+Deux pièges. Avec `git bisect run`, un test qui plante pour une **autre raison** (dépendance absente, fichier
+renommé) sort aussi en erreur, et Git accuse un innocent : vérifiez toujours le commit trouvé en lisant son
+*diff*. Et si `package.json` a changé en route, il faut relancer `npm ci` à chaque étape.
+
+Vous ne savez pas quand cela marchait ? `git log -S "texte"` retrouve les commits qui ont ajouté ou retiré un
+texte ; voir
+[Arriver sur un projet](/04-specialisation/05-vers-le-stage/02-arriver-sur-un-projet/#3-explorer-avec-git-et-la-recherche).
+
+## Les pannes sans message
+
+Tout semble correct et le résultat est faux. Avant de chercher loin, faites le **test de présence** : cassez
+volontairement le fichier (un `console.log('je suis là')`, un `background: red`). Si rien ne change à
+l'écran, vous ne modifiez pas le fichier que le navigateur lit : mauvais dossier, serveur arrêté, build oublié,
+cache. Dix secondes, et parfois une heure de gagnée.
+
+### CSS
+
+Le CSS ne lève jamais d'erreur. Une règle est ignorée, perdante, ou appliquée à autre chose que prévu. Trois
+questions, dans l'ordre, dans l'onglet Elements :
+
+1. **La règle apparaît-elle** pour cet élément ? Non : le sélecteur ne correspond pas, ou le fichier n'est pas
+   chargé.
+2. **Est-elle barrée ?** Une autre gagne : voir
+   [Lire la cascade dans l'inspecteur](/01-fondations/03-css-les-bases/01-selecteurs-cascade/#lire-la-cascade-dans-linspecteur).
+3. **Est-elle appliquée, sans effet visible ?** Le contexte ne s'y prête pas : `width` sur un élément `inline`,
+   `z-index` sans `position` (hors enfants de flex et de grid), `height: 100%` dans un parent sans hauteur.
+
+Pour un débordement ou un espace inexpliqué, dessinez toutes les boîtes :
+`* { outline: 1px solid red; }`. Contrairement à `border`, `outline` ne change pas la mise en page.
+
+Dans la page suivante, « Ajouter au panier » ne réagit pas à la souris. La console est vide et le script est
+juste. Trouvez pourquoi, **sans lire tout le CSS** : commencez par une expérience qui dit si la panne est dans
+le JavaScript ou ailleurs.
+
+<CodePlayground
+  client:load
+  title="3. Le bouton qui ne répond pas"
+  template="static"
+  files={code.playgroundVoile}
+  difficulty={2}
+/>
+
+<details>
+<summary>Un indice</summary>
+
+Ajoutez `bouton.click();` à la fin de `script.js`. Le nombre passe à 1 : l'écouteur est bien attaché et
+fonctionne. C'est donc le clic de la souris qui n'arrive pas jusqu'au bouton. Qui le reçoit ? Clic droit sur
+le bouton, puis **Inspecter** : quel élément est sélectionné ?
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+L'inspecteur sélectionne le voile, pas le bouton. `.voile` couvre toute la page (`position: fixed; inset: 0`)
+et n'est que **transparent** : `opacity: 0` cache un élément sans le retirer, il reçoit toujours les clics.
+
+Correction, à la source :
+
+```css
+.voile {
+  /* … */
+  opacity: 0;
+  visibility: hidden;
+}
+.voile.ouvert { opacity: 1; visibility: visible; }
+```
+
+Donner au bouton `position: relative; z-index: 1` le ferait marcher aussi, et c'est la rustine : les autres
+éléments de la page resteraient bloqués, et ce bouton serait cliquable **par-dessus** la fenêtre de confirmation
+une fois ouverte. Le composant natif `<dialog>` évite le problème.
+
+En JavaScript, `document.elementFromPoint(x, y)` donne la même information que l'inspecteur : l'élément
+qui se trouve au premier plan à cet endroit.
+
+</details>
+
+### Asynchrone
+
+Deux familles couvrent la plupart des cas :
+
+- **l'attente oubliée** : vous affichez `[object Promise]`, ou `undefined` pour une donnée qui « est pourtant
+  dans la réponse ». Il manque un `await`, ou le code qui lit la donnée s'exécute avant celui qui la range ;
+- **les réponses dans le désordre** : deux requêtes partent, la première revient en dernier et écrase l'autre.
+
+La seconde est sournoise, car elle dépend du réseau : chez vous, tout va bien. Tapez « pa » dans le champ
+ci-dessous, assez vite, puis utilisez le bouton, qui rejoue toujours la même frappe.
+
+<CodePlayground
+  client:load
+  title="4. La recherche qui change d'avis"
+  template="static"
+  files={code.playgroundRecherche}
+  activeFile="/script.ts"
+  difficulty={3}
+/>
+
+1. Écrivez l'écart : que contient le champ, que montre la liste, une seconde après ?
+2. Placez deux `console.log` qui prouvent l'**ordre** de départ et l'ordre d'arrivée.
+3. Corrigez sans toucher à `chercher`, qui joue le rôle du serveur.
+
+<details>
+<summary>Solution</summary>
+
+Le champ contient « pa » et la liste montre d'abord Pau et Paris, puis Perpignan et Poitiers s'y ajoutent. La
+recherche « p » est partie la première et arrive la dernière (900 ms contre 200).
+
+Avec `console.log('départ', texte)` avant le `await` et `console.log('arrivée', texte)` après, on lit : départ p,
+départ pa, arrivée pa, arrivée p. L'hypothèse est prouvée.
+
+La correction : numéroter les recherches et ignorer une réponse qui n'est plus la dernière.
+
+```ts
+let derniere = 0;
+
+async function rechercher(texte: string): Promise<void> {
+  derniere = derniere + 1;
+  const numero = derniere;
+  const trouvees = await chercher(texte);
+  if (numero !== derniere) return; // une recherche plus récente est partie
+  // … affichage inchangé
+}
+```
+
+Avec un vrai `fetch`, un `AbortController` annule la requête précédente et économise aussi le réseau. Attendre
+la fin de la frappe (*debounce*) rend la panne plus rare, sans la supprimer : c'est utile, mais ce n'est pas la
+correction. Rendre `chercher` plus rapide non plus.
+
+Notez le rôle du bouton « Rejouer » : il transforme une panne qui dépend de votre vitesse de frappe en une
+panne qui se produit **à chaque fois**. C'est l'étape 2 de la boucle, et la plus difficile ici.
+
+</details>
+
+### Cache
+
+Vous corrigez, vous rechargez, rien ne bouge ; ou bien « chez moi c'est à jour ». Cherchez **quelle copie**
+vous lisez :
+
+1. *Disable cache* coché dans l'onglet Réseau, DevTools ouverts. Si cela suffit, c'est le cache du navigateur.
+2. Une fenêtre de navigation privée. Si la page y est correcte, regardez aussi le stockage local et un éventuel
+   *service worker* (onglet Application).
+3. `curl -i` sur l'adresse du fichier : ce que le serveur envoie vraiment, sans navigateur. Si c'est l'ancien
+   contenu, le problème est côté serveur, build ou CDN.
+
+Vider le cache répare **votre** écran, pas celui des visiteurs. La vraie correction est dans les en-têtes ou
+dans des noms de fichiers avec empreinte : voir
+[Configurer un serveur web](/03-front-moderne/07-heberger-un-service/03-configurer-un-serveur-web/).
+
+### « Ça marche chez moi »
+
+Le code est le même, donc la différence est ailleurs. Faites deux colonnes, ici et là-bas, et comparez :
+
+- **versions** : `node -v`, le navigateur, le `package-lock.json` (`npm ci`, pas `npm install`) ;
+- **variables d'environnement** : présentes ? même nom ? Affichez si elles sont **définies**, jamais leur
+  valeur ;
+- **noms de fichiers** : `./Carte` et `./carte` sont le même fichier sous Windows et macOS (réglage habituel), et deux
+  fichiers différents sur un serveur Linux ;
+- **données** : la base de production contient des champs vides, des accents, des apostrophes, dix mille
+  lignes ;
+- **heure et langue** : un serveur est souvent réglé en temps universel ; un test qui passe à 14 h et échoue à
+  0 h 30 parle de fuseau horaire ;
+- **ce qui n'est pas dans Git** : `git status`, puis un clone neuf dans un autre dossier. S'il échoue aussi chez
+  vous, vous venez de reproduire la panne.
+
+Ensuite, réduisez l'écart d'**une différence à la fois**, jusqu'à celle qui fait basculer le résultat.
+
+### Le bogue intermittent
+
+Une panne « aléatoire » dépend d'une condition que vous n'avez pas encore identifiée. Les plus fréquentes : le
+temps (ordre des réponses, animation), l'heure, l'ordre des tests, un état laissé par l'essai précédent, une
+donnée particulière.
+
+1. **Mesurez la fréquence.** Répétez l'essai en boucle :
+
+   ```bash
+   for i in $(seq 1 30); do npm test -- --run || break; done
+   ```
+
+   (`--run` évite que Vitest reste en attente après chaque passage.)
+
+2. **Notez ce qui diffère** entre les réussites et les échecs. En production, ce sont les
+   [journaux](/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production/) qui vous le disent :
+   heure, compte, navigateur, durée.
+3. **Aggravez** la condition supposée : réseau ralenti dans les DevTools, délai ajouté d'un côté, date forcée.
+   Si la panne devient systématique, vous tenez la cause.
+4. **Corrigez, puis remesurez.** Une panne qui survient une fois sur dix a 12 % de chances de ne pas se montrer
+   en 20 essais (0,9 à la puissance 20) : « ça ne le fait plus » ne prouve rien. Il en faut 29 pour descendre
+   sous 5 %.
+
+Un test qui échoue de temps en temps mérite le même traitement. Le relancer jusqu'au vert cache peut-être un
+vrai défaut du produit.
+
+### Trois silences dans un composant
+
+Pour le S3 et après. Ce composant s'affiche, ne lève aucune erreur et passe la vérification des types. Il a
+pourtant trois pannes.
+
+<BugHunt
+  client:load
+  title="Trois pannes silencieuses en React"
+  language="tsx"
+  code={code.chasseReact}
+  bugs={[
+    { line: 13, description: "Le catch vide avale toutes les erreurs : serveur arrêté, 404, JSON illisible. La liste reste vide et rien ne le dit, ni au visiteur ni à vous. Il faut au moins un état d'erreur affiché, et l'erreur dans la console.", hint: "Que voit-on à l'écran si le serveur est arrêté ?" },
+    { line: 14, description: "projetId manque dans les dépendances. Quand on passe d'un projet à l'autre, l'effet ne se relance pas et on garde les tâches du premier. Il faut [projetId], et ignorer la réponse d'un ancien projet, comme dans le playground 4.", hint: "Que se passe-t-il quand projetId change ?" },
+    { line: 18, description: "push modifie le tableau existant et la fonction renvoie le même. React compare l'ancien et le nouveau : c'est le même objet, donc pas de nouveau rendu. La tâche existe mais n'apparaît qu'au rendu suivant, déclenché par autre chose. Il faut [...liste, nouvelle].", hint: "Le tableau renvoyé est-il un nouveau tableau ?" }
+  ]}
+/>
+
+Les deux dernières reviennent souvent : voir
+[Props, état, cycle de vie](/03-front-moderne/01-penser-en-composants/02-props-etat-cycle/).
+
+## Garder le test
+
+La panne est corrigée. Avant de passer à la suite, gardez l'expérience qui l'a révélée : elle est déjà écrite,
+et vous savez qu'elle échoue quand le code est faux. C'est un **test de non-régression**.
+
+```ts
+import { expect, test } from 'vitest';
+import { fraisDeLivraison } from './panier';
+
+test('la livraison est offerte à 50 € pile', () => {
+  expect(fraisDeLivraison(50)).toBe(0);
+});
+```
+
+- Le nom du test dit la **règle**, pas l'histoire (« corrige le bogue de mardi »).
+- **Voyez-le échouer** une fois : annulez la correction, lancez, remettez-la. Un test qui n'a jamais été rouge
+  ne prouve rien.
+- Demandez-vous si la même erreur existe **ailleurs**. Une recherche du même motif dans le projet
+  (`git grep`) prend une minute.
+
+Que tester, et à quel niveau : voir
+[Stratégie de test](/06-vers-le-metier/01-qualite-et-tests/02-strategie-de-test/).
+
+## Demander de l'aide
+
+Demander fait partie de la méthode. Ce qui change tout, c'est ce que vous apportez. Quel que soit
+l'interlocuteur, préparez le même paquet :
+
+```text
+Attendu  : après un clic sur « Ajouter », la liste contient 3 lignes.
+Obtenu   : la liste ne change pas. Console vide.
+Étapes   : npm run dev, page /panier, clic sur « Ajouter ».
+Contexte : Firefox, Node 22, React 19. Marchait avant le commit 3f9c2e1.
+Essayé   : l'écouteur est appelé (console.log) ; l'état contient bien 3 articles.
+Hypothèse : le composant n'est pas rendu à nouveau.
+Code     : 15 lignes, qui reproduisent la panne seules.
+```
+
+En le rédigeant, vous trouverez parfois la réponse. C'est le principe du **canard en plastique** : expliquer
+son code ligne par ligne, à voix haute, à un objet qui ne sait rien, oblige à dire ce que l'on supposait.
+
+- **Un pair.** Demandez-lui de vous faire **expliquer**, pas de prendre le clavier. Quelqu'un qui ne connaît pas
+  votre code pose les questions que vous ne vous posez plus.
+- **Un enseignant.** Montrez l'écart, le cas minimal et ce que vous avez éliminé. La réponse portera sur votre
+  raisonnement, et servira pour la panne suivante.
+- **Un collègue en stage.** Le message à écrire est détaillé dans
+  [Poser de bonnes questions](/04-specialisation/05-vers-le-stage/02-arriver-sur-un-projet/#poser-de-bonnes-questions).
+- **Un forum ou un dépôt.** Cherchez d'abord la même question. Le code se colle en **texte**, pas en capture
+  d'écran, et doit être minimal, complet et reproductible : ce sont les trois critères de
+  [Stack Overflow](https://stackoverflow.com/help/minimal-reproducible-example) (en anglais, consulté le
+  22/12/2026). Revenez écrire la solution une fois trouvée.
+
+Dans tous les cas, relisez avant d'envoyer : pas de mot de passe, de clé d'API, de contenu de `.env`, ni de
+données de vraies personnes.
+
+### Et une IA ?
+
+| Utile pour | À surveiller |
+|---|---|
+| Traduire et expliquer un message d'erreur | Elle ne voit que ce que vous collez : ni votre réseau, ni votre base, ni le fichier que vous n'avez pas mentionné |
+| Proposer plusieurs causes possibles, dont celles que vous n'aviez pas envisagées | Une cause fausse est formulée avec la même assurance qu'une vraie |
+| Suggérer une expérience, une commande, un endroit où poser un point d'arrêt | Une correction peut traiter le symptôme : `?.`, `try/catch`, `setTimeout`, `any` |
+| Repérer une faute dans un extrait court et complet | Elle a tendance à répondre par du code, même quand il manque une information : à vous de demander des questions d'abord |
+| Écrire le test de non-régression à partir de votre cas | Un test peut décrire le comportement cassé : voyez-le échouer |
+
+Le piège propre à la conversation est la **spirale** : une correction ne marche pas, vous collez la nouvelle
+erreur, elle en propose une autre, et au cinquième échange le code contient cinq rustines. Après deux essais
+sans succès, annulez tout (`git restore .`, qui efface vos modifications non commitées), revenez au cas minimal et
+repartez des **observations**.
+
+Un agent qui a accès au projet peut, lui, lancer les tests et lire les journaux. La règle ne change pas :
+demandez la cause et la preuve avant la correction. Voir
+[Piloter un agent de code](/03-front-moderne/08-integration-avancee/05-piloter-un-agent-de-code/).
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="guided"
+  title="Trois hypothèses, trois expériences, une preuve"
+>
+  <p>
+    Reprenez le playground 4, <strong>avant</strong> de l'avoir corrigé, ou une panne de votre projet du moment.
+    Écrivez d'abord votre hypothèse. Donnez ensuite à une IA l'écart et le code, avec cette demande :
+  </p>
+  <p>
+    <em>« Ne corrige rien. Donne trois causes possibles, de la plus à la moins probable. Pour chacune, propose une
+    expérience courte et dis quel résultat prouverait que cette cause est fausse. »</em>
+  </p>
+  <p>
+    <strong>Lancez les trois expériences</strong> et notez ce que chacune élimine. L'IA trouvera sans doute la
+    bonne cause. Regardez donc plutôt ceci : les expériences proposées pouvaient-elles vraiment échouer ? Votre
+    hypothèse était-elle dans la liste ? Une expérience demandait-elle une information que vous n'aviez pas
+    donnée ?
+  </p>
+  <p>
+    Refaites la demande dans une nouvelle conversation, avec seulement « ma recherche affiche parfois de mauvais
+    résultats », sans code. Comparez. Ce que vous y gagnez : vous verrez ce que valent, dans la réponse, l'écart
+    et le cas minimal que <strong>vous</strong> avez fournis.
+  </p>
+</LLMActivity>
+
+## Quand s'arrêter
+
+La fatigue fait relire dix fois la même ligne sans la voir. Fixez une durée **avant** de commencer ; vingt
+minutes sans rien apprendre de nouveau est un bon repère. Le critère est bien celui-là : tant que chaque essai
+élimine une piste, vous avancez.
+
+À la fin du temps prévu :
+
+1. **Écrivez où vous en êtes** : l'écart, ce qui est éliminé, la prochaine hypothèse. Trois lignes suffisent
+   pour reprendre demain sans repartir de zéro.
+2. **Rangez** : un commit sur une branche, ou `git stash`, pour retrouver un code qui marche.
+3. **Changez quelque chose** : une pause, un autre exercice, une personne à qui expliquer.
+
+En projet, une autre question se pose : faut-il réparer **maintenant** ? Si une mise en ligne a cassé le site,
+revenez d'abord à la version précédente, puis cherchez au calme. Si la panne touche un cas rare et se contourne,
+un ticket reproductible (voir
+[Du signalement au ticket](/05-autonomie-professionnelle/03-cybersecurite/06-surveiller-en-production/#du-signalement-au-ticket))
+peut être la bonne réponse, et c'est à l'équipe d'en décider.
+
+## Le carnet de pannes
+
+Vous rencontrerez plusieurs fois les mêmes pannes. Un fichier `pannes.md`, une entrée par panne qui vous a pris
+plus d'un quart d'heure :
+
+```md
+## « -1 place restante » : aucune erreur, résultat faux
+- Symptôme : le compteur passe sous zéro au quatrième clic.
+- Fausse piste : j'ai cru à un double écouteur (un console.log a prouvé que non).
+- Cause : aucune condition sur le stock avant de décrémenter.
+- Preuve : quatre clics ; après correction, reste à 0.
+- La prochaine fois : tester la limite (0, 1, maximum) avant de dire que c'est fini.
+```
+
+- Titrez par le **symptôme** : c'est lui que vous chercherez, puisque la cause, vous ne la connaîtrez pas encore.
+- Notez la **fausse piste** : c'est elle qui vous a pris du temps.
+- La dernière ligne sert le plus. Relisez-les toutes avant un rendu : elles forment votre propre liste de
+  vérifications.
+
+Ce carnet complète le [journal de décisions](/00-prologue/04-apprendre-avec-ia/#le-journal-de-décisions), qui
+garde vos choix. Une panne bien racontée est aussi un bon sujet pour un
+[entretien technique](/07-au-dela-du-programme/02-entrer-dans-le-metier/02-entretien-technique/).
+
+<TeacherNote title="Déboguer avec méthode : quand et comment l'utiliser">
+
+**Hors programme, sans évaluation.** Le chapitre se découpe ; ne le donnez pas d'un bloc.
+
+- **S1, après [Le DOM](/01-fondations/04-javascript-premiers-pas/06-le-dom/)** (30 min) : la boucle au tableau avec
+  le playground 1, puis le playground 2 en binôme. Une personne tient le clavier, l'autre refuse toute
+  modification tant que l'hypothèse n'est pas écrite.
+- **S2, après [API et fetch](/02-integration-maitrisee/03-js-evenementiel/04-api-fetch/)** (45 min) : « Choisir la
+  première coupe » à l'oral, puis les playgrounds 3 et 4.
+- **S3 ou S4** (45 min) : `git bisect` sur machine. Prévoir Git Bash sous Windows : le script ne se colle pas
+  dans PowerShell.
+- **Toute l'année** : demander l'écart écrit et ce qui est éliminé avant de se déplacer. Au début, cela
+  ralentit ; donnez-en la raison.
+
+**Erreurs fréquentes :** donner la correction dès le premier regard ; confondre hypothèse et correction (« je
+pense qu'il faut mettre un `await` ») ; prendre la disparition du message pour une réparation.
+
+**Vérifié le 22/12/2026 :** les messages ont été relevés dans Chromium, Node 22.23, TypeScript 5.9 et React
+19.3 ; le script de `git bisect` a été exécuté avec Git 2.43 sous Linux (Bash), pas sous Windows ni macOS.
+
+</TeacherNote>

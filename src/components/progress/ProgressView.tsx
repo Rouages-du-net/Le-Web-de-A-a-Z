@@ -7,6 +7,8 @@ import {
   exportProgress,
   STUDENT_MAX_LENGTH,
   importProgress,
+  SEMESTRE_FACULTATIF,
+  semesterLabel,
   loadIdentity,
   loadProgress,
   saveIdentity,
@@ -15,6 +17,7 @@ import {
   type Progress,
   type ReviewSelection,
 } from '@/lib/progress';
+import { splitPages, studentStats } from '@/lib/class-stats';
 import { lireResultats, resumerRevues, REVUES_EVENT, type ResultatRevue } from '@/lib/resultats-revues';
 
 export interface PageInfo {
@@ -32,7 +35,7 @@ export interface QuizInfo {
   /** titre de la page */
   title: string;
   question: string;
-  /** 0 = prologue, 1 à 6 = semestre */
+  /** 0 = prologue, 1 à 6 = semestre, 7 = partie facultative */
   semester: number;
 }
 /** Une revue de diff du livre (AICodeReview format="diff", catalogue construit au build). */
@@ -46,13 +49,15 @@ export interface RevueInfo {
   pageTitle: string;
   /** titre de la revue */
   title: string;
-  /** 0 = prologue, 1 à 6 = semestre */
+  /** 0 = prologue, 1 à 6 = semestre, 7 = partie facultative */
   semester: number;
   /** intitulé de chaque écart, dans l'ordre de `criteria` ; null pour une remarque facultative */
   ecarts: (string | null)[];
 }
 export interface PartInfo {
   label: string;
+  /** partie facultative : montrée à part, hors des totaux */
+  optional?: boolean;
   pages: PageInfo[];
 }
 
@@ -64,8 +69,6 @@ function Bar({ value, max, label }: { value: number; max: number; label: string 
     </div>
   );
 }
-
-const semesterLabel = (s: number) => (s === 0 ? 'Prologue' : `S${s}`);
 
 const dateFr = (iso: string) =>
   new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -239,6 +242,35 @@ function BackupSection() {
   );
 }
 
+/** Une partie : ses chapitres, lus ou non, avec les quiz réussis. */
+function PartSection({ part, progress }: { part: PartInfo; progress: Progress }) {
+  const partRead = part.pages.filter((p) => progress.pages[p.path]).length;
+  return (
+    <details className="progress-part" open={partRead > 0 && partRead < part.pages.length}>
+      <summary>
+        <span>{part.label}</span>
+        <span className="progress-count">
+          {partRead}/{part.pages.length}
+        </span>
+        <Bar value={partRead} max={part.pages.length} label={`Progression : ${part.label}`} />
+      </summary>
+      <ul>
+        {part.pages.map((page) => (
+          <li key={page.path} data-read={progress.pages[page.path] ? '' : undefined}>
+            <span aria-hidden="true">{progress.pages[page.path] ? '✅' : '⬜'}</span>
+            <a href={withBase(page.path)}>{page.title}</a>
+            {page.quizzes > 0 && (
+              <span className="progress-quiz">
+                quiz {studentStats(progress, [page]).correct}/{page.quizzes}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 export default function ProgressView({
   parts,
   quizzes: catalogue = [],
@@ -262,39 +294,36 @@ export default function ProgressView({
     };
   }, []);
 
-  const allPages = parts.flatMap((p) => p.pages);
-  const read = allPages.filter((p) => progress.pages[p.path]).length;
   // Réponses par page : les identifiants sont « chemin#rang » ou « chemin#id ».
   // Les réponses v1 pas encore rattachées (legacyQuizzes) ne sont pas comptées : elles le seront
   // quand l'étudiant rouvrira la page du quiz, qui les migre.
-  const quizzesOn = (path: string) =>
-    Object.entries(progress.quizzes).filter(([id]) => id.startsWith(`${path}#`)).map(([, q]) => q);
-  // une page dont on a retiré des quiz peut garder des réponses orphelines : on plafonne au total
-  const perPage = allPages.map((p) => quizzesOn(p.path).slice(0, p.quizzes));
-  const quizzes = perPage.flat();
-  const correct = quizzes.filter((q) => q.correct).length;
-  const totalQuizzes = allPages.reduce((n, p) => n + p.quizzes, 0);
-  const next = allPages.find((p) => !progress.pages[p.path]);
-  // revues de diff encore présentes dans le livre
-  const revues = resumerRevues(resultatsRevues, new Set(catalogueRevues.map((r) => r.key)));
+  // Totaux : parties du programme seulement ; les chapitres facultatifs sont comptés à part.
+  const { core, optional } = splitPages(parts);
+  const stats = studentStats(progress, core);
+  const optionalStats = studentStats(progress, optional);
+  const totalQuizzes = core.reduce((n, p) => n + p.quizzes, 0);
+  const next = core.find((p) => !progress.pages[p.path]);
+  // revues de diff encore présentes dans le livre, hors partie facultative
+  const revuesProgramme = catalogueRevues.filter((r) => r.semester < SEMESTRE_FACULTATIF);
+  const revues = resumerRevues(resultatsRevues, new Set(revuesProgramme.map((r) => r.key)));
   const tauxEcarts = revues.total ? Math.round((revues.trouves / revues.total) * 100) : null;
 
   return (
     <div className="progress-view not-content">
       <div className="progress-summary">
         <div className="progress-stat">
-          <strong>{read}</strong> / {allPages.length}
+          <strong>{stats.read}</strong> / {core.length}
           <span>chapitres terminés</span>
         </div>
         <div className="progress-stat">
-          <strong>{correct}</strong> / {quizzes.length}
+          <strong>{stats.correct}</strong> / {stats.attempted}
           <span>
-            bonnes réponses · {quizzes.length} quiz tenté{quizzes.length > 1 ? 's' : ''} sur {totalQuizzes}
+            bonnes réponses · {stats.attempted} quiz tenté{stats.attempted > 1 ? 's' : ''} sur {totalQuizzes}
           </span>
         </div>
-        {catalogueRevues.length > 0 && (
+        {revuesProgramme.length > 0 && (
           <div className="progress-stat" data-stat="revues-diff">
-            <strong>{revues.faites}</strong> / {catalogueRevues.length}
+            <strong>{revues.faites}</strong> / {revuesProgramme.length}
             <span>
               revues de diff faites
               {revues.faites > 0 &&
@@ -314,36 +343,22 @@ export default function ProgressView({
       <ReviewSection quizzes={catalogue} progress={progress} />
 
       <h2 className="progress-parts-title">Chapitres</h2>
-      {parts.map((part) => {
-        const partRead = part.pages.filter((p) => progress.pages[p.path]).length;
-        return (
-          <details key={part.label} className="progress-part" open={partRead > 0 && partRead < part.pages.length}>
-            <summary>
-              <span>{part.label}</span>
-              <span className="progress-count">
-                {partRead}/{part.pages.length}
-              </span>
-              <Bar value={partRead} max={part.pages.length} label={`Progression : ${part.label}`} />
-            </summary>
-            <ul>
-              {part.pages.map((page) => {
-                const qs = quizzesOn(page.path).slice(0, page.quizzes);
-                return (
-                  <li key={page.path} data-read={progress.pages[page.path] ? '' : undefined}>
-                    <span aria-hidden="true">{progress.pages[page.path] ? '✅' : '⬜'}</span>
-                    <a href={withBase(page.path)}>{page.title}</a>
-                    {page.quizzes > 0 && (
-                      <span className="progress-quiz">
-                        quiz {qs.filter((q) => q.correct).length}/{page.quizzes}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </details>
-        );
-      })}
+      {parts.filter((p) => !p.optional).map((part) => (
+        <PartSection key={part.label} part={part} progress={progress} />
+      ))}
+
+      {optional.length > 0 && (
+        <section data-section="facultatif" aria-labelledby="progress-facultatif">
+          <h2 id="progress-facultatif">Chapitres facultatifs</h2>
+          <p className="progress-note">
+            À lire quand vous en avez envie ou besoin. Ils n'entrent pas dans les totaux du haut de la page.
+            {optionalStats.read > 0 && ` Vous en avez lu ${optionalStats.read}.`}
+          </p>
+          {parts.filter((p) => p.optional).map((part) => (
+            <PartSection key={part.label} part={part} progress={progress} />
+          ))}
+        </section>
+      )}
 
       <BackupSection />
 
@@ -355,7 +370,7 @@ export default function ProgressView({
         type="button"
         className="progress-reset"
         onClick={() => {
-          if (confirm('Effacer toute votre progression (chapitres, quiz et revues de diff) ?')) resetProgress();
+          if (confirm('Effacer toute votre progression (chapitres, quiz, revues de diff et test de positionnement) ?')) resetProgress();
         }}
       >
         Réinitialiser ma progression

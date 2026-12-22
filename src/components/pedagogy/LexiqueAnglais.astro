@@ -1,0 +1,75 @@
+---
+// Tableau de lexique anglais-français (annexe « Glossaire anglais »), généré depuis src/code/annexes/glossaire-anglais.ts.
+// Deux colonnes seulement, pour rester lisible sur un téléphone ; `lang="en"` sur les termes et les
+// exemples, pour que les lecteurs d'écran les prononcent en anglais.
+import type { EntreeAnglais } from '@/code/annexes/glossaire-anglais';
+
+interface Props {
+  /** Nom du groupe : légende du tableau, réservée aux lecteurs d'écran (le titre de section est visible). */
+  legende: string;
+  entrees: EntreeAnglais[];
+}
+
+const { legende, entrees } = Astro.props;
+
+/** Espaces insécables de la typographie française, pour ne pas isoler « ou ; en bout de ligne. */
+const insecables = (texte: string) => texte.replace(/« /g, '«\u00a0').replace(/ ([»;:])/g, '\u00a0$1');
+---
+
+<table class="lexique-anglais">
+  <caption class="sr-only">{legende}</caption>
+  <thead>
+    <tr>
+      <th scope="col">Anglais</th>
+      <th scope="col">Sens et exemple</th>
+    </tr>
+  </thead>
+  <tbody>
+    {entrees.map(([terme, sens, exemple]) => (
+      <tr>
+        <th scope="row" lang="en">{terme}</th>
+        <td>
+          {insecables(sens)}
+          <span class="lexique-exemple" lang="en">{exemple}</span>
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+<style>
+  .lexique-anglais {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .lexique-anglais th:first-child {
+    width: 32%;
+  }
+
+  .lexique-anglais th,
+  .lexique-anglais td {
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: break-word;
+  }
+
+  /* téléphone : une colonne assez large pour « recommended » ou « unmaintained » en un seul morceau */
+  @media (max-width: 30rem) {
+    .lexique-anglais th:first-child {
+      width: 39%;
+    }
+
+    .lexique-anglais th {
+      font-size: 0.9rem;
+    }
+  }
+
+  .lexique-exemple {
+    display: block;
+    margin-top: 0.15rem;
+    font-style: italic;
+    color: var(--sl-color-gray-2);
+  }
+</style>

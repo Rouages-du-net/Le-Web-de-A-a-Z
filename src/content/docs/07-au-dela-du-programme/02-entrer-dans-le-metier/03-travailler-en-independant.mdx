@@ -1,0 +1,603 @@
+---
+title: Travailler en indépendant
+description: "Première mission web payée : choisir un statut, comprendre la micro-entreprise, fixer un prix, écrire un devis et une facture, céder des droits, livrer, refuser. Chiffres officiels datés"
+sidebar:
+  order: 3
+  badge:
+    text: Libre
+    variant: note
+---
+
+import { Code } from '@astrojs/starlight/components';
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import ChiffresIndependant from '@/components/pedagogy/ChiffresIndependant.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import BugHunt from '@/components/interactive/BugHunt';
+import CalculPrix from '@/components/interactive/CalculPrix';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/07-au-dela-du-programme/02-entrer-dans-le-metier/03-travailler-en-independant';
+import { ANNEE, CHANGEMENTS, CONSULTE_LE, v } from '@/data/independant';
+
+:::caution[Une introduction datée, pas un conseil juridique]
+Les règles et les chiffres de cette page ont été lus sur des sites officiels le {CONSULTE_LE}. Ils
+changent au moins une fois par an : ouvrez la source avant de décider. Pour votre cas, des
+interlocuteurs gratuits existent :
+
+- [Service Public Conseillers entreprises](https://conseillers-entreprises.service-public.gouv.fr/) :
+  un conseiller vous rappelle dans les cinq jours ;
+- le [Pépite](https://entreprendre.service-public.gouv.fr/vosdroits/F32313) de votre territoire, si
+  vous êtes étudiant·e ou jeune diplômé·e ;
+- un [point-justice ou une permanence d'avocats](https://www.service-public.gouv.fr/particuliers/vosdroits/F20706) :
+  la première consultation est gratuite ;
+- l'Urssaf pour les cotisations, votre service des impôts, et le Crous pour la bourse.
+:::
+
+La boulangerie de votre rue veut un site. Une association vous propose 300 €. Une agence vous dit
+« crée ta micro-entreprise ». Ce chapitre vous aide à répondre : sous quel statut, à quel prix,
+avec quels papiers, et quand dire non.
+
+## Avant d'accepter : sous quel statut ?
+
+La question n'est pas « comment être payé·e ? » mais « comment allez-vous travailler ? ».
+
+| Statut | Ce qui le caractérise | Ce que cela suppose |
+|---|---|---|
+| **Salarié·e** | L'employeur donne des directives, contrôle, peut sanctionner | Un contrat de travail, une déclaration d'embauche, un bulletin de paie |
+| **Stagiaire** | Vous apprenez, dans le cadre de votre formation | Une convention signée ; pas une tâche régulière correspondant à un poste permanent |
+| **Bénévole** | Un engagement libre, sans rémunération, pour un projet d'intérêt général | Aucune paie, même « symbolique » |
+| **Indépendant·e** | Vous fixez vos tarifs, vos horaires, vos méthodes, avec vos outils | Une entreprise immatriculée |
+
+Sources :{' '}
+[indépendant ou salarié](https://entreprendre.service-public.gouv.fr/vosdroits/F1691),{' '}
+[stage](https://www.service-public.gouv.fr/particuliers/vosdroits/F16734),{' '}
+[bénévolat](https://associations.gouv.fr/le-benevolat-cest-quoi).
+
+Refaire gratuitement le site d'un club dont vous êtes membre, c'est du bénévolat. Travailler
+gratuitement pour un commerce « pour vous faire connaître » n'entre pas dans cette définition. Et si
+une entreprise a besoin de vous tous les jours pendant deux mois, dans ses locaux, elle peut vous
+embaucher en CDD : vous n'avez alors rien à créer.
+
+### Le petit site payé « au noir »
+
+Vendre ses services en choisissant de ne pas déclarer son activité ou ses recettes, c'est du
+**travail dissimulé**. La peine maximale est de{' '}
+{v.prisonDissimule} d'emprisonnement et {v.amendeDissimule} d'amende
+([sanctions](https://entreprendre.service-public.gouv.fr/vosdroits/F31490),{' '}
+<a href={code.urlDissimulation}>article L8221-3</a>). S'y ajoutent les
+cotisations dues, majorées de {v.majorationDissimule}. Exercer sans être inscrit·e au registre
+national des entreprises (RNE) est aussi puni de {v.amendeImmat} d'amende
+([immatriculation](https://entreprendre.service-public.gouv.fr/vosdroits/F36746)).
+
+Il y a surtout des conséquences ordinaires : pas de facture, donc peu de preuves si le client ne
+paie pas ; pas de cotisations, donc pas de droits ; pas d'assurance si le site cause un dommage.
+
+### Le salariat déguisé
+
+<PredictionQuiz
+  client:load
+  id="statut-reel"
+  code={code.quizStatut}
+  question="Que penser de cette proposition ?"
+  options={[
+    { text: "Tout va bien : une fois immatriculée, l'étudiante est forcément indépendante", correct: false },
+    { text: "Cela ressemble à un emploi salarié, que l'agence devrait déclarer", correct: true },
+    { text: "Tout va bien si le contrat écrit noir sur blanc qu'elle est indépendante", correct: false },
+    { text: "Ce serait un problème seulement si l'agence payait en espèces", correct: false }
+  ]}
+  explanation="L'immatriculation crée une présomption d'indépendance, pas une certitude. Elle tombe si les conditions réelles montrent un lien de subordination : ici, horaires imposés, tâches réparties chaque matin, congés validés, matériel fourni. Le juge peut requalifier la relation en contrat de travail, et l'agence risque une condamnation pour travail dissimulé. L'intitulé du contrat n'y change rien. La bonne réponse à l'agence : proposer un CDD, un stage avec convention ou une alternance."
+/>
+
+Un seul client ne suffit pas à faire de vous un·e salarié·e déguisé·e : on peut être économiquement
+dépendant et rester indépendant. C'est l'ensemble des conditions de travail qui compte.
+
+### Étudiant·e, boursier·ère, en alternance
+
+- **Étudiant·e majeur·e** : vous pouvez créer une micro-entreprise pendant vos études. Si vous êtes
+  rattaché·e au foyer fiscal de vos parents, vos revenus se déclarent avec les leurs
+  ([étudiant et micro-entrepreneur](https://entreprendre.service-public.gouv.fr/vosdroits/F36612)). Si vous
+  êtes mineur·e, les pages officielles se contredisent : demandez avant.
+- **Titre de séjour étudiant** : le cumul n'est en principe **pas possible**. L'INPI signale une
+  exception pour les
+  [étudiants algériens](https://www.inpi.fr/ressources/formalites-dentreprises/developper-une-activite-complementaire-en-devenant-micro-entrepreneur)
+  (page de 2021). Posez la question au service des relations internationales ou à la préfecture
+  **avant** toute démarche.
+- **Bourse sur critères sociaux** : elle se cumule avec une activité professionnelle si vous restez
+  assidu·e aux cours et aux examens. Elle ne se cumule pas avec une inscription à France Travail, ni
+  avec un contrat d'apprentissage ou de professionnalisation
+  ([bourse et emploi](https://www.service-public.gouv.fr/particuliers/vosdroits/F18291)). Pour vos
+  autres aides, demandez à l'organisme qui les verse.
+- **Logement Crous** : vérifiez que la résidence accepte que votre entreprise y ait son adresse.
+- **Alternance** : vous êtes salarié·e. Pas de concurrence à votre employeur, pas de mission sur
+  votre temps de travail, et aucune clause d'exclusivité dans le contrat
+  ([cumul salarié et micro-entrepreneur](https://entreprendre.service-public.gouv.fr/vosdroits/F23264)).
+  Si votre entreprise vend des sites, demandez un accord écrit avant d'en vendre un vous-même.
+- **Stage** : relisez la convention et ses clauses de confidentialité.
+
+Le **statut national d'étudiant-entrepreneur** (SNEE) ne remplace pas l'immatriculation. Il apporte
+deux tuteurs, un espace de travail et des aménagements d'emploi du temps
+([conditions](https://entreprendre.service-public.gouv.fr/vosdroits/F32313)).
+
+## La micro-entreprise
+
+C'est une entreprise individuelle, à votre nom, avec des règles simplifiées : les cotisations et
+l'impôt se calculent en pourcentage de ce que vous **encaissez**. Ce n'est pas la seule forme
+possible, mais c'est celle qu'on rencontre le plus souvent pour débuter seul·e.
+
+### Créer
+
+1. **S'immatriculer** en ligne sur le
+   [guichet des formalités des entreprises](https://procedures.inpi.fr/), au plus tôt {v.immatAvant}{' '}
+   avant le début d'activité, au plus tard {v.immatApres} après. C'est **gratuit** : méfiez-vous des
+   courriers et des sites payants qui imitent l'administration.
+2. **Donner une adresse.** Votre domicile convient. Vous pouvez demander à l'Insee que cette adresse
+   ne soit pas diffusée publiquement
+   ([étapes de création](https://entreprendre.service-public.gouv.fr/vosdroits/F23961)).
+3. **Demander l'Acre** dans les {v.acreDemande}, si vous y avez droit (plus bas).
+4. **Déclarer** votre chiffre d'affaires à l'Urssaf chaque mois ou chaque trimestre, même quand il
+   est nul. La première déclaration se fait au moins {v.premiereDeclaration} après le début.
+5. **Tenir un livre des recettes** : date, client, montant, moyen de paiement. Il se garde{' '}
+   {v.archives}, avec les factures.
+
+En cas de dettes professionnelles, votre patrimoine personnel est en principe protégé. Il existe des
+exceptions, notamment pour l'Urssaf et les impôts
+([patrimoines](https://entreprendre.service-public.gouv.fr/vosdroits/F36354)).
+
+### Quelle activité déclarer ?
+
+Le taux de cotisations dépend de la **nature** de l'activité, et le web est à la frontière. Service
+Public cite les « métiers de l'informatique et du numérique » parmi les activités **libérales**, et
+« développeur » parmi les activités **commerciales**
+([nature de l'activité](https://entreprendre.service-public.gouv.fr/vosdroits/F32887)).
+La même page décrit l'activité libérale comme une prestation surtout intellectuelle. Décrivez
+précisément ce que vous vendez et demandez à l'Urssaf de confirmer votre rattachement.
+
+La création graphique originale (logo, illustration, identité visuelle) relève d'un autre régime,
+celui des **artistes-auteurs**, et ne se facture pas en micro-entreprise
+([artiste et micro-entrepreneur](https://entreprendre.service-public.gouv.fr/vosdroits/F22428)). Ce
+régime exclut en revanche le développement, la mise à jour et l'administration de sites
+([œuvres multimédia](https://www.secu-artistes-auteurs.fr/artiste-auteur/le-regime-social/affiliation/activites-artistiques-eligibles/les-auteurs-doeuvres-0)).
+Si vous vendez les deux, posez la question avant de vous immatriculer.
+
+### Cotisations, impôt, CFE
+
+Sur 1 000 € encaissés en activité libérale, sans Acre, {code.mille.cotisations} partent à l'Urssaf :
+{' '}{v.tauxLiberal} de cotisations et {v.cfpLiberal} pour la formation professionnelle.
+
+- **Pas de recettes, pas de cotisations** (sauf si vous choisissez les cotisations minimales).
+- **Les frais ne se déduisent pas** : votre ordinateur ou votre hébergement ne réduisent ni les
+  cotisations, ni l'impôt.
+- **L'Acre** réduit le taux de cotisations de {v.acreReduction} jusqu'à la fin du troisième
+  trimestre civil qui suit le début d'activité. Avoir entre 18 et {v.acreAgeMax} suffit à y ouvrir
+  droit, sauf si vous l'avez déjà eue dans les trois années précédentes. Elle n'est **pas
+  automatique** ([Acre](https://entreprendre.service-public.gouv.fr/vosdroits/F11677)).
+- **L'impôt sur le revenu** s'ajoute. L'administration retire un forfait pour frais
+  ({v.abattementLiberal} en libéral, {v.abattementCommercial} pour des services commerciaux), et le
+  reste s'additionne aux autres revenus du foyer : pour nos 1 000 €, {code.mille.imposable}.
+- **Le versement libératoire** est une option : {v.versementLiberal} du chiffre d'affaires, payés avec
+  les cotisations, à la place de l'impôt. Si votre foyer n'est pas imposable, vous paieriez pour rien.
+- **La cotisation foncière des entreprises (CFE)** est un impôt local, dû même quand on travaille
+  chez soi. Rien l'année de création, ni quand le chiffre d'affaires de l'année précédente ne
+  dépasse pas {v.cfeSeuil}
+  ([fiscalité](https://entreprendre.service-public.gouv.fr/vosdroits/F36244)).
+
+<PredictionQuiz
+  client:load
+  id="base-cotisations"
+  code={code.quizCotisations}
+  question="En micro-entreprise, sur quelle somme les cotisations de mars sont-elles calculées ?"
+  options={[
+    { text: "600 €, ce qui reste après l'achat", correct: false },
+    { text: "900 €, ce qui a été encaissé", correct: true },
+    { text: "300 €, la dépense professionnelle", correct: false },
+    { text: "Rien : la somme est trop petite", correct: false }
+  ]}
+  explanation="Les cotisations se calculent sur le chiffre d'affaires encaissé, sans déduire les dépenses, et dès le premier euro. C'est pourquoi les frais doivent entrer dans le prix : personne ne vous les remboursera. Et si la facture n'avait pas encore été payée en mars, il n'y aurait rien eu à déclarer ce mois-là."
+/>
+
+### TVA
+
+Au début, vous êtes en **franchise en base** : vous ne facturez pas la TVA, et vous ne récupérez pas
+celle de vos achats. Elle cesse au 1er janvier qui suit une année au-dessus de {v.tvaBase}, ou **le
+jour même** où vous dépassez {v.tvaMajore}. L'année de création, ces seuils se calculent au prorata
+([franchise en base](https://entreprendre.service-public.gouv.fr/vosdroits/F21746)). C'est bien
+avant la limite de la micro-entreprise elle-même, fixée à {v.seuilMicro} par an.
+
+Chaque facture porte alors une mention. Elle vient de changer : depuis le {v.mentionCibs}, il faut
+écrire « TVA non applicable, art. L. 223 et s. du code des impositions sur les biens et services
+(CIBS) ». L'ancienne, « art. 293 B du CGI », reste acceptée jusqu'au {v.mention293B}
+([mention](https://entreprendre.service-public.gouv.fr/vosdroits/F36244)). D'autres fiches
+officielles citent encore l'ancienne.
+
+### Facture électronique
+
+Ce n'est pas un PDF envoyé par courriel : c'est un fichier structuré, transmis par une **plateforme
+agréée** par l'État. Toutes les entreprises sont concernées, même en franchise de TVA.
+
+| Date | Pour vous |
+|---|---|
+| {v.eReception} | Avoir choisi une plateforme agréée pour **recevoir** les factures de vos fournisseurs français |
+| {v.eEmission}, au plus tard | **Émettre** ainsi vos factures à d'autres entreprises, et transmettre les données des ventes aux particuliers et aux associations non assujetties à la TVA |
+
+Certaines plateformes offrent un socle gratuit. La liste officielle est sur
+[impots.gouv.fr](https://www.impots.gouv.fr/professionnel/je-passe-la-facturation-electronique), et
+un numéro d'assistance répond aux questions : 0 806 807 807 (service gratuit, prix d'un appel).
+
+### Assurance
+
+Pour un métier non réglementé comme le développement web, l'assurance de responsabilité civile
+professionnelle n'est pas imposée par la loi, mais Service Public recommande fortement de couvrir
+ses risques ([assurances](https://entreprendre.service-public.gouv.fr/vosdroits/F23667)). Une boutique
+en panne un jour de soldes ou une fuite de données coûtent plus cher que la mission. Demandez un
+devis, puis lisez les **exclusions** et le **plafond**. Un client peut aussi l'exiger.
+
+### Ce qui change ensuite
+
+Publié officiellement au {CONSULTE_LE} :
+
+<ul>
+  {CHANGEMENTS.map((c) => (
+    <li><strong>{c.quand}</strong> : {c.quoi} <a href={c.url}>{c.source}</a>.</li>
+  ))}
+</ul>
+
+À cette date, nous n'avons pas trouvé de publication officielle des taux de cotisations ni des
+seuils propres à 2027. Ne supposez pas qu'ils restent identiques : vérifiez-les en janvier.
+
+## Fixer un prix
+
+Demander « combien vaut un site ? » ne mène à rien. Partez de ce qu'une journée vous coûte, puis
+estimez les jours.
+
+1. **Ce que vous voulez garder** sur l'année, une fois cotisations et frais payés.
+2. **Vos frais** : matériel, logiciels, assurance, banque.
+3. **Les jours que vous facturerez vraiment.** Un devis refusé, une relance ou la comptabilité ne
+   sont payés par personne. À côté des études, ce nombre est petit.
+4. **Le prix d'une journée** : (revenu + frais) ÷ (1 − taux de prélèvement) ÷ jours facturés.
+5. **Le forfait** : prix d'une journée × jours estimés, avec une marge pour les imprévus.
+
+<CommonError title="Ajouter les cotisations au lieu de les prélever">
+  Pour garder 1 000 € quand on vous en prélève {code.mille.taux}, facturer 1 000 € plus{' '}
+  {code.mille.taux} ne suffit pas : le prélèvement porte sur la facture entière. Il faut **diviser**
+  1 000 par (1 − taux).
+</CommonError>
+
+<CalculPrix client:load depart={code.depart} />
+
+Ce résultat est un **plancher**, pas un prix de marché : en dessous, vous n'atteignez pas ce que vous
+avez visé. Ce livre ne donne pas de tarif « normal », faute de source solide. Le calcul ne promet
+aucun revenu : il suppose que vous trouviez ces jours de travail, ce que rien ne garantit.
+
+**Forfait ou journée ?** Le forfait rassure le client, mais c'est vous qui payez l'erreur
+d'estimation : il exige un périmètre écrit. La facturation à la journée convient quand le besoin est
+flou ou évolue. Si le client trouve le total trop élevé, **réduisez le périmètre**, pas le prix de
+la journée.
+
+## Du devis au paiement
+
+### Le devis
+
+Une fois signé, il engage les deux parties : c'est votre contrat, souvent le seul. Même quand la loi
+n'impose pas de devis détaillé pour votre activité, écrivez-en un. Il contient :
+
+- qui vous êtes (nom, « EI », adresse, SIREN), qui est le client, la date, la durée de validité ;
+- ce que vous faites, **ligne par ligne**, et ce qui n'est **pas** compris ;
+- ce que le client fournit, et quand ;
+- le nombre d'allers-retours, le délai, la façon de valider ;
+- le total, la mention de TVA, l'acompte, le délai de paiement, les pénalités ;
+- les droits d'auteur, le nom de domaine, l'hébergement, la maintenance.
+
+**Écrivez le mot « acompte ».** Avec un acompte, chacun est engagé, et celui qui se retire peut
+devoir des dommages et intérêts. Avec des **arrhes**, le client peut renoncer en les perdant, et vous
+en rendant le double
+([devis, acompte et arrhes](https://entreprendre.service-public.gouv.fr/vosdroits/F31144)). Ne
+commencez pas avant d'avoir reçu la signature et l'acompte.
+
+**Un devis signé à distance ?** Un particulier a {v.retractation} pour se rétracter
+([droit de rétractation](https://www.service-public.gouv.fr/particuliers/vosdroits/F10485)). Certains
+petits professionnels aussi : cinq salariés au plus, un achat hors de leur activité principale, un
+contrat conclu à distance ou hors établissement
+([vente en ligne](https://entreprendre.service-public.gouv.fr/vosdroits/F23455)). Attendez la fin du
+délai, ou obtenez par écrit leur demande expresse de commencer avant. Et si vous démarchez un
+particulier chez lui, vous ne pouvez recevoir **aucun paiement**, acompte compris, avant{' '}
+{v.demarchage} ([démarchage à domicile](https://www.service-public.gouv.fr/particuliers/vosdroits/F23224)).
+
+### La facture
+
+Elle porte obligatoirement
+([mentions](https://entreprendre.service-public.gouv.fr/vosdroits/F31808)) :
+
+- un numéro unique, dans une suite continue, et la date d'émission ;
+- la date de la prestation, ou du versement de l'acompte ;
+- vos nom et prénom avec « entrepreneur individuel » ou « EI », votre adresse, votre SIREN ;
+- le nom du client, et son adresse si c'est un particulier ;
+- le détail : quantité, désignation, prix unitaire hors taxes, réductions, total ;
+- la mention de TVA ;
+- la date limite de paiement et les conditions d'escompte (« Escompte pour paiement anticipé :
+  néant ») ;
+- le taux des pénalités de retard et, pour un client professionnel, l'indemnité de {v.indemnite}.
+
+À partir du {v.eEmission} s'ajoutent notamment le SIREN du client professionnel et la nature de
+l'opération (ici, une prestation de services). Un particulier doit recevoir une note dès que la
+prestation dépasse {v.noteParticulier}.
+
+Un client professionnel qui signe un contrat d'au moins {v.vigilance} doit vous demander une
+**attestation de vigilance**, qui prouve que vos déclarations sont à jour. Ce n'est pas de la méfiance.
+
+### Le retard de paiement
+
+Entre professionnels, le délai est de {v.delaiDefaut} si rien n'est prévu, et de {v.delaiMax} au plus
+à partir de la facture. Les pénalités sont dues sans rappel. Leur taux ne peut pas descendre sous trois
+fois l'intérêt légal, soit {v.penaliteMin} par an au second semestre {ANNEE}
+([délais et pénalités](https://entreprendre.service-public.gouv.fr/vosdroits/F23211)).
+
+Procédez par étapes, toujours par écrit :
+
+1. **Une relance courtoise** le lendemain de l'échéance, facture jointe. C'est souvent un oubli.
+2. **Une seconde relance** avec une date précise et le rappel des pénalités.
+3. **Une mise en demeure** par lettre recommandée avec avis de réception.
+4. **Une injonction de payer.** Un juge statue sur dossier. La demande est gratuite pour une créance
+   civile, mais pas la remise de la décision au débiteur par un commissaire de justice
+   ([procédure](https://www.service-public.gouv.fr/particuliers/vosdroits/F1746)).
+
+D'où l'intérêt de garder le devis signé, les validations et les courriels. Ne coupez pas le site
+pour vous faire payer : vous pourriez à votre tour devoir réparer le dommage. Demandez d'abord conseil.
+
+## Le droit d'auteur
+
+### Payer n'est pas acquérir
+
+Une œuvre **originale** (maquette, texte, illustration, logiciel) est protégée dès sa création, sans
+démarche. Que le client ait payé ne lui donne pas les droits : la cession s'**écrit**, et ce qui n'est
+pas cédé reste à vous. Elle précise les œuvres concernées, chaque droit cédé, la destination, le
+territoire, la durée et le prix. « Tous droits cédés, etc. » ne suffit pas
+([cession de droits d'auteur](https://entreprendre.service-public.gouv.fr/vosdroits/F22667)). Vos
+droits moraux, dont celui d'être cité·e, ne se cèdent pas.
+
+<details>
+<summary>Un exemple de clause, à faire relire</summary>
+
+Modèle pédagogique et fictif. Service Public recommande de confier la rédaction d'une cession à un
+professionnel du droit : une permanence gratuite peut suffire pour une première relecture.
+
+<Code code={code.clauseCession} lang="txt" wrap />
+
+</details>
+
+### Ce qui n'est pas à vous
+
+Vous ne pouvez pas céder ce que vous ne possédez pas. Tenez une **liste des éléments tiers** dès le
+premier jour, et joignez-la à la livraison :
+
+| Élément | À vérifier | À noter |
+|---|---|---|
+| **Police** | La licence couvre-t-elle un usage sur le web, par ce client ? | Nom, licence, qui l'a achetée |
+| **Image, icône** | Licence ou autorisation, usage commercial, crédit demandé ([5. Médias](/01-fondations/02-html-semantique/05-medias/#droits-dauteur-et-licences)) | Source, auteur ou autrice, licence |
+| **Code libre** | Obligations de la licence : garder la mention (MIT), partager les modifications (GPL) ([la licence d'un paquet](/05-autonomie-professionnelle/07-complements/05-publier-un-composant/#la-licence)) | Paquet, version, licence |
+| **Contenus du client** | A-t-il les droits sur ses photos et ses textes ? | Sa confirmation écrite |
+
+Achetez les licences payantes **au nom du client**. Si vous réutilisez votre propre code d'un projet à
+l'autre, ne le cédez pas à titre exclusif : accordez un droit d'usage.
+
+### Le code produit avec l'IA
+
+**Ce qui est établi.** Le droit d'auteur protège une création originale, qui porte la marque des choix
+libres et créatifs de son auteur. Utiliser un outil n'efface pas cette protection.
+
+**Ce qu'en dit un rapport officiel, qui n'est pas une loi.** Le Conseil supérieur de la propriété
+littéraire et artistique, rattaché au ministère de la Culture, distingue en juillet 2026 la création
+« hybride », protégeable si les choix créatifs humains se retrouvent dans le résultat, et la
+production « synthétique », sans intervention humaine significative, qui ne l'est pas
+([rapport](https://www.culture.gouv.fr/nous-connaitre/organisation-du-ministere/conseil-superieur-de-la-propriete-litteraire-et-artistique-cspla/travaux-et-publications-du-cspla/rapports-de-mission/mission-sur-le-statut-des-productions-de-l-intelligence-artificielle)).
+
+**Ce qui ne l'est pas.** Où passe la limite pour du *code*, relu, corrigé et assemblé par vous ? Nous
+n'avons pas trouvé de règle officielle qui le dise. Personne ne peut non plus vous garantir qu'un
+extrait généré ne reproduit pas un code existant sous licence.
+
+En pratique :
+
+- dites dans le devis si vous utilisez l'IA et pour quoi, comme le demande
+  [le contrat IA du livre](/00-prologue/04-apprendre-avec-ia/) ;
+- ne promettez pas une exclusivité que vous ne pouvez pas prouver ;
+- lisez les conditions de l'outil sur les droits et la réutilisation des données ;
+- n'y copiez ni les données, ni les accès, ni le code confidentiel du client ;
+- gardez l'historique Git et vos décisions : ils montrent votre part de travail.
+
+Le client, lui, vous paie pour un site qui marche : vous répondez de ce que vous livrez, généré ou non.
+
+## Livrer, puis maintenir
+
+### Mentions légales et données personnelles
+
+Un site professionnel identifie son éditeur et son hébergeur
+([mentions obligatoires](https://entreprendre.service-public.gouv.fr/vosdroits/F37351)). Ce sont les
+informations **du client** : demandez-les tôt, ne les inventez pas, et faites-les valider. Service
+Public signale aussi une obligation d'accessibilité pour certains sites d'entreprise depuis le 28 juin
+2025 : vérifiez si votre client est concerné, et construisez accessible de toute façon
+([RGAA](/03-front-moderne/08-integration-avancee/02-accessibilite-rgaa/)).
+
+Pour les données personnelles, tout est dans
+[RGPD et données personnelles](/05-autonomie-professionnelle/07-complements/08-rgpd/) (5.7.8). Un point
+de plus vous concerne : si vous assurez l'hébergement ou la maintenance et accédez à ces données, vous
+êtes **sous-traitant** au sens du RGPD. Il faut un contrat écrit et un registre ; la CNIL fournit un
+[guide avec un exemple de clauses](https://www.cnil.fr/fr/reglement-europeen-sur-la-protection-des-donnees-un-guide-pour-accompagner-les-sous-traitants).
+
+### Remettre les accès
+
+<KeyConcept title="Le client doit pouvoir continuer sans vous">
+  Nom de domaine, hébergement, base, comptes de services : tout est **à son nom**, payé par lui, avec
+  un accès délégué pour vous. Sinon, une dispute, un déménagement ou une carte bancaire expirée lui
+  font perdre son site.
+</KeyConcept>
+
+À la livraison, remettez :
+
+- le dépôt Git ou une archive, avec un README qui permet d'installer et de déployer
+  ([Documentation](/05-autonomie-professionnelle/04-projet-integrateur/02-documentation/)) ;
+- la liste des comptes et de leurs propriétaires, dont le
+  [nom de domaine](/03-front-moderne/07-heberger-un-service/02-nom-de-domaine/) et sa date de
+  renouvellement ;
+- les mots de passe par un gestionnaire, jamais par courriel. Le client les change ensuite, et vous
+  supprimez vos accès ;
+- la liste des éléments tiers et de leurs licences ;
+- un **procès-verbal de recette** daté : le client écrit qu'il a vérifié et accepté le site.
+
+### La maintenance
+
+« Tu pourras juste changer un truc ? » Distinguez trois choses : corriger **votre** erreur, à votre
+charge pendant une durée écrite ; mettre à jour et sauvegarder, dans un contrat payé à part ; ajouter
+une page, avec un nouveau devis. Un contrat de maintenance dit ce qui est fait, sous quel délai, à quel
+prix, et comment l'arrêter. Ne promettez pas une astreinte si vous avez cours. Sans maintenance, écrivez-le : le
+client doit savoir que personne ne met à jour son site.
+
+## Refuser une mission
+
+Refuser fait partie du métier. De bonnes raisons :
+
+- un paiement « au noir », ou une micro-entreprise qui cache un emploi ;
+- ni devis signé, ni acompte, mais une urgence ;
+- un travail gratuit « pour la visibilité », ou une maquette complète avant tout accord ;
+- une copie de site existant, des avis inventés, des données collectées à l'insu des gens ;
+- des données de santé, des paiements ou une sécurité que vous ne savez pas encore assurer ;
+- un délai qui tombe pendant vos examens.
+
+Répondez vite, brièvement, sans vous justifier longuement. Proposez une autre voie si vous en avez une.
+Un exemple :
+
+<Code code={code.refus} lang="txt" wrap />
+
+## Exercices
+
+<ExerciseBlock title="Un devis à corriger" difficulty={2}>
+  Camille débute en micro-entreprise, en franchise de TVA, et veut envoyer ce devis (personnes et
+  entreprise fictives). Neuf lignes posent problème. Trouvez-les, puis réécrivez le devis : que
+  manque-t-il aussi ?
+
+  <BugHunt
+    client:load
+    title="Le devis de Camille"
+    language="text"
+    code={code.devisFautif}
+    bugs={[
+      { line: 2, description: "Identité incomplète : ni « EI », ni adresse, ni SIREN.", hint: "Comparez avec ce que doit porter une facture." },
+      { line: 9, description: "« Site internet complet » ne décrit rien : combien de pages, quels contenus, quels tests ? En cas de désaccord, chacun aura sa version.", hint: "Le client pourrait-il réclamer une boutique en ligne ?" },
+      { line: 10, description: "« À volonté » : un travail sans limite pour un prix fixe.", hint: "Combien de jours cela peut-il représenter ?" },
+      { line: 11, description: "En franchise en base, Camille ne facture pas de TVA. Il faut la mention légale, et le total devient 1 500 €.", hint: "Relisez la situation de Camille." },
+      { line: 14, description: "« Versement » est ambigu : acompte ou arrhes ? Les conséquences d'une annulation ne sont pas les mêmes.", hint: "Il manque un mot précis." },
+      { line: 15, description: "90 jours dépassent le délai maximal autorisé entre professionnels.", hint: "Quel est le maximum après l'émission de la facture ?" },
+      { line: 16, description: "3 % est inférieur au minimum légal (trois fois l'intérêt légal), et l'indemnité forfaitaire de recouvrement manque.", hint: "Il existe un taux plancher." },
+      { line: 17, description: "Cession trop vague : ni droits énumérés, ni destination, ni territoire, ni durée.", hint: "Que vaut « etc. » dans une cession ?" },
+      { line: 18, description: "Le client ne maîtrise ni son nom de domaine ni son hébergement : il dépend entièrement de Camille.", hint: "Que se passe-t-il si Camille arrête son activité ?" }
+    ]}
+  />
+
+  <details>
+  <summary>Corrigé</summary>
+
+  Il manquait aussi la durée de validité, le délai de livraison, ce que fournit le client, ce qui n'est
+  pas compris et la façon de valider. Les lignes 11, 15 et 16 sont contraires aux règles ; la 2 et la 17
+  ne remplissent pas les formes demandées ; les autres sont imprudentes.
+
+  <Code code={code.devisCorrige} lang="txt" wrap />
+
+  Le client paie 1 500 € au lieu de 1 800 € : la TVA n'aurait jamais dû y figurer. La « recette » est la
+  vérification finale par le client. Si la boulangerie n'emploie que quelques personnes et signe à
+  distance, elle peut avoir {v.retractation} pour se rétracter.
+  </details>
+</ExerciseBlock>
+
+<ExerciseBlock title="Chiffrer le site vitrine d'une association" difficulty={2}>
+  « Les Sentiers Fictifs », association de randonnée, veut cinq pages : accueil, sorties, adhésion, équipe,
+  contact. Elle fournit textes et photos. Son budget est de {code.chiffrage.budget}. Vous êtes en activité
+  libérale, sans Acre. Hypothèses **fictives** : {code.chiffrage.revenu} visés sur l'année,{' '}
+  {code.chiffrage.frais} de frais, 30 jours facturés, 20 % de marge.
+
+  1. Découpez le travail et estimez chaque lot en demi-journées.
+  2. Calculez le prix d'une journée et le forfait, à la main puis avec le composant.
+  3. Le total dépasse le budget. Que proposez-vous ?
+  4. Un membre du bureau suggère : « Fais-le bénévolement, on te donnera {code.chiffrage.budget} en
+     remerciement. » Que répondez-vous ?
+
+  <details>
+  <summary>Une solution possible</summary>
+
+  <table>
+    <thead><tr><th>Lot</th><th>Complet (jours)</th><th>Réduit (jours)</th></tr></thead>
+    <tbody>
+      {code.lots.map((lot) => (
+        <tr><td>{lot.nom}</td><td>{lot.jours.toLocaleString('fr-FR')}</td><td>{lot.reduit.toLocaleString('fr-FR')}</td></tr>
+      ))}
+    </tbody>
+  </table>
+
+  1. Le périmètre complet demande {code.chiffrage.joursMission}, soit {code.chiffrage.joursMarge} avec la
+     marge. Votre découpage peut différer : l'important est de n'oublier ni les tests, ni la mise en ligne.
+  2. Prélèvement : {code.chiffrage.taux}. Chiffre d'affaires nécessaire : {code.chiffrage.chiffreAffaires}.
+     Journée : {code.chiffrage.journee}. Forfait plancher : **{code.chiffrage.forfait}**, dont{' '}
+     {code.chiffrage.cotisations} pour l'Urssaf.
+  3. Réduire le périmètre. À ce prix de journée, le budget paie {code.chiffrage.joursBudget}, marge comprise.
+     En {code.chiffrage.joursReduit}, on peut livrer trois pages, une seule maquette, et former
+     l'association à saisir ses contenus dans un
+     [CMS](/02-integration-maitrisee/08-gerer-des-contenus/00-outils-metiers/) : {code.chiffrage.forfaitReduit}.
+     On ne retire pas les tests. L'autre voie est d'étaler le projet sur deux devis.
+  4. Non : un bénévole n'est pas rémunéré, et un « remerciement » de ce montant est un paiement. Soit vous
+     êtes bénévole et l'association rembourse au plus vos frais réels, soit vous facturez.
+
+  Le nom de domaine et l'hébergement restent hors du forfait : l'association les souscrit et les paie à son
+  nom.
+  </details>
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="collaborative"
+  title="Une réponse d'IA, une source officielle"
+>
+  <ol>
+    <li>
+      Demandez à un assistant : « Je suis étudiant en France et je crée une micro-entreprise de développement
+      web. Quels sont mes taux de cotisations, l'Acre, les seuils de TVA et la mention à mettre sur mes
+      factures ? » Ne donnez ni votre nom, ni vos revenus réels.
+    </li>
+    <li>
+      Pour chaque chiffre, ouvrez la fiche officielle citée dans le tableau ci-dessous. Classez : exact,
+      périmé, faux, sans date.
+    </li>
+    <li>
+      Relevez ce qu'il n'a pas demandé et qui change la réponse : l'activité exacte, la date de création,
+      le titre de séjour, une alternance.
+    </li>
+  </ol>
+  <p>
+    Livrable : une demi-page avec, pour chaque erreur, l'adresse et la date de la source qui la corrige.
+  </p>
+</LLMActivity>
+
+## Les chiffres et leurs sources
+
+Les sites de l'Urssaf n'ont pas pu être consultés ce jour-là : les taux de cotisations viennent de
+Service Public. Comparez-les à ceux de votre espace Urssaf.
+
+<ChiffresIndependant />
+
+<TeacherNote title="Travailler en indépendant — quand et comment l'utiliser">
+
+**Quand :** à la demande, dès qu'un·e étudiant·e parle d'une première mission, ou en une séance de TD
+avant l'été. Chapitre hors programme, sans évaluation. Un échange avec le Pépite, l'Urssaf ou un·e
+juriste vaut mieux qu'un cours magistral.
+
+**Déroulé possible (1 h 30) :** le quiz sur le statut et sa discussion (20 min) ; le devis à corriger en
+binômes (30 min) ; le chiffrage, chaque groupe défendant son découpage (30 min) ; les interlocuteurs
+gratuits (10 min).
+
+**Points de vigilance :** ne donnez pas de conseil individuel, orientez. Ne demandez à personne d'exposer
+sa bourse, son titre de séjour ou ses revenus devant le groupe. Un projet pour un client réel mené dans
+un cours suit les règles de l'établissement, pas celles de cette page.
+
+**Mise à jour :** tous les chiffres sont dans `src/data/independant.ts`, à relire en janvier et en juillet,
+puis `npm run test:independant`.
+
+</TeacherNote>

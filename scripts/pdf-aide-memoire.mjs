@@ -13,6 +13,8 @@ const PAGES = [
   { url: 'annexes/cheatsheet-css/', fichier: 'aide-memoire-css.pdf' },
   { url: 'annexes/cheatsheet-js/', fichier: 'aide-memoire-javascript.pdf' },
   { url: 'annexes/cheatsheet-git/', fichier: 'aide-memoire-git.pdf' },
+  // Fiche recto : le script échoue si elle déborde sur une seconde page
+  { url: 'annexes/cheatsheet-debogage/', fichier: 'aide-memoire-debogage.pdf', pagesMax: 1 },
   { url: 'annexes/boite-a-outils/', fichier: 'boite-a-outils.pdf' },
 ];
 
@@ -29,13 +31,13 @@ const navigateur = await chromium.launch(process.env.PW_CHROMIUM ? { executableP
 const contexte = await navigateur.newContext({ colorScheme: 'light' });
 await contexte.addInitScript(() => { try { localStorage.setItem('starlight-theme', 'light'); } catch {} });
 
-for (const { url, fichier } of PAGES) {
+for (const { url, fichier, pagesMax } of PAGES) {
   const page = await contexte.newPage();
   await page.goto(`${base}/${url}`, { waitUntil: 'networkidle' });
   // Les notes enseignant restent masquées ; on retire le lien de téléchargement lui-même.
   await page.addStyleTag({ content: '.telechargement-pdf { display: none !important; }' });
   await page.emulateMedia({ media: 'print' });
-  await page.pdf({
+  const pdf = await page.pdf({
     path: path.join(sortie, fichier),
     format: 'A4',
     printBackground: true,
@@ -46,7 +48,14 @@ for (const { url, fichier } of PAGES) {
       <span>${nomLivre} — ${adresse} — CC BY-SA 4.0</span>
       <span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
   });
-  console.log(`✓ telechargements/${fichier}`);
+  // Chromium n'écrit pas les objets « /Type /Page » dans un flux compressé : les compter suffit
+  const nbPages = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length ?? 0;
+  if (pagesMax && nbPages > pagesMax) {
+    console.error(`✗ telechargements/${fichier} : ${nbPages} pages au lieu de ${pagesMax}`);
+    process.exitCode = 1;
+  } else {
+    console.log(`✓ telechargements/${fichier} (${nbPages} page${nbPages > 1 ? 's' : ''})`);
+  }
   await page.close();
 }
 

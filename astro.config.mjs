@@ -7,6 +7,8 @@ import { quizIndexPlugin } from './src/lib/quiz-index.mjs';
 import { liensBasePlugin } from './src/lib/liens-base.mjs';
 import { baseDepuis, editionDepuis, prefixerLien } from './src/edition.ts';
 import { htaccessEdition } from './src/lib/htaccess-edition.mjs';
+import { horsLigne } from './src/hors-ligne/integration.mjs';
+import { HORS_LIGNE } from './src/hors-ligne/etat.mjs';
 import { CHEMINS_DEPLACES, QUIZ_DEPLACES, REDIRECTIONS_HISTORIQUES } from './src/data/chemins-deplaces.ts';
 import { redirectionsDepuis } from './src/lib/chemins-deplaces.ts';
 
@@ -26,6 +28,12 @@ const head = [];
 if (edition.archive) {
   // Contenu dupliqué de l'édition courante : pas d'indexation par les moteurs de recherche.
   head.push({ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } });
+} else {
+  // Site installable sur l'écran d'accueil (voir « Lire hors ligne » dans README.md)
+  head.push(
+    { tag: 'link', attrs: { rel: 'manifest', href: avecBase('/manifest.webmanifest') } },
+    { tag: 'link', attrs: { rel: 'apple-touch-icon', href: avecBase('/icones/icone-180.png') } },
+  );
 }
 if (umamiScript && umamiWebsiteId) {
   head.push({
@@ -62,6 +70,8 @@ const part = (dir, label, badge, chapters, collapsed = true) => ({
 
 const sidebar = [
   { label: 'Ma progression', link: '/progression/' },
+  { label: 'Suis-je prêt pour ce semestre ?', link: '/positionnement/' },
+  { label: 'Lire hors ligne', link: '/lire-hors-ligne/' },
   { label: 'Prologue', items: [{ autogenerate: { directory: '00-prologue' } }] },
   part('01-fondations', '1. Les fondations', { text: 'S1', variant: 'note' }, {
     '01-comment-fonctionne-le-web': 'Comment fonctionne le web',
@@ -122,6 +132,11 @@ const sidebar = [
     '02-realite-augmentee': 'Réalité augmentée',
     '03-livrer-en-pro': 'Livrer en professionnel',
   }),
+  // Hors programme : ni AC, ni volume horaire, ni plan de séances
+  part('07-au-dela-du-programme', '7. Au-delà du programme', { text: 'Libre', variant: 'default' }, {
+    '01-apprendre-et-chercher': 'Déboguer, chercher, durer',
+    '02-entrer-dans-le-metier': 'Entrer dans le métier',
+  }),
   { label: 'Annexes', collapsed: true, items: [{ autogenerate: { directory: 'annexes' } }] },
   // Notes, plans de séances, programme, tableau de classe (src/content/docs/enseignant/)
   { label: 'Espace enseignant', collapsed: true, items: [{ autogenerate: { directory: 'enseignant' } }] },
@@ -150,7 +165,11 @@ export default defineConfig({
     // quizIndexPlugin : numérote les <PredictionQuiz> de chaque page (identifiant des réponses enregistrées)
     plugins: [quizIndexPlugin(), tailwindcss()],
     // édition lue par les pages (src/edition.ts)
-    define: { __WEB_A_Z_EDITION__: JSON.stringify(edition.id) },
+    // et état de la lecture hors ligne, lu par src/lib/hors-ligne.ts (« arret » : bouton d'urgence)
+    define: {
+      __WEB_A_Z_EDITION__: JSON.stringify(edition.id),
+      __WEB_A_Z_HORS_LIGNE__: JSON.stringify(HORS_LIGNE),
+    },
   },
   integrations: [
     starlight({
@@ -192,5 +211,8 @@ export default defineConfig({
     react(),
     // .htaccess de l'édition servie sous un sous-chemin (page 404, noindex)
     htaccessEdition({ base, archive: edition.archive }),
+    // Lecture hors ligne : service worker, page de repli, liste des parties à télécharger.
+    // Après starlight(), dont l'index de recherche doit déjà être écrit.
+    horsLigne({ base, archive: edition.archive, sidebar }),
   ],
 });
