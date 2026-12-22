@@ -52,6 +52,7 @@ const PARTIES = {
   '04-specialisation': '4. Spécialisation (S4)',
   '05-autonomie-professionnelle': '5. Autonomie professionnelle (S5)',
   '06-vers-le-metier': '6. Vers le métier (S6)',
+  '07-au-dela-du-programme': '7. Au-delà du programme',
   annexes: 'Annexes',
   enseignant: 'Espace enseignant',
   '': 'Accueil, progression',
@@ -72,7 +73,7 @@ for await (const f of fichiers(DOCS)) {
   t.playgrounds += compter(src, 'CodePlayground');
   t.quiz += compter(src, 'PredictionQuiz');
   t.activitesIA += compter(src, 'LLMActivity');
-  if (/^0[1-6]-/.test(partie) && segs.length === 3) {
+  if (/^0[1-7]-/.test(partie) && segs.length === 3) {
     if (segs[1] === '09-projets-du-semestre') t.sae++;
     else t.chapitres++;
     if (segs[1] === '05-ateliers') t.ateliers++;

@@ -1,0 +1,26 @@
+---
+// Tableau des chiffres datés du chapitre 7.2.3, généré depuis src/data/independant.ts.
+import { ANNEE, CHIFFRES, CONSULTE_LE, formater, type Chiffre } from '@/data/independant';
+
+const liste: Chiffre[] = Object.values(CHIFFRES);
+const themes = [...new Set(liste.map((c) => c.theme))];
+---
+
+<p>Chiffres {ANNEE}, lus sur les sites officiels le {CONSULTE_LE}. La dernière colonne donne la date portée par la source.</p>
+{themes.map((theme) => (
+  <details>
+    <summary>{theme}</summary>
+    <table>
+      <thead><tr><th>Règle</th><th>Valeur</th><th>Source</th></tr></thead>
+      <tbody>
+        {liste.filter((c) => c.theme === theme).map((c) => (
+          <tr>
+            <td>{c.libelle}{c.note && <><br /><small>{c.note}</small></>}</td>
+            <td><strong>{formater(c)}</strong></td>
+            <td><a href={c.url}>{c.source}</a>, {c.verifie}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </details>
+))}

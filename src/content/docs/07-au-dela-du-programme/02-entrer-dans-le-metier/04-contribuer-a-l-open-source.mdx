@@ -1,0 +1,970 @@
+---
+title: "Contribuer à l'open source"
+description: "Une première contribution utile à un projet que l'on ne connaît pas : choisir le projet, s'orienter dans son code, signaler un bogue, mener une pull request du fork à la fusion, respecter le temps des mainteneurs et leurs règles sur l'IA, avec une répétition complète sur votre machine"
+sidebar:
+  order: 4
+  badge:
+    text: Libre
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import AICodeReview from '@/components/interactive/AICodeReview';
+import * as code from '@/code/07-au-dela-du-programme/02-entrer-dans-le-metier/04-contribuer-a-l-open-source';
+
+Vite, React, MDN, Git, et ce livre : presque tout ce que vous utilisez depuis le S1 est écrit en
+public, et son dépôt accepte, sous conditions, le travail de personnes extérieures. Ce chapitre vous
+mène jusqu'à une première contribution **qui sert à quelqu'un**. La première moitié explique
+comment choisir, s'orienter et se comporter ; la seconde est un atelier : une répétition complète
+sur votre machine, sans compte ni réseau, puis une vraie contribution.
+
+<Prerequisite items={[
+  "Branches, pull requests, revue et conflits (2.5.2)",
+  "Lancer des tests et lire un échec",
+  "Utile, sans être obligatoire : arriver sur un projet existant (4.5.2)",
+]} />
+
+## Pourquoi, et quoi
+
+Trois bonnes raisons : un défaut vous gêne et vous pouvez le corriger pour tout le monde ; vous
+voulez pratiquer sur un vrai code, avec une vraie revue ; vous utilisez un projet et souhaitez qu'il
+dure. Une mauvaise raison : remplir votre profil. Les pull requests qui changent un mot au hasard ou
+ajoutent un nom à une liste se voient tout de suite, restent publiques à votre nom, et prennent
+du temps à quelqu'un.
+
+Le code n'est qu'une des formes possibles, et rarement la meilleure pour commencer :
+
+| Contribution | Ce qui la rend utile | Exemple |
+|---|---|---|
+| **Reproduire un bogue** | Vous confirmez, sur une autre machine, et vous réduisez le cas | « Reproduit avec Firefox, sans aucune extension, avec ces 12 lignes » |
+| **Corriger la documentation** | Vous avez buté dessus, donc d'autres buteront aussi | Une étape d'installation manquante |
+| **Traduire** | Vous lisez les deux langues et respectez le glossaire du projet | La version française de MDN, tenue dans le dépôt [mdn/translated-content](https://github.com/mdn/translated-content) |
+| **Améliorer l'accessibilité** | Vous avez testé au clavier ou avec un lecteur d'écran, et vous décrivez l'obstacle | Un bouton sans nom, un focus perdu ([3.8.2](/03-front-moderne/08-integration-avancee/02-accessibilite-rgaa/)) |
+| **Ajouter un test** | Il échoue sur un bogue connu, ou couvre un cas oublié | Le test d'une issue ouverte, sans le correctif |
+| **Écrire du code** | Le besoin est confirmé par le projet avant que vous commenciez | Le correctif d'une issue acceptée |
+
+<KeyConcept title="Une contribution doit valoir plus que le temps de sa relecture">
+  C'est la « règle d'or » que le projet LLVM écrit dans ses consignes. Quelqu'un va lire, tester,
+  répondre, puis entretenir ce que vous envoyez, souvent sur son temps libre. Avant
+  d'envoyer, posez-vous la question de son côté : est-ce que je lui fais gagner du temps ?
+</KeyConcept>
+
+## Choisir un projet
+
+Commencez par ce que vous **utilisez déjà** : une bibliothèque de votre SAÉ, une extension de votre
+éditeur, un site dont la documentation vous a égaré. Vous en connaissez l'usage, vous saurez dire si un
+changement est utile, et vous aurez envie de finir. Puis passez dix minutes à vérifier que le
+projet attend quelqu'un :
+
+| À regarder | Où | Bon signe | Signe d'arrêt |
+|---|---|---|---|
+| **Activité** | Date des derniers commits et de la dernière version | Quelques semaines | Dépôt archivé, ou immobile depuis des années |
+| **Accueil des extérieurs** | Les dernières pull requests **fermées** de personnes hors de l'équipe | Des réponses, même des refus expliqués | Des dizaines de propositions sans un mot |
+| **Règles** | `CONTRIBUTING.md`, à la racine, dans `docs/` ou `.github/` | Il dit comment installer, tester, proposer | « Nous n'acceptons pas de contributions » |
+| **Comportement** | `CODE_OF_CONDUCT.md`, et le ton des échanges | Des désaccords polis | Des nouveaux venus rabroués |
+| **Licence** | `LICENSE` | Une licence libre reconnue | Rien : le droit d'auteur s'applique par défaut, et vos droits sur le code restent flous ([5.7.5](/05-autonomie-professionnelle/07-complements/05-publier-un-composant/#la-licence)) |
+| **Tâches ouvertes** | Étiquettes `good first issue`, `help wanted`, `documentation` | Récentes, sans personne dessus | Déjà prises, ou vieilles de trois ans |
+
+Un projet qui n'attend personne n'est pas un mauvais projet. Certains publient leur code sans
+vouloir l'écrire à plusieurs ; depuis février 2026, GitHub permet même de
+[désactiver les pull requests](https://github.blog/changelog/2026-02-13-new-repository-settings-for-configuring-pull-request-access/)
+d'un dépôt ou de les réserver à l'équipe. C'est leur droit : passez au suivant.
+
+Méfiez-vous enfin de la célébrité. Sur un très gros projet, les issues pour débutants sont
+très convoitées et les relecteurs débordés. Un projet moyen, que vous utilisez, avec trois personnes qui répondent,
+vous apprendra davantage.
+
+<PredictionQuiz
+  client:load
+  id="os-choisir-projet"
+  code={code.quizProjet}
+  language="text"
+  question="Où proposer votre première contribution ? (Projets fictifs.)"
+  options={[
+    { text: "A : le plus connu, donc le plus visible sur un profil", correct: false },
+    { text: "B : actif, il répond aux personnes extérieures, et vous l'utilisez", correct: true },
+    { text: "C : 8 issues pour débutants, personne ne vous fera concurrence", correct: false },
+    { text: "Les trois, avec la même correction de typographie du README", correct: false }
+  ]}
+  explanation="B coche tout ce qui compte : une activité récente, des réponses à des personnes extérieures, une licence, des règles courtes, des tests, et vous en connaissez l'usage. A dit explicitement qu'il ne prend plus de contributions : envoyer quand même, c'est ignorer la première consigne. Chez C, les étiquettes datent d'une époque révolue : 31 pull requests sans réponse annoncent la 32e, et sans licence vous ne savez pas ce que vous avez le droit de faire du code. La même retouche envoyée partout n'aide personne."
+/>
+
+## S'orienter dans un gros code inconnu
+
+[Arriver sur un projet](/04-specialisation/05-vers-le-stage/02-arriver-sur-un-projet/) donne la
+méthode d'une première semaine de stage : tout installer, cartographier, dessiner. Pour une
+contribution isolée, vous n'avez ni une semaine ni un tuteur. Ne cherchez pas à comprendre le projet :
+cherchez **le chemin qui mène d'un comportement visible à la ligne qui le produit**.
+
+1. **Partez de ce qui se voit** : un texte à l'écran, un message d'erreur, une adresse, une option de
+   la ligne de commande.
+2. **Cherchez ce texte exact** dans le dépôt. S'il vient d'un fichier de traduction, vous trouvez une
+   clé : cherchez la clé.
+3. **Lancez les tests** avant de toucher à quoi que ce soit, puis trouvez ceux qui parlent de votre
+   fichier : ils montrent comment ce code est censé être appelé.
+4. **Lisez l'histoire de la ligne** : quel commit l'a écrite, et pourquoi ?
+
+Essayons sur un dépôt que vous avez sous les yeux, celui de ce livre : près de 700 fichiers. Où se
+trouve le bouton « Réessayer » des quiz ? (Commandes lancées le 22 décembre 2026, depuis la racine
+du dépôt cloné.)
+
+```bash
+git grep -n "Réessayer" -- src/components
+```
+
+```text
+src/components/interactive/ModeleLocal.tsx:338:                Réessayer ou choisir un fichier
+src/components/interactive/PredictionQuiz.tsx:151:            ↺ Réessayer
+```
+
+Deux résultats, dont un seul est un quiz : le fichier est trouvé. Quand ce bouton est-il apparu, et
+avec quoi ? L'option `-S` cherche les commits qui ont ajouté ou retiré un texte :
+
+```bash
+git log --date=short --format="%h %ad %s" -S "Réessayer" -- src/components/interactive
+```
+
+```text
+9eb23e6 2026-12-20 ModeleLocal : un petit modèle de langage exécuté dans le navigateur
+d3f5638 2026-11-27 Mode enseignant et suivi de progression
+```
+
+Le bouton des quiz est donc arrivé avec le suivi de progression : `git show d3f5638` montre tout ce
+qui a changé en même temps, et l'on sait qu'en touchant au bouton, on touche peut-être à la
+progression enregistrée. Deux commandes, et vous savez quoi lire. Le reste du dépôt peut attendre.
+
+Sur un clone partiel (`git clone --depth 1`), l'historique manque : `git log -S` ne trouvera rien
+d'utile. Clonez normalement.
+
+## Signaler un bogue, prendre une issue
+
+Un bon signalement est déjà une contribution : il peut économiser des heures. Avant de l'écrire,
+cherchez dans les issues ouvertes **et fermées**, et essayez avec la dernière version. Puis
+suivez le formulaire du projet s'il existe ; sinon, cinq éléments suffisent :
+
+- **ce que vous faites**, pas à pas, depuis un état que l'autre peut recréer ;
+- **ce que vous attendiez** ;
+- **ce qui se passe**, avec le message exact, copié en texte et non en capture ;
+- **l'environnement** : version du projet, navigateur, système, version de Node ;
+- **le plus petit exemple** qui montre le problème (la méthode pour réduire un cas est dans
+  [Déboguer avec méthode](/07-au-dela-du-programme/01-apprendre-et-chercher/01-deboguer-avec-methode/)).
+
+Une exception : une **faille de sécurité** ne se signale jamais dans une issue publique. Cherchez le
+fichier `SECURITY.md` ou l'adresse indiquée par le projet.
+
+<ExerciseBlock title="Un signalement que l'on peut traiter" difficulty={1}>
+
+Voici une issue (fictive) ouverte sur le projet de notre répétition, un petit agenda d'association :
+
+> **Titre :** URGENT ça marche pas !!!
+>
+> Bonjour, les liens sont cassés quand je mets mes événements, vous pouvez corriger rapidement
+> svp ? J'en ai besoin pour lundi.
+
+Son auteur a ajouté « Fête de l'été » et obtient l'adresse `/agenda/f-te-de-l-t-`. « Vide-grenier du
+port » donne bien `/agenda/vide-grenier-du-port`. Il travaille avec Node 24, sur Windows. Réécrivez le
+titre et le texte.
+
+<details>
+<summary>Solution</summary>
+
+> **Titre :** Les lettres accentuées disparaissent de l'adresse d'un événement
+>
+> **Étapes** : dans `src/agenda.ts`, ajouter le titre « Fête de l'été », puis lancer `npm start`.
+>
+> **Attendu** : `/agenda/fete-de-l-ete`
+>
+> **Obtenu** : `/agenda/f-te-de-l-t-`
+>
+> Les titres sans accent sont corrects (« Vide-grenier du port » donne `vide-grenier-du-port`).
+> Version : dernier commit de `main`. Node 24, Windows 11.
+>
+> Je peux proposer un correctif avec un test si le résultat attendu vous convient.
+
+Le titre décrit le défaut, pas l'urgence. Le cas qui **fonctionne** aide autant que celui qui échoue :
+il désigne les accents. Et la dernière phrase pose la question qui compte avant de coder : le projet
+veut-il bien `fete`, ou garder `fête` dans l'adresse ? C'est à lui de choisir.
+
+</details>
+
+</ExerciseBlock>
+
+**Prendre une issue.** Si le projet a une procédure (un robot, une étiquette), suivez-la. Sinon, lisez
+la discussion entière, vérifiez que personne n'est dessus et qu'aucune pull request n'y est liée,
+puis écrivez un commentaire court, avec votre idée :
+
+> Bonjour, j'aimerais m'en occuper. Je reproduis le problème sur `main`. Je pense retirer les accents
+> avant le filtrage, dans `src/adresse.ts`, et ajouter un test sur « Fête de l'été ». Est-ce que cela
+> vous convient ? Je peux proposer quelque chose d'ici dimanche.
+
+Pour une coquille ou un lien mort, inutile de demander : proposez directement. Pour une
+fonctionnalité, attendez toujours un accord. Et si vous n'avez finalement pas le temps, dites-le en
+une ligne : l'issue redevient libre, et personne ne vous en voudra.
+
+## Le parcours d'une pull request
+
+Vous n'avez pas le droit d'écrire dans le dépôt d'un projet que vous ne connaissez pas. Le **fork** règle ce
+problème : une copie du dépôt, sur votre compte, où vous poussez librement. Votre clone parle donc à
+**deux** dépôts distants, au lieu d'un en SAÉ :
+
+| Nom | Désigne | Vous y faites |
+|---|---|---|
+| `origin` | **votre fork** (vous l'avez cloné) | `git push` |
+| `upstream` | **le projet d'origine**, dit « amont » (vous l'ajoutez) | `git fetch`, jamais de `push` |
+
+`upstream` n'est qu'un usage, mais tout le monde le suit. Voici le parcours entier ; l'atelier vous le
+fait jouer pour de vrai.
+
+1. **Fork** (bouton *Fork* de la page du dépôt), puis `git clone` de votre fork.
+2. `git remote add upstream <adresse du projet>`, puis `git fetch upstream`.
+3. **Installer et lancer les tests** avant tout changement.
+4. **Une branche par contribution**, jamais `main` : `git switch -c fix/accents-adresses`.
+5. **Le test qui échoue, puis le correctif.** Rien d'autre : pas de reformatage, pas de « tant que j'y
+   suis ».
+6. **Des commits** au format du projet, puis `git push -u origin <branche>`.
+7. **La pull request**, de votre branche vers la branche principale de l'amont.
+8. **La revue** : vous répondez, vous poussez d'autres commits sur la même branche.
+9. **La resynchronisation** : si l'amont a avancé, `git fetch upstream` puis
+   `git merge upstream/main` dans votre branche.
+10. **Après la fusion** : mettre à jour votre `main`, supprimer la branche.
+
+À l'étape 9, certains projets demandent un *rebase* à la place d'une fusion : leur CONTRIBUTING le dit et
+donne la commande. Sans consigne, la fusion est la voie simple, et rien n'est réécrit pendant que
+quelqu'un relit.
+
+### Une pull request petite et expliquée
+
+La description répond à trois questions : **quel problème, quelle solution, comment vérifier**.
+
+```markdown
+Les lettres accentuées disparaissaient des adresses :
+« Fête de l'été » donnait `f-te-de-l-t-`.
+
+Fixes #12
+
+- `src/adresse.ts` : sépare les accents des lettres
+  (`normalize('NFD')`) et les retire avant le filtrage
+- un test sur « Fête de l'été », qui échouait avant
+
+Pour vérifier : `npm test`, puis `npm start`.
+Non traité : les titres sans aucune lettre latine
+donnent toujours un simple tiret, comme avant.
+
+IA : un assistant m'a expliqué `\p{M}` ; le code et
+ce texte sont de moi.
+```
+
+Sur GitHub, `Fixes #12` relie la pull request à l'issue, qui se fermera d'elle-même à la
+[fusion](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue).
+La ligne « Non traité » évite une question et montre que vous connaissez les limites de votre
+travail. Si un modèle de description s'affiche, remplissez-le au lieu de l'effacer. Si le travail
+n'est pas fini, ouvrez un **brouillon** (*draft*).
+
+Ne vous étonnez pas si les vérifications automatiques ne démarrent pas : sur un fork, elles
+peuvent
+[attendre l'accord d'un mainteneur](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/approve-runs-from-forks).
+Raison de plus pour les avoir lancées chez vous.
+
+### La revue, le silence, le refus
+
+**On vous demande des changements.** C'est le cas normal. Répondez à chaque remarque : corrigée, avec le
+commit, ou discutée, avec une raison. Une remarque vous paraît fausse ? Montrez un test, pas une opinion.
+
+<PredictionQuiz
+  client:load
+  id="os-repondre-revue"
+  code={code.quizRevue}
+  language="text"
+  question="Vous avez fait la correction et ajouté le test. Que faites-vous ?"
+  options={[
+    { text: "Je ferme la pull request et j'en ouvre une nouvelle, propre", correct: false },
+    { text: "Je commite sur fix/focus-calendrier, je pousse vers mon fork, et je réponds au commentaire", correct: true },
+    { text: "Je pousse mon commit vers upstream, puisque la mainteneuse a donné son accord", correct: false },
+    { text: "Je colle le nouveau code dans un commentaire, elle le copiera", correct: false }
+  ]}
+  explanation="Une pull request suit une branche : tout commit poussé sur fix/focus-calendrier s'y ajoute, et la discussion reste au même endroit. En ouvrir une autre perd la revue déjà faite. Pousser vers upstream sera refusé : vous n'avez pas les droits d'écriture. Et un code collé en commentaire donne du travail à la mainteneuse. La réponse au commentaire compte aussi : sans elle, rien ne lui dit que c'est à son tour."
+/>
+
+**Personne ne répond.** C'est fréquent, et ce n'est pas contre vous. Relisez le CONTRIBUTING, qui annonce
+parfois un délai. Après deux semaines environ, un seul rappel, utile : « Je viens de resynchroniser
+avec `main`, les tests passent. Manque-t-il quelque chose ? » Puis passez à autre chose. En
+attendant, votre fork fonctionne : si le correctif vous est nécessaire, la licence vous permet de
+l'utiliser.
+
+**C'est refusé.** Trop spécifique, déjà prévu autrement, trop coûteux à entretenir : un refus porte
+rarement sur la qualité du code. Remerciez, demandez une précision si vous ne comprenez pas, une fois. Vous
+gardez ce que vous avez appris, et le droit de maintenir votre propre version. Pour limiter ce
+risque, il n'y a qu'un moyen : demander avant de coder.
+
+## De l'autre côté : le temps des mainteneurs
+
+Produire un changement plausible prend désormais quelques secondes ; le vérifier prend toujours autant
+de temps. Un cas documenté : le projet curl récompensait par de l'argent les failles qu'on lui
+signalait. En 2025, moins de 5 % des signalements reçus étaient de vraies failles, contre plus de
+15 % les années précédentes ; son responsable met en cause une explosion de rapports générés par IA et
+non vérifiés. Le programme a [pris fin le 31 janvier 2026](https://daniel.haxx.se/blog/2026/01/26/the-end-of-the-curl-bug-bounty/)
+(ses chiffres, consultés le 22 décembre 2026).
+
+Prenez leur place cinq minutes : lisez cette pull request comme si vous mainteniez le projet.
+
+<AICodeReview client:load id="diff-pr-de-masse" format="diff" {...code.revueMasse} />
+
+### L'IA : cherchez la règle du projet
+
+Beaucoup de projets ont écrit une règle sur l'IA, et **elles se contredisent**. Aucune habitude prise
+ailleurs ne vaut donc réponse. Quatre exemples réels, lus le 22 décembre 2026 :
+
+| Projet | IA dans les contributions | À retenir |
+|---|---|---|
+| [Gentoo](https://wiki.gentoo.org/wiki/Project:Council/AI_policy) (distribution Linux) | **Interdite**, vote du 14 avril 2024 | Vaut pour tout contenu créé avec l'aide de ces outils, texte compris |
+| [LLVM](https://github.com/llvm/llvm-project/blob/main/llvm/docs/AIToolPolicy.md) (compilateurs) | Autorisée et **déclarée**, avec une personne qui relit tout | Description de la pull request écrite à la main ; IA **interdite** sur les `good first issue`, réservées à l'apprentissage |
+| [Ghostty](https://github.com/ghostty-org/ghostty/blob/main/AI_POLICY.md) (terminal) | Autorisée, **tout usage déclaré**, avec l'outil et l'étendue | Si vous ne pouvez pas expliquer vos changements sans l'aide d'une IA, ne contribuez pas |
+| [curl](https://github.com/curl/curl/blob/master/docs/CONTRIBUTE.md) (transfert de données) | Code accepté aux mêmes exigences que le reste | Déclaration obligatoire si une IA a trouvé le problème signalé ; faux rapports : bannissement immédiat |
+
+Où chercher : dans le `CONTRIBUTING.md`, un fichier `AI_POLICY.md`, le modèle de pull
+request, le site du projet (`git grep -n -i -w -E "AI|LLM" -- "*.md"` dans le dépôt cloné). Ensuite :
+
+- **respectez-la**, même si vous la trouvez excessive : vous êtes chez quelqu'un ;
+- **dites ce que vous avez utilisé**, même sans règle écrite : l'outil, et pour quoi faire ;
+- **n'envoyez rien que vous ne sauriez expliquer** ligne par ligne, sans rouvrir la conversation ;
+- **ne transmettez pas les questions de la revue à une IA** pour recopier ses réponses : la personne
+  en face vous parle, à vous ;
+- un fichier `AGENTS.md` dans le dépôt ([3.8.5](/03-front-moderne/08-integration-avancee/05-piloter-un-agent-de-code/))
+  explique aux agents comment travailler ; il ne dit pas à lui seul que leurs contributions sont bienvenues.
+
+<PredictionQuiz
+  client:load
+  id="os-regle-ia"
+  code={code.quizIa}
+  language="text"
+  question="Pouvez-vous envoyer cette contribution ?"
+  options={[
+    { text: "Oui : l'usage est déclaré, relu et compris", correct: false },
+    { text: "Oui, à condition de ne pas mentionner l'agent", correct: false },
+    { text: "Non : ce projet exclut l'IA pour ces issues-là. Je refais le correctif moi-même, ou je choisis une autre issue", correct: true },
+    { text: "Non : aucun projet n'accepte le code d'un agent", correct: false }
+  ]}
+  explanation="La règle résumée ici reprend celle de LLVM. Trois conditions sur quatre sont remplies, mais la dernière est explicite : les issues pour débutants existent pour apprendre, et les faire résoudre par un outil les gaspille. Déclarer ne suffit pas à autoriser. Cacher l'outil serait pire : la confiance perdue ne se rattrape pas en revue. Sur une autre issue du même projet, la même démarche aurait été acceptable."
+/>
+
+## Licences et droits
+
+**Ce que vous acceptez.** Par défaut, sur GitHub, ce que vous ajoutez à un dépôt qui porte une
+licence est publié sous cette licence, et vous affirmez en avoir le droit : c'est écrit dans les
+[conditions d'utilisation](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service)
+(consultées le 22 décembre 2026). Vous restez l'auteur ou l'autrice de vos lignes, mais ne pourrez pas les
+retirer aux personnes qui utilisent déjà le projet. Certains projets demandent un geste de plus :
+
+- le **DCO** (*Developer Certificate of Origin*) : une
+  [déclaration d'une vingtaine de lignes](https://developercertificate.org/) par laquelle vous certifiez
+  avoir le droit de proposer ce code sous la licence du projet. On l'accepte commit par commit, avec
+  `git commit -s`, qui ajoute une ligne `Signed-off-by: Prénom Nom <adresse>` ;
+- le **CLA** (*Contributor License Agreement*) : un contrat à signer une fois, avec une fondation ou une
+  entreprise. Lisez-le : certains lui accordent plus de droits que la licence du projet, comme
+  celui de publier votre code sous une autre licence. L'accepter ou renoncer sont deux choix
+  raisonnables.
+
+Votre nom et votre adresse e-mail restent **publics et durables** dans l'historique, le DCO le précise. Si
+cela vous gêne, GitHub fournit une
+[adresse `noreply`](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address)
+à mettre dans `git config user.email` avant de commiter ; vérifiez que le projet l'accepte avec
+le DCO.
+
+**Le code d'un autre.** Un extrait trouvé sur un blog, un dépôt sous une licence incompatible, le
+projet d'un camarade : vous n'avez pas le droit de le donner. Cela vaut aussi pour ce qu'une IA
+aurait recopié : c'est vous qui signez.
+
+**Depuis un stage ou un emploi.** Pour un salarié, les droits d'exploitation d'un logiciel créé dans ses
+fonctions reviennent, sauf accord contraire, à l'employeur (article L113-9 du Code de la propriété
+intellectuelle). Pour un stagiaire, la réponse dépend de la structure d'accueil et de la convention. Dans
+les deux cas, ne décidez pas seul :
+
+- demandez un **accord écrit** (un e-mail suffit pour commencer) : quel projet, quel changement, sur le temps
+  de travail ou non, avec quelle adresse ;
+- vérifiez que la contribution ne révèle **rien de l'entreprise** : nom d'un client, adresse
+  interne, donnée réelle dans un test ;
+- soyez bref sur le contexte : « nous avons rencontré ce problème en production » suffit.
+
+Le soir, sur votre machine, pour un projet sans rapport avec vos missions, la question ne se
+pose en général pas ; relisez tout de même votre convention.
+
+## Atelier, partie 1 : la répétition
+
+Le but : faire **une fois** le parcours entier, conflit compris, là où rien ne peut mal tourner.
+Un script fabrique deux dépôts sur votre disque : `amont.git` joue le projet, `fork.git` votre copie sur
+GitHub. Il joue aussi Sacha, qui maintient le projet. Il faut Git et Node 22.18 ou plus récent ;
+comptez une heure.
+
+Toutes les sorties ci-dessous ont été obtenues en lançant réellement ces commandes (Git 2.43,
+Node 22.23, le 22 décembre 2026). Chez vous changeront les identifiants de commits, les durées, votre nom
+et les chemins, abrégés ici en `…`. Dans un dossier vide, créez ce fichier (rien
+n'est installé, rien ne sort de ce dossier) :
+
+```js title="repetition.mjs"
+// repetition.mjs : un « GitHub » de poche, sans compte ni réseau.
+// Usage : node repetition.mjs preparer | revue | fusion <branche>
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+
+const racine = resolve('repetition');
+const depot = join(racine, 'mainteneur'); // le poste de Sacha, qui maintient le projet
+const git = (...args) =>
+  execFileSync('git', ['-c', 'user.name=Sacha', '-c', 'user.email=sacha@agenda.example',
+    '-c', 'commit.gpgsign=false', ...args], { cwd: depot, encoding: 'utf8', stdio: 'pipe' });
+const ecrire = (fichier, lignes) => {
+  mkdirSync(dirname(join(depot, fichier)), { recursive: true });
+  writeFileSync(join(depot, fichier), lignes.join('\n') + '\n');
+};
+const commiter = (message) => { git('add', '.'); git('commit', '-m', message); };
+
+const adresse = (calcul) => ecrire('src/adresse.ts', [
+  "/** Transforme le titre d'un événement en fin d'adresse web. */",
+  'export function adresse(titre: string): string {', `  return ${calcul};`, '}']);
+const test = (nom, titre, attendu) =>
+  [`test('${nom}', () => {`, `  assert.equal(adresse('${titre}'), '${attendu}');`, '});'];
+const enTete = ["import assert from 'node:assert/strict';", "import test from 'node:test';",
+  "import { adresse } from '../src/adresse.ts';", ''];
+const minuscules = test('met en minuscules et relie les mots', 'Vide-grenier du port', 'vide-grenier-du-port');
+const chiffres = test('garde les chiffres', 'Loto 2027', 'loto-2027');
+
+function preparer() {
+  if (existsSync(racine)) {
+    return console.log('Le dossier repetition/ existe déjà : supprimez-le pour recommencer.');
+  }
+  mkdirSync(depot, { recursive: true });
+  git('init', '--initial-branch=main');
+
+  ecrire('package.json', ['{', '  "name": "agenda-asso",', '  "type": "module",', '  "license": "MIT",',
+    '  "scripts": { "start": "node src/agenda.ts", "test": "node --test" }', '}']);
+  ecrire('src/agenda.ts', ["import { adresse } from './adresse.ts';", '',
+    "const titres = ['Vide-grenier du port', \"Fête de l'été\", 'Concert de Noël'];", '',
+    'for (const titre of titres) {', '  console.log(`${titre} -> /agenda/${adresse(titre)}`);', '}']);
+  adresse("titre.toLowerCase().replace(/ +/g, '-')");
+  ecrire('test/adresse.test.ts', [...enTete, ...minuscules, '', ...chiffres]);
+  commiter("feat: affiche l'agenda et l'adresse de chaque événement");
+
+  adresse("titre.toLowerCase().replace(/[^a-z0-9]+/g, '-')");
+  commiter("fix: retire les apostrophes des adresses");
+
+  ecrire('README.md', ['# agenda-asso', '', "L'agenda d'une association, en TypeScript. Licence MIT.", '',
+    '- `npm start` : affiche les événements et leur adresse', '- `npm test` : lance les tests (Node 22.18 ou plus)']);
+  ecrire('CONTRIBUTING.md', ['# Contribuer', '',
+    '- Une pull request = un seul changement, sur une branche à part.',
+    '- Un bogue corrigé = un test qui échouait avant. `npm test` doit passer.',
+    '- Commits : `type: description` (feat, fix, docs, test), signés avec `git commit -s` (DCO).',
+    "- IA : autorisée. Dites dans la pull request l'outil et l'usage ; vous devez savoir expliquer chaque ligne."]);
+  commiter('docs: README et règles de contribution');
+
+  execFileSync('git', ['clone', '--quiet', '--bare', 'mainteneur', 'amont.git'], { cwd: racine });
+  execFileSync('git', ['clone', '--quiet', '--bare', 'amont.git', 'fork.git'], { cwd: racine });
+  git('remote', 'add', 'origin', join(racine, 'amont.git'));
+  console.log('Prêt : repetition/amont.git (le projet) et repetition/fork.git (votre copie).');
+}
+
+function revue() {
+  adresse("titre.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')");
+  ecrire('test/adresse.test.ts', [...enTete, ...minuscules, '',
+    ...test('ne finit pas par un tiret', 'Concert !', 'concert'), '', ...chiffres]);
+  commiter('fix: pas de tiret au début ni à la fin des adresses');
+  git('push', '--quiet', 'origin', 'main');
+  console.log(`Sacha a commenté votre pull request :
+  « Merci, le test est clair. Que devient "Cœur de ville" ? Pouvez-vous couvrir ce cas ?
+    Au passage, main a avancé : il y aura un conflit à résoudre. »`);
+}
+
+function fusion(branche) {
+  git('fetch', '--quiet', join(racine, 'fork.git'), branche);
+  try { git('merge', '--squash', 'FETCH_HEAD'); }
+  catch { git('reset', '--hard'); return console.log('Refusé : conflit avec main. Resynchronisez votre branche.'); }
+  try { execFileSync(process.execPath, ['--test'], { cwd: depot, stdio: 'pipe' }); }
+  catch { git('reset', '--hard'); return console.log('Refusé : les tests échouent.'); }
+  const auteur = git('log', '-1', '--format=%an <%ae>', 'FETCH_HEAD').trim();
+  git('commit', `--author=${auteur}`, '-m', 'fix: garde les lettres accentuées dans les adresses');
+  git('push', '--quiet', 'origin', 'main');
+  console.log('Fusionné dans main (squash). Merci !');
+}
+
+const [action, branche] = process.argv.slice(2);
+if (action === 'preparer') preparer();
+else if (action === 'revue') revue();
+else if (action === 'fusion' && branche) fusion(branche);
+else console.log('Usage : node repetition.mjs preparer | revue | fusion <branche>');
+```
+
+```bash
+node repetition.mjs preparer
+```
+
+```text
+Prêt : repetition/amont.git (le projet) et repetition/fork.git (votre copie).
+```
+
+### 1. Cloner son fork, ajouter l'amont
+
+```bash
+cd repetition
+git clone fork.git agenda-asso
+cd agenda-asso
+git remote add upstream ../amont.git
+git fetch upstream
+git remote -v
+```
+
+```text
+From ../amont
+ * [new branch]      main       -> upstream/main
+origin	…/repetition/fork.git (fetch)
+origin	…/repetition/fork.git (push)
+upstream	../amont.git (fetch)
+upstream	../amont.git (push)
+```
+
+Sur GitHub, seules les adresses changent. Lisez maintenant `CONTRIBUTING.md`, en entier : il
+tient en quatre règles.
+
+### 2. Voir le problème, trouver la ligne
+
+```bash
+npm test
+npm start
+```
+
+```text
+✔ met en minuscules et relie les mots (1.886632ms)
+✔ garde les chiffres (0.155634ms)
+```
+
+```text
+Vide-grenier du port -> /agenda/vide-grenier-du-port
+Fête de l'été -> /agenda/f-te-de-l-t-
+Concert de Noël -> /agenda/concert-de-no-l
+```
+
+(On ne garde ici que les lignes utiles.) Tout est vert, et pourtant l'agenda est faux : aucun
+test ne contient d'accent. Suivez le chemin du visible vers le code :
+
+```bash
+git grep -n "adresse("
+git log --oneline -S "a-z0-9" -- src
+```
+
+```text
+src/adresse.ts:2:export function adresse(titre: string): string {
+src/agenda.ts:6:  console.log(`${titre} -> /agenda/${adresse(titre)}`);
+test/adresse.test.ts:6:  assert.equal(adresse('Vide-grenier du port'), 'vide-grenier-du-port');
+test/adresse.test.ts:10:  assert.equal(adresse('Loto 2027'), 'loto-2027');
+```
+
+```text
+27f716c fix: retire les apostrophes des adresses
+```
+
+Affichez ce commit avec `git show`, suivi de **votre** identifiant :
+
+```diff
+ export function adresse(titre: string): string {
+-  return titre.toLowerCase().replace(/ +/g, '-');
++  return titre.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+ }
+```
+
+L'histoire est claire : pour retirer les apostrophes, on a retiré tout ce qui n'est pas entre `a` et `z`,
+accents compris. Il ne faut donc **pas** revenir à l'ancienne version : les apostrophes reviendraient.
+
+### 3. Une branche, un test qui échoue
+
+```bash
+git switch -c fix/accents-adresses
+```
+
+Ajoutez à la fin de `test/adresse.test.ts` :
+
+```ts
+test('remplace les lettres accentuées', () => {
+  assert.equal(adresse("Fête de l'été"), 'fete-de-l-ete');
+});
+```
+
+`npm test` doit échouer, et pour la bonne raison :
+
+```text
+✖ remplace les lettres accentuées (2.23091ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'f-te-de-l-t-'
+  - 'fete-de-l-ete'
+```
+
+À vous : corrigez `src/adresse.ts` pour que les trois tests passent. Indice : cherchez
+`String.prototype.normalize` et la forme `NFD` sur MDN.
+
+<details>
+<summary>Solution</summary>
+
+```ts
+/** Transforme le titre d'un événement en fin d'adresse web. */
+export function adresse(titre: string): string {
+  return titre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+}
+```
+
+`normalize('NFD')` sépare « é » en deux caractères, `e` et un accent ; `\p{M}` désigne ces marques, que l'on
+retire. Une liste `é → e, è → e, ê → e…` marcherait aussi, jusqu'au premier « ñ » oublié.
+
+</details>
+
+### 4. Commiter, relire, pousser
+
+```bash
+git add src/adresse.ts test/adresse.test.ts
+git commit -s -m "fix: garde les lettres accentuées dans les adresses"
+git log -1
+```
+
+```text
+commit 0cc884c…
+Author: Lou Exemple <lou@exemple.example>
+Date:   Tue Dec 22 2026
+
+    fix: garde les lettres accentuées dans les adresses
+
+    Signed-off-by: Lou Exemple <lou@exemple.example>
+```
+
+L'option `-s` a ajouté la ligne du DCO demandée par le CONTRIBUTING. Avant de pousser, relisez
+**exactement** ce que verra Sacha, c'est-à-dire l'onglet *Files changed* d'une pull request :
+
+```bash
+git diff upstream/main...HEAD
+```
+
+Avec trois points, Git compare votre branche à l'endroit où elle a quitté `main`. Deux
+fichiers, cinq lignes ajoutées, une retirée, rien d'autre ? Poussez vers votre fork :
+
+```bash
+git push -u origin fix/accents-adresses
+```
+
+```text
+To …/repetition/fork.git
+ * [new branch]      fix/accents-adresses -> fix/accents-adresses
+branch 'fix/accents-adresses' set up to track 'origin/fix/accents-adresses'.
+```
+
+Sur GitHub, vous cliqueriez sur *Compare & pull request*. Ici, écrivez la description dans un
+fichier **hors du dépôt**, `description.md` : problème, solution, vérification, IA (le modèle est plus haut).
+
+### 5. La revue arrive
+
+Dans le dossier qui contient le script (`cd ../..`) :
+
+```bash
+node repetition.mjs revue
+```
+
+```text
+Sacha a commenté votre pull request :
+  « Merci, le test est clair. Que devient "Cœur de ville" ? Pouvez-vous couvrir ce cas ?
+    Au passage, main a avancé : il y aura un conflit à résoudre. »
+```
+
+Revenez dans `repetition/agenda-asso`. Bonne question : « œ » n'est pas un « o » accentué, c'est une autre
+lettre, et `NFD` ne la sépare pas. Écrivez le test (`'Cœur de ville'` doit donner `'coeur-de-ville'`),
+voyez-le échouer, corrigez, puis commitez sur **la même branche** :
+
+```bash
+git commit -a -s -m "fix: remplace œ par oe"
+```
+
+<details>
+<summary>Solution</summary>
+
+Dans `test/adresse.test.ts` :
+
+```ts
+test('remplace la ligature œ', () => {
+  assert.equal(adresse('Cœur de ville'), 'coeur-de-ville');
+});
+```
+
+Dans `src/adresse.ts`, juste après `.toLowerCase()`, pour n'avoir qu'un cas à traiter :
+
+```ts
+.replace(/œ/g, 'oe')
+```
+
+</details>
+
+### 6. Resynchroniser et résoudre le conflit
+
+```bash
+git fetch upstream
+git log --oneline HEAD..upstream/main
+git merge upstream/main
+```
+
+```text
+From ../amont
+   62188fe..67d945f  main       -> upstream/main
+67d945f fix: pas de tiret au début ni à la fin des adresses
+Auto-merging src/adresse.ts
+CONFLICT (content): Merge conflict in src/adresse.ts
+Auto-merging test/adresse.test.ts
+Automatic merge failed; fix conflicts and then commit the result.
+```
+
+La deuxième commande a montré ce qui arrive **avant** la fusion. Pendant votre travail, Sacha a
+modifié la même ligne. Les tests, eux, ont fusionné seuls. Ouvrez `src/adresse.ts` :
+
+```text
+<<<<<<< HEAD
+  return titre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/œ/g, 'oe').replace(/[^a-z0-9]+/g, '-');
+=======
+  return titre.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+>>>>>>> upstream/main
+```
+
+Que doit faire la version finale ? Écrivez-la, puis lancez `npm test` avant de commiter : le nouveau test de
+Sacha est maintenant dans votre branche, et il a son mot à dire.
+
+<details>
+<summary>Solution</summary>
+
+Les **deux** intentions : retirer les accents (vous), retirer les tirets aux extrémités (Sacha). La ligne
+devient longue ; une étape par ligne la rend lisible, et évitera le prochain conflit :
+
+```ts
+/** Transforme le titre d'un événement en fin d'adresse web. */
+export function adresse(titre: string): string {
+  return titre
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '') // retire les accents, une fois séparés de leur lettre
+    .toLowerCase()
+    .replace(/œ/g, 'oe')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+```
+
+```text
+✔ met en minuscules et relie les mots (1.410363ms)
+✔ ne finit pas par un tiret (0.308084ms)
+✔ garde les chiffres (0.156644ms)
+✔ remplace les lettres accentuées (0.265683ms)
+✔ remplace la ligature œ (0.148511ms)
+```
+
+Garder seulement votre version ferait échouer « ne finit pas par un tiret » ; garder seulement
+celle de Sacha, vos deux tests.
+
+</details>
+
+```bash
+git add src/adresse.ts
+git commit -s --no-edit
+git push
+```
+
+```text
+[fix/accents-adresses a68881a] Merge remote-tracking branch 'upstream/main' into fix/accents-adresses
+To …/repetition/fork.git
+   0cc884c..a68881a  fix/accents-adresses -> fix/accents-adresses
+```
+
+Sur GitHub, vous répondriez alors à Sacha : « Bien vu, `œ` est couvert, avec un test. J'ai resynchronisé
+avec `main` et gardé le retrait des tirets. »
+
+### 7. La fusion, et le ménage
+
+Depuis le dossier du script, laissez Sacha décider :
+
+```bash
+node repetition.mjs fusion fix/accents-adresses
+```
+
+```text
+Fusionné dans main (squash). Merci !
+```
+
+Si vous aviez sauté l'étape 6, la réponse aurait été
+`Refusé : conflit avec main. Resynchronisez votre branche.` ; avec des marqueurs oubliés dans le fichier,
+`Refusé : les tests échouent.` Essayez : c'est l'endroit pour se tromper. Reste à remettre votre
+fork à jour, depuis `repetition/agenda-asso` :
+
+```bash
+git switch main
+git fetch upstream
+git merge upstream/main
+git push origin main
+git log --format="%h %an : %s"
+```
+
+```text
+Updating 62188fe..5ff8f91
+Fast-forward
+ src/adresse.ts       |  8 +++++++-
+ test/adresse.test.ts | 12 ++++++++++++
+ 2 files changed, 19 insertions(+), 1 deletion(-)
+```
+
+```text
+5ff8f91 Lou Exemple : fix: garde les lettres accentuées dans les adresses
+67d945f Sacha : fix: pas de tiret au début ni à la fin des adresses
+62188fe Sacha : docs: README et règles de contribution
+27f716c Sacha : fix: retire les apostrophes des adresses
+01c0078 Sacha : feat: affiche l'agenda et l'adresse de chaque événement
+```
+
+(Sorties abrégées.) Vos trois commits n'en font plus qu'un, à votre nom : c'est la fusion *squash*, courante
+en open source. Comme votre `main` n'a jamais reçu de commit personnel, la mise à jour est un
+simple *fast-forward*. Voilà pourquoi on travaille sur une branche. Il ne reste qu'à la supprimer, chez
+vous et sur le fork :
+
+```bash
+git branch -d fix/accents-adresses
+git push origin --delete fix/accents-adresses
+```
+
+```text
+warning: deleting branch 'fix/accents-adresses' that has been merged to
+         'refs/remotes/origin/fix/accents-adresses', but not yet merged to HEAD
+Deleted branch fix/accents-adresses (was a68881a).
+To …/repetition/fork.git
+ - [deleted]         fix/accents-adresses
+```
+
+L'avertissement est normal après un *squash* : Git ne retrouve pas vos commits d'origine dans `main`,
+puisqu'ils ont été remplacés par un seul. Pour recommencer sans regarder la page, supprimez le dossier
+`repetition` et relancez `preparer`.
+
+<CommonError title="Commiter sur le main de son fork">
+  Si vous travaillez sur `main`, votre pull request emporte tout ce que vous y ajoutez ensuite, et
+  votre `main` ne correspond plus à celui du projet. Pour réparer avant d'avoir poussé : créez la branche
+  là où vous êtes (`git branch fix/mon-sujet`), vérifiez avec `git status` que rien n'est en attente,
+  puis remettez `main` à sa place avec `git reset --hard upstream/main`. Vos commits sont sur la
+  branche.
+</CommonError>
+
+## Atelier, partie 2 : une vraie contribution
+
+Choisissez un vrai projet avec le tableau du début. Donnez-vous quelques semaines : une seule contribution
+menée au bout vaut mieux que dix ouvertes. Si rien ne vous vient, deux terrains :
+
+- **la traduction française de MDN** : le dépôt
+  [mdn/translated-content](https://github.com/mdn/translated-content) range ses tâches françaises sous
+  l'étiquette `l10n-fr`. Vous connaissez ces pages, et votre français compte autant que votre code ;
+- **ce livre**. Son [dépôt](https://github.com/Rouages-du-net/Le-Web-de-A-a-Z) est public, et vous en êtes le
+  lecteur ou la lectrice : une explication qui vous a perdu, un exemple qui ne marche plus, une
+  coquille. Le bouton « Signaler une erreur », sur chaque page, ouvre un formulaire ; le lien « Modifier
+  cette page » mène au fichier ; le
+  [CONTRIBUTING](https://github.com/Rouages-du-net/Le-Web-de-A-a-Z/blob/main/CONTRIBUTING.md) dit comment lancer le
+  site et quoi vérifier. Les mêmes exigences s'appliquent : une vraie erreur, une explication, une source si
+  c'est un fait technique. Si vous n'avez rien trouvé à corriger, n'inventez rien.
+
+### Liste de contrôle
+
+**Avant de coder**
+
+- J'utilise ce projet, ou je comprends à qui sert mon changement.
+- J'ai lu le CONTRIBUTING et le code de conduite ; je connais la licence et la règle sur l'IA.
+- J'ai cherché dans les issues et les pull requests, ouvertes et fermées.
+- Sauf coquille, quelqu'un du projet a dit que le changement est souhaité.
+- En stage ou en emploi : j'ai un accord écrit.
+
+**Avant d'envoyer**
+
+- Une branche, un seul changement ; `git diff upstream/main...HEAD` ne montre que lui.
+- Les vérifications du projet passent chez moi, et un test couvre le bogue corrigé.
+- La description dit le problème, la solution, comment vérifier, ce qui n'est pas traité.
+- J'ai déclaré l'usage de l'IA, et je peux expliquer chaque ligne sans elle.
+- Rien de confidentiel, aucun code dont je n'ai pas les droits.
+- Cette pull request vaut le temps que quelqu'un va passer à la lire.
+
+**Après**
+
+- Je réponds à chaque remarque, sur la même branche.
+- Sans réponse au bout de deux semaines environ : un rappel, un seul.
+- Fusionnée ou refusée, je note ce que j'ai appris et je range ma branche.
+
+Une contribution, même refusée, peut figurer dans un portfolio si vous savez raconter le problème, votre
+choix et la discussion ([Se présenter](/07-au-dela-du-programme/02-entrer-dans-le-metier/01-se-presenter/)).
+Un nombre de pull requests ne raconte rien.
+
+<LLMActivity
+  client:load
+  type="explain"
+  level="collaborative"
+  title="Passer la revue avant la revue"
+>
+  <p>
+    À faire sur votre branche de la répétition (à l'étape 4, avant de pousser), puis sur votre vraie contribution si la règle du projet
+    l'autorise.
+  </p>
+  <ol>
+    <li>
+      Donnez à un assistant le CONTRIBUTING et la sortie de{' '}
+      <code>git diff upstream/main...HEAD</code>. Demandez : « Vous maintenez ce projet. Posez-moi les
+      cinq questions les plus gênantes sur ce diff. Ne proposez aucun code. »
+    </li>
+    <li>
+      Fermez la conversation et répondez <strong>par écrit, de mémoire</strong>. Une question sans réponse
+      désigne une ligne à retravailler, ou à retirer.
+    </li>
+    <li>
+      Triez les questions : utile, hors sujet, fondée sur une erreur. L'assistant peut inventer une règle que
+      le CONTRIBUTING ne contient pas : vérifiez dans le fichier.
+    </li>
+    <li>
+      Écrivez vous-même la ligne « IA » de la description : quel outil, pour quoi, ce que vous avez gardé.
+    </li>
+  </ol>
+  <p>
+    Sans IA, le même exercice se fait avec un camarade : il lit le diff, pas vos explications, et pose
+    ses questions.
+  </p>
+</LLMActivity>
+
+## À retenir
+
+- On commence par ce qu'on utilise, dans un projet qui répond, par une contribution petite et souhaitée.
+- `origin` est votre fork, `upstream` le projet ; une branche par contribution, `main` reste intact.
+- Un signalement reproductible vaut souvent mieux qu'un correctif deviné.
+- La règle du projet sur l'IA se cherche, se respecte, et on n'envoie rien qu'on ne sache expliquer.
+- Contribuer engage : la licence du projet, votre nom en public, et parfois l'accord d'un employeur.
+
+<TeacherNote title="Contribuer à l'open source — atelier libre">
+
+**Quand :** à partir du S3, après 2.5.2. Hors programme, sans évaluation. La répétition convient aussi
+comme révision de Git en début de S3 ou avant le stage du S4.
+
+**Déroulé (3 h) :**
+1. Le tableau « Choisir un projet » : chaque binôme juge deux dépôts qu'il utilise, verdict en une phrase — 25 min
+2. Exercice du signalement, puis quiz sur le choix du projet — 15 min
+3. Revue de diff côté mainteneur, puis discussion : combien de temps y avez-vous passé ? — 20 min
+4. Partie 1, la répétition — 75 min
+5. Lecture de la règle sur l'IA d'un projet choisi, quiz correspondant — 15 min
+6. Partie 2 : choix d'une vraie issue et rédaction du commentaire, relu par un autre binôme **avant** envoi — 30 min
+
+**Ne demandez pas une pull request fusionnée à toute une promotion.** Trente contributions
+obligatoires le même jour, c'est exactement la charge décrite dans la page, et la fusion ne dépend pas de
+l'étudiant. Un signalement bien écrit, ou une contribution préparée et non envoyée, sont des résultats
+valables. Pas de compte GitHub obligatoire : la répétition n'en demande pas.
+
+**Erreurs fréquentes :**
+- Ajouter `upstream` avec l'adresse du fork : `git remote -v` montre deux fois le même dépôt.
+- Résoudre le conflit en gardant un seul côté : un des tests échoue, c'est le but.
+- Lancer `repetition.mjs` depuis `agenda-asso` : le script cherche `repetition/` dans le dossier courant.
+- Node antérieur à 22.18 : les fichiers `.ts` ne sont pas exécutés directement.
+- `git commit` ouvre un éditeur inattendu lors de la fusion : `--no-edit` l'évite.
+
+**À revérifier chaque rentrée :** les règles sur l'IA citées (lues le 22/12/2026) et l'étiquette `l10n-fr`.
+
+</TeacherNote>
