@@ -31,6 +31,19 @@ const DELAI_RESEAU = 3000; // au-delà, on montre la copie si elle existe (rése
 // sans service worker, rangé dans un sous-dossier de celui-ci).
 const IGNORES = ['modeles/', 'telechargements/', 'sae/', '2022-2026/'];
 
+/**
+ * fetch, en patientant si l'hébergeur répond 429 (« trop de requêtes ») : il limite les rafales, et
+ * toute une salle peut partager la même adresse IP.
+ */
+async function demander(requete, options) {
+  for (const attente of [1000, 3000]) {
+    const reponse = await fetch(requete, options);
+    if (reponse.status !== 429) return reponse;
+    await new Promise((ok) => setTimeout(ok, attente));
+  }
+  return fetch(requete, options);
+}
+
 // ── Installation : seulement la page de repli et la liste des pages (quelques Ko) ────────────────
 
 self.addEventListener('install', (event) => {
@@ -43,7 +56,7 @@ async function installerSocle() {
   const recus = [];
   for (const nom of ['hors-ligne.html', 'hors-ligne.json']) {
     const adresse = BASE + nom;
-    const reponse = await fetch(adresse, { cache: 'reload' });
+    const reponse = await demander(adresse, { cache: 'reload' });
     // Le site est envoyé fichier par fichier : sw.js peut arriver avant ces deux-là. Chacun se
     // termine par la version ; si elle manque, l'installation échoue, l'ancien service worker
     // reste en place et le navigateur réessaiera à la prochaine page.
@@ -102,7 +115,7 @@ async function servirPage(event) {
 
   try {
     const reponse = await (copie ? Promise.race([reseau, echouerApres(DELAI_RESEAU)]) : reseau);
-    if (reponse.status >= 500 && copie) throw new Error('serveur en panne');
+    if ((reponse.status >= 500 || reponse.status === 429) && copie) throw new Error('serveur en panne ou saturé');
     return reponse;
   } catch {
     if (!copie) return pageDeRepli();
@@ -112,7 +125,8 @@ async function servirPage(event) {
 }
 
 async function demanderPage(event, adresse) {
-  const reponse = (await event.preloadResponse) ?? (await fetch(event.request));
+  let reponse = await event.preloadResponse;
+  if (!reponse || reponse.status === 429) reponse = await demander(event.request);
   const type = reponse.headers.get('Content-Type') ?? '';
   if (reponse.ok && type.includes('text/html')) {
     event.waitUntil(rangerPage(adresse, reponse.clone())); // clone : un corps ne se lit qu'une fois
@@ -141,7 +155,7 @@ async function cacheDAbord(request) {
   servis.add(nomDe(request.url));
   const copie = await chercher(request.url);
   if (copie) return copie;
-  const reponse = await fetch(request);
+  const reponse = await demander(request);
   if (reponse.ok) await ranger(FICHIERS, request.url, reponse.clone());
   return reponse;
 }
@@ -168,7 +182,7 @@ self.addEventListener('message', (event) => {
 
 async function garder(page, fichiers) {
   if (!page.startsWith(BASE)) return;
-  const reponse = await fetch(page);
+  const reponse = await demander(page);
   if (reponse.ok && !reponse.redirected) await rangerPage(adresseDePage(page), reponse);
   const utiles = fichiers.filter((f) => f.startsWith(`${BASE}_astro/`) && !f.endsWith('.wasm'));
   await Promise.all(utiles.map((f) => cacheDAbord(new Request(f))));

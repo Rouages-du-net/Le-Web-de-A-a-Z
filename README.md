@@ -257,6 +257,10 @@ page. Un exemple qui appelle un nouveau service externe est à ajouter dans `bes
 Le site passe par Cloudflare, qui réécrit les adresses électroniques des pages (« Email Address Obfuscation ») et
 altère ainsi des exemples de code. Le build insère `<!--email_off-->` dans chaque page pour l'en empêcher.
 
+**Limite de l'hébergeur.** Constaté le 22/12/2026 sur le site en ligne : une rafale de requêtes venant d'une même
+adresse IP reçoit des réponses 429 (sans corps ni `Retry-After`). Le service worker et le téléchargement attendent
+et recommencent ; la première page ouverte, elle, n'est pas protégée. Une salle partage souvent une seule adresse.
+
 ### Arrêt d'urgence
 
 Si le service worker pose problème (page figée, site cassé chez des visiteurs) :
@@ -832,6 +836,9 @@ Règles, toujours valables après le passage :
     de l'établissement ; compléter 7.2.1 avec les années ouvertes à l'alternance.
 - [ ] **Lecture hors ligne** : l'essayer sur un iPhone et un téléphone Android (seul Chromium a été testé), et
   vérifier après publication qu'une adresse d'exemple reste lisible dans `annexes/cheatsheet-git` (Cloudflare).
+- [ ] **Réponses 429 en salle** : demander au support o2switch quelle protection limite les rafales, si elle voit
+  l'adresse du visiteur ou celle de Cloudflare, et si elle peut être relevée pour les fichiers statiques ; puis
+  essayer avec un groupe entier qui ouvre le même chapitre au même moment.
 - [ ] **Signalements** : créer les étiquettes `erreur` et `suggestion` dans le dépôt, et essayer un signalement réel.
 - [ ] Ses propres fiches de TD et TP, hors livre, à aligner sur la pondération du prologue (oral, modification
   en direct, preuves, journal de décisions, résultat).

@@ -138,6 +138,29 @@ async function perime(copie: Response, cache: string, mesure: Mesure): Promise<b
 
 /** Le contenu reçu n'est pas celui annoncé : le site est sans doute en cours de mise à jour. */
 export class SiteEnMiseAJour extends Error {}
+/** L'hébergeur refuse encore les requêtes (429) après plusieurs attentes. */
+export class ServeurSature extends Error {}
+
+const PARALLELE = 2; // l'hébergeur répond 429 aux rafales : peu de fichiers à la fois
+const ATTENTES = [2, 4, 8, 16, 30]; // secondes, si le serveur ne dit pas combien attendre (Retry-After)
+
+function patienter(secondes: number, signal: AbortSignal): Promise<void> {
+  return new Promise((ok, refuser) => {
+    const minuteur = setTimeout(ok, secondes * 1000);
+    signal.addEventListener('abort', () => (clearTimeout(minuteur), refuser(signal.reason)), { once: true });
+  });
+}
+
+/** fetch qui attend et recommence quand le serveur demande de ralentir. */
+async function demander(tache: Tache, cache: RequestCache, signal: AbortSignal, ralenti: () => void): Promise<Response> {
+  for (const attente of ATTENTES) {
+    const reponse = await fetch(tache.adresse, { signal, cache });
+    if (reponse.status !== 429 && reponse.status !== 503) return reponse;
+    ralenti();
+    await patienter(Math.min(Number(reponse.headers.get('Retry-After')) || attente, 60), signal);
+  }
+  throw new ServeurSature(tache.adresse);
+}
 
 async function empreinteDe(contenu: ArrayBuffer, page: boolean): Promise<string | undefined> {
   if (page) return /<meta name="empreinte" content="(\w+)"/.exec(new TextDecoder().decode(contenu))?.[1];
@@ -145,10 +168,10 @@ async function empreinteDe(contenu: ArrayBuffer, page: boolean): Promise<string 
   return Array.from(hachage, (o) => o.toString(16).padStart(2, '0')).join('').slice(0, 16);
 }
 
-async function recevoir(tache: Tache, signal: AbortSignal): Promise<void> {
+async function recevoir(tache: Tache, signal: AbortSignal, ralenti: () => void): Promise<void> {
   // « no-cache » : demander au serveur si la copie du navigateur est à jour ; « reload » : l'ignorer.
   for (const cache of ['no-cache', 'reload'] as const) {
-    const reponse = await fetch(tache.adresse, { signal, cache });
+    const reponse = await demander(tache, cache, signal, ralenti);
     if (!reponse.ok) continue;
     const contenu = await reponse.arrayBuffer();
     if ((await empreinteDe(contenu, tache.page)) !== tache.empreinte) continue;
@@ -163,7 +186,7 @@ async function recevoir(tache: Tache, signal: AbortSignal): Promise<void> {
 }
 
 /**
- * Télécharge ce qui manque à des parties, quatre fichiers à la fois. Interrompu (signal, réseau,
+ * Télécharge ce qui manque à des parties, deux fichiers à la fois. Interrompu (signal, réseau,
  * page fermée), ce qui est reçu reste enregistré : relancer reprend où l'on en était.
  */
 export async function telecharger(
@@ -171,6 +194,7 @@ export async function telecharger(
   catalogue: Catalogue,
   signal: AbortSignal,
   avancement: (recu: number, total: number) => void,
+  ralenti: () => void = () => {},
 ): Promise<void> {
   const taches = new Map<string, Tache>();
   for (const partie of parties) {
@@ -188,12 +212,12 @@ export async function telecharger(
   const ouvrier = async () => {
     for (let t = file.shift(); t; t = file.shift()) {
       arret.signal.throwIfAborted();
-      await recevoir(t, arret.signal);
+      await recevoir(t, arret.signal, ralenti);
       avancement((recu += t.transfert), total);
     }
   };
   try {
-    await Promise.all(Array.from({ length: 4 }, ouvrier));
+    await Promise.all(Array.from({ length: PARALLELE }, ouvrier));
   } catch (erreur) {
     arret.abort(); // un fichier a échoué : inutile de continuer les autres
     throw erreur;

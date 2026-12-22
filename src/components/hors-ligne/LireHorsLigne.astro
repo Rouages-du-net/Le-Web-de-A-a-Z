@@ -26,6 +26,7 @@ import { edition } from '@/edition';
     horsLignePossible,
     lireCatalogue,
     lisible,
+    ServeurSature,
     SiteEnMiseAJour,
     supprimer,
     taille,
@@ -162,11 +163,12 @@ import { edition } from '@/edition';
         const part = total ? recu / total : 1;
         jauge.value = part;
         pourcent.textContent = `${Math.floor(part * 100)} %, ${lisible(recu)} sur ${lisible(total)}`;
-      });
+      }, () => dire(`Le serveur demande de ralentir : le téléchargement de « ${ligne.titre} » continue, plus lentement. Gardez cette page ouverte.`));
       dire(`« ${ligne.titre} » est lisible hors ligne.`);
     } catch (erreur) {
       if (arret.signal.aborted) dire('Téléchargement annulé. Ce qui est déjà reçu est gardé : « Reprendre » le complète, « Supprimer » l\'efface.');
       else if (erreur instanceof SiteEnMiseAJour) dire('Le site est en cours de mise à jour. Rechargez cette page dans quelques minutes, puis reprenez le téléchargement.');
+      else if (erreur instanceof ServeurSature) dire('Le serveur reçoit trop de demandes, peut-être parce que toute une salle télécharge en même temps. Ce qui est déjà reçu est gardé : reprenez dans quelques minutes.');
       else if ((erreur as Error).name === 'QuotaExceededError') dire('Il n\'y a plus assez de place sur cet appareil. Supprimez une partie, ou libérez de la place.');
       else dire('Le réseau a été coupé. Ce qui est déjà reçu est gardé : reprenez quand il revient.');
     } finally {
