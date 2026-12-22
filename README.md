@@ -11,18 +11,20 @@ L'édition courante suit le **programme national de la LP-BUT MMI de 2027** (PN 
 Comptés sur le contenu par `npm run chiffres` (`scripts/chiffres-livre.mjs`, qui donne aussi le détail par
 partie et les règles de comptage), espace enseignant exclu.
 
-- **193 pages** de contenu (~87 000 lignes MDX), dont **162 chapitres** (ateliers et synthèses compris) et
+- **205 pages** de contenu (~92 000 lignes MDX), dont **169 chapitres** (ateliers et synthèses compris) et
   7 pages de SAÉ
-- 🎮 **199 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **333 quiz prédictifs**
-- 🤖 **129 activités LLM** (composant `LLMActivity`) (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+- 🎮 **207 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **351 quiz prédictifs**
+- 🤖 **135 activités LLM** (composant `LLMActivity`) (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+- 🧰 **Partie 7, « Au-delà du programme »** (facultative, sans AC ni volume horaire) : déboguer, lire une documentation, durer dans le métier, se présenter, entretien technique, travail en indépendant, open source
+- 📴 **Lecture hors ligne**, bouton « Signaler une erreur » et **test de positionnement** à l'entrée de chaque semestre
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
 - 👨‍🏫 **Notes enseignant** sur chaque chapitre (timing, erreurs fréquentes, barèmes) et **plans de séances** par ressource du PN
 - 🧭 **Parcours en spirale** : encadrés « Réactiver », révision espacée des quiz, synthèses cumulatives
 - 📦 **6 projets** de départ et corrigés téléchargeables, **12 ateliers** guidés au S5, sujets de SAÉ avec grilles
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **10 annexes** : glossaire (214 termes), cheatsheets CSS/JS/Git, boîte à outils du développeur, mapping AC ↔ chapitres, du PN 2022 au PN 2027, legacy vs moderne, bibliothèque du développeur, spirales du livre
+- 📎 **12 annexes** : glossaire (218 termes), glossaire anglais-français, cheatsheets CSS/JS/Git/débogage, boîte à outils du développeur, mapping AC ↔ chapitres, du PN 2022 au PN 2027, legacy vs moderne, bibliothèque du développeur, spirales du livre
 
 ## Stack technique
 
@@ -52,6 +54,8 @@ npm run check:playgrounds  # exécute les playgrounds dans Chromium (après le b
 npm run check:a11y   # audit axe WCAG 2.2 A/AA, thèmes clair et sombre (après le build)
 npm run check:ac     # codes d'AC cités en texte brut (-- --strict : en erreur s'il en reste, comme en CI)
 npm run check:numeros  # numéros de chapitre cités (« voir 4.3.5 ») comparés aux pages (en erreur s'il y en a un faux)
+npm run test:hors-ligne  # lecture hors ligne de bout en bout dans Chromium (après le build)
+npm run test:independant # calcul de prix et sources des chiffres du chapitre 7.2.3 (Node seul)
 npm run test:progression  # sauvegarde de progression et résultats des revues de diff (Node seul, sans build)
 npm run chiffres     # chiffres du livre par partie (pages, chapitres, playgrounds, quiz, activités IA)
 npm run modele:telecharger  # poids du modèle de ModeleLocal dans public/modeles/ (237 Mo, sha256 vérifié ; facultatif)
@@ -61,7 +65,7 @@ npx @lhci/cli@0.16.1 autorun  # budgets Lighthouse (après le build ; CHROME_PAT
 
 Le workflow `.github/workflows/tests.yml` lance ces vérifications sur chaque pull request. Pour rester sous 5 minutes
 environ, les vérifications longues tournent dans des jobs parallèles : le job « tests » (AC, numéros,
-`test:progression`, types, MDX, build, projets, PDF, liens, Lighthouse), le job « pages » (playgrounds, puis axe
+`test:progression`, `test:independant`, types, MDX, build, projets, lecture hors ligne, PDF, liens, Lighthouse), le job « pages » (playgrounds, puis axe
 en thème clair et en thème sombre, un job chacun) et le job « edition-sous-chemin ». `check:playgrounds` et
 `check:a11y` ouvrent plusieurs onglets à la fois : `PW_CONCURRENCE` (par défaut le nombre de cœurs, au plus 4 ;
 `PW_CONCURRENCE=1` pour le parcours page par page) ; leur rapport ne dépend pas de cette valeur.
@@ -230,6 +234,55 @@ corriger l'édition figée plus tard (lien mort, coquille), déplacer le tag sur
   d'information ; il n'est pas vérifié à la restauration, et les fichiers plus anciens (sans ce champ)
   restent acceptés.
 
+## Lire hors ligne
+
+Le site a un service worker écrit à la main (`src/hors-ligne/sw.js`), sans bibliothèque. Les 50 dernières pages
+ouvertes restent lisibles sans réseau ; la page `/lire-hors-ligne/` télécharge une partie ou tout le livre, à la
+demande, en annonçant la taille. Avec du réseau, c'est toujours la version en ligne qui s'affiche (la copie ne sert
+qu'après un échec, une erreur du serveur ou 3 secondes d'attente).
+
+| Fichier | Rôle |
+|---|---|
+| `src/hors-ligne/sw.js` | service worker, publié en `/sw.js` |
+| `src/hors-ligne/repli.html` | page affichée hors ligne quand la page demandée n'est pas enregistrée |
+| `src/hors-ligne/integration.mjs` | au build : empreinte de chaque page, tailles et liste des parties (`hors-ligne.json`), version |
+| `src/hors-ligne/etat.mjs` | bouton d'arrêt d'urgence |
+| `src/lib/hors-ligne.ts` | inscription et téléchargement, côté page |
+
+Jamais interceptés : `/modeles/`, les `.wasm`, les PDF et .zip, `/2022-2026/`, les autres sites. L'édition PN 2022
+n'a pas de service worker. Les parties proposées viennent de la barre latérale : rien à faire pour une nouvelle
+page. Un exemple qui appelle un nouveau service externe est à ajouter dans `besoinDuReseau()`
+(`src/components/hors-ligne/AvisHorsLigne.astro`). Le service worker n'est pas actif avec `npm run dev`.
+
+Le site passe par Cloudflare, qui réécrit les adresses électroniques des pages (« Email Address Obfuscation ») et
+altère ainsi des exemples de code. Le build insère `<!--email_off-->` dans chaque page pour l'en empêcher.
+
+### Arrêt d'urgence
+
+Si le service worker pose problème (page figée, site cassé chez des visiteurs) :
+
+1. Dans `src/hors-ligne/etat.mjs`, remplacer `'actif'` par `'arret'`, puis pousser sur `main`.
+2. Le déploiement publie à la place de `/sw.js` un fichier qui efface les copies et se désinscrit. Chaque visiteur
+   le reçoit à sa prochaine page ouverte avec du réseau. La progression n'est pas touchée.
+3. Vérifier : `curl -sI https://web-a-z.rouages.net/sw.js` doit répondre `cache-control: no-store`, et
+   `curl -s https://web-a-z.rouages.net/sw.js` commencer par « Arrêt d'urgence ». Sinon, purger `/sw.js` dans
+   Cloudflare.
+4. Laisser ce fichier en ligne plusieurs mois. Pour réactiver après correction, remettre `'actif'`.
+
+**Ne jamais supprimer `sw.js` du serveur** : un fichier absent (404) laisse l'ancien service worker en place chez
+tous. Sans attendre un déploiement : dans le gestionnaire de fichiers de cPanel, remplacer le contenu de `sw.js`
+par celui de `src/hors-ligne/sw-arret.js`, puis faire quand même l'étape 1 (l'envoi FTP ne voit pas les
+modifications faites à la main). `npm run test:hors-ligne` vérifie cet arrêt.
+
+## Signaler une erreur
+
+Le pied de page de chaque page de contenu (édition courante) propose « Signaler une erreur dans cette page »
+(`src/components/signalement/SignalerErreur.astro`) : une issue GitHub préremplie, ou « Copier le signalement »
+pour qui n'a pas de compte, à transmettre à son enseignant·e. Rien n'est envoyé automatiquement, et la page
+rappelle que l'issue est publique. Formulaires dans `.github/ISSUE_TEMPLATE/` : ne pas renommer les champs `page`,
+`version` et `constat` d'`erreur.yml`, remplis par l'adresse du lien. Étiquettes à créer dans le dépôt : `erreur`,
+`suggestion`.
+
 ## Mode enseignant et progression
 
 - **Notes enseignant** (`<TeacherNote>`) : masquées par défaut. Le bouton « 👨‍🏫 Notes enseignant » de l'en-tête
@@ -283,6 +336,12 @@ corriger l'édition figée plus tard (lien mort, coquille), déplacer le tag sur
   La décompression utilise `fflate` (version exacte), chargé à la demande seulement quand une archive est déposée.
   Usage **formatif** : un fichier est un instantané que l'étudiant peut modifier. La page rappelle les règles RGPD
   (traitement local, minimisation, pas de conservation au-delà du semestre).
+- **Test de positionnement** (`/positionnement/`) : 12 à 15 questions tirées des quiz des semestres précédents, pour
+  entrer au S2 à S6, puis un parcours de rattrapage ; ni note ni score. Table unique :
+  `src/components/progress/positionnement-table.ts` (aucune question recopiée). Après l'ajout d'un quiz au milieu
+  d'un chapitre, le build s'arrête et signale les rangs à corriger. Les réponses ont leur propre clé locale et
+  n'entrent pas dans le fichier de sauvegarde, que l'enseignant peut ramasser : le test n'est pas une évaluation.
+- **Partie 7, facultative** : affichée à part dans `/progression/` et le tableau de classe, hors totaux et moyennes.
 - **Révision espacée** (section « À revoir » de `/progression/`) : le livre est en spirale (annexe
   « Les spirales du livre », `annexes/spirales.mdx`), et la page propose chaque semaine 5 à 10 quiz déjà
   tentés : ratés d'abord (les plus anciens en tête), puis réussis arrivés à échéance, complétés au besoin
@@ -491,6 +550,7 @@ src/
 │   ├── 05-autonomie-professionnelle/ # S5 — architecture full stack, intégrer l'IA, dispositifs interactifs,
 │   │                                 #      déploiement continu, projet intégrateur, 12 ateliers, compléments
 │   ├── 06-vers-le-metier/            # S6 — stratégie de test, réalité augmentée, livrer, stage final et PAÉ
+│   ├── 07-au-dela-du-programme/      # Facultatif, hors programme : déboguer, documentation, CV, entretien, indépendant, open source
 │   ├── annexes/                      # Glossaire, aide-mémoire, boîte à outils, mapping AC, spirales…
 │   └── enseignant/                   # Espace enseignant : accueil, tableau de classe (progression du groupe)
 │   (chaque partie S1-S4 a aussi un groupe « Projets du semestre » : sujets de SAÉ et grilles)
@@ -501,7 +561,8 @@ src/
 │   ├── progress/                     # « Ma progression », révision espacée, tableau de classe
 │   ├── programme/                    # Tableaux des annexes sur le PN (générés depuis src/data/)
 │   └── layout/                       # ExerciseBlock, ProjetTelechargeable, LienEditionPn2022
-├── data/                             # PN 2027, correspondance 2022 → 2027, couverture, pages déplacées
+├── data/                             # PN 2027, correspondance 2022 → 2027, couverture, pages déplacées, chiffres du 7.2.3
+├── hors-ligne/                       # Service worker, page de repli, arrêt d'urgence
 └── lib/                              # Progression (localStorage), numérotation des quiz, pages déplacées
 projets/                              # Projets de départ et corrigés, archivés en .zip au déploiement
 docs/                                 # Documents internes (non publiés), voir docs/README.md ; analyses du PN 2027 dans docs/pn-2027/
@@ -762,6 +823,16 @@ Règles, toujours valables après le passage :
     `application/octet-stream`, filtrage), profils effacés à la déconnexion (le cache du navigateur repart alors
     de zéro à chaque séance) ;
   - essayer sur Firefox, Safari (macOS et iPhone) et un téléphone Android : seul Chromium a été testé.
+- [ ] **Partie 7** :
+  - faire relire 7.2.3 (travail en indépendant) par un·e juriste ou un·e collègue de gestion, d'abord la clause de
+    cession et le devis corrigé, puis les paragraphes de droit de 7.2.1, 7.2.2 et 7.2.4 ;
+  - **en janvier et en juillet**, mettre à jour `src/data/independant.ts` (taux, seuils, pénalités), puis les
+    montants de 7.2.2 (gratification de stage, Smic, apprentissage) ;
+  - **à chaque rentrée**, revérifier les numéros d'aide en tête de 7.1.3 et y ajouter le service de santé étudiante
+    de l'établissement ; compléter 7.2.1 avec les années ouvertes à l'alternance.
+- [ ] **Lecture hors ligne** : l'essayer sur un iPhone et un téléphone Android (seul Chromium a été testé), et
+  vérifier après publication qu'une adresse d'exemple reste lisible dans `annexes/cheatsheet-git` (Cloudflare).
+- [ ] **Signalements** : créer les étiquettes `erreur` et `suggestion` dans le dépôt, et essayer un signalement réel.
 - [ ] Ses propres fiches de TD et TP, hors livre, à aligner sur la pondération du prologue (oral, modification
   en direct, preuves, journal de décisions, résultat).
 
@@ -769,8 +840,8 @@ Règles, toujours valables après le passage :
 
 - L'AC du PN 2022 sur le nom, l'identité et la forme juridique d'une entreprise (compétence Entreprendre), devenu en partie AC31.04 en 2027 : relève
   des ressources d'entrepreneuriat et de gestion de projet, pas du livre.
-- Applications mobiles natives : présentées en ouverture (5.7.1, complément PWA), sans atelier dédié, alors que
-  R5.DWeb-DI.09 les cite.
+- Applications mobiles natives : présentées en ouverture (5.7.1) ; l'atelier 35 traite l'application mobile
+  avec les outils du web, pas en Swift ni en Kotlin.
 
 ## Contexte
 
