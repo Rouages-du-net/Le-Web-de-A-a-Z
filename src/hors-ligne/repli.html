@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page non enregistrée | Le Web de A à Z</title>
+<!-- Page de repli du service worker : tout est dans ce fichier, puisqu'il n'y a pas de réseau. -->
+<style>
+  :root { --fond: #fff; --texte: #1f2937; --discret: #4b5563; --lien: #1d4ed8; --bord: #d1d5db; color-scheme: light; }
+  [data-theme='dark'] { --fond: #17181c; --texte: #f3f4f6; --discret: #c0c5ce; --lien: #93c5fd; --bord: #4b5563; color-scheme: dark; }
+  body { margin: 0 auto; max-width: 42rem; padding: 1.5rem 1rem 3rem; font: 1rem/1.6 system-ui, sans-serif; background: var(--fond); color: var(--texte); }
+  html { background: var(--fond); }
+  h1 { font-size: 1.6rem; line-height: 1.2; }
+  h2 { font-size: 1.05rem; margin: 1.5rem 0 .25rem; }
+  a { color: var(--lien); }
+  ul { margin: 0; padding-left: 1.25rem; }
+  li { padding: .15rem 0; }
+  button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--bord); border-radius: .5rem; background: transparent; color: inherit; cursor: pointer; }
+  .discret { color: var(--discret); font-size: .9rem; }
+</style>
+<script>
+  try {
+    const theme = localStorage.getItem('starlight-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = theme;
+  } catch {}
+</script>
+</head>
+<body>
+<main>
+  <h1 id="titre">Cette page n'est pas enregistrée sur cet appareil</h1>
+  <p>Le réseau ne répond pas, et vous n'avez pas encore ouvert ni téléchargé cette page. Votre progression n'est pas perdue.</p>
+  <p><button type="button" id="reessayer">Réessayer</button></p>
+  <div id="liste" aria-live="polite"><p>Recherche des pages enregistrées…</p></div>
+  <p class="discret">Avec du réseau, la page <a href="__BASE__lire-hors-ligne/">Lire hors ligne</a> permet de télécharger une partie entière.</p>
+</main>
+<script>
+  // Le service worker garde l'adresse demandée : recharger suffit quand le réseau revient.
+  document.getElementById('reessayer').addEventListener('click', () => location.reload());
+  if (!location.pathname.endsWith('/hors-ligne.html')) addEventListener('online', () => location.reload());
+
+  (async () => {
+    const liste = document.getElementById('liste');
+    const enregistrees = new Set();
+    for (const nom of await caches.keys()) {
+      if (!nom.startsWith('livre-hors-ligne:')) continue;
+      for (const requete of await (await caches.open(nom)).keys()) enregistrees.add(new URL(requete.url).pathname);
+    }
+    const { parties } = await (await fetch('__BASE__hors-ligne.json')).json();
+    const ici = location.pathname.replace(/\/?$/, '/');
+    liste.textContent = '';
+    let total = 0;
+    for (const { titre, pages } of parties) {
+      const demandee = pages.find((p) => '__BASE__' + p.chemin === ici);
+      if (demandee) document.getElementById('titre').textContent = `« ${demandee.titre} » n'est pas enregistrée sur cet appareil`;
+      const disponibles = pages.filter((p) => enregistrees.has('__BASE__' + p.chemin));
+      if (!disponibles.length) continue;
+      total += disponibles.length;
+      const h2 = document.createElement('h2');
+      h2.textContent = titre;
+      const ul = document.createElement('ul');
+      for (const { chemin, titre: titrePage } of disponibles) {
+        const a = document.createElement('a');
+        a.href = '__BASE__' + chemin;
+        a.textContent = titrePage;
+        const li = document.createElement('li');
+        li.append(a);
+        ul.append(li);
+      }
+      liste.append(h2, ul);
+    }
+    const p = document.createElement('p');
+    p.textContent = total === 0 ? 'Aucune page du livre n\'est enregistrée pour l\'instant.'
+      : total === 1 ? 'Une page du livre est lisible sans réseau :' : `${total} pages du livre sont lisibles sans réseau :`;
+    liste.prepend(p);
+  })().catch(() => {
+    document.getElementById('liste').textContent = 'La liste des pages enregistrées n\'a pas pu être lue.';
+  });
+</script>
+</body>
+</html>
+<!-- version __VERSION__ -->

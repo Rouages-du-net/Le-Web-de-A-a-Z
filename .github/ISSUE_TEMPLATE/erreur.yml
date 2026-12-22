@@ -1,7 +1,15 @@
-name: Signaler une erreur
-description: Une coquille, un fait inexact, un exemple qui ne marche pas, une explication confuse
+# Ouvert depuis le pied de page du site (src/components/signalement/SignalerErreur.astro), qui préremplit
+# par l'adresse les champs title, page, version et constat : ne pas renommer ces `id` sans l'y changer.
+name: Erreur dans une page
+description: Une coquille, un fait inexact, un quiz faux, une explication confuse
+title: 'Erreur : '
 labels: [erreur]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **Ce signalement sera public.** N'y mettez aucune donnée personnelle (nom, adresse électronique,
+        numéro, nom de votre établissement, capture où l'on vous reconnaît).
   - type: input
     id: page
     attributes:
@@ -9,6 +17,11 @@ body:
       description: Adresse de la page (https://web-a-z.rouages.net/…)
     validations:
       required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de la page
+      description: Date « Mis à jour » en bas de la page (remplie d'avance depuis le site)
   - type: dropdown
     id: type
     attributes:
@@ -16,7 +29,6 @@ body:
       options:
         - Fait technique inexact
         - Quiz dont la réponse ou l'explication est fausse
-        - Playground ou exemple qui ne fonctionne pas
         - Explication confuse
         - Coquille, orthographe
         - Accessibilité du site
@@ -34,7 +46,3 @@ body:
     attributes:
       label: Ce qui devrait être écrit, ou ce qui devrait se passer
       description: Avec une source si c'est un fait technique (MDN, spécification, documentation officielle)
-  - type: input
-    id: navigateur
-    attributes:
-      label: Navigateur et appareil (pour un playground)

@@ -1,0 +1,42 @@
+name: Lien ou exemple cassé
+description: Un lien qui ne mène nulle part, un exemple ou un téléchargement qui ne fonctionne pas
+title: 'Cassé : '
+labels: [erreur]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Ce signalement sera public.** N'y mettez aucune donnée personnelle (nom, adresse électronique,
+        numéro, nom de votre établissement, capture où l'on vous reconnaît).
+  - type: input
+    id: page
+    attributes:
+      label: Page concernée
+      description: Adresse de la page (https://web-a-z.rouages.net/…)
+    validations:
+      required: true
+  - type: dropdown
+    id: quoi
+    attributes:
+      label: Qu'est-ce qui ne fonctionne pas ?
+      options:
+        - Un lien vers une autre page du livre
+        - Un lien vers un autre site
+        - Un exemple interactif (playground)
+        - Un fichier à télécharger (PDF, .zip, données)
+        - La lecture hors ligne
+        - Autre
+    validations:
+      required: true
+  - type: textarea
+    id: constat
+    attributes:
+      label: Ce qui se passe
+      description: Le texte du lien ou le titre de l'exemple, ce que vous avez fait, le message d'erreur affiché
+    validations:
+      required: true
+  - type: input
+    id: navigateur
+    attributes:
+      label: Navigateur et appareil
+      placeholder: "Ex. : Firefox 148 sur Windows, Safari sur iPhone"

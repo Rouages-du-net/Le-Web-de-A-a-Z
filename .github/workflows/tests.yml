@@ -33,6 +33,9 @@ jobs:
       # Rapide, Node seul : sauvegarde de progression et résultats des revues de diff
       - name: Sauvegarde de progression (export, import, fusion)
         run: npm run test:progression
+      # Rapide, Node seul : calcul de prix et sources des chiffres du chapitre 7.2.3
+      - name: Chiffres du travail en indépendant
+        run: npm run test:independant
       - name: Types et diagnostics Astro
         run: npm run check
       - name: Pages MDX (syntaxe, imports, exemples)
@@ -43,6 +46,9 @@ jobs:
         run: npm run zip
       - name: Navigateur pour les tests (Chromium)
         run: npx playwright install --with-deps chromium
+      # Service worker de bout en bout : coupure du réseau, téléchargement, mise à jour, arrêt d'urgence
+      - name: Lecture hors ligne
+        run: npm run test:hors-ligne
       # Cohérence avec les pages, puis npm ci et tests de chaque projet, comme après téléchargement
       - name: Projets de départ et corrigés (installation, tests)
         run: npm run check:projets
