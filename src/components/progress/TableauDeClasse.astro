@@ -1,6 +1,7 @@
 ---
 // Tableau de classe (Espace enseignant) : fournit au composant React le même catalogue que
-// « Ma progression » (chapitres des parties, nombre de quiz par page, liste des quiz), construit au build.
+// « Ma progression » (chapitres des parties, nombre de quiz par page, liste des quiz), construit au build ;
+// la partie facultative y est marquée (`optional`) et n'entre pas dans les totaux.
 // Le composant ne s'exécute que dans le navigateur (client:only) : les fichiers ramassés n'en sortent pas.
 import TableauDeClasse from './TableauDeClasse';
 import { buildCatalogue } from './catalogue';
@@ -144,4 +145,5 @@ const { parts, quizzes, revues } = await buildCatalogue();
     font-weight: 600;
     cursor: pointer;
   }
+  [data-section='facultatif'] h2 + p { margin-bottom: 0.75rem; }
 </style>

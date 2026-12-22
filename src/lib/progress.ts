@@ -34,6 +34,9 @@
 // Revues de diff (AICodeReview format="diff") : leurs résultats restent sous leur propre clé
 // (src/lib/resultats-revues.ts) ; le fichier de sauvegarde les porte dans le champ facultatif
 // `revuesDiff`, que la restauration réécrit dans cette clé.
+//
+// Test de positionnement : ses réponses restent sous leur propre clé et n'entrent ni dans la
+// progression ni dans le fichier de sauvegarde (raisons dans src/lib/positionnement.ts).
 
 import { edition } from '@/edition';
 import { CHEMINS_DEPLACES, QUIZ_DEPLACES } from '@/data/chemins-deplaces';
@@ -47,6 +50,7 @@ import {
   deplacerResultats,
   type ResultatRevue,
 } from '@/lib/resultats-revues';
+import { effacerPositionnement } from '@/lib/positionnement';
 
 const DEPLACEMENTS: TablesDeplacement = { chemins: CHEMINS_DEPLACES, quiz: QUIZ_DEPLACES };
 
@@ -273,9 +277,16 @@ export interface ReviewCandidate {
   id: string;
   /** chemin de la page */
   path: string;
-  /** 0 = prologue, 1 à 6 = semestre */
+  /** 0 = prologue, 1 à 6 = semestre, 7 = partie facultative « Au-delà du programme » */
   semester: number;
 }
+
+/** Partie facultative : hors semestre, elle peut se lire à tout moment du parcours. */
+export const SEMESTRE_FACULTATIF = 7;
+
+/** « Prologue », « S3 », « Facultatif ». */
+export const semesterLabel = (s: number) =>
+  s === 0 ? 'Prologue' : s >= SEMESTRE_FACULTATIF ? 'Facultatif' : `S${s}`;
 
 /**
  * Choisit les quiz à revoir parmi ceux déjà tentés et encore présents dans le livre :
@@ -284,7 +295,9 @@ export interface ReviewCandidate {
  * 3. pour atteindre REVIEW_MIN, des réussis pas encore échus, non tentés depuis 7 jours,
  *    les plus proches de l'échéance d'abord.
  * Au moins deux quiz (s'il y en a) viennent d'un semestre antérieur au plus récent des quiz tentés,
- * et pas plus de deux par page tant que d'autres pages ont des candidats.
+ * et pas plus de deux par page tant que d'autres pages ont des candidats. Les quiz de la partie
+ * facultative se révisent comme les autres, mais ne disent rien du semestre en cours : une étudiante
+ * du S1 qui en a fait un n'est pas « au semestre 7 ».
  */
 export function selectReview(
   quizzes: Record<string, QuizResult>,
@@ -313,7 +326,7 @@ export function selectReview(
   const ordered = [...due.map((d) => d.c), ...fillers.map((f) => f.c)];
   const rank = new Map(ordered.map((c, i) => [c.id, i]));
 
-  const current = Math.max(...known.map((c) => c.semester));
+  const current = Math.max(...known.map((c) => c.semester).filter((s) => s < SEMESTRE_FACULTATIF)); // -Infinity si aucun
   const picked: ReviewCandidate[] = [];
   const perPage = new Map<string, number>();
   const take = (c: ReviewCandidate) => {
@@ -620,6 +633,7 @@ export function resetProgress() {
     /* rien à faire */
   }
   effacerResultats(); // revues de diff : clé à part, effacée aussi (poste partagé)
+  effacerPositionnement(); // test de positionnement : idem
   save(empty());
 }
 
