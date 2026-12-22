@@ -21,12 +21,14 @@ if (!fs.existsSync(path.join(DIST, 'hors-ligne.json'))) {
 
 // ── Serveur dont on commande les pannes ──
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png' };
-const etat = { coupe: false, delai: 0, remplaces: new Map(), demandes: [] };
+const etat = { coupe: false, delai: 0, remplaces: new Map(), demandes: [], refuser: () => false };
 const serveur = http.createServer(async (req, res) => {
   if (etat.coupe) return req.socket.destroy();
   const chemin = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   etat.demandes.push(chemin);
   if (etat.delai) await new Promise((ok) => setTimeout(ok, etat.delai));
+  // Hébergeur qui limite les rafales : 429, sans corps, comme observé en ligne
+  if (etat.refuser(chemin)) return res.writeHead(429, { 'Content-Type': 'text/html' }).end();
   const f = (chemin.endsWith('/') ? `${chemin}index.html` : chemin).slice(1);
   const disque = path.join(DIST, f);
   const corps = etat.remplaces.get(f) ?? (fs.existsSync(disque) && fs.statSync(disque).isFile() ? fs.readFileSync(disque) : null);
@@ -115,6 +117,18 @@ test('réseau revenu : la version en ligne s\'affiche, jamais la copie', async (
   etat.remplaces.delete(`${VUE.slice(1)}index.html`);
 });
 
+test('serveur saturé (429) : la copie s\'affiche, une page jamais vue est redemandée', async () => {
+  etat.refuser = () => true;
+  await page.goto(site + VUE);
+  assert.match(await titre(), /Flexbox/);
+  let refus = 1;
+  etat.refuser = (c) => c === '/04-specialisation/' && refus-- > 0;
+  const reponse = await page.goto(`${site}/04-specialisation/`);
+  assert.equal(reponse.status(), 200);
+  assert.ok(refus < 1);
+  etat.refuser = () => false;
+});
+
 test('édition PN 2022 : ni interceptée, ni enregistrée', async () => {
   await page.goto(site + ARCHIVE);
   assert.equal(await titre(), 'PN 2022');
@@ -134,8 +148,13 @@ test('téléchargement d\'une partie : taille annoncée, annulation, reprise', a
   await attendre('progression', async () => (await page.locator('.hl-barre progress').evaluate((p) => p.value)) > 0);
   await partie.locator('.hl-principal', { hasText: 'Annuler' }).click();
   etat.delai = 0;
+  // Reprise sur un serveur qui refuse une partie des requêtes : elle ralentit, et va au bout
+  let n = 0;
+  etat.refuser = () => ++n % 12 === 3;
   await partie.locator('.hl-principal', { hasText: 'Reprendre' }).click();
-  await page.locator(`li[data-partie="${petite.id}"][data-etat="complete"]`).waitFor();
+  await page.locator('.hl-message', { hasText: 'demande de ralentir' }).waitFor();
+  await page.locator(`li[data-partie="${petite.id}"][data-etat="complete"]`).waitFor({ timeout: 60000 });
+  etat.refuser = () => false;
   const contenu = await caches_();
   assert.equal(contenu[`partie:${petite.id}`].length, petite.pages.length);
   assert.deepEqual(petite.fichiers.filter((f) => !contenu.fichiers.includes(`/${f}`)), []);
