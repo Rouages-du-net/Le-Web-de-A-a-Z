@@ -168,7 +168,7 @@ import { edition } from '@/edition';
     } catch (erreur) {
       if (arret.signal.aborted) dire('Téléchargement annulé. Ce qui est déjà reçu est gardé : « Reprendre » le complète, « Supprimer » l\'efface.');
       else if (erreur instanceof SiteEnMiseAJour) dire('Le site est en cours de mise à jour. Rechargez cette page dans quelques minutes, puis reprenez le téléchargement.');
-      else if (erreur instanceof ServeurSature) dire('Le serveur reçoit trop de demandes, peut-être parce que toute une salle télécharge en même temps. Ce qui est déjà reçu est gardé : reprenez dans quelques minutes.');
+      else if (erreur instanceof ServeurSature) dire('Le serveur refuse les demandes pour le moment. Ce qui est déjà reçu est gardé : reprenez dans quelques minutes.');
       else if ((erreur as Error).name === 'QuotaExceededError') dire('Il n\'y a plus assez de place sur cet appareil. Supprimez une partie, ou libérez de la place.');
       else dire('Le réseau a été coupé. Ce qui est déjà reçu est gardé : reprenez quand il revient.');
     } finally {
