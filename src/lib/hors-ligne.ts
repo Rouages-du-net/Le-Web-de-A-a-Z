@@ -141,7 +141,7 @@ export class SiteEnMiseAJour extends Error {}
 /** L'hébergeur refuse encore les requêtes (429) après plusieurs attentes. */
 export class ServeurSature extends Error {}
 
-const PARALLELE = 2; // l'hébergeur répond 429 aux rafales : peu de fichiers à la fois
+const PARALLELE = 2; // peu de fichiers à la fois, pour ménager le serveur
 const ATTENTES = [2, 4, 8, 16, 30]; // secondes, si le serveur ne dit pas combien attendre (Retry-After)
 
 function patienter(secondes: number, signal: AbortSignal): Promise<void> {

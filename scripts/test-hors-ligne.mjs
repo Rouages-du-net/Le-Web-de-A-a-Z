@@ -9,6 +9,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { DIST } from './lib-serveur.mjs';
@@ -27,7 +28,7 @@ const serveur = http.createServer(async (req, res) => {
   const chemin = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   etat.demandes.push(chemin);
   if (etat.delai) await new Promise((ok) => setTimeout(ok, etat.delai));
-  // Hébergeur qui limite les rafales : 429, sans corps, comme observé en ligne
+  // Hébergeur qui limite les rafales : 429, comme Tiger Protect d'o2switch face aux robots
   if (etat.refuser(chemin)) return res.writeHead(429, { 'Content-Type': 'text/html' }).end();
   const f = (chemin.endsWith('/') ? `${chemin}index.html` : chemin).slice(1);
   const disque = path.join(DIST, f);
@@ -45,9 +46,21 @@ etat.remplaces.set('2022-2026/index.html', '<!doctype html><title>Archive</title
 const catalogue = JSON.parse(lire('hors-ligne.json'));
 const petite = catalogue.parties.find((p) => p.id === '06-vers-le-metier');
 
-const navigateur = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
-const contexte = await navigateur.newContext({ locale: 'fr-FR' });
-let page = await contexte.newPage();
+const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'test-hors-ligne-'));
+let contexte, page;
+async function ouvrirNavigateur() {
+  contexte = await chromium.launchPersistentContext(profil, { locale: 'fr-FR', executablePath: process.env.PW_CHROMIUM || undefined });
+  page = contexte.pages()[0] ?? (await contexte.newPage());
+}
+/**
+ * Ferme puis rouvre le navigateur, avec le même profil. Nécessaire pour changer de service worker :
+ * Playwright s'y attache comme un débogueur, et Chromium peut alors garder l'ancien indéfiniment.
+ */
+async function relancerNavigateur() {
+  await contexte.close();
+  await ouvrirNavigateur();
+}
+await ouvrirNavigateur();
 
 const couper = async (oui) => {
   etat.coupe = oui;
@@ -197,8 +210,7 @@ test('mise à jour complète : elle attend la fermeture des onglets, puis nettoi
   await page.goto(site + VUE);
   await attendre('nouvelle version en attente', () => page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting)));
   assert.ok(SOCLE_V1 in (await caches_()));
-  await page.close();
-  page = await contexte.newPage();
+  await relancerNavigateur();
   // Le navigateur active la nouvelle version peu après la fermeture du dernier onglet
   await attendre('nouvelle version active', async () => {
     await page.goto(site + VUE);
@@ -222,6 +234,12 @@ test('suppression d\'une partie : ses pages disparaissent, pas la progression', 
 test('arrêt d\'urgence : service worker désinscrit, copies effacées, site intact', async () => {
   etat.remplaces.set('sw.js', fs.readFileSync(new URL('../src/hors-ligne/sw-arret.js', import.meta.url)));
   await page.goto(site + VUE);
+  await attendre('arrêt reçu', () => page.evaluate(async () => {
+    const i = await navigator.serviceWorker.getRegistration();
+    return !i || Boolean(i.waiting);
+  }));
+  await relancerNavigateur();
+  await page.goto(site + ARCHIVE); // page sans le code du livre : elle n'inscrit rien
   await attendre('désinscription', () =>
     page.evaluate(async () => !(await navigator.serviceWorker.getRegistrations()).length && !(await caches.keys()).length));
   assert.equal(await page.evaluate(() => localStorage.getItem('web-a-z:temoin')), 'intact');
@@ -244,7 +262,8 @@ for (const [nom, f] of etapes) {
     break;
   }
 }
-await navigateur.close();
+await contexte.close();
+fs.rmSync(profil, { recursive: true, force: true });
 serveur.close();
 serveur.closeAllConnections();
 process.exit(echec ? 1 : 0);

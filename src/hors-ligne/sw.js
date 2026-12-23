@@ -32,8 +32,8 @@ const DELAI_RESEAU = 3000; // au-delà, on montre la copie si elle existe (rése
 const IGNORES = ['modeles/', 'telechargements/', 'sae/', '2022-2026/'];
 
 /**
- * fetch, en patientant si l'hébergeur répond 429 (« trop de requêtes ») : il limite les rafales, et
- * toute une salle peut partager la même adresse IP.
+ * fetch, en patientant si l'hébergeur répond 429 (« trop de requêtes ») : sa protection
+ * contre les robots peut se tromper de cible.
  */
 async function demander(requete, options) {
   for (const attente of [1000, 3000]) {
