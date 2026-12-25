@@ -1,0 +1,528 @@
+---
+title: "Créer avec l'IA"
+description: "Choisir quand utiliser une IA générative, critiquer un texte, une image, un son ou une vidéo générés, et dire clairement au public ce qui a été produit avec une IA"
+sidebar:
+  order: 3
+  badge:
+    text: R1.18
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/01-fondations/07-comprendre-l-ia/03-creer-avec-l-ia';
+import affiche from '@/assets/comprendre-l-ia/affiche-fabriquee.svg';
+
+Une association vous demande une affiche, un communiqué, une annonce audio et une courte vidéo pour
+son concert. Une IA générative peut produire un brouillon des quatre en quelques minutes. Il vous
+reste trois questions de professionnel : **est-ce le bon outil ? est-ce juste ? que dois-je dire au
+public ?** Ce chapitre les prend dans cet ordre. Il fait travailler <AC code="AC12.03" /> et
+<AC code="AC13.06" />.
+
+<Prerequisite items={[
+  "Pourquoi un modèle produit du plausible, pas du vrai ; biais et hallucinations (1.7.2 Apprendre à partir de données)",
+  "Aucun compte ni assistant nécessaire : les productions à critiquer sont dans la page"
+]} />
+
+## Quand est-ce pertinent ?
+
+Avant d'ouvrir un outil, posez quatre questions.
+
+| Question | Si la réponse est « oui » |
+|---|---|
+| **Une erreur aurait-elle des conséquences ?** (date, prix, santé, droit) | Prévoyez une vérification complète, ou faites sans |
+| **Puis-je juger le résultat ?** | Allez-y. Si vous ne connaissez pas le sujet, vous ne verrez pas l'erreur |
+| **Faudrait-il donner des informations confidentielles ou personnelles ?** | Ne les envoyez pas sans accord et sans cadre |
+| **La valeur vient-elle du vécu ou du regard de quelqu'un ?** (témoignage, reportage, œuvre signée) | Une génération enlèverait ce que le public vient chercher |
+
+Pesez aussi le coût environnemental, qui dépend du modèle et du type de contenu : la section 1.6
+donne la méthode pour
+{' '}[mesurer et réduire un projet](/01-fondations/06-numerique-responsable/02-mesurer-et-reduire-un-projet/).
+
+L'IA aide bien quand le résultat est **facile à vérifier** et que le premier jet coûte du temps :
+reformuler, résumer un document que vous avez lu, proposer vingt titres, sous-titrer un entretien.
+Elle aide mal quand il faut un fait exact, un point de vue ou une responsabilité.
+
+## Cinq usages au quotidien
+
+| Usage | Ce que l'outil fait bien | Ce qu'il fait mal | Votre part |
+|---|---|---|---|
+| **Veille** | Résumer, comparer et classer des articles que vous lui donnez | Dire ce qui est nouveau : ses connaissances s'arrêtent à une date, sauf s'il fait une recherche | Choisir les sources, ouvrir chaque lien, noter la date |
+| **Documentation** | Expliquer une page difficile, traduire un terme | Citer la bonne version, ou une option qui existe | Garder la page officielle ouverte à côté ([méthode en 7.1.2](/07-au-dela-du-programme/01-apprendre-et-chercher/02-lire-une-documentation/#faire-vérifier-une-réponse-dia-par-la-documentation)) |
+| **Apprentissage** | Réexpliquer autrement, vous interroger | Voir ce que vous n'avez pas compris | Essayer **avant** de demander ([0.4 Apprendre avec l'IA](/00-prologue/04-apprendre-avec-ia/#quatre-gestes-à-la-place-de--trouver-lerreur-)) |
+| **Brainstorming** | Donner beaucoup de pistes, vite | S'éloigner des pistes attendues | Chercher seul d'abord, trier ensuite |
+| **Assistance à la création** | Esquisser des variantes, retoucher, nettoyer un son | Tenir une identité cohérente, choisir | Décider, retravailler, signer |
+
+### Une veille en quatre étapes
+
+1. **Vous** choisissez cinq à dix sources fiables et vous les suivez (lettre d'information, flux RSS,
+   sites officiels).
+2. L'outil résume les articles que vous lui donnez, en indiquant de quel article vient chaque idée.
+3. **Vous** ouvrez l'original de tout ce que vous comptez réutiliser.
+4. **Vous** notez : titre, lien, date de publication, et ce que cela change pour votre projet.
+
+### Brainstorming : d'abord sans, puis avec
+
+Dans une expérience publiée en 2024 dans *Science Advances*, des histoires courtes écrites avec des
+idées proposées par un modèle ont été jugées en moyenne plus créatives et mieux écrites. Elles
+étaient aussi **plus semblables entre elles** que celles écrites sans aide. L'outil aide chacun, mais
+il rapproche tout le monde.
+
+D'où cette méthode : cinq minutes seul sur papier, puis l'outil pour élargir, puis un tri en groupe
+avec des critères écrits. Gardez la feuille du début : elle montre d'où vient l'idée.
+
+### Formuler une demande
+
+Une demande s'appelle un **prompt**. Il n'y a pas de formule magique : l'outil ignore tout ce que vous
+n'écrivez pas. Une bonne demande ressemble à un bon brief.
+
+| Élément | Demande vague | Demande utilisable |
+|---|---|---|
+| **Contexte et public** | (rien) | « Pour les habitants, qui ne connaissent pas l'association » |
+| **Tâche** | « Fais un texte sur notre concert » | « Écris l'annonce de la page d'accueil du site » |
+| **Matière** | (rien) | « Utilise uniquement les faits de la fiche ci-dessous » |
+| **Contraintes** | « Sois original » | « 60 mots au plus, vouvoiement, pas de superlatif » |
+| **Doute** | (rien) | « Si une information manque, écris [À COMPLÉTER] » |
+
+Lisez le résultat, dites précisément ce qui ne va pas, et recommencez. Après deux ou trois essais
+sans progrès, écrire soi-même va souvent plus vite.
+
+## Critiquer ce qui est produit
+
+Voici la fiche de faits d'un concert **fictif**. Elle sert pour les quatre productions suivantes.
+
+> **Les Nuits du parvis**, 2ᵉ édition. Samedi 12 juin 2027, de 19 h à 23 h, parvis de la
+> médiathèque. Gratuit, sans réservation. Trois groupes étudiants : Marée basse, Klaxon Doux, Trio
+> Ficelle. Organisé par l'association étudiante Contretemps. Environ 180 personnes en 2026. Accès de
+> plain-pied. La ville est à 200 km de la mer.
+
+Les quatre productions sont des **exemples fabriqués** : nous les avons écrites ou dessinées pour ce
+livre, en y plaçant volontairement des défauts que l'on rencontre dans des contenus générés. Aucune
+ne vient d'un outil, et aucune personne réelle n'y figure. Les bons outils font moins de défauts
+visibles. Les erreurs de **fond**, elles, restent à chercher.
+
+### Le texte
+
+> *Véritable rendez-vous incontournable, la 3ᵉ édition des Nuits du parvis promet une soirée
+> inoubliable ! Le samedi 12 juin 2027, dès 19 h, trois groupes étudiants feront vibrer le public.
+> Selon une étude récente, 78 % des étudiants estiment que la musique live améliore leur réussite.
+> « C'est bien plus qu'un concert, c'est un moment de partage », confie la présidente de
+> l'association. Après le succès de l'an dernier, qui avait réuni plus de 800 spectateurs, il est
+> conseillé de réserver.*
+
+Cherchez les problèmes avant d'ouvrir la réponse. Rangez-les en trois colonnes : **faux**,
+**invérifiable**, **vide ou manquant**.
+
+<details>
+<summary>Les problèmes à trouver</summary>
+
+- **Faux** : 3ᵉ édition (c'est la 2ᵉ) ; plus de 800 spectateurs (environ 180) ; « il est conseillé de
+  réserver » (sans réservation).
+- **Invérifiable** : « une étude récente » et ses 78 %, sans nom ni lien ; la citation de la
+  présidente, qui n'a peut-être rien dit. Publier une citation inventée, c'est faire parler
+  quelqu'un sans son accord.
+- **Vide** : « rendez-vous incontournable », « soirée inoubliable », « feront vibrer » conviendraient à
+  n'importe quel événement.
+- **Manquant** : le lieu, la gratuité, le nom des groupes et celui de l'association, l'accès de
+  plain-pied. C'est ce que le lecteur venait chercher.
+
+</details>
+
+### L'image
+
+<figure>
+  <img src={affiche.src} width="480" height="640" loading="lazy" style="max-width: min(100%, 24rem);"
+       alt="Affiche dessinée, exemple fabriqué. Titre : Les Nuits du parvis, concert étudiant, « ENTRÉE GRATIUTE ». Un guitariste lève une main à six doigts devant une mer et un phare. Le soleil est à gauche, et l'ombre du guitariste s'étend aussi vers la gauche. En bas : « Vendredi 12 juin 2027, 19 h, parvis de la médiathèque », puis les noms des groupes et une ligne en petits caractères remplie de fautes : « Orgnisé par l'asocciation Contretmps, avec le soutein de la vilel »." />
+  <figcaption>Exemple fabriqué : affiche dessinée pour ce livre, avec des défauts volontaires.</figcaption>
+</figure>
+
+Comparez l'affiche à la fiche de faits. Quel défaut est le plus **visible** ? Lequel est le plus
+**grave** ?
+
+<details>
+<summary>Les problèmes à trouver</summary>
+
+- **Le plus visible** : la main à six doigts.
+- **Le plus grave** : « **Vendredi** 12 juin 2027 ». Le 12 juin 2027 est un samedi. Des gens viendront
+  le mauvais jour, et l'erreur ne se voit pas : l'affiche a l'air normale.
+- **Le texte** : « GRATIUTE », « Trio Ficellle » et la ligne du bas, qui mentionne aussi un soutien de
+  la ville absent de la fiche.
+- **La scène** : la mer et un phare, alors que la ville est à 200 km de la côte ; l'ombre s'étend vers
+  le soleil.
+- **Le public** : rien sur l'accès de plain-pied, ni sur l'organisateur sous une forme lisible.
+
+En pratique, générez éventuellement l'**illustration**, mais composez le **texte** vous-même dans un
+outil de mise en page. Il sera juste, modifiable et bien contrasté.
+
+</details>
+
+### Le son
+
+> **Description du fichier (20 secondes, fabriquée).** Une voix de femme, chaleureuse, sur une
+> guitare acoustique. « Bonjour, c'est la présidente de Contretemps. Le samedi douze juin, dès
+> dix-neuf heures, retrouvez Marée basse, *Klaxonne* Doux et Trio Ficelle sur le parvis… »
+> L'intonation est la même à la fin de chaque phrase, et on n'entend aucune respiration. La musique
+> rappelle fortement une chanson connue. La publication ne dit rien de l'origine de la voix.
+
+<details>
+<summary>Les problèmes à trouver</summary>
+
+- **La personne** : la voix se présente comme la présidente. Est-ce une voix clonée ? A-t-elle donné
+  son accord ? Sans accord ni mention, ce fichier peut relever du droit pénal (voir plus bas).
+- **La prononciation** : le nom d'un groupe est déformé. Écoutez toujours en entier.
+- **Le rythme** : une intonation répétée et l'absence de respiration fatiguent l'oreille.
+- **La musique** : ressembler à une chanson connue expose à un litige. Une musique sous licence claire
+  est plus sûre.
+- **L'accessibilité** : il faut une transcription, comme pour tout contenu audio.
+
+</details>
+
+### La vidéo
+
+| Plan (exemple fabriqué) | Ce que l'on voit |
+|---|---|
+| 1 (0 à 4 s) | Vue aérienne, photoréaliste : des milliers de personnes devant une grande scène. Texte à l'écran : « Revivez l'édition 2026 » |
+| 2 (4 à 8 s) | Un guitariste en veste rouge, guitare noire |
+| 3 (8 à 11 s) | Le même guitariste, veste bordeaux, guitare blanche |
+| 4 (11 à 15 s) | La façade de la médiathèque ; les lettres de l'enseigne changent de forme quand la caméra avance |
+
+<details>
+<summary>Les problèmes à trouver</summary>
+
+- **Le mensonge du plan 1** : une foule générée est présentée comme un souvenir de 2026, où il y avait
+  environ 180 personnes. Le défaut n'est pas technique, il est dans ce que l'on fait croire.
+- **La continuité** : la guitare et la veste changent d'un plan à l'autre.
+- **Les détails fins** : l'enseigne se déforme. Regardez les textes, les mains et les objets image par
+  image.
+- **La mention** : aucune, alors que la scène paraît réelle.
+
+Trois plans filmés au téléphone pendant une répétition diraient plus vrai.
+
+</details>
+
+<KeyConcept title="Deux relectures, toujours">
+  **La forme** : mains, lettres, ombres, prononciation, continuité. Ces défauts se voient, et ils
+  deviennent plus rares.
+  **Le fond** : dates, noms, chiffres, citations, et ce que le contenu fait croire. Ces défauts ne se
+  voient pas : il faut comparer à une source.
+</KeyConcept>
+
+## Dire ce qui a été généré
+
+### Ce que le droit impose
+
+L'article 50 de l'**AI Act** s'applique depuis le 2 août 2026. Il vise notamment les *déployeurs* :
+ceux qui utilisent une IA dans un cadre autre que strictement personnel. Une agence, une association,
+un indépendant ou une étudiante en mission sont donc concernés. Deux cas touchent vos productions :
+
+- **l'hypertrucage** (*deepfake*) : une image, un son ou une vidéo générés ou modifiés par une IA, qui
+  ressemblent à des personnes, objets, lieux ou événements existants et que l'on pourrait croire
+  vrais. Il faut **indiquer** que le contenu a été généré ou manipulé par une IA. D'après les lignes
+  directrices de la Commission européenne, une chose qui *pourrait* exister suffit, et l'intention
+  de tromper ne compte pas. Pour une œuvre manifestement artistique, satirique ou de fiction,
+  l'indication reste due, sous une forme qui ne gâche pas l'œuvre ;
+- **le texte publié pour informer le public sur un sujet d'intérêt public** (décision municipale,
+  santé, environnement…). Il faut l'indiquer, **sauf** si quelqu'un l'a vraiment relu sur le fond
+  **et** qu'une personne ou une organisation en assume la responsabilité éditoriale. Corriger
+  l'orthographe ne suffit pas.
+
+L'information doit être claire et donnée **au plus tard à la première exposition** au contenu. La
+marque invisible que certains outils ajoutent au fichier ne remplace pas une mention que l'on peut
+lire ou entendre.
+
+En France, deux autres règles s'ajoutent :
+
+- le **code pénal** (article 226-8) punit la diffusion d'un contenu généré représentant l'image ou les
+  paroles d'une personne **sans son consentement**, s'il n'est pas évident ou expressément mentionné
+  qu'il est généré. En ligne, la peine va jusqu'à deux ans d'emprisonnement et 45 000 euros d'amende.
+  Cette règle vaut aussi pour un particulier ;
+- la loi du 9 juin 2023 impose aux personnes qui font de l'**influence commerciale** la mention
+  « Images virtuelles », ou une mention équivalente, quand une IA a produit un visage ou une
+  silhouette.
+
+<PredictionQuiz
+  client:load
+  id="photo-produit-generee"
+  code={code.quizPhotoProduit}
+  question="Faut-il indiquer que l'image est générée ?"
+  options={[
+    { text: "Non : elle ne voulait tromper personne", correct: false },
+    { text: "Non : seules les images de personnes sont concernées", correct: false },
+    { text: "Oui, et surtout il faut remplacer l'image : elle montre un sac qui n'existe pas", correct: true },
+    { text: "Oui, et une mention suffit à régler le problème", correct: false }
+  ]}
+  explanation="Les lignes directrices de la Commission citent ce cas : une image de produit générée qui peut induire en erreur sur l'apparence ou les caractéristiques du produit est un hypertrucage, à étiqueter. Les objets comptent autant que les personnes, et l'intention ne change rien. Mais la mention ne suffit pas : annoncer une poche qui n'existe pas trompe l'acheteur, avec ou sans IA. À l'inverse, un vrai produit photographié puis placé sur un décor généré n'est pas un hypertrucage, tant que le produit reste fidèle."
+/>
+
+<PredictionQuiz
+  client:load
+  id="resume-conseil-municipal"
+  code={code.quizRelecture}
+  question="La commune peut-elle se passer de mention ?"
+  options={[
+    { text: "Oui : un humain est intervenu avant la publication", correct: false },
+    { text: "Oui : l'obligation ne concerne pas les textes", correct: false },
+    { text: "Non : le sujet est d'intérêt public et la relecture n'a pas porté sur le fond", correct: true },
+    { text: "Non : tout texte écrit avec une IA doit être signalé", correct: false }
+  ]}
+  explanation="Une décision municipale est une question d'intérêt public. L'exception demande deux conditions : un examen humain du fond, exactitude comprise, et une responsabilité éditoriale assumée. Corriger l'orthographe est un contrôle de forme. La meilleure solution n'est pas d'ajouter une mention, mais de comparer le résumé au compte rendu et de corriger ce qui est faux. La dernière réponse va trop loin : la loi ne vise pas tous les textes."
+/>
+
+### Ce que nous vous conseillons de déclarer
+
+La loi fixe un minimum. La **transparence éditoriale** va un peu plus loin : dire au public ce qui
+changerait son jugement. Le tableau propose des mots simples ; adaptez-les.
+
+| Contenu | Où placer la mention | Avec quels mots | Statut |
+|---|---|---|---|
+| **Image réaliste générée** | Visible sur l'image, ou collée à elle | « Image générée par IA » | Obligation, si l'on peut la croire vraie |
+| **Photo modifiée** au point de changer ce que l'on croit | Sur la photo ou collée à elle | « Photo modifiée avec une IA : la foule a été ajoutée » | Obligation |
+| **Photo recadrée, éclaircie, débruitée** | Nulle part | (aucun) | Ni obligation ni utilité |
+| **Illustration** évidemment dessinée | Dans la légende ou les crédits | « Illustration créée avec une IA, retouchée par [nom] » | Conseil |
+| **Voix de synthèse réaliste** | **Dite** au début, écrite à côté du lecteur | « La voix que vous entendez est générée par une IA » | Obligation, si l'on peut la croire vraie |
+| **Vidéo réaliste** | À l'écran dès la première image, puis pendant les passages générés | « Vidéo générée par IA » ou « Voix générée par IA » | Obligation, si l'on peut la croire vraie |
+| **Texte d'information non relu** sur le fond | Près du titre | « Texte généré par IA, sans relecture humaine » | Obligation ; mieux vaut le relire |
+| **Texte relu et assumé** | En fin de texte ou page « À propos » | « Rédigé avec l'aide d'une IA. Faits vérifiés par [nom] le [date] » | Conseil |
+| **Sous-titres, traduction** | Près du contenu | « Sous-titres générés automatiquement, relus par [nom] » | Conseil |
+| **Assistant de discussion** | À l'ouverture de la fenêtre | « Assistant automatique (IA) : il peut se tromper » | Obligation du fournisseur, détaillée en [5.6.4](/05-autonomie-professionnelle/06-integrer-l-ia/04-confidentialite-et-couts/#les-obligations-de-transparence-article-50) |
+| **Travail rendu à l'IUT** | Dans le journal ou en annexe | « Outil, usage, ce que j'ai vérifié, ce que j'ai changé » | Règle de votre enseignant |
+
+Trois habitudes aident à bien écrire une mention :
+
+- **dire ce qui a été fait**, pas seulement « avec l'IA » : généré, modifié, traduit, corrigé ;
+- **la rendre accessible** : du vrai texte, assez contrasté, en mots simples ; pas seulement une icône
+  ou une couleur ;
+- **penser au partage** : une mention écrite seulement dans la page disparaît quand l'image est
+  copiée.
+
+L'Union européenne propose aussi des **icônes** gratuites et facultatives pour signaler ces contenus.
+Elles accompagnent un code de bonnes pratiques publié en juin 2026. La Commission précise qu'une icône
+ne prouve pas à elle seule que la règle est respectée, et que ses tests étaient meilleurs lorsqu'un
+texte l'accompagnait.
+
+<CommonError title="« Réalisé avec l'IA », en bas de toutes les pages">
+  Une mention générale ne dit pas quelle image est générée, ni si les faits ont été vérifiés. Placée
+  dans les mentions légales, elle n'est lue par personne. À l'inverse, étiqueter une simple correction
+  de couleur fait perdre leur valeur aux mentions importantes. Déclarez ce qui compte, là où cela
+  compte.
+</CommonError>
+
+### Placer les mentions dans une page
+
+Les trois contenus de cette page fictive ont été produits avec une IA. Remplacez les commentaires
+« La mention… vient ici » par des mentions. Les classes `mention` (sur l'image) et `credit` (sous un
+titre ou un texte) sont prêtes dans `styles.css`.
+
+<CodePlayground
+  client:load
+  title="Étiqueter trois contenus générés"
+  template="static"
+  difficulty={1}
+  files={code.mentions}
+/>
+
+<details>
+<summary>Voir une solution</summary>
+
+```html
+<!-- 1. Sur l'image, donc visible aussi dans une capture d'écran -->
+<p class="mention">Image générée par IA</p>
+
+<!-- et la légende ne doit plus laisser croire à une photo -->
+<figcaption>À quoi pourrait ressembler le concert.</figcaption>
+
+<!-- 2. Sous le titre de l'annonce, avant l'écoute -->
+<p class="credit">La voix de cette annonce est générée par une IA.</p>
+
+<!-- 3. Après le texte relu -->
+<p class="credit">Rédigé avec l'aide d'une IA. Faits vérifiés par Lou, association Contretemps.</p>
+```
+
+Pour l'image, une mention sans correction de la légende serait contradictoire : « Le concert sur le
+parvis » affirme que la scène a eu lieu. Pour le son, la mention écrite ne remplace pas la phrase
+dite au début du fichier. Pour le texte, la mention est un conseil : il a été relu sur le fond.
+La mention vient dans un `<p>` et non dans l'attribut `alt` seul, que la plupart des visiteurs ne
+voient pas.
+
+</details>
+
+## Les droits : ce qui entre, ce qui sort, qui l'on montre
+
+Ces points sont approfondis dans la ressource Droit du numérique (R2.17). Voici de quoi éviter les
+erreurs courantes.
+
+**Ce que vous donnez à l'outil.** Un texte, une photo ou une maquette dont vous n'êtes pas l'auteur
+reste protégé : le déposer dans un outil suppose d'en avoir le droit. Un document confidentiel ou
+des données personnelles peuvent être conservés ; les questions à poser au fournisseur sont en
+{' '}[5.6.4](/05-autonomie-professionnelle/06-integrer-l-ia/04-confidentialite-et-couts/#tout-ce-qui-est-dans-la-requête-part-chez-le-fournisseur).
+
+**Ce qui a servi à entraîner l'outil.** Le droit français et européen permet la fouille de textes et
+de données, sauf si l'auteur s'y est opposé de façon appropriée. Son application à l'entraînement des
+modèles est débattue. La Cour de justice de l'Union européenne est saisie d'une première affaire sur
+l'IA générative (C-250/25). Un avocat général a rendu son avis le 3 novembre 2026, mais il ne lie pas la
+Cour, qui n'a pas encore jugé.
+
+**Ce que vous obtenez.** Le droit d'auteur protège une création qui porte la marque d'une personne.
+Un rapport publié par le ministère de la Culture en juillet 2026 distingue deux cas : la **création
+hybride**, où un humain garde un rôle créatif et qui peut être protégée si elle est originale, et la
+production **purement synthétique**, qui ne l'est pas. Ce rapport n'est pas une loi, mais il donne un
+conseil pratique : gardez vos croquis, vos essais et vos choix, ils prouvent votre part. Et une image
+générée qui reprend une œuvre reconnaissable reste un problème, même si vous ne l'avez pas demandé.
+
+**Les personnes.** L'image et la voix de quelqu'un ne sont pas des matières premières. Pour imiter une
+personne réelle, il faut son accord **écrit et précis** : quel usage, quels supports, quelle durée,
+quelles modifications. Une photo « trouvée en ligne » ne vaut pas accord. Et la mention « généré par
+IA » ne remplace pas ce consentement : elle évite la tromperie, pas l'atteinte à la personne.
+
+<ExerciseBlock title="Exercice : de la génération à la publication" difficulty={2}>
+
+Reprenez la fiche du concert et le communiqué fautif.
+
+1. **Réécrivez** l'annonce en 60 mots au plus, sans rien ajouter à la fiche.
+2. **Écrivez la demande** que vous auriez faite à un outil pour éviter ces défauts.
+3. L'association veut une image d'ambiance photoréaliste, une voix de synthèse et ce texte, relu par
+   vous. **Écrivez les trois mentions**, et dites où vous les placez.
+4. La présidente propose de cloner sa propre voix « pour gagner du temps l'an prochain ». **Que lui
+   répondez-vous ?**
+5. Pour chacun des quatre contenus (texte, image, son, vidéo), **décidez** : avec ou sans IA ?
+   Justifiez en une phrase.
+
+<details>
+<summary>Voir une solution</summary>
+
+1. « **Les Nuits du parvis, 2ᵉ édition.** Samedi 12 juin 2027, de 19 h à 23 h, trois groupes étudiants
+   jouent sur le parvis de la médiathèque : Marée basse, Klaxon Doux et Trio Ficelle. Entrée gratuite,
+   sans réservation. Accès de plain-pied. Un concert organisé par l'association étudiante Contretemps. »
+2. « Écris l'annonce d'un concert pour la page d'accueil d'un site, destinée aux habitants. Utilise
+   uniquement les faits de la fiche ci-dessous ; n'ajoute ni chiffre, ni citation, ni superlatif. 60 mots
+   au plus. Commence par la date et le lieu. Si une information manque, écris [À COMPLÉTER]. », suivie de
+   la fiche.
+3. Image : « Image générée par IA », sur l'image. Voix : « La voix que vous entendez est générée par une
+   IA », dite au début et écrite près du lecteur. Texte : « Rédigé avec l'aide d'une IA, relu par [nom] »
+   en fin d'article ; ce n'est pas une obligation ici, puisque le texte est relu et assumé.
+4. C'est son choix, puisqu'il s'agit de sa voix. Conseillez un accord écrit qui limite l'usage (cette
+   annonce, cette durée), précise qui garde le modèle de voix, et prévoit sa suppression. Il faudra
+   une mention. Rappelez aussi qu'enregistrer vingt secondes prend cinq minutes.
+5. Plusieurs réponses se défendent. Par exemple : texte **avec**, car il est facile à vérifier ; image
+   **sans**, une photo de répétition montre les vrais groupes ; son **sans**, la présidente l'enregistre ;
+   vidéo **sans**, l'archive doit être vraie. Une bonne justification parle du public, de la
+   vérification ou des personnes, pas seulement du temps gagné.
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="explain"
+  level="discovery"
+  title="Déclarer l'IA dans un de vos projets"
+>
+  <p>
+    Prenez une production que vous préparez pour une SAÉ : une page web, un visuel, un podcast, une
+    vidéo. Écrivez une <strong>fiche de production</strong> d'une demi-page :
+  </p>
+  <ul>
+    <li>ce que vous faites vous-même, et ce que vous confieriez à une IA (ou « aucun usage ») ;</li>
+    <li>pour chaque usage, la raison, et comment vous vérifiez le résultat ;</li>
+    <li>les droits : d'où viennent les images, les sons, les textes, et qui a donné son accord ;</li>
+    <li>la mention exacte que verra ou entendra le public, et son emplacement.</li>
+  </ul>
+  <p>
+    Présentez ensuite la fiche à un binôme, <strong>sans la lire</strong>. Il joue le commanditaire et
+    demande : « Pourquoi une IA ici ? », « Comment savez-vous que c'est juste ? ».
+  </p>
+  <p>
+    <strong>En option</strong>, si votre établissement fournit un assistant : faites générer l'annonce
+    du concert avec votre demande de l'exercice, puis cherchez-y les défauts des trois colonnes (faux,
+    invérifiable, vide ou manquant). N'y mettez aucune donnée personnelle.
+  </p>
+</LLMActivity>
+
+## Sources
+
+Consultées le 25 décembre 2026. Ce chapitre résume des règles ; il ne remplace pas un avis juridique.
+
+- AI Act, [article 50](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50), texte consolidé
+  au 27 juillet 2026 ; Commission européenne,
+  {' '}[lignes directrices sur l'article 50](https://digital-strategy.ec.europa.eu/en/library/guidelines-transparency-obligations-providers-and-deployers-ai-systems)
+  (version française C(2026) 7702 du 5 novembre 2026, points 19, 113 à 124, 131 à 143).
+- Commission européenne, [code de bonnes pratiques](https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content)
+  (10 juin 2026) et [icônes de l'UE](https://digital-strategy.ec.europa.eu/en/policies/eu-icons-labelling-ai-generated-content).
+- [Code pénal, article 226-8](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049571542) ;
+  [loi n° 2023-451 du 9 juin 2023, article 5](https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000050468897) ;
+  code de la propriété intellectuelle, articles [L111-1](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042814694)
+  et [L122-5-3](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044363192).
+- Cour de justice de l'Union européenne, [communiqué n° 155/26](https://curia.europa.eu/site/upload/docs/application/pdf/2026-11/cp260155fr.pdf),
+  conclusions dans l'affaire C-250/25, 3 novembre 2026.
+- CSPLA, [rapport sur le statut des productions de l'intelligence artificielle](https://www.culture.gouv.fr/nous-connaitre/organisation-du-ministere/conseil-superieur-de-la-propriete-litteraire-et-artistique-cspla/travaux-et-publications-du-cspla/rapports-de-mission/publication-du-rapport-de-mission-sur-le-statut-des-productions-de-l-intelligence-artificielle), 16 juillet 2026.
+- CNIL, [« Hypertrucage (deepfake) : comment se protéger et signaler les contenus illicites ? »](https://cnil.fr/fr/hypertrucage-deepfake).
+- Doshi et Hauser, [« Generative AI enhances individual creativity but reduces the collective diversity of novel content »](https://doi.org/10.1126/sciadv.adn5290), *Science Advances*, 2024.
+
+## Et ensuite ?
+
+Vous savez situer un outil, expliquer ses erreurs, juger ce qu'il produit et le dire à votre public.
+La suite se passe dans vos projets : la [SAÉ 1.05](/01-fondations/09-projets-du-semestre/01-sae-1-05/)
+vous demande de déclarer vos usages de l'IA. Pour le code, les quatre gestes d'[Apprendre avec
+l'IA](/00-prologue/04-apprendre-avec-ia/) prennent le relais. En troisième année, le parcours
+développement apprend à [intégrer un modèle dans une application](/05-autonomie-professionnelle/06-integrer-l-ia/01-choisir-un-modele/).
+
+<TeacherNote title="Créer avec l'IA — trois TD de 1 h 30 (IA4 à IA6), puis l'évaluation d'1 h (IA7)">
+
+**AC travaillés :** <AC code="AC12.03" court /> (production de contenus) et <AC code="AC13.06" court />
+(création), au centre du chapitre ; <AC code="AC12.06" court /> en partie, par la réécriture de
+l'annonce. <AC code="AC13.02" court /> n'est **pas** travaillé : les étudiants critiquent un visuel, ils
+n'en produisent pas.
+
+**Déroulé d'IA4 (1 h 30) :**
+1. Les quatre questions de pertinence, sur trois cas donnés par le groupe — 20 min
+2. Les cinq usages ; veille : chaque binôme choisit cinq sources pour un thème — 25 min
+3. Brainstorming « d'abord sans » : cinq minutes seul, puis mise en commun — 20 min
+4. Formuler une demande : transformer une demande vague en brief — 25 min
+
+**Déroulé d'IA5 (1 h 30) :**
+1. Le communiqué, en trois colonnes, individuel puis en binôme — 20 min
+2. L'affiche : le plus visible, le plus grave — 15 min
+3. Le son et la vidéo : un membre du binôme lit la description, l'autre note — 25 min
+4. Exercice, questions 1 et 2 — 30 min
+
+**Déroulé d'IA6 (1 h 30, un écran pour deux) :**
+1. Ce que le droit impose, quiz `photo-produit-generee` et `resume-conseil-municipal` — 25 min
+2. Tableau des mentions, playground — 25 min
+3. Droits et personnes ; exercice, questions 3 à 5 — 25 min
+4. Lancement de l'activité « Déclarer l'IA » : fiche finie chez soi, oral au début de la SAÉ — 15 min
+
+**IA7 (1 h) :** épreuve écrite, sans machine. Une proposition de sujet corrigé et de barème est dans
+`docs/enseignant/r1-18-examen.md` (dépôt, non publié).
+
+**Points de droit à connaître :**
+- L'AI Act exclut l'usage « strictement personnel à caractère non professionnel ». Les lignes
+  directrices citent même les devoirs rédigés par un élève avec une IA. La déclaration demandée à
+  l'IUT est donc une règle pédagogique, pas une obligation de l'AI Act. L'article 226-8 du code pénal,
+  lui, s'applique à tous.
+- Un contenu publié avant le 2 août 2026 n'a pas à être étiqueté après coup (questions-réponses de la
+  Commission, 24 juillet 2026).
+- Les lignes directrices ne sont pas contraignantes : seule la Cour de justice interprète le texte avec
+  autorité. Le résumé de ce chapitre est à faire relire par la personne qui enseigne le droit.
+- **À surveiller :** l'arrêt de la Cour de justice dans l'affaire C-250/25.
+
+**Si l'établissement fournit un assistant :** l'option de l'activité prend 20 minutes. Prévoyez un
+compte partagé ou une démonstration au tableau ; n'exigez jamais la création d'un compte personnel.
+
+**Erreurs fréquentes :**
+- Ne chercher que la main à six doigts et manquer la date.
+- Croire qu'une mention rend tout permis (voix imitée, produit embelli).
+- Croire que tout doit être étiqueté : le tableau contient une ligne « aucune mention ».
+- Écrire la mention dans l'attribut `alt` seulement.
+
+**À ne pas aborder :** la comparaison d'outils commerciaux, le détail du régime du droit d'auteur, les
+effets sur l'emploi (Culture numérique).
+
+</TeacherNote>

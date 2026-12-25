@@ -1,0 +1,586 @@
+---
+title: "Mesurer et réduire l'empreinte d'un projet"
+description: "Faire le bilan simple d'un site et d'une campagne, discuter les hypothèses d'un calculateur, écoconcevoir ses médias, éviter le verdissement et débattre d'une controverse"
+sidebar:
+  order: 2
+  badge:
+    text: R1.17
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/01-fondations/06-numerique-responsable/02-mesurer-et-reduire-un-projet';
+
+« Notre nouveau site émet 0,2 g de CO₂ par visite. » La phrase a l'air précise. Elle ne dit pas ce
+qui est compté, ni avec quel modèle, ni si l'on parle du téléphone du visiteur. Dans ce chapitre, vous
+allez faire ce calcul vous-même, voir à quel point il dépend de vos hypothèses, et apprendre à en tirer
+malgré tout de bonnes décisions.
+
+<Prerequisite items={[
+  "Les trois tiers du numérique, le cycle de vie et l'unité CO₂e (1.6.1)",
+  "Une calculatrice ou un tableur",
+  "Aucune connaissance en programmation : le calculateur s'utilise comme un formulaire"
+]} />
+
+## Quelques ordres de grandeur
+
+Un **ordre de grandeur** ne donne pas la valeur exacte ; il dit si l'on parle de grammes, de
+kilogrammes ou de tonnes. C'est souvent suffisant pour décider.
+
+| Activité ou objet | Empreinte | Ce qui est compté |
+|---|---|---|
+| Une heure de vidéo en ligne | 14 g CO₂e | Électricité du terminal, réseau et centre de données, **sans** la fabrication du terminal |
+| 1 km en TGV | 3 g CO₂e | Par personne, fabrication du train comprise |
+| 1 km en TER | 28 g CO₂e | Par personne, fabrication du train comprise |
+| 1 km en voiture thermique | 256 g CO₂e | Diesel moyenne, une personne à bord, fabrication comprise |
+| 1 kg de papier | 0,92 kg CO₂e | Avant impression, sans la fin de vie |
+| Un repas végétarien | 0,85 kg CO₂e | Repas moyen, une personne |
+| Un repas avec du bœuf | 5 kg CO₂e | Repas moyen, une personne |
+| Un smartphone | 57 kg CO₂e | Tout le cycle de vie, 2,5 ans |
+| Un ordinateur portable | 160 kg CO₂e | Tout le cycle de vie, 5 ans |
+| Un téléviseur | 770 kg CO₂e | Tout le cycle de vie, 7 ans |
+| Une année de vie en France | 8 300 kg CO₂e | Empreinte moyenne par personne, 2025 |
+
+*Sources : Impact CO₂ et Base Carbone (ADEME), SDES pour la dernière ligne ; valeurs arrondies, relevées
+en décembre 2026.*
+
+Lisez la colonne de droite avant celle du milieu. La première ligne exclut la fabrication de l'appareil et
+la quatrième l'inclut : la comparaison entre les deux est déjà un peu fausse. Il reste une chose
+certaine : entre un kilomètre en voiture et une heure de vidéo, il y a plus qu'une nuance.
+
+## Faire un bilan simple
+
+La méthode est la même pour un site, une affiche ou un festival.
+
+1. **Une question.** « Quel poste devons-nous réduire en premier ? » se traite ; « sommes-nous verts ? »
+   non.
+2. **Un périmètre.** Ce que l'on compte, ce que l'on ne compte pas, et sur quelle durée. Écrivez-le.
+3. **Des quantités.** Des visites, des heures, des kilos, des kilomètres : ce que vous savez, ou
+   pouvez estimer.
+4. **Des facteurs d'émission.** Combien de CO₂e par heure, par kilo, par kilomètre. Chacun avec sa source
+   et son année.
+5. **Une multiplication, puis un doute.** Quantité × facteur = émissions. Refaites ensuite
+   le calcul avec des hypothèses différentes : la conclusion tient-elle toujours ?
+
+Exemple : l'équipe fait 50 km en voiture pour voir le client. 50 km × 0,256 kg = 12,8 kg de CO₂e.
+
+## Un calculateur dont vous tenez les hypothèses
+
+Prenons le site d'une petite association (projet fictif) pendant un an. Commencez par parier.
+
+<PredictionQuiz
+  client:load
+  id="poste-dominant-site"
+  code={code.quizPoste}
+  question="Avec des hypothèses françaises moyennes, quel poste pèse le plus ?"
+  options={[
+    { text: "Les données qui traversent le réseau et le centre de données", correct: false },
+    { text: "Les téléphones des visiteurs, pour la part de leur vie passée sur le site", correct: false },
+    { text: "Les ordinateurs de l'équipe", correct: false },
+    { text: "Les 50 km en voiture", correct: true }
+  ]}
+  explanation="Avec les valeurs du calculateur ci-dessous : trajets 12,8 kg, appareils des visiteurs 6,9 kg, ordinateurs de l'équipe 4,4 kg, données 0,3 kg, soit environ 24 kg en tout. Un seul aller-retour en voiture dépasse l'ensemble des visites. Ce classement n'a rien d'universel : avec dix fois plus de visites, les appareils des visiteurs passent en tête. C'est ce que vous allez vérifier."
+/>
+
+Voici le calcul complet. Le premier groupe de champs décrit le **projet** ; le second, vos
+**hypothèses**, chacune avec sa source, ou l'aveu qu'elle n'en a pas. Changez une valeur : le résultat
+se met à jour. Le bouton « Plein écran » donne plus de place ; le code, lui, n'a pas besoin d'être lu.
+
+<CodePlayground
+  client:load
+  title="Calculateur d'empreinte aux hypothèses visibles"
+  template="static"
+  files={code.calculateur}
+  activeFile="/script.js"
+/>
+
+<ExerciseBlock title="Exercice : cinq expériences avec le calculateur" difficulty={1}>
+
+Pour chaque expérience, repartez des valeurs de départ (bouton « Réinitialiser »).
+**Écrivez votre prédiction avant de modifier le champ.**
+
+1. Le poids passe de 3 à 1 Mo par visite.
+2. Les visiteurs gardent leur appareil 5 ans au lieu de 2,5.
+3. Le site reçoit 100 000 visites au lieu de 10 000.
+4. L'électricité est celle d'un pays moyen dans le monde (494 g par kWh).
+5. Cliquez sur « Basses », puis sur « Hautes ». Le projet n'a pas changé : de combien le total varie-t-il ?
+   Et le poste « Appareils des visiteurs » ?
+
+<details>
+<summary>Solution</summary>
+
+| | Appareils | Données | Équipe | Trajets | Total |
+|---|---|---|---|---|---|
+| Départ | 6,9 kg | 0,31 kg | 4,4 kg | 12,8 kg | **24,4 kg** |
+| 1. Poids à 1 Mo | 6,9 | 0,10 | 4,4 | 12,8 | **24,2** |
+| 2. Appareils gardés 5 ans | 3,5 | 0,31 | 4,4 | 12,8 | **20,9** |
+| 3. 100 000 visites | 69 | 3,1 | 4,4 | 12,8 | **89,7** |
+| 4. Électricité mondiale | 6,9 | 3,0 | 4,4 | 12,8 | **27,1** |
+| 5. Hypothèses basses | 1,4 | 0,12 | 4,4 | 12,8 | **18,7** |
+| 5. Hypothèses hautes | 13 | 3,0 | 4,4 | 12,8 | **33,1** |
+
+Le calculateur affiche deux chiffres significatifs : donner « 24,38 kg » ferait croire à une précision
+que nous n'avons pas.
+
+Trois lectures :
+
+- **Le poste dominant dépend du projet.** Les trajets d'abord ; avec 100 000 visites, les appareils.
+- **Les hypothèses pèsent autant que les choix.** Le poste des appareils varie de 1 à 9 sans que le
+  site change d'une ligne. Les heures d'utilisation par jour, en particulier, n'ont pas de source.
+- **Une conclusion peut tenir quand même** : sur les trois jeux d'hypothèses, le poids des
+  données n'est jamais le premier poste *de ce projet*. Voilà le genre de phrase que l'on peut écrire.
+
+Pour voir les données passer devant : 100 000 visites, 30 Mo par visite (une vidéo de fond, par
+exemple) et l'électricité mondiale. Elles atteignent alors environ 300 kg, contre 69 pour les appareils.
+
+</details>
+
+</ExerciseBlock>
+
+### Faut-il compter le téléphone du visiteur ?
+
+Notre calculateur attribue au site une part de la fabrication des appareils, au prorata du temps passé.
+C'est une **convention**. On peut la discuter :
+
+- **pour** : sans services à consulter, personne n'achèterait de téléphone ; il faut bien répartir sa
+  fabrication entre les usages ;
+- **contre** : le visiteur possède déjà son téléphone. Si votre site n'existait pas, aucun appareil de
+  moins ne serait fabriqué.
+
+Les deux raisonnements répondent à deux questions différentes. Le premier **répartit** ce qui a été émis ;
+le second cherche ce que votre décision **change**. Mettez `0` dans « Empreinte d'un appareil » pour
+voir le second. Dans un document, dites lequel vous avez choisi.
+
+## Le poids d'une page : un indicateur, pas une empreinte
+
+En juillet 2025, la page d'accueil médiane pesait 2,56 Mo sur mobile et 2,86 Mo sur ordinateur, d'après
+le *Web Almanac* de HTTP Archive. En juillet 2015, la version mobile en pesait 0,85. Le poids se mesure en
+quelques secondes (voir{' '}
+[« Mesurer le poids d'une page »](/01-fondations/02-html-semantique/05-medias/#mesurer-le-poids-dune-page)),
+sans aucune hypothèse. D'où la tentation de le convertir directement en grammes de CO₂.
+
+<PredictionQuiz
+  client:load
+  id="poids-divise-par-trois"
+  code={code.quizPoids}
+  question="Que devient le total calculé pour le site (24,4 kg au départ) ?"
+  options={[
+    { text: "Il est divisé par trois, comme le poids", correct: false },
+    { text: "Il baisse d'environ un tiers", correct: false },
+    { text: "Il baisse d'environ 1 %", correct: true },
+    { text: "Il ne change pas du tout", correct: false }
+  ]}
+  explanation="Seul le poste des données est divisé par trois : 0,31 kg devient 0,10 kg. Le total passe de 24,4 à 24,2 kg, soit 1 % de moins environ. L'allègement est réel et utile (la page s'affiche plus vite, sur de plus vieux appareils et de moins bons réseaux), mais annoncer « une empreinte divisée par trois » serait faux."
+/>
+
+Voici trois façons de compter **la même visite** : 2 minutes, 3 Mo.
+
+| Méthode | Calcul | Résultat |
+|---|---|---|
+| Modèle SWDM (version 4), conçu pour estimer l'empreinte des sites | 0,003 Go × 0,30 kWh par Go × 494 g par kWh | 0,44 g |
+| Notre calculateur, appareils compris | part du téléphone + données | 0,73 g |
+| Notre calculateur, données seules | 0,003 Go × 0,2 kWh par Go × 52 g par kWh | 0,03 g |
+
+De la plus petite à la plus grande valeur, le rapport dépasse vingt, sans erreur de calcul. Le modèle **SWDM** (*Sustainable Web Design
+Model*) ramène tout au poids transféré : l'électricité et la fabrication des appareils, des réseaux et
+des serveurs du monde entier, divisées par les gigaoctets échangés. C'est simple, et ses auteurs
+présentent ouvertement le poids comme un **indicateur indirect** (*proxy*) et leurs résultats comme des
+estimations sans doute trop hautes. Mais dans ce modèle, une page de texte lue pendant dix minutes
+« pèse » moins qu'une photo affichée une seconde.
+
+<KeyConcept title="À quoi sert le poids, alors ?">
+  À **comparer deux versions d'une même page**, à repérer un fichier absurde, à fixer un budget. C'est une
+  mesure fiable de **ce que vous envoyez**. Ce n'est une mesure ni de l'énergie consommée, ni de l'empreinte.
+  Une box consomme presque autant à vide qu'en charge ; les réseaux mobiles, eux, consomment davantage
+  quand le trafic augmente (Arcep). Écrivez donc « la page est passée de 3 à 1 Mo », un fait, plutôt que
+  « nous avons économisé 0,3 g par visite », une conversion.
+</KeyConcept>
+
+### Quand un facteur mille fois repris est faux
+
+En 2019, dans un entretien avec l'AFP, un membre du Shift Project, un groupe de réflexion français, donne
+un chiffre pour trente minutes de vidéo en ligne : 1,6 kg de CO₂e. Le chiffre fait le tour du monde. En 2020, un analyste
+de l'Agence internationale de l'énergie, George Kamiya, le conteste. Le Shift Project reconnaît alors une
+erreur d'unité : 3 **mégaoctets** par seconde au lieu de 3 **mégabits**, soit huit fois trop. Cette
+correction efface, selon lui, 90 % de l'écart entre les deux calculs.
+
+L'histoire ne s'arrête pas là, et c'est ce qui la rend instructive. Il restait un désaccord d'un facteur
+4 à 7, qui venait surtout d'une **hypothèse** : la consommation des réseaux par octet
+transporté. Le premier écart était une faute ; le second, une vraie discussion scientifique. Devant deux
+chiffres qui s'opposent, demandez-vous toujours lequel des deux cas vous avez sous les yeux.
+
+<CommonError title="Croire un calculateur parce qu'il donne un chiffre précis">
+  Avant de reprendre un résultat, cherchez cinq informations : **ce qui est compté** (appareils ?
+  fabrication ?), **l'électricité utilisée** (France, monde ?), **la donnée d'entrée** (souvent le seul
+  poids de la page d'accueil), **la date** des facteurs, et **la marge d'incertitude**. S'il en manque,
+  gardez l'outil pour comparer deux versions, pas pour communiquer un nombre. Et ne comparez jamais
+  deux sites mesurés par deux outils différents.
+</CommonError>
+
+## Écoconcevoir : décider avant d'optimiser
+
+**L'écoconception** intègre l'environnement dès la conception, sur tout le cycle de vie, sans rendre
+le service moins bon. Pour un site comme pour une campagne, posez les questions dans cet ordre :
+
+1. **Est-ce utile ?** À qui, pour quoi faire ? Le contenu qu'on ne produit pas n'a rien à optimiser. C'est la
+   **sobriété**.
+2. **Est-ce au bon endroit ?** Un site, une affiche, un SMS, une annonce sur un marché : quel support
+   atteint ces personnes-là, avec combien d'exemplaires ou de vues inutiles ?
+3. **Cela durera-t-il ?** Un site utilisable sur un ancien téléphone, une charte et un stand
+   réemployés l'an prochain, une vidéo sans date à l'écran.
+4. **Est-ce à la bonne taille ?** Le format, la définition, la quantité. C'est ici, et ici seulement, qu'arrive
+   l'optimisation technique.
+5. **Et après ?** Qui met à jour, archive, supprime, recycle ?
+
+| Principe | Sur le web | En communication |
+|---|---|---|
+| Utile | Retirer le carrousel que personne ne lit | Une campagne ciblée plutôt que trois |
+| Bon support | Du texte et deux photos au lieu d'une vidéo | Une affiche dans le hall au lieu d'un tract par élève |
+| Durable | Une page qui marche sur un vieux navigateur | Une banderole sans année |
+| Bonne taille | Une photo à la largeur d'affichage, en AVIF ou WebP | Un tirage calculé sur la distribution réelle |
+| Fin de vie | Supprimer les comptes et fichiers inutiles | Reprendre et réemployer la signalétique |
+
+En France, le **RGESN** (référentiel général d'écoconception de services numériques, version 2024) sert de
+cadre commun. Son tout premier critère demande si le service est utile au regard de ses impacts : avant
+le code, la stratégie. Au niveau international, le W3C a publié des *Web Sustainability Guidelines* (note de
+groupe de décembre 2026, qui n'est pas une norme). Vous apprendrez à les appliquer à une interface au S3,
+dans [Écoconcevoir une interface](/03-front-moderne/08-integration-avancee/03-ecoconception/).
+
+<ExerciseBlock title="Exercice : une vidéo, quatre supports" difficulty={2}>
+
+Une école de musique (fictive) a tourné une vidéo de 45 secondes pour ses portes ouvertes. Un musicien
+parle, puis joue. L'équipe dispose de ces exports :
+
+| Export | Définition | Poids |
+|---|---|---|
+| A | 4K (3840 × 2160) | 170 Mo |
+| B | 1080p (1920 × 1080) | 34 Mo |
+| C | 720p (1280 × 720) | 14 Mo |
+| D | 720p vertical (720 × 1280), sous-titré | 14 Mo |
+| E | Une photo tirée de la vidéo, 1200 px de large, WebP | 0,12 Mo |
+
+Quatre emplacements : **1.** l'en-tête de la page d'accueil du site, où l'agence voulait une vidéo de fond en
+lecture automatique ; **2.** la page « Portes ouvertes » du site ; **3.** une publication sur un réseau
+social, vue surtout sur téléphone ; **4.** un écran 4K de 2 mètres dans le hall, lu depuis une clé USB.
+
+1. Choisissez l'export pour chaque emplacement et justifiez en une phrase.
+2. La page d'accueil reçoit 5 000 visites. Combien de Go sont envoyés avec B en lecture automatique ? Et
+   avec E ?
+3. Que perd-on, que gagne-t-on, en dehors de l'environnement ?
+
+<details>
+<summary>Solution</summary>
+
+1. **Accueil : E**, avec un lien vers la page dédiée. Personne n'a demandé la vidéo, et en fond elle est
+   muette, ce qui est dommage pour un musicien. **Portes ouvertes : C**, avec l'image E en `poster`, lancée
+   par le visiteur : une vidéo affichée sur 800 pixels de large n'a pas besoin de plus. B se défend si la vidéo
+   s'ouvre en plein écran. **Réseau social : D** : le bon cadrage, et des sous-titres pour celles et ceux qui
+   regardent sans le son ou n'entendent pas. **Écran du hall : A** ou B : la vidéo est grande, et elle ne
+   traverse aucun réseau. La plus haute définition n'est donc pas « mauvaise » en soi.
+2. B : 5 000 × 34 Mo = 170 000 Mo, soit **170 Go**. E : 5 000 × 0,12 = 600 Mo, soit **0,6 Go**.
+3. On perd le mouvement en page d'accueil. On gagne un affichage plus rapide, un forfait mobile épargné, un
+   contenu lisible sans animation gênante, et une vidéo regardée par des gens qui l'ont choisie, avec le son.
+
+L'erreur courante : prendre A partout « pour la qualité ». Sur un téléphone de 1 080 pixels de large,
+l'essentiel de ces pixels n'est jamais affiché.
+
+</details>
+
+</ExerciseBlock>
+
+## Étude de cas : la campagne du festival Les Rives
+
+Le cas est fictif ; les facteurs d'émission sont réels. L'association *Les Rives* organise un concert en plein air. Elle
+a demandé à une petite agence de faire venir du public, et souhaite connaître l'empreinte de l'opération et les
+moyens de la réduire l'an prochain.
+
+**Données fournies par l'équipe**
+
+| Poste | Quantité |
+|---|---|
+| Site web | 8 000 visites de 2 minutes, 4 Mo par visite |
+| Vidéo d'annonce | 20 000 lectures d'une minute, sur téléphone |
+| Tracts A5 | 10 000 exemplaires, papier 135 g/m² (un tract pèse 4,2 g) |
+| Travail de l'agence | 40 journées sur ordinateur portable |
+| Tournage | 300 km dans une voiture, deux personnes à bord |
+| Public | 1 500 personnes, 30 km aller-retour en moyenne : 900 en voiture (2 par voiture), 600 en TER |
+
+**Facteurs à utiliser**
+
+| Facteur | Valeur | Origine |
+|---|---|---|
+| Une heure de smartphone | 0,021 kg | 57 kg répartis sur 2,5 ans à 3 h par jour (hypothèse) |
+| Un Go chargé (réseau, centre de données) | 0,010 kg | 0,2 kWh × 52 g, comme le calculateur |
+| Une heure de vidéo : réseau et centre de données | 0,0069 kg | ADEME, Impact CO₂ |
+| Un kilo de papier | 0,92 kg | Base Carbone, hors impression et fin de vie |
+| Une journée d'ordinateur portable | 0,15 kg | 160 kg répartis sur 5 ans de 220 jours (hypothèse) |
+| Un km en voiture | 0,256 kg par voiture | ADEME, Impact CO₂ |
+| Un km en TER | 0,0277 kg par personne | ADEME, Impact CO₂ |
+
+<ExerciseBlock title="Votre mission (par groupes de trois, environ 1 h)" difficulty={3}>
+
+1. **Bilan.** Calculez chaque poste. Faites deux sous-totaux : la communication (cinq premières lignes),
+   puis la venue du public.
+2. **Périmètre.** Faut-il compter la venue du public dans le bilan de l'agence ? Écrivez la phrase que vous
+   mettriez dans le rapport.
+3. **Marges de manœuvre.** Chiffrez le gain de chaque proposition :
+   - a. ramener la page de 4 à 1 Mo ;
+   - b. imprimer 3 000 tracts au lieu de 10 000 ;
+   - c. faire le tournage en TER, à deux ;
+   - d. passer de 2 à 2,5 personnes par voiture, grâce à une page de covoiturage et à un parking réservé ;
+   - e. faire passer 150 personnes de la voiture au TER, en calant l'heure de fin sur le dernier train et en
+     l'écrivant sur tous les supports.
+4. **Doute.** Citez deux hypothèses fragiles, et dites si elles peuvent changer votre conclusion.
+5. **Recommandation.** Trois phrases pour le client, sans adjectif vert.
+
+<details>
+<summary>Corrigé</summary>
+
+**1. Bilan**
+
+| Poste | Calcul | kg CO₂e |
+|---|---|---|
+| Site web | 267 h × 0,021 + 32 Go × 0,010 | 5,9 |
+| Vidéo | 333 h × (0,021 + 0,0069) | 9,3 |
+| Tracts | 42 kg × 0,92 | 39 |
+| Travail de l'agence | 40 × 0,15 | 6 |
+| Tournage | 300 km × 0,256 | 77 |
+| **Sous-total communication** | | **environ 137** |
+| Public en voiture | 450 voitures × 30 km × 0,256 | 3 456 |
+| Public en TER | 600 personnes × 30 km × 0,0277 | 499 |
+| **Sous-total public** | | **environ 3 950** |
+
+Le public représente environ 97 % du total. Dans la communication, le tournage passe devant les tracts, puis
+viennent la vidéo, l'agence et le site.
+
+**2. Périmètre.** Il n'y a pas de réponse obligatoire, mais une obligation de le dire. Par exemple : « La
+campagne a émis environ 140 kg de CO₂e. La venue du public, que l'agence ne maîtrise pas mais que la
+communication peut orienter, en représente environ 4 tonnes ; nous la présentons à part. » L'exclure sans
+le signaler serait trompeur.
+
+**3. Marges de manœuvre**
+
+| Proposition | Calcul | Gain |
+|---|---|---|
+| a. Page à 1 Mo | 24 Go de moins × 0,010 | 0,24 kg |
+| b. 3 000 tracts | 29,4 kg de papier de moins × 0,92 | 27 kg |
+| c. Tournage en TER | 77 − (2 × 300 × 0,0277) | 60 kg |
+| d. Covoiturage à 2,5 | 90 voitures de moins × 30 × 0,256 | 691 kg |
+| e. 150 personnes vers le TER | 75 voitures de moins (576 kg), 150 trajets en TER de plus (125 kg) | 451 kg |
+
+Les gains d et e ne s'additionnent pas exactement, puisqu'ils touchent en partie les mêmes voitures. Surtout, ils
+supposent que le public suive : ce sont des objectifs, pas des résultats.
+
+**4. Doute.** Fragiles : la distance moyenne du public et le nombre de personnes par voiture (à demander à
+l'entrée l'an prochain) ; les 3 h par jour du smartphone. Même avec un public qui vient de deux fois
+moins loin, sa venue reste de très loin le premier poste : la conclusion tient. En revanche, l'ordre
+entre la vidéo, l'agence et le site n'est pas solide : les écarts sont plus petits que l'incertitude.
+
+**5. Recommandation.** « L'essentiel de l'empreinte vient des trajets du public. Nous proposons donc de faire du
+train et du covoiturage un message central de la campagne : heure de fin, plan, mise en relation. En
+parallèle, réduire le tirage et tourner en train diviserait presque par trois l'empreinte de la campagne
+elle-même. » (137 − 27 − 60 = 50 kg.)
+
+L'allègement de la page n'apparaît pas dans cette recommandation. On le fait quand même, pour les visiteurs qui
+ont une mauvaise connexion sur place, le soir du concert.
+
+</details>
+
+</ExerciseBlock>
+
+<KeyConcept title="Le message pèse parfois plus que le support">
+  La campagne entière émet autant que dix-huit des 450 voitures venues au concert (7,7 kg chacune).
+  Le plus grand pouvoir d'un communicant n'est pas toujours de réduire l'empreinte **de** sa communication, mais
+  de peser sur celle qui passe **par** elle : ce que l'on propose, ce que l'on rend facile, ce que l'on montre
+  comme normal. Cela vaut dans les deux sens.
+</KeyConcept>
+
+## Le dire sans verdir
+
+Le **verdissement** (*greenwashing*) consiste à donner une image plus écologique que la réalité. La directive
+européenne 2024/825, applicable depuis le 27 septembre 2026, vise notamment, vis-à-vis des consommateurs :
+
+- les formules générales (« vert », « écologique », « respectueux de l'environnement ») sans
+  performance environnementale excellente et reconnue pour les étayer ;
+- l'affirmation qu'un produit a un impact neutre, réduit ou positif **grâce à la compensation** des
+  émissions, c'est-à-dire en finançant des projets ailleurs.
+
+Fin octobre 2026, le ministère chargé de l'écologie indiquait que la loi française de transposition n'était pas
+encore adoptée. Un droit national existe déjà sur les publicités « neutre en carbone ». Pour un vrai projet,
+vérifiez l'état du droit ; le détail relève du cours de droit du numérique.
+
+Pour écrire juste, un modèle suffit : **un fait, un périmètre, un point de comparaison, une preuve**.
+
+<ExerciseBlock title="Exercice : une proposition de valeur honnête" difficulty={2}>
+
+Une **proposition de valeur** dit en une ou deux phrases ce qu'un service apporte, à qui, et en quoi il diffère.
+*Remue-Pixels* (fictif) crée des sites pour des artisans. Son site annonce :
+
+> Des sites 100 % verts et neutres en carbone, pour un web qui respecte la planète.
+
+Les faits : les pages livrées pèsent moins de 800 Ko au premier chargement, mesurés avant la mise en ligne ; elles
+sont testées sur un téléphone de 2018 ; un contrat de maintenance de cinq ans évite de tout refaire ; l'agence
+finance des plantations d'arbres pour « compenser ».
+
+1. Quels mots posent problème, et pourquoi ?
+2. Réécrivez la proposition en deux phrases, avec un bénéfice **pour l'artisan et ses clients**.
+3. Que faites-vous des plantations d'arbres ?
+
+<details>
+<summary>Solution</summary>
+
+1. « 100 % verts » et « respecte la planète » : des formules générales, invérifiables. « Neutres en carbone » :
+   une neutralité obtenue par compensation, justement ce que vise la directive. Et la phrase ne dit rien
+   à un artisan sur ce qu'il achète.
+2. Par exemple : « Un site qui s'ouvre vite, même sur un téléphone de 2018 et avec une connexion faible, pour
+   ne perdre aucun client. Moins de 800 Ko au premier chargement, mesurés et remis avec le site, et cinq ans
+   de maintenance pour ne pas le refaire tous les deux ans. » L'argument environnemental est
+   présent (durer, alléger) sans être surjoué.
+3. On peut en parler, à part, comme d'un don : qui, combien, où. Pas comme d'une gomme qui effacerait l'empreinte
+   du site.
+
+</details>
+
+</ExerciseBlock>
+
+## Débat : un grand centre de données près de chez nous ?
+
+Voici une controverse en cours. En France, une loi du 26 mai 2026 permet, sous conditions, de classer de grands
+centres de données « projets d'intérêt national majeur », ce qui accélère certaines procédures ; des projets
+sont soutenus, d'autres contestés sur le terrain. Votre agglomération (fictive) doit donner son
+avis sur l'implantation d'un centre de 20 mégawatts, la puissance moyenne de ceux ouverts en
+France en 2024.
+
+**Les faits communs, à accepter par les deux camps**
+
+- La consommation des centres suivis par l'Arcep a augmenté de 12 % en 2024, leurs émissions de 23 %.
+- Ces centres ont prélevé 575 000 m³ d'eau en 2024, presque toute potable : peu à l'échelle du pays, mais
+  l'Arcep signale de possibles conflits d'usage localement.
+- D'après l'ADEME, environ 53 % des usages numériques français sont hébergés à l'étranger.
+
+| Arguments **pour** | Arguments **contre** |
+|---|---|
+| L'électricité française est peu carbonée : le même calcul fait ici émet moins qu'aux États-Unis ou en Chine. | Sans politique de transition, la consommation des centres en France serait multipliée par 3,7 d'ici 2035 selon l'ADEME. Cette électricité manquera peut-être à d'autres usages. |
+| Des données hébergées en France dépendent moins d'infrastructures et de lois étrangères (rapport du Sénat, février 2026). | Être situé en France ne garantit pas la maîtrise : l'exploitant et ses clients peuvent être étrangers. |
+| La filière avance environ 50 000 emplois directs et indirects et des recettes fiscales locales. | Rapporté à la surface et à la puissance, un centre emploie peu de monde (l'ADEME parle de « faible densité d'emplois ») ; des élus s'en inquiètent, note le même rapport. |
+| Les centres récents et puissants sont en moyenne plus efficaces ; leur chaleur peut chauffer des bâtiments voisins. | Plus d'efficacité n'a pas empêché la consommation totale d'augmenter. La chaleur n'est utile que si un réseau existe à proximité. |
+| On peut réemployer une friche industrielle. | Un grand projet occupe du terrain et une capacité de raccordement pour longtemps. |
+
+**Règle du jeu (50 minutes)**
+
+1. **Rôles** tirés au sort : l'opérateur, une association de riverains, la mairie, le gestionnaire du réseau
+   électrique, une entreprise locale cliente, et un **jury** de trois personnes.
+2. **Préparation** (12 min). Chaque groupe choisit trois arguments, et prépare la réponse au plus fort
+   argument **adverse**.
+3. **Premier tour** (12 min). Deux minutes par rôle, sans interruption.
+4. **Questions croisées** (12 min). On interroge un fait, une hypothèse, une conséquence. Jamais une personne.
+5. **Délibération** (8 min). Le jury ne dit pas qui a gagné : il rend un avis favorable, défavorable ou **sous
+   conditions**, et liste ce qu'il exigerait de savoir de plus.
+6. **Retour** (6 min). Chacun note un argument du camp opposé qu'il trouve solide.
+
+Le livre ne tranche pas : la réponse dépend de ce que l'on accepte d'échanger contre quoi. Pour préparer
+le tour de questions, distinguez trois types de désaccords : sur les **faits** (vérifiables), sur les
+**prévisions** (discutables), sur les **valeurs** (à assumer).
+
+<LLMActivity
+  client:load
+  type="predict"
+  level="discovery"
+  title="L'avocat du camp d'en face"
+>
+  <p>
+    Avant le débat, écrivez seul les trois meilleurs arguments du camp <strong>opposé</strong> au vôtre.
+    Demandez ensuite à un assistant : <em>« Donne les trois arguments les plus solides pour [ou contre]
+    l'implantation d'un centre de données de 20 MW dans une agglomération française, en séparant les
+    faits, les prévisions et les jugements de valeur. »</em>
+  </p>
+  <p>
+    Comparez : lequel aviez-vous oublié ? Pour chaque chiffre donné, cherchez une source datée. Si vous ne la
+    trouvez pas, l'argument s'utilise <strong>sans</strong> le chiffre, ou pas du tout.
+  </p>
+  <p>
+    Livrable : vos trois arguments, celui de l'IA que vous retenez, et un chiffre que vous avez refusé en
+    expliquant pourquoi. Sans IA, un camarade du camp adverse fait le même travail.
+  </p>
+</LLMActivity>
+
+## Et ensuite ?
+
+Gardez le réflexe pour la{' '}
+[SAÉ 1.05](/01-fondations/09-projets-du-semestre/01-sae-1-05/) : une décision de sobriété, une mesure avant et
+après, une phrase honnête pour le dire. La section suivante,{' '}
+[Comprendre l'IA](/01-fondations/07-comprendre-l-ia/01-histoire-et-familles/), ouvre une autre boîte noire.
+
+**Sources du chapitre** (consultées en décembre 2026) :
+
+- facteurs : [Impact CO₂](https://impactco2.fr/) et [Base Carbone](https://data.ademe.fr/datasets/base-carboner) (ADEME) ;
+  [SWDM, version 4](https://sustainablewebdesign.org/estimating-digital-emissions/) ;
+  [SDES, empreinte carbone](https://www.statistiques.developpement-durable.gouv.fr/lempreinte-carbone-de-la-france-de-1990-2025) (octobre 2026) ;
+- poids des pages : [Web Almanac 2025](https://almanac.httparchive.org/en/2025/page-weight) (HTTP Archive) ;
+- la querelle du streaming :{' '}
+  [réponse du Shift Project](https://theshiftproject.org/en/publications/analysis-iea-carbonbrief-articles/) (juin 2020) et{' '}
+  [analyse de George Kamiya](https://www.carbonbrief.org/factcheck-what-is-the-carbon-footprint-of-streaming-video-on-netflix/) (Carbon Brief, 2020) ;
+- écoconception : [RGESN 2024](https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/) ;
+  [Web Sustainability Guidelines](https://www.w3.org/TR/web-sustainability-guidelines/) (W3C) ;
+- allégations : [directive (UE) 2024/825](https://eur-lex.europa.eu/eli/dir/2024/825/oj?locale=fr) ;
+  [page du ministère](https://www.ecologie.gouv.fr/politiques-publiques/renforcement-lencadrement-allegations-environnementales-effets-directive) (octobre 2026) ;
+- centres de données : [Arcep](https://www.arcep.fr/uploads/tx_gspublication/pour-un-numerique-soutenable_edition2026_infographies.pdf) (mai 2026) ;
+  [ADEME, mise à jour de l'étude ADEME-Arcep](https://ecoresponsable.numerique.gouv.fr/docs/2024/etude-ademe-impacts-environnementaux-numerique.pdf) (janvier 2025) ;
+  ADEME, *Prospective d'évolution des consommations des centres de données en France de 2024 à 2060* (janvier 2026) ;
+  [Sénat, l'essentiel sur la proposition de loi](https://www.senat.fr/lessentiel/ppl24-348.pdf) (février 2026).
+
+<TeacherNote title="Mesurer et réduire — R1.17, 5 h de TD et l'épreuve (séances ER4 à ER8)">
+
+**Visée :** <AC code="AC13.05" /> par l'exercice « Une vidéo, quatre supports » ; <AC code="AC12.05" /> par
+« Une proposition de valeur honnête ». Les trois autres AC de la fiche (<AC code="AC11.06" court />, <AC code="AC12.02" court />, <AC code="AC14.06" court />) ne sont pas
+travaillés ici : ils relèvent d'autres ressources et des SAÉ. Le plan complet des 10 h est dans la note de 1.6.1.
+
+**Déroulé :**
+1. **ER4 (1 h 30).** Faire classer six lignes du tableau d'ordres de grandeur avant de le montrer (15 min) →
+   méthode en cinq étapes (10 min) → quiz `poste-dominant-site`, puis les cinq expériences en binômes, prédiction écrite
+   d'abord (35 min) → « Faut-il compter le téléphone ? » à main levée (10 min) → poids et empreinte, trois
+   méthodes, l'affaire du streaming (20 min).
+2. **ER5 (1 h 30).** Lecture du cas (10 min) → bilan par groupes (35 min) → marges de manœuvre (20 min) → deux
+   groupes présentent leur recommandation, comparaison des périmètres (25 min). Un tableur aide, sans être nécessaire.
+3. **ER6 (1 h).** Les cinq questions (10 min) → « Une vidéo, quatre supports » (25 min) → « Une proposition de valeur
+   honnête », lecture à voix haute (25 min).
+4. **ER7 (1 h).** Consignes (5 min), débat selon la règle du jeu (50 min), clôture (5 min). Tirez les rôles
+   au sort : personne n'a à défendre son avis personnel. L'activité IA se prépare avant la séance.
+5. **ER8 (1 h).** Épreuve : `docs/enseignant/r1-17-examen.md`.
+
+**D'où viennent les facteurs du calculateur** (relevés le 25 décembre 2026) :
+- smartphone 57,3 kg (cycle de vie, 2,5 ans), portable 160 kg (5 ans), voiture 0,256 kg par km, TER 0,0277, une
+  heure de vidéo 13,8 g dont 6,9 g hors terminal : Impact CO₂, ADEME ;
+- valeur basse 39 kg : Base Carbone, smartphone de plus de 5,5 pouces, 39,1 kg ± 50 % (fiche de 2018) ;
+- 0,14 kWh par Go : réseaux mobiles, Arcep, données 2024, avec 20 Go par mois et par abonnement (réseau fixe et
+  box : 0,02, d'où la valeur basse 0,075 avec les serveurs) ;
+- 0,055 kWh par Go pour les centres de données et 494 g par kWh (moyenne mondiale) : SWDM, version 4 ;
+- 52 g par kWh : Base Carbone, mix moyen de consommation 2024 (51,9 g, amont compris). RTE publie 19,6 g pour 2025 :
+  il s'agit de la production, avec un périmètre plus étroit. Bon exemple de périmètre à donner aux étudiants ;
+- **sans source, valeurs pédagogiques** : 3 h d'utilisation par jour, 220 jours de travail par an.
+
+**Limites du calculateur, à dire :** tous les visiteurs sont sur smartphone ; l'hébergement permanent, les
+bureaux et la fin de vie du site ne sont pas comptés ; le facteur « kWh par Go » suppose une consommation
+proportionnelle au trafic, ce qui est faux pour les réseaux fixes.
+
+**Autre étude de cas possible :** le bilan carbone de votre établissement, s'il est public, avec les mêmes questions
+(périmètre, premier poste, marges). Le débat peut porter sur une autre controverse d'actualité : gardez
+les trois faits communs, le tableau à deux colonnes et les rôles tirés au sort.
+
+**Erreurs fréquentes :**
+- Oublier de convertir : minutes en heures, Mo en Go, grammes en kilos.
+- Diviser la voiture par ses passagers alors que le facteur est donné par voiture.
+- Additionner les gains de deux actions qui portent sur le même poste.
+- Présenter une réduction du poids comme une réduction égale de l'empreinte.
+- Conclure que « tout est incertain, donc rien n'est utile » : revenir à la conclusion qui tient sur les trois
+  jeux d'hypothèses.
+
+</TeacherNote>
