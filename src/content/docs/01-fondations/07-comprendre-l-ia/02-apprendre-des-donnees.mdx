@@ -1,0 +1,372 @@
+---
+title: "Apprendre à partir de données"
+description: "Entraîner soi-même un modèle minuscule qui prédit le mot suivant, puis le prendre en défaut : probabilités, contexte, qualité des données, biais et hallucinations"
+sidebar:
+  order: 2
+  badge:
+    text: R1.18
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/01-fondations/07-comprendre-l-ia/02-apprendre-des-donnees';
+
+Complétez : « Nantes est sur la… ». Vous avez pensé « Loire » parce que vous le savez. Un modèle
+peut écrire le même mot sans rien savoir de Nantes : il lui suffit d'avoir compté des mots. Dans ce
+chapitre, vous entraînez un tel modèle. Il est si petit que vous pouvez voir tout ce qu'il a
+« appris », et donc comprendre pourquoi il se trompe.
+
+<Prerequisite items={[
+  "La différence entre règles et apprentissage (1.7.1 Histoire et familles de l'IA)",
+  "Savoir lire un pourcentage : c'est la seule notion de mathématiques utilisée",
+  "Aucune programmation : le code est visible, mais vous pouvez tout faire sans le lire"
+]} />
+
+## Une idée de 1948
+
+En 1948, l'ingénieur Claude Shannon décrit une expérience qui se fait avec un livre. Ouvrez-le au
+hasard et notez un mot. Ouvrez-le ailleurs, cherchez ce mot, et notez celui qui le suit. Cherchez ce
+nouveau mot plus loin, et recommencez. Vous obtenez une suite de mots où chaque **paire** est
+naturelle, même si l'ensemble n'a pas de sens.
+
+Shannon a publié une phrase produite ainsi. Elle contient cette suite de dix mots : *attack on an
+English writer that the character of this* (« attaque contre un écrivain anglais que le caractère
+de ce »). Ses mots s'enchaînent, et elle ne veut rien dire.
+
+Notre modèle automatise cette expérience, avec trois étapes :
+
+1. **Entraîner** : lire des textes, le **corpus**, et compter quel mot suit chaque mot.
+2. **Prédire** : transformer ces comptages en **probabilités**. Un mot vu 3 fois sur 4 a une
+   probabilité de 75 %.
+3. **Générer** : choisir un mot, l'ajouter à la phrase, puis recommencer.
+
+## Entraîner et observer
+
+Le corpus de départ contient six phrases, toutes vraies. Le modèle s'entraîne de nouveau à chaque
+modification. Le bouton « Plein écran » donne plus de place.
+
+<CodePlayground
+  client:load
+  title="Un modèle minuscule qui prédit le mot suivant"
+  template="static"
+  difficulty={1}
+  files={code.predicteur}
+/>
+
+Faites ces quatre observations dans l'ordre, en écrivant chaque fois votre prévision **avant** de
+cliquer.
+
+1. **Une prédiction.** Cliquez sur « Ajouter un mot » jusqu'à obtenir « Nantes est sur la ».
+   Regardez le tableau. Quels sont les candidats, et avec quelle probabilité ?
+2. **Une phrase fausse.** Remettez « Nantes est » dans le champ. Choisissez « au hasard, selon les
+   probabilités », puis « Écrire dix phrases ». Combien sont fausses ?
+3. **Le hasard.** Cliquez encore sur « Écrire dix phrases ». Obtenez-vous la même liste ?
+   Revenez à « toujours le plus probable » : et maintenant ?
+4. **Une ville inconnue.** Écrivez « Angers est » et relancez dix phrases. Angers n'est pas dans le
+   corpus. Le modèle le signale-t-il ?
+
+<details>
+<summary>Ce que vous devriez observer</summary>
+
+1. « Loire », « Seine » et « Garonne », avec 33 % chacun. Le modèle ne regarde que le dernier mot,
+   « la » : il a déjà oublié Nantes.
+2. Environ deux phrases sur trois sont fausses, par exemple « Nantes est sur la Garonne ». Le nombre
+   exact varie, puisque le tirage est au hasard.
+3. Au hasard, la liste change à chaque clic. Avec « toujours le plus probable », elle ne change
+   jamais. Quand plusieurs mots sont à égalité, ce programme prend le premier rencontré.
+4. Non. Il écrit avec la même assurance « Angers est sur la Loire », « la Seine » ou « la Garonne ».
+   Les trois sont fausses : Angers est traversée par la Maine.
+
+</details>
+
+<KeyConcept title="Des données vraies peuvent donner des phrases fausses">
+  Toutes les phrases du corpus étaient justes, et le modèle a écrit « Nantes est sur la Garonne ». Il
+  n'a pas menti et il n'est pas en panne : il a fait exactement ce pour quoi il est construit,
+  produire une suite **vraisemblable**. Rien, dans son calcul, ne représente le vrai et le faux.
+</KeyConcept>
+
+<PredictionQuiz
+  client:load
+  id="comptage-stage"
+  code={code.quizComptage}
+  question="Quelle prévision le modèle donne-t-il pour le mot suivant ?"
+  options={[
+    { text: "« huit » 67 %, « dix » 33 %", correct: true },
+    { text: "« huit » 50 %, « dix » 25 %, « lundi » 25 %", correct: false },
+    { text: "« huit » 50 %, « dix » 50 %", correct: false },
+    { text: "« huit » 100 %, car c'est la bonne réponse", correct: false }
+  ]}
+  explanation="Avec un contexte d'un mot, le modèle regarde ce qui suit « dure » : trois fois au total, dont deux fois « huit » et une fois « dix ». Cela fait 2/3 et 1/3, soit 67 % et 33 %. « lundi » suit « commence », jamais « dure » : il ne compte pas ici. Et la probabilité ne dit pas quelle durée est la bonne : elle dit laquelle est la plus fréquente dans le corpus."
+/>
+
+## Regarder plus loin en arrière
+
+Revenez au corpus des villes, au début « Nantes est » et au tirage au hasard. Dans la liste « Mots
+regardés avant de prédire », passez à 2 mots, puis 3, puis 4. À chaque fois, faites écrire dix
+phrases. À quel moment les erreurs disparaissent-elles ? Essayez ensuite « Angers est ».
+
+<PredictionQuiz
+  client:load
+  id="contexte-quatre-mots"
+  code={code.quizContexte}
+  question="Avec 4 mots de contexte, le modèle ne se trompe plus sur Nantes. Qu'a-t-il appris ?"
+  options={[
+    { text: "Que Nantes est une ville traversée par un fleuve", correct: false },
+    { text: "À recopier les phrases du corpus : il ne sait plus rien écrire d'autre", correct: true },
+    { text: "À vérifier ses réponses avant de les donner", correct: false },
+    { text: "La géographie de la France, sauf Angers", correct: false }
+  ]}
+  explanation="Avec quatre mots, « Nantes est sur la » n'a qu'une suite possible dans le corpus : Loire. Les erreurs disparaissent, mais la mention « copie d'une phrase du corpus » accompagne maintenant toutes les phrases. Pour Angers, le modèle n'a aucune suite à proposer. Il mémorise, il ne généralise pas. Pour savoir si un modèle a appris quelque chose, il faut donc le tester sur des cas absents de ses données d'entraînement."
+/>
+
+Les mots que le modèle regarde s'appellent le **contexte**. Vous venez de voir le dilemme de notre
+méthode : avec peu de contexte, le modèle mélange tout ; avec beaucoup de contexte, il récite.
+Compter ne suffit pas pour sortir de ce dilemme.
+
+## Ce qu'un vrai modèle de langage fait autrement
+
+Un grand modèle de langage prédit, lui aussi, la suite d'un texte d'après des probabilités. Mais ce
+n'est **pas** notre tableau en plus grand : aucun corpus ne contient assez de phrases pour remplir
+un tableau avec toutes les suites possibles de plusieurs milliers de mots.
+
+| | Notre modèle | Un grand modèle de langage |
+|---|---|---|
+| **Ce qui est prédit** | Un mot entier | Un **token** : un mot, un morceau de mot, un signe |
+| **Ce que contient le modèle** | Un tableau de comptages, que l'on peut lire | Un **réseau de neurones** : des millions ou des milliards de paramètres, que l'on ne peut pas lire directement |
+| **Comment il apprend** | Il compte | Il prédit un token, mesure son erreur, corrige légèrement ses paramètres, et recommence un très grand nombre de fois |
+| **Les mots proches** | « Nantes » et « Angers » n'ont aucun lien | Les tokens deviennent des listes de nombres ; ceux qui s'emploient de façon proche ont des nombres proches |
+| **Le contexte** | 1 à 4 mots | Des milliers de tokens : votre demande, la conversation, des documents |
+| **Une phrase jamais vue** | Bloqué, ou mélange au hasard | Il sait en tenir compte : il a appris des régularités, pas seulement des suites de mots |
+| **Après l'entraînement** | Rien | Des étapes d'ajustement, avec des exemples et des évaluations humaines, pour suivre des consignes |
+
+Ces différences expliquent pourquoi un grand modèle écrit un texte cohérent, traduit, résume ou
+produit du code qui marche, ce que notre tableau ne fera jamais. Les chercheurs discutent encore de
+ce qu'il faut dire d'un tel système : jusqu'où parler de « raisonnement » ou de « compréhension » ?
+Vous n'avez pas besoin de trancher pour bien vous en servir.
+
+Ce qui reste commun aux deux :
+
+- le résultat est une suite **probable**, calculée à partir des données d'entraînement ;
+- le choix du token peut inclure du **hasard**, donc deux réponses à la même question peuvent
+  différer ;
+- le modèle seul n'a **pas d'accès aux faits**. Certains assistants lui ajoutent une recherche ou des
+  documents : il s'appuie alors sur ce qu'on lui donne à lire.
+
+Pour voir ces points sur un vrai réseau de neurones, le prologue contient un petit modèle qui tourne
+dans votre navigateur : [Le voir sur un petit modèle](/00-prologue/04-apprendre-avec-ia/#le-voir-sur-un-petit-modèle).
+Vous y verrez les tokens et la « température », le réglage du hasard. Dans l'onglet du token suivant,
+essayez « Nantes est sur la », puis « Angers est sur la », et comparez avec ce que vous venez
+d'obtenir ici. (Le modèle pèse 237 Mo ; sans lui, le chapitre reste complet.)
+
+## La qualité des données
+
+Un modèle ne connaît que ses exemples. Dans le playground, choisissez « Pages d'un festival ». Le
+festival a changé de jour : la bonne réponse est « vendredi », mais trois anciennes pages disent
+encore « samedi ». Que répond le modèle avec « toujours le plus probable » ?
+
+Il répond « samedi », à 75 %. Il ne sait pas quelle page est récente : il retient la plus
+**fréquente**. Avant de faire confiance à un modèle, ou d'en entraîner un, posez cinq questions sur
+ses données :
+
+| Question | Ce qui arrive sinon |
+|---|---|
+| **Sont-elles exactes ?** | Le modèle répète l'erreur, avec assurance |
+| **Sont-elles à jour ?** | Il présente comme actuel ce qui ne l'est plus |
+| **Sont-elles représentatives ?** | Il répond mal pour les personnes et les cas absents |
+| **Contiennent-elles des doublons ?** | Une source recopiée cent fois pèse cent fois plus |
+| **A-t-on le droit de les utiliser ?** | Des textes protégés ou des données personnelles se retrouvent dans le modèle |
+
+La même méfiance vaut pour les textes produits par des modèles. En 2024, une équipe de recherche a
+montré dans la revue *Nature* qu'un modèle entraîné, génération après génération, sur des contenus
+générés se dégrade : les cas rares disparaissent.
+
+## Les biais
+
+Choisissez maintenant le corpus « Offres d'emploi ». Comptez : sur onze offres, cinq cherchent « un
+développeur », une seule « une développeuse ». Trois cherchent « une assistante », aucune « un
+assistant ».
+
+1. Faites écrire dix phrases « au hasard », plusieurs fois. Obtenez-vous un jour « un assistant » ?
+2. Passez à « toujours le plus probable ». Que deviennent les onze offres du corpus ?
+
+<details>
+<summary>Ce que vous devriez observer</summary>
+
+1. Jamais. Le modèle n'a pas vu cette suite, il lui donne une probabilité de zéro. Une absence dans
+   les données devient une impossibilité dans les résultats.
+2. Il écrit dix fois « L'agence cherche un développeur ». Cette offre représentait 5 phrases sur 11,
+   soit 45 % du corpus ; elle représente 100 % des résultats. Le déséquilibre n'est pas seulement
+   reproduit, il est **amplifié**.
+
+</details>
+
+Un **biais** est une erreur qui va toujours dans le même sens. Il peut venir des données (qui est
+représenté, comment), des étiquettes (qui a décidé de la « bonne réponse »), du réglage du modèle ou
+de l'usage qu'on en fait. Personne n'a besoin de le vouloir.
+
+Deux exemples mesurés :
+
+- **Gender Shades (2018).** Joy Buolamwini et Timnit Gebru ont testé trois services commerciaux qui
+  devinaient le genre d'après un visage. Le taux d'erreur montait à **34,7 %** pour les femmes à
+  la peau foncée, et ne dépassait pas **0,8 %** pour les hommes à la peau claire. Ces chiffres
+  décrivent les services testés à cette date, pas ceux d'aujourd'hui.
+- **Images générées (2022).** Une équipe menée par Federico Bianchi a montré que des demandes aussi
+  simples qu'un nom de métier produisaient des images stéréotypées, et que les écarts entre groupes y
+  étaient amplifiés.
+
+En communication, l'effet est concret : une série de portraits générés pour une campagne peut
+montrer toujours les mêmes âges, les mêmes corps et les mêmes rôles. On ne le voit pas image par
+image. On le voit en regardant **la série** et en comptant.
+
+<CommonError title="Croire qu'il suffit de supprimer le biais des données">
+  Ajoutez cinq lignes « L'agence cherche un assistant. » au corpus : ce déséquilibre-là se réduit,
+  d'autres restent. Et équilibrer suppose un choix : faut-il refléter les offres telles qu'elles
+  sont, ou telles qu'on les voudrait ? C'est une décision humaine, à prendre et à expliquer.
+</CommonError>
+
+## Les hallucinations
+
+« Nantes est sur la Garonne » est une **hallucination** miniature : un énoncé plausible, bien formé,
+affirmé sans hésitation, et faux. Chez un grand modèle, elle prend d'autres formes : une étude qui
+n'existe pas, une citation jamais prononcée, un article de loi mal numéroté.
+
+Les grands modèles hallucinent moins souvent que notre tableau, mais ils hallucinent encore. Deux
+raisons aident à le comprendre :
+
+- **un fait rare ressemble à un fait inventé.** Un modèle repère bien les régularités (la
+  grammaire, la forme d'une adresse). Une date de naissance ou un numéro de page n'obéit à aucune
+  régularité ;
+- **deviner est souvent récompensé.** Dans un article de 2025, quatre chercheurs comparent les
+  modèles à des étudiants devant un QCM : si « je ne sais pas » rapporte zéro point, mieux vaut
+  répondre au hasard. Beaucoup de tests de modèles sont notés de cette façon.
+
+L'exemple le plus connu est une affaire américaine, *Mata v. Avianca*. En 2023, des avocats ont
+déposé au tribunal un texte qui citait des décisions de justice inventées par un assistant, avec de
+fausses citations. Le juge leur a infligé une amende de 5 000 dollars. La faute retenue n'était pas
+d'avoir utilisé l'outil : c'était de n'avoir pas vérifié, puis d'avoir maintenu ces références.
+
+<KeyConcept title="Le ton n'est pas un indice">
+  Un modèle peut écrire une phrase fausse avec les mêmes mots et la même assurance qu'une phrase
+  vraie. Ne cherchez donc pas l'erreur dans le style. Repérez les **affirmations vérifiables** (noms,
+  dates, chiffres, citations, liens) et remontez à la source de chacune.
+</KeyConcept>
+
+Ce qui réduit le risque, sans le supprimer :
+
+- donner au modèle le document sur lequel s'appuyer, et lui demander de citer le passage utilisé ;
+- l'autoriser à répondre « je ne sais pas » ;
+- demander une source, puis **l'ouvrir** : un lien peut mener à une page qui dit autre chose ;
+- garder pour vous ce que personne ne pourra vérifier à temps.
+
+<ExerciseBlock title="Exercice : prendre le modèle en défaut" difficulty={2}>
+
+Choisissez « Mon corpus » dans le playground.
+
+1. **Une phrase fausse.** Écrivez au moins quatre phrases **vraies** sur votre ville ou votre
+   formation, une par ligne, de sorte que le modèle (contexte de 1 mot, au hasard) produise au moins
+   une phrase fausse mais bien écrite. Notez-la.
+2. **L'explication.** Quel mot, partagé par plusieurs phrases, a permis ce mélange ?
+3. **La correction.** Trouvez deux façons de faire disparaître cette phrase. Que perd-on à chaque
+   fois ?
+4. **Un biais.** Écrivez six phrases sur les métiers du web où une catégorie de personnes manque ou
+   n'a qu'un rôle. Quelle phrase, réaliste, votre modèle ne peut-il jamais écrire ?
+5. **Le bilan.** Pour chacun de ces défauts, dites s'il peut aussi toucher un grand modèle de
+   langage, et ce qui change.
+
+<details>
+<summary>Voir une solution</summary>
+
+1. Par exemple, pour une formation fictive :
+
+   ```txt
+   Le cours de HTML dure deux heures.
+   Le cours de vidéo dure quatre heures.
+   La salle de montage ferme à midi.
+   La salle de dessin ferme à minuit.
+   ```
+
+   Résultat possible : « Le cours de HTML dure quatre heures. » ou « La salle de vidéo dure deux
+   heures. »
+2. « dure » suit les deux cours, et « de » suit « cours » comme « salle ». Le modèle passe d'une
+   phrase à l'autre par ces mots communs.
+3. **Augmenter le contexte** : dès 2 mots, « HTML dure » n'a plus qu'une suite possible,
+   « deux » ; en échange, le modèle récite davantage. **Choisir « toujours le plus probable »** : la phrase
+   fausse peut disparaître, ou au contraire revenir à chaque fois ; en échange, on perd la
+   variété. **Supprimer une phrase** du corpus marche aussi, en perdant une information.
+4. Exemple : si toutes les phrases sur la direction disent « Le directeur… », le modèle ne peut pas
+   écrire « La directrice présente le projet. ».
+5. Les trois existent. L'affirmation fausse : plus rare, mieux écrite, donc plus difficile à repérer.
+   La récitation : un grand modèle peut aussi restituer des passages de ses données. Le biais : un
+   grand modèle **peut** écrire la phrase absente si on la demande ; c'est sa réponse **par défaut**
+   qui penche.
+
+</details>
+
+</ExerciseBlock>
+
+## Sources
+
+Consultées le 25 décembre 2026.
+
+- Shannon, [« A Mathematical Theory of Communication »](https://doi.org/10.1002/j.1538-7305.1948.tb01338.x),
+  *Bell System Technical Journal*, 1948 (partie 3).
+- Buolamwini et Gebru, [« Gender Shades »](https://proceedings.mlr.press/v81/buolamwini18a.html), 2018.
+- Bianchi et al., [« Easily Accessible Text-to-Image Generation Amplifies Demographic Stereotypes at Large Scale »](https://arxiv.org/abs/2211.03759), 2022.
+- Shumailov et al., [« AI models collapse when trained on recursively generated data »](https://doi.org/10.1038/s41586-024-07566-y), *Nature*, 2024.
+- Kalai, Nachum, Vempala et Zhang, [« Why Language Models Hallucinate »](https://arxiv.org/abs/2509.04664), 2025. Trois des quatre auteurs travaillent chez un fournisseur de modèles.
+- Tribunal fédéral du district sud de New York, [*Mata v. Avianca*, décision du 22 juin 2023](https://www.nhd.uscourts.gov/sites/default/files/pdf/Mata-v-Avianca-sanctions-order.PDF).
+
+## Et ensuite ?
+
+Vous savez pourquoi un texte généré peut être fluide et faux, et pourquoi une série d'images peut
+pencher sans que personne l'ait voulu. Au chapitre
+[Créer avec l'IA](/01-fondations/07-comprendre-l-ia/03-creer-avec-l-ia/), vous mettez ces
+connaissances au travail : quand utiliser ces outils, comment critiquer ce qu'ils produisent, et que
+dire à votre public.
+
+<TeacherNote title="Apprendre à partir de données — deux TD de 1 h 30 (séances IA2 et IA3)">
+
+**AC travaillés :** <AC code="AC12.03" court /> (bénéfices et limites des IA en production de
+contenus), pour la partie « limites » : biais, hallucinations, vérification. Le chapitre prépare
+<AC code="AC14.02" court /> en R1.10. Le code du playground n'est pas un objectif : ne l'évaluez pas.
+
+**Déroulé d'IA2 (1 h 30, un écran pour deux) :**
+1. Activité débranchée : l'expérience de Shannon avec un livre ou un journal ; chaque rangée produit
+   une phrase de huit mots — 15 min
+2. Playground, observations 1 à 4, prévision écrite avant chaque clic — 30 min
+3. Mise en commun : « des données vraies peuvent donner des phrases fausses » ; quiz `comptage-stage` — 10 min
+4. Contexte de 1 à 4 mots, quiz `contexte-quatre-mots` — 15 min
+5. Tableau de comparaison avec un grand modèle ; laboratoire du prologue projeté si le poste le permet — 20 min
+
+**Déroulé d'IA3 (1 h 30) :**
+1. Qualité des données, corpus du festival, cinq questions — 15 min
+2. Biais : corpus des offres, comptage, puis Gender Shades — 25 min
+3. Hallucinations, *Mata v. Avianca* — 15 min
+4. Exercice « prendre le modèle en défaut » en binômes, puis échange des corpus entre binômes — 35 min
+
+**Le point à ne pas manquer :** le tableau « Ce qu'un vrai modèle de langage fait autrement ». Sans
+lui, les étudiants repartent avec « l'IA, c'est du comptage de mots », ce qui est faux. Le playground
+sert à voir la prédiction, le hasard, le biais et l'erreur plausible. Il n'explique ni la cohérence
+d'un long texte, ni la capacité à suivre une consigne.
+
+**À ne pas aborder :** les vecteurs en détail, le mécanisme d'attention, la descente de gradient par
+son nom. Les étudiants du parcours développement les retrouveront au S5 (R5.DWeb-DI.08).
+
+**Erreurs fréquentes :**
+- « Il ment » : mentir suppose de savoir le vrai.
+- « 33 %, donc il doute » : la probabilité porte sur la fréquence du mot, pas sur la vérité.
+- « Plus de données règle tout » : essayez en dupliquant trois fois tout le corpus, les probabilités
+  ne changent pas.
+- Traiter un chiffre de 2018 comme une mesure des outils actuels.
+
+**Sources à relire avant la séance :** elles ont été vérifiées le 25 décembre 2026 (résumés des
+articles, texte intégral pour Shannon et la décision de justice).
+
+</TeacherNote>

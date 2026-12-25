@@ -1,0 +1,476 @@
+---
+title: "Climat, limites planétaires et numérique"
+description: "Comprendre le changement climatique et les neuf limites planétaires, puis situer le numérique : terminaux, réseaux, centres de données et cycle de vie des équipements"
+sidebar:
+  order: 1
+  badge:
+    text: R1.17
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import LLMActivity from '@/components/interactive/LLMActivity';
+import * as code from '@/code/01-fondations/06-numerique-responsable/01-climat-limites-et-numerique';
+
+Un client vous demande un site « écoresponsable ». Un collègue affirme que supprimer ses e-mails
+sauve la planète, un autre que le numérique ne pèse rien. Qui croire ? Pour répondre, il faut
+savoir de quoi l'on parle : ce qui change dans le climat, ce qui se dégrade à côté du climat, et la
+part qu'y prennent un téléphone, une antenne et un centre de données.
+
+Ce chapitre pose ces bases. Le suivant,{' '}
+[Mesurer et réduire l'empreinte d'un projet](/01-fondations/06-numerique-responsable/02-mesurer-et-reduire-un-projet/),
+les applique à un site et à une campagne de communication.
+
+<Prerequisite items={[
+  "Aucune connaissance scientifique particulière : les quatre opérations suffisent",
+  "Savoir ce que sont un navigateur et un serveur (1.1.1) aide, sans être indispensable"
+]} />
+
+## Le climat en cinq idées
+
+Ces cinq points font l'objet d'un consensus scientifique. Ils viennent du rapport de synthèse du
+**GIEC** (Groupe d'experts intergouvernemental sur l'évolution du climat) publié en 2023. Le GIEC ne
+fait pas de recherche lui-même : il évalue les études publiées et indique le degré de confiance de
+chaque conclusion.
+
+1. **Des gaz retiennent la chaleur.** Le sol, chauffé par le Soleil, renvoie de la chaleur vers
+   l'espace. Le CO₂, le méthane et quelques autres gaz en retiennent une partie : c'est l'**effet
+   de serre**. Il est naturel et rend la Terre habitable. Le problème est son renforcement.
+2. **Les activités humaines sont la cause.** Le GIEC écrit qu'elles ont « sans équivoque »
+   réchauffé la planète, surtout par leurs émissions de gaz à effet de serre. En 2019, environ 79 %
+   venaient de l'énergie, de l'industrie, des transports et des bâtiments, et 22 % de l'agriculture,
+   des forêts et des autres usages des sols (la somme dépasse 100 à cause des arrondis).
+3. **Le réchauffement est déjà là.** Le réchauffement causé par les humains a atteint **1,37 °C**
+   en 2025 par rapport à 1850-1900, et progresse d'environ 0,27 °C par décennie. La
+   concentration de CO₂ dans l'air était de 425,6 ppm (parties par million) en 2025. Déjà en 2019,
+   à 410 ppm, elle dépassait tout ce que la Terre a connu depuis au moins deux millions d'années.
+4. **Chaque fraction de degré compte.** Des phénomènes extrêmes sont déjà modifiés dans
+   toutes les régions du monde, le niveau moyen de la mer a monté de 20 cm entre 1901 et 2018, et
+   chaque supplément de réchauffement renforce les risques. Il n'y a pas de seuil au-delà duquel
+   « c'est trop tard » et agir deviendrait inutile.
+5. **Le réchauffement dépend du cumul des émissions.** Pour qu'il s'arrête, il faut atteindre des
+   émissions de CO₂ **nettes nulles** : ne pas en émettre plus que ce que l'on en retire de l'air.
+
+<PredictionQuiz
+  client:load
+  id="baignoire-co2"
+  code={code.quizBaignoire}
+  question="Que fait le niveau de l'eau, c'est-à-dire la quantité de CO₂ dans l'air ?"
+  options={[
+    { text: "Il baisse", correct: false },
+    { text: "Il se stabilise, puisque les émissions n'augmentent plus", correct: false },
+    { text: "Il continue de monter", correct: true },
+    { text: "On ne peut pas savoir", correct: false }
+  ]}
+  explanation="Tant qu'il entre plus d'eau qu'il n'en sort, le niveau monte, même si le débit du robinet ne change plus. Stabiliser les émissions ne stabilise donc pas le climat : il faut les réduire fortement, jusqu'à ce que ce qui entre soit compensé par ce qui sort. L'image reste une simplification (l'évacuation réelle dépend elle-même du climat), mais elle évite l'erreur la plus répandue."
+/>
+
+Deux façons d'agir se complètent. L'**atténuation** réduit les émissions : moins de gaz, de pétrole
+et de charbon, des appareils gardés plus longtemps. L'**adaptation** prépare aux effets que
+l'on n'évitera plus : des villes plus fraîches, une gestion de l'eau différente. Un communicant peut
+travailler pour l'une ou pour l'autre, avec des messages très différents.
+
+<CommonError title="Confondre la météo et le climat">
+  La **météo** décrit le temps qu'il fait, ici et cette semaine. Le **climat** est une statistique
+  sur des décennies. Une semaine froide en mai ne contredit pas le réchauffement, pas plus qu'une
+  journée très chaude ne le prouve à elle seule. Dans une publication, n'illustrez pas une
+  tendance de trente ans par une photo d'hier sans le dire.
+</CommonError>
+
+### L'unité : le kilogramme équivalent CO₂
+
+Tous les gaz ne réchauffent pas autant. Pour les additionner, on les convertit en
+**équivalent CO₂**, noté CO₂e : la quantité de CO₂ qui réchaufferait autant, le plus souvent sur
+cent ans. L'**empreinte carbone** d'un produit, d'une personne ou d'un pays est la somme de ces
+émissions, y compris celles qui ont eu lieu ailleurs pour fabriquer ce qu'il consomme.
+
+Un repère à retenir : l'empreinte carbone moyenne en France était de **8,3 tonnes de CO₂e par
+personne** en 2025, dont plus de la moitié (52 %) due à des importations (service statistique du
+ministère chargé de l'écologie, donnée provisoire). L'ADEME, l'agence de la transition écologique,
+prend souvent comme repère soutenable 2 tonnes par personne et par an.
+
+## Le climat n'est pas seul : les limites planétaires
+
+En 2009, une équipe internationale menée par Johan Rockström, alors au Stockholm Resilience Centre,
+propose de suivre neuf grands processus dont dépend la stabilité de la planète. Pour chacun, elle
+cherche une **limite** : un niveau de pression au-delà duquel le risque de changements brusques ou
+irréversibles augmente. Le cadre a été révisé en 2015 et 2023, puis fait l'objet d'un bilan annuel,
+le *Planetary Health Check*. Le bilan de septembre 2026 compte **sept limites dépassées sur neuf**.
+
+| Limite | État (2026) | De quoi s'agit-il ? |
+|---|---|---|
+| Changement climatique | Dépassée | L'accumulation de gaz à effet de serre |
+| Intégrité de la biosphère | Dépassée | La diversité du vivant et son bon fonctionnement |
+| Usage des sols | Dépassée | Surtout le recul des forêts |
+| Eau douce | Dépassée | Les rivières, les nappes, mais aussi l'humidité des sols |
+| Cycles de l'azote et du phosphore | Dépassée | Les engrais qui débordent dans les eaux |
+| Entités nouvelles | Dépassée | Plastiques, produits chimiques de synthèse et autres substances introduites par l'humain |
+| Acidification des océans | Dépassée (depuis le bilan de 2025) | Le CO₂ absorbé par la mer la rend plus acide |
+| Aérosols dans l'atmosphère | Non dépassée au niveau mondial | Les particules fines en suspension |
+| Ozone stratosphérique | Non dépassée | La couche qui filtre les rayons ultraviolets |
+
+La dernière ligne rappelle qu'une pression peut reculer : les substances qui détruisaient la couche
+d'ozone ont été interdites par un accord international, le protocole de Montréal (1987).
+
+<KeyConcept title="Une limite n'est pas un précipice">
+  Dépasser une limite ne veut pas dire que tout s'effondre le lendemain, mais que l'on quitte la zone
+  où le risque est jugé faible. Ces limites sont **liées** : couper une forêt touche à la fois
+  les sols, l'eau, la biodiversité et le climat. Conséquence pratique : une solution bonne pour le
+  carbone peut être mauvaise pour l'eau ou les sols. Méfiez-vous d'un bilan à un seul chiffre.
+</KeyConcept>
+
+### Trois enjeux qui touchent directement le numérique
+
+- **La biodiversité.** L'évaluation mondiale de l'IPBES (l'équivalent du GIEC pour la
+  biodiversité), publiée en 2019, estime qu'environ un million d'espèces animales et végétales sont
+  menacées d'extinction. Les causes directes, de la plus forte à la plus faible : le changement
+  d'usage des terres et des mers, l'exploitation des organismes, le changement climatique, la
+  pollution, les espèces invasives. Une mine ou un grand bâtiment agit d'abord par la première.
+- **Les pollutions.** Le monde a produit 62 millions de tonnes de déchets électriques et
+  électroniques en 2022 ; 22,3 % ont été collectés et recyclés de façon attestée
+  (*Global E-waste Monitor 2024*, Nations unies). Mal traités, ils libèrent des
+  substances dangereuses, comme le mercure.
+- **Les ressources.** Un téléphone contient des dizaines de matériaux, dont des métaux qu'il
+  faut extraire de grandes quantités de roche. En comptant tout ce qu'il faut déplacer et
+  transformer, le numérique mobilise **1,7 tonne de matières par personne et par an** en France
+  (ADEME, données 2022).
+
+## L'empreinte du numérique
+
+« Le cloud » n'a rien d'un nuage. Regarder une vidéo met en jeu trois familles d'équipements, que
+les études appellent des **tiers** :
+
+- les **terminaux** : téléphones, ordinateurs, téléviseurs, consoles, objets connectés ;
+- les **réseaux** : box, câbles, fibre, antennes ;
+- les **centres de données** (*data centers*) : les bâtiments où tournent les serveurs.
+
+Chaque équipement a un **cycle de vie** : extraction des matières, fabrication, transport,
+utilisation, fin de vie. Une **analyse du cycle de vie** compte les impacts de toutes ces étapes, et
+pas seulement l'électricité consommée pendant l'usage.
+
+### Les chiffres pour la France
+
+La référence est l'étude de l'ADEME et de l'Arcep (l'autorité qui régule les télécoms). Sa dernière
+mise à jour, publiée en janvier 2025, porte sur l'année **2022** :
+
+- 29,5 millions de tonnes de CO₂e, soit **4,4 % de l'empreinte carbone** du pays ;
+- 434 kg de CO₂e par habitant et par an ;
+- 11 % de la consommation d'électricité française, sans compter les serveurs situés à l'étranger.
+
+| Part de l'empreinte carbone du numérique | Fabrication, transport, fin de vie | Utilisation | Total |
+|---|---|---|---|
+| Terminaux | 42,1 % | 7,5 % | **49,5 %** |
+| Centres de données | 16,5 % | 30,3 % | **46,7 %** |
+| Réseaux (box comprises) | 1,8 % | 2,0 % | **3,8 %** |
+| **Ensemble** | **environ 60 %** | **environ 40 %** | **100 %** |
+
+*Source : ADEME, 2025, données 2022. Les sommes tombent à 0,1 point près à cause des arrondis ; le
+résumé de l'étude, très repris, donne 50 %, 46 % et 4 %.*
+
+Deux postes dominent : **fabriquer les terminaux** et **faire tourner les centres de données**. Pour
+l'épuisement des métaux et minéraux, le partage est encore plus net : les terminaux comptent pour
+86 %.
+
+<KeyConcept title="Le même secteur, 2,5 % ou 4,4 % : une affaire de périmètre">
+  La première édition de l'étude, sur l'année 2020, donnait 2,5 % et attribuait près de 80 % des
+  émissions à la fabrication des équipements des utilisateurs. Le numérique n'a pas
+  presque doublé en deux ans : la mise à jour compte désormais les **centres de données
+  situés à l'étranger** qui servent des usages français (environ 53 % de ces usages). Avant de
+  comparer deux chiffres, regardez toujours **ce qu'ils comptent**.
+</KeyConcept>
+
+L'étude a ses propres limites, qu'elle énonce : elle ne compte pas les réseaux hors de France, ni
+l'essor de l'IA générative, ni les effets indirects (ce que le numérique fait éviter, ou au contraire
+consommer, ailleurs). Ses auteurs donnent un intervalle large : pour le climat, le total pourrait aller
+d'environ la moitié à près du double.
+
+### Une photo qui bouge vite
+
+Depuis 2022, les centres de données progressent plus vite que le reste :
+
+- **En France**, les 23 opérateurs suivis par l'Arcep ont consommé 2,7 TWh en 2024 (12 % de plus
+  qu'en 2023), et leurs émissions ont augmenté de 23 % (enquête « Pour un numérique soutenable »,
+  mai 2026). Un TWh (térawattheure) vaut un milliard de kWh.
+- **Dans le monde**, l'Agence internationale de l'énergie estime leur consommation à 485 TWh en 2025
+  et la projette à environ 950 TWh en 2030, soit près de 3 % de l'électricité mondiale.
+
+Un rapport du Sénat de septembre 2026 estime que, sous l'effet de l'IA, les centres de données
+sont passés devant les terminaux. La répartition moitié-moitié du tableau est donc une photo de
+2022, pas une loi. La place de la fabrication des terminaux, elle, reste considérable.
+
+<PredictionQuiz
+  client:load
+  id="box-vacances"
+  code={code.quizBox}
+  question="Que devient la consommation électrique de la box pendant ces deux semaines ?"
+  options={[
+    { text: "Elle tombe presque à zéro, comme le trafic", correct: false },
+    { text: "Elle diminue de moitié environ", correct: false },
+    { text: "Elle reste à peu près la même", correct: true },
+    { text: "Elle augmente, car la box cherche des appareils", correct: false }
+  ]}
+  explanation="D'après l'Arcep, au moins 90 % de la consommation d'une box est invariable : elle ne dépend pas du trafic. Sur 10,1 watts, le trafic internet en explique 0,6. L'éteindre ou la mettre en veille profonde agit ; moins télécharger, presque pas. Retenez-le pour le chapitre suivant : une donnée de plus n'entraîne pas toujours une consommation de plus. Les réseaux mobiles sont dans une autre situation : leur consommation progresse avec les usages."
+/>
+
+### Le cycle de vie d'un smartphone
+
+L'outil public Impact CO₂ de l'ADEME donne, pour un smartphone moyen gardé deux ans et demi :
+
+| Étape | kg CO₂e |
+|---|---|
+| Fabrication | 54,3 |
+| Assemblage et distribution | 1,07 |
+| Électricité pour le recharger (2,5 ans, en France) | 1,05 |
+| Fin de vie | 0,87 |
+| **Total** | **57,3** |
+
+Autrement dit, 97 % de l'empreinte existe déjà quand vous sortez le téléphone de sa boîte. En France,
+l'électricité est peu carbonée ; dans un pays où elle l'est davantage, la part de l'usage serait plus
+forte.
+
+<PredictionQuiz
+  client:load
+  id="duree-de-vie-smartphone"
+  code={code.quizDureeDeVie}
+  question="Par année d'utilisation, l'empreinte du cas B comparée à celle du cas A est…"
+  options={[
+    { text: "la même : c'est le même téléphone", correct: false },
+    { text: "divisée par deux environ", correct: true },
+    { text: "un peu plus faible, de 10 % environ", correct: false },
+    { text: "plus élevée, car on le recharge plus longtemps", correct: false }
+  ]}
+  explanation="Cas A : 56,2 ÷ 2,5 + 0,42 = 22,9 kg par an. Cas B : 56,2 ÷ 5 + 0,42 = 11,7 kg par an. La fabrication est payée une seule fois : la répartir sur deux fois plus d'années divise l'empreinte annuelle par deux, à très peu près. C'est pour cela que la durée de vie des équipements est le premier levier sur les terminaux, avant la façon de s'en servir."
+/>
+
+### Et l'IA générative ?
+
+Elle s'ajoute aux usages précédents, surtout du côté des centres de données. Les chiffres « par requête »
+circulent beaucoup ; deux entreprises ont publié les leurs en 2025 :
+
+| Source | Ce qui est compté | Résultat |
+|---|---|---|
+| Google | Un prompt textuel médian dans l'application Gemini | 0,24 Wh ; 0,03 g CO₂e ; 0,26 mL d'eau |
+| Mistral AI | Une réponse de 400 tokens (des morceaux de mots) de son assistant, terminaux exclus | 1,14 g CO₂e ; 45 mL d'eau |
+
+Près de quarante fois plus de CO₂e d'un côté que de l'autre : ce n'est pas la preuve qu'un service est
+quarante fois plus propre. Rien ne dit que les réponses ont la même longueur ni les modèles la même
+taille, et chaque entreprise a sa méthode : Mistral précise compter la fabrication des serveurs, et
+l'électricité telle qu'elle est produite là où ils se trouvent. Ces chiffres viennent en outre des
+entreprises elles-mêmes. Deux questions comptent davantage : le nombre total de requêtes, qui croît vite, et
+l'utilité de chacune. Le fonctionnement de ces outils est expliqué en 1.7,{' '}
+[Comprendre l'IA](/01-fondations/07-comprendre-l-ia/01-histoire-et-familles/).
+
+### Effets directs, effets indirects
+
+Jusqu'ici, nous avons compté les effets **directs** : fabriquer et faire fonctionner les équipements. Le
+numérique a aussi des effets **indirects**, plus difficiles à chiffrer, dans les deux sens :
+
+- **des émissions évitées**, par exemple une visioconférence qui remplace vraiment un trajet ;
+- **un effet rebond** : un service plus rapide ou moins cher est davantage utilisé, et le gain est
+  mangé en partie, ou dépassé. Une visioconférence qui s'ajoute aux réunions n'évite rien.
+
+Dire « le numérique est vert » ou « le numérique est polluant » n'a donc pas grand sens. La bonne
+question est : *ce service-là, à la place de quoi, et pour combien de personnes ?*
+
+## Ce que cela change dans vos métiers
+
+Vous ne fabriquez ni téléphones ni centres de données. Vos choix agissent pourtant sur eux :
+
+- **Faire durer les appareils.** Un site qui fonctionne sur un téléphone de sept ans ne pousse
+  personne à en changer. On ne sait pas chiffrer l'effet d'un seul site, mais la direction est claire.
+- **Ne pas produire l'inutile.** La page, la vidéo ou l'application que personne ne regardera.
+- **Choisir le bon support et la bonne taille**, puis alléger ce qui reste.
+- **Dire vrai.** Une campagne qui verdit un produit sans preuve abîme la confiance et peut
+  être sanctionnée ; le chapitre suivant y revient.
+
+Les questions voisines d'accessibilité, d'inclusion et de responsabilité sociale relèvent
+du cours de culture numérique. Elles se rejoignent souvent : une page légère sert aussi la personne
+qui a un vieux téléphone et une connexion lente.
+
+## À vous
+
+<ExerciseBlock title="Atelier : l'enquête des causes" difficulty={1}>
+
+À faire à trois ou quatre, avec une grande feuille et des papiers à découper. Recopiez les douze
+étiquettes, une par papier.
+
+| | | |
+|---|---|---|
+| **A.** Une marque lance chaque année un nouveau modèle | **B.** Un téléphone encore bon est remplacé | **C.** On extrait et on raffine davantage de minerais |
+| **D.** On brûle du charbon et du gaz pour produire de l'électricité | **E.** Il y a davantage de CO₂ dans l'air | **F.** La Terre retient plus de chaleur |
+| **G.** Des terres et des rivières sont transformées ou polluées autour des sites | **H.** Des espèces perdent leur milieu de vie | **I.** L'océan devient plus acide |
+| **J.** Les vagues de chaleur sont plus fréquentes et plus fortes | **K.** Des déchets électroniques s'accumulent | **L.** Il faut plus de froid pour les bâtiments et les serveurs |
+
+1. **Reliez** les étiquettes par des flèches « entraîne ». Au moins dix flèches ; une étiquette peut en
+   recevoir et en envoyer plusieurs.
+2. **Justifiez** chaque flèche par un verbe et une phrase courte, écrits dessus. Une flèche que
+   personne ne sait expliquer est retirée.
+3. **Cherchez une boucle** : un chemin qui revient à son point de départ.
+4. **Placez deux leviers** : l'endroit où un designer ou un développeur web peut agir, et celui où
+   seule une décision politique ou industrielle le peut.
+5. **Marquez d'un point d'interrogation** ce que le chapitre ne prouve pas et qu'il faudrait vérifier.
+
+<details>
+<summary>Une solution possible</summary>
+
+Il n'y a pas un seul bon schéma. Celui-ci compte onze flèches, plus deux pour la boucle, toutes
+justifiables :
+
+- A → B : la nouveauté et la publicité incitent à remplacer (une tendance, pas une fatalité) ;
+- B → C : il faut des métaux pour fabriquer le remplaçant ;
+- B → K : l'ancien appareil devient un déchet s'il n'est ni réparé, ni revendu, ni recyclé ;
+- C → D : raffiner et fabriquer consomme de l'électricité, souvent carbonée là où sont les usines ;
+- C → G : une mine occupe des terres, utilise de l'eau et laisse des résidus ;
+- K → G : des déchets mal traités libèrent des substances dangereuses ;
+- G → H : le changement d'usage des terres est la première cause directe de perte de biodiversité ;
+- D → E, puis E → F : la combustion émet du CO₂, qui renforce l'effet de serre ;
+- E → I : l'océan absorbe une partie du CO₂ et s'acidifie. **Cette flèche part bien de E, pas de F** :
+  c'est le CO₂ qui acidifie, pas la chaleur ;
+- F → J.
+
+**La boucle** : J → L → D → E → F → J. Plus de chaleur, donc plus de climatisation, donc plus
+d'électricité, donc plus de CO₂ si cette électricité est carbonée. La condition compte : avec une
+électricité peu carbonée, la boucle est bien plus faible.
+
+**Les leviers.** Métiers du web : sur B (un site qui reste utilisable sur un ancien appareil, une
+campagne pour la réparation) et sur A (ce que l'on accepte de promouvoir). Décision publique ou
+industrielle : sur D (la production d'électricité), sur C (les règles minières), sur K (la collecte).
+
+**À vérifier** : combien de personnes changent de téléphone à cause d'un site trop lourd. Le chapitre
+n'avance aucun chiffre, parce que nous n'en avons pas trouvé de solide.
+
+</details>
+
+</ExerciseBlock>
+
+<ExerciseBlock title="Exercice : quatre phrases à corriger" difficulty={2}>
+
+Ces phrases, inventées pour l'exercice, ressemblent à celles que l'on lit dans la presse ou dans un dossier
+client. Pour chacune : ce qui ne va pas, et une version que vous accepteriez de publier.
+
+1. « Le numérique, c'est 2,5 % des émissions de la France, donc un sujet mineur. »
+2. « En deux ans, l'empreinte du numérique français a bondi de 70 %. »
+3. « L'impact d'un smartphone vient surtout de l'électricité qu'on utilise pour le recharger. »
+4. « Une requête à une IA consomme 0,24 Wh. »
+
+<details>
+<summary>Solution</summary>
+
+1. Le chiffre est périmé et son périmètre a changé. « Selon l'ADEME, le numérique représentait 4,4 % de
+   l'empreinte carbone de la France en 2022, centres de données à l'étranger compris. » Et « mineur » est un
+   jugement : à titre de comparaison, l'étude rapproche ce total de celui des poids lourds.
+2. Les totaux de l'étude augmentent bien de 70 %, mais essentiellement parce que la seconde édition compte
+   les centres de données étrangers. « La nouvelle estimation est supérieure de 70 % à la précédente, surtout
+   parce qu'elle compte des serveurs jusque-là oubliés. »
+3. C'est l'inverse en France : 97 % pour la fabrication, d'après Impact CO₂. « L'essentiel de l'empreinte
+   d'un smartphone est émis avant son premier allumage. »
+4. Il manque qui le dit, de quoi il s'agit et quand. « Google estimait en 2025 qu'un prompt textuel médian
+   dans l'application Gemini consommait 0,24 Wh. » Ce n'est ni une moyenne, ni une valeur pour toutes les
+   IA, ni pour une image ou une vidéo.
+
+Le point commun : un chiffre sans **source**, **année** et **périmètre** n'est pas une information.
+
+</details>
+
+</ExerciseBlock>
+
+<LLMActivity
+  client:load
+  type="prove"
+  level="discovery"
+  title="Un chiffre, une source : l'IA propose, vous vérifiez"
+>
+  <p>
+    Demandez à un assistant : <em>« Quelle est la part du numérique dans l'empreinte carbone de la
+    France ? Donne le chiffre, l'année des données, le périmètre et la source. »</em>
+  </p>
+  <p>
+    Comparez avec le tableau de ce chapitre, élément par élément. Le chiffre est-il celui de la première
+    édition, ou de la mise à jour ? L'année donnée est-elle celle des <strong>données</strong> ou de la{' '}
+    <strong>publication</strong> ? Si une adresse est fournie, mène-t-elle au bon document ?
+  </p>
+  <p>
+    Livrable : la phrase que vous publieriez, avec sa source vérifiée par vous. Sans assistant sous la
+    main, faites l'exercice avec la réponse d'un camarade : la vérification est la même.
+  </p>
+</LLMActivity>
+
+## Et ensuite ?
+
+Vous savez d'où vient l'empreinte du numérique. Le chapitre{' '}
+[Mesurer et réduire l'empreinte d'un projet](/01-fondations/06-numerique-responsable/02-mesurer-et-reduire-un-projet/)
+vous met aux commandes d'un calculateur dont vous choisissez les hypothèses, puis vous fait faire le
+bilan d'une campagne complète.
+
+**Sources du chapitre** (consultées en décembre 2026) :
+
+- climat : [GIEC, rapport de synthèse, résumé pour décideurs](https://www.ipcc.ch/report/ar6/syr/) (2023) ;
+  [Forster et al., *Indicators of Global Climate Change 2025*](https://doi.org/10.5194/essd-18-3889-2026) (juin 2026)
+  pour les valeurs de 2025 ; [empreinte carbone de la France](https://www.statistiques.developpement-durable.gouv.fr/lempreinte-carbone-de-la-france-de-1990-2025)
+  (SDES, octobre 2026) ;
+- limites planétaires : [Stockholm Resilience Centre](https://www.stockholmresilience.org/research/planetary-boundaries.html) ;
+  [Planetary Health Check 2026](https://www.planetaryhealthcheck.org/) (Institut de Potsdam) ;
+- biodiversité et déchets : [IPBES](https://www.ipbes.net/news/Media-Release-Global-Assessment) (2019) ;
+  [Global E-waste Monitor 2024](https://www.itu.int/en/mediacentre/Pages/PR-2024-03-20-e-waste-recycling.aspx) ;
+- numérique : [ADEME, mise à jour de l'étude ADEME-Arcep](https://ecoresponsable.numerique.gouv.fr/docs/2024/etude-ademe-impacts-environnementaux-numerique.pdf)
+  (janvier 2025) ; [Arcep, « Pour un numérique soutenable »](https://www.arcep.fr/uploads/tx_gspublication/pour-un-numerique-soutenable_edition2026_infographies.pdf)
+  (mai 2026) ; [Impact CO₂](https://impactco2.fr/outils/numerique/smartphone) (ADEME) ;
+  [AIE, *Key Questions on Energy and AI*](https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary) (2026) ;
+  [Sénat, rapport sur l'empreinte de l'IA](https://www.senat.fr/rap/r25-949/r25-949-syn.pdf) (septembre 2026) ;
+- IA : [Google](https://cloud.google.com/blog/products/infrastructure/measuring-the-environmental-impact-of-ai-inference)
+  et [Mistral AI](https://mistral.ai/news/our-contribution-to-a-global-environmental-standard-for-ai) (2025).
+
+<TeacherNote title="Climat, limites et numérique — R1.17, plan de la ressource (10 h) et déroulé du chapitre (4 h)">
+
+**R1.17 Transition écologique et numérique responsable — 10 h au PN, sans TP.** Tout se fait avec le
+livre, sans compte ni site externe.
+
+| Séance | Type | Durée | Contenu | Chapitre |
+|---|---|---|---|---|
+| ER1 | CM | 1 h 30 | Le climat en cinq idées, l'unité CO₂e, les neuf limites planétaires, biodiversité, pollutions, ressources | 1.6.1 |
+| ER2 | TD | 1 h 30 | Atelier « L'enquête des causes », mise en commun | 1.6.1 |
+| ER3 | CM/TD | 1 h | Terminaux, réseaux, centres de données, cycle de vie, effets indirects ; « Quatre phrases à corriger » | 1.6.1 |
+| ER4 | TD | 1 h 30 | Ordres de grandeur, calculateur aux hypothèses modifiables, critique des calculateurs | 1.6.2 |
+| ER5 | TD | 1 h 30 | Étude de cas : le bilan d'une campagne, marges de manœuvre | 1.6.2 |
+| ER6 | TD | 1 h | Écoconception d'un média, allégations environnementales, proposition de valeur | 1.6.2 |
+| ER7 | TD | 1 h | Débat : un grand centre de données près de chez nous ? | 1.6.2 |
+| ER8 | Épreuve | 1 h | Sujet, corrigé et barème : `docs/enseignant/r1-17-examen.md` (dépôt, non publié) | Évaluation |
+| | | **10 h** | | |
+
+**Fresque du climat, atelier 2tonnes :** le PN les cite comme exemples. Ils demandent un animateur formé
+et un matériel sous licence, que le livre ne reproduit pas. Si votre équipe en dispose, la Fresque
+remplace ER2 (elle dure plutôt trois heures : à prendre sur un temps commun) et 2tonnes prolonge ER5.
+« L'enquête des causes » et l'étude de cas de 1.6.2 couvrent les mêmes intentions sans eux.
+
+**Déroulé du chapitre :**
+1. **ER1 (1 h 30).** Tour de table « ce que je crois savoir » (10 min) → cinq idées, quiz de la baignoire à main
+   levée (30 min) → unité et repères par personne (10 min) → limites planétaires : faire classer « dépassée ou
+   non » avant de montrer le tableau (25 min) → trois enjeux (15 min).
+2. **ER2 (1 h 30).** Constitution des groupes, étiquettes (10 min) → flèches et justifications (40 min) → boucle,
+   leviers, points d'interrogation (15 min) → chaque groupe visite le schéma d'un autre et conteste une
+   flèche (15 min) → synthèse (10 min).
+3. **ER3 (1 h).** Le tableau des tiers, 2,5 % contre 4,4 % (15 min) → quiz de la box et du smartphone (15 min) →
+   IA, effets indirects (10 min) → « Quatre phrases à corriger » en binômes (20 min). L'activité IA est donnée
+   en travail personnel.
+
+**AC :** ce chapitre donne les connaissances ; l'évaluation de compétences se fait en 1.6.2.
+Une partie des étudiants arrive inquiète, une autre lassée : partez des faits, donnez les marges
+d'action, laissez dire l'inquiétude sans la commenter ni la noter.
+
+**Erreurs fréquentes :**
+- Croire que stabiliser les émissions stabilise la température.
+- Mélanger trou dans la couche d'ozone et réchauffement : deux limites distinctes.
+- Relier l'acidification de l'océan à la chaleur au lieu du CO₂.
+- Comparer les 2,5 % de 2020 aux 4,4 % de 2022 comme une évolution.
+- Lire « 46 % pour les centres de données » comme une part des émissions du pays.
+
+**À réactualiser chaque rentrée :** réchauffement et CO₂ (publication annuelle en juin), limites planétaires
+(septembre), empreinte par habitant (octobre), enquête Arcep (printemps), étude ADEME-Arcep (à chaque
+édition). Les chiffres de l'AIE viennent du résumé de son rapport de 2026.
+
+</TeacherNote>

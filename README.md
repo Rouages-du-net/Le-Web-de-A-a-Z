@@ -11,11 +11,11 @@ L'édition courante suit le **programme national de la LP-BUT MMI de 2027** (PN 
 Comptés sur le contenu par `npm run chiffres` (`scripts/chiffres-livre.mjs`, qui donne aussi le détail par
 partie et les règles de comptage), espace enseignant exclu.
 
-- **205 pages** de contenu (~92 000 lignes MDX), dont **169 chapitres** (ateliers et synthèses compris) et
+- **210 pages** de contenu (~94 000 lignes MDX), dont **174 chapitres** (ateliers et synthèses compris) et
   7 pages de SAÉ
-- 🎮 **207 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
-- 🧩 **351 quiz prédictifs**
-- 🤖 **135 activités LLM** (composant `LLMActivity`) (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
+- 🎮 **211 playgrounds** interactifs (HTML/CSS/JS, TypeScript, React, Vue, Svelte) (code modifiable et exécuté dans le navigateur, sans service tiers)
+- 🧩 **362 quiz prédictifs**
+- 🤖 **138 activités LLM** (composant `LLMActivity`) (cinq niveaux de supervision ; gestes : prédire, prouver, spécifier, expliquer)
 - 🧰 **Partie 7, « Au-delà du programme »** (facultative, sans AC ni volume horaire) : déboguer, lire une documentation, durer dans le métier, se présenter, entretien technique, travail en indépendant, open source
 - 📴 **Lecture hors ligne**, bouton « Signaler une erreur » et **test de positionnement** à l'entrée de chaque semestre
 - 📖 **30 principes craft** (P01–P30) issus de 8 livres de référence
@@ -24,7 +24,7 @@ partie et les règles de comptage), espace enseignant exclu.
 - 📦 **6 projets** de départ et corrigés téléchargeables, **12 ateliers** guidés au S5, sujets de SAÉ avec grilles
 - 🧮 **Algorithmique renforcée** (S1 : conditions, boucles, algorithmes pas à pas ; S2 : recherche, tri, récursivité ; S3 : structures de données, complexité) et un bloc **patterns de conception** (S3)
 - 🔷 **JavaScript au S1, TypeScript dès le S2** : à partir du S2, tout le code (DOM, fetch, React en TSX, back-end) est en TypeScript
-- 📎 **12 annexes** : glossaire (218 termes), glossaire anglais-français, cheatsheets CSS/JS/Git/débogage, boîte à outils du développeur, mapping AC ↔ chapitres, du PN 2022 au PN 2027, legacy vs moderne, bibliothèque du développeur, spirales du livre
+- 📎 **12 annexes** : glossaire (236 termes), glossaire anglais-français, cheatsheets CSS/JS/Git/débogage, boîte à outils du développeur, mapping AC ↔ chapitres, du PN 2022 au PN 2027, legacy vs moderne, bibliothèque du développeur, spirales du livre
 
 ## Stack technique
 
@@ -260,7 +260,8 @@ altère ainsi des exemples de code. Le build insère `<!--email_off-->` dans cha
 **Réponses 429 d'o2switch.** Tiger Protect (la « sécurité par défaut », réglable dans cPanel) limite les robots, et
 range parmi eux le Chromium des tests, qui s'annonce « HeadlessChrome ». Mesuré le 22/12/2026, ModSecurity désactivé :
 450 requêtes, 30 à la fois, depuis une seule adresse et annoncées comme Chrome passent toutes. Pour essayer le site en
-ligne avec Playwright, donner un `userAgent` de navigateur ordinaire. Par précaution, le service worker et le
+ligne avec Playwright, lancer Chromium avec l'argument `--user-agent=…` d'un navigateur ordinaire : l'option
+`userAgent` du contexte ne s'applique pas au chargement de `sw.js`, qui reste refusé par moments. Par précaution, le service worker et le
 téléchargement attendent et recommencent quand ils reçoivent un 429.
 
 ### Arrêt d'urgence
@@ -759,6 +760,13 @@ enseignant. Projet `rallye-patrimoine` (départ et corrigé). Les sujets du S1-S
 R5.DWeb-DI.07 recentré sur sa ressource, et les résultats des revues de *diff* entrent dans la sauvegarde et le
 tableau de classe.
 
+**Les deux ressources communes du S1 (décembre 2026).** R1.17 « Transition écologique et numérique responsable »
+et R1.18 « Intelligence artificielle » (10 h chacune, sans TP) étaient classées hors périmètre. Elles ont leurs
+sections, 1.6 et 1.7, avec un plan de séances et une épreuve chacune (`docs/enseignant/`) : calculateur d'empreinte
+aux hypothèses visibles, étude de cas d'une campagne, débat ; modèle minuscule que l'étudiant entraîne et prend en
+défaut, critique de contenus générés, mentions à destination du public. Aucun chapitre n'y demande de savoir
+programmer : ces ressources sont communes aux trois parcours.
+
 Règles, toujours valables après le passage :
 
 - **Citer les AC par le composant** `<AC code="…" />` (ou `court`) : un code inconnu du PN 2027 fait échouer le
@@ -836,9 +844,15 @@ Règles, toujours valables après le passage :
     montants de 7.2.2 (gratification de stage, Smic, apprentissage) ;
   - **à chaque rentrée**, revérifier les numéros d'aide en tête de 7.1.3 et y ajouter le service de santé étudiante
     de l'établissement ; compléter 7.2.1 avec les années ouvertes à l'alternance.
+- [ ] **Sections 1.6 et 1.7** :
+  - faire relire par la personne qui enseigne le droit « Ce que le droit impose » et le tableau des mentions
+    (1.7.3), les allégations environnementales (1.6.2) et les questions C2 et C3 de `r1-18-examen.md` ;
+  - **à chaque rentrée**, réactualiser les chiffres listés en fin de note enseignant de 1.6.1 et les facteurs de
+    1.6.2 ; suivre la transposition de la directive 2024/825 et l'arrêt de la CJUE C-250/25 ;
+  - ajuster les durées de séance après une première année : elles n'ont pas été essayées en classe.
 - [ ] **Lecture hors ligne** : l'essayer sur un iPhone et un téléphone Android (seul Chromium a été testé), et
   vérifier après publication qu'une adresse d'exemple reste lisible dans `annexes/cheatsheet-git` (Cloudflare).
-- [ ] **Signalements** : créer les étiquettes `erreur` et `suggestion` dans le dépôt, et essayer un signalement réel.
+- [ ] **Signalements** : essayer un signalement réel.
 - [ ] Ses propres fiches de TD et TP, hors livre, à aligner sur la pondération du prologue (oral, modification
   en direct, preuves, journal de décisions, résultat).
 

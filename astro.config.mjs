@@ -79,6 +79,8 @@ const sidebar = [
     '03-css-les-bases': 'CSS : les bases',
     '04-javascript-premiers-pas': 'JavaScript : premiers pas',
     '05-heberger-son-site': 'Héberger son site',
+    '06-numerique-responsable': 'Numérique responsable',
+    '07-comprendre-l-ia': 'Comprendre l\'IA',
     '09-projets-du-semestre': 'Projets du semestre (SAÉ)',
   }, false),
   part('02-integration-maitrisee', "2. L'intégration maîtrisée", { text: 'S2', variant: 'tip' }, {

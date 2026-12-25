@@ -1,0 +1,351 @@
+---
+title: "Histoire et familles de l'IA"
+description: "Ce que recouvre le mot « intelligence artificielle », de 1950 à aujourd'hui ; règles, apprentissage automatique, apprentissage profond ; où se situe l'IA générative"
+sidebar:
+  order: 1
+  badge:
+    text: R1.18
+    variant: note
+---
+
+import KeyConcept from '@/components/pedagogy/KeyConcept.astro';
+import CommonError from '@/components/pedagogy/CommonError.astro';
+import TeacherNote from '@/components/pedagogy/TeacherNote.astro';
+import Prerequisite from '@/components/pedagogy/Prerequisite.astro';
+import AC from '@/components/pedagogy/AC.astro';
+import ExerciseBlock from '@/components/layout/ExerciseBlock.astro';
+import CodePlayground from '@/components/interactive/CodePlayground';
+import PredictionQuiz from '@/components/interactive/PredictionQuiz';
+import * as code from '@/code/01-fondations/07-comprendre-l-ia/01-histoire-et-familles';
+import familles from '@/assets/comprendre-l-ia/familles.svg';
+
+Le filtre de votre messagerie, le programme qui joue aux échecs, l'outil qui rédige un communiqué :
+on appelle les trois « intelligence artificielle ». Ils ne fonctionnent pourtant pas de la même
+façon et ne se trompent pas de la même façon. Ce chapitre vous donne une carte : d'où vient le mot,
+quelles familles il recouvre, et où se placent les outils dont tout le monde parle.
+
+<Prerequisite items={[
+  "Aucun prérequis : ni mathématiques, ni programmation",
+  "Tout se fait dans la page, sans compte et sans assistant"
+]} />
+
+## Trier avant de définir
+
+Prenez deux minutes et une feuille. Pour chaque outil, écrivez « IA », « pas IA » ou « je ne sais
+pas », et votre raison en quelques mots.
+
+1. Une calculatrice.
+2. Un formulaire qui refuse une adresse sans `@`.
+3. Le filtre anti-spam d'une messagerie.
+4. Un site qui propose « vous aimerez aussi… ».
+5. Un correcteur qui souligne les mots absents d'un dictionnaire.
+6. Un outil qui crée une affiche à partir d'une phrase.
+
+Gardez votre feuille : vous la corrigerez à la fin du chapitre. Si vous hésitez, c'est normal, et
+les spécialistes hésitent aussi : la frontière n'est pas fixée une fois pour toutes.
+
+## Une définition de travail
+
+Il n'existe pas de définition unique. Celle qui compte pour votre métier est celle du règlement
+européen sur l'IA, l'**AI Act**. Son article 3 décrit, en résumé, un système automatisé qui
+fonctionne avec un certain degré d'autonomie et qui, à partir des données qu'il reçoit, **déduit**
+comment produire des résultats : une prédiction, un contenu, une recommandation, une décision. Le
+considérant 12 du même texte ajoute que la définition ne devrait pas couvrir les systèmes
+« fondés sur des règles définies uniquement par des personnes physiques pour exécuter
+automatiquement des opérations ».
+
+<KeyConcept title="La question qui trie">
+  Demandez-vous : **qui a écrit la règle ?** Si un humain a écrit chaque règle et que la machine
+  l'applique, c'est un programme classique. Si le système déduit lui-même comment répondre, souvent
+  à partir d'exemples, on entre dans l'IA.
+</KeyConcept>
+
+Le mot « intelligence » peut tromper. Il désigne un **domaine de recherche**, pas une qualité
+mesurée chez la machine. Dire qu'un outil est « de l'IA » ne dit ni qu'il comprend, ni qu'il a
+raison.
+
+## Plus de soixante-dix ans en quelques dates
+
+Le domaine n'est pas né avec les assistants de conversation. Son histoire alterne des promesses,
+des déceptions et des avancées.
+
+| Date | Ce qui se passe | Ce que cela change |
+|---|---|---|
+| **1948** | Claude Shannon fabrique des phrases en anglais en tirant chaque mot d'après le précédent | L'idée de prédire le mot suivant par les probabilités ; vous la referez au [chapitre suivant](/01-fondations/07-comprendre-l-ia/02-apprendre-des-donnees/) |
+| **1950** | Alan Turing publie « Computing Machinery and Intelligence » | Il remplace « une machine peut-elle penser ? » par un jeu : peut-on la distinguer d'un humain par écrit ? |
+| **1955-1956** | Quatre chercheurs proposent un atelier d'été à Dartmouth, aux États-Unis | Le domaine reçoit son nom : *artificial intelligence* |
+| **1958** | Frank Rosenblatt décrit le perceptron | Un ancêtre des réseaux de neurones, qui apprend à partir d'exemples |
+| **1966** | Joseph Weizenbaum publie ELIZA | Un programme de dialogue à base de règles |
+| **1973** | Le rapport Lighthill, commandé au Royaume-Uni, critique les résultats du domaine | Une période de crédits réduits ; on parle d'« hiver de l'IA » |
+| **Années 1970-1980** | Les systèmes experts, comme MYCIN en médecine | On écrit le savoir de spécialistes sous forme de règles |
+| **1986** | Rumelhart, Hinton et Williams popularisent la rétropropagation | Une méthode pour entraîner des réseaux de neurones à plusieurs couches |
+| **1997** | Deep Blue, d'IBM, bat Garry Kasparov aux échecs | Une victoire du calcul et de la recherche de coups : jusqu'à 200 millions de positions par seconde |
+| **2012** | Un réseau profond gagne le concours de reconnaissance d'images ImageNet | 15,3 % d'erreurs, contre 26,2 % pour le suivant : l'apprentissage profond s'impose |
+| **2016** | AlphaGo bat le champion Lee Sedol au jeu de go, 4 parties à 1 | Réseaux de neurones et apprentissage par renforcement |
+| **2017** | L'article « Attention Is All You Need » présente le *Transformer* | L'architecture sur laquelle reposent la plupart des grands modèles de langage |
+| **2020** | GPT-3 (175 milliards de paramètres) ; un article majeur sur les modèles de diffusion | Le texte et l'image générés changent d'échelle |
+| **30 novembre 2022** | ChatGPT est ouvert au public | L'IA générative devient un sujet grand public |
+
+Retenez trois choses de ce tableau.
+
+- **Les idées sont anciennes.** Ce qui a changé, ce sont surtout les quantités de données et la
+  puissance de calcul disponibles.
+- **Les prévisions sont souvent fausses.** En 1955, les auteurs du projet de Dartmouth pensaient
+  qu'un groupe choisi pouvait faire une avancée importante en un été. Gardez cet exemple en tête
+  devant une annonce, qu'elle soit enthousiaste ou inquiétante.
+- **Une réussite ne se transfère pas toute seule.** Deep Blue ne savait que jouer aux échecs.
+
+## Première famille : les règles
+
+Dans cette famille, des humains écrivent les connaissances : « si le message contient *parking*,
+alors répondre l'adresse du parking ». Le programme les applique. Certains systèmes de cette
+famille vont plus loin et enchaînent les règles pour en tirer une conclusion : ce sont les
+**systèmes experts**, rangés historiquement dans l'IA.
+
+Voici un répondeur à règles, dans l'esprit d'ELIZA. Il n'a rien appris : ses quatre règles sont en
+haut du fichier `script.js`.
+
+<CodePlayground
+  client:load
+  title="Un répondeur à règles"
+  template="static"
+  difficulty={1}
+  files={code.repondeur}
+/>
+
+1. Envoyez « À quelle heure ça commence ? ». Lisez la règle utilisée, affichée sous la réponse.
+2. Envoyez « Je suis un peu perdu ». Le programme semble vous écouter. Que fait-il en réalité ?
+3. Envoyez « Où se garer ? ». Pourquoi échoue-t-il ?
+4. Ouvrez `script.js` et ajoutez une règle pour le mot `garer`. Réessayez.
+
+<PredictionQuiz
+  client:load
+  id="regles-premiere-qui-convient"
+  code={code.quizRegles}
+  question="Que répond le programme à ce message ?"
+  options={[
+    { text: "Les portes ouvrent à 18 h.", correct: true },
+    { text: "Le parking est rue des Tanneurs.", correct: false },
+    { text: "L'heure de fermeture du parking", correct: false },
+    { text: "Les deux premières réponses, à la suite", correct: false }
+  ]}
+  explanation="Le programme lit les règles de haut en bas et s'arrête à la première qui convient : le message contient « heure », la réponse porte donc sur l'ouverture des portes. Elle est à côté de la question. Le programme ne cherche pas le sens du message, il cherche des lettres. En échange, on sait exactement pourquoi il a répondu cela, et on peut corriger la règle."
+/>
+
+**Forces** : le résultat est prévisible et explicable. **Limites** : il faut tout prévoir, et la
+langue humaine offre mille façons de dire la même chose.
+
+<CommonError title="Croire qu'un programme qui parle bien comprend">
+  « Je suis un peu perdu » déclenche une réponse qui paraît attentive : le programme a seulement
+  recopié la fin de votre phrase. Nous prêtons volontiers une intention à ce qui parle notre langue.
+  On appelle cela l'**effet ELIZA**. Il est bien plus fort avec les outils actuels, dont les phrases
+  sont bien meilleures.
+</CommonError>
+
+## Deuxième famille : apprendre à partir d'exemples
+
+Écrire les règles qui décrivent un chat sur une photo est presque impossible. L'**apprentissage
+automatique** (*machine learning*) inverse le travail : on fournit des exemples, et le programme en
+tire un **modèle**, c'est-à-dire une façon de calculer une réponse pour un cas nouveau.
+
+| Façon d'apprendre | Ce qu'on fournit | Exemple dans le web et la communication |
+|---|---|---|
+| **Supervisée** | Des exemples avec la bonne réponse (une *étiquette*) | Des messages marqués « spam » ou « normal », pour trier les suivants |
+| **Non supervisée** | Des exemples sans réponse | Regrouper les visiteurs d'un site qui se comportent de façon proche |
+| **Par renforcement** | Des essais, avec une récompense quand le résultat est bon | Apprendre à jouer à un jeu en jouant beaucoup de parties |
+
+<PredictionQuiz
+  client:load
+  id="famille-retour-commande"
+  code={code.quizFamille}
+  question="Quelle façon d'apprendre convient ici ?"
+  options={[
+    { text: "Supervisée : chaque exemple porte la bonne réponse", correct: true },
+    { text: "Non supervisée : il y a trop de commandes pour les étiqueter", correct: false },
+    { text: "Par renforcement : la boutique gagne ou perd de l'argent", correct: false },
+    { text: "Aucune : il faut un modèle qui génère du texte", correct: false }
+  ]}
+  explanation="Les 20 000 commandes ont déjà une étiquette, « retournée » ou « gardée ». C'est la marque de l'apprentissage supervisé : le modèle cherche ce qui distingue les deux groupes, puis donne une estimation pour une commande nouvelle. Aucun texte n'est à produire : une IA générative n'est pas l'outil évident pour cette question."
+/>
+
+### Les réseaux de neurones et l'apprentissage profond
+
+Un **réseau de neurones artificiels** est une famille de modèles : un très grand calcul, organisé en
+couches, avec des réglages numériques qu'on appelle des **paramètres**. Entraîner le réseau, c'est
+modifier peu à peu ces réglages pour réduire ses erreurs. Quand il y a beaucoup de couches, on parle
+d'**apprentissage profond** (*deep learning*). Le nom vient d'une inspiration biologique lointaine :
+ce n'est pas un cerveau miniature.
+
+Contrairement au répondeur à règles, on ne peut pas ouvrir le fichier et lire « la règle » : le
+savoir est réparti dans des millions ou des milliards de nombres. C'est pour cela qu'il est
+difficile d'expliquer une réponse particulière.
+
+## Où se place l'IA générative ?
+
+<figure>
+  <img src={familles.src} width="760" height="430" loading="lazy"
+       alt="Schéma de cadres emboîtés, détaillé dans le texte qui suit : l'intelligence artificielle contient l'IA à base de règles et l'apprentissage automatique ; celui-ci contient l'apprentissage profond, qui contient l'IA générative." />
+  <figcaption>Les familles de l'IA, simplifiées : chaque cadre est contenu dans le précédent.</figcaption>
+</figure>
+
+L'**IA générative** est une partie de l'apprentissage profond, qui est une partie de l'apprentissage
+automatique, qui est une partie de l'IA. La différence tient au résultat :
+
+- une IA qui **analyse** répond par une étiquette ou un nombre : « spam à 97 % », « retour
+  probable » ;
+- une IA **générative** produit un contenu nouveau : un paragraphe, une image, une voix.
+
+Deux sortes de modèles reviennent souvent :
+
+- les **modèles de langage** (*Large Language Models*, LLM) prédisent la suite d'un texte, morceau
+  par morceau. C'est l'objet du [chapitre suivant](/01-fondations/07-comprendre-l-ia/02-apprendre-des-donnees/) ;
+- les **modèles de diffusion** apprennent à retirer du bruit d'une image. Pour en créer une, on part
+  d'un nuage de points aléatoires et le modèle le nettoie, étape par étape, en suivant la description
+  donnée. Le même principe sert aussi pour du son et de la vidéo.
+
+Ces frontières bougent : certains modèles d'images ne sont pas des modèles de diffusion, et
+certains modèles, dits **multimodaux**, traitent à la fois du texte, des images et du son.
+
+### Le modèle, l'assistant, l'agent
+
+Dans la conversation courante, « l'IA » désigne souvent trois choses différentes :
+
+- le **modèle** : le calcul entraîné, qui prédit ;
+- l'**assistant** : un produit construit autour d'un modèle, avec une fenêtre de discussion, des
+  consignes cachées, un historique, parfois une recherche sur le web ;
+- l'**agent** : un assistant qui peut agir, par exemple modifier vos fichiers. Le prologue en décrit
+  [les risques](/00-prologue/04-apprendre-avec-ia/#chat-et-agent--deux-modes-deux-risques).
+
+C'est utile pour juger une réponse. Quand un assistant cite une page web récente, ce n'est pas le
+modèle qui « savait » : le produit a fait une recherche et a donné le résultat à lire au modèle.
+
+<ExerciseBlock title="Exercice : choisir la bonne famille" difficulty={1}>
+
+Une médiathèque (fictive) refait son site. Pour chaque besoin, choisissez : programme classique,
+IA qui analyse, IA générative, ou une personne. Justifiez en une phrase.
+
+1. Afficher « Fermé aujourd'hui » le lundi.
+2. Proposer trois livres proches de celui que le visiteur consulte.
+3. Préparer un premier brouillon de la présentation d'une exposition.
+4. Vérifier que le numéro de carte de lecteur contient huit chiffres.
+5. Décider si un habitant a droit à la gratuité dans un cas particulier.
+6. Repérer, parmi 3 000 commentaires anciens, ceux qui sont probablement des publicités.
+
+Puis reprenez votre feuille du début du chapitre et corrigez-la.
+
+<details>
+<summary>Voir la solution</summary>
+
+**La médiathèque**
+
+1. **Programme classique** : une règle simple, sans exception à deviner.
+2. **IA qui analyse** : une recommandation à partir des emprunts ou des descriptions. Une liste
+   choisie par les bibliothécaires marche aussi, et peut avoir plus de valeur.
+3. **IA générative**, pour un brouillon : quelqu'un vérifie les faits et réécrit.
+4. **Programme classique** : compter huit chiffres est une règle. Un modèle serait plus lent, plus
+   coûteux et moins fiable.
+5. **Une personne** : la décision touche un droit et demande de comprendre une situation.
+6. **IA qui analyse** : c'est le tri de spam. Quelqu'un contrôle un échantillon avant de supprimer.
+
+**La feuille du début**
+
+1. et 2. Pas IA : des règles écrites par des humains.
+3. IA le plus souvent : apprentissage à partir de messages étiquetés, combiné à des règles.
+4. Cela dépend : « les plus vendus » est un simple calcul ; une recommandation apprise à partir des
+   comportements est de l'IA.
+5. Pas IA : une comparaison avec une liste. Un correcteur qui reformule vos phrases, lui, en est.
+6. IA générative.
+
+Si vous avez une réponse différente avec une bonne raison, discutez-la : c'est la raison qui compte.
+
+</details>
+
+</ExerciseBlock>
+
+## Ce que ce chapitre ne traite pas
+
+- **L'impact environnemental** des modèles : voir la section 1.6, à commencer par
+  [Climat, limites et numérique](/01-fondations/06-numerique-responsable/01-climat-limites-et-numerique/).
+- **Les effets sur la société et le travail** : le programme les confie à la ressource Culture
+  numérique.
+- **Le droit** : le [chapitre 1.7.3](/01-fondations/07-comprendre-l-ia/03-creer-avec-l-ia/) en donne
+  l'essentiel pour publier ; la ressource Droit du numérique (R2.17) va plus loin.
+
+## Sources
+
+Consultées le 25 décembre 2026.
+
+- AI Act, règlement (UE) 2024/1689, [article 3](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-3)
+  et [considérant 12](https://ai-act-service-desk.ec.europa.eu/en/ai-act/recital-12) (service
+  d'assistance de la Commission européenne, en anglais ; citation traduite par nous).
+- Shannon, [« A Mathematical Theory of Communication »](https://doi.org/10.1002/j.1538-7305.1948.tb01338.x), 1948 ;
+  Turing, [« Computing Machinery and Intelligence »](https://doi.org/10.1093/mind/LIX.236.433), 1950 ;
+  McCarthy et al., [projet de Dartmouth](https://www-formal.stanford.edu/jmc/history/dartmouth/dartmouth.html), 31 août 1955.
+- Rosenblatt, [« The perceptron »](https://doi.org/10.1037/h0042519), 1958 ;
+  Weizenbaum, [« ELIZA »](https://doi.org/10.1145/365153.365168), 1966 ;
+  McCarthy, [critique du rapport Lighthill](https://www-formal.stanford.edu/jmc/reviews/lighthill/lighthill.html) ;
+  Agar, [« What is science for? »](https://discovery.ucl.ac.uk/10105726/), sur les suites de ce rapport ;
+  Shortliffe et Buchanan, [article sur MYCIN](https://doi.org/10.1016/0025-5564%2875%2990047-4), 1975.
+- Rumelhart, Hinton et Williams, [article de *Nature*](https://doi.org/10.1038/323533a0), 1986 ;
+  IBM, [« Deep Blue »](https://www.ibm.com/history/deep-blue) ;
+  Krizhevsky, Sutskever et Hinton, [article de NeurIPS](https://proceedings.neurips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html), 2012 ;
+  Silver et al., [« Mastering the game of Go »](https://doi.org/10.1038/nature16961), 2016 ;
+  Google DeepMind, [« AlphaGo »](https://deepmind.google/research/alphago/) (match de mars 2016).
+- Vaswani et al., [« Attention Is All You Need »](https://arxiv.org/abs/1706.03762), 2017 ;
+  Brown et al., [article sur GPT-3](https://arxiv.org/abs/2005.14165), 2020 ;
+  Ho, Jain et Abbeel, [« Denoising Diffusion Probabilistic Models »](https://arxiv.org/abs/2006.11239), 2020 ;
+  OpenAI, [annonce de ChatGPT](https://openai.com/index/chatgpt/), 30 novembre 2022.
+
+## Et ensuite ?
+
+Vous savez situer un outil : règles ou apprentissage, analyse ou génération. Il reste à ouvrir la
+boîte. Au chapitre [Apprendre à partir de données](/01-fondations/07-comprendre-l-ia/02-apprendre-des-donnees/),
+vous entraînez vous-même un modèle minuscule, puis vous le prenez en défaut.
+
+<TeacherNote title="Histoire et familles de l'IA — CM de 1 h 30, et plan complet de R1.18 (10 h)">
+
+**Ressource R1.18 Intelligence artificielle : 10 h au PN 2027, sans TP.** Tout se fait sans compte.
+Prévoyez un poste ou un téléphone pour deux dans les TD marqués « écran ».
+
+| Séance | Type | Durée | Contenu (dans le livre) | Chapitre |
+|---|---|---|---|---|
+| IA1 | CM | 1 h 30 | Tri de départ, définition, histoire, familles, place de l'IA générative | 1.7.1 |
+| IA2 | TD, écran | 1 h 30 | Entraîner le prédicteur, probabilités, contexte ; ce qu'un vrai modèle de langage fait autrement | 1.7.2, première moitié |
+| IA3 | TD, écran | 1 h 30 | Qualité des données, biais, hallucinations ; exercice « prendre le modèle en défaut » | 1.7.2, seconde moitié |
+| IA4 | TD | 1 h 30 | Quand utiliser l'IA ; veille, documentation, apprentissage, brainstorming ; formuler une demande | 1.7.3, première partie |
+| IA5 | TD | 1 h 30 | Critiquer un texte, une affiche, un son, une vidéo ; exercice du communiqué | 1.7.3, deuxième partie |
+| IA6 | TD, écran | 1 h 30 | Transparence, droits et personnes ; playground des mentions ; activité de déclaration | 1.7.3, troisième partie |
+| IA7 | Évaluation | 1 h | Épreuve écrite courte, sans machine | 1.7.1 à 1.7.3 |
+| | | **10 h** | | |
+
+Placez IA2 avant la séance IN12 de R1.10 (laboratoire « petit modèle ») si l'emploi du temps le
+permet : les étudiants y retrouvent les probabilités sur un vrai modèle. Coordonnez-vous avec Culture
+numérique (enjeux sociaux), R1.17 (impact environnemental) et R2.17 (droit) : la fiche leur confie
+ces sujets.
+
+**AC travaillés dans ce chapitre :** aucun n'est évaluable à lui seul après une séance de cours. Il
+prépare <AC code="AC12.03" court /> et <AC code="AC13.06" court />, travaillés au chapitre 1.7.3, et
+<AC code="AC14.02" court />, travaillé en R1.10.
+
+**Déroulé d'IA1 (1 h 30) :**
+1. Tri individuel, puis vote à main levée sans donner les réponses — 10 min
+2. Définition, « qui a écrit la règle ? » — 10 min
+3. Histoire : cinq dates suffisent (1950, 1956, 1997, 2012, 2022) ; le tableau reste en lecture — 20 min
+4. Répondeur à règles projeté, quiz `regles-premiere-qui-convient` — 15 min
+5. Apprentissage automatique, quiz `famille-retour-commande`, schéma des familles — 20 min
+6. Exercice de la médiathèque en binômes et retour sur le tri — 15 min
+
+**À ne pas aborder :** le fonctionnement mathématique des réseaux, la comparaison de produits, les
+prévisions sur l'avenir de l'IA.
+
+**Points de vigilance :**
+- « Hiver de l'IA » : le lien entre le rapport Lighthill et la baisse des crédits est discuté par les
+  historiens (Agar, cité en source). Présentez-le comme une période, pas comme une cause unique.
+- Les étudiants réduisent souvent l'IA aux assistants de conversation : revenez au schéma.
+- Un étudiant qui classe le filtre anti-spam dans « pas IA » avec un bon argument (listes noires
+  écrites à la main) a compris la question.
+
+**Option, si l'établissement dispose d'un assistant :** poser à l'assistant trois des questions du
+tri, et comparer ses raisons à celles du groupe. L'activité est complète sans cela.
+
+</TeacherNote>

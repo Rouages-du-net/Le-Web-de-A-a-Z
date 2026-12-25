@@ -234,8 +234,8 @@ export const RESSOURCES: Ressource[] = [
   { code: 'R1.10', intitule: 'Intégration', semestre: 1, heures: 25, heuresTP: 20, acs: ['AC14.01', 'AC14.02', 'AC14.06'], page: 61, perimetre: 'coeur' },
   { code: 'R1.11', intitule: 'Développement Web', semestre: 1, heures: 20, heuresTP: 15, acs: ['AC14.03', 'AC14.06'], page: 62, perimetre: 'coeur' },
   { code: 'R1.12', intitule: 'Hébergement', semestre: 1, heures: 15, heuresTP: 10, acs: ['AC14.04'], page: 63, perimetre: 'coeur' },
-  { code: 'R1.17', intitule: 'Transition écologique et numérique responsable', semestre: 1, heures: 10, heuresTP: 0, acs: ['AC11.06', 'AC12.02', 'AC12.05', 'AC13.05', 'AC14.06'], page: 69, perimetre: 'interface' },
-  { code: 'R1.18', intitule: 'Intelligence Artificielle', semestre: 1, heures: 10, heuresTP: 0, acs: AC_ANNEE_1, page: 70, perimetre: 'interface' },
+  { code: 'R1.17', intitule: 'Transition écologique et numérique responsable', semestre: 1, heures: 10, heuresTP: 0, acs: ['AC11.06', 'AC12.02', 'AC12.05', 'AC13.05', 'AC14.06'], page: 69, perimetre: 'coeur' },
+  { code: 'R1.18', intitule: 'Intelligence Artificielle', semestre: 1, heures: 10, heuresTP: 0, acs: AC_ANNEE_1, page: 70, perimetre: 'coeur' },
   // S2 (p. 84-102)
   { code: 'R2.03', intitule: 'Ergonomie et Accessibilité', semestre: 2, heures: 15, heuresTP: 10, acs: ['AC11.02', 'AC11.03'], page: 86, perimetre: 'abord' },
   { code: 'R2.10', intitule: 'Gestion de contenus', semestre: 2, heures: 10, heuresTP: 5, acs: ['AC14.06'], page: 93, perimetre: 'coeur' },
