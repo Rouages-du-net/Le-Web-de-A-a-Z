@@ -716,9 +716,8 @@ L'ordre de lecture suit la progression pédagogique et non les numéros : le gro
 qu'un atelier demande sont comptés en travail personnel préparatoire, hors des heures encadrées du PN.
 Ce qui reste :
 
-- **Sujets d'épreuve** : R4.DWeb-DI.05 n'a pas de sujet (évaluation sur
-  production, avec l'équipe de création) ; les sujets du S1 et du S2 (R1.10 à R2.14) ont été revus en décembre 2026
-  (R2.11 refait, avec sa page de départ), mais ceux de R2.12 et R2.14 n'ont toujours pas de créneau dans le plan. R5.DWeb-DI.08, R5.DWeb-DI.09 et R6.DWeb-DI.03 s'évaluent sur production, avec une grille, par choix.
+- **Sujets d'épreuve** : les sujets du S1 et du S2 (R1.10 à R2.14) ont été revus en décembre 2026
+  (R2.11 refait, avec sa page de départ), mais ceux de R2.12 et R2.14 n'ont toujours pas de créneau dans le plan. R4.DWeb-DI.05, R5.DWeb-DI.08, R5.DWeb-DI.09 et R6.DWeb-DI.03 s'évaluent sur production, avec une grille, par choix.
 - **Contenus hors livre** : séances de R4.DWeb-DI.05 avec
   l'équipe de création (7 h) ; AC34.05 sans chapitre au S6 (renvoi à 5.6) ; la place des épreuves R2.12 et
   R2.14, hors plan faute d'heures ; écrans de panneaux d'hébergement (cPanel, Plesk) à illustrer par
@@ -802,6 +801,9 @@ Règles, toujours valables après le passage :
   anonymisation, exports CSV).
 
 ### À faire par un humain
+
+Pour les relectures et les essais, un kit prêt à envoyer (une fiche par personne, questions précises, grille
+d'observation d'une séance) : [`docs/relecture/`](docs/relecture/README.md).
 
 - [ ] **Protéger la branche `main`** (Settings → Branches ou Rules) : pull request obligatoire et vérification
   `tests` requise. Sans cela, un push direct est déployé sans les tests des playgrounds ni l'audit d'accessibilité.
