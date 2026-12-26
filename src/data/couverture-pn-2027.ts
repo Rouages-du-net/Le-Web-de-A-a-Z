@@ -252,7 +252,7 @@ export const PLAN_LOTS: PlanLot[] = [
       'aide-mémoire PDF (boîte à outils) recalés sur la structure 2027 ; chiffres du README et des cartes de l’accueil, comptés par script',
       'contrôle des codes d’AC dans la CI (`check:ac --strict`) ; codes du PN 2022 cités à dessein balisés comme tels',
       'contrôle des numéros de chapitre cités en texte (`check:numeros`), lui aussi dans la CI',
-      'sujets d’épreuve refaits au PN 2027 (R3.11, nouveau ; R3.DWeb-DI.12, R3.DWeb-DI.13, R3.14 ; R4.DWeb-DI.06 à 08 ; R5.DWeb-DI.07 et 10) et grilles de production (R5.DWeb-DI.08, R6.DWeb-DI.03) ; restent le projet court de R5.DWeb-DI.07 à recentrer, R4.DWeb-DI.05 sans sujet, les sujets S1-S2 non revus',
+      'sujets d’épreuve refaits au PN 2027 (R3.11, nouveau ; R3.DWeb-DI.12, R3.DWeb-DI.13, R3.14 ; R4.DWeb-DI.06 à 08 ; R5.DWeb-DI.07 et 10) et grilles de production (R4.DWeb-DI.05, R5.DWeb-DI.08, R6.DWeb-DI.03) ; projet court de R5.DWeb-DI.07 recentré, sujets S1-S2 revus',
       'relecture croisée de bout en bout ; encarts PAÉ de Concevoir ajoutés aux SAÉ (2.11, 3.11, 4.11)',
     ],
   },
