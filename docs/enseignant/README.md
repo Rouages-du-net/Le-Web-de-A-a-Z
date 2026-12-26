@@ -34,7 +34,7 @@ rattachées à un chapitre du livre, et tient dans la séance prévue par le pla
 poste se passe pendant la partie sur machine). R3.11 Intégration avancée a reçu son sujet. Les
 ressources évaluées sur production (R5.DWeb-DI.08, R6.DWeb-DI.03) ont une grille courte ;
 R5.DWeb-DI.09 garde la grille de son TP, dans le livre. R4.DWeb-DI.05 Dispositifs interactifs
-« créatifs » n'a pas encore de sujet.
+« créatifs » a reçu sa grille ensuite (décembre 2026).
 
 Colonne « État » : **lot 6** = refait ou ajusté et vérifié au lot 6 ; **inchangé** = sujet antérieur
 au lot 6, non revu.
@@ -53,6 +53,7 @@ au lot 6, non revu.
 | S3 | R3.DWeb-DI.12 Développement front et événementiel | [r3-dweb-di-12-examen.md](r3-dweb-di-12-examen.md) | Papier (état, médias, Command, Strategy) + tableau de bord React accessible + oral | 2 h 20, oral pendant B (F10 : 2 h 30) | Non (variante « IA autorisée + oral ») | Lot 6 |
 | S3 | R3.DWeb-DI.13 Développement back | [r3-dweb-di-13-examen.md](r3-dweb-di-13-examen.md) | Papier (classes, middlewares, SQL, table des transitions, patrons) + audit des droits d'une API, pagination, statistiques + oral | 2 h 20, oral pendant B (B10 : 2 h 30) | Non | Lot 6 |
 | S3 | R3.14 Déploiement de services | [r3-14-examen.md](r3-14-examen.md) | Étude de cas (hébergement, dimensionnement, WordPress) + zone DNS, diagnostic, `.htaccess` et droits + oral de conseil | 1 h 45 + 15 min d'oral (D11 : 2 h) | Non | Lot 6 |
+| S4 | R4.DWeb-DI.05 Dispositifs interactifs « créatifs » | [r4-dweb-di-05-grille.md](r4-dweb-di-05-grille.md) | Évaluation sur production : série générative, prototype jouable à deux entrées, dossier « trois pistes », oral avec modification en direct | Livrables + 8 min d'oral par binôme (C6) | Oui pour produire, non à l'oral | Nouveau (déc. 2026) |
 | S4 | R4.DWeb-DI.06 Déploiement de services | [r4-dweb-di-06-examen.md](r4-dweb-di-06-examen.md) | Papier + labo : conteneuriser une API, déploiement par versions et retour arrière, table de mots de passe volée + oral | 1 h 30, oral pendant B (D6) | Non | Lot 6 |
 | S4 | R4.DWeb-DI.07 Développement front | [r4-dweb-di-07-examen.md](r4-dweb-di-07-examen.md) | Papier (store, Web Vitals, semver, dépendances, paquet suggéré par une IA) + « tests d'abord » sur un code défectueux et son `package.json` + oral | 2 h, oral pendant B (F6) | Non (variante « IA autorisée + oral ») | Lot 6 |
 | S4 | R4.DWeb-DI.08 Développement back | [r4-dweb-di-08-examen.md](r4-dweb-di-08-examen.md) | Papier (couches, N+1, transaction, DTO NestJS, XML, styles d'API) + découpage en couches d'une API, transaction, adaptateur XML, tests + oral | 2 h, oral pendant B (B7) | Non | Lot 6 |
@@ -85,7 +86,7 @@ quand l'IA écrit du code juste ») :
   et les documentations officielles restent autorisés. L'exception est le projet court de R5.07
   (`r5-dweb-di-07-projet-court.md`, ancien R5.05),
   noté selon la pondération du prologue (résultat 15 %, oral 30 %, modification en direct 20 %,
-  preuves 20 %, journal 15 %). Les évaluations sur production (grilles de R5.DWeb-DI.08 et
+  preuves 20 %, journal 15 %). Les évaluations sur production (grilles de R4.DWeb-DI.05, R5.DWeb-DI.08 et
   R6.DWeb-DI.03, TP de R5.DWeb-DI.09) autorisent aussi l'IA pour produire, jamais pendant l'oral.
   Quatre épreuves du S3 au S5 (R3.DWeb-DI.12, R4.DWeb-DI.07, R5.DWeb-DI.07, R5.DWeb-DI.10) ont une
   **variante « IA autorisée + oral »**, au choix de l'équipe : partie B faite avec les outils de
